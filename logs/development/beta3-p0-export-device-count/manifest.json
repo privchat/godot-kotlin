@@ -1,0 +1,54 @@
+{
+  "source_base": "f8571afe3951fd451f9149e2366ec1a805ad80cb",
+  "source_patch_sha256": "07a31cf14cd96471ab1a7e2d6cf894135d9a9594d988ea3c6b9b8ef240b5a5bf",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "exits": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0
+  },
+  "before_device_trace": [
+    "EXPORT_DEVICE_OPTIONS initial entries=1:1,2:2 passed=true",
+    "EXPORT_DEVICE_OPTIONS empty entries= passed=true",
+    "EXPORT_DEVICE_OPTIONS positive entries=1:1,2:2 passed=false",
+    "EXPORT_DEVICE_OPTIONS negative entries=1:1,2:2 passed=false",
+    "EXPORT_DEVICE_OPTIONS recovered entries=1:1 passed=true",
+    "EXPORT_DEVICE_OPTIONS retired entries= passed=true",
+    "EXPORT_DEVICE_OPTIONS cleanup released_logo=true cleared=true"
+  ],
+  "after_device_trace": [
+    "EXPORT_DEVICE_OPTIONS initial entries=1:1,2:2 passed=true",
+    "EXPORT_DEVICE_OPTIONS empty entries= passed=true",
+    "EXPORT_DEVICE_OPTIONS positive entries= passed=true",
+    "EXPORT_DEVICE_OPTIONS negative entries= passed=true",
+    "EXPORT_DEVICE_OPTIONS recovered entries=1:1 passed=true",
+    "EXPORT_DEVICE_OPTIONS retired entries= passed=true",
+    "EXPORT_DEVICE_OPTIONS cleanup released_logo=true cleared=true"
+  ],
+  "archived_log_sha256": {
+    "after-build.log": "64e4de8d2de318382a4f02b1ec37ad231c7e17f5cd5e8386e6e78c707e974a3c",
+    "after.log": "ea1d8711ccf3585c6a6fb6dcddf52c47ab0ae9eee7a7b1a99b50fd648a215347",
+    "after/csharp-reference-codesign.log": "65df7b1a0fdfd4c3bbdc198b0f02c6e1dbfbc4aef2af7217c3d4b0d342bd5f39",
+    "after/csharp-reference-export-device-options-csharp.log": "0db160abafeaf0a7bfb7e5d0484fbe86f6c1946bc6ff8108ad26d86e9023c557",
+    "after/csharp-reference-export-device-options-kotlin.log": "47605042b4af0e0131e3d97d7cf77ee4dceebec22f0d4aea2eb30c1d2dc37346",
+    "after/csharp-reference-export-device-warmup.log": "88dd30a213651f95efa1a5959215988fbd4e6588b0c92b53b94b09538b5cf233",
+    "after/dotnet-build.log": "9f6bae350e03179fc5a2cafd367b904991b2215650d4a570c53a718d9351843e",
+    "before-build.log": "0af3cf7245e1f5138b4d86dd137714bfef77c1b459f3dc0bc40affefccd19e33",
+    "before.log": "4d5414e6b3daefc27992c2c09f6a31db01216489593312bed04ca6f64c1581b6",
+    "before/csharp-reference-codesign.log": "67443c96cbb157a28433fcbab10d792c939337838f7ceea2668da807b2b95852",
+    "before/csharp-reference-export-device-options-csharp.log": "4d81ed3602e840bf4746c6a256bdf466922fd7da18bd1bc939f265d9fd573e70",
+    "before/csharp-reference-export-device-options-kotlin.log": "4446d1854d257f613cbe5a5d38fa06041586025c78a2f358e1b56c545af4a030",
+    "before/csharp-reference-export-device-warmup.log": "bd9705accf69b7dd403da122886d7cf2cb09e389bb7f7ba4e7087db909230fde",
+    "before/dotnet-build.log": "212830c055464a0e3ef43a0485864ab0ec53c97e834fc611d797fb5535bbe175",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  },
+  "file_sha256": {
+    "after.json": "b81ad7ea7cc520dfe0f569970e9df1b45b97ef5dff787e3af64c65a67bf25398",
+    "before.json": "d4d950c47fbe5d05872d080463d3459576e535a6a0ce2fb19aa4192b531f5046",
+    "raw-logs.zip": "311b9788d956277b36c5c8b3f32417830e1c75ffdb8ece498da225b7cbe89138"
+  }
+}

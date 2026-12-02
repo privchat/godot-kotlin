@@ -7,6 +7,27 @@ public partial class PortableDataExportReference : EditorExportPlatformExtension
     private ImageTexture _logo;
     private Error? _requestedProbeError;
 
+    private int _deployOptions;
+    private bool _deployChanged;
+
+    public void kotlin_configure_deploy_options(int count)
+    {
+        _deployOptions = count;
+        _deployChanged = true;
+    }
+
+    public override bool _PollExport()
+    {
+        bool changed = _deployChanged;
+        _deployChanged = false;
+        return changed;
+    }
+
+    public override int _GetOptionsCount() => _deployOptions;
+    public override string _GetOptionLabel(int index) => $"Parity Local Preview {index + 1}";
+    public override string _GetOptionTooltip(int index) => $"Preview available on local device {index + 1}";
+
+
     public void kotlin_configure_export_probe_error(int code) => _requestedProbeError = (Error)code;
 
     public override Error _ExportProject(EditorExportPreset preset, bool debug, string path, DebugFlags flags) =>

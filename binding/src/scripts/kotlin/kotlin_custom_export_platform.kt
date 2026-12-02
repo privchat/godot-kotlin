@@ -28,6 +28,25 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     private var logo: ImageTexture? = null
     private var requestedProbeError: Long? = null
 
+    private var deployOptions = 0L
+    private var deployChanged = false
+
+    fun kotlin_configure_deploy_options(count: Long) {
+        deployOptions = count
+        deployChanged = true
+    }
+
+    fun _poll_export(): Boolean {
+        val changed = deployChanged
+        deployChanged = false
+        return changed
+    }
+
+    fun _get_options_count(): Long = deployOptions
+    fun _get_option_label(index: Long): String = "Parity Local Preview ${index + 1}"
+    fun _get_option_tooltip(index: Long): String = "Preview available on local device ${index + 1}"
+
+
     fun kotlin_configure_export_probe_error(value: Long) {
         requestedProbeError = value
     }
