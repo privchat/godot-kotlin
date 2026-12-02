@@ -9230,6 +9230,12 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnResourceLoadResult($call)")
+        } else if (method.name == "_get_resource_uid" && engineDerives(script.baseType, "ResourceFormatLoader") &&
+            method.arguments.singleOrNull()?.type == "String" &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // Godot only continues querying other loaders for its exact invalid UID sentinel.
+            line("    frame.returnLong($call.toLong().coerceAtLeast(-1L))")
         } else if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "GltfImageExport") {

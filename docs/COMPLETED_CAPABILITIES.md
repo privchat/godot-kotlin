@@ -37,6 +37,8 @@
 
 - 文件系统面板的资源依赖改写已补验合法拒绝和两种错误码窄化。正常改写、失败提示、原始依赖文件和注销均通过，合法 Error 行为与官方 C# 一致。 [实跑](../logs/development/beta3-p0-dependency-rename-error-domain/manifest.json)
 
+- 官方 beta3 编辑器 UID 公开查询补验 0、有符号 64 位最大值、无效 UID 回退与加载器注销。合法行为与官方 C# 对照一致。 [实跑](../logs/development/beta3-p0-resource-uid-domain/manifest.json)
+
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名导入、参数化引用远程断点、Git 混合结构恢复以及官方 C# 资源依赖重命名对照。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 - glTF 其余十个导入及导出回调错误签名实跑 90 格，保留三个合法状态，拒绝六类非法值。验证真实场景、PNG、GLB、回退与注销，四组官方 C# 共享工作流一致。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)

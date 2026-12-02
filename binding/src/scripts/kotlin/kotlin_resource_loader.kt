@@ -89,8 +89,15 @@ class KotlinResourceLoader : ResourceFormatLoader() {
             PackedStringArray(listOf("Gradient", "Curve"))
         else PackedStringArray(emptyList())
 
+    private var fixtureUid = -1L
+
+    fun kotlin_set_fixture_uid(value: Long) {
+        fixtureUid = value
+    }
+
     fun _get_resource_uid(path: String): Long {
         resourceUidCalls++
+        if (path == "res://custom-uid.kres") return fixtureUid
         return if (accept && path.endsWith(".kres") &&
             path != "res://kotlin_resource_script_class_probe.kres" &&
             path != "res://profile_class_witness.kres" && path != "res://dependency_owner.kres"
