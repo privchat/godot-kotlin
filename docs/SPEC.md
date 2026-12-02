@@ -18,6 +18,8 @@
 
 官方 beta3 CodeEdit 已验收构造默认值、委托实参、属性初始化和 init 块的有界接收者。构造前只解析合法形参，实例初始化使用实际成员和局部作用域，歧义或遗漏候选均拒绝。 [专项验收](../logs/development/beta3-p0-psi-initialization/result.json)
 
+官方 beta3 CodeEdit 在接收者的普通点和安全调用点后立即请求空前缀补全。已验收默认预算及超预算的跨文件推断委托链、可见扩展、隐私拒绝、输入前缀后重新收窄和确认时保留右侧注释。模型缺失可见候选时拒绝给出不完整菜单。 [专项验收](../logs/development/beta3-p0-empty-dot-codeedit/result.json)
+
 官方 beta3 CodeEdit 在大型 Gradle 工程中验证显式类型尾随 lambda 与上下文 vararg 的候选和重载。完整声明盘点正确识别嵌套注释，FIR 编译经证明的相关源码。已有实参、上下文和 lambda 原文参加每个候选检查，错误类型及不接受实参的候选被拒绝。 [专项验收](../logs/development/beta3-p0-compiler-context-closure/result.json)
 
 官方 beta3 CodeEdit 已验收超预算跨文件接收者链的有前缀补全。依赖闭包包含接收者生产者、适用的运算符和可见的前缀扩展声明。FIR 只允许当前补全标记产生的未解析诊断，对不可见或遗漏的参与候选拒绝提议。原生确认保留未保存缓冲区的无关后缀。 [专项验收](../logs/development/beta3-p0-psi-receiver-completion/result.json)

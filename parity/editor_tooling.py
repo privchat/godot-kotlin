@@ -1013,6 +1013,9 @@ def main():
     if args.only == "kbudgetdestructuredlambdas":
         probes.append(("kbudgetdestructuredlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT"))
+    if args.only in ("kemptydotcompletion", "kbudgetemptydotcompletion"):
+        probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_EMPTY_DOT_COMPLETION_RESULT"))
     if args.only == "kbudgetpsireceivercompletion":
         probes.append(("kbudgetpsireceivercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION_RESULT"))
@@ -1159,7 +1162,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1180,7 +1183,30 @@ def main():
             project = scratch / "project"
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
-                if mode in ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver",
+                if mode in ("kemptydotcompletion", "kbudgetemptydotcompletion"):
+                    sources = project / "scripts"
+                    (sources / "chain_middle.kt").unlink()
+                    (sources / "EmptyReceiver.kt").write_text("""package proof.empty.model
+class EmptyLeaf {
+    val a155Caption: String = "caption"
+    fun b155Render(): String = a155Caption
+    private val d155Hidden = "hidden"
+}
+class EmptyCell<T>(val leaf: T)
+class EmptyState<T>(private val initial: T) {
+    val cached by lazy { EmptyCell(initial) }
+}
+""")
+                    (sources / "ZEmptyVisible.kt").write_text("""package proof.empty.more
+import proof.empty.model.EmptyLeaf
+fun EmptyLeaf.c155Extension(): String = a155Caption
+private fun EmptyLeaf.d155PrivateExtension(): String = "hidden"
+""")
+                    if mode == "kbudgetemptydotcompletion":
+                        for index in range(260):
+                            (sources / f"EmptyFiller{index:03}.kt").write_text(
+                                f"package proof.empty.noise\nclass EmptyFiller{index:03}\n")
+                elif mode in ("kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver",
                             "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound",
                             "kbudgetinlinefunctionbound", "kbudgetexternalalias"):
                     budget = project / "scripts"
@@ -2643,6 +2669,8 @@ val zoneOutside: String = "different package"
             elif mode in source_modes:
                 env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
+                if mode == "kbudgetemptydotcompletion":
+                    env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "over-budget"
                 if mode == "kbudgetexternalalias":
                     env["GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT"] = str(project.resolve())
                     env["GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS"] = str((scratch / "authorized-workspace").resolve())
@@ -2848,6 +2876,8 @@ val String.p5244ExternalLength get() = length
             elif mode in ("kbudgetcallarguments", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup",
                           "kcalllambdacompletion"):
                 timeout = 150
+            elif mode in ("kemptydotcompletion", "kbudgetemptydotcompletion"):
+                timeout = 180
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
             elif mode in ("kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):

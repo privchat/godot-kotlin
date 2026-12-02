@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kemptydotcompletion", "kbudgetemptydotcompletion"]:
+		call_deferred("_kotlin_empty_dot_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsireceivercompletion":
 		call_deferred("_kotlin_budget_psi_receiver_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsireceiverchains":
@@ -20075,6 +20077,101 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _kotlin_empty_dot_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "empty-dot completion requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var over_budget := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "over-budget"
+	var imports := """package proof.empty.user
+import proof.empty.model.EmptyLeaf
+import proof.empty.model.EmptyState
+import proof.empty.more.*
+"""
+	var row := imports.count("\n")
+	var plain := "fun inspect(state: EmptyState<EmptyLeaf>): Any = state.cached.leaf. // keep"
+	var nullable := "fun inspect(state: EmptyState<EmptyLeaf>?): Any? = state?.cached?.leaf?."
+	var checks: Array[bool] = []
+	for body in [plain, nullable]:
+		var line := str(body)
+		var cutoff := line.find(" // keep")
+		_begin_empty_receiver_menu(editor, imports + line + "\n", row, cutoff if cutoff >= 0 else line.length())
+		var visible := await _until_ms(func():
+			var names := _empty_receiver_options(editor)
+			return names.has("a155Caption") and names.has("b155Render") and names.has("c155Extension"),
+			COMPILER_CONTEXT_OBSERVE_MS)
+		var names := _empty_receiver_options(editor)
+		var sorted := names.duplicate()
+		sorted.sort()
+		var ok := visible and names == sorted and not names.has("d155Hidden") and not names.has("d155PrivateExtension")
+		print("KOTLIN_EMPTY_DOT_MENU visible=", visible, " sorted=", names == sorted, " options=", names)
+		checks.append(ok)
+	var typed_source := imports + plain.replace(". // keep", ".a155Cap // keep") + "\n"
+	var typed := await _await_compiler_options(editor, typed_source, row, "a155Cap", ["a155Caption"], COMPILER_CONTEXT_OBSERVE_MS)
+	_begin_empty_receiver_menu(editor, imports + plain + "\n", row, plain.find(" // keep"))
+	var confirmed := await _until_ms(func(): return _empty_receiver_options(editor).has("a155Caption"),
+		COMPILER_CONTEXT_OBSERVE_MS)
+	if confirmed:
+		var index := _empty_receiver_options(editor).find("a155Caption")
+		editor.set_code_completion_selected_index(index)
+		editor.confirm_code_completion(false)
+		confirmed = editor.text == imports + plain.replace(". // keep", ".a155Caption // keep") + "\n"
+	var omitted := true
+	if over_budget:
+		var candidate := "res://scripts/ZEmptyVisible.kt"
+		var content := FileAccess.get_file_as_string(candidate)
+		var hidden := FileAccess.open(candidate, FileAccess.WRITE)
+		_check(hidden != null and not content.is_empty(), "unable to hide the unfiltered extension candidate")
+		if hidden != null:
+			hidden.store_string("// " + "x".repeat(16384) + "\n" + content)
+			hidden.close()
+		_begin_empty_receiver_menu(editor, imports + plain + "\n", row, plain.find(" // keep"))
+		var proposed := await _until_ms(func(): return not _empty_receiver_options(editor).is_empty(),
+			COMPILER_CONTEXT_OBSERVE_MS)
+		omitted = not proposed
+		var restored := FileAccess.open(candidate, FileAccess.WRITE)
+		_check(restored != null, "unable to restore the unfiltered extension candidate")
+		if restored != null:
+			restored.store_string(content)
+			restored.close()
+		omitted = omitted and FileAccess.get_file_as_string(candidate) == content
+	_check(not checks.has(false) and typed and confirmed and omitted and FileAccess.get_file_as_string(path) == disk,
+		"empty receiver completion chose an unproven candidate or changed source")
+	print("KOTLIN_EMPTY_DOT_COMPLETION plain=", checks[0], " safe=", checks[1], " typed=", typed,
+		" confirmed=", confirmed, " omitted=", omitted, " over_budget=", over_budget)
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close the empty-dot completion probe")
+	await _frames(4)
+	print("KOTLIN_EMPTY_DOT_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _empty_receiver_options(editor: CodeEdit) -> Array[String]:
+	var names: Array[String] = []
+	for option in editor.get_code_completion_options():
+		names.append(str(option.get("insert_text", "")))
+	return names
+
+
+func _begin_empty_receiver_menu(editor: CodeEdit, source: String, row: int, column: int) -> void:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(row)
+	editor.set_caret_column(column)
+	editor.request_code_completion(false)
 
 
 func _kotlin_budget_psi_receiver_completion() -> void:

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+候选清单完整时，原生 CodeEdit 在接收者后的点或安全点处直接显示成员，保留原编辑并拒绝超预算遗漏声明。 [专项证据](../logs/development/beta3-p0-empty-dot-codeedit/result.json)
+
 远程调试可在存储回调处显示 StringName、NodePath 及借用 RID。检查不取得 RID 所有权，释放后无效句柄仍保持明确。 [专项证据](../logs/development/beta3-p0-detached-native-value-callbacks/result.json)
 
 原生 Scene Tree 菜单可读取有序选择并注册类型化的 Kotlin 操作。核对空选、有效选择、取消、过期和卸载，与官方 C# 对照。 [专项证据](../logs/development/beta3-p0-editor-scene-tree-menu/result.json)

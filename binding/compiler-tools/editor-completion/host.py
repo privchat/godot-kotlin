@@ -1977,7 +1977,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         env["GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP"] = "1"
     if scoped_effect_lookup:
         env["GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"] = "1"
-    checked_menu_scope = complete_scope or authored_receiver_menu
+    checked_menu_scope = complete_scope or authored_receiver_menu or bool(scoped_receiver_menu and not prefix)
     if checked_menu_scope and not coverage:
         env["GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"] = "1"
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
@@ -4935,7 +4935,7 @@ def source_dependency_names(view):
 
 
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, required=None, missing_packages=None,
-                          receiver_menu_prefix=""):
+                          receiver_menu_prefix=None):
     overlay_bytes = [path.read_bytes() for path in overlays]
     inventory = jump_scope_inventory(indexed, overlays, overlay_bytes, chosen)
     if inventory is None:
@@ -4947,7 +4947,8 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
         return False
     active = entries[len(indexed)][0]
     call_scope = visible_packages(active)
-    implicit = receiver_chain_operators(declarations) if shape.receiver_chain or receiver_menu_prefix else frozenset()
+    receiver_menu = receiver_menu_prefix is not None
+    implicit = receiver_chain_operators(declarations) if shape.receiver_chain or receiver_menu else frozenset()
     if any(key not in declarations for key in shape.chain_imports):
         return False
     for visible, key in shape.aliases:
@@ -4992,11 +4993,12 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
                 add(name, package, distance)
         return True
 
-    if receiver_menu_prefix:
-        # Prefixes name every visible source extension group, including declarations
-        # after the cheap header scan. PSI supplies dependencies, not menu candidates.
+    if receiver_menu:
+        # Wildcard imports and the current package open callable groups. Explicit imports
+        # are already traced by name and do not open every declaration in their package.
+        open_packages = {active.package, *(entry[:-2] for entry in active.imports if entry.endswith(".*"))}
         for package, name in sorted(declarations):
-            if package in call_scope and name.startswith(receiver_menu_prefix):
+            if package in open_packages and name.startswith(receiver_menu_prefix):
                 add(name, package, 0)
     for name in sorted(names):
         for package in sorted(call_scope):
@@ -5008,7 +5010,7 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     for package, name in shape.chain_imports:
         add(name, package, 0)
     if (shape.owner is not None or shape.initialization or shape.delegated or shape.kind == "write"
-            or shape.receiver_chain or shape.effects or receiver_menu_prefix or "by" in active.references):
+            or shape.receiver_chain or shape.effects or receiver_menu or "by" in active.references):
         if not expand(active, 0):
             return False
     if shape.owner is not None:
@@ -5428,7 +5430,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         missing_packages = set() if chain_closure is not None else None
         jump_scope = not scan_dropped and psi_jump_scope_proven(
             indexed, overlays, chosen, lookup_shape, depth_limit, required=chain_closure,
-            missing_packages=missing_packages, receiver_menu_prefix=prefix if receiver_menu else "")
+            missing_packages=missing_packages, receiver_menu_prefix=prefix if receiver_menu else None)
         if jump_scope and chain_closure is not None:
             # The full census still guards omitted declarations. Compile only the proved source closure.
             selected = {path: selected[path] for index, path in chosen.items() if index in chain_closure}
@@ -5727,6 +5729,7 @@ def main():
                 receiver_menu_span = None
                 scoped_receiver_menu = None
                 authored_receiver_menu = False
+                open_receiver_menu = False
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
@@ -5737,10 +5740,12 @@ def main():
                         if suffix.startswith(RECEIVER_ARGUMENT_MARKER):
                             _, authored_receiver_menu = authored_call_arguments(suffix.removeprefix(RECEIVER_ARGUMENT_MARKER))
                             exact_completion = authored_receiver_menu
-                        if (prefix and menu_text.count(marker) == 1 and (authored_receiver_menu
-                                or suffix.startswith(f"({RECEIVER_ARGUMENT_MARKER})"))):
+                        synthetic_receiver = suffix.startswith(f"({RECEIVER_ARGUMENT_MARKER})")
+                        if menu_text.count(marker) == 1 and (synthetic_receiver or (prefix and authored_receiver_menu)):
                             offset = len(before.encode("utf-16-le")) // 2
                             receiver_menu_span = f"{offset}:{offset + len(marker)}"
+                            open_receiver_menu = synthetic_receiver and not prefix
+                            exact_completion = exact_completion or open_receiver_menu
                 scope_proof = [] if project is not None else None
                 budget_proof = [] if lookup else None
                 standalone_scope = False
@@ -5756,7 +5761,7 @@ def main():
                         if lookup:
                             lookup_shape = candidate
                         elif (candidate.kind == "call" and candidate.name == RECEIVER_MARKER
-                              and (candidate.receiver_chain or authored_receiver_menu)):
+                              and (candidate.receiver_chain or authored_receiver_menu or open_receiver_menu)):
                             lookup_shape = candidate
                             scoped_receiver_menu = receiver_menu_span
                     return lookup_shape
@@ -5795,7 +5800,11 @@ def main():
                                                       and root_model_complete and not configured_attachments else None))
                 except OSError:
                     pass
-                if (lookup or scoped_receiver_menu) and (not (jump_scope and root_model_complete) or scope_proof == []):
+                if open_receiver_menu and complete:
+                    scoped_receiver_menu = receiver_menu_span
+                guarded_selection = lookup or scoped_receiver_menu or open_receiver_menu
+                if guarded_selection and (not (jump_scope and root_model_complete) or scope_proof == []
+                                          or (open_receiver_menu and not scoped_receiver_menu)):
                     # The corpus cannot decide this call. A unique FIR candidate out of a truncated
                     # index is a wrong coordinate, so the request is refused instead of answered.
                     result = ""

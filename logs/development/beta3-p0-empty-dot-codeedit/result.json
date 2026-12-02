@@ -1,0 +1,163 @@
+{
+  "baseline": "b2e64b42da8dc0ce22cf5c6f79ccd7d25ef56d6e",
+  "frozen_baseline_debug": "8d380c14aae17c488b39819f41be4f8f1913aae5",
+  "source_prerequisite": "b060355d4",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_native": "2.4.21",
+  "source_patch_sha256": "5b63f4eb093bc7a987bab051a7d036a0815ee36620352f4d7c1f6857d9a44616",
+  "native_sha256": {
+    "baseline": "7c64aa68b1c3e0bf0f2951c72490db1123cf27c047d59850284226e07b7c415f",
+    "candidate": "94ab7e447a375d6dfbb3b6d98ca98fe7481175453b1d95ae88b1ff3a06f99008"
+  },
+  "candidate_build_command": [
+    "python3",
+    "-B",
+    "-u",
+    "dev.py",
+    "build"
+  ],
+  "candidate_build_exit": 0,
+  "compiler_plugin_sha256": {
+    "baseline": "9bef32a728711c0bee52f281d21905329e66547dfb7ed74c26ba1993964d2d5b",
+    "candidate": "b3602258cae6dabf7504ac6688a02b774b3c6b4952428ecab496be0222146e34"
+  },
+  "paired_fixtures": {
+    "parity/editor_tooling.py": "787b75f831b137243c3abe0b669b55a5a54216bf42e262a6759bb39100e6e08d",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "5eec2547d693f281af10b1ec638a7ecc9e8436dfa1d81b6a0cbcefa66d8a428b"
+  },
+  "sessions": [
+    {
+      "case": "before-clean-small",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kemptydotcompletion"
+      ],
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_seconds": 113.0,
+      "markers": [
+        "KOTLIN_EMPTY_DOT_MENU visible=false sorted=true options=[]",
+        "KOTLIN_EMPTY_DOT_MENU visible=false sorted=true options=[]",
+        "KOTLIN_EMPTY_DOT_COMPLETION plain=false safe=false typed=true confirmed=false omitted=true over_budget=false",
+        "KOTLIN_EMPTY_DOT_COMPLETION_RESULT failures=1"
+      ],
+      "log": "before-clean-small-engine.log"
+    },
+    {
+      "case": "before-clean-budget",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetemptydotcompletion"
+      ],
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "engine_seconds": 149.4,
+      "markers": [
+        "KOTLIN_EMPTY_DOT_MENU visible=false sorted=true options=[]",
+        "KOTLIN_EMPTY_DOT_MENU visible=false sorted=true options=[]",
+        "KOTLIN_EMPTY_DOT_COMPLETION plain=false safe=false typed=true confirmed=false omitted=true over_budget=true",
+        "KOTLIN_EMPTY_DOT_COMPLETION_RESULT failures=1"
+      ],
+      "log": "before-clean-budget-engine.log"
+    },
+    {
+      "case": "after-small",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kemptydotcompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 13.0,
+      "markers": [
+        "KOTLIN_EMPTY_DOT_MENU visible=true sorted=true options=[\"a155Caption\", \"also\", \"apply\", \"b155Render\", \"c155Extension\", \"equals\", \"hashCode\", \"let\", \"run\", \"runCatching\", \"takeIf\", \"takeUnless\", \"to\", \"toString\"]",
+        "KOTLIN_EMPTY_DOT_MENU visible=true sorted=true options=[\"a155Caption\", \"also\", \"apply\", \"b155Render\", \"c155Extension\", \"equals\", \"hashCode\", \"let\", \"run\", \"runCatching\", \"takeIf\", \"takeUnless\", \"to\", \"toString\"]",
+        "KOTLIN_EMPTY_DOT_COMPLETION plain=true safe=true typed=true confirmed=true omitted=true over_budget=false",
+        "KOTLIN_EMPTY_DOT_COMPLETION_RESULT failures=0"
+      ],
+      "log": "after-small-engine.log"
+    },
+    {
+      "case": "after-budget",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetemptydotcompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 50.7,
+      "markers": [
+        "KOTLIN_EMPTY_DOT_MENU visible=true sorted=true options=[\"a155Caption\", \"also\", \"apply\", \"b155Render\", \"c155Extension\", \"equals\", \"hashCode\", \"let\", \"run\", \"runCatching\", \"takeIf\", \"takeUnless\", \"to\", \"toString\"]",
+        "KOTLIN_EMPTY_DOT_MENU visible=true sorted=true options=[\"a155Caption\", \"also\", \"apply\", \"b155Render\", \"c155Extension\", \"equals\", \"hashCode\", \"let\", \"run\", \"runCatching\", \"takeIf\", \"takeUnless\", \"to\", \"toString\"]",
+        "KOTLIN_EMPTY_DOT_COMPLETION plain=true safe=true typed=true confirmed=true omitted=true over_budget=true",
+        "KOTLIN_EMPTY_DOT_COMPLETION_RESULT failures=0"
+      ],
+      "log": "after-budget-engine.log"
+    },
+    {
+      "case": "typed-chain-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsireceivercompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 121.3,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION menus=[true, true, true, true] confirm=true invisible=true omitted=[true, true] disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION_RESULT failures=0"
+      ],
+      "log": "typed-chain-control-engine.log"
+    },
+    {
+      "case": "authored-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kcalllambdacompletion"
+      ],
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "engine_seconds": 65.1,
+      "markers": [
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=bare candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=alias candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=package candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=extension candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ordinary candidate_confirm_undo=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=candidate_limit refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=hidden refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=ambiguous refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=incompatible refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION case=unclosed refused=true",
+        "KOTLIN_CALL_LAMBDA_COMPLETION_RESULT failures=0"
+      ],
+      "log": "authored-control-engine.log"
+    }
+  ]
+}

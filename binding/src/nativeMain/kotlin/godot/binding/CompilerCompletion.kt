@@ -124,7 +124,8 @@ internal object CompilerCompletion {
         val isExactCompletion: Boolean
             get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source ||
                 BARE_EXPRESSION_COMPLETION_MARKER in source || ANNOTATION_COMPLETION_MARKER in source ||
-                QUOTED_ARGUMENT_COMPLETION_MARKER in source)
+                QUOTED_ARGUMENT_COMPLETION_MARKER in source ||
+                (prefix.isEmpty() && COMPILER_COMPLETION_MARKER in source))
 
         val isOrdinaryCompletion: Boolean
             get() = lookup == null && !isExactCompletion

@@ -84,7 +84,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     while (start > 0 && code[start - 1].isIdentifierPart()) start--
     while (end < code.length && code[end].isIdentifierPart()) end++
     val identifier = code.substring(start, caret) + code.substring(caret + 1, end)
-    if (identifier.isEmpty() || identifier.first().isDigit()) return null
+    if (identifier.firstOrNull()?.isDigit() == true || (identifier.isEmpty() && symbol != null)) return null
     if (symbol == null) {
         if (end != caret + 1) return null
     } else if (symbol != identifier) return null
@@ -101,6 +101,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             compilerLookup = lookup)
     }
     val before = masked.substring(0, start).trimEnd()
+    val emptyReceiver = identifier.isEmpty()
+    if (emptyReceiver && (!before.endsWith('.') || before.endsWith("..") || !canCompile)) return null
     val callableReference = before.endsWith("::")
     val labelLookup = symbol != null && before.hasLookupLabel()
     val annotation = before.endsWith('@') && !labelLookup
@@ -128,6 +130,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val suffix = code.substring(end)
     val next = suffix.trimStart()
     val trailingLambda = symbol == null && suffix.hasAuthoredTrailingLambda()
+    if (emptyReceiver && (next.startsWith('.') || next.startsWith('(') || trailingLambda)) return null
     // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
     // this token is a visible callable read; lexical receiver syntax cannot establish that.
     val lookup = if (canCompile && symbol != null &&
@@ -160,7 +163,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     // The FIR checker does not need a receiver grammar. Keep qualified requests even when the fast
     // path cannot parse a trailing lambda, a generic function call, or another valid Kotlin receiver.
     return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
-        safeCall, compilerSource, lookup, compilerOnlyCompletion = trailingLambda)
+        safeCall, compilerSource, lookup, compilerOnlyCompletion = trailingLambda || emptyReceiver)
 }
 
 // Preserve an authored lambda before asking FIR for receiver candidates. The host
