@@ -81,6 +81,8 @@
 
 - 官方 beta3 同一干净提交通过嵌套 lambda 导航、按 HTTPS origin 匹配 CA、VideoStreamPlayer 无头混音暂停与恢复、StringName 整数容器的联合验收。 [证据](../logs/development/beta3-p0-round126-combined/manifest.json)
 
+- 第二批三项联合验收的源码提交 `d73d324f0` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round127-exports/manifest.json)
+
 - 四项联合验收提交 `cac6fcee7` 的独立干净副本通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round126-exports/manifest.json)
 
 - 远端提交 `0f8555646` 的 Kotlin/Native 门禁通过，Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round125-exports/manifest.json)
