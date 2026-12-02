@@ -5962,7 +5962,8 @@ fun readAnnotations(c: Cursor, strict: Boolean = true): List<Annotation> {
         val at = c.cur()
         c.pos++
         var targeted = false
-        if (c.word() != null && c.isPunct(":")) {
+        val separator = c.at(1)
+        if (c.word() != null && separator?.kind == TokKind.PUNCT && separator.text == ":") {
             c.pos += 2
             targeted = true
         }
