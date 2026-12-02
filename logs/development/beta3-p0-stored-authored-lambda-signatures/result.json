@@ -1,0 +1,122 @@
+{
+  "headless": true,
+  "baseline_commit": "373a1fdf1d0560c0903ab713260e91eae36c125e",
+  "baseline_compile_exit": 1,
+  "candidate_compile_exit": 0,
+  "candidate_exits": {
+    "detached-psi-signature-callbacks": 0,
+    "detached-object-receiver-callbacks": 0,
+    "detached-math-receiver-callback": 0,
+    "detached-zero-argument-callbacks": 0,
+    "detached-implicit-argument-callback": 0,
+    "detached-colored-tuple-callback-frames": 0,
+    "detached-destructured-callback-frames": 0,
+    "complex-lambda-headers": 0,
+    "standalone-destructured-formals": 0,
+    "property-container-accessor-receivers": 0,
+    "detached-stored-lambda-frame": 0
+  },
+  "stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11927,
+      "lambda in kotlin_debug_store_psi_callback",
+      "res://scripts/break_store.kt",
+      11942,
+      "kotlin_debug_invoke_psi_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11943,
+      "kotlin_debug_invoke_psi_callback"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11933,
+      "lambda in kotlin_debug_store_psi_callback",
+      "res://scripts/break_store.kt",
+      11942,
+      "kotlin_debug_invoke_psi_callback"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11943,
+      "kotlin_debug_invoke_psi_callback"
+    ]
+  ],
+  "authored_psi_signatures": [
+    {
+      "line": 11925,
+      "column": 139,
+      "explicit_arrow": true,
+      "names": [
+        "phase-key"
+      ]
+    },
+    {
+      "line": 11931,
+      "column": 139,
+      "explicit_arrow": false,
+      "names": []
+    }
+  ],
+  "compiled_source_sha256": "fcc9d5f91a4fd62a2067a2345d8f31217bc363980913cb016a711d8f4f3b385a",
+  "signature_file_sha256": "1c3bb644055b7f4dfe440d8316721c4c498f4b81c86141d3816a48588e93dea2",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "b6267b2ea248b3f662dd3defe32db654f11a432f4aa0c18be4e3c0e69cef8901",
+  "archived_log_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "bb30601609c90bdf8b6ab7d25f28cdf1b390ee5a47de51d4dd86db2023882f71",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "before-build.log": "e5a88aa1f1ad030ff0b5649fc030aed201e311b622e7a1cc9634f6226e2f2f68",
+    "before-setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "complex-lambda-headers-engine.log": "87d51bc1c41c4e1ee866040620d1db126f8ad8efcd711962f9e615fdc87c891a",
+    "complex-lambda-headers-runner.log": "c7d0851e53619fdfe242f2a245ac969e063b1fa359c09a8600544e74288a5a3b",
+    "complex-lambda-headers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-colored-tuple-callback-frames-engine.log": "5a2527d32d36ed15012f8fe5a57be89f2e719614b7d3e6323669d506a2cce4fe",
+    "detached-colored-tuple-callback-frames-runner.log": "0152a7ce088655931829a1a252aacd2d881558d71f78cefdbc9df557edacf7e9",
+    "detached-colored-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-destructured-callback-frames-engine.log": "ccdfaf3cf01e4cbafc8c8d53007f57112b762f139fb56670286eb656b63a2351",
+    "detached-destructured-callback-frames-runner.log": "2026fa8e90e5e886f2aed955777b8223a0b9e3b6e70f38d36d76acd84368a6f3",
+    "detached-destructured-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-implicit-argument-callback-engine.log": "a92818e78c98078674183ee960cf07c7855a1a049ef1bb1853186eeb7e5c397e",
+    "detached-implicit-argument-callback-runner.log": "a1f30830d63bb2abcaad862788ba4715e63e08a72c938ae4cdba75325dd3de37",
+    "detached-implicit-argument-callback.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-math-receiver-callback-engine.log": "6761106eddc4e7b6e01f2f47f96e7f66d3026e5216a9856c73a7db78312ef729",
+    "detached-math-receiver-callback-runner.log": "a4d77ec541aa26893a772d2a3ecd79752cad635d3dc676033628a1eaa525a4b8",
+    "detached-math-receiver-callback.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-object-receiver-callbacks-engine.log": "97340fa43f37fdd2866298a8914ff9120665e790eb94c05462de9d7b0c087387",
+    "detached-object-receiver-callbacks-runner.log": "64da329eb4ebb5215ef5104eba4a9b17016cd0f480ad5ccb4ebfd4d66f3417ee",
+    "detached-object-receiver-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-psi-signature-callbacks-engine.log": "2adb737483a55e5ce37a863b43f5e036f1c7c846140c4642f55d4f31524bbae5",
+    "detached-psi-signature-callbacks-runner.log": "a54d387d1976b906f6407fa3b4f4ff805798535fc7d4eab14633154cf7890ce9",
+    "detached-psi-signature-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-stored-lambda-frame-engine.log": "a3a96c74d828ce54a8e65aee14f439c75fc208996dc40c9eaf668b9120a43622",
+    "detached-stored-lambda-frame-runner.log": "ff4fedfbf95ce5555bb32aa07fa13a07f88e4b6bedacc7a8deac271030c2d20a",
+    "detached-stored-lambda-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-zero-argument-callbacks-engine.log": "b3d36d3c5e79693330b4b6d751a85d512b2b66e0a5d9bb0e2199b423fa3642ab",
+    "detached-zero-argument-callbacks-runner.log": "6e6d396a992452de5a5e3f13844ad22678eeb31833b77133e734a0fb0fb24c4a",
+    "detached-zero-argument-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "first-candidate-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "first-candidate-build.log": "408b10470d58c5adedcaf60ef0467b52acd73605b7226d11641dee1ab8cbb361",
+    "first-candidate.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "first-psi-signatures-engine.log": "5df0934e70091629f5a94ab64eb092debd46225a71080471575386c86986dd4a",
+    "first-psi-signatures-runner.log": "c48680ea18f28d7780b504f1a6e0a0ea1d2b277ad237c7eb7d4db1f6c1a78ae6",
+    "first-psi-signatures.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-escaped-fixture-build.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-escaped-fixture-build.log": "a0b7dbb7000b3173635aeca3efb2b410e679fc59ac089635fd647d46a4b3bdff",
+    "property-container-accessor-receivers-engine.log": "83403a9eff066a3db85f8a410d37b7a7c7cef99194361b8e6e4678a326ff3de9",
+    "property-container-accessor-receivers-runner.log": "f089b3200b90a26db09ca8d57f811bd4b0ad52ce508871185fe355a1e83fd90f",
+    "property-container-accessor-receivers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "standalone-destructured-formals-engine.log": "e71ea8e1602cc9bccb66a59c958ab0dcc0799279b3ef9866f8f66b55ca1cd0b9",
+    "standalone-destructured-formals-runner.log": "e6ff529ebf13b8f8df2524811302f7118fd11c0cbb2c2a29c021d1dac37d5135",
+    "standalone-destructured-formals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

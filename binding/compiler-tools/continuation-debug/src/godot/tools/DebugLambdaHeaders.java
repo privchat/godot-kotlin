@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.HexFormat;
+import java.util.stream.Collectors;
 
 import org.jetbrains.kotlin.cli.FrontendConfigurationKeysKt;
 import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles;
@@ -16,7 +18,7 @@ import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
 import org.jetbrains.kotlin.psi.KtTreeVisitorVoid;
 
-/** Emit only the parser's physical lambda braces and parameter arrows. */
+/** Record compiler PSI lambda delimiters and bound source names before rewriting. */
 public final class DebugLambdaHeaders {
     public static void main(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("Expected script directory and output directory");
@@ -46,9 +48,20 @@ public final class DebugLambdaHeaders {
                             var literal = expression.getFunctionLiteral();
                             var open = literal.getLBrace();
                             var arrow = literal.getArrow();
-                            if (open != null && arrow != null) {
+                            if (open != null) {
                                 ranges.append(offsets[open.getTextOffset()]).append('\t')
-                                    .append(offsets[arrow.getTextOffset()]).append('\n');
+                                    .append(arrow == null ? -1 : offsets[arrow.getTextOffset()]);
+                                for (var parameter : literal.getValueParameters()) {
+                                    var destructure = parameter.getDestructuringDeclaration();
+                                    ranges.append('\t');
+                                    if (destructure == null) {
+                                        ranges.append('p').append(encode(parameter.getName()));
+                                    } else {
+                                        ranges.append('d').append(destructure.getEntries().stream()
+                                            .map(entry -> encode(entry.getName())).collect(Collectors.joining(",")));
+                                    }
+                                }
+                                ranges.append('\n');
                             }
                             super.visitLambdaExpression(expression);
                         }
@@ -59,6 +72,11 @@ public final class DebugLambdaHeaders {
         } finally {
             Disposer.dispose(disposable);
         }
+    }
+
+    private static String encode(String name) {
+        return name == null ? "" : Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private static int[] originalOffsets(String text, int normalizedLength) {

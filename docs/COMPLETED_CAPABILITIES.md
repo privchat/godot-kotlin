@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 生成源码的断点签名绑定到 Kotlin PSI 的真实形参及经过校验的位置。转义形参可编译并显示原名，同一行开始的隐式 it 回调可独立停住。 [专项证据](../logs/development/beta3-p0-stored-authored-lambda-signatures/result.json)
+
 - 编辑器资源导入回调可在经验证的作用域内触发伴随资源导入。以原生生成物、导入选项、拒绝和注销证据核对。 [专项证据](../logs/development/beta3-p0-editor-companion-import/result.json)
 
 - CodeEdit 使用 Kotlin 实际接收者解析结果验证跨文件链式补全，保持候选闭包和可见性约束。 [专项证据](../logs/development/beta3-p0-psi-receiver-completion/result.json)

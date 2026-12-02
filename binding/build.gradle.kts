@@ -381,6 +381,8 @@ kotlin {
                 val debuggerPlugin = continuationPluginJar.flatMap { it.archiveFile }
                 // The option's path stays constant when the host plugin changes.
                 inputs.file(debuggerPlugin).withPathSensitivity(PathSensitivity.NONE)
+                inputs.files(fileTree(rewrittenScriptDir) { include("*.lambda-signatures") })
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
                 compilerOptions.freeCompilerArgs.add(debuggerPlugin
                     .map { "-Xplugin=${it.asFile.absolutePath}" })
                 dependsOn("generateScriptTables")

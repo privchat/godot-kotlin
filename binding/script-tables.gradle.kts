@@ -2917,8 +2917,9 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>,
         val inScope = localsInScope()
         if (inScope.isEmpty()) return ""
         return ", arrayOf<Any?>(" + inScope.joinToString(", ") { local ->
-            val value = if (local.delegated) "\"<delegated value>\"" else local.name
-            "\"${local.name}\", $value"
+            val label = local.name.replace("\\", "\\\\").replace("\"", "\\\"").replace("\$", "\\\$")
+            val value = if (local.delegated) "\"<delegated value>\"" else "`${local.name}`"
+            "\"$label\", $value"
         } + ")"
     }
     fun statementContext(): Boolean = open.lastOrNull() == 'F' || open.lastOrNull() == 'B'
@@ -5083,6 +5084,41 @@ fun rewriteSources(text: String, edits: List<SourceEdit>): String {
     return builder.toString()
 }
 
+/** Bind original PSI locations to the rewritten bytes, ignoring a delimiter replaced by a source edit. */
+fun rewrittenLambdaSignatures(rows: List<List<String>>, edits: List<SourceEdit>, rewritten: String): String {
+    val ordered = edits.sortedBy { it.start }
+    val lineStarts = ArrayList<Int>()
+    lineStarts.add(0)
+    rewritten.forEachIndexed { index, c -> if (c == '\n') lineStarts.add(index + 1) }
+
+    fun position(original: Int): Pair<Int, Int>? {
+        var offset = original
+        for (edit in ordered) {
+            if (edit.start > original) break
+            if (original < edit.start + edit.remove) return null
+            offset += edit.insert.length - edit.remove
+        }
+        if (offset !in rewritten.indices) return null
+        val index = lineStarts.binarySearch(offset)
+        val line = if (index >= 0) index else -index - 2
+        return line to (offset - lineStarts[line])
+    }
+
+    val digest = MessageDigest.getInstance("SHA-256").digest(rewritten.toByteArray())
+        .joinToString("") { "%02x".format(it) }
+    return buildString {
+        appendLine(digest)
+        for (row in rows) {
+            val (line, column) = position(row[0].toInt()) ?: continue
+            val arrow = row[1].toInt()
+            val arrowLine = if (arrow < 0) -1 else position(arrow)?.first ?: continue
+            append(line).append('\t').append(column).append('\t').append(arrowLine)
+            for (field in row.drop(2)) append('\t').append(field)
+            append('\n')
+        }
+    }
+}
+
 /**
  * One script class as the merge leaves it, ready to render.
  *
@@ -5426,6 +5462,7 @@ tasks.register("generateScriptTables") {
         var ownedFactories = 0
         val infixNames = analysed.values.flatMap { authoredInfixNames(it.tokens) }.toSet()
         val compiled = LinkedHashMap<File, String>()
+        val lambdaSignatures = LinkedHashMap<File, String>()
         for (source in sources) {
             val text = analysed.getValue(source.name).text
             val edits = ArrayList<SourceEdit>()
@@ -5443,16 +5480,18 @@ tasks.register("generateScriptTables") {
             edits.addAll(privateDebugEdits[source.name].orEmpty())
             // Matrix 5.1/5.2 (P5-111) — the statement-line hooks the debugger stops at.
             val hookTokens = tokenize(text, source.name, report)
+            var lambdaRows: List<List<String>> = emptyList()
             if (hookTokens != null) {
                 val headerFile = layout.buildDirectory.file("generated/godotLambdaHeaders/${source.name}.offsets").get().asFile
                 val header = headerFile.readLines()
                 val sourceHash = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
                     .joinToString("") { "%02x".format(it) }
                 check(header.first() == sourceHash) { "Kotlin source changed after debugger header analysis: ${source.name}" }
-                val arrowOffsets = header.drop(1).associate { line ->
-                    val (opening, arrow) = line.split('\t').map(String::toInt)
-                    opening to arrow
-                }
+                lambdaRows = header.drop(1).map { it.split('\t') }
+                val arrowOffsets = lambdaRows.mapNotNull { row ->
+                    val arrow = row[1].toInt()
+                    if (arrow < 0) null else row[0].toInt() to arrow
+                }.toMap()
                 edits.addAll(lineHookEdits(hookTokens, "$scriptResRoot${source.name}", infixNames, arrowOffsets))
             }
             val owned = ownership[source.name]
@@ -5475,10 +5514,14 @@ tasks.register("generateScriptTables") {
                 }
             }
             compiled[source] = rewritten
+            lambdaSignatures[source] = rewrittenLambdaSignatures(lambdaRows, edits, rewritten)
         }
         // Raised before anything is written, so a refused spelling cannot leave a half-rewritten tree behind.
         report.raiseIfFailed()
-        for ((source, rewritten) in compiled) File(rewrittenScriptDir, source.name).writeText(rewritten)
+        for ((source, rewritten) in compiled) {
+            File(rewrittenScriptDir, source.name).writeText(rewritten)
+            File(rewrittenScriptDir, source.name + ".lambda-signatures").writeText(lambdaSignatures.getValue(source))
+        }
         logger.lifecycle(
             "generateScriptTables: " + sources.size + " source file(s) → " +
                 scripts.joinToString {

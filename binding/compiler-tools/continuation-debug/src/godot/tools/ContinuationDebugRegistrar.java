@@ -1,13 +1,18 @@
 package godot.tools;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -143,7 +148,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 try {
                     file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope,
                         captureFrame, saveStoredScope, beginStoredCallback, restoreScope, beginAccessor, endAuthoredFrame, inAccessor, beginDirectMethod,
-                        scriptFiles, file.getFileEntry(), Files.readAllLines(path),
+                        scriptFiles, file.getFileEntry(), Files.readAllLines(path), SourceLambdaSignature.read(path),
                         "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
                     throw new IllegalStateException("Cannot map debugger lines in " + path, e);
@@ -160,6 +165,54 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     private record Site(int offset, int line, String prefix) {}
 
     private record SourcePosition(int line, int column) {}
+
+    private record SourceLambdaParameter(boolean destructured, List<String> names) {}
+
+    private record SourceLambdaSignature(int arrowLine, List<SourceLambdaParameter> parameters) {
+        static Map<SourcePosition, SourceLambdaSignature> read(Path source) throws IOException {
+            var signatures = source.resolveSibling(source.getFileName() + ".lambda-signatures");
+            if (!Files.isRegularFile(signatures)) return Map.of();
+            var rows = Files.readAllLines(signatures);
+            if (rows.isEmpty()) return Map.of();
+            try {
+                var digest = MessageDigest.getInstance("SHA-256");
+                if (!rows.get(0).equals(HexFormat.of().formatHex(digest.digest(Files.readAllBytes(source))))) return Map.of();
+            } catch (NoSuchAlgorithmException failure) {
+                throw new IllegalStateException(failure);
+            }
+
+            var result = new HashMap<SourcePosition, SourceLambdaSignature>();
+            try {
+                for (String row : rows.subList(1, rows.size())) {
+                    var fields = row.split("\t", -1);
+                    if (fields.length < 3) return Map.of();
+                    var position = new SourcePosition(Integer.parseInt(fields[0]), Integer.parseInt(fields[1]));
+                    int arrow = Integer.parseInt(fields[2]);
+                    if (position.line() < 0 || position.column() < 0 || arrow < -1 ||
+                        arrow >= 0 && arrow < position.line() || arrow < 0 && fields.length != 3) return Map.of();
+                    var parameters = new ArrayList<SourceLambdaParameter>();
+                    for (int i = 3; i < fields.length; i++) {
+                        var field = fields[i];
+                        if (field.isEmpty() || (field.charAt(0) != 'p' && field.charAt(0) != 'd')) return Map.of();
+                        var names = new ArrayList<String>();
+                        for (String encoded : field.substring(1).split(",", -1)) {
+                            var name = new String(Base64.getUrlDecoder().decode(encoded), StandardCharsets.UTF_8);
+                            if (name.isEmpty() || name.indexOf(0) >= 0 || name.indexOf('\n') >= 0 ||
+                                name.indexOf('\r') >= 0) return Map.of();
+                            names.add(name);
+                        }
+                        boolean destructured = field.charAt(0) == 'd';
+                        if (!destructured && names.size() != 1) return Map.of();
+                        parameters.add(new SourceLambdaParameter(destructured, List.copyOf(names)));
+                    }
+                    if (result.put(position, new SourceLambdaSignature(arrow, List.copyOf(parameters))) != null) return Map.of();
+                }
+            } catch (IllegalArgumentException failure) {
+                return Map.of();
+            }
+            return Map.copyOf(result);
+        }
+    }
 
     private record SplitOperandToken(SourcePosition operator, SourcePosition operand,
                                      IrStatementOrigin origin, SourcePosition leftEnd) {}
@@ -565,6 +618,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final List<String> lines;
         private final String source;
         private final SplitOperators splitOperators;
+        private final Map<SourcePosition, SourceLambdaSignature> sourceLambdaSignatures;
         private Scope scope;
         private IrFunction frameFunction;
         private IrFunction namedLocalBody;
@@ -584,7 +638,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                       IrSimpleFunctionSymbol endAuthoredFrame, IrSimpleFunctionSymbol inAccessor,
                       IrSimpleFunctionSymbol beginDirectMethod,
                       Set<IrFile> scriptFiles, IrFileEntry entry,
-                      List<String> lines, String source) {
+                      List<String> lines, Map<SourcePosition, SourceLambdaSignature> sourceLambdaSignatures,
+                      String source) {
             this.context = context;
             this.hook = hook;
             this.localsHook = localsHook;
@@ -601,6 +656,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.scriptFiles = scriptFiles;
             this.entry = entry;
             this.lines = lines;
+            this.sourceLambdaSignatures = sourceLambdaSignatures;
             this.source = source;
             splitOperators = SplitOperators.read(lines);
         }
@@ -1104,6 +1160,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             var declaration = site(function.getStartOffset());
             if (declaration == null || firstHook <= declaration.line()) return null;
+            var authored = authoredLambdaSignature(declaration);
+            if (authored != null) return authoredCallback(declaration, firstHook, authored, arguments, formals);
 
             // Prove the written names and order before the first body hook. Parse only
             // the bounded formal header, never a declaration hidden in the callback body.
@@ -1150,12 +1208,50 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return consumeCallbackToken(lexer, KtTokens.ARROW) ? new DetachedCallback(declaration, formals) : null;
         }
 
-        private String callbackTupleBindings(KotlinLexer lexer, IrType type) {
+        private SourceLambdaSignature authoredLambdaSignature(Site declaration) {
+            return sourceLambdaSignatures.get(new SourcePosition(declaration.line(),
+                entry.getColumnNumber(declaration.offset())));
+        }
+
+        private DetachedCallback authoredCallback(Site declaration, int firstHook, SourceLambdaSignature authored,
+                                                   List<IrValueParameter> arguments, List<DetachedFormal> formals) {
+            if (authored.arrowLine() < 0) {
+                if (arguments.size() == 1 && arguments.get(0).getName().asString().equals("it")) {
+                    formals.add(new DetachedFormal(arguments.get(0), "it"));
+                } else if (!arguments.isEmpty()) {
+                    return null;
+                }
+                return new DetachedCallback(declaration, formals);
+            }
+            if (authored.arrowLine() >= firstHook || arguments.size() != authored.parameters().size()) return null;
+            for (int i = 0; i < arguments.size(); i++) {
+                var parameter = authored.parameters().get(i);
+                var value = arguments.get(i);
+                if (parameter.destructured()) {
+                    int slots = capturableTupleSlots(value.getType());
+                    if (!value.getName().isSpecial() || parameter.names().size() > slots) return null;
+                    formals.add(new DetachedFormal(value, "\0" + String.join("\0", parameter.names())));
+                } else {
+                    var name = parameter.names().get(0);
+                    if (!value.getName().asString().equals(name)) return null;
+                    formals.add(new DetachedFormal(value, name));
+                }
+            }
+            return new DetachedCallback(declaration, formals);
+        }
+
+        private int capturableTupleSlots(IrType type) {
             if (!(type instanceof IrSimpleType simple) || simple.getNullability() == SimpleTypeNullability.MARKED_NULLABLE ||
-                !isDetachedValueTuple(type, 0) || !consumeCallbackToken(lexer, KtTokens.LPAR)) return null;
-            var names = new ArrayList<String>(simple.getArguments().size());
+                !isDetachedValueTuple(type, 0)) return 0;
+            return simple.getArguments().size();
+        }
+
+        private String callbackTupleBindings(KotlinLexer lexer, IrType type) {
+            int slots = capturableTupleSlots(type);
+            if (slots == 0 || !consumeCallbackToken(lexer, KtTokens.LPAR)) return null;
+            var names = new ArrayList<String>(slots);
             do {
-                if (callbackToken(lexer) != KtTokens.IDENTIFIER || names.size() == simple.getArguments().size()) return null;
+                if (callbackToken(lexer) != KtTokens.IDENTIFIER || names.size() == slots) return null;
                 var name = lexer.getTokenText();
                 if (name.startsWith("`")) return null;
                 names.add(name);
@@ -1209,7 +1305,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             var types = context.getIrBuiltIns();
             int offset = start.offset();
-            var detached = detachedCallback(storedCallback, firstHook);
+            int callbackHook = firstHook;
+            if (storedCallback != null) {
+                var declaration = site(storedCallback.getStartOffset());
+                if (declaration != null && firstHook <= declaration.line() && authoredLambdaSignature(declaration) != null) {
+                    // This line can carry the owner's hook before the lambda's brace.
+                    // The authored declaration proves which following lines can belong to the callback.
+                    int following = splitOperators.statementHookLines().nextSetBit(declaration.line() + 1);
+                    if (following >= 0 && following <= end.line()) callbackHook = following;
+                }
+            }
+            var detached = detachedCallback(storedCallback, callbackHook);
             var scopeHook = storedCallback == null ? saveScope : detached == null ? saveStoredScope : beginStoredCallback;
             var save = BuildersKt.IrCallImpl(offset, offset, scopeHook.getOwner().getReturnType(),
                 scopeHook, 0, null, null);

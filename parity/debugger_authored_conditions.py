@@ -2849,6 +2849,35 @@ def detached_general_object_callback_frames(source):
     }, expected
 
 
+def detached_psi_signature_callbacks(source):
+    store = "kotlin_debug_store_psi_callback"
+    invoke = "kotlin_debug_invoke_psi_callback"
+    clear = "kotlin_debug_clear_psi_callback"
+
+    def marked(label):
+        return next(i for i, value in enumerate(source, 1) if value.rstrip().endswith("// PSI callback " + label))
+
+    escaped, implicit, call, caller = map(marked, ("explicit escaped", "inline implicit", "call", "caller"))
+    display = "lambda in " + store
+    inside_escaped = [6, STORE, escaped, display, STORE, call, invoke]
+    inside_implicit = [6, STORE, implicit, display, STORE, call, invoke]
+    outside = [3, STORE, caller, invoke]
+    return {
+        "anchors": [escaped, implicit, caller],
+        "calls": [[store, "escaped"], [invoke, "8"], [store, "implicit"], [invoke, "8"], [clear]],
+        "record_full_stack": True, "expected_full_stacks": [inside_escaped, outside, inside_implicit, outside],
+        "unique_locals": ["phase-key", "it", "changed", "reply"],
+        "present_locals": {escaped: ["phase-key","changed"], implicit: ["it","changed"], caller: ["reply"]},
+        "absent_locals": {escaped: ["it","reply"], implicit: ["phase-key","reply"], caller: ["phase-key","it","changed"]},
+        "results": ["stored", "9", "stored", "24", "cleared"],
+    }, [
+        (inside_escaped[1:4], {"phase-key": 8, "it": None, "changed": 9, "reply": None}),
+        (outside[1:4], {"phase-key": None, "it": None, "changed": None, "reply": 9}),
+        (inside_implicit[1:4], {"phase-key": None, "it": 8, "changed": 24, "reply": None}),
+        (outside[1:4], {"phase-key": None, "it": None, "changed": None, "reply": 24}),
+    ]
+
+
 def detached_object_receiver_callbacks(source):
     store = "kotlin_debug_store_object_receiver_callback"
     invoke = "kotlin_debug_invoke_object_receiver_callback"
@@ -6711,6 +6740,7 @@ CASES = {
     "property-visible-inline-accessors": property_visible_inline_accessors,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-object-receiver-callbacks": detached_object_receiver_callbacks,
+    "detached-psi-signature-callbacks": detached_psi_signature_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,

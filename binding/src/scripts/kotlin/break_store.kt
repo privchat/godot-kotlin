@@ -11918,6 +11918,36 @@ class BreakStore : GodotScript() {
         return "cleared-containers"
     }
 
+    private var storedPsiCallback: ((Long) -> Long)? = null
+
+    fun kotlin_debug_store_psi_callback(mode: String): String {
+        if (mode == "escaped") {
+            storedPsiCallback = { `phase-key`: Long ->
+                val changed = `phase-key` + 1L
+                check(changed > 0L) // PSI callback explicit escaped
+                changed
+            }
+        } else {
+            storedPsiCallback = { require(it != 0L)
+                val changed = it * 3L
+                check(changed > 0L) // PSI callback inline implicit
+                changed
+            }
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_psi_callback(value: String): String {
+        val active = checkNotNull(storedPsiCallback)
+        val reply = active(value.toLong()) // PSI callback call
+        return "$reply" // PSI callback caller
+    }
+
+    fun kotlin_debug_clear_psi_callback(): String {
+        storedPsiCallback = null
+        return "cleared"
+    }
+
     private var storedBorrowedReceiver: (godot.scripting.GodotObject.(Boolean) -> Long)? = null
     private var storedMathReceiver: (godot.scripting.Color.() -> Double)? = null
 
