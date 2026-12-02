@@ -215,6 +215,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+- 同一干净源码提交通过官方 beta3 CodeEdit 接收者补全、Git 索引备份恢复、编辑器伴随资源导入及扩展接收者断点。 [联合验收](../logs/development/beta3-p0-round153-combined/manifest.json)
+
 - 同一干净源码提交通过官方 beta3 CodeEdit 跨文件委托导航、Git 目录归档恢复、编辑器扩展及零参数或隐式 it 的回调断点。 [联合验收](../logs/development/beta3-p0-round152-combined/manifest.json)
 
 - 同一干净源码提交通过官方 beta3 CodeEdit 写入导航、Git 嵌套父目录恢复、Inspector 撤销钩子及解构回调断点。 [联合验收](../logs/development/beta3-p0-round151-combined/manifest.json)

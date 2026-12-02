@@ -1,0 +1,59 @@
+{
+  "frozen_run": {
+    "commit": "3309890a760c182f699d6ac97701a85f0afa69f7",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1
+      },
+      {
+        "command": "dev.py build",
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 135
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 90
+      },
+      {
+        "command": "dev.py check --headless",
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 7598
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "context_results": [
+    "KOTLIN_COMPILER_CONTEXT_DISPATCH_RESULT failures=0",
+    "KOTLIN_COMPILER_CONTEXT_SCOPE_RESULT failures=1",
+    "KOTLIN_COMPILER_CONTEXT_ARGUMENTS_RESULT failures=1",
+    "KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT failures=0"
+  ],
+  "failed_observations": [
+    "KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=true inherited=true wrong=true missing=true ambiguous=true nested=true covariant_boundary=true mixed_variance=true overload=false",
+    "KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=p5259 row=11 expected=[\"p5259Ordinary\", \"p5259Receiver\", \"p5259Vararg\"] actual=[]",
+    "KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=p5259 row=11 expected=[\"p5259Ordinary\"] actual=[]",
+    "KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=false wrong_type_refusal=false exact_lookup=true receiver_fixed_candidate=false"
+  ],
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "raw_log_sha256": {
+    "ci-results.json": "edd76228d5e880f85e2ff940ac5705640349403ff20b9a8720bfb6e6e69e8cf6",
+    "ci-dev-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "ci-dev-build.log": "8a6484f3562a4410cda21bf056b89844f6e8a37aec875ec00bb858deffab0cd8",
+    "ci-dev-verify-native-only.log": "82f8f78b648cf8f28c02cf9aa01cd3fb67322507b84f24d27ba498f478b8e0ba",
+    "ci-dev-check.log": "449c3997c211c84590a5fcd6fe5d289821924148527c15589b76a415e1c83ecd",
+    "editor-compiler-context.log": "4e16f4a8f4a8a2b5fa9cde04ecf7a8a19cbae1a667601300a604463c3db2b00f",
+    "kcompilercompletion-context.log": "dbbbc78c8491d509f3410f3e2d7c511d0ac117f029cd33c708784080b665a5a1"
+  }
+}

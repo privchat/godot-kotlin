@@ -1,0 +1,64 @@
+{
+  "backup-original": {
+    "restored_stat_backed_shard": true,
+    "mixed_staging": false,
+    "shard": "sharedindex.501a7989e901c69d173b111ea2e039f68337e494",
+    "sha256": "c75cfc3eec9f7233391ccf9c72d658dc4df213936da6950b3adcb3893f8c59f2",
+    "entries": 2,
+    "preserved": true,
+    "editor_exits": [
+      0,
+      0
+    ],
+    "without_backup_exit": 1,
+    "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree",
+    "interruption_exit": -9
+  },
+  "backup-mixed": {
+    "restored_stat_backed_shard": true,
+    "mixed_staging": true,
+    "shard": "sharedindex.75508e664d94d8187627deeaa698b7ceab096cb0",
+    "sha256": "10bdabcbb102f411077d30f7a25c762af10ca8cbba0b8078cf2588550244bba8",
+    "entries": 2,
+    "preserved": true,
+    "editor_exits": [
+      0,
+      0
+    ],
+    "without_backup_exit": 1,
+    "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree",
+    "interruption_exit": -9
+  },
+  "backup-foreign": {
+    "backup_refused": "foreign",
+    "reason": "outside the two recorded trees",
+    "preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "without_backup_exit": 1,
+    "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree",
+    "interruption_exit": -9
+  },
+  "backup-late": {
+    "backup_refused": "late",
+    "preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "without_backup_exit": 1,
+    "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree",
+    "interruption_exit": -9
+  },
+  "backup-wrong-shard": {
+    "backup_refused": "wrong-shard",
+    "reason": "does not reference this exact backup shard",
+    "preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "without_backup_exit": 1,
+    "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree",
+    "interruption_exit": -9
+  }
+}
