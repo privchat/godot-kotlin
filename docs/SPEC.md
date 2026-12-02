@@ -10,6 +10,8 @@
 
 官方 beta3 CodeEdit 已验收普通函数和成员函数中的命名上下文参数及有界挂起签名。超出索引预算时要求候选闭包、缓冲区与源码快照完整，FIR 无错误解析才返回精确坐标。实测拒绝缺少或歧义的上下文、无效调用和遗漏的更具体候选。 [专项验收](../logs/development/beta3-p0-psi-context-suspend/result.json)
 
+官方 beta3 CodeEdit 已验收上下文函数类型与匿名上下文参数。FIR 核对显式传参、空值守卫、扩展及挂起组合，拒绝缺少上下文、歧义或候选闭包不全的跳转。锁定版本接受 `context(_: T)` 和 `context(T) (A) -> B`。 [专项验收](../logs/development/beta3-p0-psi-context-types/result.json)
+
 ## 集成架构与契约
 
 | 层 | 设计与可观察行为 |

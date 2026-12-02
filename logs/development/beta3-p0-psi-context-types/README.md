@@ -1,0 +1,9 @@
+# Kotlin context function types in the ordinary lexical scope
+
+Official Apple Silicon Godot 4.8-beta3 CodeEdit exercised Kotlin lookup in a project above the 256-file budget. The frozen smoke test first observed the missing context type leaf. Both complete sessions use the same `1488849b1e481151eb0a19f06761be9c1af789ce` Native Debug binding, Kotlin/Native KLIBs and cinterop binaries. The editor completion host and paired CodeEdit fixtures are identical. Only the three `SourceLookupShape` classes change in the candidate editor compiler plugin.
+
+PSI reads the context type dependencies of a function type and the type of each anonymous contextual slot. An anonymous slot contributes to the source closure without introducing a name in any lexical frame. The existing source inventory and clean FIR rules decide the actual overload, classifier or local declaration. The function type callee must keep its verified declaration line, and the captured editor buffer and on-disk source stay unchanged.
+
+The CodeEdit cases cover the context type, receiver and nullable return leaves, explicit context arguments, named and anonymous providers, null guards, extension and suspend function values, a renamed type alias, and a more specific higher-order overload. The editor rejects a wrong explicit context type, absent context, ambiguous same-level providers and an omitted more specific overload. The existing context/suspend scope mode is the compatibility control.
+
+The pinned Kotlin/Native syntax matrix independently accepts `context(_: T)` for anonymous declarations and type-only `context(T)` in function types. It rejects the legacy `context(T)` declaration and the `context(name: T)` and `context(_: T)` spellings inside a function type. The separate type ambiguity fixture records the compiler's multiple potential contexts diagnostic. Inherited receiver proof and broader unproved contextual forms remain pending.

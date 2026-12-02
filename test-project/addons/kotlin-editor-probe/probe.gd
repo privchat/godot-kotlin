@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicontexttypes":
+		call_deferred("_kotlin_budget_psi_context_types")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsieffects":
 		call_deferred("_kotlin_budget_psi_effects")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsifunctiontypes":
@@ -20053,6 +20055,124 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_context_types() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI context types require CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.contextual.*\n"
+	prefix += "import proof.contextual.ContextCall as ChosenContextCall\n"
+	var row := prefix.count("\n")
+	var explicit := """fun inspect(
+    step: context(ContextEnv) (Int) -> ContextResult,
+    environment: ContextEnv
+): ContextResult =
+    step(environment, 3)
+"""
+	var guarded := """context(environment: ContextEnv)
+fun inspect(step: (context(ContextEnv) (Int) -> ContextResult)?): ContextResult? {
+    if (step != null) {
+        return step(3)
+    }
+    return null
+}
+"""
+	var anonymous := """context(_: ContextEnv)
+fun inspect(step: context(ContextEnv) (Int) -> ContextResult): ContextResult {
+    return step(3)
+}
+"""
+	var extension := """context(_: ContextEnv)
+fun inspect(step: context(ContextEnv) ContextTarget.(Int) -> ContextResult, target: ContextTarget): ContextResult {
+    return target.step(3)
+}
+"""
+	var renamed := """context(_: ContextEnv)
+fun inspect(step: ChosenContextCall): ContextResult {
+    return step(3)
+}
+"""
+	var overload := """fun inspect(step: context(ContextEnv) (Int) -> ContextResult, enabled: Boolean): Int =
+    if (enabled) chooseContextual(step) else 0
+"""
+	var suspended := anonymous.replace("fun inspect(step: context", "suspend fun inspect(step: suspend context")
+	var context_leaf_ok := await _budget_lambda_target(editor, base, prefix + explicit,
+		"ZContextFunctionTypes.kt", "open class ContextEnv", row + 1, "ContextEnv")
+	var nullable_result_ok := await _budget_lambda_target(editor, base, prefix + guarded,
+		"ZContextFunctionTypes.kt", "class ContextResult", row + 1, "ContextResult")
+	var receiver_leaf_ok := await _budget_lambda_target(editor, base, prefix + extension,
+		"ZContextFunctionTypes.kt", "class ContextTarget", row + 1, "ContextTarget")
+	var explicit_ok := await _analysis_probe_lookup(editor, prefix + explicit, "step", row + 4, row + 1)
+	explicit_ok = explicit_ok and editor.text == prefix + explicit and editor.get_line(row + 1).contains("context(ContextEnv)")
+	var guarded_ok := await _analysis_probe_lookup(editor, prefix + guarded, "step", row + 3, row + 1)
+	guarded_ok = guarded_ok and editor.text == prefix + guarded and editor.get_line(row + 1).contains("ContextResult)?")
+	var anonymous_ok := await _analysis_probe_lookup(editor, prefix + anonymous, "step", row + 2, row + 1)
+	anonymous_ok = anonymous_ok and editor.text == prefix + anonymous and editor.get_line(row).contains("context(_: ContextEnv)")
+	var extension_ok := await _analysis_probe_lookup(editor, prefix + extension, "step", row + 2, row + 1)
+	extension_ok = extension_ok and editor.text == prefix + extension and editor.get_line(row + 1).contains("ContextTarget.(Int)")
+	var alias_leaf_ok := await _budget_lambda_target(editor, base, prefix + renamed,
+		"ZContextFunctionTypes.kt", "typealias ContextCall", row + 1, "ChosenContextCall")
+	var alias_invoke_ok := await _analysis_probe_lookup(editor, prefix + renamed, "step", row + 2, row + 1)
+	alias_invoke_ok = alias_invoke_ok and editor.text == prefix + renamed and editor.get_line(row + 1).contains("ChosenContextCall")
+	var exact_ok := await _budget_lambda_target(editor, base, prefix + overload,
+		"ZContextualExact.kt", "fun chooseContextual(step: context(ContextEnv)", row + 1, "chooseContextual")
+	var suspended_ok := await _analysis_probe_lookup(editor, prefix + suspended, "step", row + 2, row + 1)
+	suspended_ok = suspended_ok and editor.text == prefix + suspended and editor.get_line(row + 1).contains("suspend context(ContextEnv)")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[explicit.replace("step(environment, 3)", "step(7, 3)"), "step", row + 4],
+		[anonymous.replace("context(_: ContextEnv)", ""), "step", row + 2],
+		[anonymous.replace("context(_: ContextEnv)", "context(_: ContextLeft, _: ContextRight)"), "step", row + 2],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/ZContextualExact.kt"
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact contextual overload behind the index header")
+	if late != null:
+		late.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		late.close()
+	editor.text = prefix + overload
+	var omitted := await _p5295_lookup_refused(editor, base, "chooseContextual", row + 1,
+		editor.get_line(row + 1).find("chooseContextual") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the contextual overload")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_CONTEXT_TYPES context_leaf=", context_leaf_ok, " nullable_result=", nullable_result_ok,
+		" receiver_leaf=", receiver_leaf_ok, " explicit_invoke=", explicit_ok, " guarded_named=", guarded_ok,
+		" anonymous_invoke=", anonymous_ok, " anonymous_extension=", extension_ok, " alias_leaf=", alias_leaf_ok,
+		" alias_invoke=", alias_invoke_ok, " exact_overload=", exact_ok, " suspend_invoke=", suspended_ok,
+		" wrong_argument_refused=", refusals[0], " missing_context_refused=", refusals[1], " ambiguous_context_refused=", refusals[2],
+		" omitted_contextual_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(context_leaf_ok and nullable_result_ok and receiver_leaf_ok and explicit_ok and guarded_ok and anonymous_ok and extension_ok
+		and alias_leaf_ok and alias_invoke_ok and exact_ok and suspended_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		"context function type scope selected an incorrect declaration or ignored an invalid call")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close context function type scope probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_CONTEXT_TYPES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

@@ -230,7 +230,12 @@ public final class SourceLookupShape {
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
             if (owner != null && !scope.ownerMembers()) return null;
             for (var parameter : function.getContextParameters()) {
-                if (!namedContext(parameter) || !scope.bind(parameter.getNameIdentifier(), parameter.getTypeReference())) return null;
+                if (!authoredContext(parameter)) return null;
+                var name = parameter.getNameIdentifier();
+                var type = parameter.getTypeReference();
+                // An anonymous slot contributes to implicit context resolution without introducing a lexical name.
+                boolean complete = "_".equals(name.getText()) ? scope.type(type) : scope.bind(name, type);
+                if (!complete) return null;
             }
             for (var parameter : function.getValueParameters()) {
                 if (parameter.isVarArg() || parameter.hasDefaultValue()
@@ -241,10 +246,10 @@ public final class SourceLookupShape {
             return scope;
         }
 
-        private static boolean namedContext(KtParameter parameter) {
+        private static boolean authoredContext(KtParameter parameter) {
             var name = parameter.getNameIdentifier();
-            return parameter.isContextParameter() && name != null && !"_".equals(name.getText())
-                    && SIMPLE_NAME.matcher(name.getText()).matches() && !parameter.hasDefaultValue() && !parameter.isVarArg();
+            return parameter.isContextParameter() && name != null && SIMPLE_NAME.matcher(name.getText()).matches()
+                    && !parameter.hasDefaultValue() && !parameter.isVarArg();
         }
 
         private boolean ownerMembers() {
@@ -255,7 +260,7 @@ public final class SourceLookupShape {
                             || !member.getContextReceivers().isEmpty() || member.getContextParameters().size() > 8
                             || !type(member.getTypeReference()) || member.getValueParameters().size() > 16) return false;
                     for (var parameter : member.getContextParameters()) {
-                        if (!namedContext(parameter) || !type(parameter.getTypeReference())) return false;
+                        if (!authoredContext(parameter) || !type(parameter.getTypeReference())) return false;
                     }
                     for (var param : member.getValueParameters()) {
                         if (param.isVarArg() || param.hasDefaultValue() || !type(param.getTypeReference())) return false;
@@ -409,8 +414,17 @@ public final class SourceLookupShape {
         }
 
         private boolean functionType(KtFunctionType function, int depth) {
-            if (++typesVisited > MAX_REFERENCES || function.getContextReceiverList() != null
-                    || function.getContextParameterList() != null || function.getParameters().size() > 8) return false;
+            if (++typesVisited > MAX_REFERENCES || function.getParameters().size() > 8) return false;
+            var context = function.getContextParameterList();
+            if (context != null) {
+                var contextTypes = context.typeReferences();
+                // The pinned compiler accepts only the type-only context form on function types.
+                if (!context.getContextParameters().isEmpty() || contextTypes.isEmpty() || contextTypes.size() > 8) return false;
+                for (var contextType : contextTypes) {
+                    if (!type(contextType, depth)) return false;
+                }
+                effects = true;
+            }
             var receiver = function.getReceiverTypeReference();
             if ((function.getReceiver() != null && !type(receiver, depth))
                     || !type(function.getReturnTypeReference(), depth)) return false;

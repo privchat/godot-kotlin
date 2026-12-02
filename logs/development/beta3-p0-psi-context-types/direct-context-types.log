@@ -1,0 +1,9 @@
+context_leaf expected=Types.kt correct=True result=LOOKUP false false 0 ContextEnv indexed-0.kt 2 FILE	indexed-0.kt	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+explicit_invoke expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	186	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+anonymous_invoke expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	186	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+extension_invoke expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	186	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+renamed_type expected=Types.kt correct=True result=LOOKUP false false 0 ChosenContextCall indexed-0.kt 7 FILE	indexed-0.kt	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+renamed_invoke expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	186	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+suspended_invoke expected=buffer.kt correct=True result=LOOKUP false false 4 step buffer.kt 5 GUARD	186	e580c509154ecc3c2c0ae5e7bbbc9a2b261ae97780c0cc4400bd55f39cb25a69	res://scripts/Types.kt
+ambiguous_providers expected=None correct=True result=
+missing_provider expected=None correct=True result=

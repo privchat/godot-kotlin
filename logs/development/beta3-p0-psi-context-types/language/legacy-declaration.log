@@ -1,0 +1,9 @@
+language/legacy-declaration.kt:4:9: error: context parameters must be named. Use '_' to declare an anonymous context parameter.
+context(Env) fun choose(): Int = 1
+        ^^^
+language/legacy-declaration.kt:5:9: error: context parameters must be named. Use '_' to declare an anonymous context parameter.
+context(Env) fun call(): Int = choose()
+        ^^^
+language/legacy-declaration.kt:5:32: error: no context argument for 'Env' found.
+context(Env) fun call(): Int = choose()
+                               ^^^^^^

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r144-nav.kX69V2/stock/parity/editor_tooling.py", line 2699, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r144-nav.kX69V2/stock/parity/editor_tooling.py", line 2568, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsicontexttypes (KOTLIN_BUDGET_PSI_CONTEXT_TYPES_RESULT) exit 1; see /private/tmp/godot-r144-nav.kX69V2/stock/logs/development/kbudgetpsicontexttypes.log

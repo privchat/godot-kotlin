@@ -1,0 +1,4 @@
+declaration context receivers=0
+parameter name=_ actual_id=_ context=true
+parameter name=named actual_id=named context=true
+function list=KtContextReceiverList named=0 types=Env,Other

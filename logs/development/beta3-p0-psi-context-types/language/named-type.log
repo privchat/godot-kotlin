@@ -1,0 +1,3 @@
+language/named-type.kt:4:34: error: named context parameters in function types are unsupported. Use syntax 'context(Type)' instead.
+fun call(env: Env, step: context(env: Env) (Int) -> Int): Int = step(env, 3)
+                                 ^^^^^^^^
