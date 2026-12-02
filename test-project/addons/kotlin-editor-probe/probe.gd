@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinitialization":
+		call_deferred("_kotlin_budget_psi_initialization")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinheritance":
 		call_deferred("_kotlin_budget_psi_inheritance")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicontexttypes":
@@ -20057,6 +20059,128 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_initialization() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "initialization lookup requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.initflow.*\n"
+	var row := prefix.count("\n")
+	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "initializer_shadow":
+		var scoped := """class ActiveInit(seed: Payload, condition: Boolean) : Parent<Payload>(0) {
+    init {
+        if (condition) {
+            val seed: Alternate = Alternate()
+            seed.initialize(3)
+        }
+        initialize(seed)
+    }
+}
+"""
+		var local := await _budget_lambda_target(editor, base, prefix + scoped,
+			"InitTypes.kt", "fun initialize(value: Int)", row + 4, "initialize")
+		var restored := await _budget_lambda_target(editor, base, prefix + scoped,
+			"InitTypes.kt", "fun initialize(value: T)", row + 6, "initialize")
+		var disk_unchanged := FileAccess.get_file_as_string(path) == disk
+		print("KOTLIN_BUDGET_PSI_INITIALIZATION_SHADOW local=", local, " restored=", restored,
+			" disk=", disk_unchanged)
+		_check(local and restored and disk_unchanged, "init block changed the outer constructor parameter binding")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close initializer shadow lookup probe")
+		await _frames(4)
+		print("KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
+	var derived := """class ActiveInit(
+    seed: Payload,
+    start: Int = evaluate(seed),
+    mode: Boolean = false,
+) : Parent<Payload>(evaluate(seed)) {
+    private val chosen: Int = this.initialize(seed)
+    init {
+        val receiver: Alternate = Alternate()
+        receiver.initialize(3)
+        initialize(seed)
+    }
+    constructor(input: Payload, flag: Boolean): this(input, evaluate(input), flag)
+}
+"""
+	var direct_super := """class AnotherInit : Parent<Payload> {
+    constructor(input: Payload): super(evaluate(input))
+}
+"""
+	var exact_file := "ZInitializerExact.kt"
+	var exact_signature := "fun evaluate(value: Payload)"
+	var default_call := await _budget_lambda_target(editor, base, prefix + derived, exact_file, exact_signature, row + 2, "evaluate")
+	var default_parameter := await _analysis_probe_lookup(editor, prefix + derived, "seed", row + 2, row + 1)
+	default_parameter = default_parameter and editor.text == prefix + derived
+	var primary_super := await _budget_lambda_target(editor, base, prefix + derived, exact_file, exact_signature, row + 4, "evaluate")
+	var property_this := await _budget_lambda_target(editor, base, prefix + derived,
+		"InitTypes.kt", "fun initialize(value: T)", row + 5, "initialize")
+	var init_shadow := await _budget_lambda_target(editor, base, prefix + derived,
+		"InitTypes.kt", "fun initialize(value: Int)", row + 8, "initialize")
+	var init_restored := await _budget_lambda_target(editor, base, prefix + derived,
+		"InitTypes.kt", "fun initialize(value: T)", row + 9, "initialize")
+	var init_parameter := await _analysis_probe_lookup(editor, prefix + derived, "seed", row + 9, row + 1)
+	init_parameter = init_parameter and editor.text == prefix + derived
+	var secondary_this := await _budget_lambda_target(editor, base, prefix + derived, exact_file, exact_signature, row + 11, "evaluate")
+	var secondary_super := await _budget_lambda_target(editor, base, prefix + direct_super, exact_file, exact_signature, row + 1, "evaluate")
+	var top := "val chosen: Int = evaluate(Payload())\n"
+	var top_property := await _budget_lambda_target(editor, base, prefix + top, exact_file, exact_signature, row, "evaluate")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[derived.replace("start: Int = evaluate(seed)", "start: Int = this.initialize(seed)"), "initialize"],
+		[derived.replace("start: Int = evaluate(seed)", "start: Int = evaluate(mode)"), "evaluate"],
+		[derived.replace("start: Int = evaluate(seed)", "start: Int = evaluate(seed"), "evaluate"],
+	]:
+		editor.text = prefix + str(fixture[0])
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], row + 2,
+			editor.get_line(row + 2).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/" + exact_file
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact initializer candidate past its index header")
+	if late != null:
+		late.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		late.close()
+	editor.text = prefix + derived
+	var omitted := await _p5295_lookup_refused(editor, base, "evaluate", row + 2, editor.get_line(row + 2).find("evaluate") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the exact initializer candidate")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INITIALIZATION default_call=", default_call, " default_parameter=", default_parameter,
+		" primary_super=", primary_super, " property_this=", property_this, " init_shadow=", init_shadow,
+		" init_restored=", init_restored, " init_parameter=", init_parameter, " secondary_this=", secondary_this,
+		" secondary_super=", secondary_super, " top_property=", top_property, " premature_this_refused=", refusals[0],
+		" later_parameter_refused=", refusals[1], " malformed_refused=", refusals[2], " omitted_refused=", omitted,
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(default_call and default_parameter and primary_super and property_this and init_shadow and init_restored
+		and init_parameter and secondary_this and secondary_super and top_property and not refusals.has(false)
+		and omitted and unchanged and indexed, "initializer lookup missed its declaration or accepted a partial scope")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close initialization lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

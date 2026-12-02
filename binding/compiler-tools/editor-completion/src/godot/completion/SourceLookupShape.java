@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -24,7 +25,9 @@ import org.jetbrains.kotlin.psi.KtBreakExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
+import org.jetbrains.kotlin.psi.KtClassInitializer;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
+import org.jetbrains.kotlin.psi.KtConstructor;
 import org.jetbrains.kotlin.psi.KtContinueExpression;
 import org.jetbrains.kotlin.psi.KtDoWhileExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
@@ -46,6 +49,7 @@ import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtReturnExpression;
+import org.jetbrains.kotlin.psi.KtSecondaryConstructor;
 import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtSuperExpression;
@@ -59,6 +63,7 @@ import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
 import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
 import org.jetbrains.kotlin.psi.KtWhileExpressionBase;
+import org.jetbrains.kotlin.psi.ValueArgument;
 
 /** Extracts a bounded authored use shape. Only the subsequent compiler run can resolve it. */
 public final class SourceLookupShape {
@@ -176,6 +181,7 @@ public final class SourceLookupShape {
             out.append('\n');
             if (lexical.effects) out.append("EFFECTS\n");
             if (lexical.inheritance) out.append("INHERITANCE\n");
+            if (lexical.initialization) out.append("INITIALIZATION\n");
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -201,6 +207,8 @@ public final class SourceLookupShape {
         private boolean visitedUse;
         private boolean effects;
         private boolean inheritance;
+        private boolean initialization;
+        private boolean instanceReceiver;
         private Binding selectedBinding;
         private PsiElement envelope;
 
@@ -208,22 +216,21 @@ public final class SourceLookupShape {
             this.owner = owner;
             this.file = file;
             this.use = use;
+            this.instanceReceiver = owner != null;
             frames.push(new TreeMap<>());
         }
 
         static FunctionScope forUse(KtFile file, KtNameReferenceExpression use) {
             var function = PsiTreeUtil.getParentOfType(use, KtNamedFunction.class, true, KtFile.class);
-            if (function == null || function.getReceiverTypeReference() != null
+            if (function == null) return forInitialization(file, use);
+            if (function.getReceiverTypeReference() != null
                     || !function.getContextReceivers().isEmpty() || !function.getTypeParameters().isEmpty()
                     || function.getValueParameters().size() > 16 || function.getContextParameters().size() > 8) return null;
 
             KtClass owner = null;
             if (function.getParent() != file) {
                 if (!(function.getParent() instanceof KtClassBody body) || !(body.getParent() instanceof KtClass type)
-                        || type.getParent() != file || type.isInterface() || type.getName() == null
-                        || !SIMPLE_NAME.matcher(type.getName()).matches() || type.hasModifier(KtTokens.INNER_KEYWORD)
-                        || type.hasModifier(KtTokens.DATA_KEYWORD) || !type.getTypeParameters().isEmpty()
-                        || !type.getContextReceivers().isEmpty()) return null;
+                        || !authoredOwner(file, type)) return null;
                 owner = type;
             }
             var body = function.getBodyExpression();
@@ -251,6 +258,95 @@ public final class SourceLookupShape {
             return scope;
         }
 
+        private static boolean authoredOwner(KtFile file, KtClass type) {
+            return type.getParent() == file && !type.isInterface() && type.getName() != null
+                    && SIMPLE_NAME.matcher(type.getName()).matches() && !type.hasModifier(KtTokens.INNER_KEYWORD)
+                    && !type.hasModifier(KtTokens.DATA_KEYWORD) && type.getTypeParameters().isEmpty()
+                    && type.getContextReceivers().isEmpty();
+        }
+
+        private static FunctionScope forInitialization(KtFile file, KtNameReferenceExpression use) {
+            var container = PsiTreeUtil.findFirstParent(use, node -> node instanceof KtConstructor<?>
+                    || node instanceof KtSuperTypeCallEntry || node instanceof KtClassInitializer
+                    || node instanceof KtProperty property
+                        && (property.getParent() == file || property.getParent() instanceof KtClassBody));
+            if (container == null || container.getTextLength() > MAX_ENVELOPE) return null;
+            var owner = PsiTreeUtil.getParentOfType(container, KtClass.class, true, KtFile.class);
+            boolean authored = owner == null ? container.getParent() == file : authoredOwner(file, owner);
+            if (!authored) return null;
+            var scope = new FunctionScope(owner, file, use);
+            scope.initialization = true;
+            if (owner != null && (!scope.ownerParents() || !scope.ownerMembers())) return null;
+
+            if (container instanceof KtConstructor<?> constructor) {
+                if (constructor.getContainingClassOrObject() != owner) return null;
+                scope.instanceReceiver = false;
+                return scope.constructorUse(constructor) ? scope : null;
+            }
+            if (owner != null && !scope.bindParameters(owner.getPrimaryConstructorParameters())) return null;
+            if (container instanceof KtSuperTypeCallEntry parent) {
+                if (owner == null || !owner.getSuperTypeListEntries().contains(parent)) return null;
+                scope.instanceReceiver = false;
+                return scope.delegationUse(parent, parent.getValueArguments()) ? scope : null;
+            }
+            if (container instanceof KtClassInitializer initializer) {
+                return initializer.getContainingDeclaration() == owner && scope.initializerUse(initializer.getBody())
+                        ? scope : null;
+            }
+            if (!(container instanceof KtProperty property) || property.getDelegateExpression() != null
+                    || property.getReceiverTypeReference() != null
+                    || !property.getContextParameters().isEmpty()) return null;
+            if (property.getTypeReference() != null && !scope.type(property.getTypeReference())) return null;
+            return scope.initializerUse(property.getInitializer()) ? scope : null;
+        }
+
+        private boolean constructorUse(KtConstructor<?> constructor) {
+            var parameters = constructor.getValueParameters();
+            if (parameters.size() > 16) return false;
+            // Kotlin exposes only earlier parameters inside a default.
+            for (var parameter : parameters) {
+                var value = parameter.getDefaultValue();
+                if (value != null && PsiTreeUtil.isAncestor(value, use, false)) {
+                    return !parameter.isVarArg() && type(parameter.getTypeReference()) && initializerUse(value);
+                }
+                if (!bindParameter(parameter)) return false;
+            }
+            if (!(constructor instanceof KtSecondaryConstructor secondary) || secondary.hasImplicitDelegationCall()) {
+                return false;
+            }
+            var call = secondary.getDelegationCallOrNull();
+            return call != null && call.getLambdaArguments().isEmpty() && delegationUse(call, call.getValueArguments());
+        }
+
+        private boolean bindParameter(KtParameter parameter) {
+            return !parameter.isVarArg() && bind(parameter.getNameIdentifier(), parameter.getTypeReference());
+        }
+
+        private boolean bindParameters(List<KtParameter> parameters) {
+            if (parameters.size() > 16) return false;
+            for (var parameter : parameters) {
+                if (!bindParameter(parameter)) return false;
+            }
+            return true;
+        }
+
+        private boolean initializerUse(KtExpression value) {
+            envelope = value;
+            return value != null && PsiTreeUtil.isAncestor(value, use, false)
+                    && expression(value, false, 0) && visitedUse;
+        }
+
+        private boolean delegationUse(PsiElement call, List<? extends ValueArgument> arguments) {
+            if (!PsiTreeUtil.isAncestor(call, use, false) || arguments.size() > 16) return false;
+            envelope = call;
+            for (var argument : arguments) {
+                if (argument.getSpreadElement() != null || !expression(argument.getArgumentExpression(), false, 0)) {
+                    return false;
+                }
+            }
+            return visitedUse;
+        }
+
         private static boolean authoredContext(KtParameter parameter) {
             var name = parameter.getNameIdentifier();
             return parameter.isContextParameter() && name != null && SIMPLE_NAME.matcher(name.getText()).matches()
@@ -262,7 +358,8 @@ public final class SourceLookupShape {
             if (parents.size() > 8) return false;
             for (var parent : parents) {
                 if (parent instanceof KtSuperTypeCallEntry call) {
-                    if (!call.getValueArguments().isEmpty() || !call.getLambdaArguments().isEmpty()) return false;
+                    if ((!initialization && !call.getValueArguments().isEmpty())
+                            || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
                 } else if (!(parent instanceof KtSuperTypeEntry)) {
                     return false;
                 }
@@ -288,7 +385,13 @@ public final class SourceLookupShape {
                 } else if (declaration instanceof KtProperty property) {
                     if (property.getReceiverTypeReference() != null || property.getDelegateExpression() != null
                             || !property.getContextParameters().isEmpty() || !type(property.getTypeReference())) return false;
-                } else {
+                } else if (initialization && declaration instanceof KtSecondaryConstructor secondary) {
+                    var parameters = secondary.getValueParameters();
+                    if (parameters.size() > 16) return false;
+                    for (var parameter : parameters) {
+                        if (parameter.isVarArg() || !type(parameter.getTypeReference())) return false;
+                    }
+                } else if (!(initialization && declaration instanceof KtClassInitializer)) {
                     return false;
                 }
             }
@@ -496,19 +599,19 @@ public final class SourceLookupShape {
                 selectedBinding = bound;
             }
             if (bound != null) return true;
-            // Unqualified members of a derived owner are resolved only with its source hierarchy present.
-            if (!selector && owner != null && !inheritance) return false;
+            // Derived and initialization scopes require a clean compiler result with the complete owner closure.
+            if (!selector && owner != null && !inheritance && !initialization) return false;
             names.add(value);
             return true;
         }
 
         private boolean receiver(KtExpression receiver) {
             if (receiver instanceof KtThisExpression explicitThis) {
-                return owner != null && explicitThis.getTargetLabel() == null;
+                return instanceReceiver && explicitThis.getTargetLabel() == null;
             }
             if (receiver instanceof KtSuperExpression parent) {
                 var qualifier = parent.getSuperTypeQualifier();
-                return inheritance && parent.getTargetLabel() == null && (qualifier == null || type(qualifier));
+                return instanceReceiver && inheritance && parent.getTargetLabel() == null && (qualifier == null || type(qualifier));
             }
             return receiver instanceof KtNameReferenceExpression reference
                     && binding(reference.getReferencedName()) != null && name(reference, false);

@@ -1,0 +1,99 @@
+{
+  "baseline": "4db09edf2416cba7c3ce8b88fe55ca175d3f51e6",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "46994db066060b9a35bba95cc821b810b1eaaf71fe87aa5358ca0ff8282cec6f",
+  "binding_sha256": "53b94fdfb174230039c5c7f563bea65684912e15a9fc512771648901a85599ac",
+  "compiler_plugin_sha256": {
+    "stock": "627f832df08b0cde1fd4b884e48c3e5bb925817ee9bb16cf90fa7c3a9b84aede",
+    "repo": "c75745afc83b1b4ced840bae0f7ca2a4ef4c9132413bf271f37eb20cd3fa7cb4"
+  },
+  "sidecar_build_exit": 0,
+  "static_check_exit": 0,
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinitialization"
+      ],
+      "environment_override": {},
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 217.9,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INITIALIZATION default_call=true default_parameter=false primary_super=true property_this=false init_shadow=false init_restored=false init_parameter=false secondary_this=false secondary_super=true top_property=true premature_this_refused=true later_parameter_refused=true malformed_refused=true omitted_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinitialization"
+      ],
+      "environment_override": {},
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 118.8,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INITIALIZATION default_call=true default_parameter=true primary_super=true property_this=true init_shadow=true init_restored=true init_parameter=true secondary_this=true secondary_super=true top_property=true premature_this_refused=true later_parameter_refused=true malformed_refused=true omitted_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "shadow-after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinitialization"
+      ],
+      "environment_override": {
+        "GODOT_KOTLIN_EDITOR_PROBE_FOCUS": "initializer_shadow"
+      },
+      "log": "shadow-after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 12.0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_SHADOW local=true restored=true disk=true",
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "inheritance-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinheritance"
+      ],
+      "environment_override": {},
+      "log": "inheritance-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 118.2,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=true implicit_this=true super=true current_override=true overridden_parent=true local_shadow=true restored_inherited=true inherited_property=true qualified_super=true exact_extension=true incompatible_refused=true ambiguous_refused=true invalid_super_refused=true omitted_extension_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INHERITANCE_RESULT failures=0"
+      ]
+    }
+  ]
+}

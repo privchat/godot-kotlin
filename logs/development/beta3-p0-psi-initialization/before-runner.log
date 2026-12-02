@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r146-nav.zeksGP/stock/parity/editor_tooling.py", line 2738, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r146-nav.zeksGP/stock/parity/editor_tooling.py", line 2607, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsiinitialization (KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT) exit 1; see /private/tmp/godot-r146-nav.zeksGP/stock/logs/development/kbudgetpsiinitialization.log
