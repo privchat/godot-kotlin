@@ -5013,11 +5013,29 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-structure-retained-interior-double-target": 33,
                                 "single-structure-retained-interior-double-original": 34,
                                 "single-structure-retained-interior-double-edited": 33,
-                                "single-structure-retained-interior-double-parent-replaced": 33}
+                                "single-structure-retained-interior-double-parent-replaced": 33,
+                                "single-shared-parent-target": 33,
+                                "single-structure-whole-and-interior-shared-parent-target": 33,
+                                "single-structure-whole-and-interior-shared-parent-original": 34,
+                                "single-structure-whole-and-interior-shared-parent-late": 33,
+                                "single-structure-whole-and-interior-shared-parent-parent-replaced": 33,
+                                "single-structure-whole-and-interior-shared-parent-no-witness": 33,
+                                "single-structure-whole-and-interior-shared-parent-different-parent": 33,
+                                "single-structure-whole-and-interior-shared-parent-one-sided": 33,
+                                "single-structure-whole-and-interior-shared-parent-overflow": 59}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
 GROUPED_MIXED_TARGET_ROOT = "z-target"
+
+GROUPED_SHARED_PARENT_SUBTREES = ("z-fragments-a", "z-fragments-b")
+
+
+def shared_parent_subtrees(foreign_parent):
+    first, second = GROUPED_DIRECTORY_ROOTS
+    return (f"{first}/{GROUPED_SHARED_PARENT_SUBTREES[0]}",
+            f"{second if foreign_parent else first}/{GROUPED_SHARED_PARENT_SUBTREES[1]}")
+
 
 
 def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, git_snapshot, options, receipt, *, original):
@@ -5026,7 +5044,10 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     phase = "recover-original-file" if original else "recover-target-file"
     fixture = case.removeprefix("receipt-before-missing-grouped-file-").removesuffix("-original-direction")
     single_count = GROUPED_SINGLE_PARENT_COUNTS.get(fixture)
-    parent_dirs = GROUPED_DIRECTORY_ROOTS[:1] if single_count else GROUPED_DIRECTORY_ROOTS
+    shared_parent_group = "-shared-parent-" in fixture
+    foreign_parent = fixture.endswith("-different-parent")
+    shared_roots = tuple(child / path for path in shared_parent_subtrees(foreign_parent)) if shared_parent_group else ()
+    parent_dirs = GROUPED_DIRECTORY_ROOTS[:1] if single_count and not foreign_parent else GROUPED_DIRECTORY_ROOTS
     parents = [(child / directory) for directory in parent_dirs]
     structural = fixture.startswith("single-structure-")
     partial = fixture.startswith("single-structure-partial-")
@@ -5044,7 +5065,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     refused_at_preview = fixture in ("single-overflow", "single-no-witness",
                                      "single-structure-edited", "single-structure-partial-no-witness",
                                      "single-structure-partial-edited") or fixture.endswith((
-                                         "-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness", "-multiple"))
+                                         "-no-witness", "-overflow", "-edited", "-unwitnessed", "-missing-anchor-witness", "-multiple", "-different-parent", "-one-sided"))
     parent_replaced = fixture.endswith("-parent-replaced")
     if ordinary_with_opposite:
         shutil.rmtree(retained_path)
@@ -5119,7 +5140,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
                            child / slot if whole.startswith(("dir-", "mixed-")) else None)
         structural_missing = [child / slot / "second.bin"] if partial else [file_slot] if whole.startswith(("file-", "mixed-")) else []
     directory_groups = {directory: sorted(path for path in directory.rglob("*") if path.is_file())
-                        for directory in (whole_directory, interior_directory) if directory is not None}
+                        for directory in (whole_directory, interior_directory, *shared_roots) if directory is not None}
     missing = [path for group in directory_groups.values() for path in group] + structural_missing + ordinary_missing
     expected = {path: path.read_bytes() for path in missing}
     for directory in directory_groups:
@@ -5150,6 +5171,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     if whole_and_partial and refused_at_preview:
         reason = (fixture.removeprefix("single-structure-retained-interior-").removeprefix("double-") if retain_other_slot else
                   whole.removeprefix("and-partial-").removeprefix("and-interior-").removeprefix("and-ancestor-"))
+        reason = reason.removeprefix("shared-parent-")
         payload["expected_recovery_refusal"] = {
             "edited": "submodule file bytes differ from the recorded trees",
             "no-witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
@@ -5157,14 +5179,18 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             "unwitnessed": "an incomplete destination directory has no verified remaining file",
             "missing-anchor-witness": "each missing structural ancestor needs matching ordinary paths and an unchanged tracked witness",
             "multiple": "grouped directory recovery requires at most 32 files per subtree or loose parent",
+            "different-parent": "grouped directory recovery requires at most 32 files per subtree or loose parent",
+            "one-sided": "directory recovery requires between 1 and 32 missing files",
         }[reason]
     if late:
-        if interior_directory is None:
+        if shared_roots:
+            payload["late_recovery_directory"] = shared_roots[-1].relative_to(child).as_posix()
+        elif interior_directory is None:
             payload["late_partial_file"] = missing[-1].relative_to(child).as_posix()
         else:
             payload["late_recovery_directory"] = interior_directory.relative_to(child).as_posix()
     if parent_replaced:
-        payload["late_trusted_parent"] = retained_name or (slot if whole_and_interior else parent_dirs[0])
+        payload["late_trusted_parent"] = retained_name or (slot if whole_and_interior and not shared_roots else parent_dirs[0])
     early_exchange = None
     if retained_path and not refused_at_preview and not parent_replaced:
         early = {**payload, "receipt_phase": "complete-original-file" if original else "complete-target-file",
@@ -5186,14 +5212,25 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     steps.extend((path, [path]) for path in structural_missing)
     if interior_directory:
         steps.append((interior_directory, directory_groups[interior_directory]))
+    steps.extend((path, directory_groups[path]) for path in shared_roots)
     steps.extend((path, [path]) for path in ordinary_missing)
     menu_steps = 3 if whole_and_ancestor or whole.startswith("mixed-") else 4 if whole_and_partial else 2
+    if shared_roots:
+        menu_steps = len(directory_groups) + len(structural_missing) + 1
     if not direct:
         steps = steps[:1 if refused else menu_steps]
     tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
     remaining_paths = set(missing)
     side = "original" if original else "target"
+    file_before_subtree = None
     for step, (selected, restored_paths) in enumerate(steps, 1):
+        if direct and shared_roots and selected == shared_roots[0]:
+            early = {**payload, "receipt_phase": phase, "recovery_refused_at_preview": True}
+            (root / "submodule-checkout.json").write_text(json.dumps(early))
+            rejected = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+            assert f"case={case} phase={phase} cleanup=true ok=true" in rejected["output"], case
+            assert "ERROR:" not in rejected["output"] and git_snapshot() == before, case
+            file_before_subtree = rejected["exit"]
         relative = selected.relative_to(child).as_posix()
         remaining_paths.difference_update(restored_paths)
         if step <= menu_steps:
@@ -5205,7 +5242,15 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             if directory_step:
                 payload.update(missing_directory=relative, expected_file_count=len(restored_paths),
                                restore_original_directory=original)
-            if whole_and_interior and step == (1 if whole_and_ancestor else 2):
+            pending_shared = sum(bool(set(directory_groups[path]) & remaining_paths) for path in shared_roots)
+            if shared_roots and (selected in shared_roots or selected == interior_directory):
+                if pending_shared == 1:
+                    payload["follow_up_recovery"] = "1 verified missing directory remains."
+                elif pending_shared:
+                    payload["follow_up_recovery"] = f"{pending_shared} verified missing directories remain."
+                else:
+                    payload["follow_up_recovery"] = f"{len(ordinary_missing)} verified missing files remain under existing parents."
+            elif whole_and_interior and step == (1 if whole_and_ancestor else 2):
                 payload["follow_up_recovery"] = "1 verified missing directory remains."
             elif whole_and_partial and follows_structure and step < 3 and not whole_and_ancestor:
                 payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
@@ -5336,6 +5381,9 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             assert len(restored) == len(missing) and pending_edits == (["variant.txt"] if whole_and_partial else []), case
         if whole_and_partial:
             result["recorded_mixed_staging_preserved"] = True
+        if shared_roots:
+            result.update(shared_subtrees=[path.relative_to(child).as_posix() for path in shared_roots],
+                          file_before_subtree_refusal_exit=file_before_subtree)
         print(f"VCS_SUBMODULE_SINGLE_WITNESSED_PARENT case={case} requested={len(missing)} "
               f"restored={len(restored)} preserved=true", flush=True)
     return result
@@ -6968,6 +7016,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     shared_ancestor_one_sided = any("-parent-chain-ordinary-" in case and case.endswith("-one-sided")
                                     for case in cases or ())
     grouped_retained_opposite_fixture = any("-retained-interior-" in case for case in cases or ())
+    grouped_shared_parent_fixture = any("-shared-parent-" in case for case in cases or ())
+    grouped_shared_foreign = any(case.endswith("-different-parent") for case in cases or ())
+    grouped_shared_target_only = any(case.endswith("-shared-parent-one-sided") for case in cases or ())
     grouped_add_tail = any("-retained-interior-double-" in case or case.endswith("-retained-interior-multiple")
                            for case in cases or ())
     grouped_whole_ancestor_fixture = any("-whole-and-ancestor-" in case for case in cases or ())
@@ -7090,6 +7141,18 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 leaf_path = subtree / f"asset-{index:02}.bin"
                 leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
                 grouped_paths.append(leaf_path.relative_to(leaf).as_posix())
+    if grouped_shared_parent_fixture:
+        for offset, relative in enumerate(shared_parent_subtrees(grouped_shared_foreign)):
+            names = ("data.bin", "deep/leaf.bin") if offset == 0 else ("data.bin",)
+            for filename in names:
+                path = leaf / relative / filename
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(f"ordinary original subtree {relative}/{filename}\0".encode())
+                grouped_paths.append(path.relative_to(leaf).as_posix())
+            if grouped_shared_foreign and offset == 1:
+                path = leaf / relative / ".." / "witness.bin"
+                path.write_bytes(b"unchanged tracked sibling in different parent")
+                grouped_paths.append(path.resolve().relative_to(leaf).as_posix())
     if grouped_retirement:
         (leaf / retired_original).write_text("recorded retired leaf")
     if structural_fixture:
@@ -7155,6 +7218,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         if path.endswith("/witness.bin"):
             continue
         (leaf / path).write_bytes(f"target {path}\0".encode())
+    if grouped_shared_target_only:
+        selected_subtree = leaf / shared_parent_subtrees(False)[0]
+        (selected_subtree / "selected-only.bin").write_bytes(b"ordinary leaf absent in the other recorded tree")
+        grouped_paths.append((selected_subtree / "selected-only.bin").relative_to(leaf).as_posix())
     if structural_fixture:
         if grouped_ancestor_fixture:
             (leaf / GROUPED_STRUCTURAL_ANCESTOR / "reshape").unlink()
@@ -7642,6 +7709,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                     directory_paths += ("ward-a", "ward-b")
                 if grouped_directory_fixture:
                     directory_paths += GROUPED_DIRECTORY_ROOTS
+                if grouped_shared_parent_fixture:
+                    shared_roots = shared_parent_subtrees(grouped_shared_foreign)
+                    directory_paths += (*shared_roots, f"{shared_roots[0]}/deep")
                 if grouped_ancestor_fixture:
                     directory_paths += ("world", GROUPED_STRUCTURAL_ANCESTOR)
                     directory_paths += tuple(f"{GROUPED_STRUCTURAL_ANCESTOR}/{path}" for path in

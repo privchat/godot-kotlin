@@ -13,6 +13,8 @@
 
 关联工作树在两个异侧槽分别核验且相互独立时，可在保留两者的情况下恢复结构和 33 份以上同目录普通文件。真实中断后两方向分别确认两次布局交换，档案保留两个原件与各自的 inode，保全混合暂存、引用及收据。异侧编辑、确认后的 inode 替换或三个异侧槽均拒绝。[专项验收](../logs/development/beta3-p0-submodule-two-retained-layouts/manifest.json)
 
+同一有跟踪见证的普通父目录可混合恢复完整子树与 33 个以上缺失散叶。可独立恢复，也可在核验并补齐结构前置后恢复。官方 Tools 在真实中断后先确认两棵子树再处理散叶，保全 Git 暂存、引用和目录身份。迟到占位、父 inode 更换、缺见证、异父、单侧路径或超限均拒绝。[专项验收](../logs/development/beta3-p0-submodule-shared-parent-subtrees/manifest.json)
+
 已验证结构目录仅缺跟踪叶子时，关联工作树可先补结构叶，再补同一有见证的普通目录，合计不超过 64 个。官方 beta3 Tools 两方向各恢复 34 个文件，缺见证、已编辑结构及确认后出现占用时保全工作树和索引。 [记录](../logs/development/beta3-p0-submodule-single-parent-partial-structure/manifest.json)
 三个 AudioFrame 指针虚方法在官方 .NET Debug 和 Release 程序集中均未导出，已按 C# 公开工作流范围核对。[官方程序集记录](../logs/development/beta3-csharp-audio-pointer-surface.json)
 

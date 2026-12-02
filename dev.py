@@ -14708,7 +14708,16 @@ def main():
                               ("single-structure-retained-interior-double-target", 240),
                               ("single-structure-retained-interior-double-original", 240),
                               ("single-structure-retained-interior-double-edited", 180),
-                              ("single-structure-retained-interior-double-parent-replaced", 180)):
+                              ("single-structure-retained-interior-double-parent-replaced", 180),
+                              ("single-shared-parent-target", 240),
+                              ("single-structure-whole-and-interior-shared-parent-target", 240),
+                              ("single-structure-whole-and-interior-shared-parent-original", 240),
+                              ("single-structure-whole-and-interior-shared-parent-late", 180),
+                              ("single-structure-whole-and-interior-shared-parent-parent-replaced", 180),
+                              ("single-structure-whole-and-interior-shared-parent-no-witness", 180),
+                              ("single-structure-whole-and-interior-shared-parent-different-parent", 180),
+                              ("single-structure-whole-and-interior-shared-parent-one-sided", 180),
+                              ("single-structure-whole-and-interior-shared-parent-overflow", 180)):
             recovery_cases.append(("editor-vcs-submodule-grouped-file-" + mode, timeout,
                                    "--grouped-missing-file-case", mode))
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",
