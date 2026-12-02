@@ -1,0 +1,35 @@
+{
+  "commit": "e5d7db570f91b61958b1a182c2288608c9b0da1a",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "exit": 0,
+      "seconds": 1,
+      "log": "logs/development/ci-dev-setup.log"
+    },
+    {
+      "command": "dev.py build",
+      "exit": 0,
+      "seconds": 157,
+      "log": "logs/development/ci-dev-build.log"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "exit": 0,
+      "seconds": 95,
+      "log": "logs/development/ci-dev-verify-native-only.log"
+    },
+    {
+      "command": "dev.py check --headless",
+      "exit": 1,
+      "seconds": 11887,
+      "log": "logs/development/ci-dev-check.log"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": false,
+  "state": "finished",
+  "planned_steps": 10
+}

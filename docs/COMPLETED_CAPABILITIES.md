@@ -255,6 +255,8 @@
 
 - 字符串模板与普通字面量相加时，调试器可以停在两个方向的作者续行。官方 beta3 实测九个停点、局部值、左侧求值和最终副作用次序；旧版漏掉两个停点。[实跑](../logs/development/beta3-p0-template-literal-breakpoints/result.json)
 
+- 确认原始字符串的闭合续行仍有真实短插值 `$label`。无头断点专项按六个作者停点核对局部值和副作用顺序，最后一个停点的局部值为 `2/3`，保留跳过分支和最终输出。 [冻结版失败与专项复验](../logs/development/beta3-p0-frozen-synthetic-template-gate/manifest.json)
+
 - 导入插件的错误码越界时，六种实际重导入均标记无效，暂存的两个出参不发布且退出后不可写。正常重导入及生成的文件与官方 C# 对照摘要相同。[实跑](../logs/development/beta3-p0-editor-import-error-domain/manifest.json)
 
 - 全限定集合包装可在类型实参中引用另一条已核验的包装。真实 CodeEdit 在超预算时精确定位嵌套 Map 重载，并拒绝私有或缺失依赖。索引专项验证共享依赖、循环和八声明边界。[实跑](../logs/development/beta3-p0-qualified-alias-dependency-graph/result.json)
