@@ -2744,36 +2744,73 @@ def closed_lambda_dependencies(body, *, value_arguments=False):
             cursor += 1
         return names if positions[cursor] == parsed[1] else None
 
+    def destructured_parameter():
+        names = []
+        components = set()
+        for position in range(1, 17):
+            element = identifier()
+            if element is None:
+                return None
+            if element != "_":
+                names.append(element)
+                components.add(f"component{position}")
+            if take(")"):
+                return names, components
+            if not take(","):
+                return None
+            if take(")"):
+                return names, components
+        return None
+
+    def lambda_parameters():
+        parameters = []
+        types = set()
+        components = set()
+        if take("->"):
+            return parameters, types, components
+        for _ in range(16):
+            if take("("):
+                group = destructured_parameter()
+                if group is None:
+                    return None
+                names, operators = group
+                parameters.extend(names)
+                components.update(operators)
+            else:
+                parameter = identifier()
+                if parameter is None:
+                    return None
+                if parameter != "_":
+                    parameters.append(parameter)
+            if take(":"):
+                annotation = nominal_parameter_type()
+                if annotation is None:
+                    return None
+                types.update(annotation)
+            if take("->"):
+                return parameters, types, components
+            if not take(","):
+                return None
+        return None
+
     def lambda_body(depth):
         nonlocal cursor
         if depth > 8:
             return False
         start = cursor
-        parameters = []
-        types = set()
-        if not take("->"):
-            parameter = identifier()
-            while parameter is not None:
-                parameters.append(parameter)
-                if take(":"):
-                    annotation = nominal_parameter_type()
-                    if annotation is None:
-                        return False
-                    types.update(annotation)
-                if not take(","):
-                    break
-                parameter = identifier()
-                if parameter is None:
-                    return False
-            if parameter is None or not take("->"):
-                cursor = start
-                parameters.clear()
-                types.clear()
-        parameter_types.update(types)
-        dependencies.update(part for spelling in types for part in IDENTIFIER.findall(spelling))
-        bindings = set(parameters)
-        if len(bindings) != len(parameters) or len(bindings) > 16:
-            return False
+        header = lambda_parameters()
+        if header is None:
+            cursor = start
+            bindings = set()
+        else:
+            parameters, types, components = header
+            bindings = set(parameters)
+            if len(bindings) != len(parameters) or len(bindings) > 16:
+                return False
+            parameter_types.update(types)
+            dependencies.update(part for spelling in types for part in IDENTIFIER.findall(spelling))
+            # Only a named entry invokes its component function and adds its visible overloads.
+            dependencies.update(components)
         binding_scopes.append(bindings)
         parsed = expression(depth)
         binding_scopes.pop()

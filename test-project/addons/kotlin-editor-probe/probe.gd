@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdestructuredlambdas":
+		_kotlin_budget_destructured_lambdas()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgettypedlambdas":
 		call_deferred("_kotlin_budget_typed_lambdas")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnestedlambdas":
@@ -19945,6 +19947,87 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _kotlin_budget_destructured_lambdas() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "destructured lambda probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\n"
+	var pair := "budgetLambda { withPair { (first, second) -> first + second } }"
+	var groups := "budgetLambda(3) { seed -> withPairs { (first, _): InputPair, (second, third) -> first + second + third + seed } }"
+	var packet := "budgetLambda({ withPacket { (first, second) -> first + second } })"
+	var skipped := "budgetLambda({ withPacket { (first, _) -> first } })"
+	var positives: Array[bool] = []
+	for fixture in [
+		[pair, "ZLambdaOnly.kt", "body: () -> Int"],
+		[groups, "ZLambdaPaired.kt", "payload: Int, body: (Int) -> Int"],
+		[packet, "ZLambdaOnly.kt", "body: () -> Int"],
+	]:
+		positives.append(await _budget_destructured_lambda_target(editor, base, prefix + "val chosen = " + str(fixture[0]) + "\n",
+			fixture[1], fixture[2]))
+	var operator_path := "res://scripts/ZPacketSecond.kt"
+	var operator_source := FileAccess.get_file_as_string(operator_path)
+	var late := FileAccess.open(operator_path, FileAccess.WRITE)
+	_check(late != null, "could not move the component2 overload behind the index header")
+	if late != null:
+		late.store_string(operator_source.replace("operator fun", "// " + "x".repeat(16384) + "\noperator fun"))
+		late.close()
+	positives.append(await _budget_destructured_lambda_target(editor, base, prefix + "val chosen = " + skipped + "\n",
+		"ZLambdaOnly.kt", "body: () -> Int"))
+	editor.text = prefix + "val chosen = " + packet + "\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "budgetLambda", 2, editor.get_line(2).find("budgetLambda") + 1)
+	var restore := FileAccess.open(operator_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the implicit component2 overload")
+	if restore != null:
+		restore.store_string(operator_source)
+		restore.close()
+	editor.text = prefix + "val chosen = " + pair.replace("(first, second)", "(first, second, third)") + "\n"
+	var wrong_arity := await _p5295_lookup_refused(editor, base, "budgetLambda", 2, editor.get_line(2).find("budgetLambda") + 1)
+	editor.text = prefix + "val chosen = " + pair.replace("(first, second)", "(first, first)") + "\n"
+	var duplicate := await _p5295_lookup_refused(editor, base, "budgetLambda", 2, editor.get_line(2).find("budgetLambda") + 1)
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(operator_path) == operator_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS pair=", positives[0], " groups=", positives[1], " extension=", positives[2],
+		" underscore_skipped=", positives[3], " omitted_refused=", omitted, " arity_refused=", wrong_arity,
+		" duplicate_refused=", duplicate, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and omitted and wrong_arity and duplicate and unchanged and indexed,
+		"destructured lambdas lost the exact overload or ignored an unproved component")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close destructured lambda probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _budget_destructured_lambda_target(editor: CodeEdit, base: Control, source: String, file: String, signature: String) -> bool:
+	editor.text = source
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("budgetLambda", 2, editor.get_line(2).find("budgetLambda") + 1)
+	var found := await _until_ms(func():
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview == null or not preview.visible or not preview.title.ends_with("/" + file):
+			return false
+		var preview_code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return preview_code != null and not preview_code.editable and preview_code.get_line(preview_code.get_caret_line()).contains(signature)
+	, 20000)
+	var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if preview != null:
+		preview.hide()
+	return found and editor.text == source and editor.get_caret_line() == 0
 
 
 func _kotlin_budget_typed_lambdas() -> void:
