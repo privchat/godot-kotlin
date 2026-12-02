@@ -106,6 +106,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 同一干净提交通过嵌套 lambda 导航、按 HTTPS origin 匹配 CA、VideoStreamPlayer 无头混音暂停与恢复、StringName 整数容器的联合验收。 [证据](../logs/development/beta3-p0-round126-combined/manifest.json)
 
+本批联合验收的源码提交 `adf17455a` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round133-exports/manifest.json)
+
 本批四项联合验收的源码提交 `8352faec0` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round132-exports/manifest.json)
 
 本批四项联合验收的源码提交 `3c237bd29` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round131-exports/manifest.json)
