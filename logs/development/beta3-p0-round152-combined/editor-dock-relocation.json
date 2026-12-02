@@ -1,0 +1,129 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.3,
+    "log": "dotnet-build.log"
+  },
+  "passed": true,
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "6bb56fed266538352c6c36da9eb1c8d717b712c43d2ab9c47f5356890d7958f6",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.1,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-dock-relocation-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 3.6,
+      "trace": [
+        "CSHARP_EDITOR_DOCK_RELOCATION_EVENTS raw_before=0:1 raw_after=0:1 native=0:1,8:2,11:8 managed=4:1,8:2,11:8",
+        "CSHARP_EDITOR_DOCK_RELOCATION_LAYOUT legacy=true mounted=true duplicate=true invalid=true lateral=true no_op=true bottom=true main=true retained=true saved=true closed_slot=true guarded=true closed=true cleanup=true",
+        "CSHARP_EDITOR_DOCK_RELOCATION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-editor-dock-relocation-csharp.log",
+      "callbacks": "",
+      "snapshots": {
+        "right": {
+          "file": "editor-dock-relocation-csharp-right.cfg",
+          "sha256": "81a754f0e54e9723deb8527a1f4d37ebf97dcadb185e7222a4dddcafdbdb9793",
+          "slot": 4
+        },
+        "bottom": {
+          "file": "editor-dock-relocation-csharp-bottom.cfg",
+          "sha256": "d30bc801fdf62ee17b9ac46c601fd89c549f620416d4035fbd181a7b95647728",
+          "slot": 8
+        },
+        "main": {
+          "file": "editor-dock-relocation-csharp-main.cfg",
+          "sha256": "b21cc2cc18904ab2565b561e6e83e31df603da2eb9e35c6745dc80dd2816cb66",
+          "slot": 11
+        }
+      },
+      "events": {
+        "raw_before": "0:1",
+        "raw_after": "0:1",
+        "native": "0:1,8:2,11:8",
+        "managed": "4:1,8:2,11:8"
+      },
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.1,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-dock-relocation-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 3.8,
+      "trace": [
+        "CSHARP_EDITOR_DOCK_RELOCATION_EVENTS raw_before=0:1 raw_after=0:1 native=0:1,8:2,11:8 managed=4:1,8:2,11:8",
+        "CSHARP_EDITOR_DOCK_RELOCATION_LAYOUT legacy=true mounted=true duplicate=true invalid=true lateral=true no_op=true bottom=true main=true retained=true saved=true closed_slot=true guarded=true closed=true cleanup=true",
+        "CSHARP_EDITOR_DOCK_RELOCATION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-editor-dock-relocation-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "snapshots": {
+        "right": {
+          "file": "editor-dock-relocation-kotlin-right.cfg",
+          "sha256": "9d1ccaf93c4fcfe7bebc2de012dbb2b2476d9b7c637819b30e3ed9506c8c450f",
+          "slot": 4
+        },
+        "bottom": {
+          "file": "editor-dock-relocation-kotlin-bottom.cfg",
+          "sha256": "87d34b2dbd923e5138989cc0ace0da12bd61850112211997c8ea53b4c6964b8c",
+          "slot": 8
+        },
+        "main": {
+          "file": "editor-dock-relocation-kotlin-main.cfg",
+          "sha256": "de15943cfe690808d518e4eb4fd10ae99b658a2d881e79512d8791fa4ba46569",
+          "slot": 11
+        }
+      },
+      "events": {
+        "raw_before": "0:1",
+        "raw_after": "0:1",
+        "native": "0:1,8:2,11:8",
+        "managed": "4:1,8:2,11:8"
+      },
+      "passed": true
+    }
+  }
+}

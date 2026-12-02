@@ -1,0 +1,232 @@
+{
+  "forward": {
+    "prior_structural_exchanges": [
+      {
+        "path": "flatten",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937371,
+        "installed_inode": 194940341,
+        "late_edit_retained": false
+      },
+      {
+        "path": "reshape",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937384,
+        "installed_inode": 194941179,
+        "late_edit_retained": false
+      },
+      {
+        "path": "variant.txt",
+        "structural": false,
+        "editor_exit": 0,
+        "retained_original_inode": 194937388,
+        "installed_inode": 194942109,
+        "late_edit_retained": false
+      }
+    ],
+    "restored": {
+      "reshape/deep/first.bin": "82cddfcbbf67c108a40aa90e98317741c8e47f0a35032e329a2678eaccb62edc",
+      "reshape/second.bin": "879b6642af3099f0a15cf73df75557d58ceafa92f9c18d67cf8ef2d0f67acbb9"
+    },
+    "target_directory_inode": 194941179,
+    "index_refs_objects_receipt_preserved": true,
+    "editor_exits": [
+      0,
+      0
+    ],
+    "interruption_exit": -9,
+    "refused": false,
+    "other_missing_files": 40
+  },
+  "reverse": {
+    "prior_structural_exchanges": [
+      {
+        "path": "flatten",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194940026,
+        "installed_inode": 194940720,
+        "late_edit_retained": false
+      },
+      {
+        "path": "reshape",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194940027,
+        "installed_inode": 194941313,
+        "late_edit_retained": false
+      },
+      {
+        "path": "asset.txt",
+        "structural": false,
+        "editor_exit": 0,
+        "retained_original_inode": 194940025,
+        "installed_inode": 194942509,
+        "late_edit_retained": false
+      }
+    ],
+    "restored": {
+      "flatten/deep/first.bin": "751790177073a02d0c4947d739103e4c41a2c105c9fe43cf976a5ea6080f0bca",
+      "flatten/second.bin": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af"
+    },
+    "target_directory_inode": 194940720,
+    "index_refs_objects_receipt_preserved": true,
+    "editor_exits": [
+      0,
+      0
+    ],
+    "interruption_exit": -9,
+    "refused": false,
+    "other_missing_files": 40
+  },
+  "no-archive": {
+    "prior_structural_exchanges": [
+      {
+        "path": "flatten",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937423,
+        "installed_inode": 194940656,
+        "late_edit_retained": false
+      },
+      {
+        "path": "reshape",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937431,
+        "installed_inode": 194941238,
+        "late_edit_retained": false
+      },
+      {
+        "path": "variant.txt",
+        "structural": false,
+        "editor_exit": 0,
+        "retained_original_inode": 194937434,
+        "installed_inode": 194942472,
+        "late_edit_retained": false
+      }
+    ],
+    "restored": {},
+    "target_directory_inode": 194941238,
+    "index_refs_objects_receipt_preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "interruption_exit": -9,
+    "refused": true,
+    "other_missing_files": 40
+  },
+  "proof": {
+    "prior_structural_exchanges": [
+      {
+        "path": "flatten",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937570,
+        "installed_inode": 194940763,
+        "late_edit_retained": false
+      },
+      {
+        "path": "reshape",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937576,
+        "installed_inode": 194941370,
+        "late_edit_retained": false
+      },
+      {
+        "path": "variant.txt",
+        "structural": false,
+        "editor_exit": 0,
+        "retained_original_inode": 194937578,
+        "installed_inode": 194942565,
+        "late_edit_retained": false
+      }
+    ],
+    "restored": {},
+    "target_directory_inode": 194941370,
+    "index_refs_objects_receipt_preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "interruption_exit": -9,
+    "refused": true,
+    "other_missing_files": 40
+  },
+  "late-user": {
+    "prior_structural_exchanges": [
+      {
+        "path": "flatten",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937348,
+        "installed_inode": 194940621,
+        "late_edit_retained": false
+      },
+      {
+        "path": "reshape",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937356,
+        "installed_inode": 194941208,
+        "late_edit_retained": false
+      },
+      {
+        "path": "variant.txt",
+        "structural": false,
+        "editor_exit": 0,
+        "retained_original_inode": 194937358,
+        "installed_inode": 194942174,
+        "late_edit_retained": false
+      }
+    ],
+    "restored": {},
+    "target_directory_inode": 194941208,
+    "index_refs_objects_receipt_preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "interruption_exit": -9,
+    "refused": true,
+    "other_missing_files": 40
+  },
+  "late-proof": {
+    "prior_structural_exchanges": [
+      {
+        "path": "flatten",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937630,
+        "installed_inode": 194940829,
+        "late_edit_retained": false
+      },
+      {
+        "path": "reshape",
+        "structural": true,
+        "editor_exit": 0,
+        "retained_original_inode": 194937640,
+        "installed_inode": 194941681,
+        "late_edit_retained": false
+      },
+      {
+        "path": "variant.txt",
+        "structural": false,
+        "editor_exit": 0,
+        "retained_original_inode": 194937643,
+        "installed_inode": 194942598,
+        "late_edit_retained": false
+      }
+    ],
+    "restored": {},
+    "target_directory_inode": 194941681,
+    "index_refs_objects_receipt_preserved": true,
+    "editor_exits": [
+      0
+    ],
+    "interruption_exit": -9,
+    "refused": true,
+    "other_missing_files": 40
+  }
+}
