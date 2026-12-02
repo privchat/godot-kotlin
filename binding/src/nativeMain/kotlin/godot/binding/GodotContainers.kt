@@ -3354,7 +3354,8 @@ internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.sc
  * deep copy. The walk is the bounded nested read the generated engine-API answers already use
  * ([ContainerNesting.allowing], at most [MAX_CONTAINER_NESTING] levels), applied to this one declared parameter type; the copy then
  * keeps only the value kinds P5-192 measured in real imports (int, float, bool, String/StringName, Nil, a string-keyed
- * Dictionary). An Array, an object, a math value, a non-text key or a walk failure refuses the whole argument
+ * Dictionary). The top-level nodes/root_script may hold a Script. Copy its Resource path without retaining
+ * the Script. An Array, another object, a math value, a non-text key or a walk failure refuses the whole argument
  * (`container_fail`). No other parameter type reads nested containers: this reader is reached only through the
  * `SceneImportOptions` spelling.
  */
@@ -3363,7 +3364,7 @@ internal fun readSceneImportOptions(self: GDExtensionConstVariantPtr?): godot.sc
     val pairs = ContainerNesting.allowing { readDictionary(self) }
     val entries = pairs?.map { (key, value) -> ((key as? CValue.Text)?.value ?: return refusedOptions()) to value }
         ?: return refusedOptions()
-    return sceneOptionsFrom(entries) ?: refusedOptions()
+    return sceneOptionsFrom(entries, topLevel = true) ?: refusedOptions()
 }
 
 private fun refusedOptions(): godot.scripting.SceneImportOptions? {
@@ -3371,7 +3372,9 @@ private fun refusedOptions(): godot.scripting.SceneImportOptions? {
     return null
 }
 
-private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripting.SceneImportOptions? {
+private fun sceneOptionsFrom(
+    entries: List<Pair<String, CValue>>, topLevel: Boolean = false,
+): godot.scripting.SceneImportOptions? {
     val out = LinkedHashMap<String, Any?>()
     for ((key, value) in entries) {
         out[key] = when (value) {
@@ -3381,6 +3384,12 @@ private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripti
             is CValue.Text -> value.value
             is CValue.Nil -> null
             is CValue.Entries -> sceneOptionsFrom(value.entries) ?: return null
+            is CValue.Instance -> {
+                if (!topLevel || key != "nodes/root_script" || !NodeAccess.isClassOf(value.value, "Script")) return null
+                val path = NodeAccess.callGenerated(value.value, "Resource", "get_path", 201670096L, 0, emptyList())
+                    as? SArg.Text ?: return null
+                godot.scripting.SceneImportOptions.RootScript(path.value)
+            }
             else -> return null
         }
     }

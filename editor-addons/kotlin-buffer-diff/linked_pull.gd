@@ -152,6 +152,7 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 			directory_notice += "Create directory: " + parent + " (retained if rolled back)"
 	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "readers": open_plan.readers,
 		"history_readers": open_plan.get("history_readers", {}), "active_local": open_plan.get("active_local", ""),
+		"active_help": open_plan.get("active_help", 0),
 		"operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
 		"snapshot": snapshot.duplicate(), "file_set": file_set}
 
@@ -163,7 +164,8 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	var current := _open_file_plan(confirmation["paths"], confirmation["replacements"])
 	if not current.has("tabs") or current.tabs != confirmation.tabs or current.readers != confirmation.readers \
 			or current.get("history_readers", {}) != confirmation.history_readers \
-			or current.get("active_local", "") != confirmation.active_local:
+			or current.get("active_local", "") != confirmation.active_local \
+			or current.get("active_help", 0) != confirmation.active_help:
 		return {"reason": "The affected file or a text tab opened after verification. Close it and verify again."}
 	var snapshot: PackedStringArray = confirmation["snapshot"]
 	var result := _run(tools, snapshot, confirmation["file_set"], "--expect-plan", confirmation["digest"])
@@ -175,13 +177,13 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 					return {"applied": true, "refresh_warning": "Git published the update. The file changed again before editor refresh: " + path}
 			if not _readers_match(current.readers):
 				return {"applied": true, "refresh_warning": "Git published the update. An unrelated text tab changed before refresh."}
-			if not current.active_local.is_empty():
+			if not current.active_local.is_empty() or current.active_help != 0:
 				if not _history_readers_match(confirmation.history_readers):
 					return {"applied": true, "refresh_warning": "Git published the update. An unrelated text tab changed before refresh."}
 				var active_reader: Dictionary = current.history_readers.get(current.active_local,
 					current.readers.get(current.active_local, {}))
 				var failed := _refresh_pristine_local_tabs(current.tabs, confirmation.replacements,
-					current.active_local, active_reader)
+					current.active_local, active_reader, current.active_help)
 				if not failed.is_empty():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + failed}
 				if not _history_readers_match(confirmation.history_readers, true) or not _readers_match(current.readers):
@@ -453,18 +455,36 @@ static func _pristine_local_document(path: String, tab: Dictionary, editor: Scri
 	return null
 
 
-static func _restore_reader_tab(editor: ScriptEditor, tab: ScriptEditorBase) -> bool:
+static func _current_help_tab(editor: ScriptEditor, tabs: Dictionary) -> Control:
+	if editor.get_current_editor() != null or tabs.is_empty():
+		return null
+	# Help shares the native document container, but Godot's ScriptEditor
+	# accessor casts its active tab to ScriptEditorBase and returns null.
+	var target: Dictionary = tabs.values().front()
+	for tab in editor.get_open_script_editors():
+		if tab.get_base_editor() == instance_from_id(target.editor):
+			var container := tab.get_parent() as TabContainer
+			if container == null or not editor.is_ancestor_of(container):
+				return null
+			var active := container.get_current_tab_control()
+			if active != null and active.get_class() == "EditorHelp" and active.get_script() == null:
+				return active
+			return null
+	return null
+
+
+static func _restore_reader_tab(tab: Control) -> bool:
 	if not is_instance_valid(tab):
 		return false
-	if editor.get_current_editor() == tab:
-		return true
 	var container := tab.get_parent() as TabContainer
 	if container == null:
 		return false
+	if container.get_current_tab_control() == tab:
+		return true
 	for index in container.get_tab_count():
 		if container.get_tab_control(index) == tab:
 			container.current_tab = index
-			return editor.get_current_editor() == tab
+			return container.get_current_tab_control() == tab
 	return false
 
 
@@ -507,13 +527,21 @@ static func _reopen_pristine_local_tab(path: String, tab: Dictionary, digest: St
 
 
 static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Dictionary, active_path: String,
-		active_reader: Dictionary) -> String:
+		active_reader: Dictionary, active_help: int) -> String:
 	var editor := EditorInterface.get_script_editor()
-	var active := editor.get_current_editor()
+	var active: Control
 	var active_is_target := tabs.has(active_path)
-	var expected: Dictionary = tabs.get(active_path, active_reader)
-	if active == null or expected.is_empty() or active.get_base_editor() != instance_from_id(expected.editor):
-		return active_path
+	var active_label := "Editor Help" if active_help != 0 else active_path
+	if active_help != 0:
+		active = _current_help_tab(editor, tabs)
+		if active == null or active.get_instance_id() != active_help:
+			return active_label
+	else:
+		var script_tab := editor.get_current_editor()
+		var expected: Dictionary = tabs.get(active_path, active_reader)
+		if script_tab == null or expected.is_empty() or script_tab.get_base_editor() != instance_from_id(expected.editor):
+			return active_label
+		active = script_tab
 	var paths := tabs.keys()
 	paths.sort()
 	if active_is_target:
@@ -542,8 +570,8 @@ static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Diction
 		if not _reopen_pristine_local_tab(path, tabs[path], replacements[path.trim_prefix("res://")], prepared[path], editor):
 			failed = path
 			break
-	if not active_is_target and not _restore_reader_tab(editor, active):
-		return active_path
+	if not active_is_target and not _restore_reader_tab(active):
+		return active_label
 	return failed
 
 static func _pristine_caret(code: CodeEdit) -> bool:
@@ -773,6 +801,7 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 	if not tabs.is_empty() and unrelated_external:
 		return {}
 	var active_local := ""
+	var active_help := 0
 	var auto_reload: bool = EditorInterface.get_editor_settings().get_setting(
 		"text_editor/behavior/files/auto_reload_scripts_on_external_change") == true
 	# The explicitly confirmed Git update can reopen a verified pristine batch
@@ -812,11 +841,14 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 						history_readers[path] = embedded
 						active_local = path
 		if active_local.is_empty():
-			return {}
+			var help := _current_help_tab(editor, tabs)
+			if help == null:
+				return {}
+			active_help = help.get_instance_id()
 	elif not tabs.is_empty() and _scene_external_reload_possible():
 		return {}
 	return {"tabs": tabs, "readers": readers if not tabs.is_empty() else {},
-		"history_readers": history_readers if not tabs.is_empty() else {}, "active_local": active_local}
+		"history_readers": history_readers if not tabs.is_empty() else {}, "active_local": active_local, "active_help": active_help}
 
 
 static func _can_change(paths: PackedStringArray) -> bool:

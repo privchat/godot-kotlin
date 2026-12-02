@@ -12,10 +12,16 @@ package godot.scripting
  *
  * The values are the measured set only: `Long` (int), `Double` (float), `Boolean`, `String` (String or StringName),
  * `null` (Nil, e.g. `nodes/root_script` when no script is set), and a nested `SceneImportOptions` for a
- * string-keyed Dictionary (bounded depth). Anything else — an Array, an object, a math value — refuses the whole
+ * string-keyed Dictionary (bounded depth). The top-level `nodes/root_script` may hold a Script whose path is
+ * detached during the callback. Other objects, arrays and math values refuse the whole
  * argument (the call ends with an invalid-argument error, as for every refused parameter).
  */
 class SceneImportOptions internal constructor(private val values: Map<String, Any?>) {
+    internal class RootScript(val path: String)
+
+    /** The path of the selected Script, null when unset. A Script without a saved path has an empty path. */
+    val rootScriptPath: String? get() = (values["nodes/root_script"] as? RootScript)?.path
+
     val keys: Set<String> get() = values.keys
     val size: Int get() = values.size
 
@@ -30,7 +36,7 @@ class SceneImportOptions internal constructor(private val values: Map<String, An
     fun string(key: String): String? = values[key] as? String
     fun nested(key: String): SceneImportOptions? = values[key] as? SceneImportOptions
 
-    /** The kind of each value, for diagnostics: `int`, `float`, `bool`, `String`, `Nil` or `Dictionary`. */
+    /** The kind of each value, for diagnostics: `int`, `float`, `bool`, `String`, `Nil`, `Dictionary` or `Script`. */
     fun kind(key: String): String? = if (key !in values) null else when (values[key]) {
         null -> "Nil"
         is Long -> "int"
@@ -38,6 +44,7 @@ class SceneImportOptions internal constructor(private val values: Map<String, An
         is Boolean -> "bool"
         is String -> "String"
         is SceneImportOptions -> "Dictionary"
+        is RootScript -> "Script"
         else -> "?"
     }
 

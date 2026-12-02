@@ -22,6 +22,8 @@
 
 - 官方 .NET beta3 的关联工作树 Pull 可定向刷新多个原生 C# 源码标签，同时保留挂在场景上的无关外部 Kotlin 脚本缓存、运行实例、程序集和活动读者的编辑历史。该场景中受影响 JSON 混合标签或待重做的 C# 标签会阻止发布。 [专项验收](../logs/development/beta3-p0-linked-filtered-csharp-scene-refresh/manifest.json)
 
+- Git 定向刷新可原位恢复活动的原生 API 帮助标签与原滚动位置，并保留无关文本标签的编辑历史。确认后切换到另一帮助页会拒绝发布并保全 Git 状态。 [专项验收](../logs/development/beta3-p0-linked-native-help-reader/manifest.json)
+
 - 关闭 Godot 自动重载时，经用户确认的 Git 更新仍可定向刷新核验过的纯净 JSON、Kotlin 或 C# 标签。保留设置、活动读者和撤销重做。需要全局重载或受影响标签迟到编辑时拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-manual-scoped-refresh/manifest.json)
 
 - 关闭自动重载时，Git 定向刷新能保留无关场景内嵌 GDScript 活动标签、缓存中的未保存草稿和撤销重做。确认后更改所属文本场景会拒绝发布并保留改动。 [专项验收](../logs/development/beta3-p0-linked-embedded-scene-reader/manifest.json)
