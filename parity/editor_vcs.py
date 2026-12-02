@@ -5030,7 +5030,14 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-shared-parent-pair-no-witness": 33,
                                 "single-shared-parent-pair-overflow": 60,
                                 "single-shared-parent-pair-third-parent": 33,
-                                "single-structure-whole-and-interior-shared-parent-pair-original": 34}
+                                "single-structure-whole-and-interior-shared-parent-pair-original": 34,
+                                "single-structure-retained-interior-double-shared-parent-pair-target": 33,
+                                "single-structure-retained-interior-double-shared-parent-pair-original": 34,
+                                "single-structure-retained-interior-double-shared-parent-pair-late": 33,
+                                "single-structure-retained-interior-double-shared-parent-pair-parent-replaced": 33,
+                                "single-structure-retained-interior-double-shared-parent-pair-no-witness": 33,
+                                "single-structure-retained-interior-double-shared-parent-pair-edited": 33,
+                                "single-structure-retained-interior-double-shared-parent-pair-multiple": 33}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
@@ -5197,6 +5204,8 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     if two_parents and refused_at_preview:
         payload["expected_recovery_refusal"] = {
             "witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
+            "edited": "submodule file bytes differ from the recorded trees",
+            "multiple": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "overflow": "directory recovery requires between 1 and 64 missing files",
             "parent": "grouped directory recovery requires at most 32 files per subtree or loose parent",
         }[fixture.rsplit("-", 1)[1]]

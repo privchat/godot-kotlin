@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+关联工作树可在两处独立普通父目录恢复子树和散叶，同时保留两份独立异侧结构。官方实跑在真实中断后恢复 41／42 个路径，再逐个交换结构。两份原件及 inode 都归档，索引和引用保全。父目录替换、迟到占位、缺证、异侧编辑和第三槽均拒绝。 [验收记录](../logs/development/beta3-p0-submodule-retained-parent-pair/manifest.json)
+
 成员扩展属性可以在真实远程调试栈查看有界 List／Map 和打包数组接收者。进入访问器时分离快照，清空原集合后仍显示原值。空接收者、未知实现和超限值分别保留 Nil 或拒绝提示，自定义嵌套容器未被调试器调用。 [20 个停点及 24 个 Variant](../logs/development/beta3-p0-container-extension-debug-receivers/result.json)
 
 EditorImportPlugin 的类型化选项在真实 Import Dock 与 EditorFileSystem 实测。保留原生 StringName 和枚举标签，拒绝重复声明或错型输入，坏重导入保全原有产物。 [官方两版对照](../logs/development/beta3-p0-typed-editor-import/result.json)

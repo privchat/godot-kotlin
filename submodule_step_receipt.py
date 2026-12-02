@@ -634,11 +634,14 @@ def outer_missing_parent(checkout, name):
                  if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
 
 
-def independent_recovery_pair(groups):
+def independent_recovery_pair(groups, retained_slots=()):
     if len(groups) != 2 or not all(groups):
         return False
     first, second = sorted(groups)
-    return not second.startswith(first + "/")
+    if second.startswith(first + "/"):
+        return False
+    return all(parent != root and not parent.startswith(root + "/") and not root.startswith(parent + "/")
+               for parent in groups for root in retained_slots)
 
 
 def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False, grouped=False, structural_files=(),
@@ -1569,6 +1572,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             ordinary_missing = set()
             ordinary_directories = {}
             single_ordinary_parent = False
+            paired_ordinary_parents = False
             partial_destination_roots = ()
             partial_missing = set()
             partial_directories, partial_loose = {}, ()
@@ -1586,6 +1590,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                     # capture_missing checked every disjoint opposite slot. Keep their
                     # identities bound until the missing paths have all been restored.
                     bounded_retained_slots = len(opposite_roots) <= 2
+                    retained_names = tuple(root.decode() for root in opposite_roots)
                     exclusive = (files.keys() ^ other_tree.keys()) - structural_paths
                     need(all(captured.get(path.decode(), (None,))[0] == "target" for path in exclusive),
                          "finish all recorded additions and retirements before grouped recovery")
@@ -1633,11 +1638,19 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         partial_slots = grouped_partial and (bool(partial_directories) or not recover_directory)
                         single_loose_parent = (bounded_retained_slots and verified_interiors and
                                                (grouped_absent or partial_slots))
+                        recover_shared_parents = not opposite_roots
+                        if opposite_roots and bounded_retained_slots:
+                            # A retained slot is verified separately. Never treat a path
+                            # inside or covering that slot as an ordinary recovery parent.
+                            ordinary_names = (path.decode() for path in grouped_paths)
+                            ordinary_parents = {(outer_missing_parent(checkout, name) or name).rpartition("/")[0]
+                                                for name in ordinary_names}
+                            recover_shared_parents = independent_recovery_pair(ordinary_parents, retained_names)
                         directories, loose_paths = missing_directory_plan(
                             checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True,
                             grouped=True, allow_single_loose_parent=single_loose_parent,
                             structural_anchors=grouped_anchors,
-                            allow_shared_ordinary_parents=not opposite_roots and verified_interiors)
+                            allow_shared_ordinary_parents=recover_shared_parents and verified_interiors)
                         prefixes = tuple(root.encode() + b"/" for root in directories)
                         need(not any(path.startswith(prefixes) for path in exclusive),
                              "a grouped missing directory contains a recorded addition or retirement")
@@ -1654,7 +1667,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         single_ordinary_parent = (len(groups) == 1 and "" not in groups and
                                                   not absent_roots and bounded_retained_slots and
                                                   structural_paths.isdisjoint(missing))
-                        paired_ordinary_parents = (independent_recovery_pair(groups) and not opposite_roots and
+                        paired_ordinary_parents = (bounded_retained_slots and
+                                                   independent_recovery_pair(groups, retained_names) and
                                                    structural_paths.isdisjoint(missing) and
                                                    all(outer_missing_parent(checkout, path.decode()) is None
                                                        for path in grouped_paths))
@@ -1725,9 +1739,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         if uncovered and structural_paths.isdisjoint(uncovered):
                             # The file action can publish a structural prerequisite
                             # while witnessed ordinary subtrees stay wholly absent.
-                            directory_candidates = roots if recover_directory else missing_directory_plan(
-                                checkout, missing, files, allow_no_directories=True, grouped=grouped_recovery,
-                                allow_single_loose_parent=single_ordinary_parent)[0]
+                            if recover_directory:
+                                directory_candidates = roots
+                            elif paired_ordinary_parents:
+                                # Both known parents still exist and no absent subtree
+                                # may be restored a file at a time.
+                                directory_candidates = {}
+                            else:
+                                directory_candidates = missing_directory_plan(
+                                    checkout, missing, files, allow_no_directories=True, grouped=grouped_recovery,
+                                    allow_single_loose_parent=single_ordinary_parent)[0]
                             for directory_name, group in directory_candidates.items():
                                 parent = directory_name.rpartition("/")[0]
                                 if parent not in witnessed_parents or not group <= uncovered:
