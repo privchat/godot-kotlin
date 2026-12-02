@@ -2802,7 +2802,7 @@ func _recover_missing_target(plan: Dictionary, paths: PackedStringArray) -> bool
     if plan.case.begins_with("receipt-before-absent-structural-"):
         print("VCS_ABSENT_STRUCTURAL_PANEL ", _panel())
     var follow_up: int = 1 if "One verified file still needs exchanging." in _panel() else 0
-    for count in range(2, 65):
+    for count in range(2, 97):
         if ("\n%d verified files still need exchanging." % count) in _panel():
             follow_up = count
             break
@@ -2917,7 +2917,7 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
     if plan.case.begins_with("receipt-before-absent-structural-"):
         print("VCS_ABSENT_STRUCTURAL_PANEL ", _panel())
     var follow_up: int = 1 if "One verified file still needs exchanging." in _panel() else 0
-    for count in range(2, 65):
+    for count in range(2, 97):
         if ("\n%d verified files still need exchanging." % count) in _panel():
             follow_up = count
             break
@@ -6463,8 +6463,11 @@ def verify_complete_mixed_submodule_file(engine, root, payload, child, admin, gi
     return result
 
 
-def grouped_exchange_fixture_files():
-    return tuple(f"{parent}/cell-{index:02}.bin" for parent in ("ward-a", "ward-b") for index in range(17))
+def grouped_exchange_fixture_files(case):
+    if "-grouped-three-" not in case:
+        return tuple(f"{parent}/cell-{index:02}.bin" for parent in ("ward-a", "ward-b") for index in range(17))
+    counts = {"ward-a": 33 if case.endswith("-limit") else 32, "ward-b": 32, "ward-c": 32}
+    return tuple(f"{parent}/cell-{index:02}.bin" for parent, count in counts.items() for index in range(count))
 
 
 def grouped_retirement_paths(side):
@@ -6479,7 +6482,9 @@ def verify_grouped_mixed_exchange(engine, root, payload, child, admin, git_snaps
     destination = payload["current"] if reverse else payload["target"]
     grouped_retirement = "-retirement-" in case
     retired = grouped_retirement_paths("target" if reverse else "original") if grouped_retirement else ()
-    paths = (*retired, *grouped_exchange_fixture_files())
+    three_parents = "-grouped-three-" in case
+    parent_names = ("ward-a", "ward-b", "ward-c") if three_parents else ("ward-a", "ward-b")
+    paths = (*retired, *grouped_exchange_fixture_files(case))
     private = root.parent / f"{case}-index"
     private.write_bytes((admin / "index").read_bytes())
     subprocess.run(["/usr/bin/git", "-C", str(child), "read-tree", "--reset", "-u", destination],
@@ -6497,10 +6502,10 @@ def verify_grouped_mixed_exchange(engine, root, payload, child, admin, git_snaps
     receipt_bytes = receipt.read_bytes()
     index = (admin / "index").stat().st_ino
     archives = {}
-    witnesses = tuple(name for name in ("ward-a/witness.bin", "ward-b/witness.bin") if (child / name).exists())
+    witnesses = tuple(f"{parent}/witness.bin" for parent in parent_names if (child / parent / "witness.bin").exists())
     custody = {child / name: ((child / name).read_bytes(), (child / name).stat().st_ino, (child / name).stat().st_mtime_ns)
                for name in (*paths, *witnesses)}
-    parents = {child / name: (child / name).stat().st_ino for name in ("ward-a", "ward-b")}
+    parents = {child / name: (child / name).stat().st_ino for name in parent_names}
     exits = []
     if missing_first:
         phase = "recover-original-file" if reverse else "recover-target-file"
@@ -6517,9 +6522,9 @@ def verify_grouped_mixed_exchange(engine, root, payload, child, admin, git_snaps
         assert custody[missing][0] == git(child, "cat-file", "blob", f"{destination}:variant.txt").encode(), case
         before = after
     phase = "complete-original-file" if reverse else "complete-target-file"
-    refused_at_preview = case.endswith(("-edited", "-no-witness"))
+    refused_at_preview = case.endswith(("-edited", "-no-witness", "-limit"))
     parent_replaced = case.endswith("-parent-replaced")
-    actions = paths if grouped_retirement else paths[:3]
+    actions = paths if grouped_retirement or three_parents else paths[:3]
     cli_exits = []
     tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
     command = [sys.executable, "-B", str(tool), str(root)]
@@ -6529,7 +6534,7 @@ def verify_grouped_mixed_exchange(engine, root, payload, child, admin, git_snaps
     for offset, name in enumerate(actions):
         retirement = name in retired
         remaining = len(paths) - offset - 1
-        if offset < 3 or remaining in (32, 0):
+        if offset < 3 or remaining in (64, 32, 0):
             payload.update(receipt_phase=phase, reverse_mixed_file=reverse, mixed_next_file=name,
                            retire_file=retirement, mixed_remaining=remaining, recovery_refused_at_preview=refused_at_preview)
             if parent_replaced:
@@ -8163,8 +8168,11 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     recovery_original_fixture = step_restage == "recover-original-file"
     two_file_fixture = step_restage == "complete-two-mixed-files"
     bounded_exchange_fixture = step_restage == "complete-bounded-mixed-files"
-    grouped_exchange_fixture = bounded_exchange_fixture and any("-grouped-" in case for case in cases or ())
-    grouped_exchange_paths = grouped_exchange_fixture_files() if grouped_exchange_fixture else ()
+    grouped_exchange_case = next((case for case in cases or () if "-grouped-" in case), "") if bounded_exchange_fixture else ""
+    grouped_exchange_fixture = bool(grouped_exchange_case)
+    grouped_exchange_three = "-grouped-three-" in grouped_exchange_case
+    grouped_exchange_parents = ("ward-a", "ward-b", "ward-c") if grouped_exchange_three else ("ward-a", "ward-b")
+    grouped_exchange_paths = grouped_exchange_fixture_files(grouped_exchange_case) if grouped_exchange_fixture else ()
     grouped_retirement_fixture = grouped_exchange_fixture and any("-retirement-" in case for case in cases or ())
     mixed_recovery_path_fixture = step_restage == "complete-mixed-path-set"
     complete_file_fixture = ordinary_completion_fixture or two_file_fixture or bounded_exchange_fixture or mixed_recovery_path_fixture or step_restage in ("complete-target-file", "complete-original-file", "export-retained-exchange", "export-exchange-history", "export-exact-receipt")
@@ -8173,14 +8181,15 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if mixed_export_fixture or recovery_file_fixture or complete_file_fixture or step_restage == "recover-shared-index":
         (leaf / "variant.txt").write_bytes(b"original second side\x00")
     if recovery_file_fixture or bounded_exchange_fixture or two_file_fixture:
-        batch_files = batch_fixture_files(32)
+        batch_files = () if grouped_exchange_three else batch_fixture_files(32)
         (leaf / "extra").mkdir()
         for index, name in enumerate(batch_files):
             (leaf / name).write_bytes(f"extra tracked file {index}\0".encode())
     if grouped_exchange_fixture:
-        for name in ("ward-a", "ward-b"):
+        for name in grouped_exchange_parents:
             (leaf / name).mkdir()
-            if name != "ward-b" or not any(case.endswith("-no-witness") for case in cases or ()):
+            unwitnessed_parent = "ward-c" if grouped_exchange_three else "ward-b"
+            if name != unwitnessed_parent or not any(case.endswith("-no-witness") for case in cases or ()):
                 (leaf / name / "witness.bin").write_bytes(b"untouched shared sibling")
         for name in grouped_exchange_paths:
             (leaf / name).write_bytes(f"original {name}\x00".encode())
@@ -8800,7 +8809,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         leaf_paths += [child / part / name for part in ("branch", "previous") for name in wide_directory_names]
         leaf_paths.extend(child / path for path in grouped_paths)
         if grouped_exchange_fixture:
-            leaf_paths.extend(child / path for path in (*grouped_exchange_paths, "ward-a/witness.bin", "ward-b/witness.bin"))
+            leaf_paths.extend(child / path for path in grouped_exchange_paths)
+            leaf_paths.extend(child / parent / "witness.bin" for parent in grouped_exchange_parents)
         if grouped_retirement_fixture:
             leaf_paths.extend(child / path for side in ("original", "target") for path in grouped_retirement_paths(side))
         if grouped_retirement:
@@ -8834,7 +8844,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 if recovery_original_directory_fixture:
                     directory_paths += ("retired/deep", "retired/deep/lower", "previous")
                 if grouped_exchange_fixture:
-                    directory_paths += ("ward-a", "ward-b")
+                    directory_paths += grouped_exchange_parents
                 if grouped_directory_fixture:
                     directory_paths += (*GROUPED_DIRECTORY_ROOTS, *extra_ordinary_parents)
                 if grouped_three_directories:
@@ -10504,7 +10514,9 @@ def main() -> int:
                         choices=("forward", "wide-forward", "reverse", "limit", "edited",
                                  "grouped-forward", "grouped-missing-reverse", "grouped-retirement-forward",
                                  "grouped-retirement-missing-reverse", "grouped-retirement-parent-replaced",
-                                 "grouped-retirement-edited", "grouped-retirement-no-witness"))
+                                 "grouped-retirement-edited", "grouped-retirement-no-witness",
+                                 "grouped-three-forward", "grouped-three-missing-reverse",
+                                 "grouped-three-no-witness", "grouped-three-limit", "grouped-three-parent-replaced"))
     parser.add_argument("--submodule-step-complete-mixed-path-set-only", action="store_true")
     parser.add_argument("--submodule-step-recover-missing-and-mixed-only", action="store_true")
     parser.add_argument("--submodule-step-recover-directory-and-mixed-only", action="store_true")

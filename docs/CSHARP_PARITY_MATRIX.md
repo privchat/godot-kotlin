@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+三个独立且有可信见证的父目录可正反向交换最多 96 个两侧均跟踪的普通文件。已验收原始 inode 保全和迟到拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-parent-exchanges/manifest.json)
+
 原生 3D 输入回调接受 PASS、STOP 和 CUSTOM，对未知值和超出原生范围的 Kotlin 数值保留 PASS 行为。 [专项验收](../logs/development/beta3-p0-viewport-input-domain/result.json)
 
 CodeEdit 继承成员导航会核验父类构造实参及其依赖。无效实参、不可见工厂或遗漏候选时保持拒绝。 [专项验收](../logs/development/beta3-p0-psi-parent-arguments/result.json)

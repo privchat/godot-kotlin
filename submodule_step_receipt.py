@@ -36,6 +36,7 @@ MAX_SHARED_ORDINARY_PARENTS = 4
 MAX_GROUPED_RETAINED_SLOTS = 3
 MAX_MIXED_FILE_EXCHANGES = 32
 MAX_GROUPED_MIXED_FILE_EXCHANGES = 2 * MAX_MIXED_FILE_EXCHANGES
+MAX_THREE_PARENT_FILE_EXCHANGES = 3 * MAX_MIXED_FILE_EXCHANGES
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
@@ -1020,8 +1021,9 @@ def verify_absent_directory_roots(checkout, roots, parents):
             need(absent(parent, leaf), "a planned missing directory now exists")
 
 
-def grouped_mixed_exchange_witnesses(opposite, captured, source):
-    if not MAX_MIXED_FILE_EXCHANGES < len(opposite) <= MAX_GROUPED_MIXED_FILE_EXCHANGES:
+def grouped_mixed_exchange_witnesses(opposite, captured, source, destination, *, allow_three_parents=False):
+    limit = MAX_THREE_PARENT_FILE_EXCHANGES if allow_three_parents else MAX_GROUPED_MIXED_FILE_EXCHANGES
+    if not MAX_MIXED_FILE_EXCHANGES < len(opposite) <= limit:
         return ()
     # A source-only path can be retained like an exchange when the exact
     # observed file was verified against the recorded source tree.
@@ -1030,6 +1032,13 @@ def grouped_mixed_exchange_witnesses(opposite, captured, source):
     groups = Counter(path.rpartition("/")[0] for path in opposite)
     if not all(parent and count <= MAX_MIXED_FILE_EXCHANGES for parent, count in groups.items()):
         return ()
+    if len(opposite) > MAX_GROUPED_MIXED_FILE_EXCHANGES:
+        # The expanded batch exchanges only tracked leaves shared by both
+        # trees, under three disjoint existing parents. Source-only paths
+        # continue to use the previous bounds.
+        if (len(groups) != 3 or any(path.encode() not in destination for path in opposite) or
+                any(parent.startswith(other + "/") for parent in groups for other in groups if parent != other)):
+            return ()
     witnesses = {}
     for path, (side, content, _) in captured.items():
         parent = path.rpartition("/")[0]
@@ -2016,7 +2025,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                 source_only = [path for path in unchanged if path.encode() not in files]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
-                exchange_witnesses = grouped_mixed_exchange_witnesses(unchanged, captured, other_tree)
+                exchange_witnesses = grouped_mixed_exchange_witnesses(unchanged, captured, other_tree, files,
+                                                                      allow_three_parents=not structural_roots)
                 need((1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses) and
                      (source_only or any(side == "target" for side, _, _ in captured.values())),
                      f"between 1 and {MAX_MIXED_FILE_EXCHANGES} {counterpart} files and at least one {desired_side} file must be present")
@@ -2286,7 +2296,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                          "complete structural replacements before restoring independent missing paths")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original" and
                                     not (opposite_roots and path.encode() in structural_paths)]
-                exchange_witnesses = grouped_mixed_exchange_witnesses(pending_exchange, captured, other_tree)
+                exchange_witnesses = grouped_mixed_exchange_witnesses(pending_exchange, captured, other_tree, files,
+                                                                      allow_three_parents=not structural_roots)
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
