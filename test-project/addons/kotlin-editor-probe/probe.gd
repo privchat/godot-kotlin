@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinferredcallbacknavigation":
+		call_deferred("_kotlin_budget_inferred_callback_navigation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnamedlocalscope":
 		call_deferred("_kotlin_budget_named_local_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetauthoredcallbacknavigation":
@@ -20160,6 +20162,91 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	_check(scripts.close_file(path) == OK, "failed to close authored callback navigation probe")
 	await _frames(4)
 	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_inferred_callback_navigation() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "inferred callback navigation requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var root := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := """package proof.cbnav.user
+import proof.cbnav.model.*
+import proof.cbnav.dispatch.*
+
+context(ticket: CallbackTicket)
+fun read(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPolicy): String {
+    val topic: OtherCallbackLabel = policy.other
+"""
+	var explicit := prefix + """    return renderer.visit(input, policy) { item: CallbackTopic, flags: CallbackPolicy ->
+        if (flags.enabled) item.label.render(7) else topic.render("word")
+    }
+}
+"""
+	var inferred := explicit.replace("item: CallbackTopic, flags: CallbackPolicy", "item, flags")
+	var mixed := inferred.replace("{ item, flags ->", "{ item: CallbackTopic, flags ->").replace(
+		"item.label.render(7)", "item.label.choose(7)")
+	var argument := inferred.replace("renderer.visit(input, policy) {", "renderer.visit(input, policy, body = {").replace(
+		"item.label.render(7)", "item.label.caption").replace("    }\n}", "    })\n}")
+	var implicit_it := prefix + """    return renderer.inspect(input) {
+        it.label.render(7)
+    }
+}
+"""
+	var shadow := inferred.replace("{ item, flags ->", "{ topic, flags ->").replace(
+		'if (flags.enabled) item.label.render(7) else topic.render("word")', "topic.label.caption")
+	var matches: Array[bool] = []
+	for sample in [
+		[explicit, "CallbackLabel.kt", "fun render(value: Int)", "item.label.render(7)", "render"],
+		[inferred, "CallbackLabel.kt", "fun render(value: Int)", "item.label.render(7)", "render"],
+		[mixed, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "item.label.choose(7)", "choose"],
+		[argument, "CallbackLabel.kt", "val caption:", "item.label.caption", "caption"],
+		[implicit_it, "CallbackLabel.kt", "fun render(value: Int)", "it.label.render(7)", "render"],
+		[shadow, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
+	]:
+		var body := str(sample[0])
+		var line := body.left(body.find(str(sample[3]))).count("\n")
+		matches.append(await _budget_lambda_target(editor, root, body, sample[1], sample[2], line, sample[4]))
+	var private_member := await _authored_callback_nav_refused(editor, root,
+		inferred.replace("item.label.render(7)", "item.label.secret"), "item.label.secret", "secret")
+	var implicit_receiver := await _authored_callback_nav_refused(editor, root,
+		implicit_it.replace("renderer.inspect", "renderer.withLabel").replace("it.label.render(7)", "this.label.render(7)"),
+		"this.label.render(7)", "render")
+	var hidden_path := "res://scripts/ZCallbackNarrow.kt"
+	var content := FileAccess.get_file_as_string(hidden_path)
+	var file := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(file != null and not content.is_empty(), "failed to hide the narrower callback extension")
+	if file != null:
+		file.store_string("// " + "x".repeat(16384) + "\n" + content)
+		file.close()
+	var omitted := await _authored_callback_nav_refused(editor, root, mixed, "item.label.choose(7)", "choose")
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "failed to restore the narrower callback extension")
+	if restore != null:
+		restore.store_string(content)
+		restore.close()
+	var budget := DirAccess.get_files_at("res://scripts").size() > 256
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == content
+	print("KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION choices=", matches, " private_refused=", private_member,
+		" implicit_receiver_refused=", implicit_receiver, " omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
+	_check(not matches.has(false) and private_member and implicit_receiver and omitted and unchanged and budget,
+		"inferred callback navigation used an unproved source declaration")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close inferred callback navigation probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

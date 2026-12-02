@@ -1,0 +1,76 @@
+{
+  "baseline": "352c844439de2d92b767644070e3d70b1e6ef825",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_debug_sha256": "8d543332533f80195b5539234424927db7b5de67eccb750e2a1522c80bccb422",
+  "sidecar_exit": 0,
+  "native_artifact_source": "f23c2e21e4af570f25856c1fb8235ae0bfa5aebd",
+  "sidecar_sha256": {
+    "before": "c90ac2dc9f0ab6cdfefb78ef44b1db33bdf232364be831659046736381171c81",
+    "after": "df8199be3f09b5773953098c32ee6cb0d9fd30b7ce10989583c12f971d2fec7b"
+  },
+  "changed_sidecar_classes": [
+    "godot/completion/SourceLookupShape$FunctionScope.class",
+    "godot/completion/SourceLookupShape.class"
+  ],
+  "source_patch_sha256": "7d3ae1fe0b4584eb1cb62990ce75b9c8eaa3c3d293c07e3fa6d3c614b5165ccb",
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "e1bec43efe1b4642f5bbca42ec56cdf3897984d40d4497e307a1b350fb2704f1",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "275e6fe8bfda7a925def255a73953d48bbc53235429d94ef53c7cda8618a9146"
+  },
+  "gds_check_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "sessions": [
+    {
+      "case": "before",
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetinferredcallbacknavigation"
+      ],
+      "engine_seconds": 171.7,
+      "marker": "KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION choices=[true, false, false, false, false, false] private_refused=true implicit_receiver_refused=true omitted=true disk=true over_budget=true",
+      "log": "before-engine.log"
+    },
+    {
+      "case": "after",
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetinferredcallbacknavigation"
+      ],
+      "engine_seconds": 84.0,
+      "marker": "KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true] private_refused=true implicit_receiver_refused=true omitted=true disk=true over_budget=true",
+      "log": "after-engine.log"
+    },
+    {
+      "case": "callback-control",
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetauthoredcallbacknavigation"
+      ],
+      "engine_seconds": 62.2,
+      "marker": "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true] invisible=true omitted=true disk=true over_budget=true",
+      "log": "callback-control-engine.log"
+    }
+  ]
+}

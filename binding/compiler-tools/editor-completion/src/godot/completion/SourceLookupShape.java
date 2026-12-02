@@ -135,13 +135,13 @@ public final class SourceLookupShape {
             envelope = lexical.envelope;
         }
         var containingLambda = PsiTreeUtil.getParentOfType(reference, KtLambdaExpression.class, true, KtFile.class);
-        boolean authoredCallback = containingLambda != null && lexical != null
-                && lexical.authoredLambdas.contains(containingLambda);
+        boolean authoredCallback = lexical != null && !lexical.authoredLambdas.isEmpty();
         if (((isType || !isCall && isSelector) && lexical == null)
                 || envelope == null || envelope.getTextLength() > MAX_ENVELOPE
                 || !PsiTreeUtil.isAncestor(envelope, reference, false)
-                || (containingLambda != null && !authoredCallback
-                    && (lexical == null || !lexical.lazyLambdas.contains(containingLambda)))) return "";
+                || (containingLambda != null && (lexical == null
+                    || (!lexical.authoredLambdas.contains(containingLambda)
+                        && !lexical.lazyLambdas.contains(containingLambda))))) return "";
 
         var references = PsiTreeUtil.findChildrenOfType(envelope, KtNameReferenceExpression.class);
         if (references.size() > MAX_REFERENCES) return "";
@@ -852,6 +852,8 @@ public final class SourceLookupShape {
             if (!SIMPLE_NAME.matcher(value).matches()) return false;
             var bound = selector ? null : binding(value);
             if (reference == use) {
+                // The compiler creates implicit `it`; it has no authored declaration to open.
+                if (bound != null && bound.line() == 0) return false;
                 visitedUse = true;
                 selectedBinding = bound;
             }
@@ -946,28 +948,40 @@ public final class SourceLookupShape {
         private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
             var list = call.getValueArgumentList();
             var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
-            if (call.getLambdaArguments().size() != 1 || !call.getTypeArguments().isEmpty()
-                    || arguments.size() > 16) return false;
-            var lambda = call.getLambdaArguments().get(0).getLambdaExpression();
+            var trailing = call.getLambdaArguments();
+            if (trailing.size() > 1 || !call.getTypeArguments().isEmpty() || arguments.size() > 16) return false;
+            KtLambdaExpression lambda = trailing.isEmpty() ? null : trailing.get(0).getLambdaExpression();
+            for (var argument : arguments) {
+                var expression = argument.getArgumentExpression();
+                if (argument.getSpreadElement() != null || expression == null) return false;
+                if (expression instanceof KtLambdaExpression passed) {
+                    if (lambda != null) return false;
+                    lambda = passed;
+                } else if (!expression(expression, false, depth)) {
+                    return false;
+                }
+            }
             if (lambda == null || lambda.getBodyExpression() == null
                     || (callee != use && !containsUse(lambda.getBodyExpression(), use))
                     || !name(callee, true)) return false;
             var parameters = lambda.getValueParameters();
-            if (parameters.isEmpty() || parameters.size() > 8) return false;
-            for (var argument : arguments) {
-                if (argument.getSpreadElement() != null
-                        || !expression(argument.getArgumentExpression(), false, depth)) return false;
-            }
+            if (parameters.size() > 8) return false;
+            boolean inferredIt = parameters.isEmpty() && !lambda.getFunctionLiteral().hasParameterSpecification();
+            // A surrounding `it` can also be the winning binding in a zero-argument callback.
+            if (inferredIt && binding("it") != null) return false;
             var wasLambdaBody = authoredLambdaBody;
             frames.push(new TreeMap<>());
             authoredLambdaBody = true;
             try {
+                if (inferredIt) frames.peek().put("it", new Binding(0, false, false));
                 for (var parameter : parameters) {
                     var id = parameter.getNameIdentifier();
                     var declared = parameter.getTypeReference();
-                    if (id == null || declared == null || parameter.isVarArg() || parameter.hasDefaultValue()
-                            || parameter.hasValOrVar() || !parameter.getAnnotationEntries().isEmpty()
-                            || !bind(id, declared)) return false;
+                    if (id == null || parameter.isVarArg() || parameter.hasDefaultValue()
+                            || parameter.hasValOrVar() || !parameter.getAnnotationEntries().isEmpty()) return false;
+                    // Keep explicit names even without annotations. FIR resolves their expected types
+                    // from the enclosing call, whose overloads and aliases are in the source closure.
+                    if (declared == null ? !bindName(id) : !bind(id, declared)) return false;
                 }
                 if (!expression(lambda.getBodyExpression(), false, depth)) return false;
                 authoredLambdas.add(lambda);
