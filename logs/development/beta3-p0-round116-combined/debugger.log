@@ -1,0 +1,3 @@
+debugger-break: passed (breakpoint at break_store.kt:57, step through :58/:59 into kotlin_inner:63; body-line breakpoint :59, next over the call to :60)
+BOOLEAN_CHOICE_STEP exit=0 stops=5 log=/private/tmp/godot-r116-combined.wCqkrr/repo/logs/development/boolean-choice-debug-step.log
+BOOLEAN_CHOICE_DEBUG green exit=0 stops=12 log=/private/tmp/godot-r116-combined.wCqkrr/repo/logs/development/boolean-choice-debug.log
