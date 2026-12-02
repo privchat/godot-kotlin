@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.psi.KtContinueExpression;
 import org.jetbrains.kotlin.psi.KtDelegatedSuperTypeEntry;
 import org.jetbrains.kotlin.psi.KtDestructuringDeclaration;
 import org.jetbrains.kotlin.psi.KtDoWhileExpression;
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel;
 import org.jetbrains.kotlin.psi.KtFile;
@@ -1098,6 +1099,14 @@ public final class SourceLookupShape {
             return null;
         }
 
+        private static boolean inferredCallbackInitializer(KtCallExpression call) {
+            if (!(call.getParent() instanceof KtDotQualifiedExpression access)
+                    || access.getSelectorExpression() != call) return false;
+            return access.getParent() instanceof KtProperty property && property.isLocal() && !property.isVar()
+                    && property.getModifierList() == null && property.getTypeReference() == null
+                    && property.getInitializer() == access;
+        }
+
         private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
             var list = call.getValueArgumentList();
             var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
@@ -1114,9 +1123,10 @@ public final class SourceLookupShape {
                     return false;
                 }
             }
-            if (lambda == null || lambda.getBodyExpression() == null
-                    || (callee != use && !containsUse(lambda.getBodyExpression(), use))
-                    || !name(callee, true)) return false;
+            if (lambda == null || lambda.getBodyExpression() == null || !name(callee, true)) return false;
+            // A direct producer can determine an inferred local even with the caret outside its callback.
+            if (callee != use && !containsUse(lambda.getBodyExpression(), use)
+                    && (authoredLambdaBody || !inferredCallbackInitializer(call))) return false;
             var parameters = lambda.getValueParameters();
             if (parameters.size() > 8) return false;
             boolean inferredIt = parameters.isEmpty() && !lambda.getFunctionLiteral().hasParameterSpecification();

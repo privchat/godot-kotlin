@@ -633,8 +633,35 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	return witness
 
 
+static func _embedded_reader(path: String, code: CodeEdit, document: Resource) -> Dictionary:
+	if code == null or not document is GDScript or not document.is_built_in() \
+			or not path.begins_with("res://") or path.count("::") != 1 \
+			or document.resource_path != path or ResourceLoader.get_cached_ref(path) != document \
+			or code.text.length() > MAX_EDITOR_TEXT_BYTES or document.source_code != code.text:
+		return {}
+	var scene_path := path.get_slice("::", 0)
+	if scene_path.get_extension() != "tscn" or code.text.to_utf8_buffer().size() > MAX_EDITOR_TEXT_BYTES:
+		return {}
+	# Embedded GDScript has no independent file. Bind the owning scene's
+	# exact disk bytes and keep the existing native CodeEdit and Script.
+	var scene := FileAccess.open(scene_path, FileAccess.READ)
+	if scene == null:
+		return {}
+	var length := scene.get_length()
+	if length == 0 or length > MAX_EDITOR_TEXT_BYTES:
+		return {}
+	var bytes := scene.get_buffer(length)
+	if bytes.size() != length or scene.get_length() != length:
+		return {}
+	var hash := HashingContext.new()
+	if hash.start(HashingContext.HASH_SHA256) != OK or hash.update(bytes) != OK:
+		return {}
+	return {"editor": code.get_instance_id(), "resource": document.get_instance_id(),
+		"sha256": code.text.sha256_text(), "scene_sha256": hash.finish().hex_encode()}
+
+
 static func _history_reader(path: String, code: CodeEdit, document: Resource) -> Dictionary:
-	var reader := _reader_text(path, code, document, false, true)
+	var reader := _embedded_reader(path, code, document) if path.contains("::") else _reader_text(path, code, document, false, true)
 	if not reader.is_empty():
 		reader["history"] = [code.get_version(), code.get_saved_version(), code.has_undo(), code.has_redo()]
 	return reader
@@ -776,6 +803,14 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 				if active.get_base_editor() == instance_from_id(witnessed[path].editor):
 					active_local = path
 					break
+			if active_local.is_empty() and active.get_class() == "ScriptTextEditor":
+				var document := _tab_document(active, lists)
+				if document is GDScript and document.is_built_in():
+					var path := document.resource_path
+					var embedded := _history_reader(path, active.get_base_editor() as CodeEdit, document)
+					if not embedded.is_empty():
+						history_readers[path] = embedded
+						active_local = path
 		if active_local.is_empty():
 			return {}
 	elif not tabs.is_empty() and _scene_external_reload_possible():

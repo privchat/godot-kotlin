@@ -9514,6 +9514,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-qualified-local", "kbudgetpsiquallocal"),
         ("editor-budget-psi-branch-local", "kbudgetpsibranchlocal"),
         ("editor-budget-psi-indexed-read", "kbudgetpsiindexedread"),
+        ("editor-budget-psi-callback-result", "kbudgetpsicallbackresult"),
         ("editor-budget-psi-cast-receivers", "kbudgetpsicasts"),
         ("editor-budget-psi-arithmetic-receivers", "kbudgetpsiarithmetic"),
         ("editor-budget-psi-branch-scope", "kbudgetpsibranchscope"),

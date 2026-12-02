@@ -24,6 +24,8 @@ Git 定向刷新可保留无关的原生配置和日志文本标签。CFG 撤销
 
 关闭 Godot 自动重载时，经用户确认的 Git 更新仍可定向刷新核验过的纯净 JSON、Kotlin 或 C# 标签。保留设置、活动读者和撤销重做。需要全局重载或受影响标签迟到编辑时拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-manual-scoped-refresh/manifest.json)
 
+关闭自动重载时，Git 定向刷新能保留无关场景内嵌 GDScript 活动标签、缓存中的未保存草稿和撤销重做。确认后更改所属文本场景会拒绝发布并保留改动。 [专项验收](../logs/development/beta3-p0-linked-embedded-scene-reader/manifest.json)
+
 编辑器可接收有界调试消息快照并回包。已验收精确 Int64、嵌套打包数据、超限拒绝和卸载。 [专项验收](../logs/development/beta3-p0-editor-debugger-payload/result.json)
 
 CodeEdit 局部推断导航会验证工厂实参及完整重载候选。错型或遗漏更具体候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-inferred-locals/result.json)

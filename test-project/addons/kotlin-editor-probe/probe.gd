@@ -236,6 +236,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_destructured_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiarithmetic":
 		call_deferred("_kotlin_budget_psi_arithmetic_receivers")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
+		call_deferred("_kotlin_budget_psi_callback_result")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
 		call_deferred("_kotlin_budget_psi_cast_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
@@ -22641,6 +22643,82 @@ func _kotlin_budget_psi_arithmetic_receivers() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close arithmetic receiver probe")
 	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_callback_result() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "callback results require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.callbackresult.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: PipeExact): Int {
+    return value.pipelineRank(3)
+}
+"""
+	var trailing := """fun inspect(pipe: PipeCarrier, seed: PipeSeed): Int {
+    val selected = pipe.selectResult(seed) { item -> item.rank }
+    val copied = selected
+    return copied.pipelineRank(3)
+}
+"""
+	var named := trailing.replace("selectResult(seed) { item -> item.rank }", "selectResult(seed, transform = { item -> item.rank })")
+	var block := """fun inspect(pipe: PipeCarrier, seed: PipeSeed): Int {
+    val selected = pipe.selectResult(seed) { item ->
+        val typed: PipePayload = item
+        typed.rank
+    }
+    return selected.pipelineRank(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"PipeExact.kt", "fun pipelineRank(value: Int)", row + 1, "pipelineRank")
+	var trailing_target := await _budget_lambda_target(editor, base, prefix + trailing,
+		"PipeExact.kt", "fun pipelineRank(value: Int)", row + 3, "pipelineRank")
+	var named_target := await _budget_lambda_target(editor, base, prefix + named,
+		"PipeExact.kt", "fun pipelineRank(value: Int)", row + 3, "pipelineRank")
+	var block_target := await _budget_lambda_target(editor, base, prefix + block,
+		"PipeExact.kt", "fun pipelineRank(value: Int)", row + 5, "pipelineRank")
+	editor.text = prefix + trailing.replace("item -> item.rank", "item: String -> item.length")
+	var invalid := await _p5295_lookup_refused(editor, base, "pipelineRank", row + 3,
+		editor.get_line(row + 3).find("pipelineRank") + 1)
+	var omitted_path := "res://scripts/ZPipeProducer.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "callback result overload witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + trailing
+	var omitted := await _p5295_lookup_refused(editor, base, "pipelineRank", row + 3,
+		editor.get_line(row + 3).find("pipelineRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore callback result overload witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_CALLBACK_RESULT control=", control, " trailing=", trailing_target, " named=", named_target,
+		" typed_block=", block_target, " wrong_callback_refused=", invalid, " omitted_producer_refused=", omitted,
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(control and trailing_target and named_target and block_target and invalid and omitted and unchanged and indexed,
+		"callback result did not preserve exact targets or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close callback result probe")
+	print("KOTLIN_BUDGET_PSI_CALLBACK_RESULT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_cast_receivers() -> void:
