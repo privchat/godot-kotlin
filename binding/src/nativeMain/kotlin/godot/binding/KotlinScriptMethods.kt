@@ -1080,6 +1080,20 @@ internal class ScriptCallFrame(
         returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
     }
 
+    fun editorImportValuesArg(index: Int): godot.scripting.EditorImportValues? =
+        readEditorImportValues(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun rejectEditorImportValues(forImport: Boolean) {
+        KotlinScriptType.count("container_fail")
+        if (forImport) returnLong(godot.api.GodotError.ERR_INVALID_DATA.value) else returnBoolean(false)
+    }
+
+    fun returnEditorImportSchema(schema: godot.scripting.EditorImportSchema) {
+        val rows = editorImportSchemaItems(schema)
+        if (rows == null) KotlinScriptType.count("container_fail")
+        returnContainer(CValue.Items(rows.orEmpty(), elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
+
     fun editorImportOutputArg(index: Int): godot.scripting.EditorImportOutput? {
         val slot = containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
         val values = readTypedStringArray(slot) ?: return null

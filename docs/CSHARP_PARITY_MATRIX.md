@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+EditorImportPlugin 的类型化选项在真实 Import Dock 与 EditorFileSystem 实测。保留原生 StringName 和枚举标签，拒绝重复声明或错型输入，坏重导入保全原有产物。 [官方两版对照](../logs/development/beta3-p0-typed-editor-import/result.json)
+
 官方 beta3 CodeEdit 已验收上下文函数类型与匿名上下文参数。FIR 核对显式传参、空值守卫、扩展及挂起组合，拒绝缺少上下文、歧义或候选闭包不全的跳转。锁定版本接受 `context(_: T)` 和 `context(T) (A) -> B`。 [专项验收](../logs/development/beta3-p0-psi-context-types/result.json)
 
 关联工作树可在两处各有可信见证的普通父目录恢复总计不超过 64 个文件。官方无头真实中断后，正向、反向及混合暂存反向分别恢复 38、39、42 个路径，保留 Git 索引、引用和已存在目录的 inode。第二处缺见证、迟到占位、父目录替换、第三个父目录及超限均拒绝。 [专项验收](../logs/development/beta3-p0-submodule-witnessed-parent-pair/manifest.json)

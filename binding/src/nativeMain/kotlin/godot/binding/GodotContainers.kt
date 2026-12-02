@@ -3287,6 +3287,24 @@ private class PackedByteSnapshot {
     }
 }
 
+internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.scripting.EditorImportValues? {
+    if (!boundedRowMap(self)) return null
+    val values = readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, { key ->
+        readNameGroupKey(key)?.takeIf { validImportOptionName(it.text) }
+    }) { value ->
+        val decoded = when (variantTypeOf(value)) {
+            GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(value)?.let { CValue.Flag(it) }
+            GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { CValue.Number(it) }
+            GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(value)?.let { CValue.Decimal(it) }
+            GDEXTENSION_VARIANT_TYPE_STRING -> variantText(value)?.let { CValue.Text(it) }
+            GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(value)?.let { CValue.Name(it) }
+            else -> null
+        }
+        decoded?.let(::editorImportValue)
+    } ?: return null
+    return godot.scripting.EditorImportValues(values)
+}
+
 /**
  * P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary as a [godot.scripting.SceneImportOptions]
  * deep copy. The walk is the bounded nested read the generated engine-API answers already use

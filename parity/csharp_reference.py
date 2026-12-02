@@ -785,6 +785,43 @@ def compare_import_metadata_widths(binary, project, env, dev):
     return result
 
 
+def compare_typed_editor_import(binary, project, env, dev):
+    name = "typed-editor-import"
+    expected_error = "ERROR: Error importing 'res://reference.r144schema'."
+    scripts = {"kotlin": "kotlin_typed_editor_import.kt", "csharp": "TypedEditorImportReference.cs"}
+    expected = [
+        "CSHARP_TYPED_EDITOR_IMPORT_SHARED preset=true metadata=true artifact=true empty=true visible=true "
+        "rejected=true restored=true hidden=true cleanup=true",
+        "CSHARP_TYPED_EDITOR_IMPORT_RESULT failures=0",
+    ]
+
+    def prepare(workspace):
+        (workspace / "reference.r144schema").write_text("example\n")
+        (workspace / "malformed.r144schema").write_text("invalid\n")
+        (workspace / "typed-import-dock.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>')
+
+    probe = (ROOT / "parity/typed-editor-import/probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+                                       editor_flags=("--disable-crash-handler",), probe_source=probe)
+    for language in scripts:
+        trial = result.get(language)
+        if not trial or "trace" not in trial:
+            return result
+        output = (LOGS / trial["log"]).read_text()
+        _, begin, after = output.partition("TYPED_IMPORT_EXPECTED_INVALID_BEGIN")
+        expected_interval, end, _ = after.partition("TYPED_IMPORT_EXPECTED_INVALID_END")
+        trial["expected_reimport_errors"] = [line for line in trial["diagnostics"] if line == expected_error]
+        trial["diagnostics"] = [line for line in trial["diagnostics"] if line != expected_error]
+        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+                           and bool(begin and end) and trial["expected_reimport_errors"] == [expected_error]
+                           and expected_interval.count(expected_error) == 1)
+        if language == "kotlin":
+            trial["passed"] = trial["passed"] and trial["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for language, trial in result.items() if language in scripts)
+    return result
+
+
 def compare_editor_import(binary, project, env, dev):
     cs = WORK / "import-csharp"
     kt = WORK / "import-kotlin"
@@ -5042,6 +5079,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    typed_editor_import_report = compare_typed_editor_import(binary, project, env, dev)
+    report["typed_editor_import"] = typed_editor_import_report
+    print(f"typed_editor_import: {'passed' if typed_editor_import_report['passed'] else 'FAILED'}")
     shape_cast_snapshots_report = compare_shape_cast_snapshots(binary, project, env, dev)
     report["shape_cast_snapshots"] = shape_cast_snapshots_report
     print(f"shape_cast_snapshots: {'passed' if shape_cast_snapshots_report['passed'] else 'FAILED'}")
@@ -5124,6 +5164,7 @@ def main():
     report["passed"] = report["passed"] and input_action_bindings_report["passed"]
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
+    report["passed"] = report["passed"] and typed_editor_import_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:
