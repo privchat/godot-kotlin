@@ -709,7 +709,7 @@ def relay(client, upstream):
 
 @contextmanager
 def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=None, bind_host=None, zone=None,
-                same_host_only=False):
+                same_host_only=False, credential_matches=None):
     target = urlsplit(origin)
     listening_host = bind_host or target.hostname
     requests = []
@@ -742,6 +742,8 @@ def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=
                 password = self.rfile.read(size[0])
                 valid_user = secrets.compare_digest(user, credentials[0])
                 valid_password = secrets.compare_digest(password, credentials[1])
+                if credential_matches is not None:
+                    credential_matches.append(valid_user and valid_password)
                 self.wfile.write(bytes((1, 0 if valid_user and valid_password else 1)))
                 if not (valid_user and valid_password):
                     return

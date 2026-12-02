@@ -40,15 +40,23 @@ TLS_PROXY_CASES = ("tls-proxy-ready", "tls-proxy-mixed-direct", "tls-proxy-cross
 TLS_AUTH_CASES = ("tls-auth-basic", "tls-auth-mixed-digest", "tls-auth-mixed-anonymous", "tls-auth-crossed-helper",
                   "tls-auth-wrong-password", "tls-auth-wrong-origin-helper", "tls-auth-digest-no-fallback",
                   "tls-auth-no-helper", "tls-auth-legacy-conflict", "tls-auth-wrong-ca")
+SOCKS_AUTH_CASES = ("socks-auth-loopback", "socks-auth-sockets", "socks-auth-mixed-anonymous",
+                    "socks-auth-crossed-sockets", "socks-auth-wrong-password", "socks-auth-http-method",
+                    "socks-auth-aliased-socket", "socks-auth-legacy-conflict")
 PROXY = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
 
 
 def write_proxy_helper(helper, scope_log, proxy, user, password):
-    authority = urlsplit(proxy).netloc
+    route = urlsplit(proxy)
+    required = [f"host={route.netloc}", f"username={user}"]
+    if route.scheme.startswith("socks"):
+        required.append(f"protocol={route.scheme}")
+        if route.path:
+            required.append(f"path={route.path.lstrip('/')}")
+    scope = " && ".join(f'printf "%s\n" "$request" | /usr/bin/grep -Fx {quote(field)} >/dev/null' for field in required)
     helper.write_text(
         '#!/bin/sh\n[ "$1" = get ] || exit 0\nrequest=$(cat)\n'
-        f'if printf "%s\n" "$request" | /usr/bin/grep -Fx {quote(f"host={authority}")} >/dev/null && '
-        f'printf "%s\n" "$request" | /usr/bin/grep -Fx {quote(f"username={user}")} >/dev/null; then\n'
+        f'if {scope}; then\n'
         f'  printf "matched\n" >> {quote(str(scope_log))}\n'
         f'  printf "%s\n" {quote(f"username={user}")} {quote(f"password={password}")}\n'
         'else\n'
@@ -93,8 +101,11 @@ def control(scratch, urls, grants, proxies, ca_files, proxy_ca_files, proxy_gran
         auth_options = ()
         if proxy_grants[index]:
             user, helper, method = proxy_grants[index]
-            proxy = proxy.replace("https://", f"https://{user}@", 1)
-            auth_options = ("-c", f"http.proxyAuthMethod={method or 'basic'}", "-c", f"credential.{proxy}.helper={helper}")
+            protocol, authority = proxy.split("://", 1)
+            proxy = f"{protocol}://{user}@{authority}"
+            auth_options = ("-c", f"credential.{proxy}.helper={helper}")
+            if protocol == "https":
+                auth_options += ("-c", f"http.proxyAuthMethod={method or 'basic'}")
         options = ("-c", "http.sslVerify=true", "-c", f"http.sslCAInfo={ca_files[index]}",
                    "-c", "http.followRedirects=false", "-c", f"http.proxy={proxy or ''}",
                    "-c", "credential.helper=",
@@ -150,8 +161,10 @@ def verify_case(engine, root, extension, case):
     ready = case in ("ready", "proxy-ready", "proxy-direct-mixed", "socks-remote-ready",
                      "socks-local-and-remote", "socks-direct-mixed", "ca-ready", "ca-mixed-proxy",
                      "tls-proxy-ready", "tls-proxy-mixed-direct", "tls-auth-basic",
-                     "tls-auth-mixed-digest", "tls-auth-mixed-anonymous")
-    socks_case = case in SOCKS_CASES
+                     "tls-auth-mixed-digest", "tls-auth-mixed-anonymous", "socks-auth-loopback",
+                     "socks-auth-sockets", "socks-auth-mixed-anonymous")
+    socks_auth_case = case in SOCKS_AUTH_CASES
+    socks_case = case in SOCKS_CASES or socks_auth_case
     ca_case = case in CA_CASES
     tls_auth_case = case in TLS_AUTH_CASES
     tls_proxy_case = case in TLS_PROXY_CASES or tls_auth_case
@@ -197,6 +210,8 @@ def verify_case(engine, root, extension, case):
         proxy_grants = [None, None]
         proxy_auth_events = [[], []]
         proxy_scope_logs = [None, None]
+        socks_credential_matches = [[], []]
+        socks_socket_paths = [None, None]
         proxies = [None, None]
         if tls_proxy_case:
             for index, (origin, host) in enumerate(zip(urls, addresses, strict=True)):
@@ -225,16 +240,34 @@ def verify_case(engine, root, extension, case):
                     proxy_grants[index] = (user, str(helper), method)
                     proxy_scope_logs[index] = scope_log
         elif socks_case:
-            local_resolution = case == "socks-local-and-remote"
+            local_resolution = case in ("socks-local-and-remote", "socks-auth-loopback")
             direct_second = case == "socks-direct-mixed"
+            sockets = None
+            if case in ("socks-auth-sockets", "socks-auth-mixed-anonymous",
+                        "socks-auth-crossed-sockets", "socks-auth-aliased-socket"):
+                sockets = Path(stack.enter_context(tempfile.TemporaryDirectory(dir="/tmp", prefix="gks-"))).resolve()
             for index, origin in enumerate(urls):
                 if index == 1 and direct_second:
                     continue
                 remote_resolution = not (local_resolution and index == 0)
-                proxy, trace, connections = stack.enter_context(socks_proxy(origin, resolve_at_proxy=remote_resolution))
+                scoped = socks_auth_case and (index == 0 or case != "socks-auth-mixed-anonymous")
+                user = "fixture-socks"  # Same username, with separate proxy authorities or paths.
+                password = secrets.token_hex(20) if scoped else None
+                if sockets is not None:
+                    socks_socket_paths[index] = sockets / f"{index}.sock"
+                proxy, trace, connections = stack.enter_context(socks_proxy(
+                    origin, resolve_at_proxy=remote_resolution, socket_path=socks_socket_paths[index],
+                    credentials=(user.encode(), password.encode()) if scoped else None,
+                    credential_matches=socks_credential_matches[index]))
                 proxies[index] = proxy
                 proxy_requests[index] = trace
                 proxy_connections[index] = connections
+                if scoped:
+                    helper, scope_log = root / f"socks-helper-{index}", root / f"socks-helper-scope-{index}"
+                    supplied = secrets.token_hex(20) if index == 1 and case == "socks-auth-wrong-password" else password
+                    write_proxy_helper(helper, scope_log, proxy, user, supplied)
+                    proxy_grants[index] = (user, str(helper), None)
+                    proxy_scope_logs[index] = scope_log
                 if remote_resolution:
                     target = urlsplit(origin)
                     urls[index] = f"https://godot-origin.invalid:{target.port}{target.path}"
@@ -246,7 +279,7 @@ def verify_case(engine, root, extension, case):
             proxy_requests = tuple(item[1] for item in proxy_routes)
             if case == "proxy-direct-mixed":
                 proxies[1] = None
-        ca_files = [grant[CA] for grant in grants] if ca_case or tls_proxy_case else [str(bundle)] * len(urls)
+        ca_files = [grant[CA] for grant in grants] if ca_case or tls_proxy_case or socks_auth_case else [str(bundle)] * len(urls)
         git_control = control(root, urls, grants, proxies, ca_files, proxy_ca_files, proxy_grants, original, targets) if ready else []
         if git_control:
             if proxy_case:
@@ -256,7 +289,7 @@ def verify_case(engine, root, extension, case):
         assert all(not origin and (tls_auth_case or not proxy) for rows in proxy_headers for origin, proxy in rows), case
         assert not any(value for rows in origin_proxy_headers for value in rows), case
         for request_log in (*requests, *proxy_requests, *proxy_connections, *proxy_headers, *origin_proxy_headers,
-                            *proxy_auth_events):
+                            *proxy_auth_events, *socks_credential_matches):
             request_log.clear()
         for scope_log in proxy_scope_logs:
             if scope_log is not None:
@@ -345,6 +378,27 @@ def verify_case(engine, root, extension, case):
                     if method:
                         fields.append(method)
                 entries.append("\t".join(fields))
+        if socks_auth_case:
+            options.pop(CA)
+            if case == "socks-auth-crossed-sockets":
+                proxy_grants[1] = (proxy_grants[1][0], proxy_grants[0][1], None)
+            elif case == "socks-auth-http-method":
+                proxy_grants[1] = (*proxy_grants[1][:2], "basic")
+            elif case == "socks-auth-legacy-conflict":
+                options[PROXY + "_USER"] = proxy_grants[0][0]
+            elif case == "socks-auth-aliased-socket":
+                alias = socks_socket_paths[1].with_name("alias.sock")
+                alias.symlink_to(socks_socket_paths[1])
+                proxies[1] = f"socks5h://localhost{alias}"
+            entries = []
+            for url, grant, proxy, ca, auth in zip(urls, grants, proxies, ca_files, proxy_grants, strict=True):
+                fields = [url, grant[HELPER], proxy, ca]
+                if auth:
+                    user, proxy_helper, method = auth
+                    fields.extend(("", user, proxy_helper))
+                    if method:
+                        fields.append(method)
+                entries.append("\t".join(fields))
         options[HTTPS_GROUP] = "\n".join(entries)
         pins = [f"{url}\t{branch}\t{pinned}" for url, (branch, pinned) in zip(urls, targets, strict=True)]
         if case == "wrong-branch":
@@ -396,8 +450,16 @@ def verify_case(engine, root, extension, case):
             else:
                 assert not requests[1], case
         elif case in ("tls-proxy-no-ca", "tls-proxy-global-ca", "tls-proxy-same-authority",
-                      "tls-auth-no-helper", "tls-auth-legacy-conflict"):
-            assert not any(requests) and not any(proxy_requests), case
+                      "tls-auth-no-helper", "tls-auth-legacy-conflict", "socks-auth-http-method",
+                      "socks-auth-aliased-socket", "socks-auth-legacy-conflict"):
+            assert not any(requests) and not any(proxy_requests) and not any(proxy_connections), case
+        elif case in ("socks-auth-crossed-sockets", "socks-auth-wrong-password"):
+            assert requests[0] and not requests[1] and not proxy_requests[1], case
+            assert socks_credential_matches[0] and all(socks_credential_matches[0]), case
+            if case == "socks-auth-wrong-password":
+                assert set(socks_credential_matches[1]) == {False}, case
+            else:
+                assert not socks_credential_matches[1], case
         elif case in TLS_AUTH_CASES:
             assert requests[0] and "accepted" in proxy_auth_events[0], case
             if case == "tls-auth-wrong-origin-helper":
@@ -424,6 +486,19 @@ def verify_case(engine, root, extension, case):
         assert not any(value for rows in origin_proxy_headers for value in rows), case
         helper_calls = [path.read_text().splitlines() if path is not None and path.is_file() else []
                         for path in proxy_scope_logs]
+        if socks_auth_case:
+            if ready:
+                for matches, calls, auth in zip(socks_credential_matches, helper_calls, proxy_grants, strict=True):
+                    if auth:
+                        assert matches and all(matches) and set(calls) == {"matched"}, case
+                    else:
+                        assert not matches and not calls, case
+            elif case == "socks-auth-crossed-sockets":
+                assert "scope-refused" in helper_calls[0] and not helper_calls[1], case
+            elif case == "socks-auth-wrong-password":
+                assert set(helper_calls[1]) == {"matched"}, case
+            else:
+                assert not any(helper_calls) and not any(socks_credential_matches), case
         if tls_auth_case:
             if ready:
                 for events, calls, auth, headers in zip(proxy_auth_events, helper_calls, proxy_grants, proxy_headers, strict=True):
@@ -448,8 +523,11 @@ def verify_case(engine, root, extension, case):
             **({"same_certificate_subject": True, "per_endpoint_ca_granted": case != "ca-shared-bundle"}
                if ca_case else {}),
             **({"proxy_tls": True, "proxy_headers_present": proxy_headers} if tls_proxy_case else {}),
-            **({"proxy_auth_events": proxy_auth_events, "proxy_helper_scope": helper_calls,
-                "origin_proxy_headers_present": origin_proxy_headers} if tls_auth_case else {}),
+            **({"proxy_auth_events": proxy_auth_events} if tls_auth_case else {}),
+            **({"proxy_helper_scope": helper_calls, "origin_proxy_headers_present": origin_proxy_headers}
+               if tls_auth_case or socks_auth_case else {}),
+            **({"socks_credential_matches": socks_credential_matches,
+                "private_socket_routes": [path is not None for path in socks_socket_paths]} if socks_auth_case else {}),
             "git_unchanged": True, "private_probes_removed": True}
 
 
@@ -458,19 +536,22 @@ def main():
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     selected = parser.add_mutually_exclusive_group()
-    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES, *SOCKS_CASES, *CA_CASES, *TLS_PROXY_CASES, *TLS_AUTH_CASES))
+    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES, *SOCKS_CASES, *CA_CASES, *TLS_PROXY_CASES,
+                                             *TLS_AUTH_CASES, *SOCKS_AUTH_CASES))
     selected.add_argument("--proxy-cases", action="store_true")
     selected.add_argument("--socks-cases", action="store_true")
     selected.add_argument("--ca-cases", action="store_true")
     selected.add_argument("--tls-proxy-cases", action="store_true")
     selected.add_argument("--tls-proxy-auth-cases", action="store_true")
+    selected.add_argument("--socks-auth-cases", action="store_true")
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     engine = args.godot_app.resolve() / "Contents/MacOS/Godot"
     assert engine.is_file()
     with tempfile.TemporaryDirectory(prefix="godot-group-https-") as scratch:
         results = {}
-        cases = (TLS_AUTH_CASES if args.tls_proxy_auth_cases else TLS_PROXY_CASES if args.tls_proxy_cases else
+        cases = (SOCKS_AUTH_CASES if args.socks_auth_cases else TLS_AUTH_CASES if args.tls_proxy_auth_cases else
+                 TLS_PROXY_CASES if args.tls_proxy_cases else
                  CA_CASES if args.ca_cases else
                  SOCKS_CASES if args.socks_cases else PROXY_CASES if args.proxy_cases else CASES)
         for case in (args.case,) if args.case else cases:

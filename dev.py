@@ -14643,7 +14643,8 @@ def main():
         for mode, flags in (("multiple-https", ()), ("multiple-https-proxies", ("--proxy-cases",)),
                             ("multiple-https-socks", ("--socks-cases",)), ("multiple-https-scoped-ca", ("--ca-cases",)),
                             ("multiple-https-tls-proxy", ("--tls-proxy-cases",)),
-                            ("multiple-https-tls-proxy-auth", ("--tls-proxy-auth-cases",))):
+                            ("multiple-https-tls-proxy-auth", ("--tls-proxy-auth-cases",)),
+                            ("multiple-https-socks-auth", ("--socks-auth-cases",))):
             name = "editor-vcs-submodule-" + mode
             print(editor_suite("parity/editor_vcs_multi_https.py", name, 180, *flags,
                                "--evidence", str(LOGS / (name + ".json"))).strip())

@@ -2294,12 +2294,16 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
         val helper = fields.getOrNull(1)?.takeUnless { it.isEmpty() && fields.size >= 3 }
         if (helper != null && !validHttpsHelper(helper)) return null
         val proxy = fields.getOrNull(2)?.takeUnless { it.isEmpty() && fields.size >= 4 }
-        val proxyCaFile = fields.getOrNull(4)
+        val proxyCaFile = fields.getOrNull(4)?.takeUnless { it.isEmpty() && fields.size >= 6 }
         val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
+        val loopbackProxy = proxy?.let(httpsLoopbackProxy::matchEntire)
+        val socket = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
         if ((tlsProxy != null) != (proxyCaFile != null)) return null
         if (proxyCaFile != null && !validHttpsCaPath(proxyCaFile)) return null
-        if (proxy != null) {
-            val networkProxy = tlsProxy ?: httpsLoopbackProxy.matchEntire(proxy) ?: return null
+        if (socket != null) {
+            if (!trustedSocksSocket(socket)) return null
+        } else if (proxy != null) {
+            val networkProxy = tlsProxy ?: loopbackProxy ?: return null
             val port = networkProxy.groups["port"]?.value?.toIntOrNull() ?: return null
             if (port !in 1..65535) return null
         }
@@ -2317,10 +2321,11 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
         val caFile = fields.getOrNull(3)?.takeUnless { it.isEmpty() && fields.size >= 5 }
         if (caFile != null && (sharedCa != null || !validHttpsCaPath(caFile))) return null
         val proxyCredentials = fields.getOrNull(5)?.let { user ->
-            if (tlsProxy == null || !gitSshUser.matches(user)) return null
+            val localSocks = socket != null || loopbackProxy?.groups?.get("socks") != null
+            if ((tlsProxy == null && !localSocks) || !gitSshUser.matches(user)) return null
             val proxyHelper = fields.getOrNull(6)?.takeIf(::validHttpsHelper) ?: return null
             val method = fields.getOrNull(7)
-            if (method != null && method != "basic" && method != "digest") return null
+            if (method != null && (tlsProxy == null || (method != "basic" && method != "digest"))) return null
             HttpsProxyCredentials(user, proxyHelper, method)
         }
         endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy, caFile, proxyCaFile, proxyCredentials)
