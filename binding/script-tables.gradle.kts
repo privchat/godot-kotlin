@@ -972,6 +972,15 @@ fun isNullableEngineEnumValue(type: String): Boolean {
         (engineEnumRowShape(base)?.cellType != "ULong" && generatedKeyDictionaryBoundary(base) != null)
 }
 
+// Only active modes belong here. The SubpixelPositioning MAX_SIZE values are
+// pixel thresholds for AUTO, not values passed to the renderer as a mode.
+val textServerFontModeReturns = mapOf(
+    "_font_get_antialiasing" to ("godot.api.TextServer.FontAntialiasing" to "LCD"),
+    "_font_get_hinting" to ("godot.api.TextServer.Hinting" to "NORMAL"),
+    "_font_get_subpixel_positioning" to ("godot.api.TextServer.SubpixelPositioning" to "ONE_QUARTER"),
+    "_font_get_fixed_size_scale_mode" to ("godot.api.TextServer.FixedSizeScaleMode" to "ENABLED"),
+)
+
 fun isNullableValue(type: String): Boolean =
     (type.endsWith("?") && type.removeSuffix("?") in nullableValueBases) || isNullableEngineEnumValue(type)
 
@@ -9445,6 +9454,16 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val number = if (method.returnType == "godot.api.VisualShaderNode.PortType") "$call.value" else "$call.toLong()"
             // Godot stores types from script overrides as int. PORT_TYPE_MAX is only a bound.
             line("    frame.returnLong($number.takeIf { it in 0L..godot.api.VisualShaderNode.PortType.SAMPLER.value } ?: 0L)")
+        } else if (engineDerives(script.baseType, "TextServerExtension") &&
+            method.arguments.singleOrNull()?.type == "RID" &&
+            textServerFontModeReturns[method.name]?.let { (enumType, _) ->
+                method.returnType in setOf(enumType, "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+            } == true
+        ) {
+            val (enumType, lastMode) = textServerFontModeReturns.getValue(method.name)
+            val number = if (method.returnType == enumType) "$call.value" else "$call.toLong()"
+            // TextServerExtension's native fallback is zero for all four modes.
+            line("    frame.returnLong($number.takeIf { it in 0L..$enumType.$lastMode.value } ?: 0L)")
         } else if (method.name == "_get_format" && method.arguments.isEmpty() &&
             method.returnType in setOf("godot.api.Image.Format", "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             (engineDerives(script.baseType, "Texture2D") || engineDerives(script.baseType, "Texture3D") ||
