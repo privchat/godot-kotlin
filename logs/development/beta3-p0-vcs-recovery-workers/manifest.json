@@ -1,0 +1,279 @@
+{
+  "headless": true,
+  "original_and_parallel_commands_identical": 49,
+  "existing_three_worker_run": {
+    "headless": true,
+    "tested_commit": "8352faec01129498674124d9ac50103e5efde686",
+    "engine": "4.8.beta3.official.c51ff06e8",
+    "elapsed_s": 520.85,
+    "peak_workers": 3,
+    "cases": {
+      "editor-vcs-submodule-grouped-directory-late": {
+        "elapsed_s": 13.68,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-late": {
+        "elapsed_s": 11.63,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-complete": {
+        "elapsed_s": 32.46,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-directory-complete": {
+        "elapsed_s": 33.35,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-overflow": {
+        "elapsed_s": 10.27,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-no-witness": {
+        "elapsed_s": 10.49,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-parent-replaced": {
+        "elapsed_s": 12.55,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-target": {
+        "elapsed_s": 66.22,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-target": {
+        "elapsed_s": 71.96,
+        "exit": 0,
+        "timeout_s": 240
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-opposite": {
+        "elapsed_s": 10.62,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-edited": {
+        "elapsed_s": 10.19,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-original": {
+        "elapsed_s": 73.83,
+        "exit": 0,
+        "timeout_s": 240
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-parent-replaced": {
+        "elapsed_s": 12.17,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-original": {
+        "elapsed_s": 162.3,
+        "exit": 0,
+        "timeout_s": 300
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-partial-no-witness": {
+        "elapsed_s": 11.71,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-partial-edited": {
+        "elapsed_s": 10.97,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-partial-late": {
+        "elapsed_s": 13.27,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-partial-target": {
+        "elapsed_s": 80.15,
+        "exit": 0,
+        "timeout_s": 240
+      },
+      "editor-vcs-submodule-grouped-file-single-structure-partial-original": {
+        "elapsed_s": 80.21,
+        "exit": 0,
+        "timeout_s": 240
+      },
+      "editor-vcs-submodule-grouped-mixed-late": {
+        "elapsed_s": 12.63,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-complete": {
+        "elapsed_s": 42.14,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-path-set": {
+        "elapsed_s": 40.4,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-completed-structure": {
+        "elapsed_s": 41.33,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-pending-structure": {
+        "elapsed_s": 41.61,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-absent-structure": {
+        "elapsed_s": 52.12,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-multiple-absent-structure": {
+        "elapsed_s": 63.14,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-absent-ancestor": {
+        "elapsed_s": 52.43,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-partial-structure": {
+        "elapsed_s": 50.99,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-absent-and-partial-structure": {
+        "elapsed_s": 62.81,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-only-structure": {
+        "elapsed_s": 30.16,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-combined-cap-structure": {
+        "elapsed_s": 59.62,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-small-partial-ordinary": {
+        "elapsed_s": 28.1,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-small-partial-ordinary-retired": {
+        "elapsed_s": 27.17,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-partial-structures": {
+        "elapsed_s": 31.92,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-exchange-grouped-forward": {
+        "elapsed_s": 17.14,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-small-ancestor-partial": {
+        "elapsed_s": 34.64,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-mixed-small-ancestor-partial-finished": {
+        "elapsed_s": 35.39,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-grouped-exchange-grouped-missing-reverse": {
+        "elapsed_s": 20.2,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-partial-whole-directory-refusals": {
+        "elapsed_s": 18.4,
+        "exit": 0,
+        "timeout_s": 180
+      },
+      "editor-vcs-submodule-partial-whole-directory": {
+        "elapsed_s": 32.62,
+        "exit": 0,
+        "timeout_s": 180
+      }
+    }
+  },
+  "additional_cases_in_combined_run": {
+    "tested_commit": "adf17455ab5d82603a942b6b4211b310e4f0a5f6",
+    "cases": 9,
+    "exits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "archived_log_sha256": {
+    "40-case-run/editor-vcs-submodule-grouped-directory-late.log": "b53852e397d7d1168e784dadbcb2d94e1568d3570e51392c370bc06a47dd6aec",
+    "40-case-run/editor-vcs-submodule-grouped-file-late.log": "9c10c3e87933d8637f9f48852cfb779c642d1106c6003f783d61cc4452000c67",
+    "40-case-run/editor-vcs-submodule-grouped-file-complete.log": "a4ff0cc6dd503904ce5fc9b05e19fab2a76d7b83117acdc0a3ab09a2cd41b4fc",
+    "40-case-run/editor-vcs-submodule-grouped-directory-complete.log": "18cfe8f93d1a1aea91cd92f11600c28271427a33cf1403c1cf151256662f9334",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-overflow.log": "cbecd6e454286bc25c0391a48a003b8d54636bae6194c56cf41432a27f7c27d8",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-no-witness.log": "eeddab42c34efc159504b54ba0fb05b636438aa43f8e7008f8b11a225ed189b7",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-parent-replaced.log": "f20f1c3ef91c284c85df6759299a73550ac64a4cb669139b3a46140ce364b847",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-target.log": "30294db963f807ac149a3e2f663522eed3749723236c04d36386fd7edc4ba13a",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-target.log": "75d1988e731be6823b2191097f7957287239deeb9c34d2dc915ae0ca34e5af02",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-opposite.log": "e21ef79c3a339ed33bd8c7c728f6303489013ff635547342c81062582d25e88b",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-edited.log": "72e70a79de93b53d0b6da7fe461df935d57b31d24da71dad83e17389a1e7f77d",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-original.log": "e29c3e405ed0846aeab82c525eb73f2dc26909c2fabf19b96956cdb2e64bbd15",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-parent-replaced.log": "2b1a5127c5f32a96a9f2467b05028d07c7fb3cb7514ca89ab8c933ea55e760d4",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-original.log": "b2fdaf3d54c5173863819b7096dddd68aace261b508baf69da10e949deb2f41d",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-partial-no-witness.log": "8f525181b019b7b92798e54b347dddfa92b33911ba531cb480fe47b8be03a51d",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-partial-edited.log": "7c42af13d8d2ec358d015cd84aab92ad0243d46f91a275774bda7f30e2a95799",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-partial-late.log": "83f83027cebc856813e45091507e766242208cb934d3201fff5712a183386358",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-partial-target.log": "664544c900f086cccb067bb48154fab9c35cd5bad9ee7741469b648e1d73b62b",
+    "40-case-run/editor-vcs-submodule-grouped-file-single-structure-partial-original.log": "f9f491a49c15bbf5fa5ad518a0ed5936c32462f42be785b7dcdcd5da65e24f03",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-late.log": "ca07f0530ebc9771d263d115837076b780b1b62b884719e2f3de81d0fe1adf04",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-complete.log": "6f65b9d9b84d6275faf39bbcfad9ab46b26ef5854899c1bed534ed202cb688ba",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-path-set.log": "ffea480b7ba5f41e62012434e99ccfddb4d7968b4cc771e68421f3855ae69a31",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-completed-structure.log": "2f70e795d333009b1bd6e9bb0f853e7f3d7eb1c7c125c96e714870d41329d909",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-pending-structure.log": "1251c579598c3c811ad189655c051392a2512a16c9f4562f007c085b6f08edd2",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-absent-structure.log": "6625e388fd07504d59854d40a05b1502548f0db807a57b5a3c833d5750632c81",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-multiple-absent-structure.log": "1fc3c8a46dc76ff71b6c2a97dcc8cf07e97a6af9788d69655a7eb861b2d38976",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-absent-ancestor.log": "5ad3786dc1b3242eddcf1753f75c6d524a72ed1afbb49e7975a7ba4005eba0b5",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-partial-structure.log": "23220b8e45b5e6afe8d1eeb5721766138f1e43db5f75bce600b0e1e591eb1b81",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-absent-and-partial-structure.log": "a7e11cb5218e3d4e453cdf594efd7bf5bd8bbf8355297509d2cce7324f179292",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-only-structure.log": "8c39f5318caf6ccee7c604b9b837f4f530e4af7d2220522126615cce2bac0a52",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-combined-cap-structure.log": "ccfc8b4bc278fce46397dae9556bd97ff511ce10ebb4f1b979dd32717ead5897",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-small-partial-ordinary.log": "86d662b5f6109f97334d56a0dffa4945dac7ffab95f2090c60cf3dd1ee6af125",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-small-partial-ordinary-retired.log": "3c4b452cb4e02cad2b628907dd909cb189c65cf7a075624537be47df3883410e",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-partial-structures.log": "32a305686b808e1356010f1c28eb304e7a0c2b1ccfe0da5756d4b7de1002b469",
+    "40-case-run/editor-vcs-submodule-grouped-exchange-grouped-forward.log": "c46953891e7cf8813a40377e9f9011820890570d5f05d088b2f45bbe018278e3",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-small-ancestor-partial.log": "1d2e9c5cc025c1e6a57d8121b10c29403a26c6a4a2a023e90188ce5065c8e10c",
+    "40-case-run/editor-vcs-submodule-grouped-mixed-small-ancestor-partial-finished.log": "79eaacb77c24f4baea6ee8215e17a29772595b4fa06210b04922642fb770988e",
+    "40-case-run/editor-vcs-submodule-grouped-exchange-grouped-missing-reverse.log": "585481cd509a67008d23827e64772477aa6f9e408be1f0a809dd9b453fc57b39",
+    "40-case-run/editor-vcs-submodule-partial-whole-directory-refusals.log": "6341e47d6984ffab6ad8b36206144c6b420f9e70ec88feb133e4b6107008dc91",
+    "40-case-run/editor-vcs-submodule-partial-whole-directory.log": "a2fcb4ee3f45fea22b5c6e6b88061a8d9a5932570eec32ec40b4e5309d6aa5a5",
+    "9-new-cases/vcs-single-structure-whole-ancestor-target.log": "b382160fe3cc3bbc65da0bb461c7ead7170101b9d3dc7f05dd7bca5e5ef9965a",
+    "9-new-cases/vcs-single-structure-whole-dir-late.log": "d4a901e6cabdedef5ad1f7f8996da879a041c1f5e04c993f438abbd2e42c95c9",
+    "9-new-cases/vcs-single-structure-whole-dir-no-witness.log": "7ef848d9854c848b6b6c5a7bee85bbd9aa909abbda15b639f97b358b25d87131",
+    "9-new-cases/vcs-single-structure-whole-dir-original.log": "56b284da8892b3afe82e012c321f12a8cadfbe4693ec95bb8dfb2459a0cc9524",
+    "9-new-cases/vcs-single-structure-whole-dir-overflow.log": "6906672369c26fceac953b1f3cf86a300d72ea223ad12b1cb7cef87ebde6306e",
+    "9-new-cases/vcs-single-structure-whole-dir-target.log": "fc068e8ec33f75fcd72b2c8c02394cd455dadb793c75190faa1a2021f8e97537",
+    "9-new-cases/vcs-single-structure-whole-file-original.log": "7ee4e9bfde6ebabf2c5fc139fc94b04a656bb00c97046b5b5d0fb982c9e9559a",
+    "9-new-cases/vcs-single-structure-whole-file-target.log": "a3bc2d2cc38df6340583453242442e04bde55a603ed6f04e774f9a27b685b96d",
+    "9-new-cases/vcs-single-structure-whole-mixed-target.log": "c29e7ed7cfb737dfd82dd85a1ef8651c77f2fdb69325593c273d255f745f27f6"
+  }
+}

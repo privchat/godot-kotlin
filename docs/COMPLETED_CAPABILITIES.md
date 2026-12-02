@@ -81,6 +81,8 @@
 
 - 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+Git 恢复验收改为三个独立进程，49 个原有命令与单例时限逐项一致。既有 40 项并行实跑 520.9 秒全部通过，另外 9 项在本批合验全部通过。 [运行证据](../logs/development/beta3-p0-vcs-recovery-workers/manifest.json)
+
 - 同一干净源码提交通过官方 beta3 CodeEdit 嵌套模板实参导航、整槽缺失时的 Git 恢复、命名动画库工作流及索引选取回归。 [联合验收](../logs/development/beta3-p0-round133-combined/manifest.json)
 
 - 同一干净源码提交通过官方 beta3 CodeEdit 限定模板导航、部分结构槽后的 Git 恢复、NodePath 纹理字典及 Control／StyleBox 布局尺寸边界。 [联合验收](../logs/development/beta3-p0-round132-combined/manifest.json)

@@ -14643,9 +14643,10 @@ def main():
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-export-" + mode, 180,
                                "--submodule-staged-files-export-only",
                                "--submodule-staged-files-export-split", mode).strip())
+        recovery_cases = []
         for mode in ("complete", "late"):
-            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-directory-" + mode, 180,
-                               "--grouped-missing-directory-case", mode).strip())
+            recovery_cases.append(("editor-vcs-submodule-grouped-directory-" + mode, 180,
+                                   "--grouped-missing-directory-case", mode))
         for mode, timeout in (("complete", 180), ("late", 180), ("single-target", 180),
                               ("single-original", 300), ("single-overflow", 180),
                               ("single-no-witness", 180), ("single-parent-replaced", 180),
@@ -14660,22 +14661,31 @@ def main():
                               ("single-structure-whole-mixed-target", 240), ("single-structure-whole-ancestor-target", 240),
                               ("single-structure-whole-dir-no-witness", 180), ("single-structure-whole-dir-late", 180),
                               ("single-structure-whole-dir-overflow", 180)):
-            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-file-" + mode, timeout,
-                               "--grouped-missing-file-case", mode).strip())
+            recovery_cases.append(("editor-vcs-submodule-grouped-file-" + mode, timeout,
+                                   "--grouped-missing-file-case", mode))
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",
                      "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
                      "absent-and-partial-structure", "combined-cap-structure", "only-structure", "partial-structures",
                      "small-partial-ordinary", "small-partial-ordinary-retired",
                      "small-ancestor-partial", "small-ancestor-partial-finished"):
-            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-mixed-" + mode, 180,
-                               "--grouped-missing-mixed-case", mode).strip())
+            recovery_cases.append(("editor-vcs-submodule-grouped-mixed-" + mode, 180,
+                                   "--grouped-missing-mixed-case", mode))
         for mode in ("grouped-forward", "grouped-missing-reverse"):
-            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-exchange-" + mode, 180,
-                               "--submodule-step-complete-bounded-mixed-files-only",
-                               "--bounded-mixed-files-case", mode).strip())
+            recovery_cases.append(("editor-vcs-submodule-grouped-exchange-" + mode, 180,
+                                   "--submodule-step-complete-bounded-mixed-files-only",
+                                   "--bounded-mixed-files-case", mode))
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
-            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
-                               "--submodule-structural-neighbor-only", case).strip())
+            recovery_cases.append(("editor-vcs-submodule-" + case, 180,
+                                   "--submodule-structural-neighbor-only", case))
+        # Each recovery probe uses its own checkout and Godot home. Emit the results
+        # in the same order and finish this whole group before other suites use the engine.
+        def verify_recovery(case):
+            name, timeout, *arguments = case
+            return editor_suite("parity/editor_vcs.py", name, timeout, *arguments).strip()
+
+        with ThreadPoolExecutor(max_workers=3) as recovery_workers:
+            for result in recovery_workers.map(verify_recovery, recovery_cases):
+                print(result, flush=True)
         for mode, flags in (("multiple-https", ()), ("multiple-https-proxies", ("--proxy-cases",)),
                             ("multiple-https-socks", ("--socks-cases",)), ("multiple-https-scoped-ca", ("--ca-cases",)),
                             ("multiple-https-tls-proxy", ("--tls-proxy-cases",)),
