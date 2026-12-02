@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r118-nav.ElsNGr/stock/parity/editor_tooling.py", line 2351, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r118-nav.ElsNGr/stock/parity/editor_tooling.py", line 2220, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgettypedreferenceinitializer (KOTLIN_BUDGET_TYPED_REFERENCE_INITIALIZER_RESULT) exit 1; see /private/tmp/godot-r118-nav.ElsNGr/stock/logs/development/kbudgettypedreferenceinitializer.log

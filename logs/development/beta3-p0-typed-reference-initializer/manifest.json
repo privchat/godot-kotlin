@@ -1,0 +1,84 @@
+{
+  "headless": true,
+  "baseline_commit": "a8b9d787024f31923f8212abfe1d63a24d583dbf",
+  "native_artifacts_commit": "8b928cf4c16ada89bd8a732993fc9d5a45b3120e",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "native_library": "25cc7565a33f81c3e2f4f72fb0bbe49f35e04048ef26dd3059540c1660696ce8",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "cc5e3705f5ea8386076d13fd6c465dab0941c198313576f23c221028552ef2d8",
+    "probe": "44a4e34fb282ac9ed0269301a8bcadb4b5cff792ffaca0903e002649eca89f92",
+    "disk_fixture": "891a0c6fd111c2e9bda5e092a1a2f6dfa9aa4417ec8933692061230d23b86575"
+  },
+  "host_sha256": {
+    "baseline": "58ccd22e5142710c3985966be40ab7a396a3f4c3f17947edad770e9e561fdbaf",
+    "candidate": "10c4e974b4916cfb52de4adc2f112abcee8eebc1ae08bd7903a14c098883bba3"
+  },
+  "candidate_patch_sha256": "3015c9121a624c2f9d58a76e996a9d1ac917d278d77a218df08d3bc46c7c060d",
+  "before": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgettypedreferenceinitializer",
+    "runner_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 107.8,
+    "marker": "KOTLIN_BUDGET_TYPED_REFERENCE_INITIALIZER int=false string=false untyped_refused=true mismatched_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "b8610abdd0f8179e91ec94d1fbc2db0361e96273d2b4542fa8ec71394aeed541"
+  },
+  "after": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgettypedreferenceinitializer",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 74.0,
+    "marker": "KOTLIN_BUDGET_TYPED_REFERENCE_INITIALIZER int=true string=true untyped_refused=true mismatched_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "7171a2bfd11f3961479bc914cc1bf6680ffc2f32feb88e856588dd246f5a8716"
+  },
+  "same_alias_control": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetaliasreceiverreference",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 74.4,
+    "marker": "KOTLIN_BUDGET_ALIAS_RECEIVER_REFERENCE int=true string=true untyped_refused=true mismatched_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "b31eea8db0587902f31a8f32ae0aeb8bb4cb026488d137d782efa37e5f68897c"
+  },
+  "local_bound_control": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetlocalboundreference",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 74.4,
+    "marker": "KOTLIN_BUDGET_LOCAL_BOUND_REFERENCE int=true string=true untyped_refused=true mutable_receiver_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "29bb6d0244e5d95246b0cc335aa41337fcfdedeab1d654a4c25bd5cb0fe959fd"
+  },
+  "direct_alias_control": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetaliascallablereference",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 74.1,
+    "marker": "KOTLIN_BUDGET_ALIAS_CALLABLE_REFERENCE int=true string=true untyped_refused=true external_alias_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "67929c5cce0deade358cfbe482d150e9b852e211f5c2d40b994546c04318dadc"
+  },
+  "scope_cases": {
+    "before": 19,
+    "after": 19,
+    "prior_alias_control": 25
+  },
+  "archived_artifacts": {},
+  "files_sha256": {
+    "README.md": "c85128401bc3d9e68d4b10ecd3d23a183cf05819da198cc5ef44f1358b6fa012",
+    "before-engine.log": "b8610abdd0f8179e91ec94d1fbc2db0361e96273d2b4542fa8ec71394aeed541",
+    "before-runner.log": "2aa3e35e9714dbb52a4670c39b8b4702325f19f0e36369de702966d07e1a9e4b",
+    "final-after-engine.log": "7171a2bfd11f3961479bc914cc1bf6680ffc2f32feb88e856588dd246f5a8716",
+    "final-after-runner.log": "3c8ffa22d61926cb2a5ea01f2c4eef7546f275937c41e2d41bef969fea265f0d",
+    "final-alias-engine.log": "67929c5cce0deade358cfbe482d150e9b852e211f5c2d40b994546c04318dadc",
+    "final-alias-runner.log": "203df22b3f7fcae850895ab6043d641b63f2f469d85bd8a96ff94aea4c03f281",
+    "final-bound-engine.log": "29bb6d0244e5d95246b0cc335aa41337fcfdedeab1d654a4c25bd5cb0fe959fd",
+    "final-bound-runner.log": "c47d809e2217b9c652bacc71674d224f3c811613717facc927b42e0bc53b9afe",
+    "final-control-engine.log": "b31eea8db0587902f31a8f32ae0aeb8bb4cb026488d137d782efa37e5f68897c",
+    "final-control-runner.log": "bc056a6c69edaf21b01e150fa8a45d840d40ac98616fc3b55e6f4b3595d3c1a5",
+    "r117-scope-after.log": "f3f19749e8bfacd4d4fcb2803a438a1353e168215a2044f45b6a7c65bdbbf601",
+    "r117-scope.py": "0354771650c630e866869c9adfac04b38485f10ef0cb311af72bf2741c4ff1cf",
+    "scope-after.log": "53a52ab99e13f3d4854ec04a58f549e39271e7b25516c28c8a5dce5b4e514cd2",
+    "scope-before.log": "fa65d668938da116b3aa81d43d41e2fc567bf3e8cb29dcd6f50571ea90a4a1a2",
+    "scope.py": "e39dcc9c09995d6ce72f421525acab71d6163e32c2fb9777cc2ecc2bc435c4ad"
+  }
+}

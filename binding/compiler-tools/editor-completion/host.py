@@ -2845,9 +2845,9 @@ def qualified_declarations(header):
             package += "." + selector
 
 
-REFERENCE_VALUE = re.compile(r"[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+"
+REFERENCE_VALUE = re.compile(r"(?m)^[ \t]*(?:(?:public|private|internal)[ \t]+)?val[ \t]+"
                              + IDENTIFIER.pattern + r"[ \t]*:[ \t]*")
-REFERENCE_INITIALIZER = re.compile(r"=[ \t]*(?:(" + IDENTIFIER.pattern + r")[ \t]*)?::[ \t]*")
+REFERENCE_INITIALIZER = re.compile(r"=\s*(?:(" + IDENTIFIER.pattern + r")[ \t]*)?::[ \t]*")
 REFERENCE_ALIAS_DECLARATION = re.compile(
     r"(?m)^[ \t]*(?:(?:public|private|internal)[ \t]+)?typealias[ \t]+("
     + IDENTIFIER.pattern + r")[ \t]*(?:<[ \t]*(" + IDENTIFIER.pattern
@@ -2864,6 +2864,7 @@ REFERENCE_PACKAGE = re.compile(
     + r")*)[ \t]*;?[ \t]*(?=\r?$)"
 )
 REFERENCE_ALIAS_CHAIN_LIMIT = 8
+REFERENCE_INITIALIZER_LIMIT = 4096
 REFERENCE_FUNCTION_TYPE = re.compile(r"kotlin\.Function\d+<.+>")
 REFERENCE_LOCAL_FUNCTION = re.compile(r"(?:(?:public|private|internal)\s+)?fun\s+")
 REFERENCE_LOCAL_RECEIVER = re.compile(
@@ -3183,62 +3184,64 @@ def proven_reference_classifier(masked, name, *, constructor=False):
             and not any(item[1] == name for item in LOCAL_BINDING.finditer(masked)))
 
 
-def reference_alias_use(masked, offset):
-    """Find the one leading annotation identifier an explicit callable proof may bind."""
-    if not masked[:offset].rstrip().endswith("::"):
-        return None
+def typed_reference_initializer(masked, offset):
+    """Read one complete val header and its terminal callable reference prefix."""
     line_start = masked.rfind("\n", 0, offset) + 1
-    declaration = REFERENCE_VALUE.match(masked[line_start:offset])
+    # Retain a complete same-line header even when its indentation is unusually long.
+    lower_bound = min(line_start, max(0, offset - REFERENCE_INITIALIZER_LIMIT))
+    if lower_bound and masked[lower_bound - 1] != "\n":
+        next_line = masked.find("\n", lower_bound, offset)
+        if next_line < 0:
+            return None
+        lower_bound = next_line + 1
+    head = masked[lower_bound:offset]
+    declaration = None
+    for candidate in REFERENCE_VALUE.finditer(head):
+        declaration = candidate
     if declaration is None:
         return None
-    token = IDENTIFIER.match(masked, line_start + declaration.end(), offset)
+    type_start = skip_whitespace(head, declaration.end())
+    expected = anchor_type(head, type_start, apply_anchor_arguments)
+    if expected is None or expected[0] is None:
+        return None
+    initializer = REFERENCE_INITIALIZER.fullmatch(head, expected[1])
+    if initializer is None:
+        return None
+    receiver = initializer[1] or ""
+    receiver_span = ((lower_bound + initializer.start(1), lower_bound + initializer.end(1))
+                     if receiver else None)
+    return (lower_bound + declaration.start(), lower_bound + type_start,
+            lower_bound + expected[1], expected[0], receiver, receiver_span)
+
+
+def reference_alias_use(masked, type_start, type_end):
+    """Find the one leading annotation identifier an explicit callable proof may bind."""
+    token = IDENTIFIER.match(masked, type_start, type_end)
     if token is None:
         return None
     following = skip_whitespace(masked, token.end())
     return token.span() if masked[following:following + 1] in ("<", "=") else None
 
 
-def reference_receiver_uses(masked, offset):
+def reference_receiver_uses(masked, type_start, expected, receiver, receiver_span):
     """Find the receiver and matching first parameter tokens of a typed reference."""
-    if not masked[:offset].rstrip().endswith("::"):
+    if not receiver or not REFERENCE_FUNCTION_TYPE.fullmatch(expected):
         return ()
-    start = masked.rfind("\n", 0, offset) + 1
-    head = masked[start:offset]
-    declaration = REFERENCE_VALUE.match(head)
-    if declaration is None:
-        return ()
-    expected = anchor_type(head, declaration.end(), apply_anchor_arguments)
-    if expected is None or expected[0] is None or not REFERENCE_FUNCTION_TYPE.fullmatch(expected[0]):
-        return ()
-    initializer = REFERENCE_INITIALIZER.fullmatch(head, expected[1])
-    if initializer is None or initializer[1] is None:
-        return ()
-    uses = [(start + initializer.start(1), start + initializer.end(1))]
-    opening = skip_whitespace(head, declaration.end())
-    if head[opening] == "(":
-        parameter = IDENTIFIER.match(head, skip_whitespace(head, opening + 1))
-        if parameter is not None and parameter[0] == initializer[1]:
-            if head[skip_whitespace(head, parameter.end())] == ",":
-                uses.append((start + parameter.start(), start + parameter.end()))
-    return uses
+    if masked[type_start] == "(":
+        parameter = IDENTIFIER.match(masked, skip_whitespace(masked, type_start + 1))
+        if (parameter is not None and parameter[0] == receiver
+                and masked.startswith((",", ")"), skip_whitespace(masked, parameter.end()))):
+            return receiver_span, parameter.span()
+    return (receiver_span,)
 
 
-def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None):
+def explicit_reference_types(masked, reference_header, stop, *, local=False, renamed=None):
     """Dependencies and receiver of a reference that is the full initializer of a typed val."""
-    head = masked[masked.rfind("\n", 0, offset) + 1:offset]
-    declaration = REFERENCE_VALUE.match(head)
-    if declaration is None:
-        return None
-    expected = anchor_type(head, declaration.end(), apply_anchor_arguments)
-    if expected is None or expected[0] is None:
-        return None
-    initializer = REFERENCE_INITIALIZER.fullmatch(head, expected[1])
-    if initializer is None:
-        return None
-    spelling = head[declaration.end():expected[1]].strip()
+    declaration_start, type_start, type_end, expected, receiver, _ = reference_header
+    spelling = masked[type_start:type_end].strip()
     dependencies = set(INDEX_IDENTIFIER.findall(spelling))
     external_alias = None
-    if not (spelling.startswith("(") and REFERENCE_FUNCTION_TYPE.fullmatch(expected[0])):
+    if not (spelling.startswith("(") and REFERENCE_FUNCTION_TYPE.fullmatch(expected)):
         alias_head = reference_alias_head(spelling)
         imports = readable_reference_imports(masked)
         if alias_head is None or imports is None:
@@ -3258,7 +3261,7 @@ def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None)
                 return None
             external_alias = (targets[0], alias_name, arity)
         else:
-            alias_dependencies = reference_alias_dependencies(masked, offset, alias_name, imports, arity)
+            alias_dependencies = reference_alias_dependencies(masked, declaration_start, alias_name, imports, arity)
             if alias_dependencies is not None:
                 dependencies.update(alias_dependencies)
             else:
@@ -3275,7 +3278,6 @@ def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None)
     if (following < len(masked) and REFERENCE_FOLLOWING_DECLARATION.match(masked, following) is None
             and not (local and REFERENCE_LOCAL_NEXT.match(masked, following))):
         return None
-    receiver = initializer[1] or ""
     classifier = None
     qualifier_root = None
     if receiver and not local:
@@ -3308,9 +3310,18 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     offset = len(units[:start * 2].decode("utf-16-le", errors="replace"))
     stop = len(units[:end * 2].decode("utf-16-le", errors="replace"))
     masked = preserved_mask(active_text)
+    reference = masked[:offset].rstrip().endswith("::")
+    reference_header = typed_reference_initializer(masked, offset) if reference else None
+    if reference and reference_header is None:
+        return False
+    alias_use = None
+    receiver_uses = ()
+    if reference_header is not None:
+        _, type_start, type_end, expected, receiver, receiver_span = reference_header
+        alias_use = reference_alias_use(masked, type_start, type_end)
+        receiver_uses = reference_receiver_uses(masked, type_start, expected, receiver, receiver_span)
     # A member call is provable only through a receiver whose own declaration the buffer spells out.
-    alias_scope = import_alias_scope(masked, active_text, reference_alias_use(masked, offset),
-                                     reference_receiver_uses(masked, offset))
+    alias_scope = import_alias_scope(masked, active_text, alias_use, receiver_uses)
     if alias_scope is None:
         return False
     aliases, masked, scope_text, renamed = alias_scope
@@ -3322,7 +3333,6 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     if scope is None:
         return False
     scopes, terminal_guard = scope
-    reference = masked[:offset].rstrip().endswith("::")
     external_alias = None
     classifier = None
     qualifier_root = None
@@ -3335,7 +3345,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             if (len(scopes) != 1 or header is None or REFERENCE_LOCAL_FUNCTION.match(header) is None
                     or plain_function_parameters(header) is None):
                 return False
-        expected = explicit_reference_types(masked, offset, stop, local=bool(scopes), renamed=renamed)
+        expected = explicit_reference_types(masked, reference_header, stop, local=bool(scopes), renamed=renamed)
         if expected is None:
             return False
         arguments, external_alias, receiver, classifier, qualifier_root = expected
@@ -3344,8 +3354,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             if not scopes or imports is None:
                 return False
             # Account for the whole prefix so no other statement can narrow or shadow the receiver.
-            line_start = masked.rfind("\n", 0, offset) + 1
-            prior = masked[scopes[0][1] + 1:line_start]
+            declaration_start = reference_header[0]
+            prior = masked[scopes[0][1] + 1:declaration_start]
             if prior.strip():
                 declaration = REFERENCE_LOCAL_RECEIVER.fullmatch(prior)
                 if declaration is None:

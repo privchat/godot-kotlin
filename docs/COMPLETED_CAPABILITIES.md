@@ -104,6 +104,8 @@
 
 - 在超预算 CodeEdit 中，未绑定引用的接收者及预期函数类型的首参数可写成同一核验过的重命名导入。实测 Int 扩展及 String 成员的精确重载，保全未保存内容和光标，并拒绝无预期类型、异包接收者与漏收候选。 [实跑](../logs/development/beta3-p0-alias-receiver-reference/manifest.json)
 
+- 超预算 CodeEdit 能处理显式函数类型或赋值跨行的未绑定函数引用，也支持重命名接收者作为预期函数类型的唯一参数。实测精确跳转、未保存内容和光标保全，保持类型不一致与候选缺失拒绝。 [实跑](../logs/development/beta3-p0-typed-reference-initializer/manifest.json)
+
 - 无 package 声明的 Kotlin 文件可在超预算 CodeEdit 中沿已核验的同包函数类型别名链跳到精确重载。实测私有、缺失和漏收目标拒绝，保全未保存编辑。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

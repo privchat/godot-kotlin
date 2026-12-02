@@ -240,6 +240,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_callable_reference", "local_bound")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinferredreceiver":
 		call_deferred("_kotlin_budget_callable_reference", "inferred")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgettypedreferenceinitializer":
+		call_deferred("_kotlin_budget_callable_reference", "typed_initializer")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetaliasreceiverreference":
 		call_deferred("_kotlin_budget_callable_reference", "alias_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedclassifierreference":
@@ -19731,7 +19733,8 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 
 
 func _kotlin_budget_callable_reference(mode := "") -> void:
-	var alias_receiver := mode == "alias_receiver"
+	var typed_initializer := mode == "typed_initializer"
+	var alias_receiver := typed_initializer or mode == "alias_receiver"
 	var renamed_classifier := alias_receiver or mode == "renamed_classifier"
 	var qualified_classifier := renamed_classifier or mode == "qualified_classifier"
 	var classifier := qualified_classifier or mode == "classifier"
@@ -19840,6 +19843,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		marker = "KOTLIN_BUDGET_RENAMED_CLASSIFIER_REFERENCE"
 	if alias_receiver:
 		marker = "KOTLIN_BUDGET_ALIAS_RECEIVER_REFERENCE"
+	if typed_initializer:
+		marker = "KOTLIN_BUDGET_TYPED_REFERENCE_INITIALIZER"
 	var original := editor.text
 	var positives: Array[bool] = []
 	for kind in ["Int", "String"]:
@@ -19863,6 +19868,11 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			if alias_receiver:
 				expected_receiver = receiver
 			source = prefix + "val chosen: (" + expected_receiver + ", " + kind + ") -> Int = " + receiver + "::referencePick\n"
+			if typed_initializer:
+				if kind == "Int":
+					source = prefix + "val chosen: (\n    " + receiver + ",\n    Int,\n) -> Int =\n    " + receiver + "::referencePick\n"
+				else:
+					source = prefix + "val chosen: (" + receiver + ") -> Int = " + receiver + "::referencePick\n"
 		var target_file: String = "Z" + kind + ".kt"
 		var target_type: String = kind
 		if wrapped_hops:
@@ -19876,13 +19886,15 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 			target_file = "Receivers.kt"
 		editor.text = source
 		editor.set_caret_line(0)
-		editor.symbol_lookup.emit("referencePick", row, editor.get_line(row).find("referencePick") + 1)
+		var lookup_row := row + 4 if typed_initializer and kind == "Int" else row
+		editor.symbol_lookup.emit("referencePick", lookup_row, editor.get_line(lookup_row).find("referencePick") + 1)
 		var found := await _until_ms(func():
 			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 			if preview == null or not preview.visible or not preview.title.ends_with("/" + target_file):
 				return false
 			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("value: " + target_type)
+			var target_signature := "referencePick(): Int" if typed_initializer and kind == "String" else "value: " + target_type
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(target_signature)
 		, 20000)
 		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if preview != null:
@@ -19957,7 +19969,12 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		winner_prefix = header + "// No alias import.\n"
 		expected_type = "proof.reference.ExternalString<String>"
 	editor.text = winner_prefix + "val chosen: " + expected_type + " = " + receiver + "::referencePick" + ending
-	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", row, editor.get_line(row).find("referencePick") + 1)
+	var omitted_row := row
+	if typed_initializer:
+		editor.text = winner_prefix + "val chosen: (\n    " + receiver + ",\n    Int,\n) -> Int =\n    " + receiver + "::referencePick\n"
+		omitted_row += 4
+	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", omitted_row,
+		editor.get_line(omitted_row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)
 	_check(restored != null, "could not restore the callable fixture")
 	if restored != null:

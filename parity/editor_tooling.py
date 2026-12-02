@@ -1032,6 +1032,7 @@ def main():
         "kbudgetqualifiedclassifierreference": "KOTLIN_BUDGET_QUALIFIED_CLASSIFIER_REFERENCE_RESULT",
         "kbudgetrenamedclassifierreference": "KOTLIN_BUDGET_RENAMED_CLASSIFIER_REFERENCE_RESULT",
         "kbudgetaliasreceiverreference": "KOTLIN_BUDGET_ALIAS_RECEIVER_REFERENCE_RESULT",
+        "kbudgettypedreferenceinitializer": "KOTLIN_BUDGET_TYPED_REFERENCE_INITIALIZER_RESULT",
     }
     if args.only in budget_references:
         probes.append((args.only, ROOT / "tools/Godot.app/Contents/MacOS/Godot", budget_references[args.only]))
@@ -1371,16 +1372,18 @@ def main():
                     receiver = ""
                     if mode in ("kbudgetboundcallablereference", "kbudgetlocalboundreference", "kbudgetclassifierreference",
                                 "kbudgetqualifiedclassifierreference", "kbudgetrenamedclassifierreference",
-                                "kbudgetaliasreceiverreference", "kbudgetinferredreceiver"):
+                                "kbudgetaliasreceiverreference", "kbudgettypedreferenceinitializer",
+                                "kbudgetinferredreceiver"):
                         receiver = "ExtensionReceiver."
                         (sources / "Receivers.kt").write_text(
                             "package proof.reference\nclass ExtensionReceiver\n"
                             "class MemberReceiver {\n"
                             "    fun referencePick(value: Any): Int = 0\n"
                             "    fun referencePick(value: String): Int = value.length\n"
-                            "}\n")
+                            + ("    fun referencePick(): Int = 7\n" if mode == "kbudgettypedreferenceinitializer" else "")
+                            + "}\n")
                     if mode in ("kbudgetqualifiedclassifierreference", "kbudgetrenamedclassifierreference",
-                                "kbudgetaliasreceiverreference"):
+                                "kbudgetaliasreceiverreference", "kbudgettypedreferenceinitializer"):
                         (sources / "OtherReceiver.kt").write_text("package proof.other\nclass ExtensionReceiver\n")
                     if mode == "kbudgetinferredreceiver":
                         (sources / "OtherFactory.kt").write_text(

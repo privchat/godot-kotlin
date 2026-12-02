@@ -97,6 +97,8 @@ XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。
 
 官方 beta3 CodeEdit 补验同一重命名导入同时作为未绑定引用接收者与预期函数类型的首参数，覆盖成员、扩展和不完整候选拒绝。 [实跑](../logs/development/beta3-p0-alias-receiver-reference/manifest.json)
 
+官方 beta3 CodeEdit 补验跨行类型或赋值的引用及仅接收者参数的成员引用，覆盖确切位置、未保存内容和候选缺失拒绝。 [实跑](../logs/development/beta3-p0-typed-reference-initializer/manifest.json)
+
 官方 beta3 CodeEdit 补验无 package 声明的跨文件函数类型别名和同包闭包，覆盖精确重载、私有、缺失和漏收。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 官方 beta3 CodeEdit 补验默认导入集合别名及同包遮蔽拒绝。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)
