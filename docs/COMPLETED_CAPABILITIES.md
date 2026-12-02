@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+真实 Git 中断后，可分组处理 36 个路径中的单侧跟踪文件。正反向各退役两份，保留原 inode 和修改时间、索引、引用及收据。迟到目录替换、待退役文件修改或缺见证均拒绝。 [专项验收](../logs/development/beta3-p0-submodule-grouped-retirements/manifest.json)
+
 调试插桩在构建时使用锁定 Kotlin PSI 查找 lambda 参数箭头。函数类型形参与多行解构保持原源码，断点落在实际逻辑上。验收核对 CRLF、UTF-16 偏移、既有回调和 Native 门禁。 [实测记录](../logs/development/beta3-p0-psi-lambda-headers/result.json)
 
 EditorPlugin 可按场景保存类型化工作区状态。真实编辑器重新打开两个场景后仍分别保留嵌套值、StringName、NodePath、Vector2 和精确整数。坏状态不进入 Kotlin 回调，修复后可恢复，禁用时释放插件。 [官方标准版及 .NET 对照](../logs/development/beta3-p0-editor-workspace-state/result.json)

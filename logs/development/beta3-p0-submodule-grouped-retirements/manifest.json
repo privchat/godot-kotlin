@@ -1,0 +1,154 @@
+{
+  "baseline": "4db09edf2416cba7c3ce8b88fe55ca175d3f51e6",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "debug_dylib_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "debug_product_provenance": "Copied from the signed R143 isolated gate. No native binding source changed in this patch.",
+  "source_sha256": {
+    "submodule_step_receipt.py": "c350c2137db785d6c7876c65a5aabe8e010588501615cfdc7df70465fcc8aa79",
+    "parity/editor_vcs.py": "5213abb95660cea4068cf9b6e656f482a8fbba43b00c2b060924fa123eff8358",
+    "dev.py": "6f0d7df563bbabd37b8ec97111bc95608c6f5a5ff9b2e8d7bd9b19fa3e4a8d5b"
+  },
+  "headless_runner": "python3 -B parity/editor_vcs.py --submodule-step-complete-bounded-mixed-files-only --bounded-mixed-files-case <mode> --evidence <json>",
+  "raw_sha256": "6d4d847810b790acf9bf42df7f9e26669f62e0642b298f339effe63f4c694f13",
+  "cases": {
+    "baseline-target": {
+      "exit": 1,
+      "log_sha256": "07c9ab017f64ee42d091c73413ebd6ae0acfc0c1e77a80bdee6554e7e85dcd14"
+    },
+    "candidate-target": {
+      "exit": 0,
+      "log_sha256": "40ef7bf94f94c066256eb1ce8e643d04977c384b850782197acc72e2152c7b75",
+      "requested": 36,
+      "retained": 36,
+      "retired_paths": [
+        "ward-a/original-only.bin",
+        "ward-b/original-only.bin"
+      ],
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "interruption_exit": -9,
+      "preserved": true
+    },
+    "old-late-parent": {
+      "exit": 0,
+      "retained": 0,
+      "parent_replaced_refused": true,
+      "log_sha256": "335d53f183bf4a468873d2d7105570ae2c4aaac298c328c77efa751a89d83d34"
+    },
+    "grouped-forward": {
+      "exit": 0,
+      "elapsed_s": 18.405,
+      "retained": 3,
+      "requested": 34,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "retired_paths": [],
+      "remaining": 31,
+      "recovered_missing": false,
+      "log_sha256": "3720ebf58e0fad6dc1fdf2b8a54fb38bc18dd3e04eaf6f128213b8097b55961f",
+      "json_sha256": "e5636e16d07ec9ba277d5c61c6c811a6b11dac068308fc033011dafc8e6f6af6"
+    },
+    "grouped-missing-reverse": {
+      "exit": 0,
+      "elapsed_s": 20.795,
+      "retained": 3,
+      "requested": 34,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "retired_paths": [],
+      "remaining": 31,
+      "recovered_missing": true,
+      "log_sha256": "9fab0e5e74756cac23795901334d9580acdd97497d320367fd18f84dee069685",
+      "json_sha256": "9269658eac2a2a2416ecf8f359d408a1498af93683234bdb7ac6a8eb5452c54c"
+    },
+    "grouped-retirement-edited": {
+      "exit": 0,
+      "elapsed_s": 11.704,
+      "retained": 0,
+      "requested": 36,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "retired_paths": [],
+      "remaining": 36,
+      "recovered_missing": false,
+      "log_sha256": "d00c074c621df1b983d397b7a859bb7d2632cf89aee07d24985ec74276e208fb",
+      "json_sha256": "49456a98ee1ad896f950ebd2c8367e4712946b823e2a331bf42c77c163ac5143"
+    },
+    "grouped-retirement-missing-reverse": {
+      "exit": 0,
+      "elapsed_s": 57.86,
+      "retained": 36,
+      "requested": 36,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "retired_paths": [
+        "ward-a/target-only.bin",
+        "ward-b/target-only.bin"
+      ],
+      "remaining": 0,
+      "recovered_missing": true,
+      "log_sha256": "a14312f2b6f700d38c9a19b7991910ad8f22bec0c9a90447a0a13eba04b99a49",
+      "json_sha256": "95a5c495d0d6c649d3c3337bde1d0c18c490fc372f5855e0cdcc814ac7b373c5"
+    },
+    "grouped-retirement-no-witness": {
+      "exit": 0,
+      "elapsed_s": 10.637,
+      "retained": 0,
+      "requested": 36,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "retired_paths": [],
+      "remaining": 36,
+      "recovered_missing": false,
+      "log_sha256": "2328d830104e6138294ba23fd8c16ab69a766a921ead6ffdfe04d76b51e54deb",
+      "json_sha256": "dfa34c421010ada02cbf3d6dc1d4053313e4b8f70efff551f90a77d9b533b322"
+    },
+    "grouped-retirement-parent-replaced": {
+      "exit": 0,
+      "elapsed_s": 12.78,
+      "retained": 0,
+      "requested": 36,
+      "editor_exits": [
+        0
+      ],
+      "preserved": true,
+      "interruption_exit": -9,
+      "retired_paths": [],
+      "remaining": 36,
+      "recovered_missing": false,
+      "log_sha256": "e37c1c50d67ffd3ca7d9e65d6ae98d3b6be29d393400785dddbd3fdbb18e850b",
+      "json_sha256": "1a0fcdf05cbaacdaab30824eed7b4f6ca0694662897c22b1c1e5ca4f761f15fb"
+    }
+  }
+}

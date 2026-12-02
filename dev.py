@@ -14790,8 +14790,11 @@ def main():
                      "small-ancestor-partial", "small-ancestor-partial-finished"):
             recovery_cases.append(("editor-vcs-submodule-grouped-mixed-" + mode, 180,
                                    "--grouped-missing-mixed-case", mode))
-        for mode in ("grouped-forward", "grouped-missing-reverse"):
-            recovery_cases.append(("editor-vcs-submodule-grouped-exchange-" + mode, 180,
+        for mode, timeout in (("grouped-forward", 180), ("grouped-missing-reverse", 180),
+                              ("grouped-retirement-forward", 240), ("grouped-retirement-missing-reverse", 240),
+                              ("grouped-retirement-parent-replaced", 180), ("grouped-retirement-edited", 180),
+                              ("grouped-retirement-no-witness", 180)):
+            recovery_cases.append(("editor-vcs-submodule-grouped-exchange-" + mode, timeout,
                                    "--submodule-step-complete-bounded-mixed-files-only",
                                    "--bounded-mixed-files-case", mode))
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):

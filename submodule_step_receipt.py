@@ -689,11 +689,12 @@ def verify_absent_directory_roots(checkout, roots, parents):
             need(absent(parent, leaf), "a planned missing directory now exists")
 
 
-def grouped_mixed_exchange_witnesses(opposite, captured, destination):
+def grouped_mixed_exchange_witnesses(opposite, captured, source):
     if not MAX_MIXED_FILE_EXCHANGES < len(opposite) <= MAX_GROUPED_MIXED_FILE_EXCHANGES:
         return ()
-    # Keep retirements and root files under the original mixed exchange limit.
-    if any(path.encode() not in destination for path in opposite):
+    # A source-only path can be retained like an exchange when the exact
+    # observed file was verified against the recorded source tree.
+    if any(path.encode() not in source or captured[path][0] != "original" for path in opposite):
         return ()
     groups = Counter(path.rpartition("/")[0] for path in opposite)
     if not all(parent and count <= MAX_MIXED_FILE_EXCHANGES for parent, count in groups.items()):
@@ -1517,7 +1518,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 source_only = [path for path in unchanged if path.encode() not in files]
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
-                exchange_witnesses = grouped_mixed_exchange_witnesses(unchanged, captured, files)
+                exchange_witnesses = grouped_mixed_exchange_witnesses(unchanged, captured, other_tree)
                 need((1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses) and
                      (source_only or any(side == "target" for side, _, _ in captured.values())),
                      f"between 1 and {MAX_MIXED_FILE_EXCHANGES} {counterpart} files and at least one {desired_side} file must be present")
@@ -1778,7 +1779,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                          "complete structural replacements before restoring independent missing paths")
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original" and
                                     not (opposite_roots and path.encode() in structural_paths)]
-                exchange_witnesses = grouped_mixed_exchange_witnesses(pending_exchange, captured, files)
+                exchange_witnesses = grouped_mixed_exchange_witnesses(pending_exchange, captured, other_tree)
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:
