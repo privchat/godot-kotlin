@@ -1,0 +1,369 @@
+{
+  "property-mixed-nested-setter-arguments": [
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10624,
+      "set typedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10614,
+      "set mixedSnapshotFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10618,
+      "set mixedSnapshotFixture"
+    ]
+  ],
+  "property-scalar-collection-setter-arguments": [
+    [
+      "res://scripts/break_store.kt",
+      10561,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10563,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10569,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10571,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10561,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10563,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10561,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10563,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10561,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10563,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10561,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10563,
+      "set scalarListFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10569,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10571,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10569,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10571,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10569,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10571,
+      "set scalarMapFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10577,
+      "set nestedListFixture"
+    ]
+  ],
+  "property-packed-setter-arguments": [
+    [
+      "res://scripts/break_store.kt",
+      10661,
+      "set packedByteFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10667,
+      "set packedInt32Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10673,
+      "set packedInt64Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10679,
+      "set packedFloat32Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10685,
+      "set packedFloat64Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10691,
+      "set packedStringFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10697,
+      "set packedVector2Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10703,
+      "set packedVector3Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10709,
+      "set packedVector4Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10715,
+      "set packedColorFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10691,
+      "set packedStringFixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10673,
+      "set packedInt64Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10673,
+      "set packedInt64Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10673,
+      "set packedInt64Fixture"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10733,
+      "kotlin_debug_packed_setter_arguments"
+    ]
+  ],
+  "property-node-setter-arguments": [
+    [
+      "res://scripts/break_store.kt",
+      10449,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10451,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10449,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10451,
+      "set borrowedNodeSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10457,
+      "set borrowedNode2DSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10464,
+      "set borrowedObjectSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10464,
+      "set borrowedObjectSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10464,
+      "set borrowedObjectSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10470,
+      "set concreteReferenceSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10470,
+      "set concreteReferenceSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10470,
+      "set concreteReferenceSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10476,
+      "set engineMainLoopSetter"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      10531,
+      "kotlin_debug_node_setter_arguments"
+    ]
+  ],
+  "ordinary-debugger-collection-inspection": [
+    [
+      "res://scripts/break_store.kt",
+      10551,
+      "kotlin_debug_collection_inspection"
+    ]
+  ],
+  "property-visible-inline-accessors": [
+    [
+      "res://scripts/break_store.kt",
+      11417,
+      "set visibleInlinePublic"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11412,
+      "get visibleInlinePublic"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11430,
+      "set visibleInlineVector"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11425,
+      "get visibleInlineVector"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11412,
+      "get visibleInlinePublic"
+    ],
+    [
+      "res://scripts/break_store.kt",
+      11451,
+      "kotlin_debug_visible_inline_accessors"
+    ]
+  ]
+}
