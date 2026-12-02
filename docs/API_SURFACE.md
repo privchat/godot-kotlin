@@ -61,6 +61,8 @@ StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方�
 
 有序 Resource 行可用 `Map<NodePath, List<R>>`、`Map<StringName, List<R>>` 及其叶值可空形式。外层 Variant 记录键类型和 Array 值类型，每个实际内层数组记录声明的原生 Resource 类。行顺序、重复项、允许的 NIL 位置和带类型的空行在方法返回及保存重载后保留。导出持有两级只读快照，每层最多 256 项，整份最多 4096 个槽，键最多 256 个 Unicode 码点。验收覆盖音频列表、glTF 图像与动画帧、3D 路径和场景瓦片。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-rows/result.json)
 
+用 `TileMapLayer.captureTileRegion(owner, region)` 读取矩形格区的稀疏瓦片记录，区分 Atlas 和场景集合来源，保留翻转及转置。`replaceTileRegion(owner, position, snapshot)` 用目标 TileSet 验证整个矩形，再按目标格坐标粘贴。空格清除对应目标，区外瓦片保留。主线程每次处理至多 4,096 格，并校验持久化的有符号 16 位坐标及源、图集和替代 ID。[官方双引擎对照](../logs/development/beta3-p0-tile-map-region-snapshots/result.json)
+
 InputMap 的 `getActionNames()` 返回保持引擎顺序的 StringName 列表。`captureActionBindings(owner, action)` 复制死区和键盘、鼠标按钮、手柄按钮、手柄轴的绑定资源，副本归调用脚本持有。`replaceActionBindings` 在主线程为现有动作暂存至多 256 条绑定，并按设备和原生匹配规则检查重复项。无效绑定、正在按下的动作或非主线程调用拒绝更新，合法空列表清空绑定。[官方双引擎对照](../logs/development/beta3-p0-input-action-bindings/result.json)
 
 GraphEdit 的 `getConnectionSnapshots`、`getConnectionSnapshotsFromNode`、`getConnectionSnapshotsIntersectingRect` 和 `getClosestConnectionSnapshot` 返回独立的 `GraphConnection` 快照，保留 StringName、端口与 keep_alive。点选和框选使用布局后的实际连接曲线。`replaceConnectionSnapshots` 在主线程校验至多 4,096 条边的端点、启用端口、连线类型及重复项，再替换整份列表。可接入 UndoRedo，查询结果可重放到同构图，并随场景保存。[官方双引擎对照](../logs/development/beta3-p0-graph-connection-snapshots/result.json)
