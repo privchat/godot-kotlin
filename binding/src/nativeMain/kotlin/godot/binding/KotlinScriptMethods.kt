@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.api.AnimationLibrary
 import godot.api.Material
 import godot.api.Texture2D
 import godot.scripting.AudioStreamParameters
@@ -1613,21 +1614,29 @@ internal class ScriptCallFrame(
     fun namedPackedStringMapArg(index: Int): Map<StringName, PackedStringArray>? =
         readNamedPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun namedAnimationLibraryMapArg(index: Int): Map<StringName, AnimationLibrary>? =
+        readNamedResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "AnimationLibrary", nullable = false)
+            ?.let { entries -> resourceMapReferences(entries) { id -> AnimationLibrary.wrap(id) } }
+
+    fun nullableNamedAnimationLibraryMapArg(index: Int): Map<StringName, AnimationLibrary?>? =
+        readNamedResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "AnimationLibrary", nullable = true)
+            ?.let { entries -> nullableResourceMapReferences(entries) { id -> AnimationLibrary.wrap(id) } }
+
     fun pathMaterialMapArg(index: Int): Map<NodePath, Material>? =
         readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Material", nullable = false)
-            ?.let { entries -> pathResourceReferences(entries) { id -> Material().also { it.instanceId = id } } }
+            ?.let { entries -> resourceMapReferences(entries) { id -> Material().also { it.instanceId = id } } }
 
     fun nullablePathMaterialMapArg(index: Int): Map<NodePath, Material?>? =
         readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Material", nullable = true)
-            ?.let { entries -> nullablePathResourceReferences(entries) { id -> Material().also { it.instanceId = id } } }
+            ?.let { entries -> nullableResourceMapReferences(entries) { id -> Material().also { it.instanceId = id } } }
 
     fun pathTexture2DMapArg(index: Int): Map<NodePath, Texture2D>? =
         readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Texture2D", nullable = false)
-            ?.let { entries -> pathResourceReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
+            ?.let { entries -> resourceMapReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
 
     fun nullablePathTexture2DMapArg(index: Int): Map<NodePath, Texture2D?>? =
         readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Texture2D", nullable = true)
-            ?.let { entries -> nullablePathResourceReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
+            ?.let { entries -> nullableResourceMapReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
 
     fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
         readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
@@ -2734,6 +2743,12 @@ internal class ScriptCallFrame(
 
     fun returnNamedPackedStringMap(value: Map<StringName, PackedStringArray>) =
         returnContainer { buildNamedPackedStringMap(this, value) }
+
+    fun returnNamedAnimationLibraryMap(value: Map<StringName, AnimationLibrary>) =
+        returnContainer { buildNamedResourceMap(this, value.mapValues { it.value.instanceId }, "AnimationLibrary", nullable = false) }
+
+    fun returnNullableNamedAnimationLibraryMap(value: Map<StringName, AnimationLibrary?>) =
+        returnContainer { buildNamedResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, "AnimationLibrary", nullable = true) }
 
     fun returnPathMaterialMap(value: Map<NodePath, Material>) =
         returnContainer { buildPathResourceMap(this, value.mapValues { it.value.instanceId }, "Material", nullable = false) }

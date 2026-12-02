@@ -499,7 +499,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedFloat32MapValue, is NamedPackedFloat64MapValue,
                     is NamedPackedStringMapValue,
-                    is PathResourceMapValue,
+                    is PathResourceMapValue, is NamedResourceMapValue,
                     is PathPackedVector3MapValue, is PathPackedInt32GroupsValue,
                     is PathPackedVector2MapValue, is PathPackedColorMapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
@@ -1492,17 +1492,30 @@ private fun buildNamedPackedEntries(
 
 internal fun buildPathResourceMap(
     mem: MemScope, values: Map<NodePath, Long>, className: String, nullable: Boolean,
+): VariantSlot? =
+    buildResourceMap(mem, values, className, nullable, GDEXTENSION_VARIANT_TYPE_NODE_PATH,
+        NodePath::path, { CValue.Prop(NodePathValue(it)) })
+
+internal fun buildNamedResourceMap(
+    mem: MemScope, values: Map<StringName, Long>, className: String, nullable: Boolean,
+): VariantSlot? =
+    buildResourceMap(mem, values, className, nullable, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+        StringName::text, { CValue.Name(it.text) })
+
+private fun <Key> buildResourceMap(
+    mem: MemScope, values: Map<Key, Long>, className: String, nullable: Boolean, keyType: GDExtensionVariantType,
+    keyText: (Key) -> String, encodeKey: (Key) -> CValue,
 ): VariantSlot? {
-    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(it.path) } ||
+    if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(keyText(it)) } ||
         values.values.any { id -> if (id == 0L) !nullable else !NodeAccess.isClassOf(id, className) }
     ) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val entries = values.map { (path, id) ->
-        CValue.Prop(NodePathValue(path)) to if (id == 0L) CValue.Nil else CValue.Instance(id)
+    val entries = values.map { (key, id) ->
+        encodeKey(key) to if (id == 0L) CValue.Nil else CValue.Instance(id)
     }
-    return CValue.FileDictionary(entries, GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
+    return CValue.FileDictionary(entries, keyType.toLong(),
         GDEXTENSION_VARIANT_TYPE_OBJECT.toLong(), classes = DictionaryClasses("", className)).build(mem)
 }
 
@@ -2624,6 +2637,16 @@ private fun typedArrayElementBuiltin(self: GDExtensionConstVariantPtr): Long? = 
 }
 
 /** glTF import passes TypedArray<NodePath> as a borrowed argument. Return an exact, detached path snapshot. */
+internal fun readTypedStringNames(self: GDExtensionConstVariantPtr?): List<StringName>? {
+    val nameType = GDEXTENSION_VARIANT_TYPE_STRING_NAME
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY ||
+        typedArrayElementBuiltin(self) != nameType.toLong()
+    ) return null
+    return walkIndexedWith(self) { element ->
+        if (variantTypeOf(element) == nameType) variantText(element)?.let(::StringName) else null
+    }
+}
+
 internal fun readGltfPointerPaths(self: GDExtensionConstVariantPtr?): List<NodePath>? {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     if (typedArrayElementBuiltin(self) != GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong()) {
@@ -2848,8 +2871,18 @@ private fun <Packed, Value> readPathPackedMathMap(
 
 internal fun readPathResourceMap(
     self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean,
-): Map<NodePath, Long>? {
-    val keyType = GDEXTENSION_VARIANT_TYPE_NODE_PATH
+): Map<NodePath, Long>? =
+    readResourceMap(self, className, nullable, GDEXTENSION_VARIANT_TYPE_NODE_PATH, ::readPathGroupKey)
+
+internal fun readNamedResourceMap(
+    self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean,
+): Map<StringName, Long>? =
+    readResourceMap(self, className, nullable, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey)
+
+private fun <Key : Any> readResourceMap(
+    self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean, keyType: GDExtensionVariantType,
+    decodeKey: (CValue) -> Key?,
+): Map<Key, Long>? {
     val valueType = GDEXTENSION_VARIANT_TYPE_OBJECT
     if (self == null || !matchesPackedMapType(self, keyType, valueType) || !boundedRowMap(self)) return null
     if (dictionaryBuiltin(self, "get_typed_value_builtin") == valueType.toLong()) {
@@ -2859,7 +2892,7 @@ internal fun readPathResourceMap(
             return null
         }
     }
-    return readDictionaryValues(self, keyType, ::readPathGroupKey, ::readBoundedGroupName) { value ->
+    return readDictionaryValues(self, keyType, decodeKey, ::readBoundedGroupName) { value ->
         when (variantTypeOf(value)) {
             GDEXTENSION_VARIANT_TYPE_NIL -> if (nullable) 0L else null
             valueType -> {
@@ -2871,14 +2904,14 @@ internal fun readPathResourceMap(
     }
 }
 
-internal fun <T : RefCounted> pathResourceReferences(
-    entries: Map<NodePath, Long>, wrap: (Long) -> T,
-): Map<NodePath, T>? =
+internal fun <Key, T : RefCounted> resourceMapReferences(
+    entries: Map<Key, Long>, wrap: (Long) -> T,
+): Map<Key, T>? =
     OwnedContainers.mapOfEntries(entries.mapValues { (_, id) -> if (id == 0L) return null else wrap(id) })
 
-internal fun <T : RefCounted> nullablePathResourceReferences(
-    entries: Map<NodePath, Long>, wrap: (Long) -> T,
-): Map<NodePath, T?> =
+internal fun <Key, T : RefCounted> nullableResourceMapReferences(
+    entries: Map<Key, Long>, wrap: (Long) -> T,
+): Map<Key, T?> =
     OwnedContainers.mapOfEntries(entries.mapValues { (_, id) -> if (id == 0L) null else wrap(id) })
 
 private fun readPathGroupKey(value: CValue): NodePath? = ((value as? CValue.Prop)?.value as? NodePathValue)?.value

@@ -497,6 +497,8 @@ internal object NodeAccess {
         allowDictionaryArrayKeys: Boolean = false,
         /** A mutable engine argument can be copied before its temporary Variant leaves this call. */
         afterInvocation: ((List<VariantSlot>) -> Unit)? = null,
+        /** An alternate reader for a return whose raw Variant metadata must be preserved. */
+        consumeRaw: ((GDExtensionConstVariantPtr) -> Unit)? = null,
         /** P2-3 — runs with the read answer while the engine's returned Variant (and any reference it holds) is alive. */
         whileAlive: ((SArg) -> Unit)? = null,
     ): SArg = memScoped {
@@ -552,8 +554,13 @@ internal object NodeAccess {
                     "Godot could not call $type.$name on object $id (engine call error ${callError.error})"
                 }
                 afterInvocation?.invoke(built)
-                readSignalArgument(result.pointer, borrows, allowDictionaryValueKeys, allowDictionaryArrayKeys)
-                    .also { answer -> whileAlive?.invoke(answer) }
+                if (consumeRaw != null) {
+                    consumeRaw(result.pointer)
+                    SArg.Nil
+                } else {
+                    readSignalArgument(result.pointer, borrows, allowDictionaryValueKeys, allowDictionaryArrayKeys)
+                        .also { answer -> whileAlive?.invoke(answer) }
+                }
             } finally {
                 if (borrows.isNotEmpty()) CallableBridge.endCall(borrows)
                 result.destroy()

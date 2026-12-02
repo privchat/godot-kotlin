@@ -1921,6 +1921,13 @@ fun callExpression(
 fun objectReturn(arguments: String, returnType: String): String =
     "EngineCall.objectIdOrNull($arguments)?.let { ${wrapperName(returnType)}().also { value -> value.instanceId = it } }"
 
+/** Opt-in typed reads keep source compatibility with the established textual animation lists. */
+val typedAnimationNameMethods = mapOf(
+    "AnimationLibrary.get_animation_list" to "getAnimationNames",
+    "AnimationMixer.get_animation_library_list" to "getAnimationLibraryNames",
+    "AnimationPlayer.get_queue" to "getQueuedAnimationNames",
+)
+
 fun renderMethod(member: GenMethod, extension: Boolean): String {
     val indent = if (extension) "" else "    "
     val target = when {
@@ -1943,6 +1950,14 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
         append(" — generated from the pinned ").append(apiVersion).append(" dump. */\n")
         append(indent).append(signature).append(" =\n")
         append(indent).append("    ").append(body).append("\n")
+        val typedName = typedAnimationNameMethods["${member.declaring}.${member.engineName}"]
+        if (typedName != null) {
+            check(member.returnType == "typedarray::StringName" && member.declaredArgs == 0 && !member.isStatic)
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            append(indent).append("/** Detached snapshot of the engine’s actual Array[StringName]. */\n")
+            append(indent).append("fun $target$typedName(): List<godot.scripting.StringName> =\n")
+            append(indent).append("    EngineCall.stringNameArray($arguments)\n")
+        }
     }
 }
 

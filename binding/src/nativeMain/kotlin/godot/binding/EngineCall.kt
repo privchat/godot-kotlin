@@ -520,6 +520,15 @@ internal object EngineCall {
         value
     }
 
+    /** Strict typed name snapshot. General Variant arrays retain their text conversion. */
+    fun stringNameArray(id: Long, type: String, name: String, hash: Long, declaredArgs: Int): List<StringName> {
+        var result: List<StringName>? = null
+        NodeAccess.callGenerated(id, type, name, hash, declaredArgs, emptyList(), consumeRaw = { answer ->
+            result = readTypedStringNames(answer) ?: error("$type.$name expected Array[StringName]")
+        })
+        return checkNotNull(result) { "$type.$name did not return Array[StringName]" }
+    }
+
     /** The same for a `typedarray::PackedX` answer: each row is a list, and each row element the packed element type. */
     inline fun <reified E : Any> typedArrayRows(
         id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,

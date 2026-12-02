@@ -79,6 +79,12 @@ func _samples() -> Array:
 			second.width = 64
 			second.height = 32
 			return [[&"textures", TYPE_OBJECT, "Texture2D", first, second]]
+		"named-animation-libraries":
+			var first := AnimationLibrary.new()
+			first.add_animation(&"Idle", Animation.new())
+			var second := AnimationLibrary.new()
+			second.add_animation(&"Walk", Animation.new())
+			return [[&"libraries", TYPE_OBJECT, "AnimationLibrary", first, second]]
 	return []
 
 

@@ -677,6 +677,13 @@ internal class NamedPackedStringMapValue(val value: Map<StringName, PackedString
         writePropertyContainer(slot) { buildNamedPackedStringMap(this, value) }
 }
 
+internal class NamedResourceMapValue(
+    val entries: Map<StringName, Long>, val className: String, val nullable: Boolean,
+) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNamedResourceMap(this, entries, className, nullable) }
+}
+
 internal class PathResourceMapValue(
     val entries: Map<NodePath, Long>, val className: String, val nullable: Boolean,
 ) :
@@ -1360,6 +1367,11 @@ private fun readDictionaryProperty(
         return readNamedPackedFloat64Map(slot)?.let(::NamedPackedFloat64MapValue)
     if (property.default is NamedPackedStringMapValue)
         return readNamedPackedStringMap(slot)?.let(::NamedPackedStringMapValue)
+    if (property.default is NamedResourceMapValue) {
+        val shape = property.default
+        return readNamedResourceMap(slot, shape.className, shape.nullable)
+            ?.let { NamedResourceMapValue(it, shape.className, shape.nullable) }
+    }
     if (property.default is PathResourceMapValue) {
         val shape = property.default
         return readPathResourceMap(slot, shape.className, shape.nullable)
@@ -1625,6 +1637,7 @@ internal object PropertyRefs {
             is ArrayValue -> value.items.mapNotNull { (it as? ObjectValue)?.instanceId }
             is DictionaryValue -> value.entries.values.mapNotNull { (it as? ObjectValue)?.instanceId }
             is PathResourceMapValue -> value.entries.values.toList()
+            is NamedResourceMapValue -> value.entries.values.toList()
             else -> return emptyList()
         }
         return ids.filter { it != 0L && NodeAccess.isRefCounted(it) }

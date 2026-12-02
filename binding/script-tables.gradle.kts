@@ -408,6 +408,10 @@ val engineTypes = mapOf(
         "NamedPackedFloat64MapValue", "namedPackedFloat64MapArg", "returnNamedPackedFloat64Map", true),
     "Map<StringName, PackedStringArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         "NamedPackedStringMapValue", "namedPackedStringMapArg", "returnNamedPackedStringMap", true),
+    "Map<StringName, AnimationLibrary>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        null, "namedAnimationLibraryMapArg", "returnNamedAnimationLibraryMap", true),
+    "Map<StringName, AnimationLibrary?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        null, "nullableNamedAnimationLibraryMapArg", "returnNullableNamedAnimationLibraryMap", true),
     "Map<NodePath, Texture2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         null, "pathTexture2DMapArg", "returnPathTexture2DMap", true),
     "Map<NodePath, Texture2D?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
@@ -2127,9 +2131,13 @@ class ExportShape(
 /** P5-92 — the two builtin exports with no literal value: declared nullable, `null` is the empty Callable/Signal. */
 val emptyValueExports = setOf("Callable", "GodotSignal")
 
-fun pathResourceClass(type: String): String? = when (type) {
-    "Map<NodePath, Material>", "Map<NodePath, Material?>" -> "Material"
-    "Map<NodePath, Texture2D>", "Map<NodePath, Texture2D?>" -> "Texture2D"
+data class ResourceMapShape(val className: String, val valueClass: String, val keyHint: Int)
+
+fun resourceMapShape(type: String): ResourceMapShape? = when (type) {
+    "Map<NodePath, Material>", "Map<NodePath, Material?>" -> ResourceMapShape("Material", "PathResourceMapValue", 22)
+    "Map<NodePath, Texture2D>", "Map<NodePath, Texture2D?>" -> ResourceMapShape("Texture2D", "PathResourceMapValue", 22)
+    "Map<StringName, AnimationLibrary>", "Map<StringName, AnimationLibrary?>" ->
+        ResourceMapShape("AnimationLibrary", "NamedResourceMapValue", 21)
     else -> null
 }
 
@@ -2169,10 +2177,10 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedStringArray",
         "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "",
     )
-    pathResourceClass(type) != null -> {
-        val className = requireNotNull(pathResourceClass(type))
-        ExportShape("PROPERTY_HINT_TYPE_STRING", "22:;24/17:$className",
-            "", "GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()", className)
+    resourceMapShape(type) != null -> {
+        val shape = requireNotNull(resourceMapShape(type))
+        ExportShape("PROPERTY_HINT_TYPE_STRING", "${shape.keyHint}:;24/17:${shape.className}",
+            "", "GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()", shape.className)
     }
     type == "Map<NodePath, PackedVector3Array>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "NodePath;PackedVector3Array",
@@ -8766,15 +8774,15 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val enumRows = engineEnumRowShape(property.type)
     val enumKeyed = engineEnumKeyedMap(property.type)
     val unsignedGroups = unsignedGroupMap(property.type)
-    val pathResource = pathResourceClass(property.type)
+    val resourceMap = resourceMapShape(property.type)
     return when {
         unsignedGroups != null -> "${unsignedGroups.valueClass}(${unsignedGroups.encode(field)})"
         enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
         enumKeyed != null ->
             "IntKeyIntegerDictionaryValue(${enumKeyed.encode(field)}, nullableValues = ${enumKeyed.nullable})"
-        pathResource != null -> {
+        resourceMap != null -> {
             val id = if (property.elementNullable) "it.value?.instanceId ?: 0L" else "it.value.instanceId"
-            "PathResourceMapValue($field.mapValues { $id }, \"$pathResource\", nullable = ${property.elementNullable})"
+            "${resourceMap.valueClass}($field.mapValues { $id }, \"${resourceMap.className}\", nullable = ${property.elementNullable})"
         }
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
@@ -8843,7 +8851,7 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
     val enumRows = engineEnumRowShape(property.type)
     val enumKeyed = engineEnumKeyedMap(property.type)
     val unsignedGroups = unsignedGroupMap(property.type)
-    val pathResource = pathResourceClass(property.type)
+    val resourceMap = resourceMapShape(property.type)
     return when {
         unsignedGroups != null -> listOf(
             "    val groups = (value as? ${unsignedGroups.valueClass})?.value ?: return false",
@@ -8860,12 +8868,12 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    $field = ${enumKeyed.decode("entries")}",
             "    return true",
         )
-        pathResource != null -> {
-            val references = if (property.elementNullable) "nullablePathResourceReferences" else "pathResourceReferences"
+        resourceMap != null -> {
+            val references = if (property.elementNullable) "nullableResourceMapReferences" else "resourceMapReferences"
             val refuse = if (property.elementNullable) "" else " ?: return false"
             listOf(
-                "    val entries = (value as? PathResourceMapValue)?.entries ?: return false",
-                "    $field = $references(entries) { id -> ${referenceConstructor(pathResource, "id")} }$refuse",
+                "    val entries = (value as? ${resourceMap.valueClass})?.entries ?: return false",
+                "    $field = $references(entries) { id -> ${referenceConstructor(resourceMap.className, "id")} }$refuse",
                 "    return true",
             )
         }
@@ -9188,8 +9196,10 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         else exportReadExpression(property, engine, property.literal)
     }
     return when {
-        pathResourceClass(property.type) != null ->
-            "PathResourceMapValue(emptyMap(), \"${pathResourceClass(property.type)}\", nullable = ${property.elementNullable})"
+        resourceMapShape(property.type) != null -> {
+            val resource = requireNotNull(resourceMapShape(property.type))
+            "${resource.valueClass}(emptyMap(), \"${resource.className}\", nullable = ${property.elementNullable})"
+        }
         engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
         isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
         property.type in scriptEngineEnums -> "IntValue(${property.literal}.value)"

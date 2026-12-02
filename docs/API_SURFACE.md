@@ -53,6 +53,8 @@ NodePath 键可用在 `Map<NodePath, PackedVector3Array>` 和 `Map<NodePath, Lis
 
 以 `NodePath` 为键、以 `Texture2D` 或 `Texture2D?` 为值的字典支持方法参数、返回值和导出属性。字典保留原生 Texture2D 类标签，兼容子类，逐槽持有并归还资源引用。错类元数据、错型和超限整次拒绝。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-sprite-textures/result.json)
 
+StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方法参数、返回值和导出属性，并在写入及销毁时管理资源引用。`AnimationLibrary.getAnimationNames()`、`AnimationMixer.getAnimationLibraryNames()` 和 `AnimationPlayer.getQueuedAnimationNames()` 校验并保留原生 `Array[StringName]`。旧列表入口继续返回文本元素。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
+
 ## 已复核的虚方法调用点
 
 TextServerExtension 的抗锯齿、微调、亚像素位置和固定字号缩放回调在枚举窄化前校验。无效结果保留底层的零值默认，亚像素自动模式的像素阈值只用于尺寸比较。用官方 C# 和 Kotlin 复验合法读写、RID 隔离、注销与清理。 [无头对照](../logs/development/beta3-p0-round124-combined/font-policy-result.json)
