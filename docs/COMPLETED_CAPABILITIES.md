@@ -41,6 +41,8 @@
 
 - 公开光标查询与纹理层类型查询可拒绝原生位宽内的未定义值。20 项 Kotlin 断言、恢复和释放通过，合法值行为与官方 C# 一致。 [实跑](../logs/development/beta3-p0-cursor-layer-enum-domains/manifest.json)
 
+- 实际 `AudioStreamPlaylist.get_length` 会安全处理非有限的 Kotlin BPM 和流时长。合法长度、拍数、挂载及释放与官方 C# 对照一致。 [实跑](../logs/development/beta3-p0-audio-playlist-finite-metadata/manifest.json)
+
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名导入、参数化引用远程断点、Git 混合结构恢复以及官方 C# 资源依赖重命名对照。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算函数类型别名、跨行引用远程断点、Git 混合恢复总数及官方 C# UID 对照。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)

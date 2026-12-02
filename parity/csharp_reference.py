@@ -2153,10 +2153,13 @@ def compare_audio_playlist_metadata(binary, project, env, dev):
         result[lang] = {"exit": code, "seconds": seconds,
                         "workflow": prefixed(output, "AUDIO_PLAYLIST_METADATA "),
                         "width": prefixed(output, "AUDIO_PLAYLIST_BEAT_WIDTH "),
+                        "finite": prefixed(output, "AUDIO_PLAYLIST_FINITE "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.AUDIO_PLAYLIST_METADATA_PROBE_RESULT]
                            and item["width"] == ["AUDIO_PLAYLIST_BEAT_WIDTH int_min=true int_max=true wide_guard="
                                                   + ("true" if lang == "kotlin" else "not_applicable")]
+                           and item["finite"] == ["AUDIO_PLAYLIST_FINITE "
+                                                  + ("bpm=true duration=true" if lang == "kotlin" else "shared_only")]
                            and not item["diagnostics"] for lang, item in result.items())
     return result
 

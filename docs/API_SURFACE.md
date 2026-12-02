@@ -265,6 +265,8 @@ Mesh 表面的 `_surface_get_array_len` 和 `_surface_get_array_index_len` 使�
 
 `AudioStream._get_beat_count` 按原生有符号 Int32 校验。超宽 Kotlin 返回值回退到 0，实际 `AudioStreamPlaylist.get_length()` 使用流的时长。[正反溢出与 C# 对照](../logs/development/beta3-p0-audio-playlist-beat-width/result.json)
 
+`AudioStream._get_bpm` 与 `_get_length` 的 Kotlin 浮点结果必须有限。域外时使用引擎默认 0，播放列表长度回到按流时长合计。 [实跑](../logs/development/beta3-p0-audio-playlist-finite-metadata/manifest.json)
+
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
 
 `WebRTCDataChannelExtension` 的可用包数、频道 ID、最大包寿命、最大重传次数及已缓冲字节数使用原生有符号 Int32。超宽返回按引擎默认值 0 处理，合法的可靠性哨兵 −1 保留。官方 beta3 对照使用公开查询及轮询、状态和关闭入口。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)

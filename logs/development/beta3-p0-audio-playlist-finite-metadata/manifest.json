@@ -1,0 +1,116 @@
+{
+  "base": "2ecf23a13fd0c0c5a452cd1969366d032722cd2a",
+  "headless": true,
+  "cases": {
+    "before": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "case": {
+        "exit": 1,
+        "seconds": 0.3,
+        "markers": [
+          "AUDIO_PLAYLIST_FINITE bpm=false duration=false",
+          "AUDIO_PLAYLIST_BEAT_WIDTH int_min=true int_max=true wide_guard=true",
+          "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true",
+          "AUDIO_PLAYLIST_METADATA_RESULT failures=1"
+        ],
+        "diagnostics": []
+      },
+      "passed": false
+    },
+    "after": {
+      "headless": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "mono_archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "mono_engine": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet": {
+        "build_exit": 0,
+        "seconds": 2.0,
+        "version": "10.0.403"
+      },
+      "import": {
+        "exit": 0,
+        "seconds": 4.2
+      },
+      "cases": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 0.4,
+          "workflow": [
+            "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+          ],
+          "width": [
+            "AUDIO_PLAYLIST_BEAT_WIDTH int_min=true int_max=true wide_guard=not_applicable"
+          ],
+          "finite": [
+            "AUDIO_PLAYLIST_FINITE shared_only"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-audio-playlist-metadata-csharp.log"
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.3,
+          "workflow": [
+            "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+          ],
+          "width": [
+            "AUDIO_PLAYLIST_BEAT_WIDTH int_min=true int_max=true wide_guard=true"
+          ],
+          "finite": [
+            "AUDIO_PLAYLIST_FINITE bpm=true duration=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-audio-playlist-metadata-kotlin.log"
+        },
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "baseline_artifacts_source": "86ddb6ef051538feca022a26884c7870992f4633",
+  "candidate_build_exit": 0,
+  "native_library_sha256": {
+    "before": "feeaaf9ea5ce74a4bc21399f8930033e7b689090e21581eafedd6ffbc398b9e7",
+    "after": "10612d89568ed396418fe4f3d0a2782ee5d050dba368fb4e364da6977a109b13"
+  },
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "c9ac177c94d8e7af34b95e969f4358d9913ad5b5d2eba19efbd98a4e23ce90e2",
+    "parity/csharp_reference.py": "281bb2f6ecc81d2185807ab93aab6c62ccf7b83226148a323ce75ed2551cf869",
+    "parity/audio-playlist-metadata/probe.gd": "9898ac8cf152d30b9a9e56b323a377c60bdae260446c49d3d16ec785453ae1ca"
+  },
+  "files_sha256": {
+    "after-csharp-reference-audio-playlist-metadata-csharp.log": "7d8d57b3abb5a242cbf5f2fac636f217de597c590acd4b1c720ba9c892f1914a",
+    "after-csharp-reference-audio-playlist-metadata-kotlin.log": "ae4252c1a4e2d1a73867037bed91300daebbcc6e3d1c0d6b1b43d279aa450c0f",
+    "after-csharp-reference-codesign.log": "d718cf570e3a52a3c678ea03e54449e662003209c9bc5031cf69244f130d366c",
+    "after-dotnet.log": "2a52bee1b54a282ffac2899fdde9e3bc96685eec2293b62ce96b3bdd4f5bce02",
+    "after-import.log": "0c5b5424c5f1649cc36e9a3299414893e686393a0c9da10eaeb7f6e082c6dbbe",
+    "before-final-probe.log": "80d372239135410cad7ca7922cb33276edeb50b776b1af1cf250f7bde619d2b8",
+    "build.log": "d6f126e8101120710f66ae306a193045a2238beceddc85b58746c97e74279468",
+    "run.py": "61af43c5af771883fb763879185d71127425b09fad9bd379280fe4575b8f39e6",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

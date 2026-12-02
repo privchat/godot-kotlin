@@ -9230,6 +9230,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnResourceLoadResult($call)")
+        } else if (method.arguments.isEmpty() && engineDerives(script.baseType, "AudioStream") &&
+            method.name in setOf("_get_bpm", "_get_length") && method.returnType in setOf("Double", "Float")
+        ) {
+            line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
         } else if (method.name == "_get_resource_uid" && engineDerives(script.baseType, "ResourceFormatLoader") &&
             method.arguments.singleOrNull()?.type == "String" &&
             method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")

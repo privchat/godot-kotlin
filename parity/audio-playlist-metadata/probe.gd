@@ -54,6 +54,22 @@ func _run() -> void:
 			metered.call("kotlin_configure_metadata", 120.0, beats, 2.5)
 			wide_guard = wide_guard and playlist.get_length() == 2.5 \
 				and metered.call("kotlin_metadata_trace") == "bpm,beats,length"
+	var bpm_guard := true
+	var duration_guard := true
+	if check_wide:
+		for invalid: float in [INF, -INF, NAN]:
+			metered.call("kotlin_configure_metadata", invalid, 8, 2.5)
+			bpm_guard = playlist.get_length() == 2.5 \
+				and metered.call("kotlin_metadata_trace") == "bpm,beats,length" and bpm_guard
+			metered.call("kotlin_configure_metadata", 0.0, 8, invalid)
+			duration_guard = playlist.get_length() == 0.0 \
+				and metered.call("kotlin_metadata_trace") == "bpm,beats,length" and duration_guard
+		metered.call("kotlin_configure_metadata", 120.0, 8, 2.5)
+		bpm_guard = bpm_guard and playlist.get_length() == 4.0
+	if check_wide:
+		print("AUDIO_PLAYLIST_FINITE bpm=", bpm_guard, " duration=", duration_guard)
+	else:
+		print("AUDIO_PLAYLIST_FINITE shared_only")
 	playlist.set_list_stream(0, null)
 	print("AUDIO_PLAYLIST_BEAT_WIDTH int_min=", int_min, " int_max=", int_max, " wide_guard=", str(wide_guard) if check_wide else "not_applicable")
 	var metered_ref: WeakRef = weakref(metered)
@@ -75,6 +91,6 @@ func _run() -> void:
 		" derived=", derived, " zero_beats=", zero_beats, " zero_bpm=", zero_bpm, " detached_trace=", detached_trace,
 		" slots_cleared=", slots_cleared, " released=", released)
 	var passed: bool = mounted and retained and derived and zero_beats and zero_bpm and detached == 2.5 \
-		and emptied == 0.0 and detached_trace and slots_cleared and released and int_min and int_max and wide_guard
+		and emptied == 0.0 and detached_trace and slots_cleared and released and int_min and int_max and wide_guard and bpm_guard and duration_guard
 	print("AUDIO_PLAYLIST_METADATA_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

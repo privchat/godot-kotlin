@@ -34,6 +34,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 补验光标和纹理层枚举边界，覆盖整数和类型化包装返回、合法值 C# 对照及实例释放。 [实跑](../logs/development/beta3-p0-cursor-layer-enum-domains/manifest.json)
 
+官方 beta3 音频播放列表补验非有限 BPM 和流时长回退，合法元数据与 C# 一致。 [实跑](../logs/development/beta3-p0-audio-playlist-finite-metadata/manifest.json)
+
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 和资源依赖重命名。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和资源 UID。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)
