@@ -116,6 +116,8 @@ NodePath 键的点和颜色打包字典通过官方 beta3 Kotlin 与 C# 对照�
 
 NodePath 顶点与嵌套多面索引字典在官方 beta3 Kotlin 和 C# 中装配 NavigationRegion3D。双方复验 NavigationServer3D 最近点查询、错索引保全旧网格、替换与释放、文本和二进制重载及 Inspector 整行撤销重做。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-navigation-tiles/result.json)
 
+NodePath 材质字典在官方 beta3 Kotlin 与 C# 下通过按路径更换和清空 `GeometryInstance3D.material_override`。双方实测共享材质持有、替换与宿主销毁时的释放、文本和二进制子资源重载及 Inspector 撤销重做。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-material-overrides/result.json)
+
 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 
 私有 IPv4 Git daemon 可按独立授权 URL、分支及对象 ID 预检，支持与回环混用。在同一 Mac 的真实 Tools 工作流核对成功、拒绝、Git 状态及对象库。 [验收](../logs/development/beta3-p0-submodule-private-git-daemons/manifest.json)

@@ -408,6 +408,10 @@ val engineTypes = mapOf(
         "NamedPackedFloat64MapValue", "namedPackedFloat64MapArg", "returnNamedPackedFloat64Map", true),
     "Map<StringName, PackedStringArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         "NamedPackedStringMapValue", "namedPackedStringMapArg", "returnNamedPackedStringMap", true),
+    "Map<NodePath, Material>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        null, "pathMaterialMapArg", "returnPathMaterialMap", true),
+    "Map<NodePath, Material?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
+        null, "nullablePathMaterialMapArg", "returnNullablePathMaterialMap", true),
     "Map<NodePath, PackedVector3Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
         "PathPackedVector3MapValue", "pathPackedVector3MapArg", "returnPathPackedVector3Map", true),
     "Map<NodePath, List<PackedInt32Array>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY",
@@ -2154,6 +2158,10 @@ fun exportShape(type: String): ExportShape? = when {
     type == "Map<StringName, PackedStringArray>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedStringArray",
         "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "",
+    )
+    type == "Map<NodePath, Material>" || type == "Map<NodePath, Material?>" -> ExportShape(
+        "PROPERTY_HINT_TYPE_STRING", "22:;24/17:Material",
+        "", "GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()", "Material",
     )
     type == "Map<NodePath, PackedVector3Array>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "NodePath;PackedVector3Array",
@@ -8752,6 +8760,10 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
         enumKeyed != null ->
             "IntKeyIntegerDictionaryValue(${enumKeyed.encode(field)}, nullableValues = ${enumKeyed.nullable})"
+        property.type == "Map<NodePath, Material>" -> {
+            val id = if (property.elementNullable) "it.value?.instanceId ?: 0L" else "it.value.instanceId"
+            "PathMaterialMapValue($field.mapValues { $id }, nullable = ${property.elementNullable})"
+        }
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
         property.type in scriptEngineEnums -> "IntValue($field.value)"
@@ -8833,6 +8845,12 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         enumKeyed != null -> listOf(
             "    val entries = (value as? IntKeyIntegerDictionaryValue)?.entries ?: return false",
             "    $field = ${enumKeyed.decode("entries")}",
+            "    return true",
+        )
+        property.type == "Map<NodePath, Material>" -> listOf(
+            "    val entries = (value as? PathMaterialMapValue)?.entries ?: return false",
+            if (property.elementNullable) "    $field = nullablePathMaterialReferences(entries)"
+            else "    $field = pathMaterialReferences(entries) ?: return false",
             "    return true",
         )
         engine.propValueClass != null -> listOf(
@@ -9154,6 +9172,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         else exportReadExpression(property, engine, property.literal)
     }
     return when {
+        property.type == "Map<NodePath, Material>" -> "PathMaterialMapValue(emptyMap(), nullable = ${property.elementNullable})"
         engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
         isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
         property.type in scriptEngineEnums -> "IntValue(${property.literal}.value)"

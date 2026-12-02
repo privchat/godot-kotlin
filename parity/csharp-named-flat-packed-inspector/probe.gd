@@ -3,7 +3,8 @@ extends EditorPlugin
 
 const PROFILE := "@PROFILE@"
 const TRACE := "@TRACE@"
-const PATH_KEYS := PROFILE == "path-keyed-packed-polygons" or PROFILE == "path-keyed-navigation-tiles"
+const PATH_KEYS := PROFILE == "path-keyed-packed-polygons" or PROFILE == "path-keyed-navigation-tiles" \
+	or PROFILE == "path-keyed-material-overrides"
 const KEY: Variant = ^"左/轮廓🎮" if PATH_KEYS else &"路🎮"
 const KEY_BUILTIN := TYPE_NODE_PATH if PATH_KEYS else TYPE_STRING_NAME
 const KEY_HINT := "NodePath" if PATH_KEYS else "StringName"
@@ -64,6 +65,12 @@ func _samples() -> Array:
 					PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 8), Vector3(8, 0, 8), Vector3(8, 0, 0)])],
 				[&"tilePolygons", TYPE_ARRAY, "Array", initial, edited],
 			]
+		"path-keyed-material-overrides":
+			var first := StandardMaterial3D.new()
+			first.albedo_color = Color(0.25, 0.5, 1.0)
+			var second := StandardMaterial3D.new()
+			second.albedo_color = Color(1.0, 0.25, 0.5)
+			return [[&"overrides", TYPE_OBJECT, "Material", first, second]]
 	return []
 
 
@@ -91,6 +98,8 @@ func _matches(resource: Resource, property: StringName, kind: int, sample: Varia
 	var key: Variant = value.keys()[0]
 	if typeof(key) != KEY_BUILTIN or key != KEY or value[key] != sample:
 		return false
+	if kind == TYPE_OBJECT:
+		return value.get_typed_value_class_name() == &"Material"
 	return kind != TYPE_ARRAY or value[key].get_typed_builtin() == sample.get_typed_builtin()
 
 
@@ -98,6 +107,9 @@ func _hint(resource: Resource, row: Array) -> bool:
 	# GodotSharp encodes equivalent builtin metadata with numeric type/hint pairs.
 	var numeric_hints := ["%d/0:;%d/0:" % [KEY_BUILTIN, row[1]],
 		"%d:;%d:" % [KEY_BUILTIN, row[1]]]
+	if row[1] == TYPE_OBJECT:
+		numeric_hints = ["%d:;%d/%d:%s" % [KEY_BUILTIN, TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE, row[2]],
+			"%d/0:;%d/%d:%s" % [KEY_BUILTIN, TYPE_OBJECT, PROPERTY_HINT_RESOURCE_TYPE, row[2]]]
 	for info in resource.get_property_list():
 		if info.name == row[0]:
 			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == KEY_HINT + ";" + str(row[2])
@@ -155,7 +167,8 @@ func _probe() -> void:
 	var metadata := true
 	var samples := _samples()
 	for row in samples:
-		resource.set(row[0], Dictionary({KEY: row[3]}, KEY_BUILTIN, "", null, row[1], "", null))
+		var value_class := str(row[2]) if row[1] == TYPE_OBJECT else ""
+		resource.set(row[0], Dictionary({KEY: row[3]}, KEY_BUILTIN, "", null, row[1], StringName(value_class), null))
 		seeded = seeded and _matches(resource, row[0], row[1], row[3])
 		metadata = metadata and _hint(resource, row)
 	EditorInterface.inspect_object(resource)

@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.api.Material
 import godot.scripting.AudioStreamParameters
 import godot.scripting.CameraFeedFormats
 import godot.scripting.FontFeatureOverrides
@@ -1611,6 +1612,14 @@ internal class ScriptCallFrame(
     fun namedPackedStringMapArg(index: Int): Map<StringName, PackedStringArray>? =
         readNamedPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun pathMaterialMapArg(index: Int): Map<NodePath, Material>? =
+        readPathMaterialMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), nullable = false)
+            ?.let(::pathMaterialReferences)
+
+    fun nullablePathMaterialMapArg(index: Int): Map<NodePath, Material?>? =
+        readPathMaterialMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), nullable = true)
+            ?.let(::nullablePathMaterialReferences)
+
     fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
         readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2716,6 +2725,12 @@ internal class ScriptCallFrame(
 
     fun returnNamedPackedStringMap(value: Map<StringName, PackedStringArray>) =
         returnContainer { buildNamedPackedStringMap(this, value) }
+
+    fun returnPathMaterialMap(value: Map<NodePath, Material>) =
+        returnContainer { buildPathMaterialMap(this, value.mapValues { it.value.instanceId }, nullable = false) }
+
+    fun returnNullablePathMaterialMap(value: Map<NodePath, Material?>) =
+        returnContainer { buildPathMaterialMap(this, value.mapValues { it.value?.instanceId ?: 0L }) }
 
     fun returnPathPackedVector3Map(value: Map<NodePath, PackedVector3Array>) =
         returnContainer { buildPathPackedVector3Map(this, value) }
