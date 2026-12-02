@@ -184,6 +184,7 @@ public final class SourceLookupShape {
             if (lexical.inheritance) out.append("INHERITANCE\n");
             if (lexical.initialization) out.append("INITIALIZATION\n");
             if (lexical.genericOwner()) out.append("GENERIC_OWNER\n");
+            if (lexical.delegated) out.append("DELEGATED\n");
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -211,6 +212,7 @@ public final class SourceLookupShape {
         private boolean effects;
         private boolean inheritance;
         private boolean initialization;
+        private boolean delegated;
         private boolean instanceReceiver;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
@@ -301,13 +303,20 @@ public final class SourceLookupShape {
                 return initializer.getContainingDeclaration() == owner && scope.initializerUse(initializer.getBody())
                         ? scope : null;
             }
-            if (!(container instanceof KtProperty property) || property.getDelegateExpression() != null
-                    || property.getReceiverTypeReference() != null
+            if (!(container instanceof KtProperty property) || property.getReceiverTypeReference() != null
                     || !property.getContextParameters().isEmpty()) return null;
             var declared = property.getTypeReference();
-            if (scope.genericOwner() && containsUse(declared, use)) return scope.typeUse(declared) ? scope : null;
+            var delegate = property.getDelegateExpression();
+            if (delegate != null) {
+                // Inferred delegate types can refer to accessors outside the witnessed property signature.
+                if (declared == null) return null;
+                scope.delegateOperators(property);
+            }
+            if ((scope.genericOwner() || delegate != null) && containsUse(declared, use)) {
+                return scope.typeUse(declared) ? scope : null;
+            }
             if (declared != null && !scope.type(declared)) return null;
-            return scope.initializerUse(property.getInitializer()) ? scope : null;
+            return scope.initializerUse(delegate != null ? delegate : property.getInitializer()) ? scope : null;
         }
 
         private static boolean containsUse(PsiElement scope, KtNameReferenceExpression use) {
@@ -451,8 +460,9 @@ public final class SourceLookupShape {
                         if (param.isVarArg() || param.hasDefaultValue() || !type(param.getTypeReference())) return false;
                     }
                 } else if (declaration instanceof KtProperty property) {
-                    if (property.getReceiverTypeReference() != null || property.getDelegateExpression() != null
-                            || !property.getContextParameters().isEmpty() || !type(property.getTypeReference())) return false;
+                    if (property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()
+                            || !type(property.getTypeReference())) return false;
+                    if (property.getDelegateExpression() != null) delegateOperators(property);
                 } else if ((initialization || genericOwner()) && declaration instanceof KtSecondaryConstructor secondary) {
                     var parameters = secondary.getValueParameters();
                     if (parameters.size() > 16) return false;
@@ -554,12 +564,26 @@ public final class SourceLookupShape {
             }
         }
 
+        private void delegateOperators(KtProperty property) {
+            // Kotlin may resolve these functions even though the author neither names nor calls them.
+            delegated = true;
+            names.add("provideDelegate");
+            names.add("getValue");
+            if (property.isVar()) names.add("setValue");
+        }
+
         private boolean local(KtProperty property, int depth, boolean subject) {
             // The initializer still sees the outer binding before the new name is introduced.
             var initializer = property.getInitializer();
-            if (property.isVar() || property.getDelegateExpression() != null
-                    || !expression(initializer, false, depth)) return false;
             var declared = property.getTypeReference();
+            var delegate = property.getDelegateExpression();
+            if (property.isVar()) return false;
+            if (delegate != null) {
+                if (subject || declared == null) return false;
+                delegateOperators(property);
+                return expression(delegate, false, depth) && bind(property.getNameIdentifier(), declared);
+            }
+            if (!expression(initializer, false, depth)) return false;
             if (declared != null) return bind(property.getNameIdentifier(), declared);
             // A when subject can copy a binding whose type was already proved by this scope.
             return subject && initializer instanceof KtNameReferenceExpression reference

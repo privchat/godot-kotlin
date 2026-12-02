@@ -4700,6 +4700,7 @@ class LookupShape(NamedTuple):
     inheritance: bool = False
     initialization: bool = False
     generic_owner: bool = False
+    delegated: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4744,7 +4745,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
-    if shape is None or len(rows) > 272 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
+    if shape is None or len(rows) > 273 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
         return None
     envelope_start, envelope_end = int(shape[3]), int(shape[4])
     if not 0 <= envelope_start <= start < end <= envelope_end <= len(units) // 2:
@@ -4765,6 +4766,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     inheritance = False
     initialization = False
     generic_owner = False
+    delegated = False
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4788,6 +4790,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and lexical[3] and row == "GENERIC_OWNER" and not generic_owner:
             generic_owner = True
+            continue
+        if lexical is not None and row == "DELEGATED" and not delegated:
+            delegated = True
             continue
         if lexical is not None and row.startswith("NAME\t") and IDENTIFIER.fullmatch(row[5:]):
             scoped_names.add(row[5:])
@@ -4827,7 +4832,16 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             or (target is None and not (possible_template or ordinary_lexical))):
         return None
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
-                       ordinary_lexical, effects, inheritance, initialization, generic_owner)
+                       ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated)
+
+
+DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
+
+
+def source_dependency_names(view):
+    # This is conservative for soft-keyword uses and for class delegation.
+    # The compiler still validates the selected expression and operator calls.
+    return view.references | DELEGATE_OPERATOR_NAMES if "by" in view.references else view.references
 
 
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
@@ -4873,7 +4887,7 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
             return False
         for name, package in qualified_declarations(view.qualified):
             add(name, package, distance)
-        for name in sorted(view.references):
+        for name in sorted(source_dependency_names(view)):
             for package in sorted(visible_packages(view)):
                 add(name, package, distance)
         for imported in sorted(view.imports):
@@ -4888,8 +4902,9 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
         add(name, package, 0)
     for _, (package, name) in shape.aliases:
         add(name, package, 0)
-    if (shape.owner is not None or shape.initialization) and not expand(active, 0):
-        return False
+    if (shape.owner is not None or shape.initialization or shape.delegated or "by" in active.references):
+        if not expand(active, 0):
+            return False
     if shape.owner is not None:
         if shape.owner not in declarations:
             return False
@@ -4913,6 +4928,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
     known_packages = set().union(*(visible_packages(header) for header in overlays))
     priorities = {}
     visited_overlays = set()
+    scoped_lookup = bool(lookup_dependencies or lookup_qualified)
 
     def expand(queue, rank):
         while queue and len(priorities) < file_limit:
@@ -4925,7 +4941,8 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
             imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
             candidates = set()
             search_packages = (header.package, *imports)
-            for name in header.references:
+            references = source_dependency_names(header) if scoped_lookup else header.references
+            for name in references:
                 for package in search_packages:
                     candidates.update(declarations.get((package, name), ()))
             for selector, package in qualified_declarations(header.qualified):
@@ -5641,7 +5658,8 @@ def main():
                                                     and lookup_shape.local_line > 0)
                         kinds = {"type": "0", "invoke": "4", "call": "1"}
                         if (scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.initialization
-                                or lookup_shape.generic_owner or lookup_shape.kind in ("type", "invoke")):
+                                or lookup_shape.generic_owner or lookup_shape.delegated
+                                or lookup_shape.kind in ("type", "invoke")):
                             verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,

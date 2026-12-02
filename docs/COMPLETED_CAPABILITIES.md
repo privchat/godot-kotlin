@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 官方 CodeEdit 已核验显式类型属性委托的 provideDelegate、getValue、setValue 及委托初始化器导航。同名候选不足时继续拒绝跳转。 [专项证据](../logs/development/beta3-p0-psi-delegates/result.json)
+
 - 关联工作树 Pull 或 Switch 定向刷新受影响的无历史 JSON、Kotlin 和 C# 标签时，可以原位保留当前无关历史标签的编辑器身份、光标和撤销重做。 [专项证据](../logs/development/beta3-p0-linked-active-history-reader/manifest.json)
 
 - 存储回调的 GodotObject 形参与局部别名在远程断点共用同一个借用 ID。释放、空值和未绑定包装返回 NIL，异常仍进入清理，调试器不调用可覆盖的属性。 [专项证据](../logs/development/beta3-p0-stored-borrowed-godot-objects/result.json)

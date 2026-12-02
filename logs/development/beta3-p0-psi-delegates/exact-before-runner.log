@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r148-nav.lgRfr9/exact-stock/parity/editor_tooling.py", line 2806, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r148-nav.lgRfr9/exact-stock/parity/editor_tooling.py", line 2675, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsidelegates (KOTLIN_BUDGET_PSI_DELEGATES_RESULT) exit 1; see /private/tmp/godot-r148-nav.lgRfr9/exact-stock/logs/development/kbudgetpsidelegates.log

@@ -1,0 +1,98 @@
+{
+  "baseline": "887a5183c35a4814589763014feb46f365970609",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "4fa39780f7f92a3012bcf9f69e8c2c46f9bc41d0abfa46408925303c06f84558",
+  "binding_sha256": "7088587a3c23af4be0dc20086eb305453e8ae403e00b47f4a2ca747cdbf5fe2b",
+  "compiler_plugin_sha256": [
+    "6aa5da3847a296c875063e36a0a9b1926c2715a50daa67d62caeca62c186dc52",
+    "7b2bf151870cc33f3a2e520afd452715093f44b01e5630a2c12bf6691d344589"
+  ],
+  "sidecar_build_exit": 0,
+  "locked_kotlin_compiler_individual_omissions": {
+    "ZInstallSlot": 0,
+    "ZReadSlot": 0,
+    "ZWriteSlot": 0,
+    "none": 0
+  },
+  "fixture_parse": {
+    "command": [
+      "Godot",
+      "--headless",
+      "--editor",
+      "--path",
+      "test-project",
+      "--check-only",
+      "--script",
+      "res://addons/kotlin-editor-probe/probe.gd"
+    ],
+    "exit": 0,
+    "log": "gds-check.log"
+  },
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsidelegates"
+      ],
+      "environment_override": {},
+      "log": "exact-before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 161.9,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_DELEGATES top_factory=true var_factory=true top_read=true member_factory=false member_super=false member_read=false copied=false local_factory=true local_read=false external_read=true incompatible_refused=true omitted_provide_refused=false omitted_get_refused=false omitted_set_refused=false disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_DELEGATES_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsidelegates"
+      ],
+      "environment_override": {},
+      "log": "exact-after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 119.9,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_DELEGATES top_factory=true var_factory=true top_read=true member_factory=true member_super=true member_read=true copied=true local_factory=true local_read=true external_read=true incompatible_refused=true omitted_provide_refused=true omitted_get_refused=true omitted_set_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_DELEGATES_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "non-delegate-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinitialization"
+      ],
+      "environment_override": {
+        "GODOT_KOTLIN_EDITOR_PROBE_FOCUS": "initializer_shadow"
+      },
+      "log": "exact-non-delegate-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 12.6,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_SHADOW local=true restored=true disk=true",
+        "KOTLIN_BUDGET_PSI_INITIALIZATION_RESULT failures=0"
+      ]
+    }
+  ]
+}

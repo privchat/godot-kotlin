@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidelegates":
+		call_deferred("_kotlin_budget_psi_delegates")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsigenericowners":
 		call_deferred("_kotlin_budget_psi_generic_owners")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinitialization":
@@ -20061,6 +20063,109 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_delegates() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "delegated property lookup requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	for fixture_file in ["ZSlotFactory.kt", "ZInstallSlot.kt", "ZReadSlot.kt", "ZWriteSlot.kt", "ExternalDelegatedValue.kt"]:
+		_check(FileAccess.file_exists("res://scripts/" + fixture_file), "missing delegated fixture " + fixture_file)
+	if failures > 0:
+		get_tree().quit(failures)
+		return
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.delegate.*\nimport proof.externaldelegate.sharedAmount\n"
+	var row := prefix.count("\n")
+	var top := "val topAmount: Int by makeSlot(3)\nfun inspectTop(): Int = topAmount\n"
+	var derived := """class ActiveDelegate : DelegateOwner() {
+    private var amount: Int by this.createSlot(7)
+    private val copy: Int = this.amount
+    fun inspect(): Int {
+        val amount: Int by makeSlot(8)
+        return amount
+    }
+    fun read(): Int = this.amount
+}
+"""
+	var external := prefix.replace("import proof.delegate.*\n", "") + "val reported: Int = sharedAmount\n"
+	var factory_file := "ZSlotFactory.kt"
+	var factory_signature := "fun makeSlot(value: Int)"
+	var top_factory := await _budget_lambda_target(editor, base, prefix + top, factory_file, factory_signature, row, "makeSlot")
+	var mutable_factory := await _budget_lambda_target(editor, base, prefix + top.replace("val top", "var top"),
+		factory_file, factory_signature, row, "makeSlot")
+	var top_read := await _analysis_probe_lookup(editor, prefix + top, "topAmount", row + 1, row)
+	top_read = top_read and editor.text == prefix + top
+	var member_factory := await _budget_lambda_target(editor, base, prefix + derived,
+		"DelegateTypes.kt", "fun createSlot(value: Int)", row + 1, "createSlot")
+	var member_super := await _budget_lambda_target(editor, base, prefix + derived.replace("this.createSlot", "super.createSlot"),
+		"DelegateTypes.kt", "fun createSlot(value: Int)", row + 1, "createSlot")
+	var member_read := await _analysis_probe_lookup(editor, prefix + derived, "amount", row + 7, row + 1)
+	member_read = member_read and editor.text == prefix + derived
+	var copied := await _analysis_probe_lookup(editor, prefix + derived, "amount", row + 2, row + 1)
+	copied = copied and editor.text == prefix + derived
+	var local_factory := await _budget_lambda_target(editor, base, prefix + derived, factory_file, factory_signature, row + 4, "makeSlot")
+	var local_read := await _analysis_probe_lookup(editor, prefix + derived, "amount", row + 5, row + 4)
+	local_read = local_read and editor.text == prefix + derived
+	var external_read := await _budget_lambda_target(editor, base, external,
+		"ExternalDelegatedValue.kt", "val sharedAmount: Int by makeSlot(7)", row - 1, "sharedAmount")
+	var illegal := prefix + top.replace("makeSlot(3)", "makeSlot(null)")
+	editor.text = illegal
+	var invalid := await _p5295_lookup_refused(editor, base, "makeSlot", row, editor.get_line(row).find("makeSlot") + 1)
+	var omitted: Array[bool] = []
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	for fixture_file in ["ZInstallSlot.kt", "ZReadSlot.kt", "ZWriteSlot.kt"]:
+		var hidden_path := "res://scripts/" + str(fixture_file)
+		var exact := FileAccess.get_file_as_string(hidden_path)
+		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(late != null and not exact.is_empty(), "could not move the delegate operator past its index header")
+		if late != null:
+			late.store_string("// " + "x".repeat(16384) + "\n" + exact)
+			late.close()
+		if fixture_file == "ZReadSlot.kt":
+			editor.text = external
+			omitted.append(await _p5295_lookup_refused(editor, base, "sharedAmount", row - 1,
+				editor.get_line(row - 1).find("sharedAmount") + 1))
+		elif fixture_file == "ZInstallSlot.kt":
+			editor.text = prefix + top
+			omitted.append(await _p5295_lookup_refused(editor, base, "topAmount", row + 1,
+				editor.get_line(row + 1).find("topAmount") + 1))
+		else:
+			editor.text = prefix + top.replace("val top", "var top")
+			omitted.append(await _p5295_lookup_refused(editor, base, "makeSlot", row,
+				editor.get_line(row).find("makeSlot") + 1))
+		var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+		_check(restore != null, "could not restore the omitted delegate operator")
+		if restore != null:
+			restore.store_string(exact)
+			restore.close()
+		unchanged = unchanged and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_DELEGATES top_factory=", top_factory, " var_factory=", mutable_factory, " top_read=", top_read,
+		" member_factory=", member_factory, " member_super=", member_super, " member_read=", member_read,
+		" copied=", copied, " local_factory=", local_factory, " local_read=", local_read, " external_read=", external_read,
+		" incompatible_refused=", invalid, " omitted_provide_refused=", omitted[0], " omitted_get_refused=", omitted[1],
+		" omitted_set_refused=", omitted[2], " disk=", unchanged, " over_budget=", indexed)
+	_check(top_factory and mutable_factory and top_read and member_factory and member_super and member_read and copied
+		and local_factory and local_read and external_read and invalid and not omitted.has(false)
+		and unchanged and indexed, "delegate lookup accepted incomplete operators or selected the wrong source")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close delegated lookup probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_DELEGATES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

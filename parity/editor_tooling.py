@@ -1013,6 +1013,9 @@ def main():
     if args.only == "kbudgetdestructuredlambdas":
         probes.append(("kbudgetdestructuredlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT"))
+    if args.only == "kbudgetpsidelegates":
+        probes.append(("kbudgetpsidelegates", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_PSI_DELEGATES_RESULT"))
     if args.only == "kbudgetpsigenericowners":
         probes.append(("kbudgetpsigenericowners", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_PSI_GENERIC_OWNERS_RESULT"))
@@ -1141,7 +1144,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1256,7 +1259,7 @@ class ReboundNamespace {
                 elif mode in ("kbudgetcallarguments", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
                               "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",
                               "kbudgetstringtemplates", "kbudgetrawtemplates", "kbudgetqualifiedtemplates", "kbudgetnestedtemplates",
-                              "kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization", "kbudgetpsigenericowners"):
+                              "kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization", "kbudgetpsigenericowners", "kbudgetpsidelegates"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
                     for index in range(260):
@@ -1341,7 +1344,7 @@ class ReboundNamespace {
                             "ZTemplateBox": "class TemplateBox(val width: Int)",
                             "ZTemplateFormat": "fun TemplateBox.format(value: Int): Int = width + value",
                         })
-                    if mode in ("kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization", "kbudgetpsigenericowners"):
+                    if mode in ("kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization", "kbudgetpsigenericowners", "kbudgetpsidelegates"):
                         (sources / "ZLexicalModel.kt").write_text(
                             "package proof.lexical\nclass LexicalItem(val label: String) {\n"
                             "fun rank(value: Int): Int = value\n"
@@ -1353,7 +1356,7 @@ class ReboundNamespace {
                             "package proof.lexical\nfun LexicalItem.decorate(value: Any): Int = 0\n")
                         (sources / "ZLocalCaption.kt").write_text(
                             "package proof.lexical\nval importedCaption: String = \"external\"\n")
-                    if mode in ("kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization", "kbudgetpsigenericowners"):
+                    if mode in ("kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization", "kbudgetpsigenericowners", "kbudgetpsidelegates"):
                         (sources / "ZLexicalAlternative.kt").write_text(
                             "package proof.lexical\nclass LexicalAlternative(val label: String) {\n"
                             "fun rank(value: Int): Int = value + 1\n"
@@ -1512,6 +1515,42 @@ open class Parent<T>(starting: Int) {
                             "package proof.owner\nfun evaluate(value: Limit): Int = 1\n")
                         (sources / "PrivateGeneric.kt").write_text(
                             "package proof.owner\nprivate fun Limit.unavailable(value: Int): Int = value\n")
+                    if mode == "kbudgetpsidelegates":
+                        (sources / "DelegateTypes.kt").write_text("""package proof.delegate
+class RawSlot(val initial: Int)
+class InstalledSlot(var stored: Int)
+open class DelegateOwner {
+    fun createSlot(value: Int): RawSlot = RawSlot(value)
+    fun createSlot(value: Any): RawSlot = RawSlot(0)
+}
+""")
+                        (sources / "ASlotBroad.kt").write_text(
+                            "package proof.delegate\nfun makeSlot(value: Any): RawSlot = RawSlot(0)\n")
+                        (sources / "ZSlotFactory.kt").write_text(
+                            "package proof.delegate\nfun makeSlot(value: Int): RawSlot = RawSlot(value)\n")
+                        (sources / "BroadDelegateOperators.kt").write_text("""package proof.delegate
+import kotlin.reflect.KProperty
+operator fun Any.getValue(ref: Any?, property: KProperty<*>): Int = 0
+operator fun Any.setValue(ref: Any?, property: KProperty<*>, value: Int) = Unit
+""")
+                        (sources / "ZInstallSlot.kt").write_text("""package proof.delegate
+import kotlin.reflect.KProperty
+operator fun RawSlot.provideDelegate(ref: Any?, property: KProperty<*>): InstalledSlot = InstalledSlot(initial)
+""")
+                        (sources / "ZReadSlot.kt").write_text("""package proof.delegate
+import kotlin.reflect.KProperty
+operator fun InstalledSlot.getValue(ref: Any?, property: KProperty<*>): Int = stored
+""")
+                        (sources / "ZWriteSlot.kt").write_text("""package proof.delegate
+import kotlin.reflect.KProperty
+operator fun InstalledSlot.setValue(ref: Any?, property: KProperty<*>, value: Int) {
+    stored = value
+}
+""")
+                        (sources / "ExternalDelegatedValue.kt").write_text("""package proof.externaldelegate
+import proof.delegate.*
+val sharedAmount: Int by makeSlot(7)
+""")
                     for name, declaration in fixtures.items():
                         (sources / f"{name}.kt").write_text(f"package proof.arguments\n{declaration}\n")
                 elif mode in budget_references:
@@ -2582,7 +2621,7 @@ val String.p5244ExternalLength get() = length
                 timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
-            elif mode == "kbudgetpsigenericowners":
+            elif mode in ("kbudgetpsigenericowners", "kbudgetpsidelegates"):
                 timeout = 380
             elif mode in ("kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiinitialization"):
                 timeout = 330
