@@ -57,6 +57,8 @@ StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方�
 
 已生成包装的 Godot `Resource` 类可用于 `Map<NodePath, R>`、`Map<StringName, R>` 及其值可空形式的脚本方法参数、返回值和导出属性。返回及 Inspector 保留声明的原生类标签。读取接受兼容的派生标签，先核对所有条目再持有引用。每份字典最多 256 项，键最多 256 个 Unicode 码点。官方 beta3 实测覆盖 StyleBox、Shape2D、PackedScene 和 TileSet。[共享运行与 Inspector](../logs/development/beta3-p0-native-resource-maps/result.json)
 
+两层 Resource 配置可用 `Map<K, Map<L, R>>` 或 `Map<K, Map<L, R?>>`，其中两级键各可选 NodePath 或 StringName。方法参数与属性先验证整份输入，属性写入保存两级只读快照。外层 Variant 保留键类型和 Dictionary 值类型，每个实际内层 Dictionary 保留自己的键和 Resource 类标签。允许空外层和带标签的空内层。每层单份字典最多 256 项，整份最多 4096 个叶值，键最多 256 个 Unicode 码点。Inspector 递归显示内层 Resource 类选择器。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-groups/result.json)
+
 ## 已复核的虚方法调用点
 
 TextServerExtension 的抗锯齿、微调、亚像素位置和固定字号缩放回调在枚举窄化前校验。无效结果保留底层的零值默认，亚像素自动模式的像素阈值只用于尺寸比较。用官方 C# 和 Kotlin 复验合法读写、RID 隔离、注销与清理。 [无头对照](../logs/development/beta3-p0-round124-combined/font-policy-result.json)

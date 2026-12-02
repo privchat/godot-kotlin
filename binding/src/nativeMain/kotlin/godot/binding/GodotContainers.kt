@@ -499,7 +499,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedFloat32MapValue, is NamedPackedFloat64MapValue,
                     is NamedPackedStringMapValue,
-                    is PathResourceMapValue, is NamedResourceMapValue,
+                    is PathResourceMapValue, is NamedResourceMapValue, is ResourceGroupsValue<*, *>,
                     is PathPackedVector3MapValue, is PathPackedInt32GroupsValue,
                     is PathPackedVector2MapValue, is PathPackedColorMapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
@@ -1517,6 +1517,83 @@ private fun <Key> buildResourceMap(
     }
     return CValue.FileDictionary(entries, keyType.toLong(),
         GDEXTENSION_VARIANT_TYPE_OBJECT.toLong(), classes = DictionaryClasses("", className)).build(mem)
+}
+
+private const val MAX_RESOURCE_GROUP_LEAVES = 4096
+
+internal class ResourceGroupKey<K : Any>(
+    val builtin: GDExtensionVariantType,
+    val text: (K) -> String,
+    val encode: (K) -> CValue,
+    val decode: (CValue) -> K?,
+)
+
+internal val RESOURCE_NAME_KEY = ResourceGroupKey(
+    GDEXTENSION_VARIANT_TYPE_STRING_NAME, StringName::text, { CValue.Name(it.text) }, ::readNameGroupKey,
+)
+
+internal val RESOURCE_PATH_KEY = ResourceGroupKey(
+    GDEXTENSION_VARIANT_TYPE_NODE_PATH, NodePath::path, { CValue.Prop(NodePathValue(it)) }, ::readPathGroupKey,
+)
+
+internal class ResourceGroupShape<K : Any, L : Any>(
+    val outer: ResourceGroupKey<K>, val inner: ResourceGroupKey<L>, val className: String, val nullable: Boolean,
+) {
+    fun read(slot: GDExtensionConstVariantPtr?): Map<K, Map<L, Long>>? {
+        if (!matchesPackedMapType(slot, outer.builtin, GDEXTENSION_VARIANT_TYPE_DICTIONARY) || !boundedRowMap(slot))
+            return null
+        var remaining = MAX_RESOURCE_GROUP_LEAVES
+        return readDictionaryValues(slot, outer.builtin, outer.decode, ::readBoundedGroupName) { group ->
+            val entries = readResourceMap(group, className, nullable, inner.builtin, inner.decode)
+                ?: return@readDictionaryValues null
+            remaining -= entries.size
+            entries.takeIf { remaining >= 0 }
+        }
+    }
+
+    fun <V> bounded(groups: Map<K, Map<L, V>>): Boolean =
+        groups.size <= MAX_VALUE_ROW_SIZE &&
+            groups.values.sumOf { it.size.toLong() } <= MAX_RESOURCE_GROUP_LEAVES &&
+            distinctKeys(groups.keys, outer) &&
+            groups.values.all { it.size <= MAX_VALUE_ROW_SIZE && distinctKeys(it.keys, inner) }
+
+    private fun <Key : Any> distinctKeys(keys: Set<Key>, descriptor: ResourceGroupKey<Key>): Boolean {
+        val seen = HashSet<String>()
+        for (key in keys) {
+            val text = descriptor.text(key)
+            if (!validPackedMapKey(text)) return false
+            val canonical = if (descriptor.builtin == GDEXTENSION_VARIANT_TYPE_NODE_PATH) {
+                if ("::" in text) return false
+                if ("//" in text || text.endsWith('/') || text.endsWith(':')) {
+                    memScoped {
+                        val slot = buildNodePath(this, text) ?: return@memScoped null
+                        try {
+                            readBoundedGroupName(slot.pointer ?: return@memScoped null)
+                        } finally {
+                            slot.destroy()
+                        }
+                    } ?: return false
+                } else text
+            } else text
+            if (!seen.add(canonical)) return false
+        }
+        return true
+    }
+
+    fun build(mem: MemScope, groups: Map<K, Map<L, Long>>): VariantSlot? {
+        if (!bounded(groups) || groups.values.any { row ->
+                row.values.any { id -> if (id == 0L) !nullable else !NodeAccess.isClassOf(id, className) }
+            }) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        val rows = groups.map { (key, row) ->
+            outer.encode(key) to CValue.FileDictionary(row.map { (innerKey, id) ->
+                inner.encode(innerKey) to if (id == 0L) CValue.Nil else CValue.Instance(id)
+            }, inner.builtin.toLong(), GDEXTENSION_VARIANT_TYPE_OBJECT.toLong(), classes = DictionaryClasses("", className))
+        }
+        return CValue.FileDictionary(rows, outer.builtin.toLong(), GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()).build(mem)
+    }
 }
 
 private fun <Packed, Value> buildPathPackedMathMap(

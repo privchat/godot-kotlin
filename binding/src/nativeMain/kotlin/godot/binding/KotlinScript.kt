@@ -357,6 +357,7 @@ internal object KotlinScriptType {
     var propertyWriteTakes = 0L
         private set
     var propertyWriteReleases = 0L
+    private var propertyNestedRollbacks = 0L
         private set
     var propertyWriteDetached = 0L
         private set
@@ -684,6 +685,7 @@ internal object KotlinScriptType {
             "prop_reconcile_skip" -> propertyReconcileSkips++
             "prop_write_take" -> propertyWriteTakes++
             "prop_write_release" -> propertyWriteReleases++
+            "prop_nested_rollback" -> propertyNestedRollbacks++
             "prop_write_detached" -> propertyWriteDetached++
             "prop_settle_changed" -> propertySettleChanges++
             "prop_container_take" -> containerTakes++
@@ -915,6 +917,7 @@ internal object KotlinScriptType {
             "prop_reconcile_take=$propertyReconcileTakes prop_reconcile_drop=$propertyReconcileDrops " +
             "prop_reconcile_fail=$propertyReconcileFails prop_reconcile_skip=$propertyReconcileSkips " +
             "prop_write_take=$propertyWriteTakes prop_write_release=$propertyWriteReleases " +
+            "prop_nested_rollback=$propertyNestedRollbacks " +
             "prop_write_detached=$propertyWriteDetached prop_settle_changed=$propertySettleChanges " +
             "prop_container_take=$containerTakes prop_container_release=$containerReleases " +
             "prop_container_attach=$containerAttaches prop_container_detach=$containerDetaches " +

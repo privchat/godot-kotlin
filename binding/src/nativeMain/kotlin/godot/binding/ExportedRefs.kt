@@ -182,6 +182,29 @@ internal object ExportedRefs {
      * [PropertyRefs.swap] is the same primitive the dispatch-boundary pass uses, and it releases after dropping
      * [BindingLock] because `unreference` can free the resource and reenter the language.
      */
+    internal fun takeResourceGroups(owner: GodotScript, className: String, ids: List<Long>): List<Long>? {
+        if (ids.isEmpty()) return emptyList()
+        if (stateOf(owner) == null) {
+            KotlinScriptType.count("prop_write_detached")
+            return null
+        }
+        val tickets = ArrayList<Long>(ids.size)
+        for (id in ids) {
+            val pointer = if (NodeAccess.isClassOf(id, className)) RefCountBridge.pointerOf(id) else null
+            if (pointer == null || !RefCountBridge.reference(pointer)) {
+                KotlinScriptType.count("prop_lease_fail")
+                for (ticket in tickets) {
+                    OwnedRefs.release(ticket)
+                    KotlinScriptType.count("prop_nested_rollback")
+                }
+                return null
+            }
+            tickets.add(OwnedRefs.registerIdentity(owner.referenceIdentity, id))
+            KotlinScriptType.count("prop_write_take")
+        }
+        return tickets
+    }
+
     fun install(owner: GodotScript, name: String, fresh: List<Long>) {
         val state = stateOf(owner)
         if (state == null) {

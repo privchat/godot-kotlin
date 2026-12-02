@@ -1652,6 +1652,18 @@ internal class ScriptCallFrame(
     fun nullablePathTexture2DMapArg(index: Int): Map<NodePath, Texture2D?>? =
         nullablePathResourceMapArg(index, "Texture2D") { Texture2D.wrap(it) }
 
+    fun <K : Any, L : Any, T : RefCounted> requiredResourceGroupsArg(
+        index: Int, shape: ResourceGroupShape<K, L>, wrap: (Long) -> T,
+    ): Map<K, Map<L, T>>? =
+        shape.read(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+            ?.let { requiredResourceGroups(it, wrap) }
+
+    fun <K : Any, L : Any, T : RefCounted> nullableResourceGroupsArg(
+        index: Int, shape: ResourceGroupShape<K, L>, wrap: (Long) -> T,
+    ): Map<K, Map<L, T?>>? =
+        shape.read(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+            ?.let { nullableResourceGroups(it, wrap) }
+
     fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
         readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2781,6 +2793,16 @@ internal class ScriptCallFrame(
 
     fun returnNullablePathTexture2DMap(value: Map<NodePath, Texture2D?>) =
         returnPathResourceMap(value, "Texture2D", nullable = true)
+
+    fun <K : Any, L : Any> returnResourceGroups(
+        value: Map<K, Map<L, RefCounted?>>, shape: ResourceGroupShape<K, L>,
+    ) = returnContainer {
+        if (shape.bounded(value)) shape.build(this, resourceGroupIds(value))
+        else {
+            KotlinScriptType.count("container_fail")
+            null
+        }
+    }
 
     fun returnPathPackedVector3Map(value: Map<NodePath, PackedVector3Array>) =
         returnContainer { buildPathPackedVector3Map(this, value) }

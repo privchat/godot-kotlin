@@ -1112,7 +1112,7 @@ fun scriptContainerType(type: String): EngineType? {
 /** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
 fun boundaryType(type: String): EngineType? =
     engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type) ?:
-        scriptEnumType(type) ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
+        scriptEnumType(type) ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
 
 /**
  * P5-14 — a top-level `enum class` declared in a script source file, used as a method parameter, a return or an
@@ -1193,6 +1193,7 @@ fun methodBoundaryWriteValue(type: String?, value: String): String {
     engineEnumRowShape(type)?.let { return it.encode(value) }
     engineEnumKeyedMap(type)?.let { return it.encode(value) }
     resourceMapShape(type)?.let { return "$value, \"${it.className}\", nullable = ${it.nullable}" }
+    resourceGroupShape(type)?.let { return "$value, ${it.nativeShape()}" }
     return when {
         containerElementType(type) == "ULong?" -> value
         type.startsWith("List<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.map { it?.toLong() }"
@@ -2143,6 +2144,31 @@ fun resourceMapShape(type: String): ResourceMapShape? {
     return ResourceMapShape(key, className, nullable.isNotEmpty())
 }
 
+data class ResourceGroupShape(val outer: String, val inner: String, val leaf: ResourceMapShape) {
+    private fun keyConstant(key: String): String = if (key == "NodePath") "RESOURCE_PATH_KEY" else "RESOURCE_NAME_KEY"
+
+    val hintString: String
+        get() = "${if (outer == "NodePath") 22 else 21}:;27/23:${leaf.keyHint}:;24/17:${leaf.className}"
+
+    fun nativeShape(): String =
+        "godot.binding.ResourceGroupShape(godot.binding.${keyConstant(outer)}, godot.binding.${keyConstant(inner)}, " +
+            "\"${leaf.className}\", nullable = ${leaf.nullable})"
+
+    fun boundaryType(): EngineType {
+        val reader = if (leaf.nullable) "nullableResourceGroupsArg" else "requiredResourceGroupsArg"
+        return EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+            "$reader(%i, ${nativeShape()}) { id -> godot.api.${leaf.className}.wrap(id) }", "returnResourceGroups", true)
+    }
+}
+
+val resourceGroupPattern = Regex("""Map<(NodePath|StringName), (Map<(NodePath|StringName), [A-Za-z_][A-Za-z0-9_]*\??>)>""")
+
+fun resourceGroupShape(type: String): ResourceGroupShape? {
+    val (outer, innerType, inner) = resourceGroupPattern.matchEntire(type)?.destructured ?: return null
+    val leaf = resourceMapShape(innerType) ?: return null
+    return ResourceGroupShape(outer, inner, leaf)
+}
+
 fun exportShape(type: String): ExportShape? = when {
     isNumericGroupMap(type) -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "${when {
@@ -2178,6 +2204,10 @@ fun exportShape(type: String): ExportShape? = when {
     type == "Map<StringName, PackedStringArray>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE", "StringName;PackedStringArray",
         "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "",
+    )
+    resourceGroupShape(type) != null -> ExportShape(
+        "PROPERTY_HINT_TYPE_STRING", requireNotNull(resourceGroupShape(type)).hintString,
+        "", "GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()", "",
     )
     resourceMapShape(type) != null -> {
         val shape = requireNotNull(resourceMapShape(type))
@@ -2418,7 +2448,7 @@ class ParsedProperty(
  * nothing for it to own.
  */
 fun ParsedProperty.holdsReferences(): Boolean =
-    writable && (type == "RefCounted" || isReferenceElement(containerElementType(type)) ||
+    writable && (type == "RefCounted" || isReferenceElement(containerElementType(type)) || resourceGroupShape(type) != null ||
         (isObjectExport(type) && type !in objectExportTypes && engineDerives(exportEngineBase(type), "RefCounted")))
 
 /**
@@ -2466,6 +2496,10 @@ fun setterOwnershipEdits(property: ParsedProperty): List<SourceEdit> {
 fun ownershipAccessors(property: ParsedProperty): String {
     val name = property.name
     val refs = "godot.binding.ExportedRefs"
+    resourceGroupShape(property.type)?.let { shape ->
+        return "; set(value) { val candidate = godot.binding.prepareResourceGroups(this, value, ${shape.nativeShape()}) ?: return; " +
+            "field = candidate.groups; $refs.install(this, \"$name\", candidate.tickets) }"
+    }
     if (!property.type.contains("<")) {
         return "; set(value) { val leases = $refs.take(this, \"$name\", value) ?: return; field = value; " +
             "$refs.install(this, \"$name\", leases) }"
@@ -5318,7 +5352,7 @@ tasks.register("generateScriptTables") {
         val guarded = HashMap<String, MutableSet<String>>()
         for (script in scripts) {
             for (property in script.properties) {
-                if (property.holdsReferences() && property.type.contains("<")) {
+                if (property.holdsReferences() && property.type.contains("<") && resourceGroupShape(property.type) == null) {
                     guarded.getOrPut(script.fileName) { HashSet() }.add(property.name)
                 }
             }
@@ -7066,7 +7100,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     val engine = if (isObjectExport(type)) boundaryType(type)
         else engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEnumType(type) ?: scriptContainerType(type)
-            ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
+            ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
     if (engine == null) {
         c.failAt(
             nameToken,
@@ -8777,7 +8811,9 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val enumKeyed = engineEnumKeyedMap(property.type)
     val unsignedGroups = unsignedGroupMap(property.type)
     val resourceMap = resourceMapShape(property.type)
+    val resourceGroups = resourceGroupShape(property.type)
     return when {
+        resourceGroups != null -> "ResourceGroupsValue(resourceGroupIds($field), ${resourceGroups.nativeShape()})"
         unsignedGroups != null -> "${unsignedGroups.valueClass}(${unsignedGroups.encode(field)})"
         enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
         enumKeyed != null ->
@@ -8854,7 +8890,20 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
     val enumKeyed = engineEnumKeyedMap(property.type)
     val unsignedGroups = unsignedGroupMap(property.type)
     val resourceMap = resourceMapShape(property.type)
+    val resourceGroups = resourceGroupShape(property.type)
     return when {
+        resourceGroups != null -> {
+            val helper = if (resourceGroups.leaf.nullable) "nullableResourceGroups" else "requiredResourceGroups"
+            val refuse = if (resourceGroups.leaf.nullable) "" else " ?: return false"
+            listOf(
+                "    @Suppress(\"UNCHECKED_CAST\")",
+                "    val entries = (value as? ResourceGroupsValue<godot.scripting.${resourceGroups.outer}, " +
+                    "godot.scripting.${resourceGroups.inner}>)?.entries ?: return false",
+                "    val candidate = $helper(entries) { id -> godot.api.${resourceGroups.leaf.className}.wrap(id) }$refuse",
+                "    $field = candidate",
+                "    return $field === candidate",
+            )
+        }
         unsignedGroups != null -> listOf(
             "    val groups = (value as? ${unsignedGroups.valueClass})?.value ?: return false",
             "    $field = ${unsignedGroups.decode("groups")}",
@@ -9159,6 +9208,7 @@ fun owningList(element: String, expression: String, map: Boolean = false): Strin
  * by the corresponding owning factory.
  */
 fun seedLiteral(property: ParsedProperty): String = when {
+    resourceGroupShape(property.type) != null -> property.literal
     !property.holdsReferences() || !property.type.contains("<") -> property.literal
     property.type.startsWith("List<") -> "godot.binding.OwnedContainers.listOf()"
     else -> "godot.binding.OwnedContainers.mapOf()"
@@ -9198,6 +9248,8 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         else exportReadExpression(property, engine, property.literal)
     }
     return when {
+        resourceGroupShape(property.type) != null ->
+            "ResourceGroupsValue(emptyMap(), ${requireNotNull(resourceGroupShape(property.type)).nativeShape()})"
         resourceMapShape(property.type) != null -> {
             val resource = requireNotNull(resourceMapShape(property.type))
             "${resource.valueClass}(emptyMap(), \"${resource.className}\", nullable = ${property.elementNullable})"
@@ -9232,7 +9284,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
  */
 fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResRoot: String, sourceDigest: String): String {
     val types = knownTypes.withDefault { type ->
-        requireNotNull(resourceMapShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
+        requireNotNull(resourceMapShape(type)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
     }
     val holder = "${script.className}State"
     val instance = script.className.lowercase()

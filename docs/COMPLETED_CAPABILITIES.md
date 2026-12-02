@@ -169,6 +169,7 @@ Kotlin WebRTC 网格可按脚本持有单个对端或完整快照。官方普通
 
 - 命名动画库配置在官方 beta3 Kotlin 与 C# 中安装、替换和移除库。实际 PopupMenu 持有 StringName 选择值，队列保留名称类型，播放选中轨道改写目标位置。两侧复验损坏配置拒绝、资源重载、Inspector 撤销重做和释放。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
 - NodePath 或 StringName 键的原生 Resource 字典共用脚本方法和 Inspector 绑定。官方 beta3 与 .NET 同跑 Theme、2D 碰撞、PackedScene 实例和 TileMapLayer。四种字典保存重开和撤销重做，替换、清空及销毁归还全部引用。[资源字典验收](../logs/development/beta3-p0-native-resource-maps/result.json)
+- 两层 Resource 配置可混用 NodePath 和 StringName 键。官方 beta3 与 .NET 共用动画组、WAV 播放、主题样式和场景实例化夹具，核对实际内层类、保存重开、内层资源选择器及撤销重做。Kotlin 对缺失或错型整组拒绝，对晚失败归还暂取票据。[资源配置验收](../logs/development/beta3-p0-native-resource-groups/result.json)
 
 - 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 
