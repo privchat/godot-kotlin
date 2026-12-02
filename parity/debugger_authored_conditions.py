@@ -2849,6 +2849,59 @@ def detached_general_object_callback_frames(source):
     }, expected
 
 
+def detached_object_receiver_callbacks(source):
+    store = "kotlin_debug_store_object_receiver_callback"
+    invoke = "kotlin_debug_invoke_object_receiver_callback"
+    clear = "kotlin_debug_clear_object_receiver_callback"
+
+    def marked(label):
+        return next(i for i, value in enumerate(source, 1) if value.rstrip().endswith("// stored object receiver " + label))
+
+    before, after, call, caller = map(marked, ("before", "after", "call", "caller"))
+    display = "lambda in " + store
+    frames, expected = [], []
+    for flag, reply in ((False, 9), (True, -1)):
+        for stop in (before, after):
+            frames.append([6, STORE, stop, display, STORE, call, invoke])
+            expected.append(([STORE, stop, display], {"valid": True, "fail": flag, "reply": None}))
+        frames.append([3, STORE, caller, invoke])
+        expected.append(([STORE, caller, invoke], {"valid": None, "fail": flag, "reply": reply}))
+    return {
+        "anchors": [before, after, caller], "calls": [[store], [invoke, False], [invoke, True], [clear]],
+        "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["this", "valid", "fail", "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": {"this":["<borrowed-object>","null"] * 2},
+        "expected_variants": [[before, "this", "EncodedObjectAsID"], [after, "this", "Nil"]] * 2,
+        "present_locals": {before: ["this", "valid", "fail"], after: ["this", "valid", "fail"], caller: ["reply","fail"]},
+        "absent_locals": {before: ["reply"], after: ["reply"], caller: ["this","valid"]},
+        "results": ["stored","9:true","-1:true","cleared"],
+    }, expected
+
+
+def detached_math_receiver_callback(source):
+    store = "kotlin_debug_store_math_receiver_callback"
+    invoke = "kotlin_debug_invoke_math_receiver_callback"
+    clear = "kotlin_debug_clear_math_receiver_callback"
+
+    def marked(label):
+        return next(i for i, value in enumerate(source, 1) if value.rstrip().endswith("// stored math receiver " + label))
+
+    stop, call, caller = map(marked, ("stop", "call", "caller"))
+    display = "lambda in " + store
+    inner = [6, STORE, stop, display, STORE, call, invoke]
+    outer = [3, STORE, caller, invoke]
+    return {
+        "anchors": [stop, caller], "calls": [[store], [invoke], [clear]],
+        "record_full_stack": True, "expected_full_stacks": [inner, outer],
+        "unique_locals": ["this", "sum", "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": {"this": ["Color(0.25, 0.5, 0.75, 0.5)"]},
+        "expected_variants": [[stop, "this", "Color"]],
+        "present_locals": {stop: ["this", "sum"], caller: ["reply"]},
+        "absent_locals": {stop: ["reply"], caller: ["this","sum"]},
+        "results": ["stored","0.75","cleared"],
+    }, [(inner[1:4], {"sum": 0.75, "reply": None}), (outer[1:4], {"sum": None, "reply": 0.75})]
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6657,6 +6710,8 @@ CASES = {
     "property-object-member-extensions": property_object_member_extensions,
     "property-visible-inline-accessors": property_visible_inline_accessors,
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
+    "detached-object-receiver-callbacks": detached_object_receiver_callbacks,
+    "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
     "inline-structured-accessors": inline_structured_accessors,

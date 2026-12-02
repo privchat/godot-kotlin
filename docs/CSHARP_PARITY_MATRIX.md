@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+独立存储回调可显示 Kotlin 扩展接收者 this。借用 Godot 对象销毁后显示 NIL，Color 保留原生类型，回到调用者后接收者不串帧。 [专项证据](../logs/development/beta3-p0-stored-extension-receivers/result.json)
+
 EditorDock 可通过编辑器公开生命周期在受支持布局之间迁移，原 dock 实例和子控件得到保留，并核对迁移、拒绝及注销。 [专项证据](../logs/development/beta3-p0-editor-dock-relocation/result.json)
 
 CodeEdit 对跨文件类型化接收者与符合闭包条件的推断及委托链读取实际编译器解析结果。缺少来源或重载证明时继续拒绝定位。 [专项证据](../logs/development/beta3-p0-psi-receiver-chains/result.json)

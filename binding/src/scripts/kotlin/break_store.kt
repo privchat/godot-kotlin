@@ -11918,6 +11918,60 @@ class BreakStore : GodotScript() {
         return "cleared-containers"
     }
 
+    private var storedBorrowedReceiver: (godot.scripting.GodotObject.(Boolean) -> Long)? = null
+    private var storedMathReceiver: (godot.scripting.Color.() -> Double)? = null
+
+    fun kotlin_debug_store_object_receiver_callback(): String {
+        storedBorrowedReceiver = { fail: Boolean ->
+            val valid = godot.binding.NodeAccess.isAlive(instanceId)
+            check(valid) // stored object receiver before
+            godot.binding.NodeAccess.destroy(instanceId)
+            check(!godot.binding.NodeAccess.isAlive(instanceId)) // stored object receiver after
+            if (fail) error("object receiver fixture")
+            9L
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_object_receiver_callback(fail: Boolean): String {
+        val active = checkNotNull(storedBorrowedReceiver)
+        val instance = godot.api.ClassDB.instantiate(godot.scripting.StringName("Object")) as godot.scripting.GodotObject
+        val reply = try {
+            active(instance, fail) // stored object receiver call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "object receiver fixture")
+            -1L
+        } finally {
+            if (godot.binding.NodeAccess.isAlive(instance.instanceId)) godot.binding.NodeAccess.destroy(instance.instanceId)
+        }
+        return "$reply:${!godot.binding.NodeAccess.isAlive(instance.instanceId)}" // stored object receiver caller
+    }
+
+    fun kotlin_debug_clear_object_receiver_callback(): String {
+        storedBorrowedReceiver = null
+        return "cleared"
+    }
+
+    fun kotlin_debug_store_math_receiver_callback(): String {
+        storedMathReceiver = {
+            val sum = r + a
+            check(sum >= 0.0) // stored math receiver stop
+            sum
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_math_receiver_callback(): String {
+        val active = checkNotNull(storedMathReceiver)
+        val reply = active(godot.scripting.Color(0.25, 0.5, 0.75, 0.5)) // stored math receiver call
+        return "$reply" // stored math receiver caller
+    }
+
+    fun kotlin_debug_clear_math_receiver_callback(): String {
+        storedMathReceiver = null
+        return "cleared"
+    }
+
     fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
         val captured = 43L
         detachedDebugCallback = { value ->

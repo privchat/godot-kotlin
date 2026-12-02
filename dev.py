@@ -15319,6 +15319,10 @@ def main():
                        "--case", "detached-stored-lambda-frame",
                        "--log", str(LOGS / "debugger-detached-stored-lambda-frame-engine.log")],
                       "debugger-detached-stored-lambda-frame", timeout=150).strip())
+        for name in ("detached-object-receiver-callbacks", "detached-math-receiver-callback"):
+            print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"), "--case", name,
+                           "--log", str(LOGS / f"debugger-{name}-engine.log")],
+                          f"debugger-{name}", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "detached-typed-math-callback-frame",
                        "--log", str(LOGS / "debugger-detached-typed-math-callback-frame-engine.log")],
