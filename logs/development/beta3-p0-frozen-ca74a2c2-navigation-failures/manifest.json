@@ -1,0 +1,26 @@
+{
+  "commit": "ca74a2c245eedc2e4ed6ee6855510dd37eb0d656",
+  "headless": true,
+  "scope": "four unmodified CI step 4 navigation probes",
+  "engine_exits": {
+    "kbudgetqualifiedcallreceiver": 1,
+    "kbudgetnestedtemplates": 1,
+    "kbudgetstringtemplates": 1,
+    "kbudgetrawtemplates": 1
+  },
+  "failure_witnesses": {
+    "kbudgetqualifiedcallreceiver": "shadow_refused=false",
+    "kbudgetnestedtemplates": "parts_limit_refused=false",
+    "kbudgetstringtemplates": "mutation_refused=false",
+    "kbudgetrawtemplates": "mutation_refused=false"
+  },
+  "archive_sha256": "b147a9eb38f1553b72aaaaec36c2afa8d4bbb5082a8bdb4458a7741e792dbe16",
+  "members_sha256": {
+    "ci-dev-check.log": "fcd9c7bb9ae7cb6fc27bfc5255a0259197126241435f96c972a38c9808a579a2",
+    "ci-results.json": "230d982f03eda548556819ba2234d3e70cae7c06c3d2d0611be5f586936a1c40",
+    "kbudgetnestedtemplates.log": "425e1d9e5094562bc5e206d3c58cae81f88d2abc79d8e4494f2f20a51a0e44f4",
+    "kbudgetqualifiedcallreceiver.log": "669d1514e7ad4d0e23bff226817d0da41fdbea36776bc5e6527a9745719b89df",
+    "kbudgetrawtemplates.log": "00d2e44016ea27f51f43c496e4c327846efedd45b2e72619a0e874f880ea2133",
+    "kbudgetstringtemplates.log": "495c01707eccd62ef503ba2fd30f0ae5982f13533c239e283b14aeb7bd6a9c2b"
+  }
+}

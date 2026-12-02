@@ -1,0 +1,72 @@
+{
+  "property-native-value-receivers": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11974,
+      "get nativeDebugSocket",
+      "res://scripts/break_store.kt",
+      11996,
+      "kotlin_debug_native_value_accessors"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11981,
+      "get nativeDebugPath",
+      "res://scripts/break_store.kt",
+      11997,
+      "kotlin_debug_native_value_accessors"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11989,
+      "set nativeDebugOwner",
+      "res://scripts/break_store.kt",
+      12002,
+      "kotlin_debug_native_value_accessors"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11989,
+      "set nativeDebugOwner",
+      "res://scripts/break_store.kt",
+      12007,
+      "kotlin_debug_native_value_accessors"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12008,
+      "kotlin_debug_native_value_accessors"
+    ]
+  ],
+  "detached-native-value-callbacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12020,
+      "lambda in kotlin_debug_store_native_values",
+      "res://scripts/break_store.kt",
+      12036,
+      "kotlin_debug_invoke_native_values"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12020,
+      "lambda in kotlin_debug_store_native_values",
+      "res://scripts/break_store.kt",
+      12041,
+      "kotlin_debug_invoke_native_values"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12042,
+      "kotlin_debug_invoke_native_values"
+    ]
+  ]
+}
