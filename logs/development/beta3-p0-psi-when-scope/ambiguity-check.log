@@ -1,0 +1,5 @@
+ambiguity-check.kt:5:28: error: overload resolution ambiguity between candidates:
+fun LexicalItem.ambiguousBranch(value: Comparable<*>): Int
+fun LexicalItem.ambiguousBranch(value: Number): Int
+    is LexicalItem -> item.ambiguousBranch(3)
+                           ^^^^^^^^^^^^^^^

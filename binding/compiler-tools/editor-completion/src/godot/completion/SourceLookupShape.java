@@ -42,6 +42,9 @@ import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtThisExpression;
 import org.jetbrains.kotlin.psi.KtTypeReference;
 import org.jetbrains.kotlin.psi.KtUserType;
+import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
+import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
+import org.jetbrains.kotlin.psi.KtWhenExpression;
 
 /** Extracts a bounded authored use shape. Only the subsequent compiler run can resolve it. */
 public final class SourceLookupShape {
@@ -90,8 +93,11 @@ public final class SourceLookupShape {
                 .anyMatch(directive -> visibleName.equals(directive.getAliasName()));
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
         KtExpression envelope;
-        FunctionScope lexical = null;
-        if ((insideTemplate || aliasUse) && top instanceof KtProperty property && property.getDelegateExpression() == null
+        boolean inBranch = PsiTreeUtil.getParentOfType(reference, KtIfExpression.class, KtWhenExpression.class) != null;
+        FunctionScope lexical = inBranch ? FunctionScope.forUse(file, reference) : null;
+        if (lexical != null) {
+            envelope = lexical.envelope;
+        } else if ((insideTemplate || aliasUse) && top instanceof KtProperty property && property.getDelegateExpression() == null
                 && property.getReceiverTypeReference() == null && property.getContextParameters().isEmpty()) {
             envelope = property.getInitializer();
         } else if ((insideTemplate || aliasUse) && top instanceof KtNamedFunction function && !function.hasBlockBody()
@@ -99,6 +105,7 @@ public final class SourceLookupShape {
                 && function.getTypeParameters().isEmpty() && function.getContextParameters().isEmpty()) {
             envelope = function.getBodyExpression();
         } else {
+            if (inBranch) return "";
             lexical = FunctionScope.forUse(file, reference);
             if (lexical == null) return "";
             envelope = lexical.envelope;
@@ -228,7 +235,11 @@ public final class SourceLookupShape {
         }
 
         private boolean bind(PsiElement name, KtTypeReference type) {
-            if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches() || !type(type)) return false;
+            return type(type) && bindName(name);
+        }
+
+        private boolean bindName(PsiElement name) {
+            if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
             int line = 1 + (int) file.getText().substring(0, name.getTextOffset()).chars().filter(ch -> ch == '\n').count();
             return frames.peek().putIfAbsent(name.getText(), new Binding(line)) == null;
         }
@@ -248,13 +259,54 @@ public final class SourceLookupShape {
             try {
                 for (var statement : statements) {
                     if (statement instanceof KtProperty property) {
-                        // The initializer still sees the outer binding before the new name is introduced.
-                        if (property.isVar() || property.getDelegateExpression() != null
-                                || !expression(property.getInitializer(), false, depth)
-                                || !bind(property.getNameIdentifier(), property.getTypeReference())) return false;
+                        if (!local(property, depth, false)) return false;
                     } else if (!expression(statement, false, depth)) {
                         return false;
                     }
+                }
+                return true;
+            } finally {
+                frames.pop();
+            }
+        }
+
+        private boolean local(KtProperty property, int depth, boolean subject) {
+            // The initializer still sees the outer binding before the new name is introduced.
+            var initializer = property.getInitializer();
+            if (property.isVar() || property.getDelegateExpression() != null
+                    || !expression(initializer, false, depth)) return false;
+            var declared = property.getTypeReference();
+            if (declared != null) return bind(property.getNameIdentifier(), declared);
+            // A when subject can copy a binding whose type was already proved by this scope.
+            return subject && initializer instanceof KtNameReferenceExpression reference
+                    && binding(reference.getReferencedName()) != null && bindName(property.getNameIdentifier());
+        }
+
+        private boolean cases(KtWhenExpression choice, int depth) {
+            var variable = choice.getSubjectVariable();
+            var subject = choice.getSubjectExpression();
+            boolean hasSubject = variable != null || subject != null;
+            var entries = choice.getEntries();
+            if (entries.isEmpty() || entries.size() > 16) return false;
+            frames.push(new TreeMap<>());
+            try {
+                if (variable != null ? !local(variable, depth, true)
+                        : subject != null && !expression(subject, false, depth)) return false;
+                for (var entry : entries) {
+                    var conditions = entry.getConditions();
+                    if (conditions.length > 8 || entry.isElse() != (conditions.length == 0)) return false;
+                    for (var condition : conditions) {
+                        if (condition instanceof KtWhenConditionWithExpression compared) {
+                            if (hasSubject) names.add("equals");
+                            if (!expression(compared.getExpression(), false, depth)) return false;
+                        } else if (!(condition instanceof KtWhenConditionIsPattern typeTest)
+                                || !hasSubject || !type(typeTest.getTypeReference())) {
+                            return false;
+                        }
+                    }
+                    var guard = entry.getGuard();
+                    if (guard != null && (!hasSubject || !expression(guard.getExpression(), false, depth))) return false;
+                    if (!expression(entry.getExpression(), false, depth)) return false;
                 }
                 return true;
             } finally {
@@ -303,6 +355,7 @@ public final class SourceLookupShape {
             if (!selector && value instanceof KtReturnExpression returned) {
                 return returned.getTargetLabel() == null && expression(returned.getReturnedExpression(), false, nested);
             }
+            if (!selector && value instanceof KtWhenExpression choice) return cases(choice, nested);
             if (!selector && value instanceof KtIfExpression conditional) {
                 var alternate = conditional.getElse();
                 return expression(conditional.getCondition(), false, nested)

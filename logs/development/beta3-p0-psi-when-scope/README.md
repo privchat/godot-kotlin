@@ -1,0 +1,9 @@
+# PSI scope for Kotlin when branches
+
+Official Apple Silicon Godot 4.8-beta3 CodeEdit exercised Kotlin source lookup in a project above the 256-file budget. The paired editor sessions use the frozen `05ae5137e87ee47b2fddb0f2d5de5051075d22c3` native Debug binding, Kotlin/Native KLIB and cinterop inputs. Only the three `SourceLookupShape` classes differ in the editor compiler plugin. Source, host and fixture checksums are in `artifact-reuse.log` and `paired-inputs.sha`.
+
+PSI walks a bounded `when` expression. It records dependencies from the subject, branch conditions, guards and expressions. An immutable subject variable has either an explicit type or a direct initializer from an already proved binding. The subject is visible through the branches and its scope ends with the expression. A block introduces a separate declaration frame that leaves the outer binding available to sibling branches. The existing incomplete-candidate and receipt checks still apply. Native FIR resolves smart casts and overloads.
+
+The CodeEdit cases cover positive and negated type patterns, nullable branches, typed and copied subjects with guards, subjectless conditions, sibling-local shadowing, and a renamed invocation in a parameterless expression body. They exercise refusal outside a type guard, invalid arguments, visibility, two equally applicable overloads, and an omitted more specific overload. The test preserves the dirty buffer and saved source. The R138 `if` and nested block session serves as the compatibility control.
+
+`shape-check.py` also checks UTF-16 leaf positions and confirms the subject does not escape its `when`. The locked Native compiler accepted the authored subject and guard syntax in `language-check.kt`. It separately reported overload resolution ambiguity for the `Comparable` and `Number` alternatives in `ambiguity-check.kt`. Membership conditions, other inferred initializer shapes, and unproved data flow remain outside this proof.

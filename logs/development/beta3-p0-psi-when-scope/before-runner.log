@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r139-nav.8n5WT4/stock/parity/editor_tooling.py", line 2592, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r139-nav.8n5WT4/stock/parity/editor_tooling.py", line 2461, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsiwhenscope (KOTLIN_BUDGET_PSI_WHEN_SCOPE_RESULT) exit 1; see /private/tmp/godot-r139-nav.8n5WT4/stock/logs/development/kbudgetpsiwhenscope.log

@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiwhenscope":
+		call_deferred("_kotlin_budget_psi_when_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsibranchscope":
 		call_deferred("_kotlin_budget_psi_branch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiordinaryscope":
@@ -20043,6 +20045,133 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_when_scope() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI when scope requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.lexical.*\n"
+	prefix += "import proof.lexical.LexicalItem as ChosenItem\nimport proof.lexical.decorate as finish\n"
+	var row := prefix.count("\n")
+	var positive_type := """fun describe(item: Any): Int = when (item) {
+    is ChosenItem -> item.rank(3)
+    else -> 0
+}
+"""
+	var negative_type := """fun describe(item: Any): Int = when (item) {
+    !is ChosenItem -> 0
+    else -> item.rank(3)
+}
+"""
+	var nullable := """fun describe(item: ChosenItem?): Int = when (item) {
+    null -> 0
+    else -> item.rank(3)
+}
+"""
+	var subject := """fun describe(item: Any, enabled: Boolean): Int = when (val selected = item) {
+    is LexicalAlternative if enabled -> selected.rank(3)
+    is ChosenItem if enabled -> selected.rank(3)
+    else -> 0
+}
+"""
+	var subjectless := """fun describe(item: Any, enabled: Boolean): Int = when {
+    enabled && item is ChosenItem -> item.rank(3)
+    else -> 0
+}
+"""
+	var local := """fun describe(enabled: Boolean): String {
+    val caption: String = "outer"
+    val note: String = when (enabled) {
+        true -> {
+            val caption: String = "😃 local case"
+            caption
+        }
+        false -> caption
+    }
+    return note
+}
+"""
+	var renamed := """fun describe(): Int = when (true) {
+    true -> {
+        val item: ChosenItem = ChosenItem("authored")
+        item.finish(3)
+    }
+    false -> 0
+}
+"""
+	var type_ok := await _budget_lambda_target(editor, base, prefix + positive_type,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 1, "rank")
+	var negated_ok := await _budget_lambda_target(editor, base, prefix + negative_type,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 2, "rank")
+	var nullable_ok := await _budget_lambda_target(editor, base, prefix + nullable,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 2, "rank")
+	var inferred_ok := await _budget_lambda_target(editor, base, prefix + subject,
+		"ZLexicalAlternative.kt", "fun rank(value: Int)", row + 1, "rank")
+	var typed := subject.replace("val selected =", "val selected: Any =")
+	var typed_ok := await _budget_lambda_target(editor, base, prefix + typed,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 2, "rank")
+	var subjectless_ok := await _budget_lambda_target(editor, base, prefix + subjectless,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 1, "rank")
+	var inner_ok := await _analysis_probe_lookup(editor, prefix + local, "caption", row + 5, row + 4)
+	inner_ok = inner_ok and editor.text == prefix + local and editor.get_line(row + 4).contains("😃 local case")
+	var outer_ok := await _analysis_probe_lookup(editor, prefix + local, "caption", row + 7, row + 1)
+	outer_ok = outer_ok and editor.text == prefix + local and editor.get_line(row + 1).contains('"outer"')
+	var alias_ok := await _budget_lambda_target(editor, base, prefix + renamed,
+		"ZLexicalDecorator.kt", "fun LexicalItem.decorate(value: Int)", row + 3, "finish")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[positive_type.replace("is ChosenItem", "!is ChosenItem"), "rank", row + 1],
+		[positive_type.replace("item.rank(3)", "item.rank(null)"), "rank", row + 1],
+		[positive_type.replace("item.rank", "item.hidden"), "hidden", row + 1],
+		[positive_type.replace("item.rank", "item.ambiguousBranch"), "ambiguousBranch", row + 1],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/ZLexicalDecorator.kt"
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact when overload behind the index header")
+	if late != null:
+		late.store_string(exact.replace("fun LexicalItem.decorate", "// " + "x".repeat(16384) + "\nfun LexicalItem.decorate"))
+		late.close()
+	editor.text = prefix + renamed
+	var omitted := await _p5295_lookup_refused(editor, base, "finish", row + 3, editor.get_line(row + 3).find("finish") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the exact when overload")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_WHEN_SCOPE type_test=", type_ok, " negated_else=", negated_ok, " null_else=", nullable_ok,
+		" subject_inferred=", inferred_ok, " subject_typed=", typed_ok, " subjectless=", subjectless_ok,
+		" inner_local=", inner_ok, " sibling_outer=", outer_ok, " renamed_no_params=", alias_ok,
+		" wrong_branch_refused=", refusals[0], " incompatible_refused=", refusals[1], " invisible_refused=", refusals[2],
+		" ambiguous_refused=", refusals[3], " omitted_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(type_ok and negated_ok and nullable_ok and inferred_ok and typed_ok and subjectless_ok and inner_ok and outer_ok
+		and alias_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		"when scope selected an incorrect binding or ignored a missing candidate")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close PSI when scope probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_WHEN_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
