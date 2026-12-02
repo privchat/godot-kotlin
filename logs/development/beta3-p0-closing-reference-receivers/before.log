@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r113-debug.r1CtsB/repo/parity/debugger_authored_conditions.py", line 5994, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r113-debug.r1CtsB/repo/parity/debugger_authored_conditions.py", line 5988, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r113-debug.r1CtsB/repo/parity/debugger_authored_conditions.py", line 5972, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 9554, 'kotlin_closing_reference_receivers'], {'continuationTrace': 'm', 'observed': 3}), (['res://scripts/break_store.kt', 9555, 'kotlin_closing_reference_receivers'], {'continuationTrace': 'm', 'observed': 3}), (['res://scripts/break_store.kt', 9558, 'kotlin_closing_reference_receivers'], {'continuationTrace': 'mp', 'observed': 13}), (['res://scripts/break_store.kt', 9563, 'kotlin_closing_reference_receivers'], {'continuationTrace': 'mpc', 'observed': 28}), (['res://scripts/break_store.kt', 9564, 'kotlin_closing_reference_receivers'], {'continuationTrace': 'mpc', 'observed': 28})], got [(['res://scripts/break_store.kt', 9564, 'kotlin_closing_reference_receivers'], {'continuationTrace': 'mpc', 'observed': 28})], see /private/tmp/godot-r113-debug.r1CtsB/before-engine.log

@@ -5674,8 +5674,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private IrExpression splitReferenceReceiver(IrExpression reference, IrExpression receiver, IElementType expected) {
             if (scope == null || frameFunction == null || frameFunction.isInline()) return receiver;
-            var start = site(receiver.getEndOffset());
-            var span = sourceSpan(start, site(reference.getEndOffset()));
+            var receiverStart = site(receiver.getStartOffset());
+            if (receiverStart == null) return receiver;
+            var receiverEnd = site(receiver.getEndOffset());
+            var span = sourceSpan(receiverEnd, site(reference.getEndOffset()));
             if (span == null) return receiver;
             var lexer = new KotlinLexer();
             lexer.start(span);
@@ -5689,8 +5691,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     continue;
                 }
                 if (token != expected) return receiver;
-                var name = sourcePosition(start, lexer.getTokenStart());
-                if (name.line() <= start.line()) return receiver;
+                var name = sourcePosition(receiverEnd, lexer.getTokenStart());
+                // The reference can share the receiver's closing line.
+                if (name.line() <= receiverStart.line()) return receiver;
                 var location = splitOperandLocation(name);
                 if (location == null || location.offset() >= reference.getEndOffset()) return receiver;
 

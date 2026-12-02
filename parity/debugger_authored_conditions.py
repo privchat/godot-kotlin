@@ -283,6 +283,22 @@ def split_unbound_references(source):
     return fixture, expected
 
 
+def closing_reference_receivers(source):
+    function = "kotlin_closing_reference_receivers"
+    body = method_lines(source, function)
+    markers = ("closing receiver method", "closing receiver property", "closing receiver class",
+               "single line receiver control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    next_line = next(i for i, line in body if line.strip() == "observed += method(5L)")
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]], "step_after": [anchors[0]],
+               "results": ["disabled:1", "30:mpcs:true:13:30"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors, ("m", "mp", "mpc", "mpc"),
+                                                  (3, 13, 28, 28), strict=True)]
+    expected.insert(1, ([STORE, next_line, function], {"continuationTrace": "m", "observed": 3}))
+    return fixture, expected
+
+
 def leading_reference_operators(source):
     function = "kotlin_leading_reference_operators"
     body = method_lines(source, function)
@@ -5607,6 +5623,7 @@ CASES = {
     "split-unbound-references": split_unbound_references,
     "split-parameterized-references": split_parameterized_references,
     "leading-reference-operators": leading_reference_operators,
+    "closing-reference-receivers": closing_reference_receivers,
     "split-class-references": split_class_references,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,

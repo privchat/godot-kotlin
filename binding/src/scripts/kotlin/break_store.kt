@@ -9540,6 +9540,31 @@ class BreakStore : GodotScript() {
         return "$observed:$continuationTrace:${klass == String::class}:${sameLine(factory(8L))}"
     }
 
+    fun kotlin_closing_reference_receivers(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        if (!enabled) return "disabled:$observed"
+        fun receiver(mark: String): DebugReferenceSample {
+            continuationTrace += mark
+            observed += 2L
+            return DebugReferenceSample(observed)
+        }
+        val method = receiver(
+            "m"
+        )::add // closing receiver method
+        observed += method(5L)
+        val property = (receiver(
+            "p"
+        ))::amount // closing receiver property
+        val value = property()
+        observed += value
+        val dynamic = receiver(
+            "c"
+        )::class // closing receiver class
+        val control = receiver("s")::amount // single line receiver control
+        return "$observed:$continuationTrace:${dynamic == DebugReferenceSample::class}:$value:${control()}"
+    }
+
     fun kotlin_leading_reference_operators(enabled: Boolean): String {
         continuationTrace = ""
         var observed = 1L

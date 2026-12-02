@@ -1,0 +1,8 @@
+IrFunctionReferenceImpl 186-215 args=1 make(\n        "m"\n    )::eval
+IrCallImpl 186-209 receiver make(\n        "m"\n    )
+IrPropertyReferenceImpl 235-267 args=1 (make(\n        "p"\n    ))::count
+IrCallImpl 236-259 receiver make(\n        "p"\n    )
+IrGetClassImpl 286-316 dynamic make(\n        "c"\n    )::class
+IrCallImpl 286-309 receiver make(\n        "c"\n    )
+IrPropertyReferenceImpl 335-351 args=1 make("s")::count
+IrCallImpl 335-344 receiver make("s")

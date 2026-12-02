@@ -15128,6 +15128,10 @@ def main():
                        "--log", str(LOGS / "debugger-split-parameterized-references-engine.log")],
                       "debugger-split-parameterized-references", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "closing-reference-receivers",
+                       "--log", str(LOGS / "debugger-closing-reference-receivers-engine.log")],
+                      "debugger-closing-reference-receivers", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "leading-reference-operators",
                        "--log", str(LOGS / "debugger-leading-reference-operators-engine.log")],
                       "debugger-leading-reference-operators", timeout=150).strip())

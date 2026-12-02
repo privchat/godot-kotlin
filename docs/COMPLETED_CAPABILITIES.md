@@ -86,6 +86,8 @@
 
 - 括号包围的 Kotlin 引用表达式可在续行开头的 `::` 附近停下。真实远程调试覆盖四种引用和续行单步，并核对接收者副作用、局部值、返回和释放。 [实跑](../logs/development/beta3-p0-leading-reference-operators/result.json)
 
+- 多行 Kotlin 接收者可在结束行的 `)::` 引用处停下。真实远程调试核对绑定方法、属性、动态类引用、接收者求值次数和续行单步。 [实跑](../logs/development/beta3-p0-closing-reference-receivers/result.json)
+
 - 多行插值中的单例、限定的 `kotlin.Unit` 和枚举成员可停在作者操作数。真实远程调试达到 14 个停点，核对局部值、副作用顺序及未进入分支。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 
 - 多行字符串插值中的静态与动态 `::class` 可停在作者操作数。真实远程调试达到 11 个停点，未进入的分支保持不触发，局部值、顺序和返回值保持正确。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)
