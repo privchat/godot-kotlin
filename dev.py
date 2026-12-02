@@ -8291,7 +8291,8 @@ def verify_debugger_break(log_name="debugger-break"):
                                               if line.strip() == f"continuation{kind}ReifiedScalar(count + calls + delta),")
                                          for kind in ("Star", "Nested", "Opaque"))
     parameterized_reified_snapshots = []
-    payloads = ['["text"]', '[42]', '{ "key": [8] }', '<null>', '{1=[text]}', '42', 'text']
+    # The integer-keyed map has no structured debugger snapshot. Inspection must not call toString().
+    payloads = ['["text"]', '[42]', '{ "key": [8] }', '<null>', '<collection unavailable>', '42', 'text']
     for n, list_count, map_count in [(-3, 11, 29), (-2, 11, 29), (-1, 13, 23), (0, 17, 23), (1, 13, 23),
                                       (2, 17, 31), (3, 13, 29)]:
         first, second = 2 * list_count + 8, 2 * map_count + 9
