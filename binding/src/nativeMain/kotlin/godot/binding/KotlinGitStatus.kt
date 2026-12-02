@@ -2264,7 +2264,9 @@ private fun isPinnedSubmoduleDaemon(url: String): Boolean {
         url in endpoints && endpoints.all(::privateSubmoduleDaemon)
 }
 
-private data class SubmoduleHttpsRoute(val helper: String?, val proxy: String?, val caFile: String?)
+private data class SubmoduleHttpsRoute(
+    val helper: String?, val proxy: String?, val caFile: String?, val proxyCaFile: String?,
+)
 
 private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     if (getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY") != null) return null
@@ -2272,8 +2274,8 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     if (grants == null) {
         return if (allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url) httpsOptions(url) else null
     }
-    // Assign each helper and optional anonymous HTTP or SOCKS route to its exact
-    // endpoint. Reject ambient proxy authentication and trust configuration.
+    // Assign each helper, proxy and explicit trust file to its exact origin.
+    // Reject ambient proxy credentials and trust configuration.
     if (grants.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null ||
         getenv("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL") != null || getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER") != null ||
         listOf("USER", "HELPER", "AUTH_METHOD", "CA_FILE").any { getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_$it") != null }) return null
@@ -2283,23 +2285,39 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     val endpoints = mutableMapOf<String, SubmoduleHttpsRoute>()
     for (row in rows) {
         val fields = row.split('\t')
-        if (fields.size !in 1..4) return null
+        if (fields.size !in 1..5) return null
         val endpoint = fields[0]
         if (validateNetworkRemote(endpoint, httpsUrl) != endpoint || endpoints.containsKey(endpoint)) return null
         val helper = fields.getOrNull(1)?.takeUnless { it.isEmpty() && fields.size >= 3 }
         if (helper != null && !validHttpsHelper(helper)) return null
-        val proxy = fields.getOrNull(2)?.takeUnless { it.isEmpty() && fields.size == 4 }
+        val proxy = fields.getOrNull(2)?.takeUnless { it.isEmpty() && fields.size >= 4 }
+        val proxyCaFile = fields.getOrNull(4)
+        val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
+        if ((tlsProxy != null) != (proxyCaFile != null)) return null
+        if (proxyCaFile != null && !validHttpsCaPath(proxyCaFile)) return null
         if (proxy != null) {
-            val route = httpsLoopbackProxy.matchEntire(proxy) ?: return null
-            val port = route.groups["port"]?.value?.toIntOrNull() ?: return null
+            val networkProxy = tlsProxy ?: httpsLoopbackProxy.matchEntire(proxy) ?: return null
+            val port = networkProxy.groups["port"]?.value?.toIntOrNull() ?: return null
             if (port !in 1..65535) return null
         }
-        val caFile = fields.getOrNull(3)
+        if (tlsProxy != null) {
+            val host = tlsProxy.groups["host"]?.value ?: return null
+            if (host != "127.0.0.1" && host != "[::1]") return null
+            val origin = endpoint.removePrefix("https://").substringBefore('/')
+            val originPort = when {
+                origin == host -> 443
+                origin.startsWith("$host:") -> origin.removePrefix("$host:").toIntOrNull()
+                else -> null
+            }
+            if (originPort == tlsProxy.groups["port"]?.value?.toIntOrNull()) return null
+        }
+        val caFile = fields.getOrNull(3)?.takeUnless { it.isEmpty() && fields.size == 5 }
         if (caFile != null && (sharedCa != null || !validHttpsCaPath(caFile))) return null
-        endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy, caFile)
+        endpoints[endpoint] = SubmoduleHttpsRoute(helper, proxy, caFile, proxyCaFile)
     }
     val route = endpoints[url] ?: return null
-    return httpsOptions(url, credentialHelper = route.helper, proxy = route.proxy, caFile = route.caFile ?: sharedCa)
+    return httpsOptions(url, credentialHelper = route.helper, proxy = route.proxy,
+        caFile = route.caFile ?: sharedCa, proxyCaFile = route.proxyCaFile)
 }
 
 private fun pinnedSubmoduleSshOptions(url: String): List<String>? {
@@ -3410,6 +3428,7 @@ private fun httpsOptions(
     url: String, credentialHelper: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString(),
     proxy: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString(),
     caFile: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_CA_FILE")?.toKString(),
+    proxyCaFile: String? = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE")?.toKString(),
 ): List<String>? {
     // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
@@ -3459,8 +3478,9 @@ private fun httpsOptions(
         "-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=15",
         "-c", "credential.helper=", "-c", "credential.useHttpPath=true", "-c", "credential.interactive=never",
     )
-    getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE")?.toKString()?.let { ca ->
-        if (tlsProxy == null || !ca.startsWith('/') || !isCanonical(ca) || !FileAccess.fileExists(ca)) return null
+    if (tlsProxy != null) config += listOf("-c", "http.proxySSLVerify=true")
+    proxyCaFile?.let { ca ->
+        if (tlsProxy == null || !validHttpsCaPath(ca)) return null
         config += listOf("-c", "http.proxySSLCAInfo=$ca")
     }
     caFile?.let { ca ->

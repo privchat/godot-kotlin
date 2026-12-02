@@ -14639,7 +14639,8 @@ def main():
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-" + case, 180,
                                "--submodule-structural-neighbor-only", case).strip())
         for mode, flags in (("multiple-https", ()), ("multiple-https-proxies", ("--proxy-cases",)),
-                            ("multiple-https-socks", ("--socks-cases",)), ("multiple-https-scoped-ca", ("--ca-cases",))):
+                            ("multiple-https-socks", ("--socks-cases",)), ("multiple-https-scoped-ca", ("--ca-cases",)),
+                            ("multiple-https-tls-proxy", ("--tls-proxy-cases",))):
             name = "editor-vcs-submodule-" + mode
             print(editor_suite("parity/editor_vcs_multi_https.py", name, 180, *flags,
                                "--evidence", str(LOGS / (name + ".json"))).strip())

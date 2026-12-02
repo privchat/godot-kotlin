@@ -10,7 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 from editor_vcs import ROOT, SUBMODULE_PREFLIGHT_MENU_PROBE, git, prepare, run
-from editor_vcs_advanced import https_connect_proxy, linked_https_source, socks_proxy
+from editor_vcs_advanced import https_connect_proxy, linked_https_source, socks_proxy, tls_server_identity
 
 
 CA = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
@@ -30,10 +30,13 @@ SOCKS_CASES = ("socks-remote-ready", "socks-local-and-remote", "socks-direct-mix
                "socks-embedded-auth", "socks-untrusted-endpoint")
 CA_CASES = ("ca-ready", "ca-mixed-proxy", "ca-shared-bundle", "ca-crossed", "ca-global-conflict",
             "ca-noncanonical", "ca-missing-file")
+TLS_PROXY_CASES = ("tls-proxy-ready", "tls-proxy-mixed-direct", "tls-proxy-crossed-ca",
+                   "tls-proxy-crossed-origin-ca", "tls-proxy-no-ca", "tls-proxy-global-ca",
+                   "tls-proxy-same-authority", "tls-proxy-auth-required", "tls-proxy-wrong-origin-helper")
 PROXY = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
 
 
-def control(scratch, urls, grants, proxies, ca_files, original, targets):
+def control(scratch, urls, grants, proxies, ca_files, proxy_ca_files, original, targets):
     """Real Git independently authenticates each origin and fetches its pinned branch."""
     proof = []
     for index, (url, (branch, pinned)) in enumerate(zip(urls, targets, strict=True)):
@@ -43,6 +46,8 @@ def control(scratch, urls, grants, proxies, ca_files, original, targets):
                    "-c", "http.followRedirects=false", "-c", f"http.proxy={proxies[index] or ''}",
                    "-c", "credential.helper=",
                    "-c", f"credential.{url}.helper={grants[index][HELPER]}", "-c", "credential.useHttpPath=true")
+        if proxy_ca_files[index]:
+            options += ("-c", "http.proxySSLVerify=true", "-c", f"http.proxySSLCAInfo={proxy_ca_files[index]}")
         remote = git(repo, *options, "ls-remote", "--exit-code", "--refs", "--", url, f"refs/heads/{branch}").strip()
         assert remote == f"{pinned}\trefs/heads/{branch}"
         git(repo, *options, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", url, pinned)
@@ -89,10 +94,12 @@ def verify_case(engine, root, extension, case):
     shutil.copytree(ROOT / "editor-addons/kotlin-buffer-diff", project / "addons/kotlin-buffer-diff")
     (project / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_MENU_PROBE)
     ready = case in ("ready", "proxy-ready", "proxy-direct-mixed", "socks-remote-ready",
-                     "socks-local-and-remote", "socks-direct-mixed", "ca-ready", "ca-mixed-proxy")
+                     "socks-local-and-remote", "socks-direct-mixed", "ca-ready", "ca-mixed-proxy",
+                     "tls-proxy-ready", "tls-proxy-mixed-direct")
     socks_case = case in SOCKS_CASES
     ca_case = case in CA_CASES
-    proxy_case = socks_case or case in PROXY_CASES or case == "ca-mixed-proxy"
+    tls_proxy_case = case in TLS_PROXY_CASES
+    proxy_case = socks_case or tls_proxy_case or case in PROXY_CASES or case == "ca-mixed-proxy"
     fixture = "multi-https-" + case
     (project / "submodule-checkout.json").write_text(json.dumps({
         "case": fixture, "paths": paths, "expected": ready, "authorized": True,
@@ -128,8 +135,23 @@ def verify_case(engine, root, extension, case):
         bundle.write_bytes(b"".join(certificates))
         proxy_requests = [[], []]
         proxy_connections = [[], []]
+        proxy_headers = [[], []]
+        proxy_ca_files = [None, None]
         proxies = [None, None]
-        if socks_case:
+        if tls_proxy_case:
+            for index, (origin, host) in enumerate(zip(urls, addresses, strict=True)):
+                if index == 0 and case == "tls-proxy-mixed-direct":
+                    continue
+                proxy_home = root / f"proxy-{index}"
+                proxy_home.mkdir()
+                proxy_ca, key = tls_server_identity(proxy_home, host, f"IP:{host}")
+                auth_required = index == 1 and case == "tls-proxy-auth-required"
+                authenticate = (lambda _header, _target: False) if auth_required else None
+                proxies[index], proxy_requests[index] = stack.enter_context(https_connect_proxy(
+                    origin, certificate=proxy_ca, key=key, authenticate=authenticate,
+                    challenge='Basic realm="Fixture proxy"', header_presence=proxy_headers[index]))
+                proxy_ca_files[index] = str(proxy_ca)
+        elif socks_case:
             local_resolution = case == "socks-local-and-remote"
             direct_second = case == "socks-direct-mixed"
             for index, origin in enumerate(urls):
@@ -151,14 +173,15 @@ def verify_case(engine, root, extension, case):
             proxy_requests = tuple(item[1] for item in proxy_routes)
             if case == "proxy-direct-mixed":
                 proxies[1] = None
-        ca_files = [grant[CA] for grant in grants] if ca_case else [str(bundle)] * len(urls)
-        git_control = control(root, urls, grants, proxies, ca_files, original, targets) if ready else []
+        ca_files = [grant[CA] for grant in grants] if ca_case or tls_proxy_case else [str(bundle)] * len(urls)
+        git_control = control(root, urls, grants, proxies, ca_files, proxy_ca_files, original, targets) if ready else []
         if git_control:
             if proxy_case:
                 for index, proxy in enumerate(proxies):
                     assert bool(proxy_requests[index]) == bool(proxy), case
             print("VCS_MULTI_HTTPS_NATIVE " + json.dumps(git_control), flush=True)
-        for request_log in (*requests, *proxy_requests, *proxy_connections):
+        assert all(not any(headers) for rows in proxy_headers for headers in rows), case
+        for request_log in (*requests, *proxy_requests, *proxy_connections, *proxy_headers):
             request_log.clear()
         if case == "redirect":
             urls[1] = urls[1].replace("/authorized.git", "/redirect.git")
@@ -207,6 +230,23 @@ def verify_case(engine, root, extension, case):
                 ca_files[1] = str(root / "missing.pem")
             entries = [f"{url}\t{grant[HELPER]}\t{proxy or ''}\t{ca}" for url, grant, proxy, ca in
                        zip(urls, grants, proxies, ca_files, strict=True)]
+        if tls_proxy_case:
+            options.pop(CA)
+            if case == "tls-proxy-crossed-ca":
+                proxy_ca_files[1] = proxy_ca_files[0]
+            elif case == "tls-proxy-crossed-origin-ca":
+                ca_files[1] = ca_files[0]
+            elif case == "tls-proxy-global-ca":
+                options[PROXY + "_CA_FILE"] = proxy_ca_files[0]
+            elif case == "tls-proxy-no-ca":
+                proxy_ca_files[1] = None
+            elif case == "tls-proxy-same-authority":
+                proxies[1] = urls[1].removesuffix("/authorized.git")
+            helpers = [grant[HELPER] for grant in grants]
+            if case == "tls-proxy-wrong-origin-helper":
+                helpers[1] = helpers[0]
+            entries = ["\t".join((url, helper, proxy or "", ca, *([proxy_ca] if proxy_ca else [])))
+                       for url, helper, proxy, ca, proxy_ca in zip(urls, helpers, proxies, ca_files, proxy_ca_files, strict=True)]
         options[HTTPS_GROUP] = "\n".join(entries)
         pins = [f"{url}\t{branch}\t{pinned}" for url, (branch, pinned) in zip(urls, targets, strict=True)]
         if case == "wrong-branch":
@@ -249,10 +289,22 @@ def verify_case(engine, root, extension, case):
             assert requests[0] and not requests[1], case
         elif case == "ca-shared-bundle":
             assert not requests[1], case
+        elif case == "tls-proxy-crossed-ca":
+            assert requests[0] and not requests[1] and set(proxy_requests[0]) == {authorities[0]} and not proxy_requests[1], case
+        elif case in ("tls-proxy-crossed-origin-ca", "tls-proxy-auth-required", "tls-proxy-wrong-origin-helper"):
+            assert all(set(rows) == {authority} for rows, authority in zip(proxy_requests, authorities, strict=True)), case
+            if case == "tls-proxy-wrong-origin-helper":
+                assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case
+            else:
+                assert not requests[1], case
+        elif case in ("tls-proxy-no-ca", "tls-proxy-global-ca", "tls-proxy-same-authority"):
+            assert not any(requests) and not any(proxy_requests), case
         elif case == "redirect":
             assert requests[1] == [("redirect", "GET")], case
         else:
             assert ("authenticated", "GET") in requests[1], case
+
+        assert all(not any(headers) for rows in proxy_headers for headers in rows), case
 
     return {"exit": result["exit"], "ready": ready, "distinct_authorities": 2,
             "git_control": git_control, "https_requests": requests,
@@ -261,6 +313,7 @@ def verify_case(engine, root, extension, case):
             **({"proxy_connection_counts": list(map(len, proxy_connections))} if socks_case else {}),
             **({"same_certificate_subject": True, "per_endpoint_ca_granted": case != "ca-shared-bundle"}
                if ca_case else {}),
+            **({"proxy_tls": True, "proxy_headers_present": proxy_headers} if tls_proxy_case else {}),
             "git_unchanged": True, "private_probes_removed": True}
 
 
@@ -269,17 +322,19 @@ def main():
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     selected = parser.add_mutually_exclusive_group()
-    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES, *SOCKS_CASES, *CA_CASES))
+    selected.add_argument("--case", choices=(*CASES, *PROXY_CASES, *SOCKS_CASES, *CA_CASES, *TLS_PROXY_CASES))
     selected.add_argument("--proxy-cases", action="store_true")
     selected.add_argument("--socks-cases", action="store_true")
     selected.add_argument("--ca-cases", action="store_true")
+    selected.add_argument("--tls-proxy-cases", action="store_true")
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     engine = args.godot_app.resolve() / "Contents/MacOS/Godot"
     assert engine.is_file()
     with tempfile.TemporaryDirectory(prefix="godot-group-https-") as scratch:
         results = {}
-        cases = CA_CASES if args.ca_cases else SOCKS_CASES if args.socks_cases else PROXY_CASES if args.proxy_cases else CASES
+        cases = (TLS_PROXY_CASES if args.tls_proxy_cases else CA_CASES if args.ca_cases else
+                 SOCKS_CASES if args.socks_cases else PROXY_CASES if args.proxy_cases else CASES)
         for case in (args.case,) if args.case else cases:
             results[case] = verify_case(engine, Path(scratch).resolve() / case, args.extension_dir.resolve(), case)
             print(f"VCS_SUBMODULE_MULTI_HTTPS case={case} ready={str(results[case]['ready']).lower()} preserved=true", flush=True)

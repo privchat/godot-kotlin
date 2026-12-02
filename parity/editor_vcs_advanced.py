@@ -803,7 +803,7 @@ def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=
 
 @contextmanager
 def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None, challenge=None,
-                        bind_host=None, zone=None):
+                        bind_host=None, zone=None, header_presence=None):
     target = urlsplit(origin)
     host = bind_host or target.hostname
     requests = []
@@ -816,6 +816,8 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
 
         def do_CONNECT(self):
             requests.append(self.path)
+            if header_presence is not None:
+                header_presence.append(("Authorization" in self.headers, "Proxy-Authorization" in self.headers))
             if self.path != target.netloc:
                 self.send_error(403)
                 return
