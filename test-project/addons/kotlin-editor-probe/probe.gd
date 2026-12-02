@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgettypedlambdas":
+		call_deferred("_kotlin_budget_typed_lambdas")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnestedlambdas":
 		call_deferred("_kotlin_budget_nested_lambdas")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetlambdaexpression":
@@ -19942,6 +19944,93 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_typed_lambdas() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "typed lambda probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.budgetLambda\n"
+	prefix += "import proof.arguments.withInput\nimport proof.arguments.withValues\n"
+	var import_type := "import proof.typed.VisibleInput\n"
+	var simple := "budgetLambda { withInput { item: VisibleInput -> item.value } }"
+	var qualified := "budgetLambda(2) { seed: Int -> withInput { item: proof.typed.VisibleInput -> item.value + seed } }"
+	var generic := "budgetLambda({ withValues { items: List<VisibleInput?> -> items[0]?.value ?: 0 } })"
+	var matches: Array[bool] = []
+	for fixture in [
+		[import_type, simple, "ZLambdaOnly.kt", "body: () -> Int"],
+		["", qualified, "ZLambdaPaired.kt", "payload: Int, body: (Int) -> Int"],
+		[import_type, generic, "ZLambdaOnly.kt", "body: () -> Int"],
+	]:
+		var source := prefix + str(fixture[0]) + "val chosen = " + str(fixture[1]) + "\n"
+		editor.text = source
+		editor.set_caret_line(0)
+		var row := source.left(source.find("val chosen")).count("\n")
+		editor.symbol_lookup.emit("budgetLambda", row, editor.get_line(row).find("budgetLambda") + 1)
+		var found := await _until_ms(func():
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[2])):
+				return false
+			var preview_code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return preview_code != null and not preview_code.editable and preview_code.get_line(preview_code.get_caret_line()).contains(fixture[3])
+		, 20000)
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if preview != null:
+			preview.hide()
+		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var refusals: Array[bool] = []
+	for fixture in [
+		[import_type, simple.replace("item: VisibleInput -> item.value", "item: Int -> item")],
+		[import_type + "import proof.alternate.VisibleInput\n", simple],
+		["import proof.typed.HiddenInput\n", simple.replace("VisibleInput", "HiddenInput")],
+	]:
+		var source := prefix + str(fixture[0]) + "val chosen = " + str(fixture[1]) + "\n"
+		editor.text = source
+		var row := source.left(source.find("val chosen")).count("\n")
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetLambda", row,
+			editor.get_line(row).find("budgetLambda") + 1))
+	var type_path := "res://scripts/ZVisibleInput.kt"
+	var type_source := FileAccess.get_file_as_string(type_path)
+	var late := FileAccess.open(type_path, FileAccess.WRITE)
+	_check(late != null, "could not move the annotation type behind the index header")
+	if late != null:
+		late.store_string(type_source.replace("class VisibleInput", "// " + "x".repeat(16384) + "\nclass VisibleInput"))
+		late.close()
+	var omitted := prefix + import_type + "val chosen = " + generic + "\n"
+	editor.text = omitted
+	var omitted_row := omitted.left(omitted.find("val chosen")).count("\n")
+	var omitted_refused := await _p5295_lookup_refused(editor, base, "budgetLambda", omitted_row,
+		editor.get_line(omitted_row).find("budgetLambda") + 1)
+	var restore := FileAccess.open(type_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the annotation type")
+	if restore != null:
+		restore.store_string(type_source)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(type_path) == type_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_TYPED_LAMBDAS imported=", matches[0], " qualified=", matches[1], " generic=", matches[2],
+		" mismatch_refused=", refusals[0], " ambiguous_refused=", refusals[1], " invisible_refused=", refusals[2],
+		" omitted_refused=", omitted_refused, " disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and not refusals.has(false) and omitted_refused and unchanged and indexed,
+		"typed lambdas lost the exact overload or ignored an unproved annotation")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close typed lambda probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_TYPED_LAMBDAS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

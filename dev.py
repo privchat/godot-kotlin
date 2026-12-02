@@ -9435,6 +9435,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-call-arguments", "kbudgetcallarguments"),
         ("editor-budget-lambda-expression", "kbudgetlambdaexpression"),
         ("editor-budget-nested-lambdas", "kbudgetnestedlambdas"),
+        ("editor-budget-typed-lambdas", "kbudgettypedlambdas"),
         ("editor-budget-constructed-call-receiver", "kbudgetconstructedcallreceiver"),
         ("editor-budget-renamed-call-receiver", "kbudgetrenamedcallreceiver"),
         ("editor-budget-qualified-call-receiver", "kbudgetqualifiedcallreceiver"),
