@@ -22,25 +22,35 @@ func _find(item: TreeItem, wanted: String, metadata: bool) -> TreeItem:
 
 
 func _open() -> ConfirmationDialog:
-	for _i in range(300):
-		await get_tree().process_frame
-		if ResourceLoader.get_resource_type(SOURCE) == "PackedScene":
-			break
+	var filesystem := EditorInterface.get_resource_filesystem()
 	var dock := EditorInterface.get_file_system_dock()
-	dock.navigate_to_path(SOURCE)
-	await get_tree().process_frame
-	for tree: Tree in dock.find_children("*", "Tree", true, false):
-		var file := _find(tree.get_root(), SOURCE, true)
-		if file != null:
-			file.select(0)
-			tree.item_activated.emit()
+	var activated := false
+	for frame in range(300):
+		await get_tree().process_frame
+		if filesystem.is_scanning() or not dock.is_visible_in_tree():
+			continue
+		if ResourceLoader.get_resource_type(SOURCE) != "PackedScene":
+			continue
+		if frame % 10 == 0:
+			dock.navigate_to_path(SOURCE)
+		for tree: Tree in dock.find_children("*", "Tree", true, false):
+			var file := _find(tree.get_root(), SOURCE, true)
+			if file != null:
+				file.select(0)
+				if tree.get_selected() == file:
+					tree.item_activated.emit()
+					activated = true
+					break
+		if activated:
 			break
-	await get_tree().process_frame
-	for dialog: ConfirmationDialog in get_tree().root.find_children("*", "ConfirmationDialog", true, false):
-		if dialog.visible and dialog.title.begins_with("Advanced Import Settings"):
-			return dialog
+	if not activated:
+		return null
+	for _frame in range(30):
+		await get_tree().process_frame
+		for dialog: ConfirmationDialog in get_tree().root.find_children("*", "ConfirmationDialog", true, false):
+			if dialog.visible and dialog.title.begins_with("Advanced Import Settings"):
+				return dialog
 	return null
-
 
 func _target(dialog: ConfirmationDialog) -> Object:
 	for tree: Tree in dialog.find_children("*", "Tree", true, false):
