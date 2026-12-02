@@ -36,6 +36,8 @@ CodeEdit 局部推断导航会验证工厂实参及完整重载候选。错型�
 
 Kotlin 可将拥有的主屏幕插件图标交给原生编辑器。两轮挂载和注销均保全借用图标并释放未选纹理。 [专项验收](../logs/development/beta3-p0-editor-icon-handoff/result.json)
 
+实际 Remote Deploy 菜单的分类及设备图标支持回调期交接。验证首次显示、错型与旧回调凭证拒绝、未采用图标释放、菜单刷新、清空、恢复及注销。 [专项证据](../logs/development/beta3-p0-editor-deploy-icon-handoff/manifest.json)
+
 CodeEdit 解构成员导航会核验组件函数及依赖。缺失组件或遗漏更具体候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-destructured-scope/result.json)
 
 三个独立且有可信见证的父目录可正反向交换最多 96 个两侧均跟踪的普通文件。已验收原始 inode 保全和迟到拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-parent-exchanges/manifest.json)
@@ -61,6 +63,8 @@ Git 更新后显式增量 .NET 构建已验实际 DLL 替换、同程序集全�
 定向 Git 更新保留未受影响 Kotlin、C# 或 GDScript 标签中的未保存草稿和编辑历史，并复验磁盘、缓存及草稿。 [专项证据](../logs/development/beta3-p0-linked-native-reader-drafts/manifest.json)
 
 官方 beta3 CodeEdit 实测 Elvis 提前退出后的成员导航，覆盖可空工厂、局部值、Unit 返回与抛错回退。 [专项验收](../logs/development/beta3-p0-psi-elvis-exits/result.json)
+
+官方 beta3 CodeEdit 实测跨标签页误拒绝修复。已证明独立的草稿错误允许精确导航，同时验证参与候选、相关错误和缓冲区恢复。 [专项验收](../logs/development/beta3-p0-disjoint-overlay-isolation/result.json)
 
 官方 beta3 CodeEdit 补验限定 lambda 初始化结果的准确下游成员跳转，保留错型回调与缺失更具体生产者的拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
 
@@ -313,6 +317,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+官方 beta3 无头通过独立与有关草稿切换、已保存内嵌脚本缓存的受控同步和两版引擎本机部署菜单图标交接。 [联合证据](../logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json)
 
 官方 beta3 无头复验通过 Elvis 提前退出导航、两版引擎的动画嵌套状态字典、打开的超限 C# 标签拒绝与闭合文件对照。 [证据](../logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json)
 

@@ -1,0 +1,36 @@
+{
+  "headless": true,
+  "tested_commit": "e57c4fd04fdc7a51eb0d67bb4c925c7e346a93c5",
+  "exits": {
+    "kbudgetoverlayisolation": 0,
+    "kbudgetpsicallbackresult": 0,
+    "api": 0,
+    "vcs": 0
+  },
+  "git_cases": 5,
+  "library_sha256": "0245e258ab3be07354a8ca8376f7ab7988ecbe492cdfe14e6fe94b500cae85fc",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "f4c535512fd329e8475a00954e32f75541c281496da423d402ad239744e38bf3",
+  "members_sha256": {
+    "api/logs/csharp-reference-codesign.log": "680a332106e6162fbd5f72899270bf7dcb33d8d5c9a1afc52b95e3b95a574851",
+    "api/logs/csharp-reference-editor-deploy-icon-handoff-csharp-warmup.log": "5e1796b62a6e2273d8102af72946cec5e428ef0957c2a26177b4c0b8e739b719",
+    "api/logs/csharp-reference-editor-deploy-icon-handoff-csharp.log": "2c31d50636f0d9ed200c0b585879068edd2c0ecabea1e75ddb242e9ea715af09",
+    "api/logs/csharp-reference-editor-deploy-icon-handoff-kotlin-warmup.log": "36231d5678b75c32f5bfe48259f27043d44d38073214e8b0a6648bd9ba5a38ae",
+    "api/logs/csharp-reference-editor-deploy-icon-handoff-kotlin.log": "9acb5e9491b7975af9df7e88ee1cd277d9daba9ccdade6da4e7d2a7cb0857f8e",
+    "api/logs/dotnet-build.log": "f27615efd56906e838c3161fa886b575885dddc40ec31366013832f33520878f",
+    "api/logs/official-engine-codesign.log": "60c921f2b3660daba2c80e7cc177689a5ddcc50d5b4c142f5a94c26d86c273ee",
+    "engine/kbudgetoverlayisolation.log": "4deb8b43aa443611a7e595020f654d8854696e69c7eaca557183bb30dbbcc5e0",
+    "engine/kbudgetpsicallbackresult.log": "45e976ca749d452f061ddb4e8ba3663612386e0aff73cf2f62017f12b053c373",
+    "runner/api.log": "f81f8e7424a4f56ff2f2d0208ec47c2fdca9a1b2bb7d258b5df66c238ad550fe",
+    "runner/build.log": "7f65cd02a4d9affe34954ea909cc5c9b4c6768f97a766c1e6b4910d4bb334d13",
+    "runner/kbudgetoverlayisolation.log": "5463e8ecdeb90ac4966f1427172f48c6c8685234af09576460974c1a5d8f9f9c",
+    "runner/kbudgetpsicallbackresult.log": "5459e43a5787253a744da0057ec5c079338e52ddf538923cfb87675647f73bf7",
+    "runner/orchestration.log": "b38375d547736238a7e9c023867965137bc61936d1e25e45480b97d7575fea08",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs.log": "81085fa1acd836267c44e8032b8cf747b4270aed4a78d40b096e8dce52220653",
+    "vcs-reproduction/READY.json": "9755bd0af006604d72f45949b109f4ad6ed92559a6cf708d721a02984ba5588c",
+    "vcs-reproduction/composed.log": "38f6509858ece092404ec0bbaad4c25ece0baf1d556c90c5d1ba3bbdbf17e9b4",
+    "vcs-reproduction/red.log": "6bb9067bea7b10c49559d89a45225b5bb1338ac5fd3a6e5f724d4e27b21ad48b",
+    "vcs-reproduction/verified.log": "781a23f4a85c4bb33e4d09ae1a256fe7e1ec5153fd63e2213756a8679bfaf488"
+  }
+}

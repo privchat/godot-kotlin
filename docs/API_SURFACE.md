@@ -436,6 +436,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `@Tool EditorPlugin._get_plugin_icon()` 可返回 `EditorIconResult?`。`prepareMainScreenIcon` 只在本插件的图标回调中创建具体的原生 Texture2D 并运行配置代码。回调拒绝或未返回的纹理立即归还，跨次回调的凭证被拒绝。返回时 Godot 的 EditorDock 持有独立引用，Kotlin 在本次回调结束时归还自己的引用。借用主题图标的原有入口仍可用。[官方无头对照](../logs/development/beta3-p0-editor-icon-handoff/result.json)
 
+`@Tool EditorExportPlatformExtension._get_run_icon()` 和 `_get_option_icon(device)` 可返回 `EditorIconResult?`。`prepareDeployIcon` 在本次回调创建和配置原生 Texture2D，Remote Deploy 菜单持有已返回图标。菜单刷新或清空时释放被替换图标。先将设备数设为零并通知菜单刷新，再注销平台。未采用、错型、跨次返回和回调外准备被拒绝或清理。 [官方无头对照](../logs/development/beta3-p0-editor-deploy-icon-handoff/manifest.json)
+
 `@Tool EditorResourceConversionPlugin._convert(resource: Resource)` 可返回 `EditorResourceConversionResult?`。`prepareConvertedResource` 在本次主线程回调中创建并配置一个原生 Resource。拒绝、未选和旧回调的资源不会交给 Inspector。Godot 收下有效返回后，Kotlin 归还自身持有。实际 Inspector 资源选择器验证场景副本可保存和重载、原始转换对象和临时资源在插件仍启用时已释放，拒绝转换保留原资源。[官方对照](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
 `@Tool EditorScenePostImport._post_import(scene: Node)` 可返回 `PostImportSceneCopy?`。编辑器为本次回调复制一个脱离场景树的根，资源引用沿用 Godot 默认复制规则。接受时把新根交给导入器并释放旧根，拒绝时释放副本并保留原根。返回空计划直接保留原根。实际 .escn 导入验证产物、子节点归属和每个临时根的释放。[官方对照](../logs/development/beta3-p0-postimport-scene-replace/result.json)

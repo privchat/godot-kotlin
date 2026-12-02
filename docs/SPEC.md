@@ -42,6 +42,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 超预算 CodeEdit 会核对 Elvis 提前退出形成的不可变非空局部接收者。验证可空工厂、已有局部值、无标签 return 和 throw 及其后续绑定。原值候选不完整或提前返回错型时拒绝。 [专项验收](../logs/development/beta3-p0-psi-elvis-exits/result.json)
 
+超预算的推断局部成员导航先盘点全部未保存标签页并核对依赖闭包。编译可略过证明不相交且无引用的包根，同根、显式引用、未声明包名和 Kotlin/Native 默认命名空间参与编译。较窄的草稿重载和依赖中的诊断仍按完整 FIR 处理。 [专项验收](../logs/development/beta3-p0-disjoint-overlay-isolation/result.json)
+
 超预算 CodeEdit 会核对用单个限定调用及其 lambda 初始化的不可变局部变量。光标位于后续成员时，外层调用、lambda 形参与正文及其产物类型仍参与完整候选和 FIR 校验。实测尾随和具名回调、类型化正文、局部复制及错型或遗漏候选的拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
 
 CodeEdit 在索引超预算时可导航到推断参数的回调正文，覆盖具名形参与混合注解、单个尾随或具名实参 lambda，以及无外层同名绑定的隐式 it 接收者。K2 使用外层调用与候选闭包推断类型，核对同名遮蔽和跨文件重载。私有声明、未建模的隐式接收者和遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-inferred-callback-navigation/result.json)

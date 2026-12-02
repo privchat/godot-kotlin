@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "stock_signature": 0,
+  "dotnet_signature": 0,
+  "dotnet_archive_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+  "cases": {
+    "stock": {
+      "exit": 0,
+      "duration": 2.4,
+      "diagnostics": [],
+      "trace": [
+        "CSHARP_EDITOR_DEPLOY_ICON_BOUNDARY live_before=true retained_without_refresh=true"
+      ]
+    },
+    "dotnet": {
+      "exit": 0,
+      "duration": 2.8,
+      "diagnostics": [],
+      "trace": [
+        "CSHARP_EDITOR_DEPLOY_ICON_BOUNDARY live_before=true retained_without_refresh=true"
+      ]
+    }
+  }
+}

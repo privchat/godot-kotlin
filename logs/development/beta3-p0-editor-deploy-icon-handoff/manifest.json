@@ -1,0 +1,59 @@
+{
+  "base_commit": "e869804bd840287ec3f3c028f507c22a53ed3c57",
+  "tested_source_patch_sha256": "83cda4e2423ae0be387d8eb284f70e908de2d9f242cfdd7d6df708841795c66e",
+  "tested_source_tree": "1fc9af2014170dd8000ef623fbabef36d55869f7",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-deploy-icon-handoff/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "801982a24f28bb724c11bd24faa094105cc4087250f536e6b9b3e3212f959932",
+      "bytes": 3014
+    },
+    "baseline.json": {
+      "sha256": "c02bc235197b70d8e87eef4281e19c61eb8922a488f305379592c3840249a0be",
+      "bytes": 1284
+    },
+    "main-screen-control.json": {
+      "sha256": "ffeabc4addc5e9def50c28134832fd41b0c1df3c45082366234aa31279b4b9e1",
+      "bytes": 3266
+    },
+    "native-unregister-boundary.json": {
+      "sha256": "1413a026384c5f89cc3bd9a9ec21bbd5e7658bd5d8045c7a17a282e780097dbb",
+      "bytes": 591
+    },
+    "raw.zip": {
+      "sha256": "f433d8014786ddc4742d0b4930e5814fd3c7449bbd80d1f8f4ed071bf8e8c891",
+      "bytes": 24685
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "baseline-build": 0,
+    "baseline": 1,
+    "candidate-build": 0,
+    "candidate": 0,
+    "adjacent": 0,
+    "boundary": 0
+  },
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "icon_callbacks": "editor/export/editor_export_platform_extension.cpp:190-202,232-238",
+    "native_menu_rebuild": "editor/run/editor_run_native.cpp:49-83",
+    "native_unregister": "editor/export/editor_export.cpp:147-152"
+  },
+  "scope": "macOS arm64 headless local Remote Deploy PopupMenu only. No device run or remote target.",
+  "observations": {
+    "before": "While the export platform was registered the script owner retained every generated icon, including unused and replaced icons; a stale return presented an old device icon.",
+    "after": "The platform header and device rows displayed the expected native Texture2D instances and dimensions. Native menu refresh, clear, and recovery all completed.",
+    "rejection": "Invalid Texture class, preparation outside an active callback, and a prior-callback result are rejected; the unaffected row retains its correct icon.",
+    "cleanup": "Unused resources and icons retired by the real popup release in the active session. Native platform removal called cleanup and runtime ledger balanced.",
+    "native_boundary": "Removing a registered platform while its rows are active does not request a popup refresh. Both signed engines retain the icon until a later platform poll; the fixture publishes zero devices before unregistering.",
+    "adjacent": "Original main-screen dock icon handoff passed with both signed engines."
+  }
+}

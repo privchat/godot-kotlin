@@ -1,0 +1,88 @@
+{
+  "tested_base_sha": "e869804bd840287ec3f3c028f507c22a53ed3c57",
+  "apply_check_sha": "c5b9e74e335af8a8117c9337d4c8562eff0d5cab",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "ea90f0d4355fcd2a5fdae55cac07a4cbba3ed3edaa6ac2f7647128d9e2344463",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "7be9c5a2ba22171b97c057292818c0c7a7c5c909e1bc9bd2873e89ba4d7e5330",
+    "parity/editor_tooling.py": "42ee010832c37ddeaabbe36bc235f9eb0d1266b39803c3a8e4f34fc8d9fe6200",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "aae79bfb5400b5dc9c82563546a7907d509c3622df1fbb98a4747c66973ba8d1",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "6dcfdbc90f8a37d5d1504e409445f71f76d2752a0d0a36705f681be29775c6d0",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/compiler-tools/editor-completion/host.py": "8faf5fa98a888044ac6fe802ac07e6a8f37a0c55b880e71a700274ebc317ab25"
+  },
+  "candidate_sha256": {
+    "binding/compiler-tools/editor-completion/host.py": "fb7425466f4de901b3f30e802b22fd65aa3f827e08e4231db0a2b27ae1ad389e"
+  },
+  "source_patch_sha256": "c34b37fa3e2fa956df0cf9cbe7cb07c1f0ed3a1c86bc29bfd835e53728a0f2c9",
+  "scope": "Checked partial-index inferred immutable-local member navigation with a dirty second tab. The complete overlay census and snapshot guards remain active. Actual compiler inputs may omit an unrelated overlay only when the proved dependency closure and retained namespace roots do not need it.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetoverlayisolation",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 71.5,
+      "flags": {
+        "control": true,
+        "disjoint_error_isolated": false,
+        "participating_draft": true,
+        "dependent_error_refused": true,
+        "restored": false,
+        "buffers_and_disk": true,
+        "dirty": true,
+        "active": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetoverlayisolation",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 37.3,
+      "flags": {
+        "control": true,
+        "disjoint_error_isolated": true,
+        "participating_draft": true,
+        "dependent_error_refused": true,
+        "restored": true,
+        "buffers_and_disk": true,
+        "dirty": true,
+        "active": true,
+        "over_budget": true
+      }
+    },
+    "existing_callback_result_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicallbackresult",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 58.8
+    }
+  },
+  "raw_sha256": "3e66cc77253391ce59552abdbdfe13b38a56e0c641f608ad9198d428081f9161",
+  "raw_members_sha256": {
+    "baseline-kbudgetoverlayisolation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetoverlayisolation-engine.log": "c4569f4459dcf99cbc9e0b721213d8b02d7b4b8e9ca922b4a4fd9938c4a73c57",
+    "baseline-kbudgetoverlayisolation-runner.log": "d4ba034ff774250a990b6242e82465c8a2ae935f98ee7db0cebfbde89408d95e",
+    "candidate-kbudgetoverlayisolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetoverlayisolation-engine.log": "2772985b42b79e29cd1b0c7b7d3a2333ff32e51423867cfa9d6902f253736e6b",
+    "candidate-kbudgetoverlayisolation-runner.log": "5463e8ecdeb90ac4966f1427172f48c6c8685234af09576460974c1a5d8f9f9c",
+    "candidate-kbudgetpsicallbackresult.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsicallbackresult-engine.log": "024235b17fa53719ad155042840119f9587a462e284b69db251048dc7f5521aa",
+    "candidate-kbudgetpsicallbackresult-runner.log": "5459e43a5787253a744da0057ec5c079338e52ddf538923cfb87675647f73bf7",
+    "codesign.log": "9baaa4c8ad612236978cba83b663b1bd12784f21f1c80eb140f82bf03bad401b",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-policy.py": "89a1c924adfbaf52302e61461abb1063524736a8270ba2d5009207d135e51a7e",
+    "overlay-policy.log": "66df1a6a7423f39e2aa69719d8d6aa527fe9c0f5c544a77c281e0806953209b9",
+    "trace-host.jsonl": "225cde4ccee4ca9b301862ba2531c778c4582d8269c85bd396a51bcb5bdb434f",
+    "trace-kbudgetoverlayisolation-engine.log": "5c6e1243e74222d27b0f9abcc780503afa45a547dec45c7a9c7eb547e2152893",
+    "source.sha": "b919852bbace3448816d784c6964fc49f72afefc9c8ea62df471d3c76f2b4dd7",
+    "apply-check.sha": "4492d65d156a4ff3a437bf32f5cd19884c3eeeb3344f86dcda54ccea8eb72ddd",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab"
+  }
+}
