@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 定向 Git 更新保留未受影响 Kotlin 或 C# 标签的撤销和重做历史，并复验缓冲区、磁盘和编辑器设置。 [专项证据](../logs/development/beta3-p0-linked-native-reader-history/manifest.json)
+
 - CodeEdit 可导航最多两层具名局部函数正文。显式签名、捕获、遮蔽及重载由 PSI 和 FIR 共同核对。 [专项证据](../logs/development/beta3-p0-named-local-helper-scope/result.json)
 
 - 原生导出可让 Kotlin 修改资源或场景复制品。接受时移交所有权，拒绝时清理复制品。与官方 C# 对比实际 PCK 和缓存、禁用、卸载结果。 [专项证据](../logs/development/beta3-p0-export-copy-handoff/result.json)

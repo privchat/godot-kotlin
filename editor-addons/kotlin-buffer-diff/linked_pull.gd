@@ -558,7 +558,15 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 		return {}
 	var extension := path.get_extension().to_lower()
 	var plain_text := document.get_class() == "TextFile" and extension in ["txt", "md"]
-	var script_reader: bool = allow_history and document is GDScript and extension == "gd" and document.source_code == code.text
+	var script_reader := false
+	if allow_history and document is Script and document.source_code == code.text:
+		match extension:
+			"gd":
+				script_reader = document is GDScript
+			"kt":
+				script_reader = _kotlin_uses_builtin_editor() and _kotlin_compiled_matches(document, path, code.text.sha256_text())
+			"cs":
+				script_reader = document.get_class() == "CSharpScript" and _csharp_uses_builtin_editor()
 	var dirty := code.get_version() != code.get_saved_version()
 	if not (plain_text or script_reader) or (dirty and (not allow_history or not plain_text or not code.has_undo())):
 		return {}
