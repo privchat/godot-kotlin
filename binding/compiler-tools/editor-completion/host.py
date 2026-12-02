@@ -2836,13 +2836,15 @@ CONSTRUCTOR_PROPERTY = re.compile(
 CONSTRUCTOR_ARGUMENT = r"(?:" + IDENTIFIER.pattern + r"\s*=\s*)?" + CLOSED_LAMBDA_ATOM
 CONSTRUCTOR_RECEIVER = re.compile(
     r"(?<![\w.])(?P<opening>(?:\(\s*){0,8})(?P<name>" + IDENTIFIER.pattern
-    + r")\s*\(\s*(?P<arguments>(?:" + CONSTRUCTOR_ARGUMENT + r"(?:\s*,\s*"
+    + r"(?:\s*\.\s*" + IDENTIFIER.pattern + r"){0,7})\s*\(\s*(?P<arguments>(?:"
+    + CONSTRUCTOR_ARGUMENT + r"(?:\s*,\s*"
     + CONSTRUCTOR_ARGUMENT + r")*\s*,?)?)\s*\)(?P<closing>(?:\s*\)){0,8})\Z"
 )
 
 
 class ConstructedReceiver(NamedTuple):
     name: str
+    package: str
     safe: bool
     grouped: bool
     arguments: set[str]
@@ -2851,7 +2853,7 @@ class ConstructedReceiver(NamedTuple):
 
 
 def constructor_call_receiver(masked, original, offset):
-    """Recognize one unqualified constructor-shaped receiver with explicit arguments."""
+    """Recognize one constructor-shaped receiver with explicit arguments."""
     end = len(masked[:offset].rstrip()) - 1
     if end < 0 or masked[end] != ".":
         return None
@@ -2869,12 +2871,13 @@ def constructor_call_receiver(masked, original, offset):
     before = masked[:start + match.start()].rstrip()
     if before and before[-1] not in "=([{,;" and not re.search(r"(?<![\w.])return\Z", before):
         return None
-    receiver = match["name"]
-    if receiver in KOTLIN_HARD_KEYWORDS:
+    parts = QUALIFIED_SEPARATOR.split(match["name"])
+    if KOTLIN_HARD_KEYWORDS.intersection(parts):
         return None
     arguments = preserved_mask(match["arguments"])
-    return ConstructedReceiver(receiver, safe, bool(match["opening"]), set(INDEX_IDENTIFIER.findall(arguments)),
-                               start + match.start(), (start + match.start("name"), start + match.end("name")))
+    return ConstructedReceiver(parts[-1], ".".join(parts[:-1]), safe, bool(match["opening"]),
+                               set(INDEX_IDENTIFIER.findall(arguments)), start + match.start(),
+                               (start + match.start("name"), start + match.end("name")))
 
 
 def declaration_signature(masked, start):
@@ -3399,7 +3402,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         if construction is None:
             return False
         qualifier = construction.name, construction.safe, construction.grouped
-        receiver_uses = (construction.name_span,)
+        if not construction.package:
+            receiver_uses = (construction.name_span,)
     if reference_header is not None:
         _, type_start, type_end, expected, receiver, receiver_span = reference_header
         alias_use = reference_alias_use(masked, type_start, type_end)
@@ -3468,7 +3472,13 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                         or prior.count("(") != prior.count(")") or prior.count("[") != prior.count("]")):
                     return False
             imports = readable_reference_imports(masked)
-            if receiver in renamed:
+            if construction.package:
+                qualifier_root = construction.package.partition(".")[0]
+                if (not qualifier_root[0].isascii() or not qualifier_root[0].islower() or imports is None
+                        or any(item.rpartition(".")[2] in (qualifier_root, "*") for item in imports)):
+                    return False
+                classifier = construction.package, receiver
+            elif receiver in renamed:
                 if imports is None or any(item.rpartition(".")[2] in (receiver, "*") for item in imports):
                     return False
                 classifier = renamed[receiver]
@@ -3607,8 +3617,19 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             or any(view.unparsed_package or view.nested_comment for view, _, _ in entries)):
         return False
     if classifier is not None:
-        witness = visible_snapshot(classifier, call_scope)
-        _, classifier_name = classifier
+        classifier_package, classifier_name = classifier
+        qualified_construction = construction is not None and bool(construction.package)
+        if qualified_construction:
+            if declaration_headers and has_plain_function_parameter(declaration_headers[-1], qualifier_root):
+                return False
+            parent = ""
+            for part in classifier_package.split("."):
+                # A package prefix must not be a value or a nested classifier's owner.
+                if (parent, part) in declarations:
+                    return False
+                parent = f"{parent}.{part}" if parent else part
+            additional_imports.append(f"{classifier_package}.{classifier_name}")
+        witness = visible_snapshot(classifier, {classifier_package} if qualified_construction else call_scope)
         constructor = local_reference_receiver or construction is not None
         if witness is None or not proven_reference_classifier(witness[1], classifier_name, constructor=constructor):
             return False
@@ -3811,8 +3832,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver:
-        # The expected type can depend on a local typealias. A smart cast can depend on a type test.
+    if reference or safe_call or guarded_receiver or parameter_receiver or grouped_receiver or construction is not None:
+        # Expected types and smart casts can come from other declarations in the active scope.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
     seen = set()

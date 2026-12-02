@@ -9377,6 +9377,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-call-arguments", "kbudgetcallarguments"),
         ("editor-budget-constructed-call-receiver", "kbudgetconstructedcallreceiver"),
         ("editor-budget-renamed-call-receiver", "kbudgetrenamedcallreceiver"),
+        ("editor-budget-qualified-call-receiver", "kbudgetqualifiedcallreceiver"),
         ("editor-budget-inferred-receiver", "kbudgetinferredreceiver"),
         ("editor-budget-imported-alias-hops", "kbudgethopsreference"),
         ("editor-budget-imported-generic-alias-hops", "kbudgetgenerichopsreference"),

@@ -1,0 +1,6 @@
+omitted_property_expected_type: complete=False proven=True selected=256
+Traceback (most recent call last):
+  File "/tmp/godot-r123-nav.eEfKAF/scope-expected.py", line 86, in <module>
+    assert not complete and len(files) == 256 and proven == bool(proof) == (expected if candidate else baseline), label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: omitted_property_expected_type

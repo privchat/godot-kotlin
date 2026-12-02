@@ -141,6 +141,8 @@
 
 - 显式构造接收者也可以使用唯一的重命名导入。超预算 CodeEdit 实测直接构造、分组安全调用及次构造的成员或扩展重载，并保全未保存编辑及光标。别名遮蔽、模板、漏收的竞争工厂及显式将工厂重命名为构造入口均被拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)
 
+- 超预算 CodeEdit 可以解析完整包路径指定的顶层构造接收者，覆盖直接构造、分组安全调用及次构造的成员或扩展重载。实测精确跳转及未保存文本保全，并拒绝根参数重绑定、嵌套命名空间、模板与遗漏工厂。 [实跑](../logs/development/beta3-p0-qualified-call-receiver/manifest.json)
+
 - 无 package 声明的 Kotlin 文件可在超预算 CodeEdit 中沿已核验的同包函数类型别名链跳到精确重载。实测私有、缺失和漏收目标拒绝，保全未保存编辑。 [实跑](../logs/development/beta3-p0-root-function-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)

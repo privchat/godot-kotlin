@@ -995,6 +995,9 @@ def main():
                    "KOTLIN_BUDGET_GENERIC_RECEIVER_RESULT"))
     probes.append(("kbudgetwherereceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                    "KOTLIN_BUDGET_WHERE_RECEIVER_RESULT"))
+    if args.only == "kbudgetqualifiedcallreceiver":
+        probes.append(("kbudgetqualifiedcallreceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_QUALIFIED_CALL_RECEIVER_RESULT"))
     if args.only == "kbudgetrenamedcallreceiver":
         probes.append(("kbudgetrenamedcallreceiver", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_RENAMED_CALL_RECEIVER_RESULT"))
@@ -1066,7 +1069,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1126,7 +1129,8 @@ def main():
                             "interface ZGroupedBudgetOther {\n"
                             "    fun budgetPick(input: Double): Int\n"
                             "}\n")
-                elif mode in ("kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver"):
+                elif mode in ("kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
+                              "kbudgetqualifiedcallreceiver"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
                     for index in range(260):
@@ -1144,6 +1148,13 @@ fun BudgetConstructedReceiver.constructedPick(value: Boolean): Int = if (value) 
 """)
                     (sources / "OtherReceiver.kt").write_text("""package proof.constructed
 class OtherReceiver { fun constructedPick(value: Int): Int = value + 1 }
+""")
+                    if mode == "kbudgetqualifiedcallreceiver":
+                        (sources / "ReboundRoot.kt").write_text("""package proof.constructed
+class ReboundRoot(val constructed: ReboundNamespace = ReboundNamespace())
+class ReboundNamespace {
+    fun BudgetConstructedReceiver(): OtherReceiver = OtherReceiver()
+}
 """)
                     if mode == "kbudgetrenamedcallreceiver":
                         (sources / "ImportedFactory.kt").write_text(
@@ -2225,7 +2236,8 @@ val String.p5244ExternalLength get() = length
             elif mode == "ktypeannotationlookup":
                 timeout = 210
             elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle",
-                          "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver"):
+                          "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
+                          "kbudgetqualifiedcallreceiver"):
                 timeout = 180
 
             def run_session(session):

@@ -176,6 +176,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_function_value_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedcallreceiver":
+		call_deferred("_kotlin_budget_constructed_call_receiver", false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
@@ -19743,7 +19745,7 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	get_tree().quit(failures)
 
 
-func _kotlin_budget_constructed_call_receiver(renamed := false) -> void:
+func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -19763,6 +19765,11 @@ func _kotlin_budget_constructed_call_receiver(renamed := false) -> void:
 	var marker := "KOTLIN_BUDGET_RENAMED_CALL_RECEIVER" if renamed else "KOTLIN_BUDGET_CONSTRUCTED_CALL_RECEIVER"
 	var prefix := "package test.project\nimport proof.constructed.BudgetConstructedReceiver"
 	prefix += (" as " + name if renamed else "") + "\nimport proof.constructed.constructedPick\n"
+	if qualified:
+		name = "proof.constructed.BudgetConstructedReceiver"
+		prefix = "package test.project\nimport proof.constructed.constructedPick\n"
+		marker = "KOTLIN_BUDGET_QUALIFIED_CALL_RECEIVER"
+	var first_row := prefix.count("\n")
 	var direct := "val result = BudgetConstructedReceiver().constructedPick(7)\n".replace("BudgetConstructedReceiver", name)
 	var grouped := "fun inspect(label: String): Int? {\n    return ((BudgetConstructedReceiver(label = label)))?.constructedPick(\"value\")\n}\n".replace("BudgetConstructedReceiver", name)
 	var secondary := "fun inspect(): Int {\n    return BudgetConstructedReceiver(5).constructedPick(true)\n}\n".replace("BudgetConstructedReceiver", name)
@@ -19775,7 +19782,7 @@ func _kotlin_budget_constructed_call_receiver(renamed := false) -> void:
 		var source := prefix + str(fixture[0])
 		editor.text = source
 		editor.set_caret_line(0)
-		var row := 3 + int(fixture[3])
+		var row := first_row + int(fixture[3])
 		editor.symbol_lookup.emit("constructedPick", row, editor.get_line(row).find("constructedPick") + 1)
 		var found := await _until_ms(func():
 			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -19789,11 +19796,15 @@ func _kotlin_budget_constructed_call_receiver(renamed := false) -> void:
 			preview.hide()
 		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
 	var shadow := "fun inspect(BudgetConstructedReceiver: () -> proof.constructed.OtherReceiver): Int {\n    return BudgetConstructedReceiver().constructedPick(0)\n}\n".replace("BudgetConstructedReceiver", name)
+	if qualified:
+		shadow = "fun inspect(proof: proof.constructed.ReboundRoot): Int {\n    return " + name + "().constructedPick(0)\n}\n"
 	editor.text = prefix + shadow
-	var shadowed := await _p5295_lookup_refused(editor, base, "constructedPick", 4, editor.get_line(4).find("constructedPick") + 1)
+	var shadow_row := first_row + 1
+	var shadowed := await _p5295_lookup_refused(editor, base, "constructedPick", shadow_row,
+		editor.get_line(shadow_row).find("constructedPick") + 1)
 	var template := "fun inspect(label: String): Int {\n    return BudgetConstructedReceiver(\"$label\").constructedPick(0)\n}\n".replace("BudgetConstructedReceiver", name)
 	editor.text = prefix + template
-	var hidden := await _p5295_lookup_refused(editor, base, "constructedPick", 4, editor.get_line(4).find("constructedPick") + 1)
+	var hidden := await _p5295_lookup_refused(editor, base, "constructedPick", shadow_row, editor.get_line(shadow_row).find("constructedPick") + 1)
 	var factory_path := "res://scripts/ZZCompetingFactory.kt"
 	var tail := FileAccess.open(factory_path, FileAccess.WRITE)
 	_check(tail != null, "could not create the omitted competing factory")
@@ -19801,19 +19812,33 @@ func _kotlin_budget_constructed_call_receiver(renamed := false) -> void:
 		tail.store_string("package proof.constructed\n// " + "x".repeat(16384) + "\nfun BudgetConstructedReceiver(): OtherReceiver = OtherReceiver()\n")
 		tail.close()
 	editor.text = prefix + direct
-	var factory := await _p5295_lookup_refused(editor, base, "constructedPick", 3, editor.get_line(3).find("constructedPick") + 1)
+	var factory := await _p5295_lookup_refused(editor, base, "constructedPick", first_row, editor.get_line(first_row).find("constructedPick") + 1)
 	_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(factory_path)) == OK, "could not remove the competing factory")
 	var imported_factory_refused := true
 	if renamed:
 		editor.text = prefix.replace("BudgetConstructedReceiver as ", "makeOtherReceiver as ") + direct
 		imported_factory_refused = await _p5295_lookup_refused(editor, base, "constructedPick", 3,
 			editor.get_line(3).find("constructedPick") + 1)
+	var namespace_refused := true
+	if qualified:
+		var namespace_path := "res://scripts/ZZCompetingNamespace.kt"
+		var namespace_file := FileAccess.open(namespace_path, FileAccess.WRITE)
+		_check(namespace_file != null, "could not create the omitted competing namespace")
+		if namespace_file != null:
+			namespace_file.store_string("package proof\n// " + "x".repeat(16384) + "\nobject constructed {\n" +
+				"    fun BudgetConstructedReceiver() = error(\"not the package constructor\")\n}\n")
+			namespace_file.close()
+		editor.text = prefix + direct
+		namespace_refused = await _p5295_lookup_refused(editor, base, "constructedPick", first_row,
+			editor.get_line(first_row).find("constructedPick") + 1)
+		_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(namespace_path)) == OK, "could not remove the competing namespace")
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print(marker, " direct=", matches[0], " grouped=", matches[1],
 		" secondary_extension=", matches[2], " shadow_refused=", shadowed, " template_refused=", hidden,
-		" factory_refused=", factory, " explicit_factory_refused=", imported_factory_refused, " disk=", unchanged, " over_budget=", indexed)
-	_check(not matches.has(false) and shadowed and hidden and factory and imported_factory_refused and unchanged and indexed,
+		" factory_refused=", factory, " explicit_factory_refused=", imported_factory_refused,
+		" namespace_refused=", namespace_refused, " disk=", unchanged, " over_budget=", indexed)
+	_check(not matches.has(false) and shadowed and hidden and factory and imported_factory_refused and namespace_refused and unchanged and indexed,
 		"constructor receiver lost an overload or accepted a shadowing receiver")
 	editor.text = original
 	editor.tag_saved_version()
