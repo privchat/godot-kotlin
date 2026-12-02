@@ -702,6 +702,16 @@ internal class ResourceGroupsValue<K : Any, L : Any>(
         writePropertyContainer(slot) { shape.build(this, entries) }
 }
 
+internal class ResourceRowsValue<K : Any>(
+    val entries: Map<K, List<Long>>, val shape: ResourceRowShape<K>,
+) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    fun read(slot: GDExtensionConstVariantPtr?): ResourceRowsValue<K>? =
+        shape.read(slot)?.let { ResourceRowsValue(it, shape) }
+
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { shape.build(this, entries) }
+}
+
 internal class PathPackedVector3MapValue(val value: Map<NodePath, PackedVector3Array>) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1383,6 +1393,7 @@ private fun readDictionaryProperty(
             ?.let { NamedResourceMapValue(it, shape.className, shape.nullable) }
     }
     if (property.default is ResourceGroupsValue<*, *>) return property.default.read(slot)
+    if (property.default is ResourceRowsValue<*>) return property.default.read(slot)
     if (property.default is PathResourceMapValue) {
         val shape = property.default
         return readPathResourceMap(slot, shape.className, shape.nullable)
@@ -1648,6 +1659,7 @@ internal object PropertyRefs {
             is ArrayValue -> value.items.mapNotNull { (it as? ObjectValue)?.instanceId }
             is DictionaryValue -> value.entries.values.mapNotNull { (it as? ObjectValue)?.instanceId }
             is ResourceGroupsValue<*, *> -> value.entries.values.flatMap { it.values }
+            is ResourceRowsValue<*> -> value.entries.values.flatten()
             is PathResourceMapValue -> value.entries.values.toList()
             is NamedResourceMapValue -> value.entries.values.toList()
             else -> return emptyList()

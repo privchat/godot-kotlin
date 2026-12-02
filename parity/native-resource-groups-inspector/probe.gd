@@ -1,10 +1,19 @@
 @tool
 extends EditorPlugin
 
-const TRACE := "CSHARP_NATIVE_RESOURCE_GROUPS_INSPECTOR"
+const ARRAY_ROWS := "@PROFILE@" == "native-resource-rows"
+const DETAIL := "NATIVE_RESOURCE_ROWS_INSPECTOR" if ARRAY_ROWS else "NATIVE_RESOURCE_GROUPS_INSPECTOR"
+const TRACE := "CSHARP_" + DETAIL
 
 
 func _rows() -> Array:
+	if ARRAY_ROWS:
+		return [
+			[&"playlists", ^"Sound", 0, &"AudioStream", AudioStreamWAV.new(), AudioStreamWAV.new(), true],
+			[&"textures", &"角色🎮", 0, &"Texture2D", GradientTexture2D.new(), GradientTexture2D.new(), false],
+			[&"paths", ^"Stages", 0, &"Curve3D", Curve3D.new(), Curve3D.new(), false],
+			[&"tiles", &"区域🎮", 0, &"PackedScene", PackedScene.new(), PackedScene.new(), true],
+		]
 	return [
 		[&"animations", ^"Anim", &"walk", &"AnimationLibrary", AnimationLibrary.new(), AnimationLibrary.new(), true],
 		[&"streams", &"day", ^"Speaker", &"AudioStream", AudioStreamWAV.new(), AudioStreamWAV.new(), true],
@@ -39,6 +48,8 @@ func _fold(widget: EditorProperty) -> void:
 
 
 func _expected_hint(row: Array) -> String:
+	if ARRAY_ROWS:
+		return "%d:;28/23:24/17:%s" % [typeof(row[1]), row[3]]
 	return "%d:;27/23:%d:;24/17:%s" % [typeof(row[1]), typeof(row[2]), row[3]]
 
 
@@ -47,17 +58,21 @@ func _hint(resource: Resource, row: Array) -> bool:
 		if entry.name == row[0]:
 			var passed: bool = entry.type == TYPE_DICTIONARY and entry.hint == PROPERTY_HINT_TYPE_STRING \
 				and entry.hint_string == _expected_hint(row)
-			print("NATIVE_RESOURCE_GROUPS_INSPECTOR_HINT property=", row[0], " hint=", entry.hint_string, " matched=", passed)
+			print(DETAIL + "_HINT property=", row[0], " hint=", entry.hint_string, " matched=", passed)
 			return passed
 	return false
 
 
 func _matches(resource: Resource, row: Array, asset: Variant) -> bool:
 	var groups: Variant = resource.get(row[0])
+	var value_type := TYPE_ARRAY if ARRAY_ROWS else TYPE_DICTIONARY
 	if not groups is Dictionary or groups.get_typed_key_builtin() != typeof(row[1]) \
-			or groups.get_typed_value_builtin() != TYPE_DICTIONARY or groups.size() != 1 or not groups.has(row[1]):
+			or groups.get_typed_value_builtin() != value_type or groups.size() != 1 or not groups.has(row[1]):
 		return false
 	var group: Variant = groups[row[1]]
+	if ARRAY_ROWS:
+		return group is Array and group.get_typed_builtin() == TYPE_OBJECT and group.get_typed_class_name() == row[3] \
+			and group.size() == 2 and group[0] == asset and group[1] == row[4]
 	return group is Dictionary and group.get_typed_key_builtin() == typeof(row[2]) \
 		and group.get_typed_value_builtin() == TYPE_OBJECT and group.get_typed_value_class_name() == row[3] \
 		and group.size() == 1 and group.has(row[2]) and group[row[2]] == asset
@@ -80,7 +95,7 @@ func _edit_leaf(resource: Resource, row: Array, outer: EditorProperty, asset: Va
 		return false
 	var picks := leaf.find_children("*", "EditorResourcePicker", true, false)
 	var base_type: String = picks[0].get("base_type") if picks.size() == 1 else ""
-	print("NATIVE_RESOURCE_GROUPS_INSPECTOR_PICKER property=", row[0], " class=", base_type)
+	print(DETAIL + "_PICKER property=", row[0], " class=", base_type)
 	if base_type != str(row[3]):
 		return false
 	var manager := get_undo_redo()
@@ -111,8 +126,13 @@ func _probe() -> void:
 	var seeded := true
 	var metadata := true
 	for row in rows:
-		var inner := Dictionary({row[2]: row[4]}, typeof(row[2]), "", null, TYPE_OBJECT, row[3], null)
-		var outer := Dictionary({row[1]: inner}, typeof(row[1]), "", null, TYPE_DICTIONARY, "", null)
+		var inner: Variant
+		if ARRAY_ROWS:
+			inner = Array([row[4], row[4]], TYPE_OBJECT, row[3], null)
+		else:
+			inner = Dictionary({row[2]: row[4]}, typeof(row[2]), "", null, TYPE_OBJECT, row[3], null)
+		var value_type := TYPE_ARRAY if ARRAY_ROWS else TYPE_DICTIONARY
+		var outer := Dictionary({row[1]: inner}, typeof(row[1]), "", null, value_type, "", null)
 		resource.set(row[0], outer)
 		seeded = _matches(resource, row, row[4]) and seeded
 		metadata = _hint(resource, row) and metadata

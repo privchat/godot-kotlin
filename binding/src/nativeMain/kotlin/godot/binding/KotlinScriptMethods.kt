@@ -1664,6 +1664,18 @@ internal class ScriptCallFrame(
         shape.read(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
             ?.let { nullableResourceGroups(it, wrap) }
 
+    fun <K : Any, T : RefCounted> requiredResourceRowsArg(
+        index: Int, shape: ResourceRowShape<K>, wrap: (Long) -> T,
+    ): Map<K, List<T>>? =
+        shape.read(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+            ?.let { requiredResourceRows(it, wrap) }
+
+    fun <K : Any, T : RefCounted> nullableResourceRowsArg(
+        index: Int, shape: ResourceRowShape<K>, wrap: (Long) -> T,
+    ): Map<K, List<T?>>? =
+        shape.read(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+            ?.let { nullableResourceRows(it, wrap) }
+
     fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
         readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2798,6 +2810,16 @@ internal class ScriptCallFrame(
         value: Map<K, Map<L, RefCounted?>>, shape: ResourceGroupShape<K, L>,
     ) = returnContainer {
         if (shape.bounded(value)) shape.build(this, resourceGroupIds(value))
+        else {
+            KotlinScriptType.count("container_fail")
+            null
+        }
+    }
+
+    fun <K : Any> returnResourceRows(
+        value: Map<K, List<RefCounted?>>, shape: ResourceRowShape<K>,
+    ) = returnContainer {
+        if (shape.bounded(value)) shape.build(this, resourceRowIds(value))
         else {
             KotlinScriptType.count("container_fail")
             null

@@ -29,6 +29,12 @@ private class ResourceGroupSnapshot<K, V>(source: Map<K, V>) : AbstractMap<K, V>
     override fun get(key: K): V? = backing[key]
 }
 
+private class ResourceRowSnapshot<V>(source: List<V>) : AbstractList<V>() {
+    private val backing = ArrayList(source)
+    override val size: Int get() = backing.size
+    override fun get(index: Int): V = backing[index]
+}
+
 internal fun <K, L> resourceGroupIds(groups: Map<K, Map<L, RefCounted?>>): Map<K, Map<L, Long>> =
     groups.mapValues { (_, row) -> row.mapValues { (_, reference) -> reference?.instanceId ?: 0L } }
 
@@ -59,18 +65,56 @@ internal fun <K : Any, L : Any, T : RefCounted?> prepareResourceGroups(
     }
     val snapshot = if (groups is ResourceGroupSnapshot && groups.values.all { it is ResourceGroupSnapshot }) groups
         else ResourceGroupSnapshot(groups.mapValues { (_, row) -> ResourceGroupSnapshot(row) })
-    val ids = ArrayList<Long>()
-    for (row in snapshot.values) {
-        for (reference in row.values) {
-            if (reference == null && shape.nullable) continue
-            val id = reference?.instanceId ?: 0L
-            if (id == 0L) {
-                KotlinScriptType.count("container_fail")
-                return null
-            }
-            ids.add(id)
-        }
-    }
-    val tickets = ExportedRefs.takeResourceGroups(owner, shape.className, ids) ?: return null
+    val tickets = takeResourceLeaves(owner, shape.className, shape.nullable,
+        snapshot.values.asSequence().flatMap { it.values.asSequence() }) ?: return null
     return PreparedResourceGroups(snapshot, tickets)
+}
+
+internal fun <K> resourceRowIds(rows: Map<K, List<RefCounted?>>): Map<K, List<Long>> =
+    rows.mapValues { (_, row) -> row.map { reference -> reference?.instanceId ?: 0L } }
+
+internal fun <K, T : RefCounted> requiredResourceRows(
+    entries: Map<K, List<Long>>, wrap: (Long) -> T,
+): Map<K, List<T>>? =
+    ResourceGroupSnapshot(entries.mapValues { (_, row) ->
+        ResourceRowSnapshot(row.map { id -> if (id == 0L) return null else wrap(id) })
+    })
+
+internal fun <K, T : RefCounted> nullableResourceRows(
+    entries: Map<K, List<Long>>, wrap: (Long) -> T,
+): Map<K, List<T?>> =
+    ResourceGroupSnapshot(entries.mapValues { (_, row) ->
+        ResourceRowSnapshot(row.map { id -> if (id == 0L) null else wrap(id) })
+    })
+
+internal class PreparedResourceRows<K, T>(val groups: Map<K, List<T>>, val tickets: List<Long>)
+
+internal fun <K : Any, T : RefCounted?> prepareResourceRows(
+    owner: GodotScript, rows: Map<K, List<T>>, shape: ResourceRowShape<K>,
+): PreparedResourceRows<K, T>? {
+    if (!shape.bounded(rows)) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val snapshot = if (rows is ResourceGroupSnapshot && rows.values.all { it is ResourceRowSnapshot }) rows
+        else ResourceGroupSnapshot(rows.mapValues { (_, row) -> ResourceRowSnapshot(row) })
+    val tickets = takeResourceLeaves(owner, shape.className, shape.nullable,
+        snapshot.values.asSequence().flatMap { it.asSequence() }) ?: return null
+    return PreparedResourceRows(snapshot, tickets)
+}
+
+private fun takeResourceLeaves(
+    owner: GodotScript, className: String, nullable: Boolean, leaves: Sequence<RefCounted?>,
+): List<Long>? {
+    val ids = ArrayList<Long>()
+    for (reference in leaves) {
+        if (reference == null && nullable) continue
+        val id = reference?.instanceId ?: 0L
+        if (id == 0L) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        ids.add(id)
+    }
+    return ExportedRefs.takeResourceGroups(owner, className, ids)
 }

@@ -1,0 +1,656 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.2
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_library_sha256": "313ae817975d3a3dc349613e1eb5cfcd7312c760a5e4deca90efef8d67e3c5d6",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.7,
+      "trace": [
+        "NATIVE_RESOURCE_ROWS_SHARED defaults=true methods=true detached=true retained=true applied=true released=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [],
+      "diagnostics": [],
+      "log": "csharp-reference-native-resource-rows-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.0,
+      "trace": [
+        "NATIVE_RESOURCE_ROWS_SHARED defaults=true methods=true detached=true retained=true applied=true released=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [
+        "NATIVE_RESOURCE_ROWS_KOTLIN malformed_atomic=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-native-resource-rows-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "inspector": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-native-resource-rows-inspector-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.4,
+        "trace": [
+          "CSHARP_NATIVE_RESOURCE_ROWS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_NATIVE_RESOURCE_ROWS_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-native-resource-rows-inspector-csharp.log",
+        "callbacks": ""
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.3,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-native-resource-rows-inspector-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 2.0,
+        "trace": [
+          "CSHARP_NATIVE_RESOURCE_ROWS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_NATIVE_RESOURCE_ROWS_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-native-resource-rows-inspector-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "0",
+          "instance_free": "0",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "regressions": {
+    "path_keyed_navigation_tiles": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "PATH_KEYED_NAVIGATION_TILES_SHARED defaults=true methods=true detached=true applied=true queried=true replaced=true refused=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-navigation-tiles-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "PATH_KEYED_NAVIGATION_TILES_SHARED defaults=true methods=true detached=true applied=true queried=true replaced=true refused=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "PATH_KEYED_NAVIGATION_TILES_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-navigation-tiles-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-navigation-tiles-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-navigation-tiles-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.2,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-navigation-tiles-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.5,
+          "trace": [
+            "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-navigation-tiles-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "native_resource_groups": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "NATIVE_RESOURCE_GROUPS_SHARED defaults=true methods=true detached=true retained=true applied=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-native-resource-groups-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 1.1,
+        "trace": [
+          "NATIVE_RESOURCE_GROUPS_SHARED defaults=true methods=true detached=true retained=true applied=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "NATIVE_RESOURCE_GROUPS_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-native-resource-groups-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 2.7,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-native-resource-groups-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 2.4,
+          "trace": [
+            "CSHARP_NATIVE_RESOURCE_GROUPS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NATIVE_RESOURCE_GROUPS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-native-resource-groups-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.3,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-native-resource-groups-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 2.2,
+          "trace": [
+            "CSHARP_NATIVE_RESOURCE_GROUPS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NATIVE_RESOURCE_GROUPS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-native-resource-groups-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "native_resource_maps": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "NATIVE_RESOURCE_MAPS_SHARED defaults=true methods=true detached=true retained=true applied=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-native-resource-maps-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "NATIVE_RESOURCE_MAPS_SHARED defaults=true methods=true detached=true retained=true applied=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "NATIVE_RESOURCE_MAPS_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-native-resource-maps-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 2.7,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-native-resource-maps-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_NATIVE_RESOURCE_MAPS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NATIVE_RESOURCE_MAPS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-native-resource-maps-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.4,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-native-resource-maps-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.7,
+          "trace": [
+            "CSHARP_NATIVE_RESOURCE_MAPS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NATIVE_RESOURCE_MAPS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-native-resource-maps-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "named_animation_libraries": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "NAMED_ANIMATION_LIBRARIES_SHARED defaults=true methods=true detached=true retained=true applied=true menu=true queued=true played=true refused=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-named-animation-libraries-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "NAMED_ANIMATION_LIBRARIES_SHARED defaults=true methods=true detached=true retained=true applied=true menu=true queued=true played=true refused=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "NAMED_ANIMATION_LIBRARIES_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-named-animation-libraries-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 2.9,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-named-animation-libraries-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 2.0,
+          "trace": [
+            "CSHARP_NAMED_ANIMATION_LIBRARIES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NAMED_ANIMATION_LIBRARIES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-named-animation-libraries-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.4,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-named-animation-libraries-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.5,
+          "trace": [
+            "CSHARP_NAMED_ANIMATION_LIBRARIES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NAMED_ANIMATION_LIBRARIES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-named-animation-libraries-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "path_keyed_sprite_textures": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "PATH_KEYED_SPRITE_TEXTURES_SHARED defaults=true methods=true detached=true retained=true applied=true refused=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-sprite-textures-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "PATH_KEYED_SPRITE_TEXTURES_SHARED defaults=true methods=true detached=true retained=true applied=true refused=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "PATH_KEYED_SPRITE_TEXTURES_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-sprite-textures-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-sprite-textures-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_PATH_KEYED_SPRITE_TEXTURES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_SPRITE_TEXTURES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-sprite-textures-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.4,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-sprite-textures-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.7,
+          "trace": [
+            "CSHARP_PATH_KEYED_SPRITE_TEXTURES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_SPRITE_TEXTURES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-sprite-textures-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "path_keyed_material_overrides": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "PATH_KEYED_MATERIAL_OVERRIDES_SHARED defaults=true methods=true detached=true retained=true applied=true refused=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-material-overrides-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "PATH_KEYED_MATERIAL_OVERRIDES_SHARED defaults=true methods=true detached=true retained=true applied=true refused=true released=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "PATH_KEYED_MATERIAL_OVERRIDES_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-material-overrides-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 2.8,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-material-overrides-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 1.9,
+          "trace": [
+            "CSHARP_PATH_KEYED_MATERIAL_OVERRIDES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_MATERIAL_OVERRIDES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-material-overrides-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.4,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-material-overrides-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.5,
+          "trace": [
+            "CSHARP_PATH_KEYED_MATERIAL_OVERRIDES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_MATERIAL_OVERRIDES_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-material-overrides-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    }
+  },
+  "passed": true,
+  "base_commit": "cd8de2ac6a71ab1935e78abf5bb9bf540ecefd72",
+  "baseline_generator": {
+    "exit": 1,
+    "audio_resource_rows_outside_property_subset": true
+  },
+  "candidate_native_build": {
+    "exit": 0
+  },
+  "paired_native_source_sha256": "85aad7ba8b29086f348e363bb0ab945892f0548dda4cc702cfb7d23d26817934",
+  "candidate_generated_table_sha256": "e65de1001932975c9ff376ecd0e1fa93b1d246d8839c6c738b29cd5a98269fdc",
+  "shared_driver_sha256": "5a3e7d13f99c6d120faa62eba1fb723a97f2dba95cc8ca8c5f1f373b494e2324",
+  "shared_inspector_driver_sha256": "4137e7a4e0b6f33284d1a42bf0c7075589fee7f7da96b3bfa1da88d4d72648b4",
+  "atomic_rejections": {
+    "properties": 34,
+    "method_arguments": 34,
+    "staged_late_rollback": 1,
+    "normalized_path_tests": 1
+  },
+  "accepted_budget": {
+    "slots_per_row": 256,
+    "aggregate_slots": 4096
+  },
+  "kotlin_lifecycle": {
+    "owned_open": 71,
+    "owned_released": 35,
+    "owned_dropped_on_free": 36,
+    "owned_gone": 0,
+    "owned_live": 0,
+    "prop_write_take": 67,
+    "prop_write_release": 30,
+    "prop_nested_rollback": 1,
+    "prop_lease_fail": 1,
+    "prop_container_raw": 0,
+    "prop_container_unheld": 0,
+    "instance_create": 4,
+    "instance_free": 4,
+    "instances_alive": 0
+  },
+  "native_application_and_inspector": {
+    "kotlin": {
+      "applied_fresh_replaced_text_binary": [
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true",
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true",
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true",
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true"
+      ],
+      "inspector_hints": [
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=playlists hint=22:;28/23:24/17:AudioStream matched=true",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=textures hint=21:;28/23:24/17:Texture2D matched=true",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=paths hint=22:;28/23:24/17:Curve3D matched=true",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=tiles hint=21:;28/23:24/17:PackedScene matched=true"
+      ],
+      "native_leaf_pickers": [
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=playlists class=AudioStream",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=playlists class=AudioStream",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=textures class=Texture2D",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=paths class=Curve3D",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=tiles class=PackedScene",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=tiles class=PackedScene"
+      ]
+    },
+    "csharp": {
+      "applied_fresh_replaced_text_binary": [
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true",
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true",
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true",
+        "NATIVE_RESOURCE_ROWS_APPLICATION audio=true textures=true paths=true scene_tiles=true removed=true"
+      ],
+      "inspector_hints": [
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=playlists hint=22:;28/23:24/17:AudioStream matched=true",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=textures hint=21:;28/23:24/17:Texture2D matched=true",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=paths hint=22:;28/23:24/17:Curve3D matched=true",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_HINT property=tiles hint=21:;28/23:24/17:PackedScene matched=true"
+      ],
+      "native_leaf_pickers": [
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=playlists class=AudioStream",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=playlists class=AudioStream",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=textures class=Texture2D",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=paths class=Curve3D",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=tiles class=PackedScene",
+        "NATIVE_RESOURCE_ROWS_INSPECTOR_PICKER property=tiles class=PackedScene"
+      ]
+    }
+  },
+  "raw_archive_sha256": "e9a84964d22c07447c8643bfa024f69fce9b4e9a5181606457c8f4159f2817c9"
+}
