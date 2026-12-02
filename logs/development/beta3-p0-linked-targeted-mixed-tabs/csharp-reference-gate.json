@@ -1,0 +1,18 @@
+{
+  "exit": 0,
+  "seconds": 24.9,
+  "cases": [
+    "VCS_LINKED_FILE_CASE case=tab-cs-local-redo-reader passed",
+    "VCS_LINKED_FILE_CASE case=tab-cs-local-mixed passed",
+    "VCS_LINKED_FILE_CASE case=tab-cs-local-target-history passed",
+    "VCS_LINKED_FILE_CASE case=tab-cs-local-late-edit passed"
+  ],
+  "assemblies": [
+    "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-redo-reader unchanged=true sha256=347ea47bc72b110ed5ee5881d2fd3f210792d2380c4c790518f4418c3767557d",
+    "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed unchanged=true sha256=efaa6aa01e687dc345b7a57234e547d97a7ee3e46eec881659e2079dedd0fc56",
+    "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-target-history unchanged=true sha256=e41841d79c6540e9292bca22e0eca2fc37a6d06df9b9de50b412536865b297b8",
+    "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-late-edit unchanged=true sha256=02f590c90f3e33c7bba1f8843d954fe366b5f29d647cafddd11d0e270ebaafe3"
+  ],
+  "log": "csharp-reference-git-source-refresh.log",
+  "passed": true
+}
