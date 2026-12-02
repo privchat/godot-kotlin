@@ -1,0 +1,48 @@
+{
+  "source_base": "509f9167af0c8b23248a1e162f7d4481407c7f1f",
+  "source_patch_sha256": "37b7ca1224a184bc424c4d2d4199fe9a19d40530cc2719242a44d13df202bebc",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "exits": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0
+  },
+  "before_preset_trace": [
+    "IMPORT_WIDTHS_PRESETS default labels=Default passed=true",
+    "IMPORT_WIDTHS_PRESETS positive labels=Plain,Shout passed=false",
+    "IMPORT_WIDTHS_PRESETS negative labels=Plain,Shout passed=false",
+    "IMPORT_WIDTHS_PRESETS recovered labels=Plain,Shout passed=true"
+  ],
+  "after_preset_trace": [
+    "IMPORT_WIDTHS_PRESETS default labels=Default passed=true",
+    "IMPORT_WIDTHS_PRESETS positive labels=Default passed=true",
+    "IMPORT_WIDTHS_PRESETS negative labels=Default passed=true",
+    "IMPORT_WIDTHS_PRESETS recovered labels=Plain,Shout passed=true"
+  ],
+  "archived_log_sha256": {
+    "after-build.log": "c4e5e6103d7d12019ef0502e5edd21d85e2f58bdee15fda51c81c146a307116f",
+    "after.log": "72c9472b600fb573cb7e75768be81dd282d996b9a0e5d84d63351477dbe5e6cf",
+    "after/csharp-reference-codesign.log": "21015939f4e5ca07053cf3c7e039434ac35cc0ea06095c742974c58a7bb92c9c",
+    "after/csharp-reference-import-metadata-warmup.log": "7c23e0ab42bdc541a557619d073d900ab5fdd7771ebac905a10f5e833acc549d",
+    "after/csharp-reference-import-metadata-widths-csharp.log": "8c751e333686bd763c26d52ed7763b4a9249c55322af30b894429ba66cc05053",
+    "after/csharp-reference-import-metadata-widths-kotlin.log": "09cb88cee28ed514d31bce4c5f8c046055916e3a27fa9f96f0e0336bdd107610",
+    "after/dotnet-build.log": "05908334467bb1c113c57ac22eeb9e0ae1d62b712059a902dea7e1ebc776b263",
+    "before-build.log": "9bc3190a863a7eea5f472b8ae68d2c02edcecee78ff5200d5ed5ec69e3f86dee",
+    "before.log": "f7e975036e5930fdf0ff344cf2e0b0740fe254e37b073e95b12384ed1d2c2782",
+    "before/csharp-reference-codesign.log": "0467b0eacfb3762808e7cf3d257115f4fb8d645d7594dcae3cbd6aa166e670c5",
+    "before/csharp-reference-import-metadata-warmup.log": "80f9b6d9c6c286049315d536ef67b5120625e50ea003f5a011ce625154b28c22",
+    "before/csharp-reference-import-metadata-widths-csharp.log": "fabd552534c7ce577664c3e533ba5b03b5ced7481fb964e334ead4c29fe0b469",
+    "before/csharp-reference-import-metadata-widths-kotlin.log": "253c07b72551653d880b437216717d3563483a9770503933049f368b4439cb21",
+    "before/dotnet-build.log": "6b954057a2b09f679939c691a2978ff1a7a1d4de333e63dd4de349681c4aade3",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  },
+  "file_sha256": {
+    "after.json": "5352a3115ec3b2fb10a97716d16832379d4bdc432f6b8401140db76cb4ee89e5",
+    "before.json": "adb234e4b4065ec474472f5473622835a57104ca9b31a1a826008fde27e76b30",
+    "raw-logs.zip": "ab0ec5cbbd17f92e015507db3474916628f1717efbe63ed7342c3bc46cf7b0ab"
+  }
+}

@@ -750,6 +750,8 @@ def compare_import_metadata_widths(binary, project, env, dev):
                 settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/import_metadata_probe/plugin.cfg")\n')
             (workspace / "reference.widealpha").write_text("alpha\n")
             (workspace / "reference.widebeta").write_text("beta\n")
+            (workspace / "import-width-symbol.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>')
             log = LOGS / f"csharp-reference-import-metadata-widths-{lang}.log"
             code, output, seconds = run(
                 [str(engine), "--headless", "--editor", "--disable-crash-handler", "--path", str(workspace),
@@ -765,7 +767,11 @@ def compare_import_metadata_widths(binary, project, env, dev):
             for label, order, version in cases:
                 expected += [f"IMPORT_WIDTHS_PHASE {label}", *(f"IMPORT_WIDTHS_VISIT {item}" for item in order),
                              f"IMPORT_WIDTHS_STEP {label} alpha={version} beta=11 artifacts=true"]
-            expected.append("IMPORT_WIDTHS_RESULT failures=0")
+            expected.append("IMPORT_WIDTHS_PRESETS default labels=Default passed=true")
+            if lang == "kotlin":
+                expected.extend(f"IMPORT_WIDTHS_PRESETS {label} labels=Default passed=true" for label in ("positive", "negative"))
+            expected.extend(("IMPORT_WIDTHS_PRESETS recovered labels=Plain,Shout passed=true",
+                             "IMPORT_WIDTHS_RESULT failures=0"))
             cleanup = kotlin_instance_cleanup(output) if lang == "kotlin" else None
             released = cleanup is None or (
                 cleanup["instance_create"] == cleanup["instance_free"] == "2" and all(

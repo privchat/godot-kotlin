@@ -58,7 +58,13 @@ class KotlinImportPlugin : EditorImportPlugin() {
     }
     fun _get_save_extension(): String = "res"
     fun _get_resource_type(): String = "Resource"
-    fun _get_preset_count(): Long = 2L
+    private var presetCount = 2L
+
+    fun kotlin_set_preset_count(count: Long) {
+        presetCount = count
+    }
+
+    fun _get_preset_count(): Long = presetCount
     fun _get_preset_name(presetIndex: Long): String = if (presetIndex == 1L) "Shout" else "Plain"
     fun _get_import_options(path: String, presetIndex: Long): Any? {
         if (presetIndex != 0L) PipelineLog.note("import:options:${path.substringAfterLast('/')} preset=$presetIndex")

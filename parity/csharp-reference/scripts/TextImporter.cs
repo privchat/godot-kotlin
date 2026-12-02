@@ -20,7 +20,11 @@ public partial class TextImporter : EditorImportPlugin
     public override string[] _GetRecognizedExtensions() => new[] { _extension };
     public override string _GetSaveExtension() => "res";
     public override string _GetResourceType() => "Resource";
-    public override int _GetPresetCount() => 2;
+    private int _presetCount = 2;
+
+    public void kotlin_set_preset_count(int count) => _presetCount = count;
+
+    public override int _GetPresetCount() => _presetCount;
     public override string _GetPresetName(int index) => index == 1 ? "Shout" : "Plain";
     public override float _GetPriority() => 1.0f;
     public override int _GetImportOrder() => _order;
