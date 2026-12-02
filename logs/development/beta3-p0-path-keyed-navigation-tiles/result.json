@@ -1,0 +1,392 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.2
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_library_sha256": "38b72419586073bd0b7997319c2e32f7df2fac55b42727b7056e8702166c6a9c",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "PATH_KEYED_NAVIGATION_TILES_SHARED defaults=true methods=true detached=true applied=true queried=true replaced=true refused=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [],
+      "diagnostics": [],
+      "log": "csharp-reference-path-keyed-navigation-tiles-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.5,
+      "trace": [
+        "PATH_KEYED_NAVIGATION_TILES_SHARED defaults=true methods=true detached=true applied=true queried=true replaced=true refused=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [
+        "PATH_KEYED_NAVIGATION_TILES_KOTLIN malformed_atomic=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-path-keyed-navigation-tiles-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "inspector": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 2.9,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-path-keyed-navigation-tiles-inspector-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 1.8,
+        "trace": [
+          "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-navigation-tiles-inspector-csharp.log",
+        "callbacks": ""
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.6,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-path-keyed-navigation-tiles-inspector-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_PATH_KEYED_NAVIGATION_TILES_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-navigation-tiles-inspector-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "0",
+          "instance_free": "0",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "regressions": {
+    "path_keyed_packed_polygons": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "PATH_KEYED_PACKED_POLYGONS_SHARED defaults=true methods=true detached=true replaced=true applied=true refused=true path_types=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-packed-polygons-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.6,
+        "trace": [
+          "PATH_KEYED_PACKED_POLYGONS_SHARED defaults=true methods=true detached=true replaced=true applied=true refused=true path_types=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "PATH_KEYED_PACKED_POLYGONS_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-packed-polygons-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-packed-polygons-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 1.8,
+          "trace": [
+            "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-packed-polygons-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.3,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-path-keyed-packed-polygons-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.7,
+          "trace": [
+            "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-path-keyed-packed-polygons-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "named_integral_groups": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true",
+          "NAMED_INTEGRAL_GROUPS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-named-integral-groups-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.2,
+        "trace": [
+          "NAMED_INTEGRAL_GROUPS_SHARED typed=true gltf=true mesh=true route=true persisted=true released=true",
+          "NAMED_INTEGRAL_GROUPS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-named-integral-groups-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "passed": true,
+  "refusals": {
+    "prop_set_fail": 13,
+    "container_fail": 17
+  },
+  "navigation_mesh_ownership": {
+    "owned_open": 2,
+    "owned_released": 2,
+    "owned_live": 0
+  },
+  "baseline_generator": {
+    "base": "ead1fbbdb6ee881b98bfaf1a5fac8c2bbf8a172c",
+    "exit": 1,
+    "rejected_shape": "Map<NodePath, PackedVector3Array>",
+    "criterion": "The same fixture is outside the baseline script property subset.",
+    "log": "baseline-generator.log",
+    "fixture_sha256": "b19053aab2bd99ae11220e933da3b728840d47fbf994874eb95026b8af97d048"
+  },
+  "baseline_nested_generator": {
+    "base": "ead1fbbdb6ee881b98bfaf1a5fac8c2bbf8a172c",
+    "exit": 1,
+    "rejected_shape": "Map<NodePath, List<PackedInt32Array>>",
+    "log": "baseline-nested-generator.log",
+    "fixture": "baseline-nested-fixture.kt"
+  },
+  "build": {
+    "command": "binding/gradlew -p binding --console=plain --offline deployDebugMacos",
+    "exit": 0,
+    "log": "build.log"
+  },
+  "engine_api": {
+    "manifest_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+    "paths": {
+      "NavigationMesh": [
+        {
+          "name": "set_vertices",
+          "hash": 334873810,
+          "arguments": [
+            {
+              "name": "vertices",
+              "type": "PackedVector3Array"
+            }
+          ]
+        },
+        {
+          "name": "get_vertices",
+          "hash": 497664490,
+          "return_value": {
+            "type": "PackedVector3Array"
+          }
+        },
+        {
+          "name": "add_polygon",
+          "hash": 3614634198,
+          "arguments": [
+            {
+              "name": "polygon",
+              "type": "PackedInt32Array"
+            }
+          ]
+        },
+        {
+          "name": "get_polygon_count",
+          "hash": 3905245786,
+          "return_value": {
+            "type": "int",
+            "meta": "int32"
+          }
+        },
+        {
+          "name": "get_polygon",
+          "hash": 3668444399,
+          "arguments": [
+            {
+              "name": "idx",
+              "type": "int",
+              "meta": "int32"
+            }
+          ],
+          "return_value": {
+            "type": "PackedInt32Array"
+          }
+        }
+      ],
+      "NavigationRegion3D": [
+        {
+          "name": "get_rid",
+          "hash": 2944877500,
+          "return_value": {
+            "type": "RID"
+          }
+        },
+        {
+          "name": "set_navigation_mesh",
+          "hash": 2923361153,
+          "arguments": [
+            {
+              "name": "navigation_mesh",
+              "type": "NavigationMesh"
+            }
+          ]
+        },
+        {
+          "name": "get_navigation_mesh",
+          "hash": 1468720886,
+          "return_value": {
+            "type": "NavigationMesh"
+          }
+        }
+      ],
+      "NavigationServer3D": [
+        {
+          "name": "region_get_closest_point",
+          "hash": 2056183332,
+          "arguments": [
+            {
+              "name": "region",
+              "type": "RID"
+            },
+            {
+              "name": "to_point",
+              "type": "Vector3"
+            }
+          ],
+          "return_value": {
+            "type": "Vector3"
+          }
+        }
+      ],
+      "Node": [
+        {
+          "name": "get_node_or_null",
+          "hash": 2734337346,
+          "arguments": [
+            {
+              "name": "path",
+              "type": "NodePath"
+            }
+          ],
+          "return_value": {
+            "type": "Node"
+          }
+        }
+      ]
+    }
+  },
+  "index_apply_base": "ead1fbbdb6ee881b98bfaf1a5fac8c2bbf8a172c",
+  "source_patch_sha256": "15e75affe3cf2eff3ef9930b46bfc5290abb673da9af13e549679871549aa85b",
+  "raw_logs": {
+    "archive": "raw-logs.zip",
+    "sha256": "5f1b2426d2b1d15e12294e9ba7dfbb7e42e14180e8b2785699354b4d8abbd0f2",
+    "entries": {
+      "csharp-reference-codesign.log": "469ee3152aa9cda627760158919284ee15335eff71912d3fdcc6b2d76e882b3d",
+      "csharp-reference-named-integral-groups-csharp.log": "a4965eefd9eb00e6f2b1db58fad76de97360d974a16bd7d69b8b47a5c2da1095",
+      "csharp-reference-named-integral-groups-kotlin-warmup.log": "4d5f19ad950631673052f5e29c2f8723fa66add42c97775309a7cfc1bfa941ab",
+      "csharp-reference-named-integral-groups-kotlin.log": "778dcd0d678ff5f091194788a45fa14a797c690c9b52128800f746ec35d003d7",
+      "csharp-reference-path-keyed-navigation-tiles-csharp.log": "87d0d884c2b17e35e65e6595e8f2e46d9e447f8721d247bb90cfd75031331d65",
+      "csharp-reference-path-keyed-navigation-tiles-inspector-csharp-warmup.log": "b1797698c0950c80ccc3e47724bf72d0eba1431cacb92f4fba5d3cd5291f1e30",
+      "csharp-reference-path-keyed-navigation-tiles-inspector-csharp.log": "a8cf41c04dd7aa0adc0a30d09999097843a6086e0916787025dba6b0357ef7fe",
+      "csharp-reference-path-keyed-navigation-tiles-inspector-kotlin-warmup.log": "5e9eab6bca26ace9140c66d87d8e83c9f5c0736101589a44b5c34a0968ac6002",
+      "csharp-reference-path-keyed-navigation-tiles-inspector-kotlin.log": "be42b8b7c96950e56ca337723cd576cd60833a83766c43e0e2e80f153bb68c90",
+      "csharp-reference-path-keyed-navigation-tiles-kotlin-runtime-warmup.log": "8ffbe97880c85c711113a1af9aa0ab4a37dbd021a77e889533b0ad6f0d42dc72",
+      "csharp-reference-path-keyed-navigation-tiles-kotlin.log": "561c897de0bc0879f514726036bbb2eefb022979d566e1bc0094c0ccf7a5e4c6",
+      "csharp-reference-path-keyed-packed-polygons-csharp.log": "b791167ff6085f172a416e1bd1cc269e42cce19a3d2e29ef95c84812e34ecab8",
+      "csharp-reference-path-keyed-packed-polygons-inspector-csharp-warmup.log": "6267e84e6175ce3adf0830cad04f252229aedcda268baf18d3d66dd6f8611559",
+      "csharp-reference-path-keyed-packed-polygons-inspector-csharp.log": "cff9ea7755ce3f047583bfb6a129044bc53acd7b7770f843563b9ce1b6d82e13",
+      "csharp-reference-path-keyed-packed-polygons-inspector-kotlin-warmup.log": "7a141fb346a5d3089e5a7245054dec193cd64dd240ea032afcd7c3c49333e5d8",
+      "csharp-reference-path-keyed-packed-polygons-inspector-kotlin.log": "d8be8c5188aaf7e930ff6f1d7cb2df98f48f8314c4846c67f7188f24e5c7664a",
+      "csharp-reference-path-keyed-packed-polygons-kotlin-runtime-warmup.log": "10c734270594fcfa6280d71b8f6f35b4b38c5089ca92e992a11cd88bf00acf00",
+      "csharp-reference-path-keyed-packed-polygons-kotlin.log": "e68b0af7282fcd2a54061f415385b9c93799f2ed449312873b2f26c8e3a50aca",
+      "official-engine-codesign.log": "c4a4a85442d09dcf367fda929d24fa06817c833c771fca19e4a972b333fe0429",
+      "dotnet-build.log": "ffedffb8542fe4d1da8e56319dcad7897e6509b69e78169d41de27da9eefb4ff",
+      "build.log": "e34dcc666a7e20e635785f0354c4b8058e952ad89467550d8e79505f5738d6c1",
+      "baseline-generator.log": "683ed2ec5bd4ba30a7d4688f6e70565a4833ddacc02276e8266313d9566bd6c3",
+      "baseline-nested-generator.log": "cd3263038e9f3d0b030e47dde4cac17f766b0426d3bd33219f7c2e109845588f",
+      "baseline-nested-fixture.kt": "2692725e78f91744f4b79c58719ee4acbb518a487772caae196903e67ef0c7b7",
+      "focused-runner.py": "4040765c550ed896806767ee19222349c5513e7f9417006142f1ec22e646fcf5"
+    }
+  }
+}
