@@ -9540,6 +9540,26 @@ class BreakStore : GodotScript() {
         return "$observed:$continuationTrace:${klass == String::class}:${sameLine(factory(8L))}"
     }
 
+    fun kotlin_split_parameterized_references(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        if (!enabled) return "disabled:$observed"
+        val nested = List<List<String?>>::
+            /* split parameterized method name */ isEmpty
+        if (nested(emptyList())) observed += 2L
+        continuationTrace += "n"
+        val projected = List<*>::
+            /* split projected property name */ size
+        observed += projected(listOf(4L, 5L))
+        continuationTrace += "p"
+        val callback = DebugParameterizedReference<(Long) -> Long>::
+            /* split functional type argument name */ read
+        observed += callback(DebugParameterizedReference { it + 1L })(5L)
+        continuationTrace += "f"
+        val control = List<String>::size // ordinary parameterized reference control
+        return "$observed:$continuationTrace:${control(listOf("x"))}"
+    }
+
     fun kotlin_lowest_bit_divisor_continuations(mode: Long): String {
         continuationTrace = ""
         var calls = 0L
@@ -11276,6 +11296,10 @@ private object DebugTemplateSingleton {
 private enum class DebugTemplateChoice { READY }
 
 private fun debugReferenceTop(value: Long): Long = value * 2L
+
+private class DebugParameterizedReference<T>(private val payload: T) {
+    fun read(): T = payload
+}
 
 private class DebugReferenceSample(val amount: Long) {
     fun add(delta: Long): Long = amount + delta

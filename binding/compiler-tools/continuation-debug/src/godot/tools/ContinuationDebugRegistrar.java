@@ -5622,17 +5622,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (span == null) return reference;
 
             // No receiver value exists. Accept only an authored ::name or a
-            // qualified classifier followed by ::name inside this exact IR span.
+            // possibly parameterized classifier followed by ::name in this IR span.
             var lexer = new KotlinLexer();
             lexer.start(span);
             SourcePosition operator = null;
             SourcePosition name = null;
             boolean qualifier = false;
             boolean needsIdentifier = true;
+            boolean canStartTypeArguments = false;
+            int typeArgumentDepth = 0;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
                 if (name != null) return reference;
-                if (operator != null) {
+                if (typeArgumentDepth > 0) {
+                    // FIR already resolved the type arguments. Skip nested types,
+                    // projections and function types without mistaking any inner
+                    // tokens for the reference operator.
+                    if (token == KtTokens.LT) typeArgumentDepth++;
+                    if (token == KtTokens.GT) typeArgumentDepth--;
+                    if (token == KtTokens.COLONCOLON) return reference;
+                } else if (operator != null) {
                     if (token != expected) return reference;
                     name = sourcePosition(start, lexer.getTokenStart());
                 } else if (token == KtTokens.COLONCOLON && (!qualifier || !needsIdentifier)) {
@@ -5641,8 +5650,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 } else if (token == KtTokens.IDENTIFIER && needsIdentifier) {
                     qualifier = true;
                     needsIdentifier = false;
+                    canStartTypeArguments = true;
+                } else if (token == KtTokens.LT && canStartTypeArguments) {
+                    typeArgumentDepth = 1;
+                    canStartTypeArguments = false;
                 } else if (token == KtTokens.DOT && !needsIdentifier) {
                     needsIdentifier = true;
+                    canStartTypeArguments = false;
                 } else {
                     return reference;
                 }

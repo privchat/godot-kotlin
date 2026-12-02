@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9548, 9552, 9556, 9559] log=/private/tmp/godot-r111-debug.xwMIBa/after-engine.log case=split-parameterized-references

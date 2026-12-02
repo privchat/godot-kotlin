@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r111-debug.xwMIBa/repo/parity/debugger_authored_conditions.py", line 5959, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r111-debug.xwMIBa/repo/parity/debugger_authored_conditions.py", line 5953, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r111-debug.xwMIBa/repo/parity/debugger_authored_conditions.py", line 5937, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 9548, 'kotlin_split_parameterized_references'], {'continuationTrace': '', 'observed': 1}), (['res://scripts/break_store.kt', 9552, 'kotlin_split_parameterized_references'], {'continuationTrace': 'n', 'observed': 3}), (['res://scripts/break_store.kt', 9556, 'kotlin_split_parameterized_references'], {'continuationTrace': 'np', 'observed': 5}), (['res://scripts/break_store.kt', 9559, 'kotlin_split_parameterized_references'], {'continuationTrace': 'npf', 'observed': 11})], got [(['res://scripts/break_store.kt', 9559, 'kotlin_split_parameterized_references'], {'continuationTrace': 'npf', 'observed': 11})], see /private/tmp/godot-r111-debug.xwMIBa/before-engine.log

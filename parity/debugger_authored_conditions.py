@@ -283,6 +283,19 @@ def split_unbound_references(source):
     return fixture, expected
 
 
+def split_parameterized_references(source):
+    function = "kotlin_split_parameterized_references"
+    body = method_lines(source, function)
+    markers = ("split parameterized method name", "split projected property name",
+               "split functional type argument name", "ordinary parameterized reference control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:1", "11:npf:1"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors, ("", "n", "np", "npf"), (1, 3, 5, 11), strict=True)]
+    return fixture, expected
+
+
 def lowest_bit_divisors(source):
     function = "kotlin_lowest_bit_divisor_continuations"
     body = method_lines(source, function)
@@ -5575,6 +5588,7 @@ CASES = {
     "grouped-type-operands": grouped_type_operands,
     "split-bound-references": split_bound_references,
     "split-unbound-references": split_unbound_references,
+    "split-parameterized-references": split_parameterized_references,
     "split-class-references": split_class_references,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,

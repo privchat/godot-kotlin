@@ -66,6 +66,8 @@
 
 - 跨行 `::` 中的顶层函数、未绑定方法与属性、构造器和静态类引用能停在作者选择器。官方 beta3 实测从 1 个停点恢复到 6 个，局部值、结果和执行顺序一致。 [实跑](../logs/development/beta3-p0-split-unbound-references/result.json)
 
+- 跨行未绑定引用可在泛型方法、投影属性和含函数类型实参的成员名处断点。真实远程调试核对作者行、局部值、单步、短路和清理。 [实跑](../logs/development/beta3-p0-split-parameterized-references/result.json)
+
 - 多行插值中的单例、限定的 `kotlin.Unit` 和枚举成员可停在作者操作数。真实远程调试达到 14 个停点，核对局部值、副作用顺序及未进入分支。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 
 - 多行字符串插值中的静态与动态 `::class` 可停在作者操作数。真实远程调试达到 11 个停点，未进入的分支保持不触发，局部值、顺序和返回值保持正确。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)

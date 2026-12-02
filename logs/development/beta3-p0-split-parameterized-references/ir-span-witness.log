@@ -1,0 +1,4 @@
+IrFunctionReferenceImpl 147-222 args=0 List<List<String?>>::\n        /* split parameterized method name */ isEmpty
+IrPropertyReferenceImpl 243-301 args=0 List<*>::\n        /* split projected property name */ size
+IrFunctionReferenceImpl 321-421 args=0 DebugParameterizedReference<(Long) -> Long>::\n        /* split functional type argument name */ read
+IrPropertyReferenceImpl 440-458 args=0 List<String>::size

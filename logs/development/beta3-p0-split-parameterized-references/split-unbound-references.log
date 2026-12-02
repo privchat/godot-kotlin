@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9524, 9528, 9532, 9534, 9538, 9539] log=/private/tmp/godot-r111-debug.xwMIBa/split-unbound-references-engine.log case=split-unbound-references

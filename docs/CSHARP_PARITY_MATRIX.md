@@ -59,6 +59,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 远程调试补验五类跨行未绑定引用的作者停点，现有绑定引用和插值对照通过。 [实跑](../logs/development/beta3-p0-split-unbound-references/result.json)
 
+官方 beta3 补验三种带类型实参的跨行未绑定引用。实际远程断点和续行单步到作者源码，调用结果与资源清理通过。 [实跑](../logs/development/beta3-p0-split-parameterized-references/result.json)
+
 官方 beta3 远程调试补验插值中的单例、限定 Unit 和枚举成员，14 个作者停点通过。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 
 官方 beta3 远程调试补验字符串插值中的静态和动态 `::class`，共 11 个作者停点。 [实跑](../logs/development/beta3-p0-template-class-literals/result.json)
