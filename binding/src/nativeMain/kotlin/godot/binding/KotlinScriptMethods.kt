@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.api.duplicate
+import godot.api.asImage
 import godot.api.asGLTFObjectModelProperty
 import godot.api.AnimationLibrary
 import godot.api.Material
@@ -2288,6 +2289,40 @@ internal class ScriptCallFrame(
             else -> null
         }
         returnLong(code?.takeIf { it in failed..godot.api.GodotError.ERR_PRINTER_ON_FIRE.value } ?: failed)
+    }
+
+    fun returnTextureVolumeImages(
+        owner: godot.scripting.GodotScript,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        choose: () -> godot.scripting.TextureVolumeImages?,
+    ) {
+        val prepared = ArrayList<godot.api.Image>()
+        try {
+            val elements = userBoundary(site, null, sourcePath, line) {
+                val slices = choose()?.slices ?: return@userBoundary null
+                if (slices.any { !it.validGeometry() }) return@userBoundary null
+                for (slice in slices) {
+                    val image = godot.api.Image.create(
+                        owner, slice.width.toLong(), slice.height.toLong(), slice.useMipmaps, slice.format,
+                    ) ?: return@userBoundary null
+                    prepared.add(image)
+                    val borrowed = image.asImage()
+                    if (!slice.configure(borrowed) || !image.ownsReference || !image.isAlive || image.isEmpty() ||
+                        image.getWidth() != slice.width.toLong() || image.getHeight() != slice.height.toLong() ||
+                        image.getFormat() != slice.format
+                    ) return@userBoundary null
+                }
+                prepared.map { CValue.Instance(it.instanceId) }
+            }
+            returnContainer(CValue.Items(
+                elements.orEmpty(), elementBuiltin = GDEXTENSION_VARIANT_TYPE_OBJECT.toLong(), elementClass = "Image",
+            ))
+        } finally {
+            // The native array has retained the images it received.
+            prepared.forEach { it.release() }
+        }
     }
 
     fun returnGltfObjectModelMapping(

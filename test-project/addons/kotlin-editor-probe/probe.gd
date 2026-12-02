@@ -234,6 +234,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_branch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidestructuredscope":
 		call_deferred("_kotlin_budget_psi_destructured_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiarithmetic":
+		call_deferred("_kotlin_budget_psi_arithmetic_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
 		call_deferred("_kotlin_budget_psi_cast_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
@@ -22565,6 +22567,80 @@ func _kotlin_budget_psi_destructured_scope() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close destructuring scope probe")
 	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_arithmetic_receivers() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "arithmetic receivers require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.arithmetic.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: ArithExact): Int {
+    return value.mathRank(3)
+}
+"""
+	var direct := """fun inspect(holder: ArithHolder, key: ArithKey): Int {
+    return (holder.basis + key).mathRank(3)
+}
+"""
+	var local := """fun inspect(holder: ArithHolder, key: ArithKey): Int {
+    val selected = holder.basis / key
+    return selected.mathRank(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ArithExact.kt", "fun mathRank(value: Int)", row + 1, "mathRank")
+	var targets: Array[bool] = []
+	for fixture in [
+		[direct, 1],
+		[local.replace(" / ", " - "), 2],
+		[direct.replace(" + ", " * "), 1],
+		[local, 2],
+		[direct.replace(" + ", " % "), 1],
+	]:
+		targets.append(await _budget_lambda_target(editor, base, prefix + str(fixture[0]),
+			"ArithExact.kt", "fun mathRank(value: Int)", row + int(fixture[1]), "mathRank"))
+	editor.text = prefix + local.replace(" / key", " / \"invalid\"")
+	var invalid := await _p5295_lookup_refused(editor, base, "mathRank", row + 2,
+		editor.get_line(row + 2).find("mathRank") + 1)
+	var omitted_path := "res://scripts/ZArithOperators.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "arithmetic overload witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + direct
+	var omitted := await _p5295_lookup_refused(editor, base, "mathRank", row + 1,
+		editor.get_line(row + 1).find("mathRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore arithmetic overload witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=", control, " plus=", targets[0], " minus=", targets[1],
+		" times=", targets[2], " div=", targets[3], " rem=", targets[4], " bad_operand_refused=", invalid,
+		" omitted_operator_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and not targets.has(false) and invalid and omitted and unchanged and indexed,
+		"arithmetic receiver did not preserve exact operands or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close arithmetic receiver probe")
+	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_cast_receivers() -> void:

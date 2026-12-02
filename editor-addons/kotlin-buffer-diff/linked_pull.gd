@@ -561,7 +561,10 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 			or code.text.length() > MAX_EDITOR_TEXT_BYTES:
 		return {}
 	var extension := path.get_extension().to_lower()
-	var plain_text := document.get_class() == "TextFile" and extension in ["txt", "md"]
+	# The pinned editor opens these default extensions as native TextFile tabs.
+	# Only the scoped route can leave their history and resource untouched.
+	var plain_text := document.get_class() == "TextFile" and (extension in ["txt", "md"] \
+		or (allow_history and extension in ["cfg", "ini", "log", "yml", "yaml", "toml", "xml"]))
 	var json_reader := allow_history and document is JSON and extension == "json"
 	var script_reader := false
 	if allow_history and document is Script:

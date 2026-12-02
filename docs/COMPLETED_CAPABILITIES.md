@@ -16,6 +16,8 @@
 
 - 定向 Git 更新可保留无关 JSON 标签中可重现且不改变已保存解析数据的语法错误、草稿和撤销重做。会清除数据的错误或迟到的缓存改动仍拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-malformed-json-draft/manifest.json)
 
+- Git 定向刷新可保留无关的原生配置和日志文本标签。CFG 撤销重做和 YAML 未保存草稿均验证通过。确认后磁盘内容变化或配置文件本身受更新影响时仍拒绝。 [专项验收](../logs/development/beta3-p0-linked-native-config-readers/manifest.json)
+
 - 官方 .NET beta3 的关联工作树 Pull 可定向刷新多个原生 C# 源码标签，同时保留挂在场景上的无关外部 Kotlin 脚本缓存、运行实例、程序集和活动读者的编辑历史。该场景中受影响 JSON 混合标签或待重做的 C# 标签会阻止发布。 [专项验收](../logs/development/beta3-p0-linked-filtered-csharp-scene-refresh/manifest.json)
 
 - 关闭 Godot 自动重载时，经用户确认的 Git 更新仍可定向刷新核验过的纯净 JSON、Kotlin 或 C# 标签。保留设置、活动读者和撤销重做。需要全局重载或受影响标签迟到编辑时拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-manual-scoped-refresh/manifest.json)
