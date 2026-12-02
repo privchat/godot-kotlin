@@ -103,6 +103,8 @@ func _run() -> void:
 	var second: CodeEdit
 	var reader: CodeEdit
 	var reader_original := ""
+	var document_filter: LineEdit
+	const filtered_query := "no-matching-document-zzzz"
 	var script: Script
 	var json_asset: JSON
 	var json_old_text := ""
@@ -484,11 +486,17 @@ func _run() -> void:
 			if second == null or second == target:
 				get_tree().quit(10)
 				return
-		if mode == "tab-filtered":
+		if mode == "tab-filtered" or "-gdscript-filtered-" in mode:
 			for filter in EditorInterface.get_script_editor().find_children("*", "LineEdit", true, false):
 				if filter.get_parent().get_class() == "DocumentList":
-					filter.text = "no-matching-document-zzzz"
+					document_filter = filter
+					filter.text = filtered_query
+					filter.caret_column = 5
+					filter.select(2, 7)
 					filter.text_changed.emit(filter.text)
+			if document_filter == null:
+				get_tree().quit(57)
+				return
 		if mode in ["tab-gd-undo", "tab-kt-undo", "tab-cs-undo"]:
 			var previous := target.text
 			target.text = ("// prior saved history\n" if kotlin_script or csharp_script else "# prior saved history\n") + previous
@@ -1202,6 +1210,13 @@ func _run() -> void:
 	if mode == "tab-config-affected":
 		outcome = outcome and target != null and target.text == "[reader]\nsetting=unchanged\n" \
 			and not target.has_undo() and not target.has_redo()
+	if document_filter != null:
+		var rows := document_filter.get_parent().find_children("*", "ItemList", false, false)
+		var filter_kept := (rows.size() == 1 and (rows[0] as ItemList).item_count == 0
+			and document_filter.text == filtered_query and document_filter.caret_column == 5
+			and document_filter.get_selection_from_column() == 2 and document_filter.get_selection_to_column() == 7)
+		print("VCS_LINKED_FILTERED_DOCUMENTS case=", mode, " filter_retained=", filter_kept)
+		outcome = outcome and filter_kept
 	var ok := outcome and undo and cleanup
 	print("VCS_LINKED_FILE case=", mode, " outcome=", outcome, " undo=", undo, " cleanup=", cleanup, " ok=", ok)
 	get_tree().quit(int(not ok))
@@ -1233,6 +1248,7 @@ FILTERED_SCENE_CASES = ("tab-cs-local-kotlin-scene-active-reader", "tab-cs-local
 FILTERED_KOTLIN_SCENE_CASES = ("tab-kt-local-csharp-scene-active-reader",
                                "tab-kt-local-csharp-scene-json-active-reader")
 MANUAL_SCOPE_KOTLIN = "tab-kt-local-no-auto-active-reader"
+FILTERED_SCRIPT_TABS = "tab-kt-local-native-gdscript-filtered-unsaved-active-reader"
 MANUAL_SCOPE_CSHARP = "tab-cs-local-no-auto-active-reader"
 OVERSIZED_OPEN_CSHARP = "tab-cs-local-no-auto-oversized"
 OVERSIZED_CLOSED_CSHARP = "expanded-closed-csharp-over-budget"
@@ -1264,7 +1280,7 @@ EMBEDDED_READER_CASES = ("tab-json-local-batch-no-auto-builtin-unsaved-active-re
 CONFIG_READER_CASES = ("tab-json-local-batch-config-active-reader", "tab-json-local-batch-config-unsaved-active-reader",
                         "tab-json-local-batch-config-active-reader-late-disk")
 CONFIG_AFFECTED_CASE = "tab-config-affected"
-CASES = (OVERSIZED_CLOSED_CSHARP, *HELP_READER_CASES, *EMBEDDED_READER_CASES, *CONFIG_READER_CASES, CONFIG_AFFECTED_CASE, MANUAL_SCOPE_KOTLIN, *MANUAL_REFRESH_CASES, *JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
+CASES = (FILTERED_SCRIPT_TABS, OVERSIZED_CLOSED_CSHARP, *HELP_READER_CASES, *EMBEDDED_READER_CASES, *CONFIG_READER_CASES, CONFIG_AFFECTED_CASE, MANUAL_SCOPE_KOTLIN, *MANUAL_REFRESH_CASES, *JSON_HISTORY_READERS, "tab-json-local-batch-unsaved-active-reader", "tab-json-local-batch-unsaved-active-reader-late",
          "tab-json-local-batch-unsaved-active-reader-disk", *NATIVE_KOTLIN_READERS, *DRAFT_KOTLIN_READERS, "tab-kt-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
@@ -1276,7 +1292,7 @@ CASES = (OVERSIZED_CLOSED_CSHARP, *HELP_READER_CASES, *EMBEDDED_READER_CASES, *C
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", *FOLDED_DIRECTORY_NAMES,
          "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {OVERSIZED_CLOSED_CSHARP, HELP_READER_CASES[0], EMBEDDED_READER_CASES[0], EMBEDDED_READER_CASES[2], *CONFIG_READER_CASES[:2], *MALFORMED_JSON_READERS[:2], MANUAL_SCOPE_KOTLIN, MANUAL_SCOPE_CSHARP, *MANUAL_REFRESH_CASES[:2], FILTERED_SCENE_CASES[0], FILTERED_KOTLIN_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
+APPLIED = {FILTERED_SCRIPT_TABS, OVERSIZED_CLOSED_CSHARP, HELP_READER_CASES[0], EMBEDDED_READER_CASES[0], EMBEDDED_READER_CASES[2], *CONFIG_READER_CASES[:2], *MALFORMED_JSON_READERS[:2], MANUAL_SCOPE_KOTLIN, MANUAL_SCOPE_CSHARP, *MANUAL_REFRESH_CASES[:2], FILTERED_SCENE_CASES[0], FILTERED_KOTLIN_SCENE_CASES[0], JSON_HISTORY_READERS[0], *JSON_DRAFT_READERS[:2], *ASSEMBLY_BUILD_CASES, DRAFT_KOTLIN_READERS[0], DRAFT_KOTLIN_READERS[1], DRAFT_KOTLIN_READERS[4], DRAFT_CSHARP_READERS[0],
            NATIVE_KOTLIN_READERS[0], NATIVE_CSHARP_READERS[0], CROSS_NATIVE_READERS[0], "tab-json-local-batch-unsaved-active-reader", "tab-kt-local-mixed-unsaved-active-reader",
            "tab-cs-local-mixed-unsaved-active-reader", "tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",

@@ -351,24 +351,54 @@ static func _supported_path(path: String, max_parents: int) -> bool:
 
 # Pinned beta3's DocumentList stores the tab index in item metadata and the
 # Resource path in its tooltip. Filters can hide a row. Match each visible row
-# back to the exact native tab, and reject missing or duplicate witnesses.
+# back to the exact native tab before trying the native Script-only order.
 static func _tab_document(tab: ScriptEditorBase, lists: Array[Node]) -> Resource:
 	var container := tab.get_parent() as TabContainer
 	if container == null:
 		return null
 	var path := ""
+	var visible_row := false
 	for list: ItemList in lists:
 		if list.get_parent().get_class() != "DocumentList":
 			continue
 		for i in list.item_count:
 			var index: Variant = list.get_item_metadata(i)
 			if index is int and index >= 0 and index < container.get_tab_count() and container.get_tab_control(index) == tab:
-				if not path.is_empty():
+				if visible_row:
 					return null
+				visible_row = true
 				path = list.get_item_tooltip(i)
+	if not visible_row:
+		return _native_script_tab_document(tab, container)
 	if not path.begins_with("res://") or not ResourceLoader.has_cached(path):
 		return null
 	return ResourceLoader.get_cached_ref(path)
+
+
+static func _native_script_tab_document(tab: ScriptEditorBase, container: TabContainer) -> Script:
+	var editor := EditorInterface.get_script_editor()
+	var editors := editor.get_open_script_editors()
+	var scripts := editor.get_open_scripts()
+	# In the pinned editor both getters walk the same TabContainer in order.
+	# Equality proves no Resource-only editor was filtered out of open scripts.
+	if editors.size() != scripts.size():
+		return null
+	var index := editors.find(tab)
+	if index < 0:
+		return null
+	for candidate in editors:
+		if candidate.get_parent() != container or candidate.get_class() != "ScriptTextEditor" or candidate.get_script() != null:
+			return null
+	var active_tab := editor.get_current_editor()
+	if active_tab != null:
+		var active := editors.find(active_tab)
+		if active < 0 or scripts[active] != editor.get_current_script():
+			return null
+	var script := scripts[index]
+	if script == null or scripts.count(script) != 1 or not script.resource_path.begins_with("res://") \
+			or ResourceLoader.get_cached_ref(script.resource_path) != script:
+		return null
+	return script
 
 
 # reload_open_files also updates scripts attached to the edited scene when their

@@ -9838,6 +9838,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    val minimumSize = $call")
             line("    frame.returnVector2(minimumSize.takeIf { it.x.toFloat().isFinite() && it.y.toFloat().isFinite() }")
             line("        ?: godot.scripting.Vector2(0.0, 0.0))")
+        } else if (method.name == "_get_maximum_size" && method.arguments.isEmpty() &&
+            method.returnType == "Vector2" && engineDerives(script.baseType, "Control")
+        ) {
+            // Control's native default for each unbounded axis is -1.
+            line("    val maximumSize = $call")
+            line("    frame.returnVector2(godot.scripting.Vector2(")
+            line("        maximumSize.x.takeIf { it.toFloat().isFinite() } ?: -1.0,")
+            line("        maximumSize.y.takeIf { it.toFloat().isFinite() } ?: -1.0,")
+            line("    ))")
         } else if (usesPackedVirtualStringResult(script.baseType, method)) {
             val names = if (method.returnType == "List<StringName>") "$call.map { it.text }" else call
             line("    frame.returnPackedStringArray(godot.scripting.PackedStringArray($names))")
