@@ -1060,7 +1060,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isClassOrDerivedFrom(type, "godot.scripting.GodotObject");
         }
 
-        private record DetachedCallback(Site declaration, List<IrValueParameter> arguments) {}
+        private record DetachedFormal(IrValueParameter parameter, String debugName) {}
+        private record DetachedCallback(Site declaration, List<DetachedFormal> arguments) {}
 
         private boolean isDetachedContainerArgument(IrType type) {
             var name = IrTypesKt.getClassFqName(type);
@@ -1086,7 +1087,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (function == null) return null;
             var arguments = function.getParameters();
             if (arguments.isEmpty() || arguments.stream().anyMatch(argument ->
-                argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
+                argument.getKind() != IrParameterKind.Regular ||
                     !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType()) ||
                         isAccessorMathType(argument.getType()) ||
                         isDetachedContainerArgument(argument.getType()) ||
@@ -1108,15 +1109,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var lexer = new KotlinLexer();
             lexer.start(header);
             if (!consumeCallbackToken(lexer, KtTokens.LBRACE)) return null;
+            var formals = new ArrayList<DetachedFormal>(arguments.size());
             for (int index = 0; index < arguments.size(); index++) {
-                if (callbackToken(lexer) != KtTokens.IDENTIFIER ||
-                    !arguments.get(index).getName().asString().equals(lexer.getTokenText())) return null;
-                lexer.advance();
+                var argument = arguments.get(index);
+                String name;
+                if (argument.getName().isSpecial()) {
+                    name = callbackTupleBindings(lexer, argument.getType());
+                    if (name == null) return null;
+                } else {
+                    if (callbackToken(lexer) != KtTokens.IDENTIFIER ||
+                        !argument.getName().asString().equals(lexer.getTokenText())) return null;
+                    name = lexer.getTokenText();
+                    lexer.advance();
+                }
+                formals.add(new DetachedFormal(argument, name));
                 if (consumeCallbackToken(lexer, KtTokens.COLON) && !callbackNominalType(lexer, 0)) return null;
                 if (index + 1 < arguments.size() && !consumeCallbackToken(lexer, KtTokens.COMMA)) return null;
             }
             consumeCallbackToken(lexer, KtTokens.COMMA);
-            return consumeCallbackToken(lexer, KtTokens.ARROW) ? new DetachedCallback(declaration, arguments) : null;
+            return consumeCallbackToken(lexer, KtTokens.ARROW) ? new DetachedCallback(declaration, formals) : null;
+        }
+
+        private String callbackTupleBindings(KotlinLexer lexer, IrType type) {
+            if (!(type instanceof IrSimpleType simple) || simple.getNullability() == SimpleTypeNullability.MARKED_NULLABLE ||
+                !isDetachedValueTuple(type, 0) || !consumeCallbackToken(lexer, KtTokens.LPAR)) return null;
+            var names = new ArrayList<String>(simple.getArguments().size());
+            do {
+                if (callbackToken(lexer) != KtTokens.IDENTIFIER || names.size() == simple.getArguments().size()) return null;
+                var name = lexer.getTokenText();
+                if (name.startsWith("`")) return null;
+                names.add(name);
+                lexer.advance();
+            } while (consumeCallbackToken(lexer, KtTokens.COMMA) && callbackToken(lexer) != KtTokens.RPAR);
+            // A debugger variable name cannot contain NUL. The leading separator
+            // labels this compiler-only record as the names of a final tuple's slots.
+            return consumeCallbackToken(lexer, KtTokens.RPAR) ? "\0" + String.join("\0", names) : null;
         }
 
         private static boolean callbackNominalType(KotlinLexer lexer, int depth) {
@@ -1183,16 +1210,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     save.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
                         IrConstKind.Int.INSTANCE, detached.declaration().line() + 1));
                     boolean hasObjectArguments = detached.arguments().stream().anyMatch(
-                        argument -> isDetachedObjectArgument(argument.getType()));
+                        argument -> isDetachedObjectArgument(argument.parameter().getType()));
                     save.getArguments().set(4, BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(),
                         IrConstKind.Boolean.INSTANCE, hasObjectArguments));
                     var fields = new ArrayList<IrVarargElement>();
                     for (var argument : detached.arguments()) {
                         fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
-                            argument.getName().asString()));
+                            argument.debugName()));
                         fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                             IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(),
-                            BuildersKt.IrGetValueImpl(offset, offset, argument.getSymbol(), null)));
+                            BuildersKt.IrGetValueImpl(offset, offset, argument.parameter().getSymbol(), null)));
                     }
                     var arrayType = beginStoredCallback.getOwner().getParameters().get(5).getType();
                     save.getArguments().set(5,

@@ -11701,6 +11701,60 @@ class BreakStore : GodotScript() {
         return "cleared-math"
     }
 
+    private var storedDestructured: ((Pair<Long, Long>, Boolean) -> Long)? = null
+
+    fun kotlin_debug_store_destructured_callback(): String {
+        storedDestructured = {
+            (left, right): Pair<Long, Long>,
+            fail: Boolean ->
+            val total = left * 10L + right
+            check(total >= 0L) // stored destructured callback before
+            if (fail) error("destructured fixture")
+            total
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_destructured_callback(fail: Boolean): String {
+        val active = checkNotNull(storedDestructured)
+        val reply = try {
+            active(6L to 9L, fail) // stored destructured callback call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "destructured fixture")
+            -1L
+        }
+        return "$reply" // stored destructured callback caller
+    }
+
+    fun kotlin_debug_clear_destructured_callback(): String {
+        storedDestructured = null
+        return "cleared"
+    }
+
+    private var storedColoredTuple: ((Triple<Long, String, godot.scripting.Color?>) -> Double)? = null
+
+    fun kotlin_debug_store_colored_tuple(): String {
+        storedColoredTuple = {
+            (index, _, tint): Triple<Long, String, godot.scripting.Color?> ->
+            val alpha = tint?.a ?: 0.0
+            check(index >= 0L && alpha >= 0.0) // colored tuple stop
+            index.toDouble() + alpha
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_colored_tuple(live: Boolean): String {
+        val active = checkNotNull(storedColoredTuple)
+        val tint = if (live) godot.scripting.Color(0.25, 0.5, 0.75, 0.5) else null
+        val reply = active(Triple(6L, "not a debugger variable", tint)) // colored tuple call
+        return "$reply" // colored tuple caller
+    }
+
+    fun kotlin_debug_clear_colored_tuple(): String {
+        storedColoredTuple = null
+        return "cleared"
+    }
+
     private var storedMathRows:
         ((MutableList<Map<String, godot.scripting.Vector2i?>>?, Boolean) -> Int)? = null
 

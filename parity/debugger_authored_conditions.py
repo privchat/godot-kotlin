@@ -2924,6 +2924,62 @@ def detached_typed_math_callback_frame(source):
     }, expected
 
 
+def detached_destructured_callback_frames(source):
+    store = "kotlin_debug_store_destructured_callback"
+    invoke = "kotlin_debug_invoke_destructured_callback"
+    clear = "kotlin_debug_clear_destructured_callback"
+
+    def marked(label):
+        return next(line for line, value in enumerate(source, 1)
+                    if value.rstrip().endswith("// stored destructured callback " + label))
+
+    stop, call, caller = map(marked, ("before", "call", "caller"))
+    function = "lambda in " + store
+    inside = [6, STORE, stop, function, STORE, call, invoke]
+    outside = [3, STORE, caller, invoke]
+    locals = ("left", "right", "total", "fail", "reply")
+    expected = []
+    for fail, reply in ((False, 69), (True, -1)):
+        expected.append((inside[1:4], dict(zip(locals, (6, 9, 69, fail, None)))))
+        expected.append((outside[1:4], dict(zip(locals, (None, None, None, fail, reply)))))
+    return {
+        "anchors": [stop, caller], "calls": [[store], [invoke, False], [invoke, True], [clear]],
+        "record_full_stack": True, "expected_full_stacks": [inside, outside, inside, outside],
+        "unique_locals": list(locals),
+        "present_locals": {stop: ["left", "right", "total", "fail"], caller: ["reply", "fail"]},
+        "absent_locals": {stop: ["reply"], caller: ["left", "right", "total"]},
+        "results": ["stored", "69", "-1", "cleared"],
+    }, expected
+
+
+def detached_colored_tuple_callback_frames(source):
+    store = "kotlin_debug_store_colored_tuple"
+    invoke = "kotlin_debug_invoke_colored_tuple"
+    clear = "kotlin_debug_clear_colored_tuple"
+
+    def marked(label):
+        return next(line for line, value in enumerate(source, 1) if value.rstrip().endswith("// colored tuple " + label))
+
+    stop, call, caller = map(marked, ("stop", "call", "caller"))
+    function = "lambda in " + store
+    inside = [6, STORE, stop, function, STORE, call, invoke]
+    outside = [3, STORE, caller, invoke]
+    expected = []
+    for alpha, result in ((0.5, 6.5), (0.0, 6.0)):
+        expected.append((inside[1:4], {"index": 6, "alpha": alpha, "reply": None}))
+        expected.append((outside[1:4], {"index": None, "alpha": None, "reply": result}))
+    return {
+        "anchors": [stop, caller], "calls": [[store], [invoke, True], [invoke, False], [clear]],
+        "record_full_stack": True, "expected_full_stacks": [inside, outside, inside, outside],
+        "unique_locals": ["index", "alpha", "tint", "reply", "_"],
+        "variant_frame_prefix": "lambda in ", "variant_values": {"tint": ["Color(0.25, 0.5, 0.75, 0.5)", "null"]},
+        "expected_variants": [[stop, "tint", "Color"], [stop, "tint", "Nil"]],
+        "present_locals": {stop: ["index", "alpha", "tint"], caller: ["reply"]},
+        "absent_locals": {stop: ["reply", "_"], caller: ["index", "alpha", "_"]},
+        "results": ["stored", "6.5", "6.0", "cleared"],
+    }, expected
+
+
 def detached_math_rows_callback_frames(source):
     store = "kotlin_debug_store_math_rows"
     invoke = "kotlin_debug_invoke_math_rows"
@@ -6560,6 +6616,8 @@ CASES = {
     "detached-general-object-callback-frames": detached_general_object_callback_frames,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-math-rows-callback-frames": detached_math_rows_callback_frames,
+    "detached-destructured-callback-frames": detached_destructured_callback_frames,
+    "detached-colored-tuple-callback-frames": detached_colored_tuple_callback_frames,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,

@@ -363,11 +363,22 @@ internal fun beginStoredDebugCallback(
         method, caller.state, caller.scriptClass, null, 0,
         storedCallbackInvocation = true,
         snapshotObjectLocals = hasObjectArguments,
-        authoredArguments = (formals.indices step 2).map { index ->
-            val value = formals[index + 1]
-            val snapshot = snapshotStoredValueTuple(value) ?: snapshotAuthoredContainer(value)
-                ?: if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
-            (formals[index] as String) to snapshot
+        authoredArguments = buildList {
+            for (index in formals.indices step 2) {
+                val argumentName = formals[index] as String
+                val value = formals[index + 1]
+                val tuple = snapshotStoredValueTuple(value)
+                if (argumentName.startsWith('\u0000')) {
+                    val components = (tuple as? CValue.Items)?.items
+                    for ((slot, localName) in argumentName.drop(1).split('\u0000').withIndex()) {
+                        if (localName != "_") add(localName to (components?.getOrNull(slot) ?: tuple))
+                    }
+                } else {
+                    val snapshot = tuple ?: snapshotAuthoredContainer(value)
+                        ?: if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
+                    add(argumentName to snapshot)
+                }
+            }
         },
     )
     val scope = DebugContinuationScope(caller, callbackFrame = callback)
