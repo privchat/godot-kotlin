@@ -1082,6 +1082,9 @@ def main():
     if args.only == "kbudgetpsibranchscope":
         probes.append(("kbudgetpsibranchscope", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_PSI_BRANCH_SCOPE_RESULT"))
+    if args.only == "kbudgetpsidestructuredscope":
+        probes.append(("kbudgetpsidestructuredscope", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT"))
     if args.only == "kbudgetpsiordinaryscope":
         probes.append(("kbudgetpsiordinaryscope", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_PSI_ORDINARY_SCOPE_RESULT"))
@@ -1180,7 +1183,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetcallbackbodycompletion", "kbudgetinferredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetauthoredcallbacknavigation", "kbudgetauthoredcallbackcompletion", "kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetcallbackbodycompletion", "kbudgetinferredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetauthoredcallbacknavigation", "kbudgetauthoredcallbackcompletion", "kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsidestructuredscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1414,7 +1417,7 @@ class ReboundNamespace {
                 elif mode in ("kbudgetcallarguments", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
                               "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",
                               "kbudgetstringtemplates", "kbudgetrawtemplates", "kbudgetqualifiedtemplates", "kbudgetnestedtemplates",
-                              "kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsiinitialization", "kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):
+                              "kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsidestructuredscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsiinitialization", "kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
                     for index in range(260):
@@ -1516,6 +1519,20 @@ class ReboundNamespace {
                             "package proof.lexical\nclass LexicalAlternative(val label: String) {\n"
                             "fun rank(value: Int): Int = value + 1\n"
                             "fun rank(value: Any): Int = -1\n}\n")
+                    if mode == "kbudgetpsidestructuredscope":
+                        declarations = {
+                            "ExactChoice": "class ExactChoice {\n"
+                                           "    fun rank(value: Int): Int = value\n"
+                                           "    fun rank(value: Any): Int = 0\n}",
+                            "BroadChoice": "class BroadChoice { fun rank(value: Int): Int = 3 }",
+                            "ChoiceSeed": "class ChoiceSeed",
+                            "ChoiceRow": "data class ChoiceRow(val label: String, val choice: ExactChoice)",
+                            "AChoiceComponent": "operator fun Any.component1(): BroadChoice = BroadChoice()",
+                            "YChoiceLabel": "operator fun ChoiceSeed.component2(): String = \"unused\"",
+                            "ZChoiceComponent": "operator fun ChoiceSeed.component1(): ExactChoice = ExactChoice()",
+                        }
+                        for name, source in declarations.items():
+                            (sources / (name + ".kt")).write_text("package proof.destructuring\n" + source + "\n")
                     if mode == "kbudgetpsiwhenscope":
                         (sources / "BranchOverloadAmbiguity.kt").write_text(
                             "package proof.lexical\n"
@@ -3011,7 +3028,7 @@ val String.p5244ExternalLength get() = length
                 timeout = 1080
             elif mode in ("kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):
                 timeout = 380
-            elif mode in ("kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsiinitialization"):
+            elif mode in ("kbudgetpsitemplatelookup", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsidestructuredscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsiinitialization"):
                 timeout = 330
             elif mode in ("ktypeannotationlookup", "kbudgetreceiverspine", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
                           "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",

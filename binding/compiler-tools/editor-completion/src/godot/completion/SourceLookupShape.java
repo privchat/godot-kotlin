@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtConstructor;
 import org.jetbrains.kotlin.psi.KtContinueExpression;
 import org.jetbrains.kotlin.psi.KtDelegatedSuperTypeEntry;
+import org.jetbrains.kotlin.psi.KtDestructuringDeclaration;
 import org.jetbrains.kotlin.psi.KtDoWhileExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel;
@@ -208,6 +209,7 @@ public final class SourceLookupShape {
                     out.append("CALLBACK_BODY\n");
             }
             if (lexical.namedLocalScope) out.append("NAMED_LOCAL_SCOPE\n");
+            if (lexical.destructuredScope) out.append("DESTRUCTURED_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
@@ -247,6 +249,7 @@ public final class SourceLookupShape {
         private boolean receiverChain;
         private boolean authoredLambdaBody;
         private boolean namedLocalScope;
+        private boolean destructuredScope;
         private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
@@ -627,6 +630,8 @@ public final class SourceLookupShape {
             for (var statement : statements) {
                 if (statement instanceof KtProperty property) {
                     if (!local(property, depth, false)) return false;
+                } else if (statement instanceof KtDestructuringDeclaration declaration) {
+                    if (!expression(declaration.getInitializer(), false, depth) || !destructure(declaration)) return false;
                 } else if (statement instanceof KtNamedFunction function) {
                     if (!namedLocalScope || !localFunction(function, depth)) return false;
                 } else if (!expression(statement, false, depth)) {
@@ -663,10 +668,32 @@ public final class SourceLookupShape {
             return bindName(name, false, true);
         }
 
+        private boolean destructure(KtDestructuringDeclaration declaration) {
+            var entries = declaration.getEntries();
+            if (declaration.isVar() || declaration.getLPar() == null || declaration.getRPar() == null
+                    || declaration.getModifierList() != null
+                    || declaration.getTypeReference() != null || entries.isEmpty() || entries.size() > 8) return false;
+            for (int index = 0; index < entries.size(); ++index) {
+                var entry = entries.get(index);
+                var name = entry.getNameIdentifier();
+                var type = entry.getTypeReference();
+                if (name == null || entry.hasInitializer() || entry.getModifierList() != null
+                        || entry.getOwnValOrVarKeyword() != null) return false;
+                // Native K2 checks componentN even for an ignored slot, although it binds no value.
+                names.add("component" + (index + 1));
+                if ("_".equals(name.getText())) {
+                    if (type != null) return false;
+                    continue;
+                }
+                if (type == null ? !bindName(name) : !bind(name, type)) return false;
+            }
+            destructuredScope = true;
+            return true;
+        }
+
         private boolean forLoop(KtForExpression loop, int depth) {
             var parameter = loop.getLoopParameter();
-            if (parameter == null || loop.getDestructuringDeclaration() != null
-                    || !expression(loop.getLoopRange(), false, depth)) return false;
+            if (parameter == null || !expression(loop.getLoopRange(), false, depth)) return false;
 
             // The compiler introduces these calls even though the source only writes `in`.
             names.add("iterator");
@@ -674,6 +701,10 @@ public final class SourceLookupShape {
             names.add("next");
             frames.push(new TreeMap<>());
             try {
+                var destructuring = loop.getDestructuringDeclaration();
+                if (destructuring != null) {
+                    return destructure(destructuring) && expression(loop.getBody(), false, depth);
+                }
                 var declared = parameter.getTypeReference();
                 boolean bound = declared == null ? bindName(parameter.getNameIdentifier())
                         : bind(parameter.getNameIdentifier(), declared);

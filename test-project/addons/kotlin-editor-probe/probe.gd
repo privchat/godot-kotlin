@@ -232,6 +232,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_when_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsibranchscope":
 		call_deferred("_kotlin_budget_psi_branch_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidestructuredscope":
+		call_deferred("_kotlin_budget_psi_destructured_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiordinaryscope":
 		call_deferred("_kotlin_budget_psi_ordinary_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsifunctionscope":
@@ -22470,6 +22472,88 @@ func _kotlin_budget_psi_branch_scope() -> void:
 	print("KOTLIN_BUDGET_PSI_BRANCH_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
+
+func _kotlin_budget_psi_destructured_scope() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "destructuring requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.destructuring.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(seed: ExactChoice): Int {
+    return seed.rank(3)
+}
+"""
+	var extension_source := """fun inspect(seed: ChoiceSeed): Int {
+    val (choice, _) = seed
+    return choice.rank(3)
+}
+"""
+	var nested_source := """fun inspect(seed: ChoiceSeed, choice: BroadChoice): Int {
+    if (true) {
+        val (choice: ExactChoice, _) = seed
+        return choice.rank(3)
+    }
+    return choice.rank(3)
+}
+"""
+	var loop_source := """fun inspect(rows: List<ChoiceRow>): Int {
+    for ((_, choice) in rows) {
+        return choice.rank(3)
+    }
+    return 0
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ExactChoice.kt", "fun rank(value: Int)", row + 1, "rank")
+	var extension := await _budget_lambda_target(editor, base, prefix + extension_source,
+		"ExactChoice.kt", "fun rank(value: Int)", row + 2, "rank")
+	var shadowed := await _budget_lambda_target(editor, base, prefix + nested_source,
+		"ExactChoice.kt", "fun rank(value: Int)", row + 3, "rank")
+	var restored := await _budget_lambda_target(editor, base, prefix + nested_source,
+		"BroadChoice.kt", "fun rank(value: Int)", row + 5, "rank")
+	var loop_target := await _budget_lambda_target(editor, base, prefix + loop_source,
+		"ExactChoice.kt", "fun rank(value: Int)", row + 2, "rank")
+	editor.text = prefix + extension_source.replace("val (choice, _)", "val (choice, _, _)")
+	var invalid := await _p5295_lookup_refused(editor, base, "rank", row + 2, editor.get_line(row + 2).find("rank") + 1)
+	var omitted_path := "res://scripts/ZChoiceComponent.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "component witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + extension_source
+	var omitted := await _p5295_lookup_refused(editor, base, "rank", row + 2, editor.get_line(row + 2).find("rank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore component witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE control=", control, " extension=", extension,
+		" typed_shadow=", shadowed, " restored=", restored, " loop_member=", loop_target,
+		" missing_ignored_component_refused=", invalid, " omitted_component_refused=", omitted,
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(control and extension and shadowed and restored and loop_target and invalid and omitted and unchanged and indexed,
+		"destructuring did not preserve exact member targets or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close destructuring scope probe")
+	print("KOTLIN_BUDGET_PSI_DESTRUCTURED_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_budget_psi_ordinary_scope() -> void:
 	await _frames(15)

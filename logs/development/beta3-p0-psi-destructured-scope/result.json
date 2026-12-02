@@ -1,0 +1,91 @@
+{
+  "tested_base_sha": "10bf492998e12a1da77196c076b06200a4880231",
+  "apply_check_sha": "18054b441eaf2b5d853b7b66d22fc0d920a1eab4",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "9124ac152cf4b3bc1567aab9785db4046a6785cb5ecf58fb2dcecc25b6c88530",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "68caa3902ab875dd53ff74fe629936468328e0d83240890dff6da2c32af4d54e",
+    "parity/editor_tooling.py": "38c000a4d2ddcf78f7b83d5953c25134f4710ba234a680b271866fd8520ba880",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "56017fc5e0662ba5fe62814872e1578325146feba16817cc7a4d1ded966d26a7",
+    "binding/compiler-tools/editor-completion/host.py": "57993902980630e81ef8972cfbe8f95391d5469063455c23b90d787ca2bfa408",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "19f1516951926382b9a64adc6ddfde8f78773afe90f110f6ffd855e88c11ede0"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "22d46575c590afcc53c14f45961f1d850c5860af035da4ddb1af864f87995afa",
+    "binding/compiler-tools/editor-completion/host.py": "e2c35079278ecf5e2b986fae6e0c96f54bbf810128fa14d5b4995f146ad0ff99",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "a46ced73ad57dc0862ec5cf847d5445a9fa006fc6a30e4be7e40cfa03edf0bf0"
+  },
+  "source_patch_sha256": "03da14ffe93df9b373ad33dacabb0cf51d03ea5859e25f38d95449803251a5f8",
+  "scope": "Bounded immutable positional destructuring in ordinary blocks and for loop scopes. Implicit component candidates remain in the source closure, including the checked operator for an ignored slot. The exact overload is accepted only after clean FIR.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsidestructuredscope",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 21.9,
+      "flags": {
+        "control": true,
+        "extension": true,
+        "typed_shadow": true,
+        "restored": true,
+        "loop_member": true,
+        "missing_ignored_component_refused": false,
+        "omitted_component_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsidestructuredscope",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 60.3,
+      "flags": {
+        "control": true,
+        "extension": true,
+        "typed_shadow": true,
+        "restored": true,
+        "loop_member": true,
+        "missing_ignored_component_refused": true,
+        "omitted_component_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "existing_loop_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiloopscope",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 136.1
+    }
+  },
+  "raw_sha256": "182e4b452eeeacac36577d793f54521ebc96f4ba68c8c70efb2c0b3bb223b7e1",
+  "raw_members_sha256": {
+    "baseline-final-kbudgetpsidestructuredscope.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-final-kbudgetpsidestructuredscope-engine.log": "3eef224e6f517240a55b196fe43636e7b0ba4c8ae378ec8ba0e4d376c8a80751",
+    "baseline-final-kbudgetpsidestructuredscope-runner.log": "071f6159e1015337de1b4ac46549558fa7086b832fec76c04ed04dbfee776c22",
+    "candidate-final-kbudgetpsidestructuredscope.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-final-kbudgetpsidestructuredscope-engine.log": "a3ee146c7c2f24935cdd07ab4fd0e87f0fa8933bdb04e847dbc484cd98a224a6",
+    "candidate-final-kbudgetpsidestructuredscope-runner.log": "c7aa826028cabc8023e63aa70fc09c10c3070e6092705065a750c1aaad9b9354",
+    "candidate-final-kbudgetpsiloopscope.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-final-kbudgetpsiloopscope-engine.log": "3732774f984ad35f3fd94f2e17b58af8b7129d27860ca8201ad023652e5e526d",
+    "candidate-final-kbudgetpsiloopscope-runner.log": "c8098e407daccc3f7d6580e7cbdb8e1657fabd1c426a3ee903a4e7dc60383e4e",
+    "minimal-component.log": "37769ec6f0810da78dbadf1c0750dffed4679c5e03d736b910f8dc9b98c70825",
+    "minimal-component.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "codesign-final.log": "0c06a2571cdd218a5cc7a591244c8fde1533f7c191845b4e241ed319aa57366d",
+    "codesign-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source.sha": "c9e5a4e5c4f54269daa254aed9a274be52457e7e6f075e41949b83d594977f16",
+    "apply-check.sha": "56b1e6916c87ba971f98c66cc6c82822721f02c717396f104b434869f9d9fe7c",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab",
+    "loop-final-shape.log": "78fc50c404274861efce578fc1336de74495d3e22b482272df438ac6cc7fa8b0",
+    "plain-final-shape.log": "aee8d290f8dfa7fd96f43f5cd0072cdd8c45bc3351f2782c39d400f9c9081507",
+    "minimal.kt": "878b9512e4adbddef5d986a15f9deb731803edf5c9e2690709b695523c82d0e6"
+  }
+}
