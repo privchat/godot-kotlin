@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10948, 10964, 10948, 10964, 10964, 10948, 10964] log=/private/tmp/godot-r118-debug.4gtyF9/scalar-control-engine.log case=detached-multi-scalar-callback-frame

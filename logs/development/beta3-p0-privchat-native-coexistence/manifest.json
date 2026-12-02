@@ -1,0 +1,93 @@
+{
+  "headless": true,
+  "authenticated_or_connected": false,
+  "orders": {
+    "kotlin-first": {
+      "kotlin_source": "6396d43b3c37fb6d90f2a509b93eb5547af08d8e",
+      "privchat_source": "65ba0e196b89ca22d114aae6af9f7d52a2a5239c",
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "order": [
+        "res://addons/godot-kotlin/godot_kotlin.gdextension",
+        "res://addons/privchat/privchat.gdextension"
+      ],
+      "binary_sha256": {
+        "Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "libprivchat_godot.macos.template_release.dylib": "83687628953fc287e07781d89befeb59522621202492c69c24b236315c8b0708",
+        "libprivchat_sdk_c_api.dylib": "3191347b036e565fbf5f1ba7b2a1a67828999a1b9c1d375f564d1c43db8f55d2",
+        "libgodot_kotlin_binding.dylib": "d8007fcc99fe5976d1a79c5d7dbd01e2ddd02897af24ac07442bb3586e3923fc"
+      },
+      "processes": [
+        {
+          "exit": 0,
+          "cross_extension_calls": 3,
+          "kotlin_cleanup": {
+            "instance_create": "3",
+            "instance_free": "3",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "log_sha256": "2bf3e790526fd6bd186c25dff94b960ce1501790ede0bece1793e43641aa2857"
+        },
+        {
+          "exit": 0,
+          "cross_extension_calls": 3,
+          "kotlin_cleanup": {
+            "instance_create": "3",
+            "instance_free": "3",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "log_sha256": "2bf3e790526fd6bd186c25dff94b960ce1501790ede0bece1793e43641aa2857"
+        }
+      ]
+    },
+    "privchat-first": {
+      "kotlin_source": "6396d43b3c37fb6d90f2a509b93eb5547af08d8e",
+      "privchat_source": "65ba0e196b89ca22d114aae6af9f7d52a2a5239c",
+      "engine": "4.8.beta3.official.c51ff06e8",
+      "order": [
+        "res://addons/privchat/privchat.gdextension",
+        "res://addons/godot-kotlin/godot_kotlin.gdextension"
+      ],
+      "binary_sha256": {
+        "Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "libprivchat_godot.macos.template_release.dylib": "83687628953fc287e07781d89befeb59522621202492c69c24b236315c8b0708",
+        "libprivchat_sdk_c_api.dylib": "3191347b036e565fbf5f1ba7b2a1a67828999a1b9c1d375f564d1c43db8f55d2",
+        "libgodot_kotlin_binding.dylib": "d8007fcc99fe5976d1a79c5d7dbd01e2ddd02897af24ac07442bb3586e3923fc"
+      },
+      "processes": [
+        {
+          "exit": 0,
+          "cross_extension_calls": 3,
+          "kotlin_cleanup": {
+            "instance_create": "3",
+            "instance_free": "3",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "log_sha256": "2bf3e790526fd6bd186c25dff94b960ce1501790ede0bece1793e43641aa2857"
+        },
+        {
+          "exit": 0,
+          "cross_extension_calls": 3,
+          "kotlin_cleanup": {
+            "instance_create": "3",
+            "instance_free": "3",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "log_sha256": "2bf3e790526fd6bd186c25dff94b960ce1501790ede0bece1793e43641aa2857"
+        }
+      ]
+    }
+  },
+  "archive_sha256": "9f812f264150f2cd88159d394ee3432ce08b2c4429e6114c1268e41f90f3b0ff"
+}

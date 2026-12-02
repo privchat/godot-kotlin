@@ -60,6 +60,10 @@
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名接收者、泛型局部值、混合目录恢复及官方 C# 视频长度对照。 [实跑](../logs/development/beta3-p0-round116-combined/manifest.json)
 
 - 同一 beta3 产品源码上，四项候选通过联合验收。覆盖超预算接收者别名、原始字符串简写插值断点、部分已完成的分组 Git 恢复及官方 C# XR 检查器对照。 [实跑](../logs/development/beta3-p0-round117-combined/manifest.json)
+
+- 同一 beta3 产品源码上，四项候选通过联合验收。覆盖跨行函数引用、具体引擎对象回调栈帧、已退役路径的 Git 恢复及官方 C# 资源加载对照。 [实跑](../logs/development/beta3-p0-round118-combined/manifest.json)
+- 固定 beta3 已通过 Kotlin 和 Privchat 原生扩展的双顺序同进程测试。四次启动验证跨扩展回调、生命周期和退出。 [实跑](../logs/development/beta3-p0-privchat-native-coexistence/manifest.json)
+- 资源加载器的扩展名、依赖和类型清单使用 PackedStringArray，保留空值、注销与实例生命周期。 [对照](../logs/development/beta3-p0-resource-loader-packed-virtuals/result.json)
 - XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。Kotlin 列表通过 PackedStringArray 发布，覆盖去重、入参、注销和清理。 [对照](../logs/development/beta3-p0-xr-suggestions/result.json)
 
 - glTF 其余十个导入及导出回调错误签名实跑 90 格，保留三个合法状态，拒绝六类非法值。验证真实场景、PNG、GLB、回退与注销，四组官方 C# 共享工作流一致。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
@@ -82,6 +86,7 @@
 
 - 小型 Git 计划可按完全缺失祖先目录、部分缺失结构目录和独立普通子树的顺序恢复。官方 Tools 正反向各三次确认、恢复 9 个文件，索引、引用和现有文件得到保全。 [实跑](../logs/development/beta3-p0-small-ancestor-partial-recovery/manifest.json)
 - 其他分组路径已达到目标侧时，Git 恢复仍补齐缺失祖先和部分结构目录。编辑器正反各恢复 9 个文件并保留索引及引用。 [实跑](../logs/development/beta3-p0-finished-slot-ancestor-recovery/manifest.json)
+- 缺失的普通路径与待恢复结构路径同组时，可保全已退役路径。实际编辑器正反各恢复 6 个文件，六个拒绝护栏通过。 [实跑](../logs/development/beta3-p0-recovery-after-retirement/manifest.json)
 
 - 关联工作树的缺失祖先目录可同时恢复多个结构槽和普通文件，前提是普通路径在两侧一致且现存父目录有可信见证。官方 beta3 Tools 正反向通过，真实 Git 各恢复 37 个文件，保全索引、引用及后续交换的 inode。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
@@ -130,6 +135,7 @@
 
 - Kotlin 原始多行字符串可以在各续行的插值表达式处停下。实际远程调试验证三个新增断点、进入局部函数的单步、求值顺序和清理。 [实跑](../logs/development/beta3-p0-raw-line-template-operands/result.json)
 - 原始多行字符串的简写插值也支持作者断点和进入未设置断点的下一行。用实际远程调试验证求值和实例清理。 [实跑](../logs/development/beta3-p0-raw-short-template-operands/result.json)
+- 同实例活动帧中的存储回调支持已确认引擎类型的独立作者栈帧，快照对象只留 ID。 [远程实跑](../logs/development/beta3-p0-detached-wrapper-callback-frame/result.json)
 
 - 多行插值中的单例、限定的 `kotlin.Unit` 和枚举成员可停在作者操作数。真实远程调试达到 14 个停点，核对局部值、副作用顺序及未进入分支。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 

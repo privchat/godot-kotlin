@@ -53,6 +53,10 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 同一干净 beta3 提交复验本批 CodeEdit、远程断点、Git 恢复和视频长度边界。 [实跑](../logs/development/beta3-p0-round116-combined/manifest.json)
 
 以同一 beta3 产品源码复验本批 CodeEdit、远程断点、Git 恢复和 XR 检查器回调返回类型。 [实跑](../logs/development/beta3-p0-round117-combined/manifest.json)
+
+以同一 beta3 产品源码复验本批 CodeEdit、远程断点、Git 恢复和资源加载器打包列表返回。 [实跑](../logs/development/beta3-p0-round118-combined/manifest.json)
+固定 beta3 已通过 Kotlin 和 Privchat 原生扩展的双顺序同进程测试。四次启动验证跨扩展回调、生命周期和退出。 [实跑](../logs/development/beta3-p0-privchat-native-coexistence/manifest.json)
+资源加载器的扩展名、依赖和类型清单使用 PackedStringArray，保留空值、注销与实例生命周期。 [对照](../logs/development/beta3-p0-resource-loader-packed-virtuals/result.json)
 XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。Kotlin 列表通过 PackedStringArray 发布，覆盖去重、入参、注销和清理。 [对照](../logs/development/beta3-p0-xr-suggestions/result.json)
 
 官方 beta3 补验其余十个 glTF 错误回调签名，90 格通过。对比四组官方 .NET 共享工作流的场景及产物。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
@@ -75,6 +79,7 @@ XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。
 
 官方 beta3 Git 补验单批上限内的混合祖先目录与部分结构恢复顺序，以及四项拒绝保全。 [实跑](../logs/development/beta3-p0-small-ancestor-partial-recovery/manifest.json)
 其他分组路径已达到目标侧时，Git 恢复仍补齐缺失祖先和部分结构目录。编辑器正反各恢复 9 个文件并保留索引及引用。 [实跑](../logs/development/beta3-p0-finished-slot-ancestor-recovery/manifest.json)
+缺失的普通路径与待恢复结构路径同组时，可保全已退役路径。实际编辑器正反各恢复 6 个文件，六个拒绝护栏通过。 [实跑](../logs/development/beta3-p0-recovery-after-retirement/manifest.json)
 
 官方 beta3 Git 补验含结构槽和普通文件的整棵缺失祖先，覆盖索引保全、正确发布、父路径变化拒绝和后续交换。 [实跑](../logs/development/beta3-p0-grouped-missing-structural-ancestor/manifest.json)
 
@@ -123,6 +128,7 @@ XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。
 
 官方 beta3 补验原始多行字符串的同一行完整插值，覆盖作者断点、局部函数单步及单行对照。 [实跑](../logs/development/beta3-p0-raw-line-template-operands/result.json)
 原始多行字符串的简写插值也支持作者断点和进入未设置断点的下一行。用实际远程调试验证求值和实例清理。 [实跑](../logs/development/beta3-p0-raw-short-template-operands/result.json)
+同实例活动帧中的存储回调支持已确认引擎类型的独立作者栈帧，快照对象只留 ID。 [远程实跑](../logs/development/beta3-p0-detached-wrapper-callback-frame/result.json)
 
 官方 beta3 远程调试补验插值中的单例、限定 Unit 和枚举成员，14 个作者停点通过。 [实跑](../logs/development/beta3-p0-template-named-values/result.json)
 

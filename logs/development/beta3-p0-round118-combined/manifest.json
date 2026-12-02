@@ -1,0 +1,36 @@
+{
+  "headless": true,
+  "clean_checkout": "6396d43b3c37fb6d90f2a509b93eb5547af08d8e",
+  "exits": {
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "codeedit": 0,
+    "csharp_kotlin_resource_loader": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "d8007fcc99fe5976d1a79c5d7dbd01e2ddd02897af24ac07442bb3586e3923fc",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "git.json": "a1d7f7302658d54a9904f804674be2f56dd11d0e06b96323501d910a0422672f",
+    "reference-result.json": "e46930b63a73b23378676a4c11ae164b995105c96a5eac016923e0ce84a51e21",
+    "raw-logs.zip": "f7ea8adbf1653920cefbe6e1a6e9230920e2a51afb1bdcf9295e548d2650712a"
+  },
+  "archived_log_sha256": {
+    "build.log": "f138a00c7771e1cbbc2eca614a3ed4175934f15d457cdfee354b1fec5c2f0829",
+    "codeedit.log": "3c8ffa22d61926cb2a5ea01f2c4eef7546f275937c41e2d41bef969fea265f0d",
+    "debugger-engine.log": "fdc9cb934fe31c1776a7eda0320351ddf50990348c9ece793a7ef6e4dfeb201c",
+    "debugger.log": "032c712e1dd4a03e4bd39bebaea879059d834da9519363aee92de1c939de26d7",
+    "git.log": "33fa2ca7cc9126500b7037d27bb996888de656c2f58da840de89fe56e933c56b",
+    "kbudgettypedreferenceinitializer.log": "30b613b958593e14ffda01e24a267cbffe8b71eade636d9b8447bb7a07e180ad",
+    "loader.log": "45530954b1669af1ec59fa7173221f09da7d775a09b8706b50d427f9f7425ef9",
+    "reference-logs/csharp-reference-build-profile-csharp.log": "08a5127cd2b9ae9d208b9f8ec436218f799e00f3ffdcf25715a89d9819333a3b",
+    "reference-logs/csharp-reference-build-profile-kotlin.log": "cd88ef1a36f81975509627b1d52a1ac427406741cee2d6ba436da4a7a2e8e3e9",
+    "reference-logs/csharp-reference-codesign.log": "61e00d12208bbce812b57f746b9153b895311b2e7dd37f43ab1d5b6a0aaa8e99",
+    "reference-logs/csharp-reference-loader-packing-csharp-warmup.log": "f968ff8ca24e2368c1b2f8892b0a2a194c8d5637ff5ba7d95937945e2ddeab30",
+    "reference-logs/csharp-reference-loader-packing-csharp.log": "0a8ed69aad76fd248dc51d0e688ca22a29a8fee9f115777df39c4a885cd1096c",
+    "reference-logs/csharp-reference-loader-packing-kotlin-warmup.log": "a7ea4408bfc5411a5add1557f98dae25cff37a7c94809aa9399425f15cf43af1",
+    "reference-logs/csharp-reference-loader-packing-kotlin.log": "615f145ae89aaab05903eebc473fa4dae7e9307592d1578c13787b7572806f9e",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

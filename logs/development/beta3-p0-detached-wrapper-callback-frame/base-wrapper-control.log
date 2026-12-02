@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10973, 10973, 10979, 10982, 11003, 10973, 10979, 10982, 11003, 11003, 10973, 10973, 10979, 10982, 11003] log=/private/tmp/godot-r118-debug.4gtyF9/base-wrapper-control-engine.log case=detached-object-callback-frame

@@ -1,0 +1,1555 @@
+{
+  "base": "0819aced075695bd0aa62f1e4520a587300c6771",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "library_sha256": {
+    "before": "e674ae9169020a9821649a7fa25aa237f01703ac8588ec76ebbcfce4706547b6",
+    "after": "b003a5bb90b8d7268ac1dd8d5e0ed0d14effad9c5ce07e8a392453057b0f5f81"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "8d2c4f30bf0ac7dbbc50ac288ae1e11bc2678182767d9fc28f636ed79e0e2100",
+    "binding/src/scripts/kotlin/break_store.kt": "13b8a297f17c0d528b3160f1aae45b1a967b6fcd6b2b1fe7b5746ddebe613600",
+    "dev.py": "a9c4f6a24992a8b58e396e9ecd1df85c97e595610232eebacc6ab71f29518a88",
+    "parity/debugger_authored_conditions.py": "e90930bd66c394dbd2385a58b3576a42a2b5ad6d5e2cebda75971cfdb14def24"
+  },
+  "artifact_sha256": {
+    "README.md": "31812291c760ec29289fae4ad7de89b340975259a547789e8f85c01e1f0084de",
+    "after-build.log": "7ad5169f4c68cf074d0d0be2e7dfabf2f4af56735ac12d01ccf270ebd715e257",
+    "after-engine.log": "6a8cdc122b2be6ec50a46e10991bfd74f746f86054511cda8f5e4d4d7d7e8fdd",
+    "after.log": "401b0715b852e1098ddb6ade34c22ada09d505dfa813de6e4d0eb71aeb515e30",
+    "base-wrapper-control-engine.log": "76fbfef07471af820e321cd7967d9b556c048d16721ea8cc4a146f8f86dd582f",
+    "base-wrapper-control.log": "773d33d4ecb28cd6e8852a6e10a551b8e506853cb6d2ae9527b0563b5f75e488",
+    "before-build.log": "56069c2344a950c2cb4c3ba64a60acb2b5bdb94a04ef90fabc44e8a99250bd47",
+    "before-engine.log": "e01148d4fc6f688312503c621515e251b25e19ba192b375e08b07726f2429c4b",
+    "before.log": "5a0d4744b7e5a861f691b2cdce0d50e83a9a26f488973cca10daff70e33d9198",
+    "foreign-control-engine.log": "c58d2e394482b9a3be64bb1cbfbf88112070649fca533ac89862db792e03dfd9",
+    "foreign-control.log": "e6a7694931937ee3963992eeaf287a906b9a0361b38aaed23f54123d496f4277",
+    "scalar-control-engine.log": "42fe53b066503121d01bb06e905bdbc268c9662febb4f8b67d1642e3eddc5381",
+    "scalar-control.log": "cbf8624207b9c40cbcde9bb43e62143c33d6b8d54ba5ea08a0533378421a3cce",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "step-engine.log": "a57f177296fe497041fdb99ce612aed20b5c5586b9fd6163cfdacdbfd50db278",
+    "step-repro.py": "92b35c7a9552e6c8678bd6970fa925f705cd1834f9211cf5cce432d3fe76d80c",
+    "step.log": "60b8a4d7850f7c2ea1f4baafce6d73c21dd0a6f3614cf9a96ffb5821640a931e"
+  },
+  "results": {
+    "before": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "stored-wrappers",
+        "12:73",
+        "7:73",
+        "12:73",
+        "stored-wrappers",
+        "-1:73",
+        "cleared-wrappers"
+      ],
+      "cleanup": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3389,
+        "slot_destroyed": 3389
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ]
+      ],
+      "variants": []
+    },
+    "after": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "stored-wrappers",
+        "12:73",
+        "7:73",
+        "12:73",
+        "stored-wrappers",
+        "-1:73",
+        "cleared-wrappers"
+      ],
+      "cleanup": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 8189,
+        "slot_destroyed": 8189
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ]
+      ],
+      "variants": [
+        [
+          11016,
+          "node",
+          "EncodedObjectAsID",
+          "27900511753",
+          true
+        ],
+        [
+          11016,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008903932404",
+          true
+        ],
+        [
+          11022,
+          "node",
+          "EncodedObjectAsID",
+          "27900511753",
+          true
+        ],
+        [
+          11022,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008903932404",
+          true
+        ],
+        [
+          11022,
+          "nodeAlias",
+          "EncodedObjectAsID",
+          "27900511753",
+          true
+        ],
+        [
+          11022,
+          "resourceAlias",
+          "EncodedObjectAsID",
+          "-9223372008903932404",
+          true
+        ],
+        [
+          11022,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11016,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11016,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11022,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11022,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11022,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11022,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11022,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11016,
+          "node",
+          "EncodedObjectAsID",
+          "28135392783",
+          true
+        ],
+        [
+          11016,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008669051382",
+          true
+        ],
+        [
+          11022,
+          "node",
+          "EncodedObjectAsID",
+          "28135392783",
+          true
+        ],
+        [
+          11022,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008669051382",
+          true
+        ],
+        [
+          11022,
+          "nodeAlias",
+          "EncodedObjectAsID",
+          "28135392783",
+          true
+        ],
+        [
+          11022,
+          "resourceAlias",
+          "EncodedObjectAsID",
+          "-9223372008669051382",
+          true
+        ],
+        [
+          11022,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          11025,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ]
+      ]
+    },
+    "step": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "stored-wrappers",
+        "12:73",
+        "7:73",
+        "12:73",
+        "stored-wrappers",
+        "-1:73",
+        "cleared-wrappers"
+      ],
+      "cleanup": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 9755,
+        "slot_destroyed": 9755
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11023,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11023,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11023,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11023,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11023,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11016,
+          "kotlin_debug_store_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11016,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11022,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11023,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11025,
+          "lambda in kotlin_debug_store_wrapper_callback",
+          "res://scripts/break_store.kt",
+          11048,
+          "kotlin_debug_invoke_wrapper_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11053,
+          "kotlin_debug_invoke_wrapper_callback"
+        ]
+      ],
+      "variants": [],
+      "unarmed_release_line": 11023
+    },
+    "base-wrapper-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "stored-objects",
+        "12:73",
+        "7:73",
+        "12:73",
+        "stored-objects",
+        "-1:73",
+        "cleared-objects"
+      ],
+      "cleanup": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 8123,
+        "slot_destroyed": 8123
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10973,
+          "kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10973,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10979,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10982,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10973,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10979,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10982,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10973,
+          "kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10973,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10979,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10982,
+          "lambda in kotlin_debug_store_object_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10973,
+          "kotlin_debug_store_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10973,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10979,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10982,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10973,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10979,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10982,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10973,
+          "kotlin_debug_store_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10973,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10979,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10982,
+          "lambda in kotlin_debug_store_object_callback",
+          "res://scripts/break_store.kt",
+          10998,
+          "kotlin_debug_invoke_object_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11003,
+          "kotlin_debug_invoke_object_callback"
+        ]
+      ],
+      "variants": [
+        [
+          10973,
+          "node",
+          "EncodedObjectAsID",
+          "27917288969",
+          true
+        ],
+        [
+          10973,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008920709622",
+          true
+        ],
+        [
+          10979,
+          "node",
+          "EncodedObjectAsID",
+          "27917288969",
+          true
+        ],
+        [
+          10979,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008920709622",
+          true
+        ],
+        [
+          10979,
+          "nodeAlias",
+          "EncodedObjectAsID",
+          "27917288969",
+          true
+        ],
+        [
+          10979,
+          "resourceAlias",
+          "EncodedObjectAsID",
+          "-9223372008920709622",
+          true
+        ],
+        [
+          10979,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10973,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10973,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10979,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10979,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10979,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10979,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10979,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10973,
+          "node",
+          "EncodedObjectAsID",
+          "28085061129",
+          true
+        ],
+        [
+          10973,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008752937462",
+          true
+        ],
+        [
+          10979,
+          "node",
+          "EncodedObjectAsID",
+          "28085061129",
+          true
+        ],
+        [
+          10979,
+          "resource",
+          "EncodedObjectAsID",
+          "-9223372008752937462",
+          true
+        ],
+        [
+          10979,
+          "nodeAlias",
+          "EncodedObjectAsID",
+          "28085061129",
+          true
+        ],
+        [
+          10979,
+          "resourceAlias",
+          "EncodedObjectAsID",
+          "-9223372008752937462",
+          true
+        ],
+        [
+          10979,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "node",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "resource",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "nodeAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "resourceAlias",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10982,
+          "unsafeAlias",
+          "Nil",
+          "null",
+          true
+        ]
+      ]
+    },
+    "scalar-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "stored-multi",
+        "52:81:caller",
+        "58:81:caller",
+        "52:81:caller",
+        "stored-multi",
+        "-1:81:caller",
+        "cleared-multi"
+      ],
+      "cleanup": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3764,
+        "slot_destroyed": 3764
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          10948,
+          "lambda in kotlin_debug_store_multi_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10948,
+          "lambda in kotlin_debug_store_multi_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10948,
+          "lambda in kotlin_debug_store_multi_callback"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10948,
+          "lambda in kotlin_debug_store_multi_callback",
+          "res://scripts/break_store.kt",
+          10960,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10948,
+          "lambda in kotlin_debug_store_multi_callback",
+          "res://scripts/break_store.kt",
+          10960,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10948,
+          "lambda in kotlin_debug_store_multi_callback",
+          "res://scripts/break_store.kt",
+          10960,
+          "kotlin_debug_invoke_multi_callback"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10964,
+          "kotlin_debug_invoke_multi_callback"
+        ]
+      ],
+      "variants": []
+    },
+    "foreign-control": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "returns": [
+        "stored-returning",
+        "49:501:qnvp",
+        "stored-returning",
+        "-3:502:qnvp",
+        "stored-returning",
+        "-4:503:qnvp"
+      ],
+      "cleanup": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 3299,
+        "slot_destroyed": 3299
+      },
+      "stops": [
+        [
+          "res://scripts/break_store.kt",
+          9889,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9923,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9889,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9923,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9889,
+          "kotlin_foreign_lambda_nested"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          9923,
+          "kotlin_returning_lambda_invoke"
+        ]
+      ],
+      "stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9889,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9913,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9923,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9889,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9913,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9923,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          9889,
+          "kotlin_foreign_lambda_nested",
+          "res://scripts/break_store.kt",
+          9913,
+          "kotlin_returning_lambda_invoke"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          9923,
+          "kotlin_returning_lambda_invoke"
+        ]
+      ],
+      "variants": []
+    }
+  }
+}
