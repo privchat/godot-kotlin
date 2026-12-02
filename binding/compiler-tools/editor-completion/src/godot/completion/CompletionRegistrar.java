@@ -195,6 +195,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SINGLETON_VALUE"));
     private static final String SCOPED_RECEIVER_MENU_PREFIX =
             System.getenv("GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX");
+    private static final boolean CALLBACK_BODY_MENU =
+            "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CALLBACK_BODY_MENU"));
     private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
     private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
     private static final String PACKAGE_SOURCE = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_PACKAGE_SOURCE_PROOF"))
@@ -334,6 +336,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 reportStandardLazyCall(context, call);
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
                             if (SCOPED_RECEIVER_MENU_PREFIX != null && !isLookupBuffer(context)) return;
+                            if (CALLBACK_BODY_MENU && !hasResolvedCallbackOwners(context)) return;
                             var receiver = call.getExplicitReceiver();
                             if (receiver == null) return;
                             if (receiver instanceof FirErrorResolvedQualifier) return;
@@ -1798,6 +1801,29 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!matchesLookup(context, reference.getSource())) return null;
         if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return null;
         return resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> callable ? callable : null;
+    }
+
+    private static boolean hasResolvedCallbackOwners(CheckerContext context) {
+        boolean sawLambda = false;
+        for (var containing : context.getContainingDeclarations()) {
+            if (!(containing instanceof FirAnonymousFunctionSymbol lambda)) continue;
+            sawLambda = true;
+            if (lambda.getValueParameterSymbols().stream()
+                    .anyMatch(parameter -> unresolvedContextType(parameter.getResolvedReturnType()))) return false;
+            // Named and trailing argument forms both map the real lambda expression after FIR
+            // removes any argument-name wrapper. An error call does not prove a receiver type.
+            long mappings = context.getCallsOrAssignments().stream().filter(statement ->
+                    statement instanceof FirFunctionCall call
+                            && call.getCalleeReference() instanceof FirResolvedNamedReference
+                            && !(call.getCalleeReference() instanceof FirResolvedErrorReference)
+                            && call.getArgumentList() instanceof FirResolvedArgumentList arguments
+                            && !(arguments instanceof FirResolvedArgumentListForErrorCall)
+                            && arguments.getMapping().keySet().stream().anyMatch(argument ->
+                                argument instanceof FirAnonymousFunctionExpression function
+                                    && function.getAnonymousFunction().getSymbol() == lambda)).count();
+            if (mappings != 1) return false;
+        }
+        return sawLambda;
     }
 
     private static List<ConeClassLikeType> concreteReceiverBounds(CheckerContext context, ConeKotlinType receiver) {

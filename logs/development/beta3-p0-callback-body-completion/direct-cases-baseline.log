@@ -1,0 +1,8 @@
+inferred 0 proof.cbnav.model.CallbackTopic false true ['1 menuItemExtension indexed-5.kt 4', '4 menuItemTopic indexed-1.kt 3']
+explicit 0 proof.cbnav.model.CallbackLabel false true ['4 menuItemLabel indexed-3.kt 4']
+named 0 proof.cbnav.model.CallbackTopic false true ['1 menuItemExtension indexed-5.kt 4', '4 menuItemTopic indexed-1.kt 3']
+implicit 0 proof.cbnav.model.CallbackTopic false true ['1 menuItemExtension indexed-5.kt 4', '4 menuItemTopic indexed-1.kt 3']
+without-context 0 proof.cbnav.model.CallbackTopic false true ['4 menuItemTopic indexed-1.kt 3']
+omitted-outer 0 proof.cbnav.model.CallbackPolicy false true ['4 menuItemWrong indexed-1.kt 7']
+omitted-extension 0 proof.cbnav.model.CallbackTopic false true ['4 menuItemTopic indexed-1.kt 3']
+valid-source 0 

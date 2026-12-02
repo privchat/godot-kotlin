@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetcallbackbodycompletion":
+		call_deferred("_kotlin_budget_callback_body_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetinferredcallbacknavigation":
 		call_deferred("_kotlin_budget_inferred_callback_navigation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnamedlocalscope":
@@ -20162,6 +20164,91 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	_check(scripts.close_file(path) == OK, "failed to close authored callback navigation probe")
 	await _frames(4)
 	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_callback_body_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "callback body completion requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var inferred := """package proof.cbnav.user
+import proof.cbnav.model.*
+import proof.cbnav.dispatch.*
+import proof.cbnav.nearest.review
+
+context(ticket: CallbackTicket)
+fun read(renderer: CallbackRenderer, input: CallbackTopic, shadow: CallbackPolicy): String {
+    val item: CallbackPolicy = shadow
+    return renderer.review(input) { item ->
+        item.menuItem
+    }
+}
+"""
+	var explicit := inferred.replace("{ item ->", "{ item: CallbackTopic ->").replace("item.menuItem", "item.label.menuItem")
+	var argument := inferred.replace("renderer.review(input) {", "renderer.review(input, body = {").replace("    }\n}", "    })\n}")
+	var implicit := inferred.replace("{ item ->", "{").replace("item.menuItem", "it.menuItem")
+	var no_context := inferred.replace("context(ticket: CallbackTicket)\n", "")
+	var expected := ["menuItemExtension", "menuItemTopic"]
+	var checks: Array[bool] = []
+	for sample in [[explicit, ["menuItemLabel"]], [inferred, expected], [argument, expected],
+			[implicit, expected], [no_context, ["menuItemTopic"]]]:
+		var body := str(sample[0])
+		var row := body.left(body.find(".menuItem")).count("\n")
+		checks.append(await _await_compiler_options(editor, body, row, "menuItem", sample[1]))
+	var confirmation := inferred.replace("item.menuItem", "item.menuItemTop")
+	var confirm_row := confirmation.left(confirmation.find(".menuItemTop")).count("\n")
+	var confirmed := await _await_compiler_options(editor, confirmation, confirm_row, "menuItemTop", ["menuItemTopic"])
+	if confirmed:
+		editor.set_code_completion_selected_index(0)
+		editor.confirm_code_completion(false)
+		confirmed = editor.text == inferred.replace("item.menuItem", "item.menuItemTopic")
+	var refused: Array[bool] = []
+	for name in ["ZCallbackBodyNarrow.kt", "ZCallbackBodyOptions.kt"]:
+		var omitted := "res://scripts/" + str(name)
+		var content := FileAccess.get_file_as_string(omitted)
+		var file := FileAccess.open(omitted, FileAccess.WRITE)
+		_check(file != null and not content.is_empty(), "failed to hide a callback completion dependency")
+		if file != null:
+			file.store_string("// " + "x".repeat(16384) + "\n" + content)
+			file.close()
+		var row := inferred.left(inferred.find(".menuItem")).count("\n")
+		editor.cancel_code_completion()
+		editor.text = inferred
+		editor.set_caret_line(row)
+		editor.set_caret_column(editor.get_line(row).find("menuItem") + "menuItem".length())
+		editor.request_code_completion(true)
+		var leaked := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(),
+			COMPILER_CONTEXT_OBSERVE_MS)
+		if leaked:
+			print("KOTLIN_CALLBACK_BODY_UNEXPECTED ", name, " ", editor.get_code_completion_options())
+		var restore := FileAccess.open(omitted, FileAccess.WRITE)
+		_check(restore != null, "failed to restore a callback completion dependency")
+		if restore != null:
+			restore.store_string(content)
+			restore.close()
+		refused.append(not leaked and editor.text == inferred and FileAccess.get_file_as_string(omitted) == content)
+	var budget := DirAccess.get_files_at("res://scripts").size() > 256
+	var unchanged := FileAccess.get_file_as_string(path) == disk
+	print("KOTLIN_BUDGET_CALLBACK_BODY_COMPLETION menus=", checks, " confirm=", confirmed,
+		" omitted=", refused, " disk=", unchanged, " over_budget=", budget)
+	_check(not checks.has(false) and confirmed and not refused.has(false) and unchanged and budget,
+		"callback body completion used an unproved outer call or candidate")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close the callback body completion probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_CALLBACK_BODY_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

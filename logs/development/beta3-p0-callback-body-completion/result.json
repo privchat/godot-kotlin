@@ -1,0 +1,107 @@
+{
+  "baseline": "f3482d9204363835f737f71bc298065875a5d1ab",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_debug_sha256": "14be8fbb89fa316c02ca0bc305561c962ccdb890ac95d920d21b103df2de9c54",
+  "sidecar_exit": 0,
+  "native_artifact_source": "f3482d9204363835f737f71bc298065875a5d1ab",
+  "sidecar_sha256": {
+    "before": "9a9e40b493f72056d6e9fc07ef76b76233c5022e3a8bd7b281cc2c093893c379",
+    "after": "491024ad9b20c6cbdfe10a6d376e79ac412bdb502aebde19cf4e4b57ff9fe593"
+  },
+  "changed_sidecar_classes": [
+    "godot/completion/CompletionRegistrar$1.class",
+    "godot/completion/CompletionRegistrar$2.class",
+    "godot/completion/CompletionRegistrar$ArgumentSyntax.class",
+    "godot/completion/CompletionRegistrar$ArgumentTypes.class",
+    "godot/completion/CompletionRegistrar$CallScope.class",
+    "godot/completion/CompletionRegistrar$Checkers$1$1.class",
+    "godot/completion/CompletionRegistrar$Checkers$1$2.class",
+    "godot/completion/CompletionRegistrar$Checkers$1.class",
+    "godot/completion/CompletionRegistrar$Checkers$2$1.class",
+    "godot/completion/CompletionRegistrar$Checkers$2.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$1.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$10.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$11.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$2.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$3.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$4.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$5.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$6.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$7.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$8.class",
+    "godot/completion/CompletionRegistrar$Checkers$3$9.class",
+    "godot/completion/CompletionRegistrar$Checkers$3.class",
+    "godot/completion/CompletionRegistrar$Checkers.class",
+    "godot/completion/CompletionRegistrar$DispatchReceiver.class",
+    "godot/completion/CompletionRegistrar$DispatchScope.class",
+    "godot/completion/CompletionRegistrar$DispatchSnapshot.class",
+    "godot/completion/CompletionRegistrar$Extension.class",
+    "godot/completion/CompletionRegistrar$ImportToken.class",
+    "godot/completion/CompletionRegistrar$MappedArgument.class",
+    "godot/completion/CompletionRegistrar.class",
+    "godot/completion/SourceLookupShape$Binding.class",
+    "godot/completion/SourceLookupShape$FunctionScope.class",
+    "godot/completion/SourceLookupShape.class"
+  ],
+  "source_patch_sha256": "38c934c93b22b8cd92e9277f6d43b4fe449d27e417d7a93894a801b3ba3ef2df",
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "82cd3ebb4713dbe817aaf13c5bfe35b1e22b465ab83046dc8b755b14aaec118f",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "77920925c2075447d83a8018239b70a38c89c3f48674b55525602de3f1dd6769"
+  },
+  "gds_check_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "sessions": [
+    {
+      "case": "before-valid",
+      "engine_exit": 1,
+      "runner_exit": 1,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetcallbackbodycompletion"
+      ],
+      "engine_seconds": 25.3,
+      "marker": "KOTLIN_BUDGET_CALLBACK_BODY_COMPLETION menus=[true, true, true, true, true] confirm=true omitted=[false, false] disk=true over_budget=true",
+      "log": "before-valid-engine.log"
+    },
+    {
+      "case": "after-valid",
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetcallbackbodycompletion"
+      ],
+      "engine_seconds": 88.6,
+      "marker": "KOTLIN_BUDGET_CALLBACK_BODY_COMPLETION menus=[true, true, true, true, true] confirm=true omitted=[true, true] disk=true over_budget=true",
+      "log": "after-valid-engine.log"
+    },
+    {
+      "case": "navigation-control",
+      "engine_exit": 0,
+      "runner_exit": 0,
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetinferredcallbacknavigation"
+      ],
+      "engine_seconds": 83.0,
+      "marker": "KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true] private_refused=true implicit_receiver_refused=true omitted=true disk=true over_budget=true",
+      "log": "navigation-control-engine.log"
+    }
+  ]
+}

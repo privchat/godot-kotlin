@@ -24,6 +24,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 CodeEdit 在索引超预算时可导航到推断参数的回调正文，覆盖具名形参与混合注解、单个尾随或具名实参 lambda，以及无外层同名绑定的隐式 it 接收者。K2 使用外层调用与候选闭包推断类型，核对同名遮蔽和跨文件重载。私有声明、未建模的隐式接收者和遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
 
+CodeEdit 在索引超预算时可补全回调正文中已输入前缀的成员菜单，覆盖具名推断参数、显式类型链、具名 lambda 实参及隐式 it。K2 核对真实外层调用及 lambda 实参映射，并依据推断类型、作用域遮蔽及上下文可见性生成候选。外层候选或菜单成员遗漏时拒绝给出不完整菜单。 [专项验收](../logs/development/beta3-p0-callback-body-completion/result.json)
+
 CodeEdit 可在超预算源码中按已写命名实参和多形参显式类型 lambda 的实际类型筛选候选。覆盖只读局部绑定、捕获遮蔽、可空安全调用及缺少上下文。真实确认保留实参和回调正文。类型不合或缺失候选闭包时拒绝。 [专项验收](../logs/development/beta3-p0-authored-callback-completion/result.json)
 
 官方 beta3 CodeEdit 在接收者的普通点和安全调用点后立即请求空前缀补全。已验收默认预算及超预算的跨文件推断委托链、可见扩展、隐私拒绝、输入前缀后重新收窄和确认时保留右侧注释。模型缺失可见候选时拒绝给出不完整菜单。 [专项验收](../logs/development/beta3-p0-empty-dot-codeedit/result.json)

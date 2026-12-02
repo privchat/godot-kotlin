@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+推断回调正文可显示核验后的候选。缺少决定外层重载的声明或上下文扩展时拒绝错误或不完整的菜单。 [专项验收](../logs/development/beta3-p0-callback-body-completion/result.json)
+
 正式回归中的二进制属性写入导航已修正。真实 CodeEdit 验证默认和显式 setter、写回与原地赋值的 getter，项目源码 setter 回归通过。 [专项验收](../logs/development/beta3-binary-write-closure-recheck/result.json)
 
 原生场景标签、脚本文档列表和文件系统创建菜单提供类型化路径上下文和有作用域的触发动作，包含解绑和所有权验收。 [专项证据](../logs/development/beta3-p0-editor-path-menus/result.json)

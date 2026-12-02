@@ -1938,7 +1938,7 @@ def exact_receiver_menu_diagnostic(source, span, diagnostics):
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *,
           standalone_scope=False, budget_proven_jump=False, request_deadline=None, verified_lookup=None, scoped_effect_lookup=False,
           scoped_owner_type_lookup=False, scoped_interface_delegate_lookup=False, expected_lazy_calls=(),
-          source_write_binding=None, scoped_receiver_menu=None, authored_receiver_menu=False):
+          source_write_binding=None, scoped_receiver_menu=None, authored_receiver_menu=False, callback_body_menu=False):
     source = sources[0]
     build = compiler_build_directory(env)
     pin, compiler, _ = completion_tools(env)
@@ -1953,10 +1953,13 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
         return ""
     env.pop("GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX", None)
+    env.pop("GODOT_KOTLIN_COMPLETION_CALLBACK_BODY_MENU", None)
     if scoped_receiver_menu:
         if coverage:
             return ""
         env["GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX"] = prefix
+        if callback_body_menu:
+            env["GODOT_KOTLIN_COMPLETION_CALLBACK_BODY_MENU"] = "1"
     env.pop("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", None)
     env.pop("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF", None)
     # An import has no call arguments to narrow a declaration group. Its exact
@@ -1977,7 +1980,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         env["GODOT_KOTLIN_COMPLETION_SCOPED_INTERFACE_DELEGATE_LOOKUP"] = "1"
     if scoped_effect_lookup:
         env["GODOT_KOTLIN_COMPLETION_SCOPED_EFFECT_LOOKUP"] = "1"
-    checked_menu_scope = complete_scope or authored_receiver_menu or bool(scoped_receiver_menu and not prefix)
+    checked_menu_scope = (complete_scope or authored_receiver_menu or callback_body_menu
+                          or bool(scoped_receiver_menu and not prefix))
     if checked_menu_scope and not coverage:
         env["GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"] = "1"
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
@@ -4753,6 +4757,7 @@ class LookupShape(NamedTuple):
     chain_imports: tuple[tuple[str, str], ...] = ()
     authored_callback: bool = False
     named_local_scope: bool = False
+    callback_body: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4824,6 +4829,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     receiver_chain = False
     authored_callback = False
     named_local_scope = False
+    callback_body = False
     chain_imports = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
@@ -4861,6 +4867,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and row == "AUTHORED_CALLBACK" and not authored_callback:
             authored_callback = True
+            continue
+        if authored_callback and row == "CALLBACK_BODY" and not callback_body:
+            callback_body = True
             continue
         if lexical is not None and row == "NAMED_LOCAL_SCOPE" and not named_local_scope:
             named_local_scope = True
@@ -4925,7 +4934,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
                        tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback,
-                       named_local_scope)
+                       named_local_scope, callback_body)
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -5783,16 +5792,18 @@ def main():
                 default_collections_complete = None
 
                 def load_ordinary_lookup_shape():
-                    nonlocal lookup_shape, scoped_receiver_menu
+                    nonlocal lookup_shape, scoped_receiver_menu, exact_completion
                     candidate = psi_lookup_shape(source, lookup or receiver_menu_span, env, lookup_deadline,
                                                  psi_attempted, ordinary=True)
                     if candidate is not None and candidate.lexical:
                         if lookup:
                             lookup_shape = candidate
                         elif (candidate.kind == "call" and candidate.name == RECEIVER_MARKER
-                              and (candidate.receiver_chain or authored_receiver_menu or open_receiver_menu)):
+                              and (candidate.receiver_chain or candidate.callback_body
+                                   or authored_receiver_menu or open_receiver_menu)):
                             lookup_shape = candidate
                             scoped_receiver_menu = receiver_menu_span
+                            exact_completion = exact_completion or candidate.callback_body
                     return lookup_shape
 
                 def attachment_inputs():
@@ -5872,7 +5883,8 @@ def main():
                                    scoped_interface_delegate_lookup=scoped_interface_delegate_lookup,
                                    expected_lazy_calls=expected_lazy_calls, source_write_binding=source_write_binding,
                                    scoped_receiver_menu=scoped_receiver_menu,
-                                   authored_receiver_menu=bool(authored_receiver_menu and scoped_receiver_menu))
+                                   authored_receiver_menu=bool(authored_receiver_menu and scoped_receiver_menu),
+                                   callback_body_menu=bool(scoped_receiver_menu and lookup_shape and lookup_shape.callback_body))
                     if lookup and result and lookup_shape is not None and lookup_shape.local_line and source_write_binding is None:
                         local_kind = "1" if lookup_shape.kind == "call" else "[04]"
                         location = re.compile(

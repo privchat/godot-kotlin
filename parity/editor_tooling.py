@@ -1013,6 +1013,9 @@ def main():
     if args.only == "kbudgetdestructuredlambdas":
         probes.append(("kbudgetdestructuredlambdas", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_DESTRUCTURED_LAMBDAS_RESULT"))
+    if args.only == "kbudgetcallbackbodycompletion":
+        probes.append(("kbudgetcallbackbodycompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BUDGET_CALLBACK_BODY_COMPLETION_RESULT"))
     if args.only == "kbudgetinferredcallbacknavigation":
         probes.append(("kbudgetinferredcallbacknavigation", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION_RESULT"))
@@ -1174,7 +1177,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
-    source_modes = ("kbudgetinferredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetauthoredcallbacknavigation", "kbudgetauthoredcallbackcompletion", "kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
+    source_modes = ("kbudgetcallbackbodycompletion", "kbudgetinferredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetauthoredcallbacknavigation", "kbudgetauthoredcallbackcompletion", "kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsifunctionscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
     for mode, source_engine, marker in probes:
@@ -1195,7 +1198,8 @@ def main():
             project = scratch / "project"
             if analysis or mode in source_modes:
                 prepare_analysis_project(project)
-                if mode in ("kbudgetauthoredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetinferredcallbacknavigation"):
+                if mode in ("kbudgetauthoredcallbacknavigation", "kbudgetnamedlocalscope",
+                            "kbudgetinferredcallbacknavigation", "kbudgetcallbackbodycompletion"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
                     for index in range(260):
@@ -1203,8 +1207,13 @@ def main():
                             f"package proof.cbnav.user\nclass CallbackFiller{index:03}\n")
                     for name, content in {
                         "CallbackModels": """package proof.cbnav.model
-class CallbackTopic(val label: CallbackLabel)
-class CallbackPolicy(val enabled: Boolean, val other: OtherCallbackLabel)
+class CallbackTopic(val label: CallbackLabel) {
+    val menuItemTopic: String = "topic"
+    private val menuItemHidden: String = "hidden"
+}
+class CallbackPolicy(val enabled: Boolean, val other: OtherCallbackLabel) {
+    val menuItemWrong: String = "wrong"
+}
 class CallbackTicket
 class CallbackRenderer {
     fun visit(topic: CallbackTopic, policy: CallbackPolicy, body: (CallbackTopic, CallbackPolicy) -> String): String =
@@ -1216,6 +1225,7 @@ class CallbackRenderer {
                         "CallbackLabel": """package proof.cbnav.model
 class CallbackLabel {
     val caption: String = "first"
+    val menuItemLabel: String = "label"
     private val secret = "hidden"
     fun render(value: Int): String = value.toString()
     fun render(value: String): String = value
@@ -1238,6 +1248,21 @@ fun CallbackLabel.choose(value: Int): String = render(value)
 """,
                     }.items():
                         (sources / f"{name}.kt").write_text(content)
+                    if mode == "kbudgetcallbackbodycompletion":
+                        (sources / "ZCallbackBodyNarrow.kt").write_text("""package proof.cbnav.nearest
+import proof.cbnav.model.*
+fun CallbackRenderer.review(input: CallbackTopic, body: (CallbackTopic) -> String): String = body(input)
+""")
+                        (sources / "ACallbackBodyBroad.kt").write_text("""package proof.cbnav.dispatch
+import proof.cbnav.model.*
+fun CallbackRenderer.review(input: Any, body: (CallbackPolicy) -> String): String = error("broader")
+""")
+                        (sources / "ZCallbackBodyOptions.kt").write_text("""package proof.cbnav.dispatch
+import proof.cbnav.model.*
+context(ticket: CallbackTicket)
+fun CallbackTopic.menuItemExtension(): String = menuItemTopic
+private fun CallbackTopic.menuItemPrivate(): String = menuItemTopic
+""")
                 elif mode in ("kbudgetauthoredcallbackcompletion", "kbudgetauthoredcallbacknavigation"):
                     sources = project / "scripts"
                     (sources / "chain_middle.kt").unlink()
@@ -2965,7 +2990,8 @@ val String.p5244ExternalLength get() = length
             elif mode in ("kemptydotcompletion", "kbudgetemptydotcompletion"):
                 timeout = 180
             elif mode in ("kbudgetauthoredcallbackcompletion", "kbudgetauthoredcallbacknavigation",
-                           "kbudgetnamedlocalscope", "kbudgetinferredcallbacknavigation"):
+                           "kbudgetnamedlocalscope", "kbudgetinferredcallbacknavigation",
+                           "kbudgetcallbackbodycompletion"):
                 timeout = 300
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080

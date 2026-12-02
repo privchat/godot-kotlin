@@ -202,7 +202,11 @@ public final class SourceLookupShape {
             if (lexical.delegated) out.append("DELEGATED\n");
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
             if (lexical.receiverChain) out.append("RECEIVER_CHAIN\n");
-            if (authoredCallback) out.append("AUTHORED_CALLBACK\n");
+            if (authoredCallback) {
+                out.append("AUTHORED_CALLBACK\n");
+                if (containingLambda != null && lexical.authoredLambdas.contains(containingLambda))
+                    out.append("CALLBACK_BODY\n");
+            }
             if (lexical.namedLocalScope) out.append("NAMED_LOCAL_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
