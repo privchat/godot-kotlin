@@ -783,7 +783,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (receiver != null) {
                 if (extension != null && !isDebuggerScalar(extension.getType())) {
                     if (accessor.isSuspend() ||
-                        !(isAccessorMathType(extension.getType()) || isDetachedObjectArgument(extension.getType()))) return null;
+                        !(isAccessorMathType(extension.getType()) || isDetachedObjectArgument(extension.getType()) ||
+                            isDetachedContainerArgument(extension.getType()))) return null;
                     // The extension is a debugger local. The dispatch receiver still owns the frame.
                     valueReceiver = extension;
                 }

@@ -2671,6 +2671,55 @@ def inline_structured_accessors(source):
     }, expected
 
 
+def property_container_accessor_receivers(source):
+    function = "kotlin_debug_container_accessor_receivers"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// collection receiver " + label))
+
+    getter, before, after, packed, caller = [marked(x) for x in ("get", "before", "after", "packed", "caller")]
+    read, write, read_packed = [marked(x) for x in ("read", "write", "read packed")]
+    cases = (
+        ("live", 1, "Array", '[{"number": 3, "values": [5, null]}]'),
+        ("null", -1, "Nil", "null"),
+        ("custom", 1, "String", '"<collection unavailable>"'),
+        ("budget", 1, "String", '"<collection exceeds debug limit>"'),
+    )
+    stacks, variants, expected = [], [], []
+    values = {"this": [], "limit": []}
+    for _, rows, kind, content in cases:
+        for stop, accessor, invocation, locals_ in (
+            (getter, "get inlineContainerReceiver", read, {"rows": rows, "before": None}),
+            (before, "set inlineContainerReceiver", write, {"rows": None, "before": rows}),
+            (after, "set inlineContainerReceiver", write, {"rows": None, "before": rows}),
+            (packed, "get packedReceiverCount", read_packed, {"rows": None, "before": None}),
+        ):
+            stacks.append([6, STORE, stop, accessor, STORE, invocation, function])
+            expected.append(([STORE, stop, accessor], locals_))
+            values["this"].append(content if stop != packed else "PackedInt32Array(-27, 0, 19)")
+            variants.append([stop, "this", kind if stop != packed else "PackedInt32Array"])
+            if stop in (before, after):
+                values["limit"].append("7")
+                variants.append([stop, "limit", "int"])
+        stacks.append([3, STORE, caller, function])
+        expected.append(([STORE, caller, function], {"rows": [] if rows == 1 else None, "before": None}))
+    return {
+        "anchors": [getter, before, after, packed, caller],
+        "calls": [[function, mode] for mode, *_ in cases],
+        "record_full_stack": True,
+        "expected_full_stacks": stacks,
+        "unique_locals": ["this", "limit", "rows", "before"],
+        "variant_frame_prefix": "",
+        "variant_values": values,
+        "expected_variants": variants,
+        "present_locals": {getter: ["this", "rows"], before: ["this", "limit", "before"],
+                           after: ["this", "limit", "before"], packed: ["this"]},
+        "absent_locals": {caller: ["this", "limit", "before"]},
+        "results": ["1:0:3:0", "-1:-1:3:0", "1:0:3:0", "1:0:3:0"],
+    }, expected
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6336,6 +6385,7 @@ CASES = {
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
     "inline-structured-accessors": inline_structured_accessors,
+    "property-container-accessor-receivers": property_container_accessor_receivers,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),

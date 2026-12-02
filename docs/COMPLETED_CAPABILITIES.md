@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+成员扩展属性可以在真实远程调试栈查看有界 List／Map 和打包数组接收者。进入访问器时分离快照，清空原集合后仍显示原值。空接收者、未知实现和超限值分别保留 Nil 或拒绝提示，自定义嵌套容器未被调试器调用。 [20 个停点及 24 个 Variant](../logs/development/beta3-p0-container-extension-debug-receivers/result.json)
+
 EditorImportPlugin 的类型化选项在真实 Import Dock 与 EditorFileSystem 实测。保留原生 StringName 和枚举标签，拒绝重复声明或错型输入，坏重导入保全原有产物。 [官方两版对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
 官方 beta3 CodeEdit 已验收上下文函数类型与匿名上下文参数。FIR 核对显式传参、空值守卫、扩展及挂起组合，拒绝缺少上下文、歧义或候选闭包不全的跳转。锁定版本接受 `context(_: T)` 和 `context(T) (A) -> B`。 [专项验收](../logs/development/beta3-p0-psi-context-types/result.json)

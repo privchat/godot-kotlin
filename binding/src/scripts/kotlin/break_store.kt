@@ -11492,6 +11492,51 @@ class BreakStore : GodotScript() {
         return "${node?.isAlive != true}:${absent == null}:${records?.size ?: -1}:${group?.first()?.get("count")}" // inline structured caller
     }
 
+    private var MutableList<Map<String, Any?>>?.inlineContainerReceiver: Long
+        inline get() {
+            val rows = this?.size ?: -1
+            check(rows >= -1) // collection receiver get
+            return rows.toLong()
+        }
+        inline set(limit) {
+            val before = this?.size ?: -1
+            check(limit >= 0L) // collection receiver before
+            this?.clear()
+            check(this?.isEmpty() != false) // collection receiver after
+        }
+
+    private val godot.scripting.PackedInt32Array.packedReceiverCount: Long
+        get() {
+            val count = values.size
+            check(count >= 0) // collection receiver packed
+            return count.toLong()
+        }
+
+    fun kotlin_debug_container_accessor_receivers(mode: String): String {
+        var suspectReads = 0
+        val suspect = object : AbstractList<Int>() {
+            override val size: Int get() {
+                suspectReads++
+                return 1
+            }
+            override fun get(index: Int): Int {
+                suspectReads++
+                return index
+            }
+        }
+        val rows: MutableList<Map<String, Any?>>? = when (mode) {
+            "live" -> arrayListOf(mapOf("number" to 3, "values" to listOf(5, null)))
+            "custom" -> arrayListOf(mapOf("values" to suspect))
+            "budget" -> arrayListOf(mapOf("values" to List(70) { it }))
+            else -> null
+        }
+        val original = rows.inlineContainerReceiver // collection receiver read
+        rows.inlineContainerReceiver = 7L // collection receiver write
+        val packed = godot.scripting.PackedInt32Array(listOf(-27, 0, 19))
+        val count = packed.packedReceiverCount // collection receiver read packed
+        return "$original:${rows?.size ?: -1}:$count:$suspectReads" // collection receiver caller
+    }
+
     private var detachedMathNodeCallback:
         ((godot.scripting.Vector2i, godot.scripting.Color?, godot.scripting.Node?) -> Long)? = null
 

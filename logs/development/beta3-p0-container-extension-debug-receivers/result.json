@@ -1,0 +1,419 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "baseline_commit": "b346069aa21b0bbec0869f8874626dcd702f3b08",
+  "baseline_probe_exit": 1,
+  "candidate_build_exit": 0,
+  "candidate_probe_exit": 0,
+  "original_frames": [
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ]
+  ],
+  "candidate_frames": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11498,
+      "get inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11533,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11503,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11505,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11511,
+      "get packedReceiverCount",
+      "res://scripts/break_store.kt",
+      11536,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11498,
+      "get inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11533,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11503,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11505,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11511,
+      "get packedReceiverCount",
+      "res://scripts/break_store.kt",
+      11536,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11498,
+      "get inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11533,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11503,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11505,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11511,
+      "get packedReceiverCount",
+      "res://scripts/break_store.kt",
+      11536,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11498,
+      "get inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11533,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11503,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11505,
+      "set inlineContainerReceiver",
+      "res://scripts/break_store.kt",
+      11534,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11511,
+      "get packedReceiverCount",
+      "res://scripts/break_store.kt",
+      11536,
+      "kotlin_debug_container_accessor_receivers"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11537,
+      "kotlin_debug_container_accessor_receivers"
+    ]
+  ],
+  "variant_checks": [
+    [
+      11498,
+      "this",
+      "Array",
+      "[{\n\"number\": 3,\n\"values\": [5, null]\n}]",
+      true
+    ],
+    [
+      11503,
+      "this",
+      "Array",
+      "[{\n\"number\": 3,\n\"values\": [5, null]\n}]",
+      true
+    ],
+    [
+      11503,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11505,
+      "this",
+      "Array",
+      "[{\n\"number\": 3,\n\"values\": [5, null]\n}]",
+      true
+    ],
+    [
+      11505,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11511,
+      "this",
+      "PackedInt32Array",
+      "PackedInt32Array(-27, 0, 19)",
+      true
+    ],
+    [
+      11498,
+      "this",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11503,
+      "this",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11503,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11505,
+      "this",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11505,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11511,
+      "this",
+      "PackedInt32Array",
+      "PackedInt32Array(-27, 0, 19)",
+      true
+    ],
+    [
+      11498,
+      "this",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      11503,
+      "this",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      11503,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11505,
+      "this",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      11505,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11511,
+      "this",
+      "PackedInt32Array",
+      "PackedInt32Array(-27, 0, 19)",
+      true
+    ],
+    [
+      11498,
+      "this",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11503,
+      "this",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11503,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11505,
+      "this",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11505,
+      "limit",
+      "int",
+      "7",
+      true
+    ],
+    [
+      11511,
+      "this",
+      "PackedInt32Array",
+      "PackedInt32Array(-27, 0, 19)",
+      true
+    ]
+  ],
+  "body_results": [
+    [
+      [
+        "1:0:3:0",
+        "-1:-1:3:0",
+        "1:0:3:0",
+        "1:0:3:0"
+      ],
+      "headless",
+      0
+    ]
+  ],
+  "regression_exits": {
+    "detached-container-callback-frame": 0,
+    "inline-structured-accessors": 0,
+    "property-container-accessor-receivers": 0,
+    "property-inline-value-member-extensions": 0,
+    "property-mixed-nested-setter-arguments": 0,
+    "property-object-member-extensions": 0
+  },
+  "archived_sha256": {
+    "after-build.log": "16445c521b74822b0588d83bebfb83add4aafde9f32700175da4c3cba32bf585",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "f5767056f2543c5d0152345aae1140e695cc2517b4b000c6b1b6d14fd304f44d",
+    "before-engine.log": "d338dfc5bfd4c4f50152d5a0f55cdcedccdc010beabddb7f0ff94f7661228948",
+    "before-runner.log": "aca74c77a6cbd8612764e40aab02d68a00a62d693e1a905c607aad99e7d6487d",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "detached-container-callback-frame-engine.log": "f9e7444161677853276ae696ff8e6255c8dbd7b2286cd45a0fb5c2bf7fa9b245",
+    "detached-container-callback-frame-runner.log": "baffa0208e3d50c5c3060a44ad0045130f0565c5d0159a204bb930e4a075fa09",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "inline-structured-accessors-engine.log": "e5b9914e2a917673af1f8d48cb5293006c0b55f6ec2d4ae1bb118041d0db82f8",
+    "inline-structured-accessors-runner.log": "15693d44c3a2b188b3ce1e75d16ebbd54fd50bd20492c9309a0aafb07096cfcd",
+    "inline-structured-accessors.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-container-accessor-receivers-engine.log": "34411ddb4dd30db5a8a8474473eebf10372625ddae4571d55df64ce3062107af",
+    "property-container-accessor-receivers-runner.log": "58510fd434c0d15233e622fbcd14c5f3abb9a88462ec705efab006cc76b38a3c",
+    "property-container-accessor-receivers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-inline-value-member-extensions-engine.log": "bf496abe6148fe37255ce42d025d432b6549868742e4060ee8bbc94b3fdad635",
+    "property-inline-value-member-extensions-runner.log": "ccbfc897917cb94c033c47174fda0aefe959bc41ac9671097e92c70747a1300f",
+    "property-inline-value-member-extensions.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-mixed-nested-setter-arguments-engine.log": "d2fcf786bbb899479e6358f9c95c5d2a6091edec2dd6acd7432fccb37d464bfc",
+    "property-mixed-nested-setter-arguments-runner.log": "46ec81aa9dfb65ba3f75391504947448ef2228a567a1330491887a80a00f2d2c",
+    "property-mixed-nested-setter-arguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-object-member-extensions-engine.log": "858d846126fbaeac706068e14d72578ff28d11bb4b2afcfb8b88277e3e9c6ffa",
+    "property-object-member-extensions-runner.log": "9239661d9b897f1b698a685aa9b260680740c2df1f79bad7cd6868cd5d6f3a77",
+    "property-object-member-extensions.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}
