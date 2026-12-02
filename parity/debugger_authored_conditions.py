@@ -941,6 +941,18 @@ def null_boolean_headers(source):
     return fixture, expected
 
 
+def raw_short_template_operands(source):
+    function = "kotlin_raw_short_template_operands"
+    body = method_lines(source, function)
+    markers = ("|short-first=", "|short-second=", "compact short interpolation control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled", "short-first=alpha|short-second=37:suffix:same:suffix"]}
+    expected = [([STORE, line, function], {"first": "alpha", "second": 37, "suffix": "suffix"})
+                for line in anchors]
+    return fixture, expected
+
+
 def raw_line_template_operands(source):
     function = "kotlin_raw_line_template_operands"
     body = method_lines(source, function)
@@ -5608,6 +5620,7 @@ CASES = {
     "null-boolean-headers": null_boolean_headers,
     "structured-template-operands": structured_template_operands,
     "raw-line-template-operands": raw_line_template_operands,
+    "raw-short-template-operands": raw_short_template_operands,
     "mixed-template-concat": mixed_template_concat,
     "structured-index-operands": structured_index_operands,
     "structured-index-updates": structured_index_updates,

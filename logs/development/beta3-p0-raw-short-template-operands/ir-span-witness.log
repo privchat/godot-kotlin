@@ -1,0 +1,12 @@
+template IrStringConcatenationImpl line=2 90-169 """\n        |short-first=$first\n        |short-second=$second:${suffix}\n    """
+operand  IrConstImpl line=2 93-115 \n        |short-first=
+operand  IrGetValueImpl line=3 116-121 first
+operand  IrConstImpl line=3 121-144 \n        |short-second=
+operand  IrGetValueImpl line=4 145-151 second
+operand  IrConstImpl line=4 151-152 :
+operand  IrGetValueImpl line=4 154-160 suffix
+operand  IrConstImpl line=4 161-166 \n
+template IrStringConcatenationImpl line=6 194-216 "$joined:same:$suffix"
+operand  IrGetValueImpl line=6 196-202 joined
+operand  IrConstImpl line=6 202-208 :same:
+operand  IrGetValueImpl line=6 209-215 suffix

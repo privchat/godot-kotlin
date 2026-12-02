@@ -416,11 +416,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 int column = start - lineStart;
                 leadingTokens.putIfAbsent(line, column);
                 var position = new SourcePosition(line, column);
-                if (token == KtTokens.LONG_TEMPLATE_ENTRY_START) {
+                if (token == KtTokens.LONG_TEMPLATE_ENTRY_START || token == KtTokens.SHORT_TEMPLATE_ENTRY_START) {
                     pendingTemplateEntry = position;
                 } else if (pendingTemplateEntry != null && token != KtTokens.LPAR) {
                     // The resolved template's opening quote determines whether this is a later
-                    // line, including a raw string's complete ${...} entry on one authored line.
+                    // line, including a raw string's short or braced entry on one authored line.
                     templateOperands.put(position, pendingTemplateEntry);
                     pendingTemplateEntry = null;
                 }
@@ -4927,7 +4927,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (int index = 0; index < args.size(); index++) {
                 var arg = args.get(index);
                 var operand = splitConcatenatedTemplate(previous, arg);
-                if (operand == null) operand = bracedTemplateOperand(arg, template);
+                if (operand == null) operand = authoredTemplateOperand(arg, template);
                 if (operand != null && stoppedLines.add(operand.line())) args.set(index, instrument(arg, operand));
                 previous = arg;
             }
@@ -4952,9 +4952,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 value instanceof IrConst literal && literal.getValue() instanceof String;
         }
 
-        private Site bracedTemplateOperand(IrExpression argument, Site template) {
+        private Site authoredTemplateOperand(IrExpression argument, Site template) {
             // Literal text shares offsets with interpolation boundaries. Match only a
-            // nonconstant IR operand with the lexer's first token in a long template entry.
+            // nonconstant IR operand with the lexer's first token in an authored template entry.
             if (argument instanceof IrConst) return null;
             if (argument instanceof IrClassReference || argument instanceof IrGetClass)
                 return classLiteralTemplateOperand(argument, template);

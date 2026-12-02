@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r117-debug.gi8pUh/repo/parity/debugger_authored_conditions.py", line 6046, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r117-debug.gi8pUh/repo/parity/debugger_authored_conditions.py", line 6040, in main
+    verify(root, engine, log, args.case)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-r117-debug.gi8pUh/repo/parity/debugger_authored_conditions.py", line 6024, in verify
+    raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
+RuntimeError: Expected remote stops [(['res://scripts/break_store.kt', 1865, 'kotlin_raw_short_template_operands'], {'first': 'alpha', 'second': 37, 'suffix': 'suffix'}), (['res://scripts/break_store.kt', 1866, 'kotlin_raw_short_template_operands'], {'first': 'alpha', 'second': 37, 'suffix': 'suffix'}), (['res://scripts/break_store.kt', 1868, 'kotlin_raw_short_template_operands'], {'first': 'alpha', 'second': 37, 'suffix': 'suffix'})], got [(['res://scripts/break_store.kt', 1866, 'kotlin_raw_short_template_operands'], {'first': 'alpha', 'second': 37, 'suffix': 'suffix'}), (['res://scripts/break_store.kt', 1868, 'kotlin_raw_short_template_operands'], {'first': 'alpha', 'second': 37, 'suffix': 'suffix'})], see /private/tmp/godot-r117-debug.gi8pUh/before-engine.log

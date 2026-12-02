@@ -1,0 +1,424 @@
+{
+  "base": "a4d334763bec92b8adf4dca8a60998346c5feb1c",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "build_exits": {
+    "before": 0,
+    "after": 0
+  },
+  "library_sha256": {
+    "before": "91f0d3e349486f526d081bfc5c9a796e5660818e9dbcf46b76c3833a987202fb",
+    "after": "1ec768927f8bc01ef2b97b9f21acc59d6959bae926cb13b7804b89147a9f9dd4"
+  },
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "7abeac30ed2aeecc08391d247e7aed5e9053165b307d414753ab1d3f0948c0a7",
+    "binding/src/scripts/kotlin/break_store.kt": "9f7c41f9f56357f7640112f24b9c3ebdfe49a8a51f18292e2bd24a22898a2e41",
+    "dev.py": "865bbd44823004388bda968306d5245f1d71b5d7ca1a65315d6ae8f0d6dfc0ad",
+    "parity/debugger_authored_conditions.py": "ea7eedd1eb420630fa0630d51accd47bd4bf9b33b70d52444f2b66e4015d6963"
+  },
+  "artifact_sha256": {
+    "Fixture.kt": "2b85f74bde8b41d07b9319c61da6f26b406785e49df59e1c3856ced1bcd809d0",
+    "README.md": "6de33db8cf8e532de2b1d3d38143e31530020f9f937cdb154df8cbca17548743",
+    "TemplateOperandIr.java": "09b2e8dba5486949c17ffb50bd6329be9b2a7ff32e3e6f4083ddbed0a6fdb668",
+    "after-build.log": "fece48fdac844adda949327a899ca9f71b91ba00c04d0d2889f53f9801300544",
+    "after-engine.log": "e23a4f370b298e9cbed492cfc1c915dbb94b8d3d9b0cca5c38fff2ca45330291",
+    "after.log": "783e30a1590858434457819826f53ba6c2fb4936448ca2f7dfd041efeb6af784",
+    "before-build.log": "80db85cdad34fad9fa53b0cbaa2652cbb047006783cd7ba4e6a63a6405ec170f",
+    "before-engine.log": "fe61902c3ae1daf3df746018a1c753a3cb1bbb5fe854b2e126ab8a3efdd22782",
+    "before.log": "1f816ce0f4a49837bfbb2902c0d681c63067954cb093ed96087c317a8ffb26f8",
+    "ir-span-witness.log": "7654d5cbd6eba37dbf02c0553e2858772d3960f012ebf371f3b0618607060603",
+    "mixed-template-concat-engine.log": "8bb701873703f0def66f740ba87050d5bd4d03bf7be1affb1abe5bb3dac2fedf",
+    "mixed-template-concat.log": "75c529a19737c0cb7351a2e0f87727836e5406f5d3bf76ac0fc1ab63a8c27557",
+    "raw-line-template-operands-engine.log": "6e4754a2b611351276322d97f066573fa4b803997dea004e68e2f7dd28de8941",
+    "raw-line-template-operands.log": "b2237ea707847a891aacce4151a8d6a70ecbf15acc993c00f33cae5ab98abc74",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "step-engine.log": "6a06311a648cfc17be25d4329bbaf001434b31ac08d316115daf49df26aec888",
+    "step-repro.py": "b074b4be8eb0522210d268f11aeae7f995f49d64e34ab6ecd63f8cf78e3de101",
+    "step.log": "0809bf5c1c0eb72350db6ad4cfbcc730e51e30a6e4db823889f1b619377e2578",
+    "structured-template-operands-engine.log": "72ac18a996b050f4a427382559e27a28244862d6b1654e332796d150ffc80ee4",
+    "structured-template-operands.log": "c06a663112d19949c1c67b0b067bb7dbf0d90e5a8bd6bb7b08d7e9eb7d699657"
+  },
+  "results": {
+    "before": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lifetime": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 1054,
+        "slot_destroyed": 1054
+      },
+      "returns": [
+        "disabled",
+        "short-first=alpha|short-second=37:suffix:same:suffix"
+      ],
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          1866,
+          "kotlin_raw_short_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1868,
+          "kotlin_raw_short_template_operands"
+        ]
+      ],
+      "locals": [
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        },
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        }
+      ]
+    },
+    "after": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lifetime": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 1549,
+        "slot_destroyed": 1549
+      },
+      "returns": [
+        "disabled",
+        "short-first=alpha|short-second=37:suffix:same:suffix"
+      ],
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          1865,
+          "kotlin_raw_short_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1866,
+          "kotlin_raw_short_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1868,
+          "kotlin_raw_short_template_operands"
+        ]
+      ],
+      "locals": [
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        },
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        },
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        }
+      ]
+    },
+    "step": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lifetime": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 1553,
+        "slot_destroyed": 1553
+      },
+      "returns": [
+        "disabled",
+        "short-first=alpha|short-second=37:suffix:same:suffix"
+      ],
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          1865,
+          "kotlin_raw_short_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1866,
+          "kotlin_raw_short_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1868,
+          "kotlin_raw_short_template_operands"
+        ]
+      ],
+      "locals": [
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        },
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        },
+        {
+          "first": "alpha",
+          "second": 37,
+          "suffix": "suffix"
+        }
+      ]
+    },
+    "raw-line-template-operands": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lifetime": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 2102,
+        "slot_destroyed": 2102
+      },
+      "returns": [
+        "disabled",
+        "first=alpha|second=beta|branch=chosen:same:control:11:abcde"
+      ],
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          1882,
+          "kotlin_raw_line_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1883,
+          "kotlin_raw_line_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1884,
+          "kotlin_raw_line_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1886,
+          "kotlin_raw_line_template_operands"
+        ]
+      ]
+    },
+    "structured-template-operands": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lifetime": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 8609,
+        "slot_destroyed": 8609
+      },
+      "returns": [
+        "none",
+        "z",
+        "first:value",
+        "ab",
+        "second:fallback",
+        "cd",
+        "raw:chosen:second",
+        "efgh",
+        "ordinary:control",
+        "i",
+        "none",
+        "jz",
+        "comment:value",
+        "k",
+        "raw:group:next",
+        "lm",
+        "scalar:188",
+        "",
+        "class:static",
+        "s",
+        "class:dynamic",
+        "tu",
+        "none",
+        "vz",
+        "values:startone:kotlin.Unit",
+        "w",
+        "enum:READY: end",
+        "x",
+        "none",
+        "yz"
+      ],
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          1919,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1925,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1931,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1933,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1942,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1954,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1961,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1964,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1971,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1977,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1985,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          1998,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2000,
+          "kotlin_structured_template_operands"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2007,
+          "kotlin_structured_template_operands"
+        ]
+      ]
+    },
+    "mixed-template-concat": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lifetime": {
+        "instance_create": 1,
+        "instance_free": 1,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "slot_alloc": 5085,
+        "slot_destroyed": 5085
+      },
+      "returns": [
+        "lhs:left:right",
+        "ab",
+        "lhs:left:right",
+        "cd",
+        "lhs:left:right",
+        "ef",
+        "ordinary:control",
+        "gh",
+        "lhs:left:right",
+        "i",
+        "lhs:left:right",
+        "j",
+        "lhs:left:right",
+        "kl",
+        "lhs:left:right",
+        "mn",
+        "lhs:left:middle:right",
+        "opq"
+      ],
+      "frames": [
+        [
+          "res://scripts/break_store.kt",
+          2030,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2034,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2038,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2041,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2044,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2048,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2052,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2056,
+          "kotlin_mixed_template_concat"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          2059,
+          "kotlin_mixed_template_concat"
+        ]
+      ]
+    }
+  }
+}
