@@ -1,0 +1,32 @@
+{
+  "headless": true,
+  "clean_checkout": "697d111b9604a79ab871dc4b14c4744967afc9ae",
+  "exits": {
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "codeedit": 0,
+    "csharp_kotlin_resource_uid": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "2d06ecd4f883e93798e1f8cc44a7ec279976b5904637a29ccef158827a1134d6",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "build.log": "5e36dbdbea511c42e23d079ace37e20f6a2ab02c866f85fa841447397a0c877b",
+    "codeedit.log": "0961df842e7e56dcfa2da6ac8adfa1c7bcd4c1d00d7cbb5fb7f33bb64c10e13c",
+    "debugger-engine.log": "4743a7c0eb3eed7badb46b637f327e04d84843b8a5958e3ba44054fbc915b2bd",
+    "debugger.log": "a9f4f5eb58dbc9a212dec57cb7b18dccf1a92e298c753e3f356dc26975fc6869",
+    "git.json": "fcb18caf81e68aaa27f1b45c936aa24a430c435759ee13002e863fec175c1c23",
+    "git.log": "f3b96ba398d9b181f3bea9acce0ed939ca667b3623a1dbaf075a0188f6ee3e86",
+    "kbudgetrenamedfunctionchain.log": "b033696aed7d8f007e85edb18ca7393fea5ec1f739b9bf92d9bbe3b50af6d89d",
+    "reference-logs/csharp-reference-codesign.log": "45f774ab441774a2b4b08c45fda11dea6f9d6ea48bfee241723505db21da70ac",
+    "reference-logs/csharp-reference-resourceuid-csharp-warmup.log": "71dda9f2fbe5e4fd0e27e00599ccfcef42fc99102aacef544a0aaa45b0172cd3",
+    "reference-logs/csharp-reference-resourceuid-csharp.log": "5767db44aa385c613b0227fed8a67566f8259f86dc7ae74bf2aaf524265c823c",
+    "reference-logs/csharp-reference-resourceuid-invalid-kotlin-warmup.log": "b91199fe7638475a33c6c65d870fe5da021f5a6419cc842f95d07960173d5ac3",
+    "reference-logs/csharp-reference-resourceuid-invalid-kotlin.log": "cc829fb6ef0efef77e38dcac7ad7f34744a78244aacf67f5bbf6a46248607de5",
+    "reference-logs/csharp-reference-resourceuid-kotlin-warmup.log": "d62de24b131efa32dbe6c92a0b733e3aa2eab229f9a57a12f2e541c14494e50a",
+    "reference-logs/csharp-reference-resourceuid-kotlin.log": "936284bd2aea900b6f7ce49086405a3bb79e0eb138276d67b304170d4ab0c997",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "uid.json": "22f1d584c013614e097d379d81b1a9b3a1aee86d4779b7b823ed2fd38db912fd"
+  }
+}

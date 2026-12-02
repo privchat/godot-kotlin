@@ -41,6 +41,8 @@
 
 - 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算重命名导入、参数化引用远程断点、Git 混合结构恢复以及官方 C# 资源依赖重命名对照。 [实跑](../logs/development/beta3-p0-round111-combined/manifest.json)
 
+- 同一干净 beta3 提交中，四项候选通过联合验收。覆盖超预算函数类型别名、跨行引用远程断点、Git 混合恢复总数及官方 C# UID 对照。 [实跑](../logs/development/beta3-p0-round112-combined/manifest.json)
+
 - glTF 其余十个导入及导出回调错误签名实跑 90 格，保留三个合法状态，拒绝六类非法值。验证真实场景、PNG、GLB、回退与注销，四组官方 C# 共享工作流一致。 [实跑](../logs/development/beta3-p0-gltf-remaining-error-callbacks/manifest.json)
 
 - glTF 解析后处理、场景转换后处理和预序列化在原生窄化前将六种非法错误码映射为 FAILED。文件和缓冲区导入均拒绝错误；导出保留引擎的继续行为。官方 .NET 和 Kotlin 共享对照通过。 [实跑](../logs/development/beta3-p0-gltf-stage-error-domain/manifest.json)

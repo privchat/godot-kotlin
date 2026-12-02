@@ -1,0 +1,1 @@
+AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[9553, 9554, 9556, 9560, 9562, 9564, 9565] log=/private/tmp/godot-r112-combined.fTHnYl/debugger-engine.log case=leading-reference-operators
