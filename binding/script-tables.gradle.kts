@@ -2851,6 +2851,43 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
         if (before.kind == TokKind.ID && toks.getOrNull(index - 2)?.text == ":") return false  // `fun f(): T {`
         return true
     }
+    // Typed lambda formals can span lines. Match a bounded nominal header before assigning any line a body hook.
+    // The IR pass determines which typed values are safe to read and snapshot in a detached frame.
+    fun nominalLambdaArrow(opening: Int): Int {
+        if (!opensLambda(opening)) return -1
+        val start = toks[opening]
+        var cursor = opening + 1
+        fun next(): Tok? = toks.getOrNull(cursor)?.takeIf {
+            it.line - start.line < 16 && it.end - start.start <= 4096
+        }
+        fun take(text: String): Boolean {
+            if (next()?.text != text) return false
+            cursor++
+            return true
+        }
+        fun nominalType(depth: Int): Boolean {
+            if (depth > 4) return false
+            do {
+                if (next()?.kind != TokKind.ID) return false
+                cursor++
+                if (take("<")) {
+                    do {
+                        if (!nominalType(depth + 1)) return false
+                    } while (take(",") && next()?.text != ">")
+                    if (!take(">")) return false
+                }
+            } while (take("."))
+            take("?")
+            return true
+        }
+        do {
+            if (next()?.kind != TokKind.ID) return -1
+            cursor++
+            if (take(":") && !nominalType(0)) return -1
+        } while (take(",") && next()?.text != "->")
+        return if (next()?.text == "->") cursor else -1
+    }
+
     /** Whether the lambda opened at [index] (no explicit parameters) refers to `it` outside any nested lambda. */
     fun usesImplicitIt(index: Int): Boolean {
         val close = closeOf[index] ?: return false
@@ -2997,8 +3034,9 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
     // ends a statement (`k++`), not a binary operator continuing onto the next line.
     fun postfixStep(at: Int): Boolean = at > 0 && toks[at].kind == TokKind.PUNCT && toks[at].text in setOf("+", "-") &&
         toks[at - 1].text == toks[at].text && toks[at - 1].end == toks[at].start
+    var lambdaParametersEnd = -1
     for ((index, tok) in toks.withIndex()) {
-        val firstOnLine = index > 0 && toks[index - 1].line < tok.line
+        val firstOnLine = index > 0 && index > lambdaParametersEnd && toks[index - 1].line < tok.line
         if (firstOnLine && isConditionLiteral(index)) {
             val pairs = hookArguments()
             edits.add(SourceEdit(tok.start, 0,
@@ -3166,8 +3204,10 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                     var arrow = index + 1
                     while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
                         (toks[arrow].kind == TokKind.ID || toks[arrow].text in setOf(",", "(", ")", ":"))) arrow++
-                    val lambdaArrowAt = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
+                    val singleLineArrow = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
+                    val lambdaArrowAt = if (singleLineArrow >= 0) singleLineArrow else nominalLambdaArrow(index)
                     val kind = classify(index, lambdaArrowAt)
+                    if (lambdaArrowAt >= 0 && opensLambda(index)) lambdaParametersEnd = lambdaArrowAt
                     // P5-119 — names the block binds before its first statement: a `for` loop's variable(s) and a
                     // lambda's explicit parameters (`{ a, (k, v) -> …`); the implicit `it` is not named (whether it
                     // exists depends on the expected function type, which this pass cannot see).
@@ -3198,11 +3238,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                     // P5-125 — a lambda with no parameter list whose own body uses `it`: `it` exists there (the source
                     // would not compile otherwise), so it is a local of that block.
                     if (lambdaArrowAt < 0 && (kind == 'B') && opensLambda(index) && usesImplicitIt(index)) bound.add("it")
-                    if (lambdaArrowAt >= 0) {
+                    if (singleLineArrow >= 0) {
                         var k = index + 1
                         var expectName = true
                         var depth = 0
-                        while (k < arrow) {
+                        while (k < singleLineArrow) {
                             val t2 = toks[k]
                             if (t2.text == "(") depth++
                             if (t2.text == ")") depth--

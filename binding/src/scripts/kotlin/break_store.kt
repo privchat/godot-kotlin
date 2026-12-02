@@ -11488,6 +11488,61 @@ class BreakStore : GodotScript() {
         return "cleared-math"
     }
 
+    private var detachedContainerCallback:
+        ((MutableList<Map<String, Any?>>?, Map<String, List<Int?>>, godot.scripting.PackedInt32Array) -> Int)? = null
+
+    fun kotlin_debug_store_container_callback(throwing: Boolean): String {
+        detachedContainerCallback = {
+            payload: MutableList<Map<String, Any?>>?,
+            groups: Map<String, List<Int?>>,
+            metrics: godot.scripting.PackedInt32Array ->
+            val n = payload?.size ?: 0
+            check(n >= 0) // container callback before
+            payload?.clear()
+            check(payload?.size != n || n == 0) // container callback after
+            if (throwing) throw IllegalStateException("container callback fixture")
+            n + groups.size + metrics.values.size
+        }
+        return "stored-containers"
+    }
+
+    fun kotlin_debug_invoke_container_callback(mode: String): String {
+        var customReads = 0
+        val custom = object : AbstractList<Int>() {
+            override val size: Int get() {
+                customReads++
+                return 1
+            }
+            override fun get(index: Int): Int {
+                customReads++
+                return index
+            }
+        }
+        val cycle = linkedMapOf<String, Any?>()
+        cycle["cycle"] = cycle
+        val payload: MutableList<Map<String, Any?>>? = when (mode) {
+            "live", "throw" -> arrayListOf(mapOf("n" to 7, "flags" to listOf(true, null)))
+            "custom" -> arrayListOf(mapOf("custom" to custom))
+            "cycle" -> arrayListOf(cycle)
+            "budget" -> arrayListOf(mapOf("oversize" to ArrayList(List(65) { 1 })))
+            else -> null
+        }
+        val groups = linkedMapOf("cells" to listOf(5, null))
+        val metrics = godot.scripting.PackedInt32Array(listOf(-2, 9))
+        val callback = checkNotNull(detachedContainerCallback)
+        val result = try {
+            callback(payload, groups, metrics) // container callback invoke
+        } catch (_: IllegalStateException) {
+            -1
+        }
+        return "$result:${payload?.size ?: -1}:$customReads" // container callback caller
+    }
+
+    fun kotlin_debug_clear_container_callback(): String {
+        detachedContainerCallback = null
+        return "cleared-containers"
+    }
+
     fun kotlin_debug_store_detached_callback(throwing: Boolean): String {
         val captured = 43L
         detachedDebugCallback = { value ->

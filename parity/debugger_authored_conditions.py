@@ -2662,14 +2662,14 @@ def detached_typed_math_callback_frame(source):
     before, after, caller, called = [marked(label) for label in ("before", "after", "caller", "invoke")]
     callback = "lambda in " + store
     frames, expected, variants = [], [], []
-    values = {name: [] for name in ("point", "tint", "node")}
+    values = {name: [] for name in ("point", "tint", "node", "tintAlias")}
     for concrete, amount, result in ((True, 87, 87), (False, 41, 41), (True, 87, -1)):
         for stop in (before, after):
             frames.append([6, STORE, stop, callback, STORE, called, invoke])
             expected.append(([STORE, stop, callback], {"amount": amount, "callerLocal": None, "result": None}))
             color = ("Color", "Color(0.25, 0.5, 0.75, 0.5)") if concrete else ("Nil", "null")
             obj = ("EncodedObjectAsID", "<borrowed-object>") if concrete and stop == before else ("Nil", "null")
-            types = {"point": ("Vector2i", "Vector2i(3, 7)"), "tint": color, "node": obj}
+            types = {"point": ("Vector2i", "Vector2i(3, 7)"), "tint": color, "node": obj, "tintAlias": color}
             for name, (kind, value) in types.items():
                 values[name].append(value)
                 variants.append([stop, name, kind])
@@ -2679,16 +2679,69 @@ def detached_typed_math_callback_frame(source):
         "anchors": [before, after, caller],
         "calls": [[store, False], [invoke, True], [invoke, False], [store, True], [invoke, True], [clear]],
         "record_full_stack": True,
-        "unique_locals": ["point", "tint", "amount", "callerLocal", "result"],
+        "unique_locals": ["point", "tint", "tintAlias", "amount", "callerLocal", "result"],
         "expected_full_stacks": frames,
         "variant_frame_prefix": "lambda in ",
         "variant_values": values,
         "expected_variants": variants,
-        "present_locals": {before: ["point", "tint", "node", "amount"],
-                           after: ["point", "tint", "node", "amount"], caller: ["callerLocal", "result"]},
+        "present_locals": {before: ["point", "tint", "node", "tintAlias", "amount"],
+                           after: ["point", "tint", "node", "tintAlias", "amount"], caller: ["callerLocal", "result"]},
         "absent_locals": {before: ["callerLocal", "result"], after: ["callerLocal", "result"],
-                          caller: ["point", "tint", "amount"]},
+                          caller: ["point", "tint", "tintAlias", "amount"]},
         "results": ["stored-math", "87:91:true", "41:91:true", "stored-math", "-1:91:true", "cleared-math"],
+    }, expected
+
+
+def detached_container_callback_frame(source):
+    store = "kotlin_debug_store_container_callback"
+    invoke = "kotlin_debug_invoke_container_callback"
+    clear = "kotlin_debug_clear_container_callback"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// container callback " + label))
+
+    before, after, caller, called = [marked(label) for label in ("before", "after", "caller", "invoke")]
+    callback = "lambda in " + store
+    variants = []
+    frames = []
+    expected = []
+    formals = ("payload", "groups", "metrics")
+    values = {name: [] for name in formals}
+    live = ("Array", '[{"n": 7, "flags": [true, null]}]')
+    limit = ("String", '"<collection exceeds debug limit>"')
+    cases = (
+        ("live", 1, 4, live),
+        ("null", 0, 3, ("Nil", "null")),
+        ("custom", 1, 4, ("String", '"<collection unavailable>"')),
+        ("cycle", 1, 4, limit),
+        ("budget", 1, 4, limit),
+        ("throw", 1, -1, live),
+    )
+    for _, count, result, payload in cases:
+        for stop in (before, after):
+            frames.append([6, STORE, stop, callback, STORE, called, invoke])
+            expected.append(([STORE, stop, callback], {"n": count, "result": None, "payload": json.loads(payload[1])}))
+            for name, (kind, value) in zip(formals, (
+                payload, ("Dictionary", '{"cells": [5, null]}'), ("PackedInt32Array", "PackedInt32Array(-2, 9)"),
+            )):
+                values[name].append(value)
+                variants.append([stop, name, kind])
+        frames.append([3, STORE, caller, invoke])
+        expected.append(([STORE, caller, invoke], {"n": None, "result": result, "payload": [] if count else None}))
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store, False], *[[invoke, case[0]] for case in cases[:-1]], [store, True], [invoke, "throw"], [clear]],
+        "record_full_stack": True,
+        "unique_locals": ["n", "result"],
+        "expected_full_stacks": frames,
+        "variant_frame_prefix": "lambda in ",
+        "variant_values": values,
+        "expected_variants": variants,
+        "present_locals": {before: [*formals, "n"], after: [*formals, "n"], caller: [*formals, "result"]},
+        "absent_locals": {before: ["result"], after: ["result"], caller: ["n"]},
+        "results": ["stored-containers", "4:0:0", "3:-1:0", "4:0:0", "4:0:0", "4:0:0",
+                    "stored-containers", "-1:0:0", "cleared-containers"],
     }, expected
 
 
@@ -6228,6 +6281,7 @@ CASES = {
     "detached-stored-lambda-frame": detached_stored_lambda_frame,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
+    "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,

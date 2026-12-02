@@ -622,6 +622,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.StringName"), new FqName("godot.scripting.NodePath"),
             new FqName("godot.scripting.RID"), new FqName("godot.scripting.GodotSignal"),
             new FqName("godot.scripting.Callable"), new FqName("godot.scripting.GodotObject"),
+            new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
+            new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
+
+        private static final Set<FqName> PACKED_ARGUMENT_TYPES = Set.of(
             new FqName("godot.scripting.PackedByteArray"),
             new FqName("godot.scripting.PackedInt32Array"),
             new FqName("godot.scripting.PackedInt64Array"),
@@ -631,9 +635,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             new FqName("godot.scripting.PackedVector2Array"),
             new FqName("godot.scripting.PackedVector3Array"),
             new FqName("godot.scripting.PackedVector4Array"),
-            new FqName("godot.scripting.PackedColorArray"),
-            new FqName("godot.scripting.Node"), new FqName("godot.scripting.Node2D"),
-            new FqName("godot.scripting.RefCounted"), new FqName("godot.api.Resource"));
+            new FqName("godot.scripting.PackedColorArray"));
 
         // These detached formals use a frame whose locals store opaque IDs for live objects.
         private static final Set<FqName> DETACHED_OBJECT_ARGUMENT_TYPES = Set.of(
@@ -833,7 +835,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (isDebuggerScalar(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
-            if (ACCESSOR_MATH_TYPES.contains(name) || ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
+            if (ACCESSOR_MATH_TYPES.contains(name) || ACCESSOR_ARGUMENT_TYPES.contains(name) ||
+                PACKED_ARGUMENT_TYPES.contains(name)) return true;
             if (isAccessorCollectionType(type, name.asString(), 0)) return true;
             // Generated wrapper subclasses carry the same borrowed instance ID as GodotObject.
             return name.parent().asString().equals("godot.api") && isClassOrDerivedFrom(type, "godot.scripting.GodotObject");
@@ -1056,42 +1059,67 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private record DetachedCallback(Site declaration, List<IrValueParameter> arguments) {}
 
+        private boolean isDetachedContainerArgument(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            return name != null && (PACKED_ARGUMENT_TYPES.contains(name) ||
+                isAccessorCollectionType(type, name.asString(), 0));
+        }
+
         private DetachedCallback detachedCallback(IrSimpleFunction function, int firstHook) {
             if (function == null) return null;
             var arguments = function.getParameters();
             if (arguments.isEmpty() || arguments.stream().anyMatch(argument ->
                 argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
                     !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType()) ||
-                        isAccessorMathType(argument.getType())))) return null;
+                        isAccessorMathType(argument.getType()) ||
+                        isDetachedContainerArgument(argument.getType())))) return null;
             var declaration = site(function.getStartOffset());
             if (declaration == null || firstHook <= declaration.line()) return null;
 
-            // Require the authored names and order on a separate line before
-            // opening an independent frame without repeating a body hook.
-            var line = lines.get(declaration.line());
+            // Prove the written names and order before the first body hook. Parse only
+            // the bounded formal header, never a declaration hidden in the callback body.
+            int lineCount = Math.min(16, firstHook - declaration.line());
+            var header = new StringBuilder();
+            int column = entry.getColumnNumber(declaration.offset());
+            for (int index = 0; index < lineCount; index++) {
+                var line = lines.get(declaration.line() + index);
+                int begin = index == 0 ? column : 0;
+                if (header.length() + line.length() - begin > 4096) return null;
+                header.append(line, begin, line.length()).append('\n');
+            }
             var lexer = new KotlinLexer();
-            lexer.start(line.substring(entry.getColumnNumber(declaration.offset())));
-            if (callbackToken(lexer) != KtTokens.LBRACE) return null;
-            lexer.advance();
+            lexer.start(header);
+            if (!consumeCallbackToken(lexer, KtTokens.LBRACE)) return null;
             for (int index = 0; index < arguments.size(); index++) {
                 if (callbackToken(lexer) != KtTokens.IDENTIFIER ||
                     !arguments.get(index).getName().asString().equals(lexer.getTokenText())) return null;
                 lexer.advance();
-                if (callbackToken(lexer) == KtTokens.COLON) {
-                    // The IR admits only the safe nominal types above. This token check ties the
-                    // typed binder to its authored slot and excludes destructuring or nested syntax.
-                    do {
-                        lexer.advance();
-                        if (callbackToken(lexer) != KtTokens.IDENTIFIER) return null;
-                        lexer.advance();
-                    } while (callbackToken(lexer) == KtTokens.DOT);
-                    if (callbackToken(lexer) == KtTokens.QUEST) lexer.advance();
-                }
-                boolean finalArgument = index + 1 == arguments.size();
-                if (callbackToken(lexer) != (finalArgument ? KtTokens.ARROW : KtTokens.COMMA)) return null;
-                if (!finalArgument) lexer.advance();
+                if (consumeCallbackToken(lexer, KtTokens.COLON) && !callbackNominalType(lexer, 0)) return null;
+                if (index + 1 < arguments.size() && !consumeCallbackToken(lexer, KtTokens.COMMA)) return null;
             }
-            return new DetachedCallback(declaration, arguments);
+            consumeCallbackToken(lexer, KtTokens.COMMA);
+            return consumeCallbackToken(lexer, KtTokens.ARROW) ? new DetachedCallback(declaration, arguments) : null;
+        }
+
+        private static boolean callbackNominalType(KotlinLexer lexer, int depth) {
+            if (depth > 4) return false;
+            do {
+                if (!consumeCallbackToken(lexer, KtTokens.IDENTIFIER)) return false;
+                if (consumeCallbackToken(lexer, KtTokens.LT)) {
+                    do {
+                        if (!callbackNominalType(lexer, depth + 1)) return false;
+                    } while (consumeCallbackToken(lexer, KtTokens.COMMA) && callbackToken(lexer) != KtTokens.GT);
+                    if (!consumeCallbackToken(lexer, KtTokens.GT)) return false;
+                }
+            } while (consumeCallbackToken(lexer, KtTokens.DOT));
+            consumeCallbackToken(lexer, KtTokens.QUEST);
+            return true;
+        }
+
+        private static boolean consumeCallbackToken(KotlinLexer lexer, IElementType expected) {
+            if (callbackToken(lexer) != expected) return false;
+            lexer.advance();
+            return true;
         }
 
         private static IElementType callbackToken(KotlinLexer lexer) {

@@ -1,0 +1,757 @@
+{
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "frozen_baseline": "a2ea31b44634b4830f2c17c6769ce3791f855256",
+  "baseline_compile_exit": 1,
+  "baseline_failure": "Statement rewrite inserted its hook before the first multiline lambda formal.",
+  "candidate_build_exit": 0,
+  "actual": {
+    "stops": [
+      [
+        [
+          "res://scripts/break_store.kt",
+          11500,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": [
+            {
+              "flags": [
+                true,
+                null
+              ],
+              "n": 7
+            }
+          ],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11502,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": [
+            {
+              "flags": [
+                true,
+                null
+              ],
+              "n": 7
+            }
+          ],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11538,
+          "kotlin_debug_invoke_container_callback"
+        ],
+        {
+          "payload": [],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": "godot.scripting.PackedInt32Array@1a502ca0",
+          "result": 4
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11500,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": null,
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 0
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11502,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": null,
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 0
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11538,
+          "kotlin_debug_invoke_container_callback"
+        ],
+        {
+          "payload": null,
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": "godot.scripting.PackedInt32Array@1ad52558",
+          "result": 3
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11500,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": "<collection unavailable>",
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11502,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": "<collection unavailable>",
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11538,
+          "kotlin_debug_invoke_container_callback"
+        ],
+        {
+          "payload": [],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": "godot.scripting.PackedInt32Array@1a6ac480",
+          "result": 4
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11500,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": "<collection exceeds debug limit>",
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11502,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": "<collection exceeds debug limit>",
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11538,
+          "kotlin_debug_invoke_container_callback"
+        ],
+        {
+          "payload": [],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": "godot.scripting.PackedInt32Array@1ad2fae0",
+          "result": 4
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11500,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": "<collection exceeds debug limit>",
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11502,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": "<collection exceeds debug limit>",
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11538,
+          "kotlin_debug_invoke_container_callback"
+        ],
+        {
+          "payload": [],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": "godot.scripting.PackedInt32Array@1a5501a0",
+          "result": 4
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11500,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": [
+            {
+              "flags": [
+                true,
+                null
+              ],
+              "n": 7
+            }
+          ],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11502,
+          "lambda in kotlin_debug_store_container_callback"
+        ],
+        {
+          "payload": [
+            {
+              "flags": [
+                true,
+                null
+              ],
+              "n": 7
+            }
+          ],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": [
+            -2,
+            9
+          ],
+          "n": 1
+        }
+      ],
+      [
+        [
+          "res://scripts/break_store.kt",
+          11538,
+          "kotlin_debug_invoke_container_callback"
+        ],
+        {
+          "payload": [],
+          "groups": {
+            "cells": [
+              5,
+              null
+            ]
+          },
+          "metrics": "godot.scripting.PackedInt32Array@1a934b38",
+          "result": -1
+        }
+      ]
+    ],
+    "variants": [
+      [
+        11500,
+        "payload",
+        "Array",
+        "[{\n\"flags\": [true, null],\n\"n\": 7\n}]",
+        true
+      ],
+      [
+        11500,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11500,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11502,
+        "payload",
+        "Array",
+        "[{\n\"flags\": [true, null],\n\"n\": 7\n}]",
+        true
+      ],
+      [
+        11502,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11502,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11500,
+        "payload",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        11500,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11500,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11502,
+        "payload",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        11502,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11502,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11500,
+        "payload",
+        "String",
+        "\"<collection unavailable>\"",
+        true
+      ],
+      [
+        11500,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11500,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11502,
+        "payload",
+        "String",
+        "\"<collection unavailable>\"",
+        true
+      ],
+      [
+        11502,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11502,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11500,
+        "payload",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        11500,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11500,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11502,
+        "payload",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        11502,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11502,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11500,
+        "payload",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        11500,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11500,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11502,
+        "payload",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        11502,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11502,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11500,
+        "payload",
+        "Array",
+        "[{\n\"flags\": [true, null],\n\"n\": 7\n}]",
+        true
+      ],
+      [
+        11500,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11500,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ],
+      [
+        11502,
+        "payload",
+        "Array",
+        "[{\n\"flags\": [true, null],\n\"n\": 7\n}]",
+        true
+      ],
+      [
+        11502,
+        "groups",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        11502,
+        "metrics",
+        "PackedInt32Array",
+        "PackedInt32Array(-2, 9)",
+        true
+      ]
+    ],
+    "result": [
+      [
+        [
+          "stored-containers",
+          "4:0:0",
+          "3:-1:0",
+          "4:0:0",
+          "4:0:0",
+          "4:0:0",
+          "stored-containers",
+          "-1:0:0",
+          "cleared-containers"
+        ],
+        "headless",
+        0
+      ]
+    ],
+    "existing_nullable_alias_variants": [
+      [
+        11463,
+        "tintAlias",
+        "Color",
+        "Color(0.25, 0.5, 0.75, 0.5)",
+        true
+      ],
+      [
+        11465,
+        "tintAlias",
+        "Color",
+        "Color(0.25, 0.5, 0.75, 0.5)",
+        true
+      ],
+      [
+        11463,
+        "tintAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        11465,
+        "tintAlias",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        11463,
+        "tintAlias",
+        "Color",
+        "Color(0.25, 0.5, 0.75, 0.5)",
+        true
+      ],
+      [
+        11465,
+        "tintAlias",
+        "Color",
+        "Color(0.25, 0.5, 0.75, 0.5)",
+        true
+      ]
+    ]
+  },
+  "controls": {
+    "detached-typed-math-callback-frame": 0,
+    "detached-container-callback-frame": 0,
+    "detached-multi-scalar-callback-frame": 0,
+    "detached-object-callback-frame": 0,
+    "detached-stored-lambda-frame": 0,
+    "detached-wrapper-callback-frame": 0,
+    "property-mixed-nested-setter-arguments": 0
+  },
+  "input_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "95baef38dade23dc09b1e20ae5e32f9b87a30b88f4bd931136945cc78d393fed",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline-rewrite-failure.log": "89bca09fcc96246ab6faef914d01e78cbf0c39fc7f37f416fca8504a966d7a9a",
+    "before-build.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "detached-container-callback-frame-engine.log": "e92accf933264d9649dd4a4c46a40f4e514d7d0376a4090a198c84deaa08a2cd",
+    "detached-container-callback-frame-runner.log": "b7b9a89bc3952f186bdbb1e3be71620c4e61d180e23319586180975d2c215952",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-multi-scalar-callback-frame-engine.log": "3001bda8bbd2b31156b171f68e7c7bca5fa94e4376769ba70d51c2ab1ff5b8c0",
+    "detached-multi-scalar-callback-frame-runner.log": "622e7121667973460949f967267e4a43dc826c8f77bee854ef409fad63bdabc4",
+    "detached-multi-scalar-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-object-callback-frame-engine.log": "fc27fae8b2c0da2474a1fa16df62622cda574d9c95a47a5d1b1aa00527b26db9",
+    "detached-object-callback-frame-runner.log": "85bc422d12c043e26d6eb4f37c81a24c865f4cf88bf05d27c98102ef7e69330a",
+    "detached-object-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-stored-lambda-frame-engine.log": "9fa87fa3df7eff4d2e285b61bed5208978501a0853221527d70f73e2262134a8",
+    "detached-stored-lambda-frame-runner.log": "ef468712b0f0572c66f72e5a4e28478319c272371008b21cb5a8f297d77b286b",
+    "detached-stored-lambda-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-typed-math-callback-frame-engine.log": "6daf2161fdc46797e65faf8e93664cc8db86b4d3a75d25476480a53eb38c5d3b",
+    "detached-typed-math-callback-frame-runner.log": "08fd4e4d05e2324093a510735883707a4336764aa902b06833f9259e4d09404d",
+    "detached-typed-math-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-wrapper-callback-frame-engine.log": "fe449766d7be37cb12b7226124c69c0aad7aaf34c0556e14d6192bf6924f6a30",
+    "detached-wrapper-callback-frame-runner.log": "1fbd028f225d267d5c912c09e94443e9d777f5aa422a1c03e65b5de7e0b238a9",
+    "detached-wrapper-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-mixed-nested-setter-arguments-engine.log": "f50fdd24c40c4083814d9107afbd181032d50dd099306d0eddd3adf1936b6847",
+    "property-mixed-nested-setter-arguments-runner.log": "16c86ac4c8628d449698ba0850370f396ec1547a0b49f41055e0ee17ac5b7779",
+    "property-mixed-nested-setter-arguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verified-generated-header.log": "231f18bef40402eda9bf9cdd5787c963dea3f40fcf5dcb1432838627bc9de9ac"
+  }
+}

@@ -93,6 +93,16 @@ private fun enterAuthoredDebugFrame(frame: ScriptStackFrame): ScriptStackFrame {
 
 private fun snapshotAccessorArgument(value: Any?): Any? {
     if (value is GodotObject) return snapshotAuthoredObject(value)
+    snapshotAuthoredContainer(value)?.let { return it }
+    if (value !is Callable) return value
+    // Godot's debugger packets discard Callable targets. Keep only an entry-time description.
+    if (value.isHandout) return "Callable(handout)"
+    val kind = if (value.isRetained) "retained" else "borrowed"
+    return if (CallableBridge.isIncomingRegistered(value.incomingId)) "Callable($kind)"
+    else "Callable($kind, unavailable)"
+}
+
+private fun snapshotAuthoredContainer(value: Any?): Any? {
     when (value) {
         is PackedByteArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) { it.toLong() }
         is PackedInt32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) { it.toLong() }
@@ -116,12 +126,7 @@ private fun snapshotAccessorArgument(value: Any?): Any? {
             ACCESSOR_COLLECTION_UNAVAILABLE
         }
     }
-    if (value !is Callable) return value
-    // Godot's debugger packets discard Callable targets. Keep only an entry-time description.
-    if (value.isHandout) return "Callable(handout)"
-    val kind = if (value.isRetained) "retained" else "borrowed"
-    return if (CallableBridge.isIncomingRegistered(value.incomingId)) "Callable($kind)"
-    else "Callable($kind, unavailable)"
+    return null
 }
 
 private const val MAX_ACCESSOR_COLLECTION_ITEMS = 64
@@ -335,7 +340,9 @@ internal fun beginStoredDebugCallback(
         snapshotObjectLocals = hasObjectArguments,
         authoredArguments = (formals.indices step 2).map { index ->
             val value = formals[index + 1]
-            (formals[index] as String) to if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
+            val snapshot = snapshotAuthoredContainer(value)
+                ?: if (hasObjectArguments) snapshotObjectCallbackLocal(value) else value
+            (formals[index] as String) to snapshot
         },
     )
     val scope = DebugContinuationScope(caller, callbackFrame = callback)

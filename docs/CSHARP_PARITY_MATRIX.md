@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+跨行编写的存储 lambda 形参由源码与 IR 共同核对。同一脚本实例离开原帧后，实际远程调试可显示入口时的有界标准 List、Map 和打包数组，回调修改输入后仍保留暂停快照。自定义容器无读取器副作用，环和超限显式拒绝，返回、抛出及后续调用均恢复调用者帧。 [18 个实际停点与 36 个 Variant](../logs/development/beta3-p0-detached-container-callbacks/result.json)
+
 
 `Control` 与 `StyleBox` 的 `_get_minimum_size` 通过真实布局读取。Kotlin 回调在 Float32 边界拒绝两轴的无穷、NaN 和溢出，改用原生零向量，保留 StyleBox 外边距和有效尺寸计算。两版官方 beta3 的 Control、StyleBox、PanelContainer 及再次设置有效尺寸四项输出一致，Kotlin 的两个脚本均释放。 [无头对照](../logs/development/beta3-p0-layout-minimum-size-domain/result.json)
 
