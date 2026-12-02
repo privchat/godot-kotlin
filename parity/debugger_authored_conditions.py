@@ -2720,6 +2720,29 @@ def property_container_accessor_receivers(source):
     }, expected
 
 
+def complex_lambda_headers(source):
+    function = "kotlin_debug_complex_lambda_headers"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// complex lambda header " + label))
+
+    evaluate = marked("function argument")
+    destructuring = marked("destructuring")
+    caller = marked("caller")
+    return {
+        "anchors": [evaluate, destructuring, caller],
+        "calls": [[function]],
+        "unique_locals": ["total", "computed", "destructured"],
+        "results": ["15:30"],
+    }, [
+        ([STORE, evaluate, function], {"total": 8, "computed": None, "destructured": None}),
+        ([STORE, destructuring, function], {"total": 7, "computed": 15, "destructured": None}),
+        ([STORE, destructuring, function], {"total": 8, "computed": 15, "destructured": None}),
+        ([STORE, caller, function], {"total": None, "computed": 15, "destructured": 30}),
+    ]
+
+
 def detached_stored_lambda_frame(source):
     store = "kotlin_debug_store_detached_callback"
     invoke = "kotlin_debug_invoke_detached_callback"
@@ -6386,6 +6409,7 @@ CASES = {
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
     "inline-structured-accessors": inline_structured_accessors,
     "property-container-accessor-receivers": property_container_accessor_receivers,
+    "complex-lambda-headers": complex_lambda_headers,
     "detached-container-callback-frame": detached_container_callback_frame,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),

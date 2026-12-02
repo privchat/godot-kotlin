@@ -11537,6 +11537,25 @@ class BreakStore : GodotScript() {
         return "$original:${rows?.size ?: -1}:$count:$suspectReads" // collection receiver caller
     }
 
+    fun kotlin_debug_complex_lambda_headers(): String {
+        val evaluate: ((Long) -> Long, Pair<Long, Long>) -> Long = {
+            compute: (Long) -> Long,
+            operands: Pair<Long, Long> ->
+            val total = operands.first + operands.second
+            compute(total) // complex lambda header function argument
+        }
+        val computed = evaluate({ value -> value + 7L }, 3L to 5L)
+        val destructured = listOf(2L to 5L, 7L to 1L).sumOf {
+            (
+                first,
+                second
+            ): Pair<Long, Long> ->
+            val total = first + second
+            total * 2L // complex lambda header destructuring
+        }
+        return "$computed:$destructured" // complex lambda header caller
+    }
+
     private var detachedMathNodeCallback:
         ((godot.scripting.Vector2i, godot.scripting.Color?, godot.scripting.Node?) -> Long)? = null
 

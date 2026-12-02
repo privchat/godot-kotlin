@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+调试插桩在构建时使用锁定 Kotlin PSI 查找 lambda 参数箭头。函数类型形参与多行解构保持原源码，断点落在实际逻辑上。验收核对 CRLF、UTF-16 偏移、既有回调和 Native 门禁。 [实测记录](../logs/development/beta3-p0-psi-lambda-headers/result.json)
+
 EditorPlugin 可按场景保存类型化工作区状态。真实编辑器重新打开两个场景后仍分别保留嵌套值、StringName、NodePath、Vector2 和精确整数。坏状态不进入 Kotlin 回调，修复后可恢复，禁用时释放插件。 [官方标准版及 .NET 对照](../logs/development/beta3-p0-editor-workspace-state/result.json)
 
 官方 beta3 在超预算工程中核对直系父类型闭包，可导航到两跳泛型父类、继承属性、覆盖成员和显式限定的接口 super。局部遮蔽仍按 FIR 解析，歧义、无效 super 和遗漏更具体候选均拒绝。 [验收记录](../logs/development/beta3-p0-psi-inherited-members/result.json)

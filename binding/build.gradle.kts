@@ -79,7 +79,28 @@ extra["godotScriptsPath"] = godotScriptsPath
 // `script-tables.gradle.kts` registers `generateScriptTables` and nothing else; it stays a separate script
 // so the generator needs no typed access to the Kotlin plugin (its header documents the supported subset
 // and why the read is textual).
+// The compiler's PSI identifies the lambda parameter arrow before textual debug hooks are inserted.
+val debugLambdaRuntime = configurations.detachedConfiguration(
+    dependencies.create("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0"),
+).apply { isTransitive = false }
+val debugLambdaOutput = layout.buildDirectory.dir("generated/godotLambdaHeaders")
+val debugLambdaHeaders = tasks.register<JavaExec>("debugLambdaHeaders") {
+    val scripts = file(godotScriptsPath)
+    val output = debugLambdaOutput.get().asFile
+    classpath = files(compileContinuationTools.flatMap { it.destinationDirectory }, continuationCompilerTools, debugLambdaRuntime)
+    mainClass.set("godot.tools.DebugLambdaHeaders")
+    jvmArgs("-Djava.awt.headless=true")
+    maxHeapSize = "768m"
+    args(scripts.absolutePath, output.absolutePath)
+    inputs.files(fileTree(scripts).matching { include("*.kt") })
+    outputs.dir(output)
+    doFirst { output.deleteRecursively() }
+}
 apply(from = "script-tables.gradle.kts")
+tasks.named("generateScriptTables") {
+    dependsOn(debugLambdaHeaders)
+    inputs.dir(debugLambdaOutput)
+}
 
 // B4 — the engine-facing API is generated from the pinned `godot-api/4.8-beta3/extension_api.json`, never from a
 // hand-written mirror table. `godot-api.gradle.kts` registers `verifyEngineApi` (the build fails when a

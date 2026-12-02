@@ -2724,8 +2724,10 @@ fun authoredInfixNames(toks: List<Tok>): Set<String> = buildSet {
  *    `catch`, `finally`, `as`/`is`/`in`).
  * Bounded control-flow continuations instead hook a typed literal at its evaluation site.
  */
-fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): List<SourceEdit> {
+fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>,
+                  lambdaArrows: Map<Int, Int>): List<SourceEdit> {
     val edits = ArrayList<SourceEdit>()
+    val tokenIndices = toks.withIndex().associate { (index, token) -> token.start to index }
     // Matching parentheses, for "does this `)` close an if/for/while header".
     val openOf = HashMap<Int, Int>()
     val parenCloseOf = HashMap<Int, Int>()
@@ -2854,43 +2856,6 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
         if (before.kind == TokKind.ID && toks.getOrNull(index - 2)?.text == ":") return false  // `fun f(): T {`
         return true
     }
-    // Typed lambda formals can span lines. Match a bounded nominal header before assigning any line a body hook.
-    // The IR pass determines which typed values are safe to read and snapshot in a detached frame.
-    fun nominalLambdaArrow(opening: Int): Int {
-        if (!opensLambda(opening)) return -1
-        val start = toks[opening]
-        var cursor = opening + 1
-        fun next(): Tok? = toks.getOrNull(cursor)?.takeIf {
-            it.line - start.line < 16 && it.end - start.start <= 4096
-        }
-        fun take(text: String): Boolean {
-            if (next()?.text != text) return false
-            cursor++
-            return true
-        }
-        fun nominalType(depth: Int): Boolean {
-            if (depth > 4) return false
-            do {
-                if (next()?.kind != TokKind.ID) return false
-                cursor++
-                if (take("<")) {
-                    do {
-                        if (!nominalType(depth + 1)) return false
-                    } while (take(",") && next()?.text != ">")
-                    if (!take(">")) return false
-                }
-            } while (take("."))
-            take("?")
-            return true
-        }
-        do {
-            if (next()?.kind != TokKind.ID) return -1
-            cursor++
-            if (take(":") && !nominalType(0)) return -1
-        } while (take(",") && next()?.text != "->")
-        return if (next()?.text == "->") cursor else -1
-    }
-
     /** Whether the lambda opened at [index] (no explicit parameters) refers to `it` outside any nested lambda. */
     fun usesImplicitIt(index: Int): Boolean {
         val close = closeOf[index] ?: return false
@@ -2964,7 +2929,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
         val inStatementScope = enclosing == 'F' || enclosing == 'B' || enclosing == 'W'
         // A trailing lambda owns its parameter arrow. In particular a preceding
         // expression-bodied local function has no braces to stop the header scan.
-        if (lambdaArrow >= 0 && opensLambda(index)) return if (inStatementScope) 'B' else 'X'
+        if (lambdaArrow >= 0) return if (inStatementScope) 'B' else 'X'
         var k = index - 1
         while (k >= 0) {
             val tok = toks[k]
@@ -3207,10 +3172,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                     var arrow = index + 1
                     while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
                         (toks[arrow].kind == TokKind.ID || toks[arrow].text in setOf(",", "(", ")", ":"))) arrow++
-                    val singleLineArrow = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
-                    val lambdaArrowAt = if (singleLineArrow >= 0) singleLineArrow else nominalLambdaArrow(index)
+                    val lambdaArrowAt = lambdaArrows[tok.start]?.let { offset -> tokenIndices[offset] }
+                        ?.takeIf { toks[it].text == "->" && it > index } ?: -1
+                    val singleLineArrow = arrow.takeIf { it == lambdaArrowAt && it > index + 1 } ?: -1
                     val kind = classify(index, lambdaArrowAt)
-                    if (lambdaArrowAt >= 0 && opensLambda(index)) lambdaParametersEnd = lambdaArrowAt
+                    if (lambdaArrowAt >= 0) lambdaParametersEnd = lambdaArrowAt
                     // P5-119 — names the block binds before its first statement: a `for` loop's variable(s) and a
                     // lambda's explicit parameters (`{ a, (k, v) -> …`); the implicit `it` is not named (whether it
                     // exists depends on the expected function type, which this pass cannot see).
@@ -5474,7 +5440,18 @@ tasks.register("generateScriptTables") {
             edits.addAll(privateDebugEdits[source.name].orEmpty())
             // Matrix 5.1/5.2 (P5-111) — the statement-line hooks the debugger stops at.
             val hookTokens = tokenize(text, source.name, report)
-            if (hookTokens != null) edits.addAll(lineHookEdits(hookTokens, "$scriptResRoot${source.name}", infixNames))
+            if (hookTokens != null) {
+                val headerFile = layout.buildDirectory.file("generated/godotLambdaHeaders/${source.name}.offsets").get().asFile
+                val header = headerFile.readLines()
+                val sourceHash = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+                    .joinToString("") { "%02x".format(it) }
+                check(header.first() == sourceHash) { "Kotlin source changed after debugger header analysis: ${source.name}" }
+                val arrowOffsets = header.drop(1).associate { line ->
+                    val (opening, arrow) = line.split('\t').map(String::toInt)
+                    opening to arrow
+                }
+                edits.addAll(lineHookEdits(hookTokens, "$scriptResRoot${source.name}", infixNames, arrowOffsets))
+            }
             val owned = ownership[source.name]
             if (owned != null) {
                 ownedProperties += owned.size

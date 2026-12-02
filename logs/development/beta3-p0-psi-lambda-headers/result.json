@@ -1,0 +1,102 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "original_commit": "38fbe994ce417a678a230b15296d1e87f9abe22d",
+  "original_build_exit": 1,
+  "candidate_build_exit": 0,
+  "candidate_debugger_exit": 0,
+  "kotlin_native_gate_exit": 0,
+  "stops": [
+    [
+      [
+        "res://scripts/break_store.kt",
+        11500,
+        "kotlin_debug_complex_lambda_headers"
+      ],
+      {
+        "total": 8,
+        "computed": null,
+        "destructured": null
+      }
+    ],
+    [
+      [
+        "res://scripts/break_store.kt",
+        11509,
+        "kotlin_debug_complex_lambda_headers"
+      ],
+      {
+        "total": 7,
+        "computed": 15,
+        "destructured": null
+      }
+    ],
+    [
+      [
+        "res://scripts/break_store.kt",
+        11509,
+        "kotlin_debug_complex_lambda_headers"
+      ],
+      {
+        "total": 8,
+        "computed": 15,
+        "destructured": null
+      }
+    ],
+    [
+      [
+        "res://scripts/break_store.kt",
+        11511,
+        "kotlin_debug_complex_lambda_headers"
+      ],
+      {
+        "total": null,
+        "computed": 15,
+        "destructured": 30
+      }
+    ]
+  ],
+  "execution_results": [
+    [
+      [
+        "15:30"
+      ],
+      "headless",
+      0
+    ]
+  ],
+  "compiler_generated_sources_compared": 319,
+  "changed_generated_sources": [
+    "break_store.kt"
+  ],
+  "headless_parser_corpus": "LAMBDA_HEADER_CORPUS files=319 milliseconds=1109 exit=0",
+  "controls": {
+    "detached-container-callback-frame": 0,
+    "detached-typed-math-callback-frame": 0,
+    "inline-structured-accessors": 0,
+    "property-inline-value-member-extensions": 0
+  },
+  "evidence_sha256": {
+    "after-build.log": "d43ace58e2b0177b00f59d5c0b682bde266fd155e974a90a8ff14cb1458a4c9d",
+    "after-engine.log": "2e97a551af8c004fa743cd85a7cf0c49e18af6f0c3c92dfb01a23df9b2fe6c1d",
+    "after-runner.log": "0182e6bcef6b614fb22c8a51293ad54ce086809bfd81bbbd1ab836897c1963b4",
+    "before-build.log": "b7cebf9e1f03aeffef59710d1159a3f9fe627e7c8ba0ad5133e42b71a6c541ce",
+    "crlf-control.log": "2fe060d361e338831324e97338c17dd1b9414715ec686f0f1fca1fc653d13c8d",
+    "crlf-control/input/control.kt": "cf026c6779c92eb5d227e8199fe6914363620bc1b22f24e6bc5ca259114dd254",
+    "crlf-control/output/control.kt.offsets": "0e586536a52e6146d173728ff3cf0a371c58f097b77822eda12677937806e139",
+    "detached-container-callback-frame-engine.log": "caeb6beb5d1ba3edd09adbb027ff99cc59722557fa52e6dbc2e229e742d7fbeb",
+    "detached-container-callback-frame-runner.log": "02ee34f2ce6d2f6be8549d3d05ec2acc3e8f820d6851dd5e30ec020b53a53ee1",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-typed-math-callback-frame-engine.log": "47d8e112e2e31fff1b410eb1d5bb59bdf84335c5fc10aaa0eb5923b030c02a20",
+    "detached-typed-math-callback-frame-runner.log": "dd0c808e62de201b81bacc18e16e862aed0316c4f1fd60e4614c4ac258b92c9a",
+    "detached-typed-math-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "inline-structured-accessors-engine.log": "d4d8c5330a790f5fa9e2da6723548fe52945671a1d658ed494526fb25016759b",
+    "inline-structured-accessors-runner.log": "3411b08c174fc662c0e2180fc868c43d3079ece8f0e277f74055ae78e604eb33",
+    "inline-structured-accessors.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "parser-corpus.log": "9de349490baf57e6f5ee16748ff6ae67d9b51b427537447e5f15d6882877d6ce",
+    "property-inline-value-member-extensions-engine.log": "a82c7645f0fb48a64dc277eb77cad350b7ef6af5020768ff9668f31ab3c395d6",
+    "property-inline-value-member-extensions-runner.log": "38dec42b3f2a01413363aa11c2eeb53fd3a080cc10bdac4513381703285261dd",
+    "property-inline-value-member-extensions.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify-native-only.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify-native-only.log": "c3af50f5bc405a2860555960ad6300ba62379c41e6494542c694643dbd7ac749"
+  }
+}
