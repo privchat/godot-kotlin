@@ -75,6 +75,12 @@
 
 - 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+- 官方 beta3 同一干净提交通过有界字符串模板导航、单目录文件恢复、NodePath 导航网格字典及完整断点专项。 [联合验收](../logs/development/beta3-p0-round130-combined/manifest.json)
+
+- 同一现存子模块目录有可信跟踪见证时，工具可恢复 33 至 64 份两树都跟踪的普通文件。正反向完整恢复通过，超限、缺见证和目录替换保全用户状态。 [专项证据](../logs/development/beta3-p0-submodule-single-parent-recovery/manifest.json)
+
+- 冻结版十步验收停在旧断点断言。核对原有第六个短插值停点、局部值和实际求值后，更新断言并通过完整断点专项。 [失败与独立复验](../logs/development/beta3-p0-frozen-synthetic-template-gate/manifest.json)
+
 - 同一干净提交通过函数类型 lambda 的 CodeEdit 跳转、HTTPS 子模块分端点 SOCKS 认证、NodePath 轮廓与颜色字典、原生部署设备菜单。 [联合验收](../logs/development/beta3-p0-round129-combined/manifest.json)
 
 - 多 HTTPS 子模块可以分别配置精确回环或私有 Unix socket 的 SOCKS5/5h 助手。复验同用户名的不同 socket 仍独立，错误授权拒绝并保全项目状态。 [专项](../logs/development/beta3-p0-submodule-https-socks-auth/manifest.json)

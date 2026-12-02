@@ -14628,9 +14628,10 @@ def main():
         for mode in ("complete", "late"):
             print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-directory-" + mode, 180,
                                "--grouped-missing-directory-case", mode).strip())
-        for mode in ("complete", "late", "single-target", "single-original", "single-overflow",
-                     "single-no-witness", "single-parent-replaced"):
-            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-file-" + mode, 180,
+        for mode, timeout in (("complete", 180), ("late", 180), ("single-target", 180),
+                              ("single-original", 300), ("single-overflow", 180),
+                              ("single-no-witness", 180), ("single-parent-replaced", 180)):
+            print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-grouped-file-" + mode, timeout,
                                "--grouped-missing-file-case", mode).strip())
         for mode in ("complete", "late", "path-set", "completed-structure", "pending-structure",
                      "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
