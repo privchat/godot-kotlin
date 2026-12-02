@@ -14824,7 +14824,9 @@ def main():
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             recovery_cases.append(("editor-vcs-submodule-" + case, 180,
                                    "--submodule-structural-neighbor-only", case))
-        for mode in ("original", "target", "refusals", "stats", "foreign", "menu-primary", "menu-occupied"):
+        for mode in ("original", "target", "refusals", "stats", "foreign", "menu-primary", "menu-occupied",
+                     "backup-original", "backup-mixed", "backup-bad-hash", "backup-foreign", "backup-symlink",
+                     "backup-late", "backup-wrong-shard"):
             recovery_cases.append(("editor-vcs-submodule-missing-shared-index-" + mode, 180,
                                    "--submodule-step-recover-shared-index", mode))
         # Each recovery probe uses its own checkout and Godot home. Emit the results

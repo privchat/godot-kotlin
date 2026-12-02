@@ -781,7 +781,7 @@ static func recorded_group_rollback(plan: Dictionary) -> Dictionary:
 	return _run_tool(tools, "submodule-receipt", PackedStringArray(["--inspect-group-rollback", Marshalls.raw_to_base64(encoded)]))
 
 
-static func partial_submodule_step(record: String, mode: String, index: String = "") -> Dictionary:
+static func partial_submodule_step(record: String, mode: String, index: String = "", backup: String = "") -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
@@ -814,6 +814,8 @@ static func partial_submodule_step(record: String, mode: String, index: String =
 	var query := PackedStringArray([flags[0], record])
 	if not index.is_empty():
 		query = PackedStringArray([flags[1], record, index])
+	if not backup.is_empty():
+		query.append("--shared-index-backup=" + backup)
 	return _run_tool(tools, "submodule-receipt", query)
 
 

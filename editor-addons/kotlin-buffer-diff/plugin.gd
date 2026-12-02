@@ -29,6 +29,7 @@ const SUBMODULE_RESTORE_INDEX_MENU_LABEL := "Restore Recorded Submodule Index fo
 const SUBMODULE_FINISH_INDEX_MENU_LABEL := "Finish Recorded Submodule Index for Target Files"
 const SUBMODULE_REPAIR_INDEX_MENU_LABEL := "Repair Mixed Recorded Submodule Index"
 const SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL := "Recover Missing Submodule Shared Index"
+const SUBMODULE_RESTORE_SHARED_INDEX_BACKUP_LABEL := "Restore Submodule Shared Index from Backup"
 const SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Target Directory"
 const SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL := "Recover Missing Submodule Original Directory"
 const SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL := "Recover Missing Submodule Original File"
@@ -149,6 +150,8 @@ var _submodule_plan: Dictionary
 var _submodule_plan_inspected := false
 var _submodule_step: Dictionary
 var _submodule_step_dialog: ConfirmationDialog
+var _submodule_shared_backup_dialog: ConfirmationDialog
+var _submodule_shared_backup_path: LineEdit
 var _submodule_retained_lookup: ConfirmationDialog
 var _submodule_retained_lookup_input: LineEdit
 var _submodule_retained_exact := false
@@ -190,6 +193,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("finish-index"))
 	add_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("repair-index"))
 	add_tool_menu_item(SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-shared-index"))
+	add_tool_menu_item(SUBMODULE_RESTORE_SHARED_INDEX_BACKUP_LABEL, _open_submodule_shared_backup)
 	add_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-target-directory"))
 	add_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-original-directory"))
 	add_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL, _confirm_partial_submodule_step.bind("recover-original-file"))
@@ -233,6 +237,7 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(SUBMODULE_FINISH_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_REPAIR_INDEX_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_SHARED_INDEX_MENU_LABEL)
+	remove_tool_menu_item(SUBMODULE_RESTORE_SHARED_INDEX_BACKUP_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_DIRECTORY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_DIRECTORY_MENU_LABEL)
 	remove_tool_menu_item(SUBMODULE_RECOVER_ORIGINAL_FILE_MENU_LABEL)
@@ -260,6 +265,10 @@ func _exit_tree() -> void:
 	if is_instance_valid(_submodule_step_dialog):
 		_submodule_step_dialog.free()
 		_submodule_step_dialog = null
+	if is_instance_valid(_submodule_shared_backup_dialog):
+		_submodule_shared_backup_dialog.free()
+		_submodule_shared_backup_dialog = null
+		_submodule_shared_backup_path = null
 	_submodule_plan_inspected = false
 	_submodule_plan.clear()
 	_submodule_plan_paths.clear()
@@ -934,7 +943,7 @@ func _apply_submodule_step() -> void:
 	if step.has("partial_index"):
 		var mode: String = step["partial_mode"]
 		var action: Dictionary = SUBMODULE_PARTIAL_ACTIONS[mode]
-		var result := LinkedPull.partial_submodule_step(receipt, mode, step["partial_index"])
+		var result := LinkedPull.partial_submodule_step(receipt, mode, step["partial_index"], step.get("shared_index_backup", ""))
 		if result.get("state") == action["state"]:
 			if mode == "recover-shared-index":
 				if result.get("shard") != step["shared_index"] or result.get("sha256") != step["shared_index_digest"]:
@@ -1130,14 +1139,43 @@ func _missing_structural_follow_up(result: Dictionary, mode: String) -> String:
 	return "\n%d verified file/directory replacements remain. Run %s to review %s next." % [paths.size(), next, paths[0]]
 
 
-func _confirm_partial_submodule_step(mode: String = "finish") -> void:
+func _open_submodule_shared_backup() -> void:
+	_submodule_step.clear()
+	if is_instance_valid(_submodule_step_dialog):
+		_submodule_step_dialog.hide()
+	if not is_instance_valid(_submodule_shared_backup_dialog):
+		_submodule_shared_backup_dialog = ConfirmationDialog.new()
+		_submodule_shared_backup_dialog.name = &"KotlinGitSubmoduleSharedIndexBackup"
+		_submodule_shared_backup_dialog.title = SUBMODULE_RESTORE_SHARED_INDEX_BACKUP_LABEL
+		_submodule_shared_backup_dialog.ok_button_text = "Verify Backup"
+		_submodule_shared_backup_dialog.dialog_text = "Enter the absolute path of the original sharedindex file in an owned private backup directory outside this project."
+		_submodule_shared_backup_path = LineEdit.new()
+		_submodule_shared_backup_path.name = &"SharedIndexBackupPath"
+		_submodule_shared_backup_path.placeholder_text = "/absolute/private-directory/sharedindex.…"
+		_submodule_shared_backup_path.custom_minimum_size.x = 460
+		_submodule_shared_backup_dialog.add_child(_submodule_shared_backup_path)
+		_submodule_shared_backup_dialog.confirmed.connect(_verify_submodule_shared_backup)
+		EditorInterface.get_base_control().add_child(_submodule_shared_backup_dialog)
+	_submodule_shared_backup_path.clear()
+	_submodule_shared_backup_dialog.popup_centered()
+
+
+func _verify_submodule_shared_backup() -> void:
+	var path := _submodule_shared_backup_path.text
+	if not path.begins_with("/") or path != path.simplify_path() or path.contains("\n") or path.contains("\r"):
+		_show_result("Enter the canonical absolute path of the shared index backup.")
+		return
+	_confirm_partial_submodule_step("recover-shared-index", path)
+
+
+func _confirm_partial_submodule_step(mode: String = "finish", backup: String = "") -> void:
 	_submodule_step.clear()
 	var receipt := _verified_submodule_step_receipt()
 	if receipt.has("reason"):
 		_show_result(receipt["reason"])
 		return
 	var action: Dictionary = SUBMODULE_PARTIAL_ACTIONS[mode]
-	var inspected := LinkedPull.partial_submodule_step(receipt["record"], mode)
+	var inspected := LinkedPull.partial_submodule_step(receipt["record"], mode, "", backup)
 	var index: String = inspected.get("index", "")
 	if inspected.get("state") != "ready" or index.length() != 64 or not index.is_valid_hex_number(false):
 		_show_result(action["refusal"] + str(inspected.get("reason", "")))
@@ -1170,6 +1208,9 @@ func _confirm_partial_submodule_step(mode: String = "finish") -> void:
 		_submodule_step["shared_index"] = shard
 		_submodule_step["shared_index_digest"] = digest
 		prompt += "\nShared index: %s\nSHA-256: %s\nVerified stage-zero entries: %d" % [shard, digest, entries]
+		if not backup.is_empty():
+			_submodule_step["shared_index_backup"] = backup
+			prompt += "\nBackup: " + backup
 	elif mode == "finish-index" or mode == "restore-index":
 		var head: String = inspected.get("head", "")
 		if head != receipt["entry"]["current"] and head != receipt["entry"]["target"]:

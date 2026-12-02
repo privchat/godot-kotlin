@@ -1,0 +1,263 @@
+{
+  "baseline_commit": "cec2fae4a00bc26176533dfb1d5442ee4cdc1b98",
+  "baseline_exit": 1,
+  "baseline_menu": "missing registered backup menu",
+  "baseline_message": "the missing shared index is not an exact deterministic base of either recorded tree",
+  "baseline_probe_has_updated_fixture_only": true,
+  "codesign_exit": 0,
+  "debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "operation_start": "real beta3 headless session stopped by SIGKILL only after receipt publication, asserted by the fixture",
+  "raw_zip_sha256": "d70d2d7ffdca2a220fcff6aa9ac6c2c165eb9dc5d9e98b5c3e68ebea0c44386a",
+  "runner": "python3 -B parity/editor_vcs.py --submodule-step-recover-shared-index MODE --evidence JSON",
+  "scenarios": {
+    "backup-bad-hash": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "e3318b2daafd0f13d85f62f0a885deca41db7ffb4633aade4e5b4cee28d6f599",
+        "log": "714577a086d512b0447621c41bb76aa538d77534e9ef44f4aa944db22a3851ed"
+      },
+      "backup_refused": "bad-hash",
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "preserved": true,
+      "reason": "do not match the Git checksum",
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "backup-foreign": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "2e842c629f2cb35e030cb6745eebf076385f3922f4b8925eab0f308a7b75f08b",
+        "log": "995f179409a50defcadc0f2776c51b2b3bccc0d249b94cf0fe94201bcccec157"
+      },
+      "backup_refused": "foreign",
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "preserved": true,
+      "reason": "outside the two recorded trees",
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "backup-late": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "22d3403a05c5ec33f5c749b1993f0049deace9eeb3ab03d6cfe73381de7e96c2",
+        "log": "68d5ee508146683c516a8871ca5799cb5286df9493aefe95ae9becf3712f7749"
+      },
+      "backup_refused": "late",
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "preserved": true,
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "backup-mixed": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "bfcc87389804978cbfbc1bb3439663331ccba4936dac86ebf336ecef2178e511",
+        "log": "c8cc97f8c27d8e2c30a28fcecb206d9837178e580d5443bc54c20b9c538bb652"
+      },
+      "editor_exits": [
+        0,
+        0
+      ],
+      "entries": 2,
+      "exit": 0,
+      "interruption_exit": -9,
+      "mixed_staging": true,
+      "preserved": true,
+      "restored_stat_backed_shard": true,
+      "sha256": "0d83f096acbe78f65084524422fff011b5b9bf9e6780ae5da1917110d258f302",
+      "shard": "sharedindex.ce742cda166c39cec74b86dcd5610b06bb456d20",
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "backup-original": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "00b54d94221b67333739c50b11999e00dd5014477733350fe4d2ef142dca4416",
+        "log": "ecf80450d4277f137bf2795da9cb5e5287c0098cb97bd030c4d2b503528ecee4"
+      },
+      "editor_exits": [
+        0,
+        0
+      ],
+      "entries": 2,
+      "exit": 0,
+      "interruption_exit": -9,
+      "mixed_staging": false,
+      "preserved": true,
+      "restored_stat_backed_shard": true,
+      "sha256": "00ab1b1dd14c657c1ebc8ee704e6dc18766d52bc3605957f461f266ab9faf23c",
+      "shard": "sharedindex.6baa76d0c88942727aa06305b2c63d434d24731a",
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "backup-symlink": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "67854acc5de71193d0eac525f47fee6c7b03af68d44678ca11348ae0c57ab697",
+        "log": "6d6be02932ce8a8c45fc7b0b38b2bfdc93e139be3891156282d0401fa1ed6c99"
+      },
+      "backup_refused": "symlink",
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "preserved": true,
+      "reason": "physically canonical",
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "backup-wrong-shard": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "bef68cb92f0d8dc1e0837a6f4f6417992941d0d23e9f451464c76b1f1c1c2939",
+        "log": "2f993943054d1ea0485f3794fbee492e5e6eea9f11cf843c0a15f2c96bab2fd4"
+      },
+      "backup_refused": "wrong-shard",
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "preserved": true,
+      "reason": "does not reference this exact backup shard",
+      "without_backup_exit": 1,
+      "without_backup_reason": "the missing shared index is not an exact deterministic base of either recorded tree"
+    },
+    "foreign": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "1fe3e4ae1dade5dd642e13503f9d1b7a3cd810c5a354f15d5252aa22ee863388",
+        "log": "83be8ba0d1e73ee190805f16b512b384c75affc41638c589f962814781920639"
+      },
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "old_repair_exit": 1,
+      "preserved": true,
+      "refused_foreign_stage": true,
+      "refused_unknown_base": false
+    },
+    "menu-occupied": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "7755fcfc6d19fcd52821285be00ea09a921f461a07f0ba60ae9f24727c7eeccf",
+        "log": "868b3eadb0ed5b10f4c3adecb43e6fae0e779587b3aa15598bea01a70becb567"
+      },
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "late_menu_occupant_refused": true,
+      "late_menu_primary_refused": false,
+      "old_repair_exit": 1,
+      "preserved": true
+    },
+    "menu-primary": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "81ee33d27f6dbd94036366d0521ea6cecb5d6f423bfe1c9dd8a186bd47adf1a4",
+        "log": "ab83afb7a04bcb1a0b4a8b793aeec90119e09fa8eb6be0d37ad767fc9bb8ff8b"
+      },
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "late_menu_occupant_refused": false,
+      "late_menu_primary_refused": true,
+      "old_repair_exit": 1,
+      "preserved": true
+    },
+    "original": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "c061dba5c519bfa84b04b9ed529a1b23a7397c72a324b809f418ec5c72435317",
+        "log": "14aef39bee743ca58031623e05a4675a7b1795bff8f6b32b7e9e9cd832259c83"
+      },
+      "base_tree": "original",
+      "editor_exits": [
+        0,
+        0
+      ],
+      "entries": 2,
+      "exit": 0,
+      "interruption_exit": -9,
+      "menu_cancel_preserved": true,
+      "old_repair_exit": 1,
+      "preserved": true,
+      "sha256": "30f661a04ec01502ad105d8c6c90c941ede2a25b0a404810eaa8e406a6f9633a",
+      "shard": "sharedindex.9d7ebabcf036feec962599d803ffcb63f892973b"
+    },
+    "refusals": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "261a44ff5381904d5ef1e1a46491a3c65fa94fbe7bd1ec3ce7a926013fd6f78f",
+        "log": "eef192d947ed48e2cbd393324e523b057369676291ec011058ae9a0c9eb109a1"
+      },
+      "exit": 0,
+      "interruption_exit": -9,
+      "old_repair_exit": 1,
+      "preserved": true,
+      "refused_grant": true,
+      "refused_lock": true,
+      "refused_occupied": true,
+      "refused_primary_replacement": true
+    },
+    "stats": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "ecfdc4b6686148973c0106a4e519b38290ac597a98dce04598039e020100cd1f",
+        "log": "03e80fd38c6b2ccb51273b76db81044bb491f26f10f1e08f10167964da493134"
+      },
+      "editor_exits": [
+        0
+      ],
+      "exit": 0,
+      "interruption_exit": -9,
+      "old_repair_exit": 1,
+      "preserved": true,
+      "refused_foreign_stage": false,
+      "refused_unknown_base": true
+    },
+    "target": {
+      "artifacts": {
+        "exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "json": "8b4af998e3f81b7f887cc6cf0ee3f4ce0c3353e69ffc2337f344b1504335fed0",
+        "log": "6d340ceafa726216e558fea4b4d0ef3ca507365173953712e5e8efc47d10b0b1"
+      },
+      "base_tree": "target",
+      "editor_exits": [
+        0,
+        0
+      ],
+      "entries": 2,
+      "exit": 0,
+      "interruption_exit": -9,
+      "menu_cancel_preserved": true,
+      "old_repair_exit": 1,
+      "preserved": true,
+      "sha256": "e44ad5aad3fb471fcac9e9d6944a8042ff785e287e6fa490929e1683bcf2f524",
+      "shard": "sharedindex.42857f8a2a2ed013593146f238296262f8481649"
+    }
+  },
+  "source_patch_sha256": "3bb4378fa7b9fa1d03a89cea06617eeef660d304d0b84b1d312deb85c5b80588"
+}

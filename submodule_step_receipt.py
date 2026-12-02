@@ -411,6 +411,51 @@ def find_recorded_shared_index(stack, checkout, admin_fd, before, after, primary
     raise Refused("the missing shared index is not an exact deterministic base of either recorded tree")
 
 
+def inspect_shared_index_backup(stack, root, backup, oid_length):
+    canonical(backup)
+    root_stat = root.lstat()
+    need(not any(os.path.samestat(root_stat, path.lstat()) for path in backup.parents),
+         "the backup must be outside the project checkout")
+    need(re.fullmatch(rf"sharedindex\.[0-9a-f]{{{oid_length}}}", backup.name),
+         "the backup must retain its exact sharedindex.<Git checksum> filename")
+    source = owned_directory(stack, backup.parent, private=True)
+    need(exact_spelling(os.listdir(source), backup.name), "the shared index backup filename is missing or aliased")
+    contents, fingerprint = owned_file(source, backup.name, limit=16_777_216)
+    width = oid_length // 2
+    algorithm = "sha1" if oid_length == 40 else "sha256"
+    need(contents.startswith(b"DIRC") and len(contents) >= 12 + width and
+         contents[-width:].hex() == backup.name.removeprefix("sharedindex.") and
+         hashlib.new(algorithm, contents[:-width]).digest() == contents[-width:],
+         "the shared index backup bytes do not match the Git checksum in its filename")
+    witness = [str(backup), identity(os.fstat(source)), fingerprint]
+    return contents, witness
+
+
+def verify_shared_index_backup(stack, checkout, admin_fd, before, after, primary, oid_length, name, contents):
+    need(absent(admin_fd, name), "the referenced shared index is already present")
+    algorithm = "sha1" if oid_length == 40 else "sha256"
+    probe = new_probe_index(stack).parent
+    git(checkout, None, "init", "--quiet", "--bare", "--template=", f"--object-format={algorithm}", str(probe))
+    (probe / "index").write_bytes(contents)
+    need(not git(checkout, probe, "rev-parse", "--shared-index-path").strip(),
+         "the backup must contain a standalone shared Git index")
+    verify_mixed_index(checkout, probe, before, after, require_mixed=False)
+    (probe / name).write_bytes(contents)
+    (probe / "index").write_bytes(primary)
+    try:
+        active = git(checkout, probe, "rev-parse", "--shared-index-path").strip()
+    except Refused as error:
+        raise Refused("the primary Git index does not reference this exact backup shard") from error
+    need(active and (checkout / os.fsdecode(active)).resolve() == probe / name,
+         "the primary Git index does not reference this exact backup shard")
+    observed = read_index_entries(checkout, probe)
+    git(checkout, probe, "-c", "core.splitIndex=false", "update-index", "--no-split-index")
+    verified = verify_mixed_index(checkout, probe, before, after, require_mixed=False)
+    need(observed == verified, "materializing the recovered split index changed its stage-zero entries")
+    verify_nonoverlapping_tree_paths(verified, {})
+    return len(verified)
+
+
 def verify_worktree(stack, checkout, admin, expected, *, index=None, alternate=None, missing=(), reserved=0,
                     structural_roots=None, parent_identities=None, absent_structural=(), partial_structural=False):
     paths = expected.keys() if alternate is None else expected.keys() | alternate.keys()
@@ -1318,7 +1363,7 @@ def complete_structural_slot(stack, checkout, checkout_fd, admin, admin_fd, befo
             "retained_side": retained, **result}
 
 
-def recover_partial(root, name, expected=None, *, operation, output=None):
+def recover_partial(root, name, expected=None, *, operation, output=None, shared_index_backup=None):
     rewind = operation == "rewind"
     finish_index = operation == "finish-index"
     restore_index = operation == "restore-index"
@@ -1413,10 +1458,20 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             before = plain_tree(checkout, admin, original)
             after = plain_tree(checkout, admin, target)
             verify_tree_spellings(before, after)
-            shard, contents, entries = find_recorded_shared_index(stack, checkout, admin_fd, before, after,
-                                                                 index_bytes, len(previous))
+            backup_witness = None
+            if shared_index_backup is None:
+                shard, contents, entries = find_recorded_shared_index(stack, checkout, admin_fd, before, after,
+                                                                     index_bytes, len(previous))
+            else:
+                contents, backup_witness = inspect_shared_index_backup(stack, root, shared_index_backup, len(previous))
+                shard = shared_index_backup.name
+                entries = verify_shared_index_backup(stack, checkout, admin_fd, before, after, index_bytes,
+                                                     len(previous), shard, contents)
             digest = hashlib.sha256(contents).hexdigest()
-            token = hashlib.sha256(json.dumps([operation, name, previous, fingerprint, shard, digest]).encode()).hexdigest()
+            snapshot = [operation, name, previous, fingerprint, shard, digest]
+            if backup_witness is not None:
+                snapshot.append(backup_witness)
+            token = hashlib.sha256(json.dumps(snapshot).encode()).hexdigest()
 
             def verify_shard_context():
                 verify_directory_binding(root, root_fd, directory)
@@ -1438,6 +1493,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(token == expected and owns_lock(), "the split index or lock changed after confirmation opened")
             prepared, prepared_identity = prepare_missing_file(stack, admin_fd, contents)
             verify_shard_context()
+            if backup_witness is not None:
+                with ExitStack() as source:
+                    need(inspect_shared_index_backup(source, root, shared_index_backup, len(previous)) ==
+                         (contents, backup_witness), "the shared index backup changed before publication")
             need(owns_lock() and absent(admin_fd, shard), "the shared index path is no longer absent or the lock changed")
             MacFiles().rename(admin_fd, prepared, admin_fd, shard, RENAME_EXCL)
             try:
@@ -2273,7 +2332,10 @@ def main():
     options.add_argument("--inspect-retained-exchange-at-receipt")
     options.add_argument("--export-retained-exchange-at-receipt", nargs=4)
     options.add_argument("--inspect-group-rollback")
+    parser.add_argument("--shared-index-backup", type=Path)
     args = parser.parse_args()
+    if args.shared_index_backup is not None and not (args.inspect_missing_shared_index or args.recover_shared_index):
+        parser.error("--shared-index-backup requires a shared index recovery action")
     try:
         if args.inspect_partial:
             result = recover_partial(args.project, args.inspect_partial, operation="finish")
@@ -2316,9 +2378,11 @@ def main():
         elif args.complete_original_file:
             result = recover_partial(args.project, *args.complete_original_file, operation="complete-original-file")
         elif args.inspect_missing_shared_index:
-            result = recover_partial(args.project, args.inspect_missing_shared_index, operation="recover-shared-index")
+            result = recover_partial(args.project, args.inspect_missing_shared_index, operation="recover-shared-index",
+                                     shared_index_backup=args.shared_index_backup)
         elif args.recover_shared_index:
-            result = recover_partial(args.project, *args.recover_shared_index, operation="recover-shared-index")
+            result = recover_partial(args.project, *args.recover_shared_index, operation="recover-shared-index",
+                                     shared_index_backup=args.shared_index_backup)
         elif args.inspect_repair_index:
             result = recover_partial(args.project, args.inspect_repair_index, operation="repair-index")
         elif args.repair_index:

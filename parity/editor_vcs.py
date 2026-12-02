@@ -2255,6 +2255,7 @@ const RESTORE_INDEX := "Restore Recorded Submodule Index for Original Files"
 const FINISH_INDEX := "Finish Recorded Submodule Index for Target Files"
 const REPAIR_INDEX := "Repair Mixed Recorded Submodule Index"
 const RECOVER_SHARED_INDEX := "Recover Missing Submodule Shared Index"
+const RESTORE_SHARED_INDEX_BACKUP := "Restore Submodule Shared Index from Backup"
 const EXPORT_MIXED := "Export Mixed Recorded Submodule Files"
 const RECEIPT_TOOL := preload("res://addons/kotlin-buffer-diff/linked_pull.gd")
 
@@ -3093,7 +3094,19 @@ func _export_retained_exchange(plan: Dictionary) -> bool:
 
 
 func _recover_missing_shared_index(plan: Dictionary, paths: PackedStringArray) -> bool:
-    if not _menu(RECOVER_SHARED_INDEX, true):
+    if plan.has("backup_shard"):
+        if not _menu(RESTORE_SHARED_INDEX_BACKUP, true):
+            print("VCS_SHARED_INDEX_BACKUP_TOOLS missing registered backup menu")
+            return false
+        var backup_dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmoduleSharedIndexBackup", true, false) as ConfirmationDialog
+        if backup_dialog == null or not backup_dialog.visible or backup_dialog.get_ok_button().text != "Verify Backup":
+            return false
+        var path := backup_dialog.find_child("SharedIndexBackupPath", true, false) as LineEdit
+        if path == null:
+            return false
+        path.text = plan.backup_shard
+        backup_dialog.get_ok_button().pressed.emit()
+    elif not _menu(RECOVER_SHARED_INDEX, true):
         return false
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
     var refusal := "Git refused to recover the missing shared index."
@@ -3104,6 +3117,7 @@ func _recover_missing_shared_index(plan: Dictionary, paths: PackedStringArray) -
             or ("Shared index: " + String(plan.shard_name)) not in dialog.dialog_text \
             or ("SHA-256: " + String(plan.shard_digest)) not in dialog.dialog_text \
             or ("Verified stage-zero entries: %d" % int(plan.shard_entries)) not in dialog.dialog_text \
+            or (plan.has("backup_shard") and ("Backup: " + String(plan.backup_shard)) not in dialog.dialog_text) \
             or FileAccess.file_exists(plan.shard_path):
         print("VCS_SHARED_INDEX_PREVIEW ", _panel())
         return false
@@ -6758,6 +6772,7 @@ def verify_scattered_missing_recovery(engine, root, payload, child, admin, git_s
 def verify_missing_recorded_shared_index(engine, root, payload, child, admin, git_snapshot, options, receipt):
     case = payload["case"]
     original, target = payload["current"], payload["target"]
+    backup_case = case.removeprefix("receipt-before-missing-shared-index-backup-") if "-backup-" in case else ""
     selected = target if case.endswith("-target") else original
     other = original if selected == target else target
     tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
@@ -6776,12 +6791,12 @@ def verify_missing_recorded_shared_index(engine, root, payload, child, admin, gi
                    for info, path in (row.split(b"\t", 1) for row in entries[:-1].split(b"\0")))
     subprocess.run(["/usr/bin/git", "-C", str(child), "-c", "index.version=2", "update-index", "-z", "--index-info"],
                    input=rows, check=True, timeout=10)
-    unverifiable = case.endswith("-stats")
+    unverifiable = case.endswith("-stats") or bool(backup_case)
     if unverifiable:
         git(child, "update-index", "--refresh")
     git(child, "-c", "splitIndex.sharedIndexExpire=never", "update-index", "--split-index")
     active = (child / git(child, "rev-parse", "--shared-index-path").strip()).resolve()
-    if not unverifiable:
+    if not unverifiable or backup_case in ("mixed", "foreign"):
         if case.endswith("-foreign"):
             sample = root.parent / "foreign-split-fixture.bin"
             sample.write_bytes(b"unrecorded staged blob")
@@ -6794,6 +6809,25 @@ def verify_missing_recorded_shared_index(engine, root, payload, child, admin, gi
     original_stage = git(child, "ls-files", "--stage", "-z")
     digest = hashlib.sha256(active.read_bytes()).hexdigest()
     expected_bytes = active.read_bytes()
+    backup = None
+    if backup_case:
+        backup_directory = root.parent / "private shared-index backup"
+        backup_directory.mkdir(mode=0o700)
+        backup = backup_directory / active.name
+        candidate = expected_bytes if backup_case != "bad-hash" else b"DIRC" + bytes(64)
+        if backup_case == "wrong-shard":
+            probe = root.parent / "unreferenced-shard.git"
+            subprocess.run(["/usr/bin/git", "init", "--quiet", "--bare", "--template=", str(probe)], check=True, timeout=10)
+            probe_command = ["/usr/bin/git", f"--git-dir={probe}", f"--work-tree={child}"]
+            subprocess.run([*probe_command, "-c", "index.version=2", "update-index", "-z", "--index-info"],
+                           input=rows, check=True, timeout=10)
+            subprocess.run([*probe_command, "update-index", "--split-index"], check=True, timeout=10)
+            unreferenced, = probe.glob("sharedindex.*")
+            assert unreferenced.name != active.name, case
+            backup = backup_directory / unreferenced.name
+            candidate = unreferenced.read_bytes()
+        backup.write_bytes(candidate)
+        backup.chmod(0o600)
     active.unlink()
     unrelated = admin / ("sharedindex." + "0" * (len(active.name) - len("sharedindex.")))
     unrelated.write_bytes(b"private fixture unrelated shared index bytes")
@@ -6806,7 +6840,8 @@ def verify_missing_recorded_shared_index(engine, root, payload, child, admin, gi
     assert failed_repair[0] == 1, case
     print(f"VCS_SHARED_INDEX_BASE case={case} git_exit={missing.returncode} old_repair_exit={failed_repair[0]}")
     before = git_snapshot()
-    protected = (admin / "index", admin / "HEAD", admin / "logs/HEAD", receipt, unrelated, *[path for path in child.rglob("*") if path.is_file()])
+    protected = (admin / "index", admin / "HEAD", admin / "logs/HEAD", receipt, unrelated,
+                 *[path for path in child.rglob("*") if path.is_file()], *((backup,) if backup else ()))
 
     def custody():
         return {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes()) for path in protected}
@@ -6823,6 +6858,48 @@ def verify_missing_recorded_shared_index(engine, root, payload, child, admin, gi
         editor_exits.append(result["exit"])
 
     preview_exit, preview = invoke("--inspect-missing-shared-index", receipt.name)
+    if backup_case:
+        assert preview_exit == 1 and "exact deterministic base" in preview["reason"], (case, preview)
+        verified_old_message = preview["reason"]
+        print(f"VCS_SHARED_INDEX_WITHOUT_BACKUP case={case} exit={preview_exit} reason={verified_old_message}", flush=True)
+        backup_flags = ("--shared-index-backup", str(backup))
+        selected_backup = {"backup_shard": str(backup)}
+        if backup_case == "symlink":
+            alternate = backup.parent / "private-backup-source"
+            backup.rename(alternate)
+            backup.symlink_to(alternate)
+            original_custody[backup] = (backup.lstat().st_ino, backup.lstat().st_mtime_ns, expected_bytes)
+        preview_exit, preview = invoke("--inspect-missing-shared-index", receipt.name, *backup_flags)
+        if backup_case in ("bad-hash", "foreign", "symlink", "wrong-shard"):
+            reason = {"bad-hash": "do not match the Git checksum", "foreign": "outside the two recorded trees",
+                      "symlink": "physically canonical", "wrong-shard": "does not reference this exact backup shard"}[backup_case]
+            assert preview_exit == 1 and reason in preview["reason"], (case, preview)
+            menu(**selected_backup, shard_preview_refusal=reason)
+            assert not active.exists() and custody() == original_custody and git_snapshot() == before, case
+            return {"backup_refused": backup_case, "reason": reason, "preserved": True, "editor_exits": editor_exits,
+                    "without_backup_exit": 1, "without_backup_reason": verified_old_message}
+        assert preview_exit == 0 and preview["shard"] == active.name and preview["sha256"] == digest, (case, preview)
+        menu_fields = {**selected_backup, "shard_name": active.name, "shard_digest": digest,
+                       "shard_entries": preview["entries"], "shard_path": str(active)}
+        if backup_case == "late":
+            copy = backup.parent / "replace-emitter"
+            copy.write_bytes(expected_bytes)
+            copy.chmod(0o600)
+            menu(**menu_fields, late_shard_source=str(copy), late_shard_destination=str(backup),
+                 late_shard_refusal="changed after confirmation opened")
+            assert backup.lstat().st_ino != original_custody[backup][0] and backup.read_bytes() == expected_bytes, case
+            original_custody[backup] = (backup.lstat().st_ino, backup.lstat().st_mtime_ns, expected_bytes)
+            assert not active.exists() and custody() == original_custody and git_snapshot() == before, case
+            return {"backup_refused": backup_case, "preserved": True, "editor_exits": editor_exits,
+                    "without_backup_exit": 1, "without_backup_reason": verified_old_message}
+        menu(**menu_fields, cancel_shard=True)
+        assert not active.exists() and custody() == original_custody and git_snapshot() == before, case
+        menu(**menu_fields)
+        assert active.read_bytes() == expected_bytes and custody() == original_custody and git_snapshot() == before, case
+        assert git(child, "ls-files", "--stage", "-z") == original_stage, case
+        return {"restored_stat_backed_shard": True, "mixed_staging": backup_case == "mixed", "shard": active.name,
+                "sha256": digest, "entries": preview["entries"], "preserved": True, "editor_exits": editor_exits,
+                "without_backup_exit": 1, "without_backup_reason": verified_old_message}
     if unverifiable or case.endswith("-foreign"):
         reason = "exact deterministic base" if unverifiable else "outside the two recorded trees"
         assert preview_exit == 1 and reason in preview["reason"], (case, preview)
@@ -9805,7 +9882,9 @@ def main() -> int:
     parser.add_argument("--submodule-step-export-retained-exact-only", action="store_true")
     parser.add_argument("--submodule-step-repair-target-index-only", action="store_true")
     parser.add_argument("--submodule-step-repair-original-index-only", action="store_true")
-    parser.add_argument("--submodule-step-recover-shared-index", choices=("original", "target", "refusals", "stats", "foreign", "menu-primary", "menu-occupied"))
+    parser.add_argument("--submodule-step-recover-shared-index", choices=("original", "target", "refusals", "stats", "foreign", "menu-primary", "menu-occupied",
+                                                                        "backup-original", "backup-mixed", "backup-bad-hash", "backup-foreign",
+                                                                        "backup-symlink", "backup-late", "backup-wrong-shard"))
     parser.add_argument("--submodule-step-repair-split-index", action="store_true")
     parser.add_argument("--submodule-step-preserve-split-index",
                         choices=("complete", "late-shard", "late-file", "locked"))

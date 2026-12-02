@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+Git 已记录的共享索引无法重建时，可以选用字节、原哈希和暂存项均一致的原始备份。错误备份、迟到替换及未记录暂存继续拒绝并保留现场。 [专项证据](../logs/development/beta3-p0-submodule-shared-index-backup/manifest.json)
+
 独立存储回调可显示 Kotlin 扩展接收者 this。借用 Godot 对象销毁后显示 NIL，Color 保留原生类型，回到调用者后接收者不串帧。 [专项证据](../logs/development/beta3-p0-stored-extension-receivers/result.json)
 
 EditorDock 可通过编辑器公开生命周期在受支持布局之间迁移，原 dock 实例和子控件得到保留，并核对迁移、拒绝及注销。 [专项证据](../logs/development/beta3-p0-editor-dock-relocation/result.json)
