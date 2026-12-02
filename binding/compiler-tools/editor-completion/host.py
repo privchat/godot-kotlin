@@ -2886,13 +2886,33 @@ REFERENCE_FOLLOWING_DECLARATION = re.compile(
 )
 
 
-def readable_reference_imports(masked):
+def readable_reference_imports(masked, *, renamed=()):
     """Read every import that can influence a typed callable reference."""
     imports = list(SIMPLE_SOURCE_IMPORT.finditer(masked))
-    if (len(imports) != len(IMPORT_KEYWORD.findall(masked))
-            or any(IMPORT_CONTINUATION.match(masked, skip_whitespace(masked, item.end())) for item in imports)):
+    if (len(imports) + len(renamed) != len(IMPORT_KEYWORD.findall(masked))
+            or any(IMPORT_CONTINUATION.match(masked, skip_whitespace(masked, item.end()))
+                   for item in (*imports, *renamed))):
         return None
-    return IMPORT.findall(masked)
+    return [IMPORT.match(item[0])[1] for item in imports]
+
+
+def reference_collection_imports(masked):
+    """Recognize renamed imports that the collection proof can bind by a simple name."""
+    renamed = list(SIMPLE_ALIAS_IMPORT.finditer(masked))
+    imports = readable_reference_imports(masked, renamed=renamed)
+    if imports is None:
+        return None
+    bindings = {}
+    for directive in renamed:
+        target, alias = directive.groups()
+        if not alias.isascii() or not alias[0].isupper() or alias in bindings:
+            return None
+        bindings[alias] = target
+    if bindings and any(QUALIFIED_SEPARATOR.split(item, maxsplit=1)[0] in bindings
+                        for item in INDEX_QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", masked))):
+        # A renamed classifier could qualify a nested type rather than name a package.
+        return None
+    return imports, bindings
 
 
 def reference_package(masked):
@@ -3433,13 +3453,20 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             if witness is None:
                 return False
             _, alias_text = witness
-            imports = readable_reference_imports(alias_text)
-            if imports is None or reference_package(alias_text) != package:
+            bindings = (reference_collection_imports(alias_text) if default_collection_scope is not None
+                        else (readable_reference_imports(alias_text), {}))
+            if bindings is None or bindings[0] is None or reference_package(alias_text) != package:
                 return False
+            imports, renamed = bindings
+            used_renames = set()
+
             def resolve_collection(name):
                 # A bare name can only bind a single readable import, a single top-level
                 # declaration in this package, or a pinned default with no shadow.
                 explicit = [item for item in imports if item.rpartition(".")[2] == name]
+                if name in renamed:
+                    explicit.append(renamed[name])
+                    used_renames.add(name)
                 local = declarations.get((package, name), ())
                 if (any(item.endswith(".*") for item in imports) or len(explicit) > 1
                         or len(local) > 1 or explicit and local):
@@ -3464,7 +3491,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             hop = reference_container_alias(
                 alias_text, declared, count, visit,
                 resolve_collection=resolve_collection if default_collection_scope is not None else None)
-            if hop is None:
+            if hop is None or used_renames != renamed.keys():
                 return False
             target, target_arity = hop
             if target in REFERENCE_ALIAS_CONTAINER_ARITY:
@@ -3474,7 +3501,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             if not complete:
                 return False
             checked[key] = count
-            chain_imports.extend(imports)
+            chain_imports.extend([*imports, *renamed.values()])
             return True
 
         if not visit(qualified_name, arity):

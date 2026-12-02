@@ -1019,6 +1019,7 @@ def main():
         "kbudgetmultilinealiaschain": "KOTLIN_BUDGET_MULTILINE_ALIAS_CHAIN_RESULT",
         "kbudgetdefaultcollectionchain": "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN_RESULT",
         "kbudgetimportedcollectionchain": "KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN_RESULT",
+        "kbudgetrenamedcollectionchain": "KOTLIN_BUDGET_RENAMED_COLLECTION_CHAIN_RESULT",
         "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
@@ -1112,7 +1113,8 @@ def main():
                 elif mode in budget_references:
                     sources = project / "scripts"
                     multiline_chain = mode == "kbudgetmultilinealiaschain"
-                    imported_collection_chain = mode == "kbudgetimportedcollectionchain"
+                    renamed_collection_chain = mode == "kbudgetrenamedcollectionchain"
+                    imported_collection_chain = renamed_collection_chain or mode == "kbudgetimportedcollectionchain"
                     default_collection_chain = imported_collection_chain or mode == "kbudgetdefaultcollectionchain"
                     qualified_chain = multiline_chain or default_collection_chain or mode == "kbudgetqualifiedaliaschain"
                     qualified_alias = mode in ("kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias")
@@ -1197,6 +1199,15 @@ def main():
                             (sources / "InnerMap.kt").write_text(
                                 "package proof.inner\nimport kotlin.collections.Map\n"
                                 "typealias InnerMap<Value, Key> = Map<Key, Value>\n")
+                        if renamed_collection_chain:
+                            (sources / "ProjectList.kt").write_text(
+                                "package proof.wrapper\n"
+                                "import proof.inner.InnerMap as ImportedMap\n"
+                                "import proof.items.ProjectItems as ImportedItems\n"
+                                "typealias ProjectList<T> = ImportedMap<ImportedItems<T>, kotlin.Int>\n")
+                            (sources / "InnerMap.kt").write_text(
+                                "package proof.inner\nimport kotlin.collections.Map as BuiltinMap\n"
+                                "typealias InnerMap<Value, Key> = BuiltinMap<Key, Value>\n")
                     if mode == "kbudgetaliascallablereference":
                         (sources / "ExternalAlias.kt").write_text(
                             "package proof.reference\ntypealias External = (Int) -> Int\n")

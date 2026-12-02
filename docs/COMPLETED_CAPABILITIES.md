@@ -52,6 +52,7 @@
 - 独立结构槽仍完整保留在另一侧时，可先分组恢复其余普通文件，再按原有步骤交换结构槽。官方 beta3 Tools 正反向六次确认通过，真实 Git 五种布局各恢复 51 个文件并保全分离索引、引用和交换前 inode。[实跑](../logs/development/beta3-p0-grouped-missing-pending-structure/manifest.json)
 
 - 超预算 CodeEdit 可跟进唯一的显式导入集合包装和跨文件同包集合别名。实测精确跳转，拒绝遮蔽、私有及漏收候选，保全未保存内容。 [实跑](../logs/development/beta3-p0-imported-collection-reference-chain/manifest.json)
+- 超预算 CodeEdit 可沿已核验的重命名导入解析项目集合包装与 Kotlin 标准集合，按预期函数类型跳到精确重载。实测保全光标、未保存内容和磁盘源码，并拒绝私有、漏收及遮蔽的目标。[实跑](../logs/development/beta3-p0-renamed-collection-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)
 
