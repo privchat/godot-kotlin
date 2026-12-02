@@ -1,0 +1,27 @@
+{
+  "headless": true,
+  "tested_commit": "e4d1488f3fd56a8d3192d36d4beb8de4138b1d57",
+  "exits": {
+    "kbudgetpsicallbackresult": 0,
+    "kbudgetinferredcallbacknavigation": 0,
+    "kbudgetpsiarithmetic": 0,
+    "vcs": 0
+  },
+  "git_cases": 5,
+  "standard_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "library_sha256": "d4634819dc8aae5269e71f2041a6ba4ed279afc74123bcc096ef0796d4fd8faa",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "1e12375b1391caa77abce69afe5b61cd6077882f9a036a2a3d77a58cd1f6c1c0",
+  "members_sha256": {
+    "engine/kbudgetinferredcallbacknavigation.log": "adde1dad3c3ba4c94f5d5c3b228e12c2b0320e210b9861036e6eb40c44e8a55a",
+    "engine/kbudgetpsiarithmetic.log": "8dc0f4adf6a12405fd90a5fb1ba3ef906abaced43e00f468ef28f466029502ba",
+    "engine/kbudgetpsicallbackresult.log": "7e53a7a0cb25176b10f3c89b777337f905aff8940fcdd25b096d2e3f230eddd6",
+    "runner/build.log": "2e24dedbf4d58e7c4dd62e6d575e69a14c60ce2f9b0840afc4e2cf27590576a0",
+    "runner/kbudgetinferredcallbacknavigation.log": "8adc610a3abcd14ac5235e5653e06e7ed3cd25dbf6e14503f1bf96f628b010d8",
+    "runner/kbudgetpsiarithmetic.log": "461bd60271121f7f17ab5a9d1f790d3ae0d4b5de96fc2e811f79be9b8f9e3f2d",
+    "runner/kbudgetpsicallbackresult.log": "5459e43a5787253a744da0057ec5c079338e52ddf538923cfb87675647f73bf7",
+    "runner/orchestration.log": "c4b0d9ddd2095481bff27a39438a6c5caecb0e9d7cf252c99d8f56f594fdfa7b",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs.log": "2b520fc25c64f2608f7bf4f5f0dc9490ee91a0d5fcaad2c8154ebb953b2dcb85"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "source_base": "dc5ae41f05a2b577107624d893fee564f8cd02a9",
+  "tested_source_commit": "08da304cc3363601b8c5cfe29525474f7423bbb2",
+  "source_patch_sha256": "01dc27d76fe7e3327f3dfa5b3732d3c5bdf380a2cc8b32825372346e8a64916e",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "codesign_exit": 0,
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "headless": true,
+  "case_exits": {
+    "embedded_draft": 0,
+    "late_scene_refusal": 0,
+    "existing_global_builtin": 0,
+    "existing_manual_reader": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "embedded_draft": "tab-json-local-batch-no-auto-builtin-unsaved-active-reader",
+    "late_scene_refusal": "tab-json-local-batch-no-auto-builtin-unsaved-active-reader-late-scene",
+    "existing_global_builtin": "tab-builtin-dirty",
+    "existing_manual_reader": "tab-json-local-batch-no-auto-pristine-active-reader"
+  },
+  "composition_after_config": {
+    "tested_source_commit": "7f21e05e72c17c43bf93632bab645e121f0410b4",
+    "source_patch_sha256": "0117f931ce3758d656e05a244f813ab22e712842698c980d2332a7dc14d8c905",
+    "case_exits": {
+      "tab-json-local-batch-no-auto-builtin-unsaved-active-reader": 0,
+      "tab-json-local-batch-config-active-reader": 0
+    }
+  },
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <official Standard beta3> --extension-dir <editor extension fixture> --case <mode>",
+  "scope": "Active native embedded GDScript with exact cached source and a bounded witnessed .tscn file, during already eligible targeted refresh.",
+  "assertions": {
+    "applied": [
+      "two affected JSON tabs reopened",
+      "active native ScriptTextEditor and original Script identity retained",
+      "real undo and redo replayed",
+      "unchanged cached draft source",
+      "same scene bytes and inode",
+      "native auto reload preference stayed disabled",
+      "expected Git ref and retained originals verified"
+    ],
+    "refused": [
+      "late owning scene bytes protected at same inode",
+      "original active tab, draft and real undo and redo",
+      "target bytes, index and refs unchanged",
+      "no new publication journal"
+    ]
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "8e2634a2604aaa0bde5b1ddc05cde2c9c10a039ed6d34678cc38caa779fbe646",
+    "members": {
+      "stock.log": "00e87a179a4106ccdf4e2dad9c13e913e02e9b3c6635b9bd44989a08ab54d269",
+      "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+      "tab-json-local-batch-no-auto-builtin-unsaved-active-reader.log": "34c555a45b61f1275653535e5725430b58df0c3d9f2c29e4c886b2e09d3f421a",
+      "tab-json-local-batch-no-auto-builtin-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-no-auto-builtin-unsaved-active-reader-late-scene.log": "7b8370cdfef274b31c7312588f16beff9f558c728e5bbd7f08ba608801168a2f",
+      "tab-json-local-batch-no-auto-builtin-unsaved-active-reader-late-scene.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-builtin-dirty.log": "4ee384cf7d906a13cf12abe8664612379df60f7f8be690460f5e3c0a8cd383c5",
+      "tab-builtin-dirty.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-json-local-batch-no-auto-pristine-active-reader.log": "7528e0998092dc60f4e9d7b9528672d12d76eb2f9a2c40f3a44b5741726fef7d",
+      "tab-json-local-batch-no-auto-pristine-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-no-auto-builtin-unsaved-active-reader.log": "34c555a45b61f1275653535e5725430b58df0c3d9f2c29e4c886b2e09d3f421a",
+      "combined-tab-json-local-batch-no-auto-builtin-unsaved-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined-tab-json-local-batch-config-active-reader.log": "afbb855815205d7b793d6c826d29682c13c849b2c509853c1a99fc07c3f6b22a",
+      "combined-tab-json-local-batch-config-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}

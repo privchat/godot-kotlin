@@ -40,6 +40,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 在索引超预算的 CodeEdit 导航中，PSI 按作用域核对不可变推断局部变量的初始化顺序。已经验收受控构造和工厂调用、命名实参、复制已有绑定、内层遮蔽和退出后恢复。成员位置仍须由干净 FIR 给出，实参错型或遗漏可决定推断类型的工厂时拒绝。 [专项验收](../logs/development/beta3-p0-psi-inferred-locals/result.json)
 
+超预算 CodeEdit 会核对用单个限定调用及其 lambda 初始化的不可变局部变量。光标位于后续成员时，外层调用、lambda 形参与正文及其产物类型仍参与完整候选和 FIR 校验。实测尾随和具名回调、类型化正文、局部复制及错型或遗漏候选的拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
+
 CodeEdit 在索引超预算时可导航到推断参数的回调正文，覆盖具名形参与混合注解、单个尾随或具名实参 lambda，以及无外层同名绑定的隐式 it 接收者。K2 使用外层调用与候选闭包推断类型，核对同名遮蔽和跨文件重载。私有声明、未建模的隐式接收者和遗漏的更具体候选保持拒绝。 [专项验收](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
 
 CodeEdit 在索引超预算时可补全回调正文中已输入前缀的成员菜单，覆盖具名推断参数、显式类型链、具名 lambda 实参及隐式 it。K2 核对真实外层调用及 lambda 实参映射，并依据推断类型、作用域遮蔽及上下文可见性生成候选。外层候选或菜单成员遗漏时拒绝给出不完整菜单。 [专项验收](../logs/development/beta3-p0-callback-body-completion/result.json)

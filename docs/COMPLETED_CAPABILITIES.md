@@ -58,6 +58,8 @@
 
 - 定向 Git 更新保留未受影响 Kotlin、C# 或 GDScript 标签中的未保存草稿和编辑历史，并复验磁盘、缓存及草稿。 [专项证据](../logs/development/beta3-p0-linked-native-reader-drafts/manifest.json)
 
+- 超预算 CodeEdit 已验收单个限定 lambda 调用的结果成员导航，覆盖尾随和具名实参、类型化回调正文和复制绑定。回调错型或遗漏更具体生产者时拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
+
 - CodeEdit 支持推断形参、命名实参和隐式 it 的回调正文导航，仍按完整候选及精确 FIR 核对。 [专项证据](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
 
 - 内联成员扩展访问器可在真实远程断点上显示 NodePath、StringName 及借用 RID，并核对释放和无效状态。 [专项证据](../logs/development/beta3-p0-native-value-accessor-frames/result.json)
@@ -314,6 +316,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+- 官方 beta3 无头回调结果导航及内嵌 GDScript 保全通过，含三项导航、五项 Git 和拒绝对照。 [联合证据](../logs/development/beta3-p0-round172-callback-embedded/manifest.json)
 
 - 同一候选通过官方 beta3 无头算术结果与转换导航、CFG/YAML 保全及双引擎三轮 Texture3D 切片交接。 [原始证据](../logs/development/beta3-p0-round171-arithmetic-texture-readers/manifest.json)
 
