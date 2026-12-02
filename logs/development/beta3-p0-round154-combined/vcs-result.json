@@ -1,0 +1,64 @@
+{
+  "complete": {
+    "editor_exits": [
+      0,
+      0
+    ],
+    "preserved": true,
+    "finished": true,
+    "original_index_preserved": true,
+    "retained_index_sha256": "5c593c94926cca15ecc7815dbd5792c945b5f6287991c9aba37aed437cadbd8a",
+    "resumed": false,
+    "only_head_changed_on_resume": false,
+    "fault": null
+  },
+  "interrupted": {
+    "editor_exits": [
+      0,
+      0
+    ],
+    "preserved": true,
+    "finished": true,
+    "original_index_preserved": true,
+    "retained_index_sha256": "2b208fd1cc4503d4167f1d5803caa14022dda960863c291cd0262baace36c79c",
+    "resumed": true,
+    "only_head_changed_on_resume": true,
+    "fault": "interrupted"
+  },
+  "relock": {
+    "editor_exits": [
+      0,
+      0
+    ],
+    "preserved": true,
+    "finished": true,
+    "original_index_preserved": true,
+    "retained_index_sha256": "4ef5d50303ab16b777bb769bcaf44ba5055d2ab79ecc04815b905d9acca05267",
+    "resumed": true,
+    "only_head_changed_on_resume": true,
+    "fault": "relock"
+  },
+  "tampered": {
+    "editor_exits": [
+      0,
+      0
+    ],
+    "preserved": true,
+    "refusal": "tampered",
+    "stage_only": true
+  },
+  "late-file": {
+    "editor_exits": [
+      0
+    ],
+    "preserved": true,
+    "refusal": "late-file"
+  },
+  "foreign": {
+    "editor_exits": [
+      0
+    ],
+    "preserved": true,
+    "refusal": "foreign"
+  }
+}
