@@ -233,6 +233,8 @@
 
 - 超预算 CodeEdit 能核验原始多行字符串中的简写名称及有界非限定插值。真实尾随 lambda、位置 lambda 和普通位置实参定位准确重载。原始字符串中的反斜杠不隐藏插值依赖，漏收依赖时拒绝，未保存缓冲区、光标和磁盘得到保全。 [实跑](../logs/development/beta3-p0-raw-templates/manifest.json)
 
+- 超预算 CodeEdit 能核验字符串插值中包限定调用及已验证本地接收者的成员或扩展。普通及原始字符串内隐藏的限定前缀进入候选闭包，实测安全调用链、精确外层重载、漏收限定候选拒绝和未保存位置保全。 [实跑](../logs/development/beta3-p0-qualified-templates/manifest.json)
+
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 
 - 显式构造接收者也可以使用唯一的重命名导入。超预算 CodeEdit 实测直接构造、分组安全调用及次构造的成员或扩展重载，并保全未保存编辑及光标。别名遮蔽、模板、漏收的竞争工厂及显式将工厂重命名为构造入口均被拒绝。 [实跑](../logs/development/beta3-p0-renamed-call-receiver/manifest.json)

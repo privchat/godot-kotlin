@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r132-nav.ROCzKA/stock/parity/editor_tooling.py", line 2532, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r132-nav.ROCzKA/stock/parity/editor_tooling.py", line 2401, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetqualifiedtemplates (KOTLIN_BUDGET_QUALIFIED_TEMPLATES_RESULT) exit 1; see /private/tmp/godot-r132-nav.ROCzKA/stock/logs/development/kbudgetqualifiedtemplates.log

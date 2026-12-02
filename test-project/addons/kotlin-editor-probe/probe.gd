@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedtemplates":
+		_kotlin_budget_qualified_templates()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrawtemplates":
 		_kotlin_budget_string_templates(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetstringtemplates":
@@ -19952,6 +19954,75 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_qualified_templates() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "qualified template probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\n"
+	var tail := 'budgetLambda { withText { item -> "score ${proof.foreign.templateQualified(item + captured)}" } }'
+	var positional := 'budgetTemplate("""path $templateLabel\n${proof.foreign.queryLabel()?.length ?: 0}""")'
+	var member := 'budgetLambda({ withText { item -> "score ${box?.format(item) ?: 0}" } })'
+	var positives: Array[bool] = []
+	for fixture in [
+		["val captured: Int = 7\n", tail, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
+		["", positional, "budgetTemplate", "ZStringTemplate.kt", "text: String"],
+		["val box: TemplateBox? = null\n", member, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
+	]:
+		var header := prefix + str(fixture[0])
+		var source := header + "val chosen = " + str(fixture[1]) + "\n"
+		positives.append(await _budget_lambda_target(editor, base, source, fixture[3], fixture[4],
+			header.count("\n"), fixture[2]))
+	var refusals: Array[bool] = []
+	for fixture in [
+		["val captured = templateRender(7)\n", tail, "budgetLambda"],
+		["", positional.replace("proof.foreign.queryLabel()?.length ?: 0", "proof.foreign.templateQualified(++mutableArgument)"), "budgetTemplate"],
+		["", positional.replace("proof.foreign.queryLabel()?.length ?: 0", 'proof.foreign.templateQualified("other".length)'), "budgetTemplate"],
+	]:
+		var header := prefix + str(fixture[0])
+		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
+		var row := header.count("\n")
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[2], row, editor.get_line(row).find(fixture[2]) + 1))
+	var producer := "res://scripts/ZQualifiedLabel.kt"
+	var producer_source := FileAccess.get_file_as_string(producer)
+	var late := FileAccess.open(producer, FileAccess.WRITE)
+	_check(late != null, "could not move the qualified template producer behind the index header")
+	if late != null:
+		late.store_string(producer_source.replace("fun queryLabel", "// " + "x".repeat(16384) + "\nfun queryLabel"))
+		late.close()
+	editor.text = prefix + "val chosen = " + positional + "\n"
+	var omitted := await _p5295_lookup_refused(editor, base, "budgetTemplate", 2, editor.get_line(2).find("budgetTemplate") + 1)
+	var restore := FileAccess.open(producer, FileAccess.WRITE)
+	_check(restore != null, "could not restore the qualified template producer")
+	if restore != null:
+		restore.store_string(producer_source)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(producer) == producer_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_QUALIFIED_TEMPLATES package_call=", positives[0], " raw_chain=", positives[1],
+		" local_member=", positives[2], " opaque_capture_refused=", refusals[0], " mutation_refused=", refusals[1],
+		" nested_quote_refused=", refusals[2], " omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
+		"qualified templates lost an exact overload or ignored a missing declaration")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close qualified template probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_QUALIFIED_TEMPLATES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

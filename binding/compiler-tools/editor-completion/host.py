@@ -2638,9 +2638,9 @@ def local_bindings(masked):
 
 CLOSED_LAMBDA_ATOM = (r"(?:" + IDENTIFIER.pattern + r"|(?=[+.\-0-9])" + PLAIN_PARAMETER_DEFAULT + "|"
                       + PLAIN_CHAR_LITERAL.pattern + "|" + PLAIN_STRING_LITERAL.pattern + ")")
-# Qualified references inside strings are masked by the project inventory. A braced part
-# must use unqualified expressions so the existing closure can account for every lookup.
-LAMBDA_TEMPLATE_EXPRESSION = r"""[^"'\\{}.\r\n]+"""
+# A braced part still excludes nested literals, escapes and blocks. Its qualifiers are
+# tracked separately because the ordinary index masks strings before finding references.
+LAMBDA_TEMPLATE_EXPRESSION = r"""[^"'\\{}\r\n]+"""
 LAMBDA_TEMPLATE_BINDING = r"\$(?:(" + IDENTIFIER.pattern + r")|\{(" + LAMBDA_TEMPLATE_EXPRESSION + r")\})"
 LAMBDA_TEMPLATE_PART = re.compile(LITERAL_ESCAPE + "|" + LAMBDA_TEMPLATE_BINDING)
 LAMBDA_RAW_TEMPLATE_PART = re.compile(LAMBDA_TEMPLATE_BINDING)
@@ -2668,6 +2668,7 @@ class LambdaDependencies(NamedTuple):
     names: set[str]
     captures: set[str]
     parameter_types: set[str]
+    qualified: set[tuple[str, ...]]
 
 
 def closed_lambda_dependencies(body, *, value_arguments=False, inherited_bindings=None):
@@ -2690,6 +2691,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
     dependencies = set()
     captures = set()
     parameter_types = set()
+    qualifiers = set()
     binding_scopes = list(inherited_bindings or ())
 
     def identifier():
@@ -2852,6 +2854,11 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
                     return False
                 dependencies.update(embedded.names)
                 captures.update(embedded.captures)
+                references = {tuple(QUALIFIED_SEPARATOR.split(name))
+                              for name in INDEX_QUALIFIED_REFERENCE.findall(fragment)}
+                if any(len(reference) > 17 for reference in references):
+                    return False
+                qualifiers.update(references)
         return True
 
     def operand(depth):
@@ -2916,7 +2923,7 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
         parsed = take("(") and arguments(")", 0)
     else:
         parsed = lambda_body(0)
-    return LambdaDependencies(dependencies, captures, parameter_types) if parsed and tokens[cursor][1] == "end" else None
+    return LambdaDependencies(dependencies, captures, parameter_types, qualifiers) if parsed and tokens[cursor][1] == "end" else None
 
 
 class CallDependencies(NamedTuple):
@@ -2924,6 +2931,7 @@ class CallDependencies(NamedTuple):
     lambda_scope: bool
     captures: set[str] | None = None
     parameter_types: set[str] | None = None
+    qualified: set[tuple[str, ...]] | None = None
 
 
 def readable_lambda_capture(masked, original, declaration):
@@ -2982,7 +2990,8 @@ def call_arguments(masked, original, offset):
             return None
         if tail[after:after + 1] != "{":
             return CallDependencies(type_arguments | value_arguments.names, True,
-                                    value_arguments.captures, value_arguments.parameter_types)
+                                    value_arguments.captures, value_arguments.parameter_types,
+                                    value_arguments.qualified)
         cursor = after
     if tail[cursor:cursor + 1] != "{":
         return None
@@ -3005,8 +3014,9 @@ def call_arguments(masked, original, offset):
         body.names.update(value_arguments.names)
         body.captures.update(value_arguments.captures)
         body.parameter_types.update(value_arguments.parameter_types)
+        body.qualified.update(value_arguments.qualified)
     body.names.update(type_arguments)
-    return CallDependencies(body.names, True, body.captures, body.parameter_types)
+    return CallDependencies(body.names, True, body.captures, body.parameter_types, body.qualified)
 
 
 def plain_type_parameters(text):
@@ -3342,9 +3352,9 @@ def function_candidates(content, name, *, known_result=False):
     return signatures
 
 
-def qualified_declarations(header):
+def qualified_declarations(references):
     # A prefix may be a package or an expression. Check every prefix that can name a declaration.
-    for package, *selectors in sorted(header.qualified):
+    for package, *selectors in sorted(references):
         for selector in selectors[:16]:
             yield selector, package
             package += "." + selector
@@ -3873,6 +3883,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     lambda_scope = False
     lambda_captures = None
     lambda_parameter_types = None
+    lambda_qualifiers = ()
     if reference:
         if scopes:
             # Only the direct body of one ordinary top-level function can add a local initializer.
@@ -3909,7 +3920,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         call = call_arguments(masked, scope_text, stop)
         if call is None:
             return False
-        arguments, lambda_scope, lambda_captures, lambda_parameter_types = call
+        arguments, lambda_scope, lambda_captures, lambda_parameter_types, lambda_qualifiers = call
         if spine is not None:
             arguments.update(spine.properties)
         if construction is not None:
@@ -4362,6 +4373,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     queue.extend((name, package, 0) for package, name in sorted(wrapper_dependencies))
     queue.extend((name, package, 0) for package, name in spine_dependencies)
     queue.extend((declared, package, 0) for package, declared in sorted(parameter_type_dependencies))
+    queue.extend((item, package, 0) for item, package in qualified_declarations(lambda_qualifiers or ())
+                 if (package, item) in declarations)
     def require_imported_owners(imports, distance):
         # A nested type's containing classifier can be outside the import's immediate package.
         for imported in sorted(imports):
@@ -4382,7 +4395,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     def require_dependencies(view, distance, *, unqualified):
         if any(len(reference) > 17 for reference in view.qualified):
             return False
-        queue.extend((item, package, distance) for item, package in qualified_declarations(view)
+        queue.extend((item, package, distance) for item, package in qualified_declarations(view.qualified)
                      if (package, item) in declarations)
         if unqualified:
             if construction is not None or spine is not None or lambda_scope:
@@ -4417,7 +4430,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     return True
 
 
-def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), drops=None):
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), lookup_qualified=(), drops=None):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -4447,7 +4460,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
             for name in header.references:
                 for package in search_packages:
                     candidates.update(declarations.get((package, name), ()))
-            for selector, package in qualified_declarations(header):
+            for selector, package in qualified_declarations(header.qualified):
                 candidates.update(declarations.get((package, selector), ()))
             for imported in header.imports:
                 package, _, name = imported.rpartition(".")
@@ -4476,17 +4489,20 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
             caret_rank = -depth_limit - 1
             # Actual overloads at the caret have first claim on both budgets.
             # Implicit lambda operators have no source spelling to seed ordinary discovery.
+            def seed(keys, distance):
+                for name, package in keys:
+                    for index in declarations.get((package, name), ()):
+                        if index < 0:
+                            if index not in visited_overlays:
+                                visited_overlays.add(index)
+                                seeded.append((overlays[-index - 1], distance))
+                        elif index not in priorities and len(priorities) < file_limit:
+                            priorities[index] = caret_rank + distance
+                            seeded.append((indexed[index].header, distance))
+
             for names, distance in ((caret, 0), (lookup_dependencies, 1)):
-                for package in sorted(visible_packages(active)):
-                    for name in names:
-                        for index in declarations.get((package, name), ()):
-                            if index < 0:
-                                if index not in visited_overlays:
-                                    visited_overlays.add(index)
-                                    seeded.append((overlays[-index - 1], distance))
-                            elif index not in priorities and len(priorities) < file_limit:
-                                priorities[index] = caret_rank + distance
-                                seeded.append((indexed[index].header, distance))
+                seed(((name, package) for package in sorted(visible_packages(active)) for name in names), distance)
+            seed(qualified_declarations(lookup_qualified), 1)
             expand(seeded, caret_rank)
         # A broad completion prefix can match more files than the entire budget.
         # Resolve the active buffer's explicit names before spending slots on those candidates.
@@ -4651,6 +4667,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     buffers = [overlay.read_bytes() for overlay in overlays]
     headers = [source_header(buffer, complete_references=True, complete_names=True) for buffer in buffers]
     lookup_dependencies = ()
+    lookup_qualified = ()
     if len(caret) == 1 and LOOKUP.fullmatch(lookup):
         text = buffers[0].decode("utf-8", errors="replace")
         units = text.encode("utf-16-le", errors="surrogatepass")
@@ -4658,6 +4675,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         call = call_arguments(preserved_mask(text), text, end)
         if call is not None and call.lambda_scope:
             lookup_dependencies = tuple(sorted(call.names - headers[0].references))
+            lookup_qualified = call.qualified
     indexed = []
     seen_small = set()
     large_mirror_groups = defaultdict(list)
@@ -4732,7 +4750,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # the existing caps; partial inventories retain the existing refusal behavior.
     prioritized = (indexed if complete_inventory else
                    prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret,
-                                      lookup_dependencies=lookup_dependencies, drops=drops))
+                                      lookup_dependencies=lookup_dependencies, lookup_qualified=lookup_qualified, drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
     if drops:
