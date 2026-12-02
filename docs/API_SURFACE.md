@@ -104,6 +104,8 @@ MovieWriter 在官方普通版和 .NET 版均暴露 add_writer 与七个虚方�
 
 glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExtension._export_node`。Kotlin 的 `GltfNodeExport` 提供独立 JSON 快照及暂存的节点 `extras`。回调返回 `OK` 后才一次写回，通过 GLB 重新导入可读到结果。非 `OK`、非有限值、超出容器预算和已结束回调的编辑均无写回。C# 对照通过同一 GLB 探针核对显式暂存后的结果。[无头验证脚本](../parity/gltf-export-node/probe.gd)
 
+`GLTFDocumentExtension._export_get_property_list(root: Node)` 可返回 `GltfExportProperties` 属性记录。引擎读取类型化 `Array[Dictionary]`，导出设置可读写扩展属性，注销后移除这些属性。 [官方 C# 对照](../logs/development/beta3-p0-gltf-export-settings/result.json)
+
 | 证据 | 包装方法 | 引擎源码 |
 | --- | --- | --- |
 | Reviewed caller | AnimationNode::get_caption | editor/animation/animation_blend_tree_editor_plugin.cpp:182 |

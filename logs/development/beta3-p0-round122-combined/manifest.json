@@ -1,0 +1,34 @@
+{
+  "headless": true,
+  "clean_checkout": "ff31c7b8b9ed94d6039f7de54a738a1b7ef7c4c0",
+  "exits": {
+    "remote_debugger": 0,
+    "git_multi_https_proxy": 0,
+    "codeedit": 0,
+    "csharp_kotlin_gltf_settings": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "4dac5e6fd38c06d0ec256222f1e4643b54189789d04923b49ac3c8f11b6bbb12",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "git.json": "d7689537d50044d906582b6d78076aaf122ac40e43ae263e1a8f49626bbae7e9",
+    "gltf-result.json": "5deece3dac1b5b7f5e5addff7d1a2f97671107f0ed56a34269abcbcc9126c53e",
+    "raw-logs.zip": "0cc7e54226156aeee3a94860573f6b2cf7603e3baca76d2420766a6ecf892958"
+  },
+  "archived_log_sha256": {
+    "build.log": "352b6630cd01ddd8d8dcf9a18411aa7763ddd02a8168fc8aeeef6d4506aba0b0",
+    "codeedit.log": "256711d895295959cfaf265c8a29fab609814e69c42c5609343ad2119189756c",
+    "debugger-engine.log": "602ebcef674fd7fc25cc40285a1e46033c3437c401c761289fb6bc33276dc383",
+    "debugger.log": "dbe317a897194ac5beaf3310d5424c9e04d55b307c7541915279f732f9682312",
+    "git.log": "3b9fcf5548addcadff7030ed1c9a61eec5401e7ce7e6f25b0657ed50249a08b1",
+    "gltf-logs/csharp-reference-codesign.log": "3ccf0220218d62606455716bc913f0a25d528b5edf1e183c7c68247f3feee04e",
+    "gltf-logs/csharp-reference-gltf-export-settings-csharp-warmup.log": "bb910e95c4b23c408fac1c58148670fe41514261a8d49e82525ff500daa88696",
+    "gltf-logs/csharp-reference-gltf-export-settings-csharp.log": "1f2f28023de0cb5f83fa5a231fd7a4425048a137bcfc44a1704781e5bd723ea6",
+    "gltf-logs/csharp-reference-gltf-export-settings-kotlin-warmup.log": "e2e2742f5ab622cfd5cd8ab8c03ea865b9052646c8dc904aa5866e6042d6d187",
+    "gltf-logs/csharp-reference-gltf-export-settings-kotlin.log": "2de2bc808b1a3f669a5318083c163f143c0d8f730304dc5ba7b36804198df40d",
+    "gltf.log": "544b50192c05e69768ce91ba565431cd048a890ed39b2d582a8983a891308b3e",
+    "kbudgetrenamedcallreceiver.log": "74452ac8ce9fadc1fab73edb84079a2e5688d3faa2ac24e4fcb01a188290c8c9",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}

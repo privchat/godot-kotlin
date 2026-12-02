@@ -67,6 +67,14 @@
 
 - 官方 beta3 的同一干净提交通过构造接收者导航、远程内联断点和多 HTTPS 联合预检。 [验收](../logs/development/beta3-p0-round120-combined/manifest.json)
 
+- 官方 beta3 的同一干净提交通过重命名构造器跳转、后备字段单步、分端点 CONNECT 和 glTF 导出 Inspector 四项回归。 [验收](../logs/development/beta3-p0-round122-combined/manifest.json)
+
+- 多个 HTTPS 子模块端点可使用各自明确授权的匿名回环 HTTP CONNECT 代理或直连。实际地址族、交叉路由拒绝、无回退和 Git 状态保全均通过。 [实跑](../logs/development/beta3-p0-submodule-multiple-https-proxies/manifest.json)
+
+- 真实远程调试可在 setter 的后备字段赋值停在跨行函数调用、条件和 try，保持写入与异常副作用顺序。 [实跑](../logs/development/beta3-p0-backing-field-writes/result.json)
+
+- Kotlin 和官方 C# 在真实 glTF 导出 Inspector 读写扩展属性并在注销后移除。Kotlin 额外验证类型化返回、坏记录整批拒绝和恢复。 [对照](../logs/development/beta3-p0-gltf-export-settings/result.json)
+
 - 明确授权的多个直连 HTTPS 端点可各自认证和验证固定提交。官方 beta3 的 IPv4／IPv6 对照和七项拒绝保全通过。 [实跑](../logs/development/beta3-p0-submodule-multiple-https/manifest.json)
 
 - 私有内联数学类型属性在真实调试器有独立栈帧。验证 Vector2i setter、可空 Color、续行单步、异常和异实例拒绝。 [实跑](../logs/development/beta3-p0-inline-math-accessors/result.json)

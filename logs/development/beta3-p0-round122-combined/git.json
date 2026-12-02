@@ -1,0 +1,435 @@
+{
+  "proxy-ready": {
+    "exit": 0,
+    "ready": true,
+    "distinct_authorities": 2,
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "e6591b6d85551a0bf3f6a6d8e3aace273c241211",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "15abf29a06cdd80383fb140f905edcabf01453be",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ]
+    ],
+    "proxy_connects": [
+      [
+        "127.0.0.1:59509",
+        "127.0.0.1:59509",
+        "127.0.0.1:59509",
+        "127.0.0.1:59509",
+        "127.0.0.1:59509",
+        "127.0.0.1:59509"
+      ],
+      [
+        "[::1]:59511",
+        "[::1]:59511",
+        "[::1]:59511",
+        "[::1]:59511",
+        "[::1]:59511",
+        "[::1]:59511"
+      ]
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59509",
+      "[::1]:59511"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-direct-mixed": {
+    "exit": 0,
+    "ready": true,
+    "distinct_authorities": 2,
+    "git_control": [
+      {
+        "branch": "first-pin",
+        "commit": "48972f27c03a353a4f60651eff0a1eb4d450c9e3",
+        "verified_exact_objects": true,
+        "exit": 0
+      },
+      {
+        "branch": "second-pin",
+        "commit": "b255353087a406c89aef40f2d4724f1f0b0d6089",
+        "verified_exact_objects": true,
+        "exit": 0
+      }
+    ],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ]
+    ],
+    "proxy_connects": [
+      [
+        "127.0.0.1:59607",
+        "127.0.0.1:59607",
+        "127.0.0.1:59607",
+        "127.0.0.1:59607",
+        "127.0.0.1:59607",
+        "127.0.0.1:59607"
+      ],
+      []
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59607",
+      "[::1]:59608"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-crossed": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      []
+    ],
+    "proxy_connects": [
+      [
+        "127.0.0.1:59655",
+        "127.0.0.1:59655",
+        "127.0.0.1:59655",
+        "127.0.0.1:59655",
+        "127.0.0.1:59655",
+        "127.0.0.1:59655",
+        "[::1]:59658"
+      ],
+      []
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59655",
+      "[::1]:59658"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-global-conflict": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "proxy_connects": [
+      [],
+      []
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59682",
+      "[::1]:59683"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-auth-conflict": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "proxy_connects": [
+      [],
+      []
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59694",
+      "[::1]:59695"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-invalid-authority": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "proxy_connects": [
+      [],
+      []
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59705",
+      "[::1]:59706"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-socks-refused": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [],
+      []
+    ],
+    "proxy_connects": [
+      [],
+      []
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59715",
+      "[::1]:59716"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-untrusted-endpoint": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      []
+    ],
+    "proxy_connects": [
+      [
+        "127.0.0.1:59729",
+        "127.0.0.1:59729",
+        "127.0.0.1:59729",
+        "127.0.0.1:59729",
+        "127.0.0.1:59729",
+        "127.0.0.1:59729"
+      ],
+      [
+        "[::1]:59730"
+      ]
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59729",
+      "[::1]:59730"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  },
+  "proxy-missing-origin-helper": {
+    "exit": 0,
+    "ready": false,
+    "distinct_authorities": 2,
+    "git_control": [],
+    "https_requests": [
+      [
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ],
+        [
+          "authentication_required",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "GET"
+        ],
+        [
+          "authenticated",
+          "POST"
+        ]
+      ],
+      [
+        [
+          "authentication_required",
+          "GET"
+        ]
+      ]
+    ],
+    "proxy_connects": [
+      [
+        "127.0.0.1:59753",
+        "127.0.0.1:59753",
+        "127.0.0.1:59753",
+        "127.0.0.1:59753",
+        "127.0.0.1:59753",
+        "127.0.0.1:59753"
+      ],
+      [
+        "[::1]:59754"
+      ]
+    ],
+    "origin_authorities": [
+      "127.0.0.1:59753",
+      "[::1]:59754"
+    ],
+    "git_unchanged": true,
+    "private_probes_removed": true
+  }
+}
