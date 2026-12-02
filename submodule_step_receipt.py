@@ -1596,9 +1596,11 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                             ordinary_missing = {path.encode() for path in loose_paths}
                     elif grouped_paths:
                         groups = Counter(path.decode().rpartition("/")[0] for path in grouped_paths)
-                        # One existing parent can hold the full ordinary-file budget.
-                        # Do not extend the limit to any proof involving structural slots.
-                        single_ordinary_parent = len(groups) == 1 and "" not in groups and not structural_roots
+                        # A single witnessed parent can hold the full ordinary-file budget
+                        # after every structural slot has been verified on the selected side.
+                        single_ordinary_parent = (len(groups) == 1 and "" not in groups and
+                                                  not absent_roots and not opposite_roots and
+                                                  structural_paths.isdisjoint(missing))
                         need(single_ordinary_parent or (len(groups) > 1 and
                              all(parent and count <= MAX_MISSING_FILES for parent, count in groups.items())),
                              f"grouped file recovery requires a witnessed ordinary parent or multiple existing parents "
