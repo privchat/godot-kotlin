@@ -11800,6 +11800,69 @@ class BreakStore : GodotScript() {
         return "cleared"
     }
 
+    private var storedZeroArguments: (() -> Long)? = null
+    private var storedImplicitArgument: ((Long) -> Long)? = null
+
+    fun kotlin_debug_store_zero_arguments(explicit: Boolean): String {
+        if (explicit) {
+            storedZeroArguments = { ->
+                val stamp = 7L
+                check(stamp == 7L) // zero callback explicit
+                stamp
+            }
+        } else {
+            storedZeroArguments = {
+                val stamp = 11L
+                check(stamp == 11L) // zero callback bare
+                if (!explicit) error("zero callback fixture")
+                stamp
+            }
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_zero_arguments(): String {
+        val action = checkNotNull(storedZeroArguments)
+        val reply = try {
+            action() // zero callback call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "zero callback fixture")
+            -1L
+        }
+        return "$reply" // zero callback caller
+    }
+
+    fun kotlin_debug_clear_zero_arguments(): String {
+        storedZeroArguments = null
+        return "cleared"
+    }
+
+    fun kotlin_debug_store_implicit_argument(): String {
+        storedImplicitArgument = {
+            val score = it * 4L
+            check(score % 4L == 0L) // implicit callback stop
+            if (it < 0L) error("implicit callback fixture")
+            score
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_implicit_argument(value: Long): String {
+        val action = checkNotNull(storedImplicitArgument)
+        val reply = try {
+            action(value) // implicit callback call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "implicit callback fixture")
+            -1L
+        }
+        return "$reply" // implicit callback caller
+    }
+
+    fun kotlin_debug_clear_implicit_argument(): String {
+        storedImplicitArgument = null
+        return "cleared"
+    }
+
     private var detachedContainerCallback:
         ((MutableList<Map<String, Any?>>?, Map<String, List<Int?>>, godot.scripting.PackedInt32Array) -> Int)? = null
 

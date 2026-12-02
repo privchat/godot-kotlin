@@ -3019,6 +3019,57 @@ def detached_math_rows_callback_frames(source):
     }, expected
 
 
+def detached_zero_argument_callbacks(source):
+    store = "kotlin_debug_store_zero_arguments"
+    invoke = "kotlin_debug_invoke_zero_arguments"
+    clear = "kotlin_debug_clear_zero_arguments"
+
+    def line(label):
+        return next(i for i, value in enumerate(source, 1) if value.rstrip().endswith("// zero callback " + label))
+
+    explicit, bare, call, caller = map(line, ("explicit", "bare", "call", "caller"))
+    display = "lambda in " + store
+    frames, expected = [], []
+    for stop, stamp, reply in ((explicit, 7, 7), (bare, 11, -1)):
+        frames.extend(([6, STORE, stop, display, STORE, call, invoke], [3, STORE, caller, invoke]))
+        expected.extend((([STORE, stop, display], {"stamp": stamp, "reply": None}),
+                         ([STORE, caller, invoke], {"stamp": None, "reply": reply})))
+    return {
+        "anchors": [explicit, bare, caller],
+        "calls": [[store, True], [invoke], [store, False], [invoke], [clear]],
+        "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["stamp", "reply"],
+        "present_locals": {explicit: ["stamp"], bare: ["stamp"], caller: ["reply"]},
+        "absent_locals": {explicit: ["reply"], bare: ["reply"], caller: ["stamp"]},
+        "results": ["stored", "7", "stored", "-1", "cleared"],
+    }, expected
+
+
+def detached_implicit_argument_callback(source):
+    store = "kotlin_debug_store_implicit_argument"
+    invoke = "kotlin_debug_invoke_implicit_argument"
+    clear = "kotlin_debug_clear_implicit_argument"
+
+    def line(label):
+        return next(i for i, value in enumerate(source, 1) if value.rstrip().endswith("// implicit callback " + label))
+
+    stop, call, caller = map(line, ("stop", "call", "caller"))
+    display = "lambda in " + store
+    frames, expected = [], []
+    for value, score, reply in ((7, 28, 28), (0, 0, 0), (-2, -8, -1)):
+        frames.extend(([6, STORE, stop, display, STORE, call, invoke], [3, STORE, caller, invoke]))
+        expected.extend((([STORE, stop, display], {"it": value, "score": score, "reply": None}),
+                         ([STORE, caller, invoke], {"it": None, "score": None, "reply": reply})))
+    return {
+        "anchors": [stop, caller], "calls": [[store], [invoke, 7], [invoke, 0], [invoke, -2], [clear]],
+        "integer_arguments": True, "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["it", "score", "reply"],
+        "present_locals": {stop: ["it", "score"], caller: ["reply"]},
+        "absent_locals": {stop: ["reply"], caller: ["it", "score"]},
+        "results": ["stored", "28", "0", "-1", "cleared"],
+    }, expected
+
+
 def detached_container_callback_frame(source):
     store = "kotlin_debug_store_container_callback"
     invoke = "kotlin_debug_invoke_container_callback"
@@ -6615,6 +6666,8 @@ CASES = {
     "detached-math-tuple-callback-frames": detached_math_tuple_callback_frames,
     "detached-general-object-callback-frames": detached_general_object_callback_frames,
     "detached-container-callback-frame": detached_container_callback_frame,
+    "detached-zero-argument-callbacks": detached_zero_argument_callbacks,
+    "detached-implicit-argument-callback": detached_implicit_argument_callback,
     "detached-math-rows-callback-frames": detached_math_rows_callback_frames,
     "detached-destructured-callback-frames": detached_destructured_callback_frames,
     "detached-colored-tuple-callback-frames": detached_colored_tuple_callback_frames,

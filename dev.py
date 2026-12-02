@@ -15335,6 +15335,10 @@ def main():
                        "--case", "detached-colored-tuple-callback-frames",
                        "--log", str(LOGS / "debugger-detached-colored-tuple-callback-frames-engine.log")],
                       "debugger-detached-colored-tuple-callback-frames", timeout=150).strip())
+        for name in ("detached-zero-argument-callbacks", "detached-implicit-argument-callback"):
+            print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"), "--case", name,
+                           "--log", str(LOGS / f"debugger-{name}-engine.log")],
+                          f"debugger-{name}", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "complex-lambda-headers",
                        "--log", str(LOGS / "debugger-complex-lambda-headers-engine.log")],

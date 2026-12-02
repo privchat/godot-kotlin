@@ -1,0 +1,410 @@
+{
+  "headless": true,
+  "baseline_commit": "0bc814f193dc6ce198a8ba3c462cc4c00da73155",
+  "baseline_case_exits": {
+    "detached-zero-argument-callbacks": 1,
+    "detached-implicit-argument-callback": 1
+  },
+  "candidate_case_exits": {
+    "detached-zero-argument-callbacks": 0,
+    "detached-implicit-argument-callback": 0,
+    "detached-destructured-callback-frames": 0,
+    "detached-colored-tuple-callback-frames": 0,
+    "detached-stored-lambda-frame": 0,
+    "standalone-destructured-formals": 0,
+    "detached-math-rows-callback-frames": 0
+  },
+  "baseline_stacks": {
+    "detached-zero-argument-callbacks": [
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11832,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11832,
+        "kotlin_debug_invoke_zero_arguments"
+      ]
+    ],
+    "detached-implicit-argument-callback": [
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ]
+    ]
+  },
+  "candidate_stacks": {
+    "detached-zero-argument-callbacks": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11810,
+        "lambda in kotlin_debug_store_zero_arguments",
+        "res://scripts/break_store.kt",
+        11827,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11832,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11816,
+        "lambda in kotlin_debug_store_zero_arguments",
+        "res://scripts/break_store.kt",
+        11827,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11832,
+        "kotlin_debug_invoke_zero_arguments"
+      ]
+    ],
+    "detached-implicit-argument-callback": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11843,
+        "lambda in kotlin_debug_store_implicit_argument",
+        "res://scripts/break_store.kt",
+        11853,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11843,
+        "lambda in kotlin_debug_store_implicit_argument",
+        "res://scripts/break_store.kt",
+        11853,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11843,
+        "lambda in kotlin_debug_store_implicit_argument",
+        "res://scripts/break_store.kt",
+        11853,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ]
+    ],
+    "detached-destructured-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11711,
+        "lambda in kotlin_debug_store_destructured_callback",
+        "res://scripts/break_store.kt",
+        11721,
+        "kotlin_debug_invoke_destructured_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11726,
+        "kotlin_debug_invoke_destructured_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11711,
+        "lambda in kotlin_debug_store_destructured_callback",
+        "res://scripts/break_store.kt",
+        11721,
+        "kotlin_debug_invoke_destructured_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11726,
+        "kotlin_debug_invoke_destructured_callback"
+      ]
+    ],
+    "detached-colored-tuple-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11740,
+        "lambda in kotlin_debug_store_colored_tuple",
+        "res://scripts/break_store.kt",
+        11749,
+        "kotlin_debug_invoke_colored_tuple"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11750,
+        "kotlin_debug_invoke_colored_tuple"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11740,
+        "lambda in kotlin_debug_store_colored_tuple",
+        "res://scripts/break_store.kt",
+        11749,
+        "kotlin_debug_invoke_colored_tuple"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11750,
+        "kotlin_debug_invoke_colored_tuple"
+      ]
+    ],
+    "detached-stored-lambda-frame": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11925,
+        "lambda in kotlin_debug_store_detached_callback",
+        "res://scripts/break_store.kt",
+        11936,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11940,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11940,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11925,
+        "lambda in kotlin_debug_store_detached_callback",
+        "res://scripts/break_store.kt",
+        11936,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11940,
+        "kotlin_debug_invoke_detached_callback"
+      ]
+    ],
+    "standalone-destructured-formals": [],
+    "detached-math-rows-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ]
+    ]
+  },
+  "implicit_it_values": [
+    7,
+    0,
+    -2
+  ],
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "9b3b302ae4c443bb29357061c4ba5aa20e1e2deb90c04248e6d80d6ccbafed88",
+  "production_patch_sha256": "313f82a8a1de46fe98c4c4589f6148f46098e9e9dbb5c68e316b49130b95f072",
+  "archived_log_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "bdf787a97a7d7f7a2e1a705aac4485b04a1ed43c5526f71340ea4f57e7d28ece",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "8f26f32c3a24901d69b9571bce8b4f3bd7e8f19f7bf2560c4c0544717b848c83",
+    "before-detached-implicit-argument-callback-engine.log": "da22d7f7365897669613e50f98f5cc09f994c16bb1c46075926fd5c00b2543fb",
+    "before-detached-implicit-argument-callback-runner.log": "852926a931dd28e4fa31b387fc5082d1ed43108de7f3b4e5963eee0023fed0c1",
+    "before-detached-implicit-argument-callback.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "before-detached-zero-argument-callbacks-engine.log": "95daf9906180650855ca3c3866ce1a81aaa84ca25682d6f3246d72f4eb3716ef",
+    "before-detached-zero-argument-callbacks-runner.log": "fb9ad2b28b9be0afbf527e3a6d0d49b1eeda69beb08dac14fa943b4a7371a0c8",
+    "before-detached-zero-argument-callbacks.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "before-setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "detached-colored-tuple-callback-frames-engine.log": "333d85755ddfa557b490b775c12d0bd296b52f1e8d7d7ba30b425188e949841a",
+    "detached-colored-tuple-callback-frames-runner.log": "032ddb0230a7871846fe0049f8a11f7001e7807f26f75f642ccfc70f83f47410",
+    "detached-colored-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-destructured-callback-frames-engine.log": "7611cf8a95e6e49620c8595096f17419c52f0b1d59a859f59a2beb167363f0cc",
+    "detached-destructured-callback-frames-runner.log": "33b4a43f13e17330ba3431425b69d5cf336dc8044aa0561fbbb6104b99562816",
+    "detached-destructured-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-implicit-argument-callback-engine.log": "8ff4ded002252db9ade3e3d15360ece6a6a119a57665642127d9354f0fe26bed",
+    "detached-implicit-argument-callback-runner.log": "737ddefcb9ffd02d74ab0bb0d2c3d95d51784dc7b0467f1d23f6dc864561e94e",
+    "detached-implicit-argument-callback.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-math-rows-callback-frames-engine.log": "0f443249d477b7730ecc06d51eb0a975a36dbc91c65a773cde3621744cea3553",
+    "detached-math-rows-callback-frames-runner.log": "80bc8c388fa037c757aeef076a760cc076d9d02dad23cb0abc77f4d9dd61f636",
+    "detached-math-rows-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-stored-lambda-frame-engine.log": "874fc9f0f4d028bc49acf0a1b686e019a2746ca34027afbc18b56afa8ddd8e18",
+    "detached-stored-lambda-frame-runner.log": "5973b96e09dc2a4c0fbc32aba6b856baec68d14c26dfc62c04879f25b095cbd5",
+    "detached-stored-lambda-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-zero-argument-callbacks-engine.log": "48147e53b6ee1d10e37fcfa02038968bad1da73ce6334084d544435cc0941d48",
+    "detached-zero-argument-callbacks-runner.log": "48afbcf16606953052dad4388d0d90bf5e25e9d815d44d1204998112048d8d06",
+    "detached-zero-argument-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "initial-fixture-build.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-fixture-build.log": "d15c5632b75a9041a55374ebc4e45846182027a52a4a474ef19a17f84baa9c46",
+    "initial-numeric-fixture-engine.log": "1c25f16476115c2be3ed3a755006bc3ff4fb069aea31ba6f2aeba0002a9406d7",
+    "initial-numeric-fixture-runner.log": "e09395130e1ee1ceb278a720f31393a7667b6b1f4abb0fed48d25c7636f28aa6",
+    "initial-numeric-fixture.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "standalone-destructured-formals-engine.log": "148a82478a71633d1b9147a5d29bbf03e9a58f9ffd53f92ea4e15ee190d38d11",
+    "standalone-destructured-formals-runner.log": "5a4aa0eaab1d72abe51a732bb47daf20d6c47460e66985d23252ac580d4c785b",
+    "standalone-destructured-formals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

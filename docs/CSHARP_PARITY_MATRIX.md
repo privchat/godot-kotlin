@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+具有明确源码位置的零参数回调及 Kotlin 隐式 it 回调可以停在独立栈帧。验证显式箭头和普通正文、三个整数实参、异常路径、返回后恢复及对象清理。 [专项证据](../logs/development/beta3-p0-stored-implicit-lambdas/result.json)
+
 真实 Inspector 的撤销钩子可在当前编辑动作中安全附加经过核验的属性写入。官方标准版与 .NET 版记录动作与生命周期。 [专项证据](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)
 
 CodeEdit 从直接赋值、复合赋值和递增表达式定位实际源码 setter。委托属性核对 setValue、嵌套局部遮蔽及恢复，缺失或不可写的入口拒绝。 [专项证据](../logs/development/beta3-p0-psi-source-writes/result.json)

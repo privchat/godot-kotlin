@@ -1086,7 +1086,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private DetachedCallback detachedCallback(IrSimpleFunction function, int firstHook) {
             if (function == null) return null;
             var arguments = function.getParameters();
-            if (arguments.isEmpty() || arguments.stream().anyMatch(argument ->
+            if (arguments.stream().anyMatch(argument ->
                 argument.getKind() != IrParameterKind.Regular ||
                     !(isDebuggerScalar(argument.getType()) || isDetachedObjectArgument(argument.getType()) ||
                         isAccessorMathType(argument.getType()) ||
@@ -1109,6 +1109,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var lexer = new KotlinLexer();
             lexer.start(header);
             if (!consumeCallbackToken(lexer, KtTokens.LBRACE)) return null;
+            // With zero IR parameters no authored value needs a source slot. Both the
+            // explicit arrow and the bare body syntax describe the same callback.
+            if (arguments.isEmpty()) return new DetachedCallback(declaration, List.of());
+            // The source range from the opening brace to the first body hook is
+            // empty apart from trivia. K2 supplies the sole implicit value as it.
+            if (arguments.size() == 1 && callbackToken(lexer) == null) {
+                var value = arguments.get(0);
+                return value.getName().asString().equals("it") ?
+                    new DetachedCallback(declaration, List.of(new DetachedFormal(value, "it"))) : null;
+            }
             var formals = new ArrayList<DetachedFormal>(arguments.size());
             for (int index = 0; index < arguments.size(); index++) {
                 var argument = arguments.get(index);
