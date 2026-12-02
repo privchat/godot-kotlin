@@ -2016,7 +2016,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if verified_lookup is not None:
             expected_kind, expected_name = verified_lookup
             kind, name = members[0][:2]
-            # Scoped effects, type leaves and local invokes need a clean, exact FIR result.
+            # Scoped inheritance, effects, type leaves and local invokes need a clean, exact FIR result.
             if exit_code != 0 or name != expected_name or (expected_kind is not None and kind != expected_kind):
                 return ""
         if exit_code != 0:
@@ -4693,6 +4693,7 @@ class LookupShape(NamedTuple):
     local_line: int = 0
     lexical: bool = False
     effects: bool = False
+    inheritance: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4737,7 +4738,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
-    if shape is None or len(rows) > 269 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
+    if shape is None or len(rows) > 270 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
         return None
     envelope_start, envelope_end = int(shape[3]), int(shape[4])
     if not 0 <= envelope_start <= start < end <= envelope_end <= len(units) // 2:
@@ -4755,6 +4756,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     qualifiers = set()
     lexical = None
     effects = False
+    inheritance = False
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4769,6 +4771,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and row == "EFFECTS" and not effects:
             effects = True
+            continue
+        if lexical is not None and lexical[3] and row == "INHERITANCE" and not inheritance:
+            inheritance = True
             continue
         if lexical is not None and row.startswith("NAME\t") and IDENTIFIER.fullmatch(row[5:]):
             scoped_names.add(row[5:])
@@ -4807,7 +4812,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             or (target is None and not (possible_template or ordinary_lexical))):
         return None
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
-                       ordinary_lexical, effects)
+                       ordinary_lexical, effects, inheritance)
 
 
 def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit):
@@ -5615,7 +5620,7 @@ def main():
                     if lookup_shape is not None and not complete:
                         scoped_effect_lookup = lookup_shape.effects
                         kinds = {"type": "0", "invoke": "4", "call": "1"}
-                        if scoped_effect_lookup or lookup_shape.kind in ("type", "invoke"):
+                        if scoped_effect_lookup or lookup_shape.inheritance or lookup_shape.kind in ("type", "invoke"):
                             verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, attachments, prefix,

@@ -48,6 +48,9 @@ import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
+import org.jetbrains.kotlin.psi.KtSuperExpression;
+import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry;
+import org.jetbrains.kotlin.psi.KtSuperTypeEntry;
 import org.jetbrains.kotlin.psi.KtThisExpression;
 import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
@@ -172,6 +175,7 @@ public final class SourceLookupShape {
             else out.append('\t');
             out.append('\n');
             if (lexical.effects) out.append("EFFECTS\n");
+            if (lexical.inheritance) out.append("INHERITANCE\n");
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
         }
@@ -196,6 +200,7 @@ public final class SourceLookupShape {
         private int typesVisited;
         private boolean visitedUse;
         private boolean effects;
+        private boolean inheritance;
         private Binding selectedBinding;
         private PsiElement envelope;
 
@@ -218,7 +223,7 @@ public final class SourceLookupShape {
                         || type.getParent() != file || type.isInterface() || type.getName() == null
                         || !SIMPLE_NAME.matcher(type.getName()).matches() || type.hasModifier(KtTokens.INNER_KEYWORD)
                         || type.hasModifier(KtTokens.DATA_KEYWORD) || !type.getTypeParameters().isEmpty()
-                        || !type.getSuperTypeListEntries().isEmpty() || !type.getContextReceivers().isEmpty()) return null;
+                        || !type.getContextReceivers().isEmpty()) return null;
                 owner = type;
             }
             var body = function.getBodyExpression();
@@ -228,7 +233,7 @@ public final class SourceLookupShape {
             var scope = new FunctionScope(owner, file, use);
             scope.effects = function.hasModifier(KtTokens.SUSPEND_KEYWORD) || !function.getContextParameters().isEmpty();
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
-            if (owner != null && !scope.ownerMembers()) return null;
+            if (owner != null && (!scope.ownerParents() || !scope.ownerMembers())) return null;
             for (var parameter : function.getContextParameters()) {
                 if (!authoredContext(parameter)) return null;
                 var name = parameter.getNameIdentifier();
@@ -250,6 +255,21 @@ public final class SourceLookupShape {
             var name = parameter.getNameIdentifier();
             return parameter.isContextParameter() && name != null && SIMPLE_NAME.matcher(name.getText()).matches()
                     && !parameter.hasDefaultValue() && !parameter.isVarArg();
+        }
+
+        private boolean ownerParents() {
+            var parents = owner.getSuperTypeListEntries();
+            if (parents.size() > 8) return false;
+            for (var parent : parents) {
+                if (parent instanceof KtSuperTypeCallEntry call) {
+                    if (!call.getValueArguments().isEmpty() || !call.getLambdaArguments().isEmpty()) return false;
+                } else if (!(parent instanceof KtSuperTypeEntry)) {
+                    return false;
+                }
+                if (!type(parent.getTypeReference())) return false;
+            }
+            inheritance = !parents.isEmpty();
+            return true;
         }
 
         private boolean ownerMembers() {
@@ -476,9 +496,22 @@ public final class SourceLookupShape {
                 selectedBinding = bound;
             }
             if (bound != null) return true;
-            if (!selector && owner != null) return false; // Unwritten member receiver is outside this proof.
+            // Unqualified members of a derived owner are resolved only with its source hierarchy present.
+            if (!selector && owner != null && !inheritance) return false;
             names.add(value);
             return true;
+        }
+
+        private boolean receiver(KtExpression receiver) {
+            if (receiver instanceof KtThisExpression explicitThis) {
+                return owner != null && explicitThis.getTargetLabel() == null;
+            }
+            if (receiver instanceof KtSuperExpression parent) {
+                var qualifier = parent.getSuperTypeQualifier();
+                return inheritance && parent.getTargetLabel() == null && (qualifier == null || type(qualifier));
+            }
+            return receiver instanceof KtNameReferenceExpression reference
+                    && binding(reference.getReferencedName()) != null && name(reference, false);
         }
 
         private boolean expression(KtExpression value, boolean selector, int depth) {
@@ -516,12 +549,8 @@ public final class SourceLookupShape {
                 return true;
             }
             if (value instanceof KtQualifiedExpression qualified) {
-                var receiver = qualified.getReceiverExpression();
-                boolean provenReceiver = receiver instanceof KtThisExpression explicitThis
-                        ? owner != null && explicitThis.getTargetLabel() == null
-                        : receiver instanceof KtNameReferenceExpression reference
-                                && binding(reference.getReferencedName()) != null && name(reference, false);
-                return provenReceiver && expression(qualified.getSelectorExpression(), true, nested);
+                return receiver(qualified.getReceiverExpression())
+                        && expression(qualified.getSelectorExpression(), true, nested);
             }
             if (value instanceof KtCallExpression call) {
                 names.add("invoke");

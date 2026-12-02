@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r145-nav.wrNp1V/stock/parity/editor_tooling.py", line 2720, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r145-nav.wrNp1V/stock/parity/editor_tooling.py", line 2589, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetpsiinheritance (KOTLIN_BUDGET_PSI_INHERITANCE_RESULT) exit 1; see /private/tmp/godot-r145-nav.wrNp1V/stock/logs/development/kbudgetpsiinheritance.log

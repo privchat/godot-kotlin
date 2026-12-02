@@ -186,6 +186,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinheritance":
+		call_deferred("_kotlin_budget_psi_inheritance")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicontexttypes":
 		call_deferred("_kotlin_budget_psi_context_types")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsieffects":
@@ -20055,6 +20057,118 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
 	await _frames(4)
 	print(marker, "_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_budget_psi_inheritance() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "PSI generic inheritance requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := EditorInterface.get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\nimport proof.inherited.*\n"
+	prefix += "import proof.inherited.MiddleModel as ModelBridge\n"
+	var row := prefix.count("\n")
+	var inherited := """class ActiveChild : ModelBridge<Int>() {
+    fun inspect(): Int = this.select(3)
+}
+"""
+	var overriding := """class ActiveChild : ModelBridge<Int>() {
+    override fun select(value: Int): Int = value
+    fun inspectThis(): Int = this.select(3)
+    fun inspectParent(): Int = super.select(3)
+}
+"""
+	var shadowed := """class ActiveChild : ModelBridge<Int>() {
+    fun inspect(input: OtherModel, enabled: Boolean): Int {
+        if (enabled) {
+            val receiver: OtherModel = input
+            return receiver.select(3)
+        }
+        return this.select(3)
+    }
+}
+"""
+	var diamond := """class ActiveChild : LeftBranch, RightBranch {
+    override fun pick(value: Int): Int =
+        super<LeftBranch>.pick(value)
+}
+"""
+	var ambiguous := """class ActiveChild : NumberBranch, ComparableBranch {
+    fun inspect(): Int = this.choose(3)
+}
+"""
+	var extension := inherited.replace("this.select", "this.decorate")
+	var this_ok := await _budget_lambda_target(editor, base, prefix + inherited,
+		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
+	var implicit_ok := await _budget_lambda_target(editor, base, prefix + inherited.replace("this.select", "select"),
+		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
+	var super_ok := await _budget_lambda_target(editor, base, prefix + inherited.replace("this.select", "super.select"),
+		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
+	var override_ok := await _analysis_probe_lookup(editor, prefix + overriding, "select", row + 2, row + 1)
+	override_ok = override_ok and editor.text == prefix + overriding and editor.get_line(row + 1).contains("override fun select")
+	var overridden_parent_ok := await _budget_lambda_target(editor, base, prefix + overriding,
+		"RootModel.kt", "open fun select(value: T)", row + 3, "select")
+	var shadow_ok := await _budget_lambda_target(editor, base, prefix + shadowed,
+		"OtherModel.kt", "fun select(value: Int)", row + 4, "select")
+	var restored_ok := await _budget_lambda_target(editor, base, prefix + shadowed,
+		"RootModel.kt", "open fun select(value: T)", row + 6, "select")
+	var property_ok := await _budget_lambda_target(editor, base, prefix + inherited.replace("this.select(3)", "this.selected"),
+		"RootModel.kt", "open val selected", row + 1, "selected")
+	var qualified_super_ok := await _budget_lambda_target(editor, base, prefix + diamond,
+		"LeftBranch.kt", "fun pick(value: Int)", row + 2, "pick")
+	var extension_ok := await _budget_lambda_target(editor, base, prefix + extension,
+		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 1, "decorate")
+	var refusals: Array[bool] = []
+	for fixture in [
+		[inherited.replace("select(3)", "select(null)"), "select", row + 1],
+		[ambiguous, "choose", row + 1],
+		[inherited.replace("this.select", "super<RightBranch>.select"), "select", row + 1],
+	]:
+		editor.text = prefix + str(fixture[0])
+		var lookup_row: int = fixture[2]
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[1], lookup_row,
+			editor.get_line(lookup_row).find(fixture[1]) + 1))
+	var hidden_path := "res://scripts/ZInheritedExact.kt"
+	var exact := FileAccess.get_file_as_string(hidden_path)
+	var late := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(late != null, "could not move the exact inherited candidate behind the index header")
+	if late != null:
+		late.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		late.close()
+	editor.text = prefix + extension
+	var omitted := await _p5295_lookup_refused(editor, base, "decorate", row + 1,
+		editor.get_line(row + 1).find("decorate") + 1)
+	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the inherited extension")
+	if restore != null:
+		restore.store_string(exact)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=", this_ok, " implicit_this=", implicit_ok, " super=", super_ok,
+		" current_override=", override_ok, " overridden_parent=", overridden_parent_ok, " local_shadow=", shadow_ok,
+		" restored_inherited=", restored_ok, " inherited_property=", property_ok, " qualified_super=", qualified_super_ok,
+		" exact_extension=", extension_ok, " incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1],
+		" invalid_super_refused=", refusals[2], " omitted_extension_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(this_ok and implicit_ok and super_ok and override_ok and overridden_parent_ok and shadow_ok and restored_ok
+		and property_ok and qualified_super_ok and extension_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		"generic inheritance selected an incorrect declaration or ignored a missing candidate")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close generic inheritance probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_PSI_INHERITANCE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

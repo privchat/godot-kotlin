@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+官方 beta3 在超预算工程中核对直系父类型闭包，可导航到两跳泛型父类、继承属性、覆盖成员和显式限定的接口 super。局部遮蔽仍按 FIR 解析，歧义、无效 super 和遗漏更具体候选均拒绝。 [验收记录](../logs/development/beta3-p0-psi-inherited-members/result.json)
+
 关联工作树可在两处独立普通父目录恢复子树和散叶，同时保留两份独立异侧结构。官方实跑在真实中断后恢复 41／42 个路径，再逐个交换结构。两份原件及 inode 都归档，索引和引用保全。父目录替换、迟到占位、缺证、异侧编辑和第三槽均拒绝。 [验收记录](../logs/development/beta3-p0-submodule-retained-parent-pair/manifest.json)
 
 成员扩展属性可以在真实远程调试栈查看有界 List／Map 和打包数组接收者。进入访问器时分离快照，清空原集合后仍显示原值。空接收者、未知实现和超限值分别保留 Nil 或拒绝提示，自定义嵌套容器未被调试器调用。 [20 个停点及 24 个 Variant](../logs/development/beta3-p0-container-extension-debug-receivers/result.json)

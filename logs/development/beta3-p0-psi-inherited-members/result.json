@@ -1,0 +1,76 @@
+{
+  "baseline": "b346069aa21b0bbec0869f8874626dcd702f3b08",
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "godot_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_native": "2.4.21",
+  "java_release": 17,
+  "source_patch_sha256": "8c4e989099ff6f1407348ed3612e5d615052c4f784fa7f2e903128ba0ba1f4c0",
+  "binding_sha256": "8943ff147ec50bd74401963aa39b40cf2d174b5dc98e8aac5ef6f274f5e948c8",
+  "compiler_plugin_sha256": [
+    "112c65ab3d45faccdaffafd90f412d2ea27f6030ab2257b496da8c51ca017cb7",
+    "540503e523627a359edb33d05837c24354de14aa914459406b40fe46e07453cf"
+  ],
+  "language_fixture_exits": {
+    "ambiguity": 1,
+    "specialization": 0
+  },
+  "sessions": [
+    {
+      "case": "before",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinheritance"
+      ],
+      "log": "before-engine.log",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 288.7,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=false implicit_this=false super=false current_override=false overridden_parent=false local_shadow=false restored_inherited=false inherited_property=false qualified_super=false exact_extension=false incompatible_refused=true ambiguous_refused=true invalid_super_refused=true omitted_extension_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INHERITANCE_RESULT failures=1"
+      ]
+    },
+    {
+      "case": "after",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsiinheritance"
+      ],
+      "log": "after-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 119.7,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=true implicit_this=true super=true current_override=true overridden_parent=true local_shadow=true restored_inherited=true inherited_property=true qualified_super=true exact_extension=true incompatible_refused=true ambiguous_refused=true invalid_super_refused=true omitted_extension_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INHERITANCE_RESULT failures=0"
+      ]
+    },
+    {
+      "case": "context-control",
+      "command": [
+        "python3",
+        "-B",
+        "-u",
+        "parity/editor_tooling.py",
+        "--only",
+        "kbudgetpsicontexttypes"
+      ],
+      "log": "context-control-engine.log",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 125.2,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_CONTEXT_TYPES context_leaf=true nullable_result=true receiver_leaf=true explicit_invoke=true guarded_named=true anonymous_invoke=true anonymous_extension=true alias_leaf=true alias_invoke=true exact_overload=true suspend_invoke=true wrong_argument_refused=true missing_context_refused=true ambiguous_context_refused=true omitted_contextual_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_CONTEXT_TYPES_RESULT failures=0"
+      ]
+    }
+  ]
+}

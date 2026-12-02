@@ -12,6 +12,8 @@
 
 官方 beta3 CodeEdit 已验收上下文函数类型与匿名上下文参数。FIR 核对显式传参、空值守卫、扩展及挂起组合，拒绝缺少上下文、歧义或候选闭包不全的跳转。锁定版本接受 `context(_: T)` 和 `context(T) (A) -> B`。 [专项验收](../logs/development/beta3-p0-psi-context-types/result.json)
 
+官方 beta3 在超预算工程中核对直系父类型闭包，可导航到两跳泛型父类、继承属性、覆盖成员和显式限定的接口 super。局部遮蔽仍按 FIR 解析，歧义、无效 super 和遗漏更具体候选均拒绝。 [验收记录](../logs/development/beta3-p0-psi-inherited-members/result.json)
+
 ## 集成架构与契约
 
 | 层 | 设计与可观察行为 |

@@ -1,0 +1,6 @@
+this 0 LOOKUP false false
+1 select indexed-1.kt 4
+FILE	indexed-1.kt	f06c8f3b43e33a0eaba83c115f0a01ccc0cc633b752acb01618e3a7bfbde86e0	res://scripts/RootModel.kt
+super_qualified 0 LOOKUP false false
+1 pick indexed-0.kt 2
+FILE	indexed-0.kt	2c4bac0a506f72a197fd88f717d7c19812a69e41c058e5ddf9e92c917e092b63	res://scripts/LeftBranch.kt
