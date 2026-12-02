@@ -6003,6 +6003,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     case = payload["case"]
     phase = "recover-original-directory" if original else "recover-target-directory"
     first, second = GROUPED_DIRECTORY_ROOTS if grouped else ("previous", "retired") if original else ("branch", "fresh")
+    three_roots = "-grouped-directory-three-" in case
+    ordinary_roots = (first, second, GROUPED_ADDITIONAL_ROOTS[0]) if three_roots else (first, second)
     retired_ordinary = None
     if "-mixed-small-partial-ordinary-retired-" in case:
         if original:
@@ -6015,7 +6017,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     small_partial_mix = small_ancestor_mix or "-mixed-small-partial-ordinary-" in case
     partial_only = "-mixed-partial-structures-" in case
     structural_only = partial_only or "-mixed-only-structure-" in case
-    parents = tuple((child / path).parent for path in (first, second)) if grouped and not structural_only else ()
+    parents = tuple((child / path).parent for path in ordinary_roots) if grouped and not structural_only else ()
     absent_structure = "-mixed-absent-structure-" in case
     multiple_absent = "-mixed-multiple-absent-structure-" in case
     absent_ancestor = "-mixed-absent-ancestor-" in case
@@ -6043,7 +6045,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     parent_identities = {parent: parent.lstat().st_ino for parent in parents}
     missing = {}
     directories = {}
-    chosen_roots = () if structural_only else (first,) if mixed_grouped else (first, second)
+    chosen_roots = () if structural_only else (first,) if mixed_grouped else ordinary_roots
     if absent_ancestor:
         chosen_roots = (GROUPED_STRUCTURAL_ANCESTOR, *chosen_roots)
     elif absent_structure or multiple_absent:
@@ -6094,6 +6096,20 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
         return {"interrupted_exit": -9, "editor_exits": [checked["exit"]], "requested_files": len(missing),
                 "restored_roots": [], "protected_git_state_preserved": True}
+    if three_roots and case.endswith(("-limit", "-no-witness")):
+        reason = ("directory recovery requires between 1 and 96 missing files" if case.endswith("-limit") else
+                  "each existing subtree or loose-file parent needs an unchanged tracked witness")
+        payload.update(missing_directory=first, recovery_refused_at_preview=True, expected_recovery_refusal=reason)
+        input_file.write_text(json.dumps(payload))
+        checked = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={phase} cleanup=true ok=true" in checked["output"] and "ERROR:" not in checked["output"], case
+        assert git_snapshot() == before and receipt.read_bytes() == witness, case
+        assert (stage.read_bytes(), stage.stat().st_ino) == original_stage, case
+        assert all(not (child / path).exists() for path in directories), case
+        assert {parent: parent.stat().st_ino for parent in parents} == parent_identities, case
+        return {"interrupted_exit": -9, "editor_exits": [checked["exit"]], "requested_files": len(missing),
+                "restored_files": 0, "restored_roots": [], "protected_git_state_preserved": True,
+                "refused_at_preview": True}
     unchanged = {path: (path.stat().st_ino, path.stat().st_mtime_ns) for path in before[0]
                  if path.is_file() and child in path.parents}
     exits = []
@@ -6102,7 +6118,16 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         last_root = index == len(directories) - 1
         payload.update(missing_directory=name, expected_file_count=len(files),
                        recover_then_exchange=len(exchange_paths) if last_root and not loose_files else 0)
-        if multiple_absent and index == 0:
+        if three_roots:
+            remaining = len(directories) - index - 1
+            if remaining:
+                payload["follow_up_recovery"] = ("1 verified missing directory remains." if remaining == 1 else
+                                                 f"{remaining} verified missing directories remain.")
+            else:
+                payload.pop("follow_up_recovery", None)
+            if index == 0 and case.endswith("-late-other-root"):
+                payload["late_recovery_directory"] = ordinary_roots[-1]
+        elif multiple_absent and index == 0:
             payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
         elif small_ancestor_mix and not last_root:
             remaining = len(directories) - index - 1
@@ -6132,7 +6157,7 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
         if "late_recovery_directory" in payload or "late_partial_file" in payload:
             assert after == before and not (child / first).exists(), case
             assert not any((child / path).exists() for path in loose_files), case
-            assert mixed_grouped or not (child / second).exists(), case
+            assert mixed_grouped or all(not (child / remaining).exists() for remaining in directories), case
             break
         changed = {path for path, data in before[0].items() if after[0][path] != data}
         expected = {child / path for path in files}
@@ -8192,6 +8217,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if missing_mixed_fixture:
         (leaf / "third.txt").write_bytes(b"original third file\x00")
     grouped_paths = []
+    grouped_three_directories = any("-grouped-directory-three-" in case for case in cases or ())
+    grouped_three_over_limit = any("-grouped-directory-three-" in case and case.endswith("-limit") for case in cases or ())
+    grouped_three_no_witness = any("-grouped-directory-three-" in case and case.endswith("-no-witness") for case in cases or ())
+    grouped_three_original = any("-grouped-directory-three-original-" in case for case in cases or ())
     grouped_retirement = any("-mixed-small-partial-ordinary-retired-" in case for case in cases or ())
     retired_original, retired_target = (path + "/retired.bin" for path in GROUPED_DIRECTORY_ROOTS)
     if grouped_directory_fixture and not grouped_structural_only:
@@ -8201,6 +8230,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             for case in cases or ())), None)
         directories = GROUPED_DIRECTORY_ROOTS[:1] if single and not multiple_ordinary_parents else GROUPED_DIRECTORY_ROOTS
         directories += extra_ordinary_parents
+        if grouped_three_directories:
+            directories += GROUPED_ADDITIONAL_ROOTS[:1]
         for directory in directories:
             subtree = leaf / directory
             subtree.mkdir(parents=True)
@@ -8209,6 +8240,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             omit_witness = single and single.endswith("-no-witness") and (
                 not multiple_ordinary_parents or directory == directories[-1])
+            if grouped_three_no_witness and directory == directories[-1]:
+                omit_witness = True
             if not omit_witness:
                 witness.write_bytes(b"unchanged ordinary parent witness")
                 grouped_paths.append(witness.relative_to(leaf).as_posix())
@@ -8217,6 +8250,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                           GROUPED_SINGLE_PARENT_COUNTS[single] if single else
                           3 if grouped_small_partial_mix else GROUPED_COMBINED_CAP_FILE_COUNT
                           if grouped_combined_cap else GROUPED_DIRECTORY_FILE_COUNT)
+            if grouped_three_directories:
+                file_count = 25 if grouped_three_original else 32
+                if grouped_three_over_limit and directory == directories[-1]:
+                    file_count += 1
             for index in range(file_count):
                 leaf_path = subtree / f"asset-{index:02}.bin"
                 leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
@@ -8800,6 +8837,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                     directory_paths += ("ward-a", "ward-b")
                 if grouped_directory_fixture:
                     directory_paths += (*GROUPED_DIRECTORY_ROOTS, *extra_ordinary_parents)
+                if grouped_three_directories:
+                    directory_paths += GROUPED_ADDITIONAL_ROOTS[:1]
                 if grouped_shared_parent_fixture:
                     shared_roots = shared_parent_subtrees(grouped_shared_foreign, extra_ordinary_parents if wide_ordinary_parents else ())
                     directory_paths += (*shared_roots, f"{shared_roots[0]}/deep")
@@ -10475,7 +10514,8 @@ def main() -> int:
     parser.add_argument("--submodule-step-recover-bounded-missing-only", action="store_true")
     parser.add_argument("--bounded-missing-case", choices=("max-files", "wide-reverse", "too-many", "missing-parent"))
     parser.add_argument("--wide-missing-directory-case", choices=("roots-and-loose", "limit-roots-and-loose", "late-other-root"))
-    parser.add_argument("--grouped-missing-directory-case", choices=("complete", "late"))
+    parser.add_argument("--grouped-missing-directory-case", choices=(
+        "complete", "late", "three-target", "three-original", "three-late", "three-limit", "three-no-witness"))
     parser.add_argument("--grouped-missing-file-case", choices=("complete", "late", *GROUPED_SINGLE_PARENT_COUNTS))
     parser.add_argument("--grouped-missing-mixed-case",
                         choices=("complete", "late", "path-set", "completed-structure", "pending-structure",
@@ -10700,8 +10740,15 @@ def main() -> int:
             if args.submodule_step_preserve_split_index:
                 cases = ("receipt-before-partial-split-" + args.submodule_step_preserve_split_index,)
             if args.grouped_missing_directory_case:
-                suffixes = (("target-direction", "original-direction") if args.grouped_missing_directory_case == "complete"
-                            else ("original-direction-late-other-root",))
+                suffixes = {
+                    "complete": ("target-direction", "original-direction"),
+                    "late": ("original-direction-late-other-root",),
+                    "three-target": ("three-target-direction",),
+                    "three-original": ("three-original-direction",),
+                    "three-late": ("three-target-direction-late-other-root",),
+                    "three-limit": ("three-target-direction-limit",),
+                    "three-no-witness": ("three-target-direction-no-witness",),
+                }[args.grouped_missing_directory_case]
                 cases = tuple("receipt-before-missing-grouped-directory-" + suffix for suffix in suffixes)
             elif args.grouped_missing_file_case:
                 mode = args.grouped_missing_file_case

@@ -1,0 +1,7 @@
+# Recovery across three complete ordinary subtrees
+
+The signed official Godot 4.8-beta3 Tools menu restored 96 files forward and 75 in reverse. The original implementation refused the 96-file plan before publishing a subtree. In the candidate, each of three confirmations restored exactly one absent subtree and preserved the receipt, the Git HEAD and index, the existing parent identities and previously restored file inodes. Each confirmation used a fresh headless editor session.
+
+The revised gate refuses an occupied third destination after preview, the absence of a tracked witness in the third existing parent, and a 97-file plan. The prior two-subtree forward and reverse tests still restore 40 files each. The larger budget is limited to 65 through 96 files entirely in three independent, absent ordinary subtrees, with up to 32 files per subtree and a separate existing witnessed parent for each. Existing byte, index and metadata checks apply.
+
+Reproduce with `python3 -B -u parity/editor_vcs.py --grouped-missing-directory-case MODE --evidence OUTPUT`, passing `--godot-app` and `--extension-dir` for the pinned signed engine and matching Native build. See the [manifest](manifest.json) for exact modes and digests. The [raw archive](raw.zip) includes baseline logs, successful final runs, and initial candidate logs showing the fixture's missing third-directory watch entry before that assertion was corrected.

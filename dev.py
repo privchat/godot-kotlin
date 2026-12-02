@@ -14727,7 +14727,7 @@ def main():
                                "--submodule-staged-files-export-only",
                                "--submodule-staged-files-export-split", mode).strip())
         recovery_cases = []
-        for mode in ("complete", "late"):
+        for mode in ("complete", "late", "three-target", "three-original", "three-late", "three-limit", "three-no-witness"):
             recovery_cases.append(("editor-vcs-submodule-grouped-directory-" + mode, 180,
                                    "--grouped-missing-directory-case", mode))
         for mode, timeout in (("complete", 180), ("late", 180), ("single-target", 180),

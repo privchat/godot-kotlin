@@ -1,0 +1,186 @@
+{
+  "source_base": "ca74a2c245eedc2e4ed6ee6855510dd37eb0d656",
+  "headless": true,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "codesign_exit": 0,
+  "source_patch_sha256": "77e8c7758047557058521bbba3c3e2275768b77e5e3ad941ac8b1ffc69ef99e2",
+  "stock_exit": 1,
+  "test_modes": {
+    "forward": "three-target",
+    "reverse": "three-original",
+    "late-third": "three-late",
+    "overflow": "three-limit",
+    "missing-witness": "three-no-witness",
+    "prior-two": "complete"
+  },
+  "results": {
+    "forward": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "witness-a/content",
+        "witness-b/content",
+        "witness-c/content"
+      ],
+      "requested_files": 96,
+      "restored_files": 96,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    },
+    "reverse": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "witness-a/content",
+        "witness-b/content",
+        "witness-c/content"
+      ],
+      "requested_files": 75,
+      "restored_files": 75,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    },
+    "late-third": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0
+      ],
+      "restored_roots": [],
+      "requested_files": 96,
+      "restored_files": 0,
+      "loose_file": null,
+      "restored_loose_files": [],
+      "late_other_root_refused": true,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": []
+    },
+    "overflow": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0
+      ],
+      "requested_files": 97,
+      "restored_files": 0,
+      "restored_roots": [],
+      "protected_git_state_preserved": true,
+      "refused_at_preview": true
+    },
+    "missing-witness": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0
+      ],
+      "requested_files": 96,
+      "restored_files": 0,
+      "restored_roots": [],
+      "protected_git_state_preserved": true,
+      "refused_at_preview": true
+    },
+    "prior-two": [
+      {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0
+        ],
+        "restored_roots": [
+          "witness-a/content",
+          "witness-b/content"
+        ],
+        "requested_files": 40,
+        "restored_files": 40,
+        "loose_file": null,
+        "restored_loose_files": [],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      },
+      {
+        "interrupted_exit": -9,
+        "editor_exits": [
+          0,
+          0
+        ],
+        "restored_roots": [
+          "witness-a/content",
+          "witness-b/content"
+        ],
+        "requested_files": 40,
+        "restored_files": 40,
+        "loose_file": null,
+        "restored_loose_files": [],
+        "late_other_root_refused": false,
+        "late_loose_file_refused": false,
+        "exchanged": [],
+        "protected_git_state_preserved": true,
+        "retained_structural_roots": []
+      }
+    ]
+  },
+  "raw_sha256": "e98f6b6d2a986c0b8bf6137a99f10b2f6344efae2313cd7836acc1a06e557998",
+  "raw_members_sha256": {
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codesign.log": "825a8c9bf2cb7d6a17b32a0af25b65855b66a8e07deb913490505efa74dd984f",
+    "focused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "forward.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "forward.json": "c1ba0ec6d1ddc1479e345a58d4d6517bf7537731c9768e3910610b3a1b3f951e",
+    "forward.log": "0513a63507f7759a5ad6c46cb64ddcbecd068c33cf30457ec370f01486eda1ba",
+    "initial-focused.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-forward.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-forward.log": "f2b5cd8a4742a1a2dbd12b459dc4563a55e1a74b4903be3d0aaa6c61f342d315",
+    "initial-late-third.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "initial-late-third.json": "ea7bf65a20490dec4b8f62d0defde5ac08e68a82e6a01ef2d1427956f16933da",
+    "initial-late-third.log": "0c8907849cb43bfd54f6263758b89e4543a19927c1eaa1ff361945aaf0695e8a",
+    "initial-missing-witness.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "initial-missing-witness.json": "89b3a0e57e9ced4bb28e3b85e83cfcd5e3f90486d6e7777471eb99a8dfbcf105",
+    "initial-missing-witness.log": "3c9ecc9eeb52270167f241b2fb01801eefc2e18f7f7d6d694494b0c205b77e75",
+    "initial-overflow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "initial-overflow.json": "357f0f987ccd1dd53a68caced3f29b4b69c31d1da8a0af20ed3e77acc74655fc",
+    "initial-overflow.log": "78cd93ce894d2368235b75a4157761c259c8d30708281bbdabb5beeec3663d88",
+    "initial-reverse.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "initial-reverse.log": "c88d05b388cde984ecb3abdb1f1e6fe9085ae9e1a06d29931f190d2f9ed53018",
+    "late-third.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "late-third.json": "ea7bf65a20490dec4b8f62d0defde5ac08e68a82e6a01ef2d1427956f16933da",
+    "late-third.log": "4d16122e72eb6c871ecfe4ef49fa04e5629217d06cf0706060c94196f099501e",
+    "missing-witness.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "missing-witness.json": "89b3a0e57e9ced4bb28e3b85e83cfcd5e3f90486d6e7777471eb99a8dfbcf105",
+    "missing-witness.log": "09bb6a3c0c261277aa35424c5eb74b9bf418662cfc8f531d72eaf8b3fcfba976",
+    "overflow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overflow.json": "357f0f987ccd1dd53a68caced3f29b4b69c31d1da8a0af20ed3e77acc74655fc",
+    "overflow.log": "b8aa34d134ffa6208faf801e12a124455d3196541996afd0a1f359186b96b581",
+    "prior-two.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prior-two.json": "236ec359ed690c4a8ae14013a8c0fc8b32c54a8c8d74cb6f5948bff3e7ab6413",
+    "prior-two.log": "8c9c29b8f55a4ec381c89915a4fe6eef8ee40158c280a298f72c4dba5dfcd46f",
+    "reverse.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reverse.json": "87d98066451db993b024bdfa63faa45f69530d7953017951f4c3fa0e5f585034",
+    "reverse.log": "9d8877972afb377f09cea3c8638aba969151e1dad59c58b4dfc616a1c5d3d245",
+    "stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "stock.log": "34c7cd739a18c7cce222f89cd2f4086fa0c1c7f307a7874bb8f668c6d5dcca9a",
+    "version.log": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b"
+  },
+  "godot": "4.8.beta3.official.c51ff06e8"
+}
