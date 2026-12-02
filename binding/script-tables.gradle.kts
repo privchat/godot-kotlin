@@ -5406,6 +5406,15 @@ fun engineDerives(type: String, ancestor: String): Boolean {
     return false
 }
 
+fun xrPackedSuggestionResult(baseType: String, method: ParsedMethod): Boolean =
+    method.returnType in setOf("List<String>", "List<StringName>") &&
+        engineDerives(baseType, "XRInterfaceExtension") &&
+        when (method.name) {
+            "_get_suggested_tracker_names" -> method.arguments.isEmpty()
+            "_get_suggested_pose_names" -> method.arguments.singleOrNull()?.type == "StringName"
+            else -> false
+        }
+
 /**
  * P3-2a — the engine classes a script class may derive from directly: every class the binding has a Kotlin wrapper
  * class for (the hand-written `Node`/`Node2D`/`RefCounted` and every generated one), except the singletons, which are
@@ -9241,6 +9250,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
+        } else if (xrPackedSuggestionResult(script.baseType, method)) {
+            val names = if (method.returnType == "List<StringName>") "$call.map { it.text }" else call
+            line("    frame.returnPackedStringArray(godot.scripting.PackedStringArray($names))")
         } else if (method.name == "_get_resource_uid" && engineDerives(script.baseType, "ResourceFormatLoader") &&
             method.arguments.singleOrNull()?.type == "String" &&
             method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
@@ -9639,7 +9651,13 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
             line("            ),")
         }
-        line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
+        val returnType = when {
+            xrPackedSuggestionResult(script.baseType, method) -> "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY"
+            else -> method.returnType?.let {
+                if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum
+            }
+        }
+        line("            returnType = ${returnType ?: "null"},")
         method.returnType?.let { line("            completionType = \"${completionType(it)}\",") }
         method.returnType?.takeIf { isScriptEnum(it) }?.let { line("            returnEnumClass = \"${enumClassName(it)}\",") }
         if (method.returnType?.let(::isNullableEngineEnumValue) == true) line("            returnIsVariant = true,")
