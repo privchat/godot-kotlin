@@ -1,0 +1,191 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.1
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_library_sha256": "fd0b394a57a786ec44475df857531e4c2bc54649ce73ce360cca384476bc4193",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 1.0,
+      "trace": [
+        "OGG_PACKET_PAGES_SHARED defaults=true imported=true source_freed=true methods=true detached=true ordered=true played=true seeked=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [],
+      "diagnostics": [],
+      "log": "csharp-reference-ogg-packet-pages-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 7.4,
+      "trace": [
+        "OGG_PACKET_PAGES_SHARED defaults=true imported=true source_freed=true methods=true detached=true ordered=true played=true seeked=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [
+        "OGG_PACKET_PAGES_KOTLIN malformed_atomic=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-ogg-packet-pages-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "inspector": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 2.7,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-ogg-packet-pages-inspector-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.2,
+        "trace": [
+          "CSHARP_OGG_PACKET_PAGES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_OGG_PACKET_PAGES_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-ogg-packet-pages-inspector-csharp.log",
+        "callbacks": ""
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.5,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-ogg-packet-pages-inspector-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_OGG_PACKET_PAGES_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_OGG_PACKET_PAGES_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-ogg-packet-pages-inspector-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "0",
+          "instance_free": "0",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "regressions": {
+    "grouped_binary_chunks": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "GROUPED_BINARY_CHUNKS_SHARED defaults=true methods=true detached=true applied=true refused=true cleared=true text=true binary=true cleanup=true",
+          "GROUPED_BINARY_CHUNKS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-grouped-binary-chunks-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "GROUPED_BINARY_CHUNKS_SHARED defaults=true methods=true detached=true applied=true refused=true cleared=true text=true binary=true cleanup=true",
+          "GROUPED_BINARY_CHUNKS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-grouped-binary-chunks-kotlin.log",
+        "passed": true
+      },
+      "passed": true,
+      "kotlin_preflight": {
+        "exit": 0,
+        "diagnostics": [],
+        "extension_discovered": true,
+        "deployed_sha256_matches": true,
+        "log": "grouped-binary-chunks-kotlin-warmup.log"
+      }
+    }
+  },
+  "passed": true,
+  "base_commit": "42ea7a0d391e07841836e829ce142ae4c37f2ef8",
+  "baseline_generator": {
+    "exit": 1,
+    "packed_byte_page_export_outside_property_subset": true
+  },
+  "candidate_native_build": {
+    "exit": 0
+  },
+  "fixture": {
+    "sha256": "22522f97ed43933671cf368b14837e05d98f581906bbec5a0d10bf2d88ebc886",
+    "bytes": 5149,
+    "sampling_rate": 16000,
+    "duration": 2.0,
+    "generator": "vendored libogg and libvorbis, mono 440 and 660 Hz sine tones"
+  },
+  "paired_native_source_sha256": "2329f51136a3f8f7baeca8292124ea90df68f3b6f45fd1de3b6da083b7671186",
+  "candidate_generated_wrapper_sha256": "1d770dd8fec42ad1bf4b8ad1361d815a10f47f13873498685ab844e2294b955a",
+  "shared_driver_sha256": "c95ed7a7e99c222397efb6ef4d2327ebcc3e188dd7916440cbc2e583ce12df7b",
+  "shared_inspector_driver_sha256": "9f0055c0040b16173d8d0376172ee21676ed2be295d82dbd700f92530d7ffe8e",
+  "atomic_refusals": {
+    "properties": 8,
+    "method_arguments": 8,
+    "direct_oversized_native_write": 1
+  },
+  "accepted_byte_budget": 65536,
+  "native_playback_and_seek_phases": [
+    "fresh",
+    "tres",
+    "res"
+  ],
+  "legacy_methods_preserved": true,
+  "kotlin_lifecycle": {
+    "owned_open": 7,
+    "owned_released": 7,
+    "owned_dropped_on_free": 0,
+    "owned_gone": 0,
+    "owned_live": 0,
+    "api_owned_return": 1,
+    "prop_set_fail": 8,
+    "instance_create": 4,
+    "instance_free": 4,
+    "instances_alive": 0
+  },
+  "raw_archive_sha256": "22f0b29c29ef5ba1887e46db74f7284a5bf155c112a8ec54387a827137537df2"
+}

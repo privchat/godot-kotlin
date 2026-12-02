@@ -191,6 +191,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - NodePath 或 StringName 键的原生 Resource 字典共用脚本方法和 Inspector 绑定。官方 beta3 与 .NET 同跑 Theme、2D 碰撞、PackedScene 实例和 TileMapLayer。四种字典保存重开和撤销重做，替换、清空及销毁归还全部引用。[资源字典验收](../logs/development/beta3-p0-native-resource-maps/result.json)
 - 两层 Resource 配置可混用 NodePath 和 StringName 键。官方 beta3 与 .NET 共用动画组、WAV 播放、主题样式和场景实例化夹具，核对实际内层类、保存重开、内层资源选择器及撤销重做。Kotlin 对缺失或错型整组拒绝，对晚失败归还暂取票据。[资源配置验收](../logs/development/beta3-p0-native-resource-groups/result.json)
 - NodePath 和 StringName 键的原生 Resource 行保留数组类标签、顺序、重复项与可空槽。官方 beta3 和 .NET 实跑音频列表、glTF 图像与动画帧、PathFollow3D 和场景瓦片，并在内层 Inspector 编辑和撤销重做。[资源行验收](../logs/development/beta3-p0-native-resource-rows/result.json)
+- OggPacketSequence 的包页可按类型化 PackedByteArray 行读取、写入和编辑。标准与 .NET beta3 从同一合成 Vorbis 样本导入，重建原生序列，播放、跳转、保存重载和引用回收均通过。[包页验收](../logs/development/beta3-p0-ogg-packet-pages/result.json)
 
 - 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 

@@ -3636,6 +3636,16 @@ def compare_path_keyed_sprite_textures(binary, project, env, dev):
     )
 
 
+def compare_ogg_packet_pages(binary, project, env, dev):
+    return compare_flat_packed_maps(
+        binary, project, env, dev, "ogg-packet-pages", "OggPacketPagesReference.cs", "4",
+        "defaults=true imported=true source_freed=true methods=true detached=true ordered=true played=true seeked=true "
+        "text=true binary=true cleared=true cleanup=true",
+        inspector_probe=ROOT / "parity/ogg-packet-pages-inspector/probe.gd",
+        runtime_files=(ROOT / "parity/ogg-packet-pages/two-tone.ogg",),
+    )
+
+
 def compare_native_resource_rows(binary, project, env, dev):
     return compare_flat_packed_maps(
         binary, project, env, dev, "native-resource-rows", "NativeResourceRowsReference.cs", "4",
@@ -3670,7 +3680,9 @@ def compare_named_animation_libraries(binary, project, env, dev):
     )
 
 
-def compare_flat_packed_maps(binary, project, env, dev, name, csharp_script, instances, trace, *, inspector_probe=None):
+def compare_flat_packed_maps(
+    binary, project, env, dev, name, csharp_script, instances, trace, *, inspector_probe=None, runtime_files=(),
+):
     scripts = {"kotlin": f"kotlin_{name.replace('-', '_')}.kt", "csharp": csharp_script}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
     marker = name.upper().replace("-", "_")
@@ -3683,6 +3695,9 @@ def compare_flat_packed_maps(binary, project, env, dev, name, csharp_script, ins
         f'config/name="godot-kotlin-{name}-runtime"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
     stage_kotlin_extension(kotlin_workspace, scripts["kotlin"], dev)
+    for asset in runtime_files:
+        for workspace in (kotlin_workspace, project):
+            shutil.copy2(asset, workspace / asset.name)
     warm = LOGS / f"csharp-reference-{name}-kotlin-runtime-warmup.log"
     warm_rc, warm_output, _ = run(
         [str(dev.ENGINE), "--headless", "--disable-crash-handler", "--path", str(kotlin_workspace),
@@ -4792,6 +4807,9 @@ def main():
     grouped_geometry_report = compare_grouped_geometry(binary, project, env, dev)
     report["grouped_geometry"] = grouped_geometry_report
     print(f"grouped_geometry: {'passed' if grouped_geometry_report['passed'] else 'FAILED'}")
+    ogg_packet_pages_report = compare_ogg_packet_pages(binary, project, env, dev)
+    report["ogg_packet_pages"] = ogg_packet_pages_report
+    print(f"ogg_packet_pages: {'passed' if ogg_packet_pages_report['passed'] else 'FAILED'}")
     native_resource_rows_report = compare_native_resource_rows(binary, project, env, dev)
     report["native_resource_rows"] = native_resource_rows_report
     print(f"native_resource_rows: {'passed' if native_resource_rows_report['passed'] else 'FAILED'}")
@@ -4850,6 +4868,7 @@ def main():
         all(s["exit"] == 0 for s in steps)
     report["passed"] = report["passed"] and native_resource_groups_report["passed"]
     report["passed"] = report["passed"] and native_resource_rows_report["passed"]
+    report["passed"] = report["passed"] and ogg_packet_pages_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     save_report(report)
     for p in probes:

@@ -493,7 +493,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
-                    is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
+                    is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue, is PackedBytePagesValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
@@ -1275,6 +1275,29 @@ internal fun buildPackedByteRows(mem: MemScope, rows: List<PackedByteArray>): Va
     if (!boundedPackedByteValues(rows)) return null
     return CValue.Items(rows.map(::packedByteValue),
         elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
+}
+
+private const val MAX_PACKET_COUNT = 4096
+
+private fun packedBytePagesValue(pages: List<List<PackedByteArray>>): CValue.Items? {
+    if (pages.size > MAX_VALUE_ROW_SIZE || pages.any { it.size > MAX_VALUE_ROW_SIZE } ||
+        pages.sumOf { it.size.toLong() } > MAX_PACKET_COUNT ||
+        pages.sumOf { page -> page.sumOf { it.values.size.toLong() } } > MAX_PACKED_CONTAINER_BYTES
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return CValue.Items(pages.map { page ->
+        CValue.Items(page.map(::packedByteValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong())
+    }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong())
+}
+
+internal fun buildPackedBytePages(mem: MemScope, pages: List<List<PackedByteArray>>): VariantSlot? =
+    packedBytePagesValue(pages)?.build(mem)
+
+internal fun packedBytePagesSArg(pages: List<List<PackedByteArray>>): SArg {
+    val value = requireNotNull(packedBytePagesValue(pages)) { "Ogg packet pages exceed the snapshot budget" }
+    return SArg.Items(value.items, elementBuiltin = value.elementBuiltin)
 }
 
 internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArray>): VariantSlot? {
@@ -2805,6 +2828,25 @@ internal fun readPackedByteRows(self: GDExtensionConstVariantPtr?): List<PackedB
     }
     val budget = PackedByteSnapshot()
     return readBoundedRowArray(self, budget::read)
+}
+
+/** OggPacketSequence returns ordinary inner Arrays of PackedByteArray. A typed inner row must agree. */
+internal fun readPackedBytePages(self: GDExtensionConstVariantPtr?): List<List<PackedByteArray>>? {
+    if (self == null || !matchesArrayBuiltin(self, GDEXTENSION_VARIANT_TYPE_ARRAY)) return null
+    var packetsRemaining = MAX_PACKET_COUNT
+    val bytes = PackedByteSnapshot()
+    return readBoundedRowArray(self) { page ->
+        if (!matchesArrayBuiltin(page, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY)) return@readBoundedRowArray null
+        readBoundedRowArray(page) { packet ->
+            if (packetsRemaining-- <= 0) null else bytes.read(packet)
+        }
+    }
+}
+
+private fun matchesArrayBuiltin(array: GDExtensionConstVariantPtr, element: GDExtensionVariantType): Boolean {
+    if (variantTypeOf(array) != GDEXTENSION_VARIANT_TYPE_ARRAY) return false
+    val builtin = typedArrayElementBuiltin(array) ?: return false
+    return builtin == GDEXTENSION_VARIANT_TYPE_NIL.toLong() || builtin == element.toLong()
 }
 
 /** A complete typed snapshot with one shared byte budget over all packed values. */

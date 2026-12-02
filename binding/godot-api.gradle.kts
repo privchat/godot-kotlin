@@ -1950,6 +1950,24 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
         append(" — generated from the pinned ").append(apiVersion).append(" dump. */\n")
         append(indent).append(signature).append(" =\n")
         append(indent).append("    ").append(body).append("\n")
+        if (member.declaring == "OggPacketSequence") {
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            val pages = "List<List<godot.scripting.PackedByteArray>>"
+            when (member.engineName) {
+                "get_packet_data" -> {
+                    check(member.returnType == "typedarray::Array" && member.declaredArgs == 0)
+                    append(indent).append("/** Detached packed-byte packet pages in engine order. */\n")
+                    append(indent).append("fun ${target}getPacketPages(): $pages =\n")
+                    append(indent).append("    EngineCall.packedBytePages($arguments)\n")
+                }
+                "set_packet_data" -> {
+                    check(member.declaredArgs == 1)
+                    append(indent).append("/** Set packed-byte packet pages. Set timing on the sequence separately. */\n")
+                    append(indent).append("fun ${target}setPacketPages(pages: $pages) =\n")
+                    append(indent).append("    EngineCall.void($arguments, godot.binding.packedBytePagesSArg(pages))\n")
+                }
+            }
+        }
         val typedName = typedAnimationNameMethods["${member.declaring}.${member.engineName}"]
         if (typedName != null) {
             check(member.returnType == "typedarray::StringName" && member.declaredArgs == 0 && !member.isStatic)

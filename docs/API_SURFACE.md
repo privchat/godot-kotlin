@@ -61,6 +61,8 @@ StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方�
 
 有序 Resource 行可用 `Map<NodePath, List<R>>`、`Map<StringName, List<R>>` 及其叶值可空形式。外层 Variant 记录键类型和 Array 值类型，每个实际内层数组记录声明的原生 Resource 类。行顺序、重复项、允许的 NIL 位置和带类型的空行在方法返回及保存重载后保留。导出持有两级只读快照，每层最多 256 项，整份最多 4096 个槽，键最多 256 个 Unicode 码点。验收覆盖音频列表、glTF 图像与动画帧、3D 路径和场景瓦片。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-rows/result.json)
 
+用 `OggPacketSequence.getPacketPages()` 和 `setPacketPages(...)` 可按 `List<List<PackedByteArray>>` 读取和写入包页。原有 `getPacketData()` 和 `setPacketData(...)` 继续使用通用 Variant 行。脚本方法和 Inspector 也支持这份包页形状。保留空页、包顺序和无符号字节，最多 256 页、每页 256 包、整份 4096 包与 65536 字节。写包页时，采样率和 granule position 仍由 OggPacketSequence 的原生入口单独设置。[官方 beta3 音频与 Inspector 验收](../logs/development/beta3-p0-ogg-packet-pages/result.json)
+
 ## 已复核的虚方法调用点
 
 TextServerExtension 的抗锯齿、微调、亚像素位置和固定字号缩放回调在枚举窄化前校验。无效结果保留底层的零值默认，亚像素自动模式的像素阈值只用于尺寸比较。用官方 C# 和 Kotlin 复验合法读写、RID 隔离、注销与清理。 [无头对照](../logs/development/beta3-p0-round124-combined/font-policy-result.json)

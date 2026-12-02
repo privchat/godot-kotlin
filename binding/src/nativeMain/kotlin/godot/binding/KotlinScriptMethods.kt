@@ -1783,6 +1783,9 @@ internal class ScriptCallFrame(
     fun packedByteMapArg(index: Int): Map<String, PackedByteArray>? =
         readPackedByteMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun packedBytePagesArg(index: Int): List<List<PackedByteArray>>? =
+        readPackedBytePages(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+
     fun packedByteRowsArg(index: Int): List<PackedByteArray>? =
         readPackedByteRows(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
 
@@ -2929,6 +2932,8 @@ internal class ScriptCallFrame(
         returnContainer { buildPackedFloat64Map(this, value) }
 
     fun returnPackedByteMap(value: Map<String, PackedByteArray>) = returnContainer { buildPackedByteMap(this, value) }
+
+    fun returnPackedBytePages(value: List<List<PackedByteArray>>) = returnContainer { buildPackedBytePages(this, value) }
 
     fun returnPackedByteRows(value: List<PackedByteArray>) = returnContainer { buildPackedByteRows(this, value) }
 

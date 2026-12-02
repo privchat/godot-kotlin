@@ -914,6 +914,11 @@ internal class PackedByteMapValue(val value: Map<String, PackedByteArray>) : Pro
         writePropertyContainer(slot) { buildPackedByteMap(this, value) }
 }
 
+internal class PackedBytePagesValue(val value: List<List<PackedByteArray>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedBytePages(this, value) }
+}
+
 internal class PackedByteRowsValue(val value: List<PackedByteArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedByteRows(this, value) }
@@ -1292,6 +1297,7 @@ private fun readArrayProperty(
     if (property.default is PackedVector2RowsValue) {
         return readPackedVector2Rows(slot)?.let(::PackedVector2RowsValue)
     }
+    if (property.default is PackedBytePagesValue) return readPackedBytePages(slot)?.let(::PackedBytePagesValue)
     if (property.default is PackedByteRowsValue) {
         return readPackedByteRows(slot)?.let(::PackedByteRowsValue)
     }

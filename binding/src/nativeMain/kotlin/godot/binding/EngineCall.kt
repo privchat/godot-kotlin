@@ -2,6 +2,7 @@
 
 package godot.binding
 
+import godot.scripting.PackedByteArray
 import godot.scripting.StringName
 import godot.scripting.Transform3D
 import kotlinx.cinterop.*
@@ -527,6 +528,14 @@ internal object EngineCall {
             result = readTypedStringNames(answer) ?: error("$type.$name expected Array[StringName]")
         })
         return checkNotNull(result) { "$type.$name did not return Array[StringName]" }
+    }
+
+    fun packedBytePages(id: Long, type: String, name: String, hash: Long, declaredArgs: Int): List<List<PackedByteArray>> {
+        var pages: List<List<PackedByteArray>>? = null
+        NodeAccess.callGenerated(id, type, name, hash, declaredArgs, emptyList(), consumeRaw = { answer ->
+            pages = readPackedBytePages(answer)
+        })
+        return checkNotNull(pages) { "$type.$name did not return supported packed byte pages" }
     }
 
     /** The same for a `typedarray::PackedX` answer: each row is a list, and each row element the packed element type. */
