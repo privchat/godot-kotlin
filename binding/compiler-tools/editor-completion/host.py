@@ -2475,7 +2475,7 @@ def scope_header(original):
     return PACKAGE_OR_IMPORT.sub(" ", HIDDEN_TEXT.sub(mask_token, original)).strip()
 
 
-def import_alias_scope(masked, original, expected_alias=None, receiver_alias=None):
+def import_alias_scope(masked, original, expected_alias=None, receiver_uses=()):
     """Accept only renamed imports at proven callable type or receiver positions."""
     aliases = {}
     used = {}
@@ -2524,7 +2524,7 @@ def import_alias_scope(masked, original, expected_alias=None, receiver_alias=Non
         if name not in aliases:
             continue
         span = occurrence.span()
-        if span != expected_alias and (span != receiver_alias or len(aliases) != 1):
+        if span != expected_alias and (span not in receiver_uses or len(aliases) != 1):
             return None
         used[name] = aliases[name]
     return targets, without_directives(masked), original_scope, used
@@ -3156,10 +3156,13 @@ def reference_classifier_target(masked, receiver, spelling, renamed=None):
         return None
     parameter = parameters[0][0]
     package, declared = classifier
-    if parameter == declared and not renamed_receiver:
+    if parameter == receiver and not renamed_receiver:
         return classifier, None
     root = package.partition(".")[0]
-    if parameter == f"{package}.{declared}" and not any(
+    if parameter == receiver and renamed_receiver:
+        if not any(item.endswith(".*") for item in imports):
+            return classifier, None
+    elif parameter == f"{package}.{declared}" and not any(
             item.rpartition(".")[2] in (root, "*") for item in imports):
         return classifier, root
     return None
@@ -3195,22 +3198,29 @@ def reference_alias_use(masked, offset):
     return token.span() if masked[following:following + 1] in ("<", "=") else None
 
 
-def reference_receiver_use(masked, offset):
-    """Find the exact receiver token in a directly typed callable initializer."""
+def reference_receiver_uses(masked, offset):
+    """Find the receiver and matching first parameter tokens of a typed reference."""
     if not masked[:offset].rstrip().endswith("::"):
-        return None
+        return ()
     start = masked.rfind("\n", 0, offset) + 1
     head = masked[start:offset]
     declaration = REFERENCE_VALUE.match(head)
     if declaration is None:
-        return None
+        return ()
     expected = anchor_type(head, declaration.end(), apply_anchor_arguments)
     if expected is None or expected[0] is None or not REFERENCE_FUNCTION_TYPE.fullmatch(expected[0]):
-        return None
+        return ()
     initializer = REFERENCE_INITIALIZER.fullmatch(head, expected[1])
     if initializer is None or initializer[1] is None:
-        return None
-    return start + initializer.start(1), start + initializer.end(1)
+        return ()
+    uses = [(start + initializer.start(1), start + initializer.end(1))]
+    opening = skip_whitespace(head, declaration.end())
+    if head[opening] == "(":
+        parameter = IDENTIFIER.match(head, skip_whitespace(head, opening + 1))
+        if parameter is not None and parameter[0] == initializer[1]:
+            if head[skip_whitespace(head, parameter.end())] == ",":
+                uses.append((start + parameter.start(), start + parameter.end()))
+    return uses
 
 
 def explicit_reference_types(masked, offset, stop, *, local=False, renamed=None):
@@ -3300,7 +3310,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     masked = preserved_mask(active_text)
     # A member call is provable only through a receiver whose own declaration the buffer spells out.
     alias_scope = import_alias_scope(masked, active_text, reference_alias_use(masked, offset),
-                                     reference_receiver_use(masked, offset))
+                                     reference_receiver_uses(masked, offset))
     if alias_scope is None:
         return False
     aliases, masked, scope_text, renamed = alias_scope
@@ -3475,9 +3485,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
             return None
 
     additional_imports = [f"{package}.{name}" for package, name in renamed.values()]
-    if qualifier_root and (qualifier_root in bindings
-            or any((package, qualifier_root) in declarations for package in call_scope)
-            or (receiver in renamed and any((package, receiver) in declarations for package in call_scope))
+    classifier_names = {name for name in (qualifier_root, receiver if receiver in renamed else None) if name}
+    if classifier_names and (classifier_names.intersection(bindings)
+            or any((package, name) in declarations for package in call_scope for name in classifier_names)
             or any(view.unparsed_package or view.nested_comment for view, _, _ in entries)):
         return False
     if classifier is not None:
