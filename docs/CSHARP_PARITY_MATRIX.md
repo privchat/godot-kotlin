@@ -66,6 +66,8 @@ Git 更新后显式增量 .NET 构建已验实际 DLL 替换、同程序集全�
 
 官方 beta3 CodeEdit 实测跨标签页误拒绝修复。已证明独立的草稿错误允许精确导航，同时验证参与候选、相关错误和缓冲区恢复。 [专项验收](../logs/development/beta3-p0-disjoint-overlay-isolation/result.json)
 
+官方 beta3 CodeEdit 实测将绑定引用存入局部函数值再调用的准确下游导航，覆盖属性链及错型或遗漏候选的拒绝。 [专项验收](../logs/development/beta3-p0-psi-bound-reference-results/result.json)
+
 官方 beta3 CodeEdit 补验限定 lambda 初始化结果的准确下游成员跳转，保留错型回调与缺失更具体生产者的拒绝。 [专项验收](../logs/development/beta3-p0-psi-callback-results/result.json)
 
 CodeEdit 支持推断形参、命名实参和隐式 it 的回调正文导航，仍按完整候选及精确 FIR 核对。 [专项证据](../logs/development/beta3-p0-inferred-callback-navigation/result.json)
@@ -318,6 +320,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+官方 beta3 无头通过绑定引用结果、Kotlin 标签定向刷新及两版引擎的音频选项原生 Inspector 与场景重载。 [联合证据](../logs/development/beta3-p0-round176-bound-audio-scoped/manifest.json)
+
 官方 beta3 无头通过独立与有关草稿切换、已保存内嵌脚本缓存的受控同步和两版引擎本机部署菜单图标交接。 [联合证据](../logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json)
 
 官方 beta3 无头复验通过 Elvis 提前退出导航、两版引擎的动画嵌套状态字典、打开的超限 C# 标签拒绝与闭合文件对照。 [证据](../logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json)
@@ -545,6 +549,8 @@ Kotlin 和官方 C# 在真实 glTF 导出 Inspector 读写扩展属性并在注�
 已确认的不可变数学值成员扩展显示实际类型的 this 和空接收者。真实远程单步进入未设断点的 getter，保持异实例拒绝和清理。 [实跑](../logs/development/beta3-p0-math-extension-receivers/result.json)
 
 三类 AudioStreamPlayer 的参数转发与实例释放通过官方 C# 对照。保留 Long 边界、浮点、布尔、Unicode 和 null，在官方原生混合器上实跑。 [证据](../logs/development/beta3-p0-audio-player-parameters/result.json)
+
+自定义 AudioStream 整型参数支持原生 Inspector 的枚举下拉。已验证 Unicode 标签、真实选择、场景保存与重载、播放参数交付、非法声明拒绝及实例释放。 [专项证据](../logs/development/beta3-p0-audio-player-parameter-enum/manifest.json)
 固定 beta3 已通过 Kotlin 和 Privchat 原生扩展的双顺序同进程测试。四次启动验证跨扩展回调、生命周期和退出。 [实跑](../logs/development/beta3-p0-privchat-native-coexistence/manifest.json)
 资源加载器的扩展名、依赖和类型清单使用 PackedStringArray，保留空值、注销与实例生命周期。 [对照](../logs/development/beta3-p0-resource-loader-packed-virtuals/result.json)
 XR 检查器在正式引擎入口读取 Kotlin 与 C# 的 tracker/pose 建议。Kotlin 列表通过 PackedStringArray 发布，覆盖去重、入参、注销和清理。 [对照](../logs/development/beta3-p0-xr-suggestions/result.json)

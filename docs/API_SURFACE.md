@@ -330,6 +330,8 @@ Mesh 表面的 `_surface_get_array_len` 和 `_surface_get_array_index_len` 使�
 
 `AudioStreamPlayback._get_playback_position` 与 `VideoStreamPlayback._get_playback_position` 对非有限 Kotlin 结果返回原生默认 0，保留合法位置的精度。 [实跑](../logs/development/beta3-p0-media-playback-finite-position/manifest.json)
 
+自定义 `AudioStream._get_parameter_list` 的整型 `AudioStreamParameters.Parameter` 可提供 `EnumChoices`，由原生 AudioStreamPlayer Inspector 显示下拉选项。标签为 1 至 32 个唯一文本，支持 Unicode，每项最多 64 个 UTF-16 代码单元。默认整数为从零开始的选项索引。首尾空白、分隔符逗号与冒号、控制字符或无效默认值会拒绝整份参数声明。实际 Inspector 选择保存在场景中，并按整数传给播放实例。 [官方无头对照](../logs/development/beta3-p0-audio-player-parameter-enum/manifest.json)
+
 `VideoStreamPlayback._get_length` 的非有限结果使用 0。实际 `VideoStreamPlayer.get_stream_length` 验证错误回退、合法长度和卸载。 [实跑](../logs/development/beta3-p0-video-playback-finite-duration/manifest.json)
 
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)

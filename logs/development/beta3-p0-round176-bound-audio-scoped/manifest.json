@@ -1,0 +1,79 @@
+{
+  "headless": true,
+  "tested_commit": "b15ea4e7fdaff78bb06b064ac810d74f8540947a",
+  "exits": {
+    "kbudgetpsiboundresult": 0,
+    "kbudgetlocalboundreference": 0,
+    "api": 0,
+    "vcs": 0
+  },
+  "git_cases": 4,
+  "frozen_failure": {
+    "commit": "c5288bb8759fa87dd8e3850712a3080291d23377",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1
+      },
+      {
+        "command": "dev.py build",
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 148
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 100
+      },
+      {
+        "command": "dev.py check --headless",
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 6977
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "library_sha256": "6710449b80112afade26ac9efb5dce38b31f91a9d11e2105beee8c2b82bebcde",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "e59a178da8be7ef1778381e3584c2d8c421bc9a6df7cf96faf147dff83fd3063",
+  "members_sha256": {
+    "api/logs/csharp-reference-audio-player-parameter-enum-csharp-warmup.log": "2cae517540c0b8d97a48a2f3e8eb4184867d918a99f3d6d86fef1ea448a665a5",
+    "api/logs/csharp-reference-audio-player-parameter-enum-csharp.log": "a75905a31827f4fa857d80c55ef4301fa01a034bad24419a0de7e28b98b8f212",
+    "api/logs/csharp-reference-audio-player-parameter-enum-kotlin-warmup.log": "232fe18c84ce002dd9c128c004fb235bc062248c5f899902a674e001ef30d46f",
+    "api/logs/csharp-reference-audio-player-parameter-enum-kotlin.log": "52f3daffd3def6c71c0e9dc8ded681e8f87a12cd88c453be0262253e826f3906",
+    "api/logs/csharp-reference-codesign.log": "635872abd803cc68a7aba9a7603a6e13498242303bae94dbc39618ba36035368",
+    "api/logs/dotnet-build.log": "4d1001c55d52ecca933c6eba57e46bf21b25a1a77b4b0cd6f9ee4cd26f4945e5",
+    "api/logs/official-engine-codesign.log": "fcdaec75f033a7679ead50083cc41f246f716a6175ee370af3a1cdda9dcfc90c",
+    "artifacts/csharp/parameter-enum.tscn": "2982ce95c07c6a2a64f6ff11e80b0e5a7683275ad7fbdbabf0e1bfc8aefa3d96",
+    "artifacts/kotlin/parameter-enum.tscn": "de03375adfb69280fd6f34a8e41bd71781335eec0c21b0497bbd6d3346f108ad",
+    "engine/kbudgetlocalboundreference.log": "925c7fdcc9b2dba960357877812111df40dd12e0666e0b10b394b96c3322ab7c",
+    "engine/kbudgetpsiboundresult.log": "b96d2f1ad9de36bc06f963db6eefe7ceabd4fc5db4be885377c405148226571f",
+    "frozen/ci-dev-check.log": "9552c4ff8ae7954ebb652ce94e67151384c233a6ebf7051c9c97514d46415b0a",
+    "frozen/ci-results.json": "d2c7f25ce641f154eaec767a9797ef1c5ffb548070d63f60fd0e6004b9ba9c5f",
+    "frozen/editor-compiler-context.log": "e6ce6690636e0f2dde4ef94bf1715be7d3c1a5609428cad683b564a688810cfb",
+    "frozen/kcompilercompletion-context.log": "5557a1d6e3a56f99f4c07deaed05974ab844ea35984681cf260f32a950cadfa0",
+    "runner/api.log": "ac250d44a0685262498d9f0d6e565942aaaa26637f822fd340a00b09a6005880",
+    "runner/build.log": "9b6b4c107f618ad48f8bfb6a72e02de7e5e7ca9eee62ff941654e85e0aea0a99",
+    "runner/kbudgetlocalboundreference.log": "c47d809e2217b9c652bacc71674d224f3c811613717facc927b42e0bc53b9afe",
+    "runner/kbudgetpsiboundresult.log": "13128c5f9da78edc69a6f9d87c8f4c81f82568f78c6004a4d8b0392ad3e923c8",
+    "runner/orchestration.log": "8b67fb3cbff7582fe5105c39c0488cb4695807fdf7ff6c519a2b49d95ce60563",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs.log": "b29b5e5085e9fcd880a9fc07cfd775ae66fe27460253e9901f90057b8d033c45",
+    "vcs-reproduction/README.md": "faea36ba972a187d7e1b6c6576e320801a15afd78dec6f1e0e1c25d1b949816e",
+    "vcs-reproduction/READY.json": "97215aa0d7ed1afae834aa5ccd72699b35ff4101af7e7b6c5f4d6b055e26f09f",
+    "vcs-reproduction/composed-mono.log": "5e4e5b75f29c3e44de230f578f6cc5e7273b546bd00b71538b6787bb77e00939",
+    "vcs-reproduction/composed-standard.log": "afc4803c92bab881c48ee98404817ac0c216c39ffb0597ead762265f4f533b41",
+    "vcs-reproduction/red.log": "5674cc276904102625fb1101bf78212a7e8181464f51035242cde25f92b75e17",
+    "vcs-reproduction/verified.log": "8bb784bb1aa9a02fc6819733b4c7b461d51cd74262bfba08a56ae4d5bbac23a5"
+  }
+}

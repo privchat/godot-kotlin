@@ -1,0 +1,99 @@
+{
+  "tested_base_sha": "c5b9e74e335af8a8117c9337d4c8562eff0d5cab",
+  "apply_check_sha": "ac219802433ef3565ba60ed7dd55a8ab8aa0fe6e",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "c226a30a7156f7c148f91f4a5500eabb2df04acb758315e7cb5d7deb9fdc2259",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "f44227ff531dd982e1ed910a4ac31f43d71bd17014093422d7fe3741e6e19b5b",
+    "parity/editor_tooling.py": "7be32e14cbd6bb882a3ef9651e397dc90e4f99a939350ae28087097c8a48710b",
+    "binding/compiler-tools/editor-completion/host.py": "8faf5fa98a888044ac6fe802ac07e6a8f37a0c55b880e71a700274ebc317ab25",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "134b943bc20719effd28722a7b3fe37c1ecfd0444063d391e75141a48276c552",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "99fe73d7cbe9c0aac24d96e4a89572b5a7447619773d57cb8c035b58f0796ff4"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "d5e910e10df70f53d7d35a345452b5c9108d2ab502430b42fbb2003ed0a6f0fd",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "34f7afc002515fc3d536ea560313ad9db8af74a406c024d54e64de41691c9b6e"
+  },
+  "source_patch_sha256": "970b3c81e82cbe67e7c1b2be7d3a31ce0c9577d93ffd72e92e65bbb9ab285394",
+  "scope": "Bounded callable references whose receiver is a lexical binding or a property-only chain from one. The local function value and downstream member require a complete source closure and clean FIR. Direct callable-reference queries retain their existing proof.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiboundresult",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 22.4,
+      "flags": {
+        "control": true,
+        "direct": true,
+        "property_chain": true,
+        "typed": true,
+        "copied": true,
+        "wrong_argument_refused": false,
+        "omitted_reference_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiboundresult",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 59.8,
+      "flags": {
+        "control": true,
+        "direct": true,
+        "property_chain": true,
+        "typed": true,
+        "copied": true,
+        "wrong_argument_refused": true,
+        "omitted_reference_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "existing_callback_result_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicallbackresult",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 57.8
+    },
+    "existing_direct_reference_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetlocalboundreference",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 74.0
+    }
+  },
+  "raw_sha256": "1015ad4404d0de4db2bb0e61cae74e03b465bb6e64fc731dc2b9eddc22adf662",
+  "raw_members_sha256": {
+    "baseline-kbudgetpsiboundresult.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetpsiboundresult-engine.log": "cf81dd6645a28366ebebc3558a5f9919de26815b4764ef27226441c448d1c4bf",
+    "baseline-kbudgetpsiboundresult-runner.log": "34116a3922d37eed5005af52cbc2f8eeab242f95b14065487e80583759c7df72",
+    "candidate-kbudgetpsiboundresult.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsiboundresult-engine.log": "e79fd618b2ad0fecade3df8b3a90b06eb7bd386fd44a01564f83a213b9a61988",
+    "candidate-kbudgetpsiboundresult-runner.log": "13128c5f9da78edc69a6f9d87c8f4c81f82568f78c6004a4d8b0392ad3e923c8",
+    "candidate-kbudgetpsicallbackresult.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsicallbackresult-engine.log": "49c7333d414e43626058d0840451e89ed4a8abc1c3aed1ce2028ae49eff7d7da",
+    "candidate-kbudgetpsicallbackresult-runner.log": "5459e43a5787253a744da0057ec5c079338e52ddf538923cfb87675647f73bf7",
+    "candidate-kbudgetlocalboundreference.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetlocalboundreference-engine.log": "8659d460b1e9e9e69489787be69bba3907ba50bd429f9d6c6e418ddfec8255eb",
+    "candidate-kbudgetlocalboundreference-runner.log": "c47d809e2217b9c652bacc71674d224f3c811613717facc927b42e0bc53b9afe",
+    "codesign.log": "b542662bba5af0e552e07639f07e6c7975ff1889e07c20a32ac0cfb6abbfb1dc",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "preflight.kt": "67efe55596731b911bb898794143a363048be9cf1eadb6fa3f952400c68cb334",
+    "preflight.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "preflight.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "trace-host.jsonl": "6546cc15b83381122b7efda0b2f793926457ce053c85d697d0ef3c57751b60c2",
+    "trace-kbudgetpsiboundresult-engine.log": "f73089305ce7292bc5025166710b1166040d0f9933679d21421e4fc7af7c34bc",
+    "source.sha": "4492d65d156a4ff3a437bf32f5cd19884c3eeeb3344f86dcda54ccea8eb72ddd",
+    "apply-check.sha": "4fc6e2e109d55e7350445b7a6f2fb512349bbfa9c960bb691b23b65847fde1e9",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab"
+  }
+}

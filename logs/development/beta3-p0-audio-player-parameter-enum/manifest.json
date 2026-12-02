@@ -1,0 +1,54 @@
+{
+  "base_commit": "c5b9e74e335af8a8117c9337d4c8562eff0d5cab",
+  "tested_source_patch_sha256": "4be2593ce8667629f9956cda1b1a407f83c40e308483cbd29521f67760c0f607",
+  "tested_source_tree": "81f13281c0560841851f42ba28df36d02d0a2518",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/audio-player-parameter-enum/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "3d37a55b58342f36f34273a9cefc1a7f8e5ce42402f84ff2a0eeed1ed3716b44",
+      "bytes": 3430
+    },
+    "baseline.json": {
+      "sha256": "ab0e64284c1dd472d5594f99bf608474075027ded73ba024c4835e73b09d2035",
+      "bytes": 1493
+    },
+    "scalar-control.json": {
+      "sha256": "609912b17d8a0cfb0eb3c74f3fa1118a00ab3eae862202c91c8ca55319c9803a",
+      "bytes": 3626
+    },
+    "raw.zip": {
+      "sha256": "b865abe7e087880ff12e2fb812a97ff688a9d12299cf1e89bfdb0b2113e5cc14",
+      "bytes": 19225
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "baseline-build": 0,
+    "baseline": 1,
+    "candidate-build": 0,
+    "candidate": 0,
+    "adjacent": 0
+  },
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "audio_parameter_schema": "scene/resources/audio/audio_stream.cpp:316-325",
+    "native_editor_choice_signal": "scene/gui/option_button.cpp:716",
+    "native_enum_property_change": "editor/inspector/editor_properties.cpp:954-957",
+    "native_parameter_delivery": "scene/audio/audio_stream_player_internal.cpp:154-160"
+  },
+  "scope": "macOS arm64 headless editor, native AudioStreamPlayer enum Inspector and Dummy playback only",
+  "observations": {
+    "before": "Scalar mode was present, but native Inspector produced no enum dropdown and had no option to select.",
+    "after": "The metadata-backed native selector offers Off/Explore/\u6218\u6597 with default Explore. Native signal selects \u6218\u6597, stores INT 2, and actual audio playback receives INT 2.",
+    "artifacts": "Both generated PackedScene text artifacts contain parameters/mode = 2 and independently reload it.",
+    "refusal": "Five invalid configurations publish no parameter rows: duplicate, delimiter, wrong default Variant type, default outside choices, and empty choices.",
+    "adjacent": "Original scalar parameters pass on all three audio players in both engines."
+  }
+}

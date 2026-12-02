@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "dotnet_build_exit": 0,
+  "dotnet_build_seconds": 1.0,
+  "kotlin_library_sha256": "ae95bbd21315297a3be33adf3852cf1804eafbaf84f2e7348af1ce3aceebf6d3",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "cases": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 1.2,
+      "trace": [
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=\u884c\ud83c\udfae observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=\u884c\ud83c\udfae observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=\u884c\ud83c\udfae observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING_RESULT passed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-audio-player-parameters-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 2.0,
+      "trace": [
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=\u884c\ud83c\udfae observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=\u884c\ud83c\udfae observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING initial=true transfer=true changed=true unknown=true released=true observed_initial=calls=4 enabled=true counter=-9223372036854775808 gain=0.125 label=\u884c\ud83c\udfae observed_changed=calls=6 enabled=true counter=-9223372036854775808 gain=0.25 label=null",
+        "AUDIO_TUNING_RESULT passed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-audio-player-parameters-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "6",
+        "instance_free": "6",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  }
+}
