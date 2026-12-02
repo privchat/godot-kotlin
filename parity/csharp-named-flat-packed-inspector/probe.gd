@@ -3,6 +3,10 @@ extends EditorPlugin
 
 const PROFILE := "@PROFILE@"
 const TRACE := "@TRACE@"
+const PATH_KEYS := PROFILE == "path-keyed-packed-polygons"
+const KEY: Variant = ^"左/轮廓🎮" if PATH_KEYS else &"路🎮"
+const KEY_BUILTIN := TYPE_NODE_PATH if PATH_KEYS else TYPE_STRING_NAME
+const KEY_HINT := "NodePath" if PATH_KEYS else "StringName"
 
 
 func _samples() -> Array:
@@ -43,6 +47,14 @@ func _samples() -> Array:
 					PackedStringArray(["руна ✨", "руны ✨", "рун ✨"]),
 					PackedStringArray(["новая руна 🌐", "новые руны 🌐", "новых рун 🌐"])],
 			]
+		"path-keyed-packed-polygons":
+			return [
+				[&"outlines", TYPE_PACKED_VECTOR2_ARRAY, "PackedVector2Array",
+					PackedVector2Array([Vector2(1, 2), Vector2(3, 2), Vector2(3, 4)]),
+					PackedVector2Array([Vector2(-1, 2), Vector2(3, 2), Vector2(3, -4)])],
+				[&"vertexColors", TYPE_PACKED_COLOR_ARRAY, "PackedColorArray",
+					PackedColorArray([Color(2.0, 0.25, 0.5, 0.125)]), PackedColorArray([Color(0.25, 4.0, 0.5, 1.0)])],
+			]
 	return []
 
 
@@ -64,20 +76,20 @@ func _widget(property: StringName) -> EditorProperty:
 
 func _matches(resource: Resource, property: StringName, kind: int, sample: Variant) -> bool:
 	var value: Variant = resource.get(property)
-	if not value is Dictionary or value.get_typed_key_builtin() != TYPE_STRING_NAME \
+	if not value is Dictionary or value.get_typed_key_builtin() != KEY_BUILTIN \
 			or value.get_typed_value_builtin() != kind or value.size() != 1:
 		return false
 	var key: Variant = value.keys()[0]
-	return typeof(key) == TYPE_STRING_NAME and key == &"路🎮" and value[key] == sample
+	return typeof(key) == KEY_BUILTIN and key == KEY and value[key] == sample
 
 
 func _hint(resource: Resource, row: Array) -> bool:
 	# GodotSharp encodes equivalent builtin metadata with numeric type/hint pairs.
-	var numeric_hints := ["%d/0:;%d/0:" % [TYPE_STRING_NAME, row[1]],
-		"%d:;%d:" % [TYPE_STRING_NAME, row[1]]]
+	var numeric_hints := ["%d/0:;%d/0:" % [KEY_BUILTIN, row[1]],
+		"%d:;%d:" % [KEY_BUILTIN, row[1]]]
 	for info in resource.get_property_list():
 		if info.name == row[0]:
-			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == "StringName;" + str(row[2])
+			var named: bool = info.hint == PROPERTY_HINT_DICTIONARY_TYPE and info.hint_string == KEY_HINT + ";" + str(row[2])
 			var numeric: bool = info.hint == PROPERTY_HINT_TYPE_STRING and info.hint_string in numeric_hints
 			var valid: bool = info.type == TYPE_DICTIONARY and (named or numeric)
 			print("NAMED_PACKED_INSPECTOR_HINT field=", row[0], " metadata=", info.hint,
@@ -132,7 +144,7 @@ func _probe() -> void:
 	var metadata := true
 	var samples := _samples()
 	for row in samples:
-		resource.set(row[0], Dictionary({&"路🎮": row[3]}, TYPE_STRING_NAME, "", null, row[1], "", null))
+		resource.set(row[0], Dictionary({KEY: row[3]}, KEY_BUILTIN, "", null, row[1], "", null))
 		seeded = seeded and _matches(resource, row[0], row[1], row[3])
 		metadata = metadata and _hint(resource, row)
 	EditorInterface.inspect_object(resource)

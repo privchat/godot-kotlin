@@ -498,6 +498,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedFloat32MapValue, is NamedPackedFloat64MapValue,
                     is NamedPackedStringMapValue,
+                    is PathPackedVector2MapValue, is PathPackedColorMapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
                     is NamedPackedVector4MapValue, is NamedPackedColorMapValue,
                     is PackedVector2GroupsValue, is PackedVector3GroupsValue, is NamedPackedVector3GroupsValue,
@@ -1485,6 +1486,23 @@ private fun buildNamedPackedEntries(
 ): VariantSlot? =
     CValue.FileDictionary(entries.map { (name, value) -> CValue.Name(name) to value },
         GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(), type.toLong()).build(mem)
+
+private fun <Packed, Value> buildPathPackedMathMap(
+    mem: MemScope, values: Map<NodePath, Packed>, type: GDExtensionVariantType,
+    elements: (Packed) -> List<Value>, valid: (Value) -> Boolean, encode: (Value) -> PropValue,
+): VariantSlot? {
+    val entries = packedMathEntries(values, type, NodePath::path, elements, valid, encode) ?: return null
+    return CValue.FileDictionary(entries.map { (path, value) -> CValue.Prop(NodePathValue(NodePath(path))) to value },
+        GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(), type.toLong()).build(mem)
+}
+
+internal fun buildPathPackedVector2Map(mem: MemScope, values: Map<NodePath, PackedVector2Array>): VariantSlot? =
+    buildPathPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
+        PackedVector2Array::values, Vector2::isFinitePackedPoint, ::Vector2Value)
+
+internal fun buildPathPackedColorMap(mem: MemScope, values: Map<NodePath, PackedColorArray>): VariantSlot? =
+    buildPathPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
+        PackedColorArray::values, Color::isFinitePackedColor, ::ColorValue)
 
 internal fun buildNamedPackedVector2Map(mem: MemScope, values: Map<StringName, PackedVector2Array>): VariantSlot? =
     buildNamedPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
@@ -2628,18 +2646,20 @@ private fun <Packed, Element> readNamedPackedIntegerMap(
     self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, elementBytes: Int,
     convert: (Long) -> Element?, pack: (List<Element>) -> Packed,
 ): Map<StringName, Packed>? {
-    if (!matchesNamedPackedMapType(self, type)) return null
+    if (!matchesPackedMapType(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, type)) return null
     return readPackedIntegerMapWithKeys(self, type, elementBytes, convert, pack,
         GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readBoundedGroupName, ::readNameGroupKey)
 }
 
-private fun matchesNamedPackedMapType(self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType): Boolean {
+private fun matchesPackedMapType(
+    self: GDExtensionConstVariantPtr?, keyType: GDExtensionVariantType, valueType: GDExtensionVariantType,
+): Boolean {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
     val untyped = GDEXTENSION_VARIANT_TYPE_NIL.toLong()
     val keyBuiltin = dictionaryBuiltin(self, "get_typed_key_builtin")
     val valueBuiltin = dictionaryBuiltin(self, "get_typed_value_builtin")
-    val matches = (keyBuiltin == untyped || keyBuiltin == GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong()) &&
-        (valueBuiltin == untyped || valueBuiltin == type.toLong())
+    val matches = (keyBuiltin == untyped || keyBuiltin == keyType.toLong()) &&
+        (valueBuiltin == untyped || valueBuiltin == valueType.toLong())
     if (!matches) KotlinScriptType.count("container_fail")
     return matches
 }
@@ -2684,7 +2704,7 @@ internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String,
         { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, ::readStringGroupKey)
 
 internal fun readNamedPackedStringMap(self: GDExtensionConstVariantPtr?): Map<StringName, PackedStringArray>? {
-    if (!matchesNamedPackedMapType(self, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)) return null
+    if (!matchesPackedMapType(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)) return null
     return readPackedStringMapWithKeys(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
         ::readBoundedGroupName, ::readNameGroupKey)
 }
@@ -2715,7 +2735,7 @@ private fun <Packed, Element> readNamedPackedFloatMap(
     self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, elementBytes: Int,
     convert: (Double) -> Element?, pack: (List<Element>) -> Packed,
 ): Map<StringName, Packed>? {
-    if (!matchesNamedPackedMapType(self, type)) return null
+    if (!matchesPackedMapType(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, type)) return null
     return readPackedFloatMapWithKeys(self, type, elementBytes, convert, pack, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
         ::readBoundedGroupName, ::readNameGroupKey)
 }
@@ -2780,6 +2800,24 @@ private fun <Key : Any, Packed, Value> readPackedMathMapWithKeys(
         }?.let(pack)
     }
 }
+
+private fun <Packed, Value> readPathPackedMathMap(
+    self: GDExtensionConstVariantPtr?, type: GDExtensionVariantType, kind: MathKind,
+    decode: (DoubleArray) -> Value?, pack: (List<Value>) -> Packed,
+): Map<NodePath, Packed>? {
+    val keyType = GDEXTENSION_VARIANT_TYPE_NODE_PATH
+    if (!matchesPackedMapType(self, keyType, type)) return null
+    return readPackedMathMapWithKeys(self, type, kind, decode, pack, keyType, ::readBoundedGroupName,
+        { ((it as? CValue.Prop)?.value as? NodePathValue)?.value })
+}
+
+internal fun readPathPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<NodePath, PackedVector2Array>? =
+    readPathPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,
+        { Vector2(it[0], it[1]).takeIf(Vector2::isFinitePackedPoint) }, ::PackedVector2Array)
+
+internal fun readPathPackedColorMap(self: GDExtensionConstVariantPtr?): Map<NodePath, PackedColorArray>? =
+    readPathPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR,
+        { it.toColor().takeIf(Color::isFinitePackedColor) }, ::PackedColorArray)
 
 internal fun readNamedPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<StringName, PackedVector2Array>? =
     readNamedPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,
@@ -3481,6 +3519,7 @@ private fun <K : Any, T> readDictionaryValues(
             else when (exactKeyType) {
                 GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(key)?.let { CValue.Text(it) }
                 GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readKeyText(key)?.let { CValue.Name(it) }
+                GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readKeyText(key)?.let { CValue.Prop(NodePathValue(NodePath(it))) }
                 GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(key)?.let { CValue.Number(it) }
                 else -> null
             }

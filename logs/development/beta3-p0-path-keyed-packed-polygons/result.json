@@ -1,0 +1,375 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.2
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_library_sha256": "38467365f19831980a2a04c0cd492e1ccf810c29a08c9f75ce0f7dd74b60fd7d",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "PATH_KEYED_PACKED_POLYGONS_SHARED defaults=true methods=true detached=true replaced=true applied=true refused=true path_types=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [],
+      "diagnostics": [],
+      "log": "csharp-reference-path-keyed-packed-polygons-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.7,
+      "trace": [
+        "PATH_KEYED_PACKED_POLYGONS_SHARED defaults=true methods=true detached=true replaced=true applied=true refused=true path_types=true text=true binary=true cleared=true cleanup=true"
+      ],
+      "refusals": [
+        "PATH_KEYED_PACKED_POLYGONS_KOTLIN malformed_atomic=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-path-keyed-packed-polygons-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "inspector": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-path-keyed-packed-polygons-inspector-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.0,
+        "trace": [
+          "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-packed-polygons-inspector-csharp.log",
+        "callbacks": ""
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.6,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-path-keyed-packed-polygons-inspector-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+          "CSHARP_PATH_KEYED_PACKED_POLYGONS_INSPECTOR_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-path-keyed-packed-polygons-inspector-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "0",
+          "instance_free": "0",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "regressions": {
+    "named_flat_packed_strings": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "NAMED_FLAT_PACKED_STRINGS_SHARED defaults=true methods=true detached=true replaced=true contextual=true registered=true unregistered=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-named-flat-packed-strings-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.8,
+        "trace": [
+          "NAMED_FLAT_PACKED_STRINGS_SHARED defaults=true methods=true detached=true replaced=true contextual=true registered=true unregistered=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "NAMED_FLAT_PACKED_STRINGS_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-named-flat-packed-strings-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "4",
+          "instance_free": "4",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-named-flat-packed-strings-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 2.0,
+          "trace": [
+            "CSHARP_NAMED_FLAT_PACKED_STRINGS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NAMED_FLAT_PACKED_STRINGS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-named-flat-packed-strings-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.5,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-named-flat-packed-strings-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.7,
+          "trace": [
+            "CSHARP_NAMED_FLAT_PACKED_STRINGS_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NAMED_FLAT_PACKED_STRINGS_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-named-flat-packed-strings-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    },
+    "named_flat_packed_math": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "NAMED_FLAT_PACKED_MATH_SHARED defaults=true methods=true detached=true applied=true refused=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [],
+        "diagnostics": [],
+        "log": "csharp-reference-named-flat-packed-math-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "NAMED_FLAT_PACKED_MATH_SHARED defaults=true methods=true detached=true applied=true refused=true text=true binary=true cleared=true cleanup=true"
+        ],
+        "refusals": [
+          "NAMED_FLAT_PACKED_MATH_KOTLIN malformed_atomic=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-named-flat-packed-math-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "3",
+          "instance_free": "3",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "inspector": {
+        "passed": true,
+        "csharp": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-named-flat-packed-math-inspector-csharp-warmup.log",
+          "exit": 0,
+          "seconds": 2.1,
+          "trace": [
+            "CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-named-flat-packed-math-inspector-csharp.log",
+          "callbacks": ""
+        },
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.4,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-named-flat-packed-math-inspector-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 1.7,
+          "trace": [
+            "CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_SHARED seeded=true metadata=true edited=true undo_redo=true widgets_released=true",
+            "CSHARP_NAMED_FLAT_PACKED_MATH_INSPECTOR_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-named-flat-packed-math-inspector-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "0",
+            "instance_free": "0",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        }
+      },
+      "passed": true
+    }
+  },
+  "passed": true,
+  "refusals": {
+    "prop_set_fail": 22,
+    "container_fail": 25
+  },
+  "baseline_generator": {
+    "base": "412626f7fdb3f0e45d118b0baf829f28f7e31c88",
+    "exit": 1,
+    "rejected_shape": "Map<NodePath, PackedVector2Array>",
+    "criterion": "The same fixture is outside the baseline script property subset.",
+    "log": "baseline-generator.log",
+    "fixture_sha256": "679292a684c93789b485f8c85fa5a7bd63507733c1755d593f9734799070bea0"
+  },
+  "build": {
+    "command": "binding/gradlew -p binding --console=plain --offline deployDebugMacos",
+    "exit": 0,
+    "log": "build.log"
+  },
+  "engine_api": {
+    "manifest_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+    "paths": {
+      "Node": [
+        {
+          "name": "get_node_or_null",
+          "hash": 2734337346,
+          "arguments": [
+            {
+              "name": "path",
+              "type": "NodePath"
+            }
+          ],
+          "return_value": {
+            "type": "Node"
+          }
+        }
+      ],
+      "Polygon2D": [
+        {
+          "name": "set_polygon",
+          "hash": 1509147220,
+          "arguments": [
+            {
+              "name": "polygon",
+              "type": "PackedVector2Array"
+            }
+          ]
+        },
+        {
+          "name": "get_polygon",
+          "hash": 2961356807,
+          "return_value": {
+            "type": "PackedVector2Array"
+          }
+        },
+        {
+          "name": "set_vertex_colors",
+          "hash": 3546319833,
+          "arguments": [
+            {
+              "name": "vertex_colors",
+              "type": "PackedColorArray"
+            }
+          ]
+        },
+        {
+          "name": "get_vertex_colors",
+          "hash": 1392750486,
+          "return_value": {
+            "type": "PackedColorArray"
+          }
+        }
+      ]
+    }
+  },
+  "index_apply_base": "412626f7fdb3f0e45d118b0baf829f28f7e31c88",
+  "source_patch_sha256": "9228c41cd58bb340803c69b83d7617893db4e920bf2764303d37fb14849fbae6",
+  "raw_logs": {
+    "archive": "raw-logs.zip",
+    "sha256": "545849ea00459d0ffad90d06c9f1201f2187d0d5683103a76b555315fcaeaea4",
+    "entries": {
+      "csharp-reference-codesign.log": "549a4a6a96a6facbacf531e320afcd48a14fb58334cdb80bfd0b277335a476be",
+      "csharp-reference-named-flat-packed-math-csharp.log": "89b9803147baccbf997fb42e4cb118992051a50745797cf8de807bb771680362",
+      "csharp-reference-named-flat-packed-math-inspector-csharp-warmup.log": "93cedf6feca55fe73b1b2520e8413f96b777600ce0d113e0b0223d32aaadeab8",
+      "csharp-reference-named-flat-packed-math-inspector-csharp.log": "464a2fcafac027b13596e6055ab1a2b584f28bcdf071a6a8c02550d06c18fee4",
+      "csharp-reference-named-flat-packed-math-inspector-kotlin-warmup.log": "5564d79af196b234f40c814f0459005ffbc8efb103e113cf8281b70c2e008495",
+      "csharp-reference-named-flat-packed-math-inspector-kotlin.log": "3779396ecdd825f522f856b38c2638302b9e3f2e668167ba61d40e2191df525b",
+      "csharp-reference-named-flat-packed-math-kotlin-runtime-warmup.log": "ec063cc86dda0581e6fec8b1e4c0580f7d5c2cd1faea7d401e830fa8307866da",
+      "csharp-reference-named-flat-packed-math-kotlin.log": "04bef5c4a771aa272f1964c0913d24237e64cf95172fcc596eeeffbc9c123983",
+      "csharp-reference-named-flat-packed-strings-csharp.log": "a916ddff807d82a2f810cdc3d19e7436417a3c3bb646d974d06ac04ede327f55",
+      "csharp-reference-named-flat-packed-strings-inspector-csharp-warmup.log": "bf3f019f2ed0b260dc9d0bd7d6c138fbc351be67a23c6794bbb2a531dcb1a496",
+      "csharp-reference-named-flat-packed-strings-inspector-csharp.log": "4ca75f7f1d562d6e94b7143a1d97ec3cfde5c0983f4a464c91930013a7150c56",
+      "csharp-reference-named-flat-packed-strings-inspector-kotlin-warmup.log": "cfa1e188a6f11752035bf80533c32faec2e5d5d25d566f4cdf00f0d24915d311",
+      "csharp-reference-named-flat-packed-strings-inspector-kotlin.log": "7e3df82ac48a56a83bf27d2cdfffb93586759e1d85e4d21a4fe36ebbbb4bd875",
+      "csharp-reference-named-flat-packed-strings-kotlin-runtime-warmup.log": "1ab67eaefd093eb08ea15b9774bc1ec8b4d4102c546e246cdfc3ee55a7e66fe3",
+      "csharp-reference-named-flat-packed-strings-kotlin.log": "b4cc472cd1cc8ca46ff07c3698586fe109cd13f36f62d9b67918dee6417bd8ae",
+      "csharp-reference-path-keyed-packed-polygons-csharp.log": "c40e334ec6d42c7694cd003e067c648a13c4a9b9b358e651e41d9d9649e0599b",
+      "csharp-reference-path-keyed-packed-polygons-inspector-csharp-warmup.log": "b6eef9ee67c184063e28ccb0bebc111ca96a6fe77fdfdb2f8875872086071572",
+      "csharp-reference-path-keyed-packed-polygons-inspector-csharp.log": "dd35eba05f2763801b3b5c63631cec031a659f8f29c2bdfcb76088bf188bbc12",
+      "csharp-reference-path-keyed-packed-polygons-inspector-kotlin-warmup.log": "4bff5ad997f53728a4a88f57e7c39f7866f6e38cd96abf866994e617bd89ac2e",
+      "csharp-reference-path-keyed-packed-polygons-inspector-kotlin.log": "8276a0365068e259fafff0b2849499fcfb6eb6078986017ed658828870c6d147",
+      "csharp-reference-path-keyed-packed-polygons-kotlin-runtime-warmup.log": "dc6b8d0cf2a0350edc29bb177b44701549c6618caef3ad0cf03cc0ceaef25bd7",
+      "csharp-reference-path-keyed-packed-polygons-kotlin.log": "9208617982158072f249cf8b04859727328c894596062870576362efab8c3512",
+      "official-engine-codesign.log": "360596b184b97376c149bd29fcace9efd39f739edb6e2a41dd2a705204627b74",
+      "dotnet-build.log": "4559aa8c93109df7eb7c978d148b47f3d1ed8339123042d73e5ae9e703a14156",
+      "build.log": "61af0ff88dd1ad48d10d409352ba859a9f3090fb7d92c61f06334cc8ca901200",
+      "baseline-generator.log": "7cecb22d78c2899b68f8e6ce0b3b74f346b1371a21acc4da051cf12f57704a13",
+      "focused-runner.py": "dc216061392d92a2859c5810fd09400f186b9e1d14c84c84d3787d169f88fe71"
+    }
+  }
+}

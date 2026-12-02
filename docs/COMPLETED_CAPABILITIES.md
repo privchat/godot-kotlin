@@ -103,6 +103,8 @@
 
 - StringName 文本行在官方 beta3 Kotlin 与 C# 下通过三种俄语复数形态、两个翻译上下文及 TranslationServer 注册和注销。两侧保留 Unicode 文本、资源重载和 Inspector 整行撤销重做。 [官方 beta3 对照](../logs/development/beta3-p0-named-flat-packed-strings/result.json)
 
+- NodePath 键的点和颜色打包字典通过官方 beta3 Kotlin 与 C# 对照。用同一配置解析两个同名的 Polygon2D 子节点，应用轮廓及顶点颜色，拒绝畸形配置，并复验资源重载、Inspector 整行撤销重做和节点释放。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-packed-polygons/result.json)
+
 - 远端提交 `27c1f8c8d` 的 Kotlin/Native 门禁通过。Debug 与 Release 各 64 个导出场景通过，且两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round124-exports/manifest.json)
 
 - 私有 IPv4 Git daemon 可按独立授权 URL、分支及对象 ID 预检，支持与回环混用。在同一 Mac 的真实 Tools 工作流核对成功、拒绝、Git 状态及对象库。 [验收](../logs/development/beta3-p0-submodule-private-git-daemons/manifest.json)
