@@ -75,6 +75,10 @@
 
 - 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+- 同一干净提交通过显式 lambda 形参类型的 CodeEdit 跳转、HTTPS 子模块按端点验证回环 TLS 代理、StringName 键的 Float32 与 Float64 容器联合无头验收。 [证据](../logs/development/beta3-p0-round127-combined/manifest.json)
+
+- 多个固定 HTTPS 子模块通过各自的匿名回环 TLS CONNECT 代理。代理证书与源证书独立验证，认证挑战时拒绝且保全项目状态。9 个专项和 24 个兼容性对照通过。 [专项](../logs/development/beta3-p0-submodule-https-tls-proxy/manifest.json)
+
 - 官方 beta3 同一干净提交通过嵌套 lambda 导航、按 HTTPS origin 匹配 CA、VideoStreamPlayer 无头混音暂停与恢复、StringName 整数容器的联合验收。 [证据](../logs/development/beta3-p0-round126-combined/manifest.json)
 
 - 四项联合验收提交 `cac6fcee7` 的独立干净副本通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [实跑](../logs/development/beta3-p0-round126-exports/manifest.json)
