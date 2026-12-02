@@ -4958,6 +4958,7 @@ def verify_missing_submodule_directory(engine, root, payload, child, admin, git_
 
 GROUPED_DIRECTORY_ROOTS = ("witness-a/content", "witness-b/content")
 GROUPED_DIRECTORY_FILE_COUNT = 20
+GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
 GROUPED_MIXED_TARGET_ROOT = "z-target"
@@ -5024,7 +5025,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     absent_ancestor = "-mixed-absent-ancestor-" in case
     if absent_ancestor:
         parents += ((child / GROUPED_STRUCTURAL_ANCESTOR).parent,)
-    absent_and_partial = "-mixed-absent-and-partial-structure-" in case
+    combined_cap = "-mixed-combined-cap-structure-" in case
+    absent_and_partial = combined_cap or "-mixed-absent-and-partial-structure-" in case
     partial_structure = absent_and_partial or "-mixed-partial-structure-" in case
     pending_structure = absent_structure or partial_structure or "-mixed-pending-structure-" in case
     structural_slot = "flatten" if original else "reshape"
@@ -5061,7 +5063,8 @@ def verify_sequential_missing_submodule_directories(engine, root, payload, child
     loose_files = ["extra/file-00.txt"] if case.endswith("-roots-and-loose") else []
     if mixed_grouped:
         loose_files = sorted(path.relative_to(child).as_posix() for path in (child / second).glob("asset-*.bin"))
-        assert len(loose_files) == GROUPED_DIRECTORY_FILE_COUNT
+        expected_count = GROUPED_COMBINED_CAP_FILE_COUNT if combined_cap else GROUPED_DIRECTORY_FILE_COUNT
+        assert len(loose_files) == expected_count
         if case.endswith("-late"):
             payload["late_partial_file"] = loose_files[-1]
     for loose in loose_files:
@@ -6118,7 +6121,8 @@ MacFiles.rename = _rename_after_comparison
         else:
             git(child, "read-tree", "--reset", "-u", target)
         single_opposite = any(marker in case for marker in (
-            "-mixed-absent-structure-", "-mixed-partial-structure-", "-mixed-absent-and-partial-structure-"))
+            "-mixed-absent-structure-", "-mixed-partial-structure-", "-mixed-absent-and-partial-structure-",
+            "-mixed-combined-cap-structure-"))
         if "-mixed-pending-structure-" in case or single_opposite:
             stems = ("reshape" if original else "flatten",) if single_opposite else ("flatten", "reshape")
             for stem in stems:
@@ -6523,7 +6527,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     shared_ancestor_one_sided = any("-parent-chain-ordinary-" in case and case.endswith("-one-sided")
                                     for case in cases or ())
     grouped_ancestor_fixture = any("-mixed-absent-ancestor-" in case for case in cases or ())
-    grouped_absent_and_partial = any("-mixed-absent-and-partial-structure-" in case for case in cases or ())
+    grouped_combined_cap = any("-mixed-combined-cap-structure-" in case for case in cases or ())
+    grouped_absent_and_partial = grouped_combined_cap or any(
+        "-mixed-absent-and-partial-structure-" in case for case in cases or ())
     grouped_structural_fixture = step_restage == "recover-grouped-mixed" and (grouped_ancestor_fixture or any(
         any(marker in case for marker in ("-mixed-completed-structure-", "-mixed-pending-structure-",
                                           "-mixed-absent-structure-", "-mixed-multiple-absent-structure-",
@@ -6600,7 +6606,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             witness.write_bytes(b"unchanged ordinary parent witness")
             grouped_paths.append(witness.relative_to(leaf).as_posix())
-            for index in range(GROUPED_DIRECTORY_FILE_COUNT):
+            file_count = GROUPED_COMBINED_CAP_FILE_COUNT if grouped_combined_cap else GROUPED_DIRECTORY_FILE_COUNT
+            for index in range(file_count):
                 leaf_path = subtree / f"asset-{index:02}.bin"
                 leaf_path.write_bytes(f"original asset {index} in {directory}\0".encode())
                 grouped_paths.append(leaf_path.relative_to(leaf).as_posix())
@@ -8477,7 +8484,7 @@ def main() -> int:
     parser.add_argument("--grouped-missing-mixed-case",
                         choices=("complete", "late", "path-set", "completed-structure", "pending-structure",
                                  "absent-structure", "multiple-absent-structure", "absent-ancestor", "partial-structure",
-                                 "absent-and-partial-structure"))
+                                 "absent-and-partial-structure", "combined-cap-structure"))
     parser.add_argument("--submodule-step-recover-missing-with-mixed-staging-only", action="store_true")
     parser.add_argument("--submodule-step-complete-original-mixed-file-only", action="store_true")
     parser.add_argument("--submodule-step-export-retained-exchange-only", action="store_true")
@@ -8704,7 +8711,9 @@ def main() -> int:
                             "partial-structure": ("partial-structure-target-direction",
                                                   "partial-structure-original-direction"),
                             "absent-and-partial-structure": ("absent-and-partial-structure-target-direction",
-                                                             "absent-and-partial-structure-original-direction")}
+                                                             "absent-and-partial-structure-original-direction"),
+                            "combined-cap-structure": ("combined-cap-structure-target-direction",
+                                                       "combined-cap-structure-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
             if args.bounded_mixed_files_case:

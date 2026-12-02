@@ -1,0 +1,211 @@
+{
+  "source_base": "832b2e8d035654a72d33148e2c53675403a44cd9",
+  "source_patch_sha256": "0103ad7971e7249aab38ca5ebfb4371e7dfabe11d266cd5a8fe65393012aedd7",
+  "source_sha256": {
+    "submodule_step_receipt.py": "acca898641fe87a68461ac0152e9e4bc2fa9a71d73356b10ca92dd5a7afd84fb",
+    "parity/editor_vcs.py": "6fe3f4c348ba111745cfa74fe08d415e59324f8cf65d8e39e438a568c490cb59",
+    "dev.py": "02e94bec3cb8e0cf940a60187718dc8493674c94fb84ec6a6b916e1f1bacc55f",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "stock_helper_sha256": "ca764bb4efc3ac8c8c53d9f9a7b7c8f28e25095ee5b56e81aa34e6920603cabc",
+  "reproduce_sha256": "79dddc9f7279aaee177b3a91615d947438d4d58814d09cc731eeb7ffee483aba",
+  "engine": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "headless": true,
+    "native_artifact_built_from": "3f1f906c2bae218f303a70df9e02db67f16c92ec",
+    "native_library_sha256": "e563e985f57bcf07146ab9ee165fbf4fd98d18ce803f3cf7eb42365b33e98462"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)",
+  "run_exits": {
+    "green-target-file": 0,
+    "green-target-directory": 0,
+    "green-original-file": 0,
+    "green-original-directory": 0,
+    "stock-target-file": 0,
+    "stock-target-directory": 0,
+    "stock-original-file": 0,
+    "stock-original-directory": 0,
+    "refuse-foreign": 0,
+    "refuse-late": 0,
+    "refuse-missing-witness": 0,
+    "refuse-oversized": 0,
+    "stock-tools": 1,
+    "repo-tools": 0
+  },
+  "tools_cases": {
+    "receipt-before-missing-grouped-mixed-combined-cap-structure-target-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "z-target",
+        "reshape/deep",
+        "witness-a/content"
+      ],
+      "requested_files": 34,
+      "restored_files": 20,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "flatten"
+      ]
+    },
+    "receipt-before-missing-grouped-mixed-combined-cap-structure-original-direction": {
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "restored_roots": [
+        "z-original",
+        "flatten/deep",
+        "witness-a/content"
+      ],
+      "requested_files": 34,
+      "restored_files": 20,
+      "loose_file": null,
+      "restored_loose_files": [
+        "witness-b/content/asset-00.bin",
+        "witness-b/content/asset-01.bin"
+      ],
+      "late_other_root_refused": false,
+      "late_loose_file_refused": false,
+      "exchanged": [],
+      "protected_git_state_preserved": true,
+      "retained_structural_roots": [
+        "reshape"
+      ]
+    }
+  },
+  "native_git_transactions": {
+    "green-target-file": {
+      "recoveries": 34,
+      "published_files": 35,
+      "structural_then_ordinary": [
+        34,
+        32
+      ],
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/reshape/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "green-target-directory": {
+      "recoveries": 34,
+      "published_files": 35,
+      "structural_then_ordinary": [
+        34,
+        32
+      ],
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/reshape/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": false,
+      "mixed_staging": false,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "green-original-file": {
+      "recoveries": 34,
+      "published_files": 35,
+      "structural_then_ordinary": [
+        34,
+        32
+      ],
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/flatten/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "green-original-directory": {
+      "recoveries": 34,
+      "published_files": 35,
+      "structural_then_ordinary": [
+        34,
+        32
+      ],
+      "whole_slot": "world/arena/z-absent",
+      "incomplete_destination_subtree": "world/arena/flatten/deep",
+      "index_and_refs_preserved": true,
+      "split_index_preserved": true,
+      "mixed_staging": true,
+      "opposite_slot_inode_retained_by_separate_exchange": true
+    },
+    "stock-target-file": {
+      "refused": "file recovery requires between 1 and 32 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "stock-target-directory": {
+      "refused": "directory recovery requires between 1 and 32 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "stock-original-file": {
+      "refused": "file recovery requires between 1 and 32 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "stock-original-directory": {
+      "refused": "directory recovery requires between 1 and 32 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-foreign": {
+      "refused": "submodule contains untracked files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-late": {
+      "refused": "working path, staging or detached HEAD changed after confirmation opened",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-missing-witness": {
+      "refused": "an incomplete destination directory has no verified remaining file",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    },
+    "refuse-oversized": {
+      "refused": "directory recovery requires between 1 and 64 missing files",
+      "no_paths_published": true,
+      "git_state_preserved": true
+    }
+  },
+  "log_sha256": {
+    "green-target-file.log": "30580a7f7c4a97995240a96660e595a49cd6c45622bec6bcb91d0cc16913f115",
+    "green-target-directory.log": "9f887a4e9d3a74194a0808daca30d2651adfaacff25785f0a8b036985a94afb3",
+    "green-original-file.log": "83d669f1846898f5a5c9bbbecbe0876bc728b08fc8262dc3b041be84121a563b",
+    "green-original-directory.log": "05e14204a8249c83aa670a3f95a94b85c813149fb7cc25cd0604d64b47c33178",
+    "stock-target-file.log": "5f76b04325a4f7f9f4dedeff258eb5cc652bf0f27f0c8fc4463e4cfad29f0db7",
+    "stock-target-directory.log": "c83a11634c33bf5146c77e16f925c7127e2213f3ee6fef263d4eefc8f47bedbb",
+    "stock-original-file.log": "cc2ffeb64eafff7d81d7deabe2c47de97ee4f7a0d9dc7080a9ad3b586e9d6b98",
+    "stock-original-directory.log": "e6d9f5d015bc08517549d32df44566bf718b1bed89531d541653dc11c5b403fb",
+    "refuse-foreign.log": "0b190d81196cb248f38a080f7d780747301514d2e5e4b0296139ef8dc36b26f0",
+    "refuse-late.log": "e7c666e25d2a9f37dcc6d8da66ea6f061c341298ad38e5a9101050b6348a4260",
+    "refuse-missing-witness.log": "cb976538492e08170b094d1685585f2e5922cb8e1268dacffa542fec99d8b92c",
+    "refuse-oversized.log": "dd918248d17a2f310e62bab25ec3d35990f097816983682f8ebae446af03cc3f",
+    "stock-tools.log": "19fab394a7a56ba2ad623a5e8562f8a6c8fe44c188b0e1229a007fdd4d324c73",
+    "repo-tools.log": "843a591ee8c861bc3773e6c31e6c5e6aadc89bba63507281ab0b11f291e87c7d",
+    "repo-tools.json": "fcb18caf81e68aaa27f1b45c936aa24a430c435759ee13002e863fec175c1c23"
+  }
+}

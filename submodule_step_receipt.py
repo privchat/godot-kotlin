@@ -1455,8 +1455,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         missing.difference_update(descendants)
             retiring = False
             grouped_paths = missing - structural_paths
-            grouped_ordinary = (not completing_file and len(grouped_paths) > MAX_MISSING_FILES and
-                                grouped_paths <= other_tree.keys())
+            grouped_ordinary = (not completing_file and len(missing) > MAX_MISSING_FILES and
+                                bool(grouped_paths) and grouped_paths <= other_tree.keys())
             grouped_absent = absent_structural_roots() if grouped_ordinary else ()
             grouped_anchors = structural_anchors(grouped_absent)
             grouped_partial = False
