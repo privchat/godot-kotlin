@@ -73,6 +73,8 @@
 
 - 多 HTTPS 子模块对象预检可为每个端点单独授权匿名回环 SOCKS5 或 SOCKS5h。独立 DNS 路由、交叉路由拒绝、TLS 校验和 Git 状态保全均通过。 [VCS 验收](../logs/development/beta3-p0-submodule-multiple-https-socks/manifest.json)
 
+- 子模块组可通过独立主机密钥和身份的固定 SSH 端点预检对象，并可与 HTTPS 混用。官方 beta3 的真实编辑器菜单验证固定分支与树、授权拒绝和本地 Git 状态保全。 [无头验收](../logs/development/beta3-p0-submodule-pinned-ssh/manifest.json)
+
 - 真实远程调试可以单步检查 setter 的五种原生数值复合赋值和自定义原地加法，验证正常写入及抛出异常时的副作用。 [调试器实跑](../logs/development/beta3-p0-backing-field-compounds/result.json)
 
 - Kotlin 和官方 C# 在高级场景导入面板根据选项显示属性、应用重导入并在注销后移除字段。生成的 PackedScene 仅给目标节点写入预期元数据。 [C# 对照](../logs/development/beta3-p0-round123-combined/scene-options-result.json)
