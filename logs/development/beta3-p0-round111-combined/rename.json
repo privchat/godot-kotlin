@@ -1,0 +1,195 @@
+{
+  "passed": true,
+  "csharp": {
+    "warmup_exit": 0,
+    "warmup_seconds": 2.8,
+    "warmup_diagnostics": [],
+    "warmup_log": "csharp-reference-dependencyrename-csharp-warmup.log",
+    "exit": 0,
+    "seconds": 2.2,
+    "trace": [
+      "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-dependencyrename-csharp.log",
+    "callbacks": "",
+    "artifacts": [
+      {
+        "name": "dependency_owner.kres",
+        "size": 27,
+        "sha256": "c836d775d7196d2c98b053a0d222d9779622e3bed1915a3e70ea53328b990f53"
+      }
+    ]
+  },
+  "kotlin": {
+    "warmup_exit": 0,
+    "warmup_seconds": 3.5,
+    "warmup_diagnostics": [],
+    "warmup_log": "csharp-reference-dependencyrename-kotlin-warmup.log",
+    "exit": 0,
+    "seconds": 1.7,
+    "trace": [
+      "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-dependencyrename-kotlin.log",
+    "callbacks": "",
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "artifacts": [
+      {
+        "name": "dependency_owner.kres",
+        "size": 27,
+        "sha256": "c836d775d7196d2c98b053a0d222d9779622e3bed1915a3e70ea53328b990f53"
+      }
+    ]
+  },
+  "failure_modes": {
+    "legal": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 2.9,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-dependencyrename-legal-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 1.8,
+        "trace": [
+          "CSHARP_DEPENDENCYRENAME_RESULT mode=legal moved=true owner_preserved=true error_reported=true detached=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-dependencyrename-legal-csharp.log",
+        "callbacks": "",
+        "artifacts": [
+          {
+            "name": "dependency_owner.kres",
+            "size": 27,
+            "sha256": "b710511da29349be4ce58818bed912c3698718a31b0976d9db2fd43edd61e7a6"
+          }
+        ]
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.6,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-dependencyrename-legal-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_DEPENDENCYRENAME_RESULT mode=legal moved=true owner_preserved=true error_reported=true detached=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-dependencyrename-legal-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "artifacts": [
+          {
+            "name": "dependency_owner.kres",
+            "size": 27,
+            "sha256": "b710511da29349be4ce58818bed912c3698718a31b0976d9db2fd43edd61e7a6"
+          }
+        ]
+      }
+    },
+    "wrap-zero": {
+      "passed": true,
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-dependencyrename-wrap-zero-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.6,
+        "trace": [
+          "CSHARP_DEPENDENCYRENAME_RESULT mode=wrap-zero moved=true owner_preserved=true error_reported=true detached=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-dependencyrename-wrap-zero-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "artifacts": [
+          {
+            "name": "dependency_owner.kres",
+            "size": 27,
+            "sha256": "b710511da29349be4ce58818bed912c3698718a31b0976d9db2fd43edd61e7a6"
+          }
+        ]
+      }
+    },
+    "negative-wrap-zero": {
+      "passed": true,
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.2,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-dependencyrename-negative-wrap-zero-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.5,
+        "trace": [
+          "CSHARP_DEPENDENCYRENAME_RESULT mode=negative-wrap-zero moved=true owner_preserved=true error_reported=true detached=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-dependencyrename-negative-wrap-zero-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "artifacts": [
+          {
+            "name": "dependency_owner.kres",
+            "size": 27,
+            "sha256": "b710511da29349be4ce58818bed912c3698718a31b0976d9db2fd43edd61e7a6"
+          }
+        ]
+      }
+    }
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "mono_archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "headless": true,
+  "clean_checkout": "3f1f906c2bae218f303a70df9e02db67f16c92ec",
+  "exits": {
+    "remote_debugger": 0,
+    "git_editor": 0,
+    "codeedit": 0,
+    "csharp_kotlin_dependency_rename": 0
+  },
+  "debug_build_exit": 0,
+  "debug_library_sha256": "e563e985f57bcf07146ab9ee165fbf4fd98d18ce803f3cf7eb42365b33e98462",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "file_sha256": {
+    "build.log": "2618c62e16fdf92cd56f0ea7c4dcb1be17f457faea1781b263f7ef30b58dc903",
+    "codeedit.log": "2982d8d17d07e563c6f512a7de03592a83efa607092028e553a5e90deb5b9b8b",
+    "debugger-engine.log": "8233e8de59f7291715ae5e0e2e9e0d9fe281640e8f148cce3832a326425333c5",
+    "debugger.log": "9b8be665c01c62d93501239f7c9166035dce18cc09d173da8a6345f59a65495f",
+    "git.json": "642b74e0224c7c2c218e6b4e22f7bd6ab0c506c8e69d1b5a599664044f5b52a1",
+    "git.log": "341e44eb64b8b60ba0e7418fbb028bcca8e1ae95e850fbb008741c8577b901d5",
+    "kbudgetrenamedcollectionchain.log": "8c3c33bb2b601f4acc218ec10aad4732d30150844381992d83ab96d04814efec",
+    "reference-logs/csharp-reference-codesign.log": "d5b04a570fb5962c44f15959075e42be009acb805f0bae6d71b80ed95613d58b",
+    "reference-logs/csharp-reference-dependencyrename-csharp-warmup.log": "383a45ce88cc14292ff36b7cf797327303184eee45310bd59f55132cb3c99304",
+    "reference-logs/csharp-reference-dependencyrename-csharp.log": "404a8c2a483764671a17fd0193d4e9ea220baa079cbb57fdf53a22e57cdf5e3c",
+    "reference-logs/csharp-reference-dependencyrename-kotlin-warmup.log": "2adc8e2b22ae121f6480885bb50cde7791797c0185db3d02ff44214b652a7cc6",
+    "reference-logs/csharp-reference-dependencyrename-kotlin.log": "9915d0adce879b803154b66a77194c25b7c3cb8e118a526cfb9c141d8828a732",
+    "reference-logs/csharp-reference-dependencyrename-legal-csharp-warmup.log": "9663acd41f6b1d5c15354c27a1a27dfa0babe4f83fd3905181c0c98ebd362a85",
+    "reference-logs/csharp-reference-dependencyrename-legal-csharp.log": "2a5c5a767536cd9080d26c4247a415fba2b63f447821a5a297e7b3073c4b4be4",
+    "reference-logs/csharp-reference-dependencyrename-legal-kotlin-warmup.log": "71d75d6f232eec671b9f93ed2ac13f151eab55140cce090fbc29da3f66112b7c",
+    "reference-logs/csharp-reference-dependencyrename-legal-kotlin.log": "40df2beb5b1507fdcd0aa46152ada94cfa9c53cc6088bcfb3c97d63f3a13e0f5",
+    "reference-logs/csharp-reference-dependencyrename-negative-wrap-zero-kotlin-warmup.log": "c13614c55d8e6681498c16a7196f494e51f927adb7598848072bb29f0c8462e6",
+    "reference-logs/csharp-reference-dependencyrename-negative-wrap-zero-kotlin.log": "d1503331df61bac057507512b4e8f519620a96f10d96facac616664d64a0283e",
+    "reference-logs/csharp-reference-dependencyrename-wrap-zero-kotlin-warmup.log": "410e2321cf8d8dde10e9fd793af1e764bf9308cfb759893d23239d740aa79c89",
+    "reference-logs/csharp-reference-dependencyrename-wrap-zero-kotlin.log": "db5fa1faed26cd226017f2cff30aa7eb5402a2f82c44961e5b53457215702a51",
+    "rename.json": "3dcf278706b66c83ecf69d57247d098626d37fb0ff9b0b71136d60786ed6c488",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+  }
+}
