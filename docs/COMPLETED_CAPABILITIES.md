@@ -8,7 +8,9 @@
 
 - CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
 
-- 原生 Git 定向刷新保留无关有效 JSON 草稿及撤销重做。无效草稿和迟到编辑会拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-unsaved-json-reader-history/manifest.json)
+- 原生 Git 定向刷新保留无关有效 JSON 草稿及撤销重做。无法核验的草稿和迟到编辑会拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-unsaved-json-reader-history/manifest.json)
+
+- 定向 Git 更新可保留无关 JSON 标签中可重现且不改变已保存解析数据的语法错误、草稿和撤销重做。会清除数据的错误或迟到的缓存改动仍拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-malformed-json-draft/manifest.json)
 
 - 官方 .NET beta3 的关联工作树 Pull 可定向刷新多个原生 C# 源码标签，同时保留挂在场景上的无关外部 Kotlin 脚本缓存、运行实例、程序集和活动读者的编辑历史。该场景中受影响 JSON 混合标签或待重做的 C# 标签会阻止发布。 [专项验收](../logs/development/beta3-p0-linked-filtered-csharp-scene-refresh/manifest.json)
 

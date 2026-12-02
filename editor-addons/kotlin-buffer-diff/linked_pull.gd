@@ -593,14 +593,28 @@ static func _reader_text(path: String, code: CodeEdit, document: Resource, after
 	if json_reader:
 		var json := document as JSON
 		var cached_json := json.get_parsed_text()
-		if (cached_json != disk and cached_json != code.text) or not _json_matches_text(json, cached_json):
+		if cached_json != disk and cached_json != code.text:
 			return {}
 		if dirty:
-			# The editor can cache the validated draft while preserving the saved file.
-			var uncached := code.text if cached_json == disk else disk
-			if JSON.new().parse(uncached) != OK:
+			var model := JSON.new()
+			if model.parse(disk, true) != OK:
+				return {}
+			var saved_data: Variant = model.data
+			var status := model.parse(code.text, true)
+			# A malformed draft can update the native diagnostic. Adopt it only
+			# when replay against the saved data proves that variant is untouched.
+			if status != OK and (status != ERR_PARSE_ERROR or model.get_error_message().is_empty() \
+					or typeof(model.data) != typeof(saved_data) or model.data != saved_data):
+				return {}
+			if cached_json == disk:
+				if not _json_matches_text(json, disk):
+					return {}
+			elif typeof(json.data) != typeof(model.data) or json.data != model.data \
+					or json.get_error_line() != model.get_error_line() or json.get_error_message() != model.get_error_message():
 				return {}
 			witness["cached_source_sha256"] = cached_json.sha256_text()
+		elif not _json_matches_text(json, disk):
+			return {}
 	if script_reader:
 		var script := document as Script
 		var cached := script.source_code

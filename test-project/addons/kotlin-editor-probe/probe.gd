@@ -244,6 +244,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_inferred_locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiordinaryscope":
 		call_deferred("_kotlin_budget_psi_ordinary_scope")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicatchscope":
+		call_deferred("_kotlin_budget_psi_catch_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsifunctionscope":
 		_kotlin_budget_psi_function_scope()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsitemplatelookup":
@@ -22987,6 +22989,78 @@ func _kotlin_budget_psi_ordinary_scope() -> void:
 	get_tree().quit(failures)
 
 
+func _kotlin_budget_psi_catch_scope() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "catch scopes require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.catchscope.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(error: ScopeNarrow): Int {
+    return error.scopeRank(3)
+}
+"""
+	var caught := """fun inspect(error: ScopeBroad): Int {
+    try {
+        maybeThrow(error)
+    } catch (error: ScopeNarrow) {
+        return error.scopeRank(3)
+    } finally {
+        error.scopeRank(3)
+    }
+    return error.scopeRank(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ZCatchNarrow.kt", "fun ScopeNarrow.scopeRank(value: Int)", row + 1, "scopeRank")
+	var caught_target := await _budget_lambda_target(editor, base, prefix + caught,
+		"ZCatchNarrow.kt", "fun ScopeNarrow.scopeRank(value: Int)", row + 4, "scopeRank")
+	var finally_target := await _budget_lambda_target(editor, base, prefix + caught,
+		"ACatchBroad.kt", "fun ScopeBroad.scopeRank(value: Int)", row + 6, "scopeRank")
+	var restored := await _budget_lambda_target(editor, base, prefix + caught,
+		"ACatchBroad.kt", "fun ScopeBroad.scopeRank(value: Int)", row + 8, "scopeRank")
+	editor.text = prefix + caught.replace("catch (error: ScopeNarrow)", "catch (error: NotThrowable)")
+	var invalid := await _p5295_lookup_refused(editor, base, "scopeRank", row + 4,
+		editor.get_line(row + 4).find("scopeRank") + 1)
+	var omitted_path := "res://scripts/ZCatchNarrow.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "catch overload witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + caught
+	var omitted := await _p5295_lookup_refused(editor, base, "scopeRank", row + 4,
+		editor.get_line(row + 4).find("scopeRank") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore catch overload witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_CATCH_SCOPE control=", control, " caught=", caught_target,
+		" finally_outer=", finally_target, " restored=", restored, " non_throwable_refused=", invalid,
+		" omitted_catch_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and caught_target and finally_target and restored and invalid and omitted and unchanged and indexed,
+		"catch scope did not preserve shadowed members or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close catch scope probe")
+	print("KOTLIN_BUDGET_PSI_CATCH_SCOPE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 func _kotlin_budget_psi_function_scope() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -23012,6 +23086,7 @@ func _kotlin_budget_psi_function_scope() -> void:
     return "😃 ${item.rank(3)}"
 }
 """
+	var inferred := block.replace("item: ChosenItem", "item")
 	var local := """fun describe(): String {
     val caption: String = "local"
     return "😃 $caption"
@@ -23029,6 +23104,8 @@ func _kotlin_budget_psi_function_scope() -> void:
 		"ZLexicalModel.kt", "fun rank(value: Int)", row, "rank")
 	var block_ok := await _budget_lambda_target(editor, base, prefix + block,
 		"ZLexicalModel.kt", "fun rank(value: Int)", row + 2, "rank")
+	var inferred_ok := await _budget_lambda_target(editor, base, prefix + inferred,
+		"ZLexicalModel.kt", "fun rank(value: Int)", row + 2, "rank")
 	var local_ok := await _analysis_probe_lookup(editor, prefix + local, "caption", row + 2, row + 1)
 	local_ok = local_ok and editor.text == prefix + local and editor.get_line(row + 1).contains('val caption: String = "local"')
 	var this_ok := await _analysis_probe_lookup(editor, prefix + explicit_this, "rank", row + 3, row + 1)
@@ -23041,7 +23118,7 @@ func _kotlin_budget_psi_function_scope() -> void:
 	var refusals: Array[bool] = []
 	for fixture in [
 		[block.replace("val item:", "var item:"), "rank", row + 2],
-		[block.replace("item: ChosenItem", "item"), "rank", row + 2],
+		[inferred.replace('ChosenItem("item")', "ChosenItem(7)"), "rank", row + 2],
 		[block.replace("    return", '    val item: ChosenItem = ChosenItem("shadow")\n    return'), "rank", row + 3],
 		[explicit_this.replace("this.rank", "this@LocalModel.rank"), "rank", row + 3],
 		[parameter.replace("item.rank", "item.hidden"), "hidden", row],
@@ -23073,12 +23150,12 @@ func _kotlin_budget_psi_function_scope() -> void:
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_FUNCTION_SCOPE parameter=", parameter_ok, " block=", block_ok,
-		" local=", local_ok, " this=", this_ok, " safe=", safe_ok, " alias=", alias_ok,
-		" mutable_refused=", refusals[0], " inferred_refused=", refusals[1], " duplicate_refused=", refusals[2],
+		" inferred_local=", inferred_ok, " local=", local_ok, " this=", this_ok, " safe=", safe_ok, " alias=", alias_ok,
+		" mutable_refused=", refusals[0], " invalid_initializer_refused=", refusals[1], " duplicate_refused=", refusals[2],
 		" labelled_refused=", refusals[3], " invisible_refused=", refusals[4],
 		" owner_omitted_refused=", hide_results[0], " overload_omitted_refused=", hide_results[1],
 		" disk=", unchanged, " over_budget=", indexed)
-	_check(parameter_ok and block_ok and local_ok and this_ok and safe_ok and alias_ok and not refusals.has(false)
+	_check(parameter_ok and block_ok and inferred_ok and local_ok and this_ok and safe_ok and alias_ok and not refusals.has(false)
 		and not hide_results.has(false) and unchanged and indexed, "function scope selected an incorrect binding or ignored a missing candidate")
 	editor.text = original
 	editor.tag_saved_version()

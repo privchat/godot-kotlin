@@ -61,6 +61,7 @@ import org.jetbrains.kotlin.psi.KtSuperExpression;
 import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry;
 import org.jetbrains.kotlin.psi.KtSuperTypeEntry;
 import org.jetbrains.kotlin.psi.KtThisExpression;
+import org.jetbrains.kotlin.psi.KtTryExpression;
 import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
@@ -214,6 +215,7 @@ public final class SourceLookupShape {
             if (lexical.namedLocalScope) out.append("NAMED_LOCAL_SCOPE\n");
             if (lexical.destructuredScope) out.append("DESTRUCTURED_SCOPE\n");
             if (lexical.inferredLocalScope) out.append("INFERRED_LOCAL_SCOPE\n");
+            if (lexical.catchScope) out.append("CATCH_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
@@ -255,6 +257,7 @@ public final class SourceLookupShape {
         private boolean namedLocalScope;
         private boolean destructuredScope;
         private boolean inferredLocalScope;
+        private boolean catchScope;
         private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
@@ -831,6 +834,28 @@ public final class SourceLookupShape {
                     && fallback.getRight() instanceof KtCallExpression;
         }
 
+        private boolean tryScope(KtTryExpression attempt, int depth) {
+            var catches = attempt.getCatchClauses();
+            var cleanup = attempt.getFinallyBlock();
+            if (catches.size() > 8 || (catches.isEmpty() && cleanup == null)
+                    || !expression(attempt.getTryBlock(), false, depth)) return false;
+            for (var clause : catches) {
+                var parameter = clause.getCatchParameter();
+                if (parameter == null || parameter.hasValOrVar() || parameter.isVarArg() || parameter.hasDefaultValue()
+                        || !parameter.getAnnotationEntries().isEmpty()) return false;
+                // Exception bindings are visible in this catch body only.
+                frames.push(new TreeMap<>());
+                try {
+                    if (!bind(parameter.getNameIdentifier(), parameter.getTypeReference())
+                            || !expression(clause.getCatchBody(), false, depth)) return false;
+                } finally {
+                    frames.pop();
+                }
+            }
+            catchScope = true;
+            return cleanup == null || expression(cleanup.getFinalExpression(), false, depth);
+        }
+
         private boolean cases(KtWhenExpression choice, int depth) {
             var variable = choice.getSubjectVariable();
             var subject = choice.getSubjectExpression();
@@ -1119,6 +1144,7 @@ public final class SourceLookupShape {
             if (!selector && value instanceof KtReturnExpression returned) {
                 return returned.getTargetLabel() == null && expression(returned.getReturnedExpression(), false, nested);
             }
+            if (!selector && value instanceof KtTryExpression attempt) return tryScope(attempt, nested);
             if (!selector && value instanceof KtWhenExpression choice) return cases(choice, nested);
             if (!selector && value instanceof KtIfExpression conditional) {
                 var alternate = conditional.getElse();
