@@ -175,8 +175,9 @@ private fun snapshotAccessorCollection(value: Any): Any {
 
 private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
     if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
-    val scalar = scalarAccessorItem(value) ?: return null
-    return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
+    val scalar = scalarAccessorItem(value)
+    if (scalar != null) return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
+    return mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }
 
 private val singletonAccessorListClass = listOf(Unit)::class

@@ -879,7 +879,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isAccessorCollectionItem(IrType type, int depth) {
-            if (isDebuggerScalar(type)) return true;
+            if (isDebuggerScalar(type) || isAccessorMathType(type)) return true;
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
             // Dynamically typed leaves are inspected only through the runtime's detached value allowlist.

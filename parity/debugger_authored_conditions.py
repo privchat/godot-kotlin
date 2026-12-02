@@ -2924,6 +2924,45 @@ def detached_typed_math_callback_frame(source):
     }, expected
 
 
+def detached_math_rows_callback_frames(source):
+    store = "kotlin_debug_store_math_rows"
+    invoke = "kotlin_debug_invoke_math_rows"
+    clear = "kotlin_debug_clear_math_rows"
+
+    def marked(label):
+        return next(line for line, value in enumerate(source, 1)
+                    if value.rstrip().endswith("// math rows " + label))
+
+    before, after, call, caller = map(marked, ("before", "after", "call", "caller"))
+    label = "lambda in " + store
+    rows = '[{"axis": Vector2i(3, 5), "optional": null}]'
+    cases = (("live", 1, 1, "Array", rows),
+             ("nil", 0, 0, "Nil", "null"),
+             ("custom", 1, 1, "String", '"<collection unavailable>"'),
+             ("budget", 65, 65, "String", '"<collection exceeds debug limit>"'),
+             ("throw", 1, -1, "Array", rows))
+    frames, expected, values, variants = [], [], [], []
+    for _, count, reply, kind, literal in cases:
+        for stop in (before, after):
+            frames.append([6, STORE, stop, label, STORE, call, invoke])
+            expected.append(([STORE, stop, label], {"rowCount": count, "reply": None}))
+            values.append(literal)
+            variants.append([stop, "rows", kind])
+        frames.append([3, STORE, caller, invoke])
+        expected.append(([STORE, caller, invoke], {"rowCount": None, "reply": reply}))
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store], *[[invoke, mode] for mode, *_ in cases], [clear]],
+        "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["rows", "rowCount", "reply"],
+        "variant_frame_prefix": "lambda in ", "variant_values": {"rows": values},
+        "expected_variants": variants,
+        "present_locals": {before: ["rows", "rowCount"], after: ["rows", "rowCount"], caller: ["reply"]},
+        "absent_locals": {before: ["reply"], after: ["reply"], caller: ["rowCount"]},
+        "results": ["stored", "1:0:0", "0:-1:0", "1:0:0", "65:0:0", "-1:0:0", "cleared"],
+    }, expected
+
+
 def detached_container_callback_frame(source):
     store = "kotlin_debug_store_container_callback"
     invoke = "kotlin_debug_invoke_container_callback"
@@ -6520,6 +6559,7 @@ CASES = {
     "detached-math-tuple-callback-frames": detached_math_tuple_callback_frames,
     "detached-general-object-callback-frames": detached_general_object_callback_frames,
     "detached-container-callback-frame": detached_container_callback_frame,
+    "detached-math-rows-callback-frames": detached_math_rows_callback_frames,
     "detached-object-callback-frame": detached_object_callback_frame,
     "detached-wrapper-callback-frame": lambda source: detached_object_callback_frame(source, "wrapper"),
     "foreign-returning-lambda-snapshot": foreign_returning_lambda_snapshot,

@@ -15308,6 +15308,10 @@ def main():
                        "--log", str(LOGS / "debugger-detached-container-callback-frame-engine.log")],
                       "debugger-detached-container-callback-frame", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "detached-math-rows-callback-frames",
+                       "--log", str(LOGS / "debugger-detached-math-rows-callback-frames-engine.log")],
+                      "debugger-detached-math-rows-callback-frames", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "complex-lambda-headers",
                        "--log", str(LOGS / "debugger-complex-lambda-headers-engine.log")],
                       "debugger-complex-lambda-headers", timeout=150).strip())

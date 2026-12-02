@@ -1,0 +1,285 @@
+{
+  "headless": true,
+  "baseline_commit": "64967e059939e86a053d0c6b89d26a5c0590a24d",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "library_sha256": "0b27aeb0fdb771943b807ecc72c4d46d3b0fdc9c111b900ffd4fae3e62fde955",
+  "production_patch_sha256": "3c6cbf5b74f731ab374cf2524766db56b84287b3e716a72794b4c8c82ab08f6e",
+  "exits": {
+    "before-setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "detached-math-rows-callback-frames": 0,
+    "property-container-accessor-receivers": 0,
+    "property-mixed-nested-setter-arguments": 0,
+    "detached-math-tuple-callback-frames": 0,
+    "detached-tuple-callback-frames": 0,
+    "detached-general-object-callback-frames": 0,
+    "detached-typed-math-callback-frame": 0,
+    "detached-container-callback-frame": 0
+  },
+  "before_stacks": [
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ]
+  ],
+  "after_stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11710,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11712,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11710,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11712,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11710,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11712,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11710,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11712,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11710,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      11712,
+      "lambda in kotlin_debug_store_math_rows",
+      "res://scripts/break_store.kt",
+      11736,
+      "kotlin_debug_invoke_math_rows"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      11741,
+      "kotlin_debug_invoke_math_rows"
+    ]
+  ],
+  "variants": [
+    [
+      11710,
+      "rows",
+      "Array",
+      "[{\n\"axis\": Vector2i(3, 5),\n\"optional\": null\n}]",
+      true
+    ],
+    [
+      11712,
+      "rows",
+      "Array",
+      "[{\n\"axis\": Vector2i(3, 5),\n\"optional\": null\n}]",
+      true
+    ],
+    [
+      11710,
+      "rows",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11712,
+      "rows",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11710,
+      "rows",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      11712,
+      "rows",
+      "String",
+      "\"<collection unavailable>\"",
+      true
+    ],
+    [
+      11710,
+      "rows",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11712,
+      "rows",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11710,
+      "rows",
+      "Array",
+      "[{\n\"axis\": Vector2i(3, 5),\n\"optional\": null\n}]",
+      true
+    ],
+    [
+      11712,
+      "rows",
+      "Array",
+      "[{\n\"axis\": Vector2i(3, 5),\n\"optional\": null\n}]",
+      true
+    ]
+  ],
+  "archived_log_sha256": {
+    "after-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after-build.log": "5ef2e443cd39d8132eb40072d9ed0fc45390daddb354daf34bf233443386e9af",
+    "after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-build.log": "85dfe8cbe1b347f04d78e4b1c77e032f33e329ac34f5e8ce27aba84f7a7b7a4d",
+    "before-engine.log": "a3af8a135eab86156751599e4323c043238d7b370600506889efed13cafe0f38",
+    "before-runner.log": "8eecb8c7a359b9823c6c6d43392449c8a27487bb7021be9d7fb249ab947d3cf6",
+    "before-setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "detached-container-callback-frame-engine.log": "256e45fc021b4e0312ca5320bd77cccdc3df80e82f346674f46da17f56d3cb07",
+    "detached-container-callback-frame-runner.log": "5ed774e5eecd22a98063703383d6ce7903220782d44758531d9f24af6ade3023",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-general-object-callback-frames-engine.log": "b025a4561e0f717207d63d4c892087aa383cde064921c2fb29cb8ba7142bcb3f",
+    "detached-general-object-callback-frames-runner.log": "b131cf89f324d5e85456287877c86dc17be8d5caf98d64d74ba04b31d4bd6c41",
+    "detached-general-object-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-math-rows-callback-frames-engine.log": "31e5507aa5934ec203fb940530a06598c0c15b08e41b7bd44a465c189a4fb552",
+    "detached-math-rows-callback-frames-runner.log": "b5aeab2e349879e3e00261cb92fbf301c364e0d7740debf231ae071932e5cd75",
+    "detached-math-rows-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-math-tuple-callback-frames-engine.log": "3785329658dbd19444e9f380dd5202a8fdc5808d565e385df19849c8071063b5",
+    "detached-math-tuple-callback-frames-runner.log": "9c84cf38951a6f4505b4d392db0e84096d9b50a9ea1ee578546dffe433a1d467",
+    "detached-math-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-tuple-callback-frames-engine.log": "b935f7b8a10bec418eadffff83ea54392b901f696603fc4b76055a4c2fee9b4a",
+    "detached-tuple-callback-frames-runner.log": "f1219774e2eb743c4634b045a1d513053b77257a169554d0029bca8678142f4e",
+    "detached-tuple-callback-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-typed-math-callback-frame-engine.log": "64c9fb3747c705c38a78e994534c5192f1c545de174c7fa2fbc16c92c73b61df",
+    "detached-typed-math-callback-frame-runner.log": "9ef9b7c28119eb1c8447df9f98855683015825b9ba40d463a386a8f5182bca9b",
+    "detached-typed-math-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-container-accessor-receivers-engine.log": "3a1563cd46c44a5328ffd883b2c36f643f62a4cf83a72f2c0bd4397baa2cec23",
+    "property-container-accessor-receivers-runner.log": "d0f3d669ef387d08d286f6b78fb339cc980b0e0e2e5aee389708cef3d60d6db7",
+    "property-container-accessor-receivers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-mixed-nested-setter-arguments-engine.log": "71bfab9addd43dc409fbb5360fa8629e6d12da5c897bfbf6d0126515e5bf4b4f",
+    "property-mixed-nested-setter-arguments-runner.log": "92c816f09d988e4d20ac7d51c012c4da5493c5f00c29802f4536359390551bdc",
+    "property-mixed-nested-setter-arguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

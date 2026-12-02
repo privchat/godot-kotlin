@@ -11701,6 +11701,51 @@ class BreakStore : GodotScript() {
         return "cleared-math"
     }
 
+    private var storedMathRows:
+        ((MutableList<Map<String, godot.scripting.Vector2i?>>?, Boolean) -> Int)? = null
+
+    fun kotlin_debug_store_math_rows(): String {
+        storedMathRows = { rows: MutableList<Map<String, godot.scripting.Vector2i?>>?, fail: Boolean ->
+            val rowCount = rows?.size ?: 0
+            check(rowCount >= 0) // math rows before
+            rows?.clear()
+            check(rows?.isEmpty() != false) // math rows after
+            if (fail) error("math rows fixture")
+            rowCount
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_math_rows(mode: String): String {
+        var customReads = 0
+        val custom = object : AbstractMap<String, godot.scripting.Vector2i?>() {
+            override val entries: Set<Map.Entry<String, godot.scripting.Vector2i?>>
+                get() {
+                    customReads++
+                    error("author map must not be inspected")
+                }
+        }
+        val rows: MutableList<Map<String, godot.scripting.Vector2i?>>? = when (mode) {
+            "nil" -> null
+            "custom" -> arrayListOf(custom)
+            "budget" -> ArrayList(List(65) { mapOf("axis" to godot.scripting.Vector2i(3, 5)) })
+            else -> arrayListOf(linkedMapOf("axis" to godot.scripting.Vector2i(3, 5), "optional" to null))
+        }
+        val applyRows = checkNotNull(storedMathRows)
+        val reply = try {
+            applyRows(rows, mode == "throw") // math rows call
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "math rows fixture")
+            -1
+        }
+        return "$reply:${rows?.size ?: -1}:$customReads" // math rows caller
+    }
+
+    fun kotlin_debug_clear_math_rows(): String {
+        storedMathRows = null
+        return "cleared"
+    }
+
     private var detachedContainerCallback:
         ((MutableList<Map<String, Any?>>?, Map<String, List<Int?>>, godot.scripting.PackedInt32Array) -> Int)? = null
 
