@@ -81,7 +81,10 @@ func _run() -> void:
 	var targeted_json := mode.begins_with("tab-json-local-")
 	var targeted_kotlin := mode.begins_with("tab-kt-local-")
 	var targeted_csharp := mode.begins_with("tab-cs-local-")
-	var mixed_local := mode.begins_with("tab-kt-local-mixed") or mode == "tab-cs-local-mixed"
+	var mixed_local := mode.begins_with("tab-kt-local-mixed") or mode.begins_with("tab-cs-local-mixed")
+	var active_reader := "-active-reader" in mode
+	var active_reader_switch := mode.ends_with("-active-reader-switch")
+	var reader_caret := Vector2i.ZERO
 	var script_reader := mixed_local or targeted_csharp
 	var reader_path := "unrelated.gd" if script_reader else "unrelated.txt"
 	var prior_reader_text := "extends Node\n# older saved text\n" if script_reader else "older saved text\n"
@@ -225,15 +228,18 @@ func _run() -> void:
 				get_tree().quit(26)
 				return
 			reader_version = reader.get_version()
+			reader_caret = Vector2i(reader.get_caret_column(), reader.get_caret_line())
 			# A global scan of this same-byte retime loses the unrelated redo branch.
 			var same_text := FileAccess.open("res://" + reader_path, FileAccess.WRITE)
 			same_text.store_string(reader_original)
 			same_text.close()
-			if targeted_kotlin or targeted_csharp:
-				EditorInterface.edit_script(script, -1, 0, false)
-			else:
-				EditorInterface.edit_resource(json_asset)
-			if EditorInterface.get_script_editor().get_current_editor().get_base_editor() != target:
+			if not active_reader:
+				if targeted_kotlin or targeted_csharp:
+					EditorInterface.edit_script(script, -1, 0, false)
+				else:
+					EditorInterface.edit_resource(json_asset)
+			var expected_active := reader if active_reader else target
+			if EditorInterface.get_script_editor().get_current_editor().get_base_editor() != expected_active:
 				get_tree().quit(27)
 				return
 		if mode.begins_with("tab-reader-"):
@@ -425,6 +431,8 @@ func _run() -> void:
 				second.insert_text_at_caret("unsaved second JSON draft")
 			if mode == "tab-json-local-batch-switch":
 				EditorInterface.edit_resource(second_json)
+			if active_reader_switch:
+				EditorInterface.edit_resource(json_asset)
 			if mode in ["tab-reader-late-edit", "tab-json-local-late-reader"]:
 				reader.insert_text_at_caret("late draft")
 			if mode == "tab-cs-late-external":
@@ -466,10 +474,16 @@ func _run() -> void:
 		var active := editor.get_current_editor()
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
 		var active_correct := shown != null and ((shown.get_instance_id() == second_target_id) == (mode == "tab-json-local-batch-switch"))
+		if active_reader:
+			var kept_caret := reader.get_caret_column() == reader_caret.x and reader.get_caret_line() == reader_caret.y
+			active_correct = kept_caret and shown == (target if active_reader_switch else reader)
+			print("VCS_LINKED_ACTIVE_READER case=", mode, " retained=", active_correct)
+			EditorInterface.edit_resource(json_asset)
+			shown = editor.get_current_editor().get_base_editor() as CodeEdit
 		if mode == "tab-json-local-batch-switch":
 			shown = target
 		var source := FileAccess.get_file_as_string("res://" + leaf)
-		var incoming := mode in ["tab-json-local-redo-reader", "tab-json-local-batch"]
+		var incoming := mode in ["tab-json-local-redo-reader", "tab-json-local-batch", "tab-json-local-batch-active-reader"]
 		var correct_text := shown != null and shown.text == source and shown.get_version() == shown.get_saved_version()
 		if mode == "tab-json-local-late-target":
 			correct_text = (shown != null and shown.text.contains("unsaved JSON draft")
@@ -540,7 +554,13 @@ func _run() -> void:
 		var shown := active.get_base_editor() as CodeEdit if active != null else null
 		var resource_path := "res://" + leaf
 		var source := FileAccess.get_file_as_string(resource_path)
-		var applied := mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"]
+		var applied := mode in ["tab-kt-local-redo-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed"] or mode.ends_with("-active-reader")
+		var kept_active := true
+		if active_reader:
+			kept_active = shown == reader and reader.get_caret_column() == reader_caret.x and reader.get_caret_line() == reader_caret.y
+			print("VCS_LINKED_ACTIVE_READER case=", mode, " retained=", kept_active)
+			EditorInterface.edit_script(script, -1, 0, false)
+			shown = editor.get_current_editor().get_base_editor() as CodeEdit
 		var retained_instance: bool = is_instance_valid(live_script) and live_script.get_instance_id() == original_runtime_id \
 			and live_script.get_script() == script
 		if targeted_csharp:
@@ -616,7 +636,7 @@ func _run() -> void:
 		ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 		print("VCS_LINKED_TARGETED_SCRIPT case=", mode, " refreshed=", refreshed, " runtime=", retained_instance,
 			" preserved_reader_history=", preserved)
-		outcome = outcome and refreshed and retained_instance and preserved
+		outcome = outcome and refreshed and retained_instance and preserved and kept_active
 	if mode == "tab-json-undo":
 		var incoming := FileAccess.get_file_as_string("res://" + leaf)
 		outcome = outcome and incoming.sha256_text() == facts.incoming_sha and target.text == incoming \
@@ -773,9 +793,10 @@ func _run() -> void:
 '''
 
 CSHARP_TAB_CASES = ("tab-cs-undo", "tab-cs-redo", "tab-cs-late-edit", "tab-cs-late-external",
-                    "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed")
+                    "tab-cs-local-redo-reader", "tab-cs-local-target-history", "tab-cs-local-late-edit", "tab-cs-local-mixed",
+                    "tab-cs-local-mixed-active-reader")
 
-CASES = ("tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-json-local-batch-active-reader", "tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-active-reader", "tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-redo-reader", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-kt-local-mismatch", "tab-json-local-batch", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-redo-reader", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-json-local-target-history", "tab-reader-retime", "tab-reader-redo", "tab-reader-undo", "tab-reader-late-edit", "json-closed", "tab-json-undo", "tab-json-invalid", "tab-json-redo", "tab-json-budget", "tab-json-late-data", "tab-kt-undo", "tab-kt-redo", "tab-kt-late-edit", "tab-kt-mismatch", "tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-gd-scene", "tab-gd-scene-external", "tab-gd-scene-kotlin", "tab-gd-scene-kotlin-external", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-global-redo-boundary", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -785,16 +806,17 @@ CASES = ("tab-kt-local-mixed", "tab-kt-local-mixed-late-second", "tab-kt-local-r
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 SERIAL_CASES = {"full-root-set", "nested-large-mixed", "deep-set", "deep-large-mixed", "expanded-max", "larger-max"}
-APPLIED = {"tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-json-local-batch-active-reader", "tab-kt-local-mixed-active-reader", "tab-cs-local-mixed-active-reader", "tab-kt-local-mixed", "tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-kt-local-redo-reader", "tab-json-local-batch", "tab-json-local-redo-reader", "tab-reader-retime", "tab-cs-undo", "json-closed", "tab-json-undo", "tab-kt-undo", "tab-gd-undo", "tab-gd-scene", "tab-gd-scene-kotlin", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-kt-local-mixed-late-second", "tab-cs-local-late-edit", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set((*CASES, *CSHARP_TAB_CASES)) - APPLIED - {"tab-json-local-batch-active-reader-switch", "tab-kt-local-mixed-late-second", "tab-cs-local-late-edit", "tab-kt-local-late-edit", "tab-kt-local-late-external", "tab-json-local-batch-late-second", "tab-json-local-batch-switch", "tab-json-local-late-reader", "tab-json-local-late-target", "tab-reader-late-edit", "tab-cs-late-edit", "tab-cs-late-external", "tab-json-late-data", "tab-late-edit", "tab-gd-late-edit", "tab-kt-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-json-local-batch-active-reader-switch": "after verification",
     "tab-kt-local-late-edit": "after verification",
     "tab-kt-local-late-external": "after verification",
     "tab-kt-local-mismatch": "Close the affected file",
@@ -890,7 +912,7 @@ def changes_for(case):
                         "    public long AssemblyEpoch() => Epoch;\n"
                         "    public int Revision() => 1;\n}\n")
         changes = {"Target.cs": (original, original.replace("=> 1;", "=> 2;"))}
-        if case == "tab-cs-local-mixed":
+        if case.startswith("tab-cs-local-mixed"):
             changes.update(targeted_refresh_companions())
         return changes
     if case.startswith("tab-gd-"):
@@ -1122,7 +1144,7 @@ def check(case, engine, extension_dir):
             if case.startswith("tab-cs-local-"):
                 managed_library = build_csharp_fixture(engine, linked, root, dotnet, launch)
                 managed_digest = hashlib.sha256(managed_library.read_bytes()).hexdigest()
-        if case.startswith("tab-kt-") or case in ("tab-gd-scene-kotlin", "tab-cs-local-mixed"):
+        if case.startswith(("tab-kt-", "tab-cs-local-mixed")) or case == "tab-gd-scene-kotlin":
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
         elif case == "tab-gd-scene-kotlin-external":
             launch["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "0"

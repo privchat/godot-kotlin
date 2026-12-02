@@ -4639,7 +4639,8 @@ def compare_editor_preview_registration(binary, project, env, dev):
 
 
 def verify_csharp_source_refresh(binary, extension, env):
-    cases = ("tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-cs-local-target-history", "tab-cs-local-late-edit")
+    cases = ("tab-cs-local-redo-reader", "tab-cs-local-mixed", "tab-cs-local-mixed-active-reader",
+             "tab-cs-local-target-history", "tab-cs-local-late-edit")
     log = LOGS / "csharp-reference-git-source-refresh.log"
     command = [sys.executable, "-B", "parity/editor_vcs_linked_file.py", "--engine", str(binary),
                "--extension-dir", str(extension)]

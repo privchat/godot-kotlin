@@ -1,0 +1,75 @@
+{
+  "base": "ca096f0121592ef6cad0101dee80ded4424be0d3",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dotnet_engine": "4.8.beta3.mono.official.c51ff06e8",
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "command": "python3 -B parity/editor_vcs_linked_file.py --case <case> [--engine <signed official .NET executable>]",
+  "source_sha256": {
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "a1240a41c50ca992e1ea19807da6508873ced1afbe1cf1703c8b363f058da32c",
+    "parity/editor_vcs_linked_file.py": "bb63a975400e45090b16e8eb975871c5546dd5f81d6d600299bfa9491d2405a0",
+    "parity/csharp_reference.py": "ba2c60f7532c8762915e2c56bbffcb279c3c0c4ed7aa04e8547ea0ca3febde17"
+  },
+  "accepted": {
+    "baseline": {
+      "exit": 1,
+      "cases": [
+        "tab-json-local-batch-active-reader"
+      ],
+      "log_sha256": "1579c6a7097153a91920c37145da2165976df6bd0cd9d693aea3baf50d829e0a",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-active-reader retained=true",
+        "VCS_LINKED_JSON_BATCH case=tab-json-local-batch-active-reader all_tabs=false active_preserved=true"
+      ]
+    },
+    "safe-json": {
+      "exit": 0,
+      "cases": [
+        "tab-json-local-batch-active-reader"
+      ],
+      "log_sha256": "c58c6fccd86ee9000671839ebbc2fa8ecd3d75149c7cbb88030135359f0a63b9",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-active-reader retained=true",
+        "VCS_LINKED_JSON_BATCH case=tab-json-local-batch-active-reader all_tabs=true active_preserved=true"
+      ]
+    },
+    "stock": {
+      "exit": 0,
+      "cases": [
+        "tab-kt-local-mixed-active-reader",
+        "tab-json-local-batch-active-reader-switch",
+        "tab-json-local-batch",
+        "tab-kt-local-mismatch",
+        "tab-json-local-target-history",
+        "tab-gd-undo"
+      ],
+      "log_sha256": "f346f97655c9e7ffe6f1bc54d1caa609f8f0d87d06ae8b3eae24bb9ef920fdc2",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-kt-local-mixed-active-reader retained=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-mixed-active-reader refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_ACTIVE_READER case=tab-json-local-batch-active-reader-switch retained=true",
+        "VCS_LINKED_JSON_BATCH case=tab-json-local-batch-active-reader-switch all_tabs=true active_preserved=true",
+        "VCS_LINKED_JSON_BATCH case=tab-json-local-batch all_tabs=true active_preserved=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-kt-local-mismatch refreshed=true runtime=true preserved_reader_history=true"
+      ]
+    },
+    "mono-final": {
+      "exit": 0,
+      "cases": [
+        "tab-cs-local-mixed-active-reader",
+        "tab-cs-local-target-history",
+        "tab-cs-late-external"
+      ],
+      "log_sha256": "f73676a4d114210ce4bb06ab60ab8eb847705162ec8b3923f3cebdbbd8918090",
+      "markers": [
+        "VCS_LINKED_ACTIVE_READER case=tab-cs-local-mixed-active-reader retained=true",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-cs-local-mixed-active-reader refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-mixed-active-reader unchanged=true sha256=1fe8b58af52922fcc29e710d16b3052e6d294d5a17f83cf0a05218ddef627f61",
+        "VCS_LINKED_TARGETED_SCRIPT case=tab-cs-local-target-history refreshed=true runtime=true preserved_reader_history=true",
+        "VCS_LINKED_CSHARP_ASSEMBLY case=tab-cs-local-target-history unchanged=true sha256=3639183eddd5f7a08bea2c4355975c1bdf25e047e728e9cac9157a36a43b4ace"
+      ]
+    }
+  },
+  "raw_sha256": "cbb6efa693ccf22b7b5aedc794a0d5073cb454d2feb21ea16eeec05be22fe954"
+}

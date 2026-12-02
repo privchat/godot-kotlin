@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 关联工作树 Pull 或 Switch 定向刷新受影响的无历史 JSON、Kotlin 和 C# 标签时，可以原位保留当前无关历史标签的编辑器身份、光标和撤销重做。 [专项证据](../logs/development/beta3-p0-linked-active-history-reader/manifest.json)
+
 - 存储回调的 GodotObject 形参与局部别名在远程断点共用同一个借用 ID。释放、空值和未绑定包装返回 NIL，异常仍进入清理，调试器不调用可覆盖的属性。 [专项证据](../logs/development/beta3-p0-stored-borrowed-godot-objects/result.json)
 
 EditorDock 的类型化布局在真实编辑器按 Dock 独立保存并跨进程重开。错误类型仅阻止对应布局读取，修复可恢复，无效写入保全上次配置。官方标准版和 .NET 版四阶段一致。 [专项证据](../logs/development/beta3-p0-editor-dock-layout/result.json)

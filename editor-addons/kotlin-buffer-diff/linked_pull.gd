@@ -177,7 +177,8 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 			if not confirmation.history_readers.is_empty():
 				if not _history_readers_match(confirmation.history_readers):
 					return {"applied": true, "refresh_warning": "Git published the update. An unrelated text tab changed before refresh."}
-				var failed := _refresh_pristine_local_tabs(current.tabs, confirmation.replacements, current.active_local)
+				var failed := _refresh_pristine_local_tabs(current.tabs, confirmation.replacements,
+					current.active_local, confirmation.history_readers)
 				if not failed.is_empty():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + failed}
 				if not _history_readers_match(confirmation.history_readers) or not _readers_match(current.readers):
@@ -447,15 +448,72 @@ static func _pristine_local_document(path: String, tab: Dictionary, editor: Scri
 	return null
 
 
-static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Dictionary, active_path: String) -> String:
+static func _restore_reader_tab(editor: ScriptEditor, tab: ScriptEditorBase) -> bool:
+	if not is_instance_valid(tab):
+		return false
+	if editor.get_current_editor() == tab:
+		return true
+	var container := tab.get_parent() as TabContainer
+	if container == null:
+		return false
+	for index in container.get_tab_count():
+		if container.get_tab_control(index) == tab:
+			container.current_tab = index
+			return editor.get_current_editor() == tab
+	return false
+
+
+static func _reopen_pristine_local_tab(path: String, tab: Dictionary, digest: String, incoming: String,
+		editor: ScriptEditor) -> bool:
+	var document := _pristine_local_document(path, tab, editor, digest)
+	if document == null or FileAccess.get_sha256(path) != digest:
+		return false
+	var code := instance_from_id(tab.editor) as CodeEdit
+	var caret := Vector2i(code.get_caret_column(), code.get_caret_line())
+	# Reopening sets the native per-tab modification time and preserves other tabs.
+	if editor.close_file(path) != OK:
+		return false
+	if document is JSON:
+		if document.parse(incoming, true) != OK:
+			return false
+		EditorInterface.edit_resource(document)
+	else:
+		var script := document as Script
+		if script.source_code != incoming:
+			# Replace only cached source. Kotlin's compiled digest and the .NET assembly stay in place.
+			script.source_code = incoming
+		EditorInterface.edit_script(script, -1, 0, false)
+	var active := editor.get_current_editor()
+	var updated := active.get_base_editor() as CodeEdit if active != null else null
+	if updated == null or updated.text != incoming or not _pristine_caret(updated) \
+			or _tab_document(active, editor.find_children("*", "ItemList", true, false)) != document \
+			or FileAccess.get_sha256(path) != digest:
+		return false
+	if document is JSON:
+		if not _json_matches_text(document, incoming):
+			return false
+	else:
+		var script := document as Script
+		if script.source_code != incoming or (tab.kotlin and not _kotlin_compiled_matches(script, path, digest)):
+			return false
+	updated.set_caret_line(mini(caret.y, updated.get_line_count() - 1), false)
+	updated.set_caret_column(mini(caret.x, updated.get_line(updated.get_caret_line()).length()), false)
+	return true
+
+
+static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Dictionary, active_path: String,
+		history_readers: Dictionary) -> String:
 	var editor := EditorInterface.get_script_editor()
 	var active := editor.get_current_editor()
-	if active == null or active.get_base_editor() != instance_from_id(tabs[active_path].editor):
+	var active_is_target := tabs.has(active_path)
+	var expected: Dictionary = tabs.get(active_path, history_readers.get(active_path, {}))
+	if active == null or expected.is_empty() or active.get_base_editor() != instance_from_id(expected.editor):
 		return active_path
 	var paths := tabs.keys()
 	paths.sort()
-	paths.erase(active_path)
-	paths.append(active_path)
+	if active_is_target:
+		paths.erase(active_path)
+		paths.append(active_path)
 	var prepared := {}
 	for path: String in paths:
 		var digest: String = replacements[path.trim_prefix("res://")]
@@ -472,46 +530,16 @@ static func _refresh_pristine_local_tabs(tabs: Dictionary, replacements: Diction
 				or (tab.json and JSON.new().parse(incoming) != OK):
 			return path
 		prepared[path] = incoming
-	# Check the whole batch before reopening any tab. End on the previously active document.
+	# Check the whole batch before reopening any tab. Restore a witnessed active reader
+	# directly through its existing native tab instead of reopening its resource.
+	var failed := ""
 	for path: String in paths:
-		var tab: Dictionary = tabs[path]
-		var digest: String = replacements[path.trim_prefix("res://")]
-		var document := _pristine_local_document(path, tab, editor, digest)
-		if document == null or FileAccess.get_sha256(path) != digest:
-			return path
-		var code := instance_from_id(tab.editor) as CodeEdit
-		var caret := Vector2i(code.get_caret_column(), code.get_caret_line())
-		# Reopening sets the native per-tab modification time and preserves other tabs.
-		var incoming: String = prepared[path]
-		if editor.close_file(path) != OK:
-			return path
-		if document is JSON:
-			if document.parse(incoming, true) != OK:
-				return path
-			EditorInterface.edit_resource(document)
-		else:
-			var script := document as Script
-			if script.source_code != incoming:
-				# Replace only cached source. Kotlin's compiled digest and the .NET assembly stay in place.
-				script.source_code = incoming
-			EditorInterface.edit_script(script, -1, 0, false)
-		active = editor.get_current_editor()
-		var updated := active.get_base_editor() as CodeEdit if active != null else null
-		if updated == null or updated.text != incoming or not _pristine_caret(updated) \
-				or _tab_document(active, editor.find_children("*", "ItemList", true, false)) != document \
-				or FileAccess.get_sha256(path) != digest:
-			return path
-		if document is JSON:
-			if not _json_matches_text(document, incoming):
-				return path
-		else:
-			var script := document as Script
-			if script.source_code != incoming or (tab.kotlin and not _kotlin_compiled_matches(script, path, digest)):
-				return path
-		updated.set_caret_line(mini(caret.y, updated.get_line_count() - 1), false)
-		updated.set_caret_column(mini(caret.x, updated.get_line(updated.get_caret_line()).length()), false)
-	return ""
-
+		if not _reopen_pristine_local_tab(path, tabs[path], replacements[path.trim_prefix("res://")], prepared[path], editor):
+			failed = path
+			break
+	if not active_is_target and not _restore_reader_tab(editor, active):
+		return active_path
+	return failed
 
 static func _pristine_caret(code: CodeEdit) -> bool:
 	return not code.has_undo() and not code.has_redo() and code.get_version() == code.get_saved_version() \
@@ -650,6 +678,11 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 				return {}
 			if active != null and active.get_base_editor() == code:
 				active_local = path
+		if active_local.is_empty():
+			for path: String in history_readers:
+				if active != null and active.get_base_editor() == instance_from_id(history_readers[path].editor):
+					active_local = path
+					break
 		if active_local.is_empty():
 			return {}
 	return {"tabs": tabs, "readers": readers if not tabs.is_empty() else {},
