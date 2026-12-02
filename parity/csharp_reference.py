@@ -3582,6 +3582,49 @@ def compare_editor_export_plugin_options(binary, project, env, dev):
     return result
 
 
+def compare_inspector_property_batch(binary, project, env, dev, languages=("csharp", "kotlin")):
+    name = "inspector-property-batch"
+    fixture = ROOT / "parity/inspector-property-batch"
+    scripts = {"csharp": "InspectorPropertyBatchReference.cs", "kotlin": "kotlin_inspector_property_batch.kt"}
+
+    def prepare(workspace):
+        for suffix in ("gd", "tscn"):
+            shutil.copy2(fixture / f"target.{suffix}", workspace / f"batch_target.{suffix}")
+
+    probe = (fixture / "probe.gd").read_text()
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+        languages=languages, editor_flags=("--disable-crash-handler",), probe_source=probe)
+    expected = [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true "
+        "global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true "
+        "redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0",
+    ]
+    for lang in languages:
+        item = result.get(lang)
+        if not item or "exit" not in item:
+            return result
+        scene = WORK / f"{name}-{lang}" / "batch_target.tscn"
+        copied = LOGS / f"{name}-{lang}-saved.tscn"
+        shutil.copy2(scene, copied)
+        item["saved_artifact"] = {"file": copied.name, "sha256": sha256(copied)}
+        history = next((re.fullmatch(r"CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=(\d+) raw=(\d+) "
+                                    r"raw_partial_undo=(true|false)", line)
+                        for line in item["trace"] if line.startswith("CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY ")), None)
+        if history:
+            item["history"] = {"grouped_actions": int(history[1]), "raw_actions": int(history[2]),
+                               "raw_first_undo_partial": history[3] == "true"}
+        pending = next((line for line in item["trace"] if line.startswith("CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING ")), "")
+        item["pending"] = {key: value == "true" for key, value in re.findall(r"(\w+)=(true|false)", pending)}
+        item["passed"] = item["exit"] == 0 and not item["diagnostics"] and item["trace"] == expected
+        if lang == "kotlin":
+            item["passed"] = item["passed"] and item["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(result[lang]["passed"] for lang in languages)
+    return result
+
+
 def compare_editor_inspector_authoring(binary, project, env, dev):
     scripts = {"csharp": "AuthoredInspectorReference.cs", "kotlin": "kotlin_authored_inspector.kt"}
 
@@ -5266,6 +5309,9 @@ def main():
     print(f"editor_export_plugin_options: {'passed' if export_plugin_options_report['passed'] else 'FAILED'}")
     inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
     report["editor_inspector_authoring"] = inspector_authoring_report
+    inspector_property_batch_report = compare_inspector_property_batch(binary, project, env, dev)
+    report["inspector_property_batch"] = inspector_property_batch_report
+    print(f"inspector_property_batch: {'passed' if inspector_property_batch_report['passed'] else 'FAILED'}")
     print(f"editor_inspector_authoring: {'passed' if inspector_authoring_report['passed'] else 'FAILED'}")
     editor_script_report = compare_editor_script(binary, project, env, dev)
     report["editor_script"] = editor_script_report
@@ -5447,6 +5493,7 @@ def main():
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
+    report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_export_archives_report["passed"]
     report["passed"] = report["passed"] and editor_workspace_state_report["passed"]

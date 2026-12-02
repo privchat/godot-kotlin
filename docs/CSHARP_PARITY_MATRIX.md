@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+Inspector 的同一自定义行可在公开编辑事务中同时提交多个已核验属性。标准版和 .NET 版均通过一次撤销／重做、拒绝坏末项、场景重载及注销。可辨认的待提交动作和全局重做记录受保全。 [专项证据](../logs/development/beta3-p0-inspector-property-batch/result.json)
+
 CodeEdit 核验推断委托属性与标准 lazy 零参数初始化表达式的准确位置，同名遮蔽和缺失证明继续拒绝。 [专项证据](../logs/development/beta3-p0-psi-inferred-delegates/result.json)
 
 中断后的 Git 恢复可按见证恢复四个互不重叠父目录中的散文件与完整子树，在正反两向恢复 47／48 个文件后分别核验两处保留结构交换，缺见证或路径被替换仍拒绝。 [专项证据](../logs/development/beta3-p0-submodule-four-witnessed-parents/manifest.json)

@@ -1,0 +1,138 @@
+{
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.1,
+    "log": "dotnet-build.log"
+  },
+  "passed": true,
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "667f125630fbd95c29b14b6174b3ee53cdbb985537646fd9d397733d314d760e",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.7,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-property-batch-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.1,
+      "trace": [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-property-batch-csharp.log",
+      "callbacks": "",
+      "saved_artifact": {
+        "file": "inspector-property-batch-csharp-saved.tscn",
+        "sha256": "84ed52a94842641f13733c3e2006fafee1f69a8b6a0d2ff232d9f08f88b3874c"
+      },
+      "history": {
+        "grouped_actions": 1,
+        "raw_actions": 2,
+        "raw_first_undo_partial": true
+      },
+      "pending": {
+        "scene_preserved": true,
+        "global_preserved": true,
+        "global_redo_preserved": true,
+        "unassigned_unobservable": true
+      },
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-property-batch-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-property-batch-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "saved_artifact": {
+        "file": "inspector-property-batch-kotlin-saved.tscn",
+        "sha256": "86c2806929b7022b1bf4925e06b70aa827b97a0c8b198f77b05573b1d9a8c430"
+      },
+      "history": {
+        "grouped_actions": 1,
+        "raw_actions": 2,
+        "raw_first_undo_partial": true
+      },
+      "pending": {
+        "scene_preserved": true,
+        "global_preserved": true,
+        "global_redo_preserved": true,
+        "unassigned_unobservable": true
+      },
+      "passed": true
+    }
+  },
+  "built_base": "61f22b9dd4139be6b5d3dccacd533378b8f85bb4",
+  "baseline": {
+    "pre_r150_build": {
+      "git_head": "0ba2ed134ff8fcc6207cdf36b34abfbcc0ec0afb",
+      "applied_r148_source_sha256": "a8288920ad1e0b615df69db95ca3960de72ddfef1a46d45028c8cfe9d9ab2eed"
+    },
+    "applied_r149_source_sha256": "9d237d596f4c711de3519d844b1e931ab3d0693160c82df52831f40c0dd5d59c",
+    "exit": 1,
+    "missing_public_symbol": "addPropertyBatch",
+    "log": "baseline-compiler.log"
+  },
+  "pending_without_preflight": {
+    "engine_exit": 8,
+    "runner_exit": 1,
+    "pending": {
+      "scene_preserved": false,
+      "global_preserved": false,
+      "global_redo_preserved": false,
+      "unassigned_unobservable": true
+    },
+    "log": "pending-red-engine.log",
+    "library_sha256": "e079b5154654d4b993684204946755312e5524049639255992458280609e681f"
+  }
+}

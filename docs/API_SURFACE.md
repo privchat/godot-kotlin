@@ -417,6 +417,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `@Tool EditorDock` 的 `_save_layout_to_config(draft: EditorDockLayoutDraft, section: String)` 可通过 `draft.replaceState(values)` 写入此 Dock 自己的布局。写入暂存在回调内，整个值树通过校验且回调正常返回后才提交。回调结束后暂存对象失效，无效值会取消此前暂存的写入。`_load_layout_from_config(snapshot: EditorDockLayoutSnapshot, section: String)` 收到已校验的分离副本，新 Dock 的 `snapshot.state` 为 `null`。引擎通过 Dock 的 `layout_key` 在编辑器重启后找回它的状态。可透过原有 `ConfigFile` 签名存取自定义布局格式。[官方无头编辑器对照](../logs/development/beta3-p0-editor-dock-layout/result.json)
 
+`EditorInspectorPlugin.addPropertyBatch` 将现有编辑器行绑定到同一个对象的一组可编辑字段。提交时预检绑定、完整字段集和原生值类型，再在一个场景 UndoRedo 动作中更新。支持标量、数学值和打包数组。只读或已移除的行不能提交。已分配的未提交动作和全局重做会拒绝提交。无上下文且无操作的手工草稿在 beta3 无公开状态，调用方在自己的手工动作外使用此接口。[官方对照](../logs/development/beta3-p0-inspector-property-batch/result.json)
+
 在 `@Tool EditorImportPlugin._get_import_options` 中使用 `EditorImportSchema` 可声明布尔、整数、有限小数、文本及 StringName 默认值，并保留提示和用法字段。重复项和无效描述会拒绝整份声明。`EditorImportValues` 为可见性回调和结合 `EditorImportOutput` 的导入回调提供分离的 StringName 键值。坏类型在进入回调前拒绝，导入返回 ERR_INVALID_DATA。[官方无头编辑器对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)

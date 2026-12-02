@@ -584,9 +584,9 @@ internal object NodeAccess {
      * arity other than one — `ptrcall` reads exactly `get_argument_count()`, which for this bind is the signal
      * name alone. Every argument is a snapshot (see [SArg]): the engine copies each Variant into its own call
      * storage before the `memScoped` block below ends, so a handler that keeps the argument keeps the engine's
-     * copy and never a pointer into this frame.
+     * copy and never a pointer into this frame. A main-thread dispatch hook runs after the arguments are ready.
      */
-    fun emitSignal(id: Long, name: String, values: List<SArg>) = memScoped {
+    fun emitSignal(id: Long, name: String, values: List<SArg>, beforeDispatch: (() -> Unit)? = null) = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
         val signal = VariantSlot.raw(this)
         check(variantWriteString(signal.pointer, name))
@@ -637,6 +637,7 @@ internal object NodeAccess {
             val result = VariantSlot.raw(this)
             val error = alloc<GDExtensionCallError>()
             try {
+                beforeDispatch?.invoke()
                 invoke.invoke(bind, receiver, args, (values.size + 1).toLong(), result.pointer, error.ptr)
                 result.markConstructed()
                 try {

@@ -1,0 +1,66 @@
+"""Run the Inspector grouped property edits workflow against the locked standard and .NET editors."""
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+import dev
+from parity import csharp_reference as reference
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="new output directory")
+    parser.add_argument("--mono-archive", type=Path, default=reference.ZIP)
+    args = parser.parse_args()
+    output = args.output.resolve()
+    output.mkdir(parents=True)
+    reference.WORK = output / "work"
+    reference.WORK.mkdir()
+    reference.LOGS = output / "logs"
+    reference.LOGS.mkdir()
+    env = reference.dotnet_env()
+    env["DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE"] = "true"
+    archive = args.mono_archive.resolve()
+    report = {"archive": reference.provenance(archive)}
+    engine, report["engine"] = reference.unpack(archive, report["archive"])
+    project = reference.WORK / "reference"
+    (project / "scripts").mkdir(parents=True)
+    for name in ("InspectorPropertyBatchReference.cs", "BuildProfileLifetime.cs"):
+        shutil.copy2(reference.SOURCE / "scripts" / name, project / "scripts")
+    for name in ("project.godot", "CSharpReference.csproj"):
+        shutil.copy2(reference.SOURCE / name, project)
+    packages = engine.parent.parent / "Resources/GodotSharp/Tools/nupkgs"
+    (project / "nuget.config").write_text('<configuration><packageSources><clear/>'
+        f'<add key="GodotSharp" value="{packages}" /></packageSources></configuration>\n')
+    code, _, seconds = reference.run(
+        [reference.DOTNET, "build", str(project / "CSharpReference.csproj"), "-c", "Debug"],
+        reference.LOGS / "dotnet-build.log", cwd=project, env=env, timeout=120)
+    report["dotnet_build"] = {"exit": code, "seconds": seconds, "log": "dotnet-build.log"}
+    report["passed"] = False
+    if code == 0:
+        report["dotnet"] = subprocess.check_output([reference.DOTNET, "--version"], text=True).strip()
+        report["kotlin_engine"] = subprocess.check_output([str(dev.ENGINE), "--headless", "--version"],
+                                                          text=True).strip()
+        report["tools_lock_sha256"] = reference.sha256(ROOT / "tools.lock.json")
+        report["kotlin_engine_sha256"] = reference.sha256(dev.ENGINE)
+        report["kotlin_library_sha256"] = reference.sha256(dev.DEPLOYED)
+        report["kotlin_built_deploy_match"] = report["kotlin_library_sha256"] == reference.sha256(dev.BUILT)
+        codesign, _, _ = reference.run(
+            ["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(dev.ENGINE.parents[2])],
+            reference.LOGS / "official-engine-codesign.log")
+        report["kotlin_engine_codesign_exit"] = codesign
+        report["cases"] = reference.compare_inspector_property_batch(engine, project, env, dev)
+        report["passed"] = report["cases"]["passed"] and report["kotlin_built_deploy_match"] and codesign == 0
+    (output / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report))
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
