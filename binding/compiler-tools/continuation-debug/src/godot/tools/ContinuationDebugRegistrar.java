@@ -22,11 +22,13 @@ import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities;
+import org.jetbrains.kotlin.descriptors.Modality;
 import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.IrFileEntry;
 import org.jetbrains.kotlin.ir.IrStatement;
 import org.jetbrains.kotlin.ir.builders.Scope;
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration;
+import org.jetbrains.kotlin.ir.declarations.IrClass;
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin;
 import org.jetbrains.kotlin.ir.declarations.IrFile;
 import org.jetbrains.kotlin.ir.declarations.IrFunction;
@@ -133,13 +135,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var beginStoredCallback = debugHook(context, "beginStoredDebugCallback");
             var restoreScope = debugHook(context, "restoreDebugContinuationScope");
             var beginAccessor = debugHook(context, "beginDebugAccessor");
-            var endAccessor = debugHook(context, "endDebugAccessor");
+            var endAuthoredFrame = debugHook(context, "endDebugAuthoredFrame");
+            var beginDirectMethod = debugHook(context, "beginDebugDirectMethod");
             var inAccessor = debugHook(context, "inDebugAccessor");
             for (IrFile file : files) {
                 var path = Path.of(file.getFileEntry().getName());
                 try {
                     file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope,
-                        captureFrame, saveStoredScope, beginStoredCallback, restoreScope, beginAccessor, endAccessor, inAccessor,
+                        captureFrame, saveStoredScope, beginStoredCallback, restoreScope, beginAccessor, endAuthoredFrame, inAccessor, beginDirectMethod,
                         scriptFiles, file.getFileEntry(), Files.readAllLines(path),
                         "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
@@ -553,8 +556,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol beginStoredCallback;
         private final IrSimpleFunctionSymbol restoreScope;
         private final IrSimpleFunctionSymbol beginAccessor;
-        private final IrSimpleFunctionSymbol endAccessor;
+        private final IrSimpleFunctionSymbol endAuthoredFrame;
         private final IrSimpleFunctionSymbol inAccessor;
+        private final IrSimpleFunctionSymbol beginDirectMethod;
         private final Map<IrFunction, IrVariable> storedCallbackOwners = new IdentityHashMap<>();
         private final Set<IrFile> scriptFiles;
         private final IrFileEntry entry;
@@ -577,7 +581,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                       IrSimpleFunctionSymbol activeHook, IrSimpleFunctionSymbol saveScope,
                       IrSimpleFunctionSymbol captureFrame, IrSimpleFunctionSymbol saveStoredScope,
                       IrSimpleFunctionSymbol beginStoredCallback, IrSimpleFunctionSymbol restoreScope, IrSimpleFunctionSymbol beginAccessor,
-                      IrSimpleFunctionSymbol endAccessor, IrSimpleFunctionSymbol inAccessor,
+                      IrSimpleFunctionSymbol endAuthoredFrame, IrSimpleFunctionSymbol inAccessor,
+                      IrSimpleFunctionSymbol beginDirectMethod,
                       Set<IrFile> scriptFiles, IrFileEntry entry,
                       List<String> lines, String source) {
             this.context = context;
@@ -590,8 +595,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.beginStoredCallback = beginStoredCallback;
             this.restoreScope = restoreScope;
             this.beginAccessor = beginAccessor;
-            this.endAccessor = endAccessor;
+            this.endAuthoredFrame = endAuthoredFrame;
             this.inAccessor = inAccessor;
+            this.beginDirectMethod = beginDirectMethod;
             this.scriptFiles = scriptFiles;
             this.entry = entry;
             this.lines = lines;
@@ -959,7 +965,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             var token = scope.createTemporaryVariable(entry, "godotAccessorFrame", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), begin.getType(), o, o, false);
-            var finish = BuildersKt.IrCallImpl(o, o, types.getUnitType(), endAccessor, 0, null, null);
+            var finish = BuildersKt.IrCallImpl(o, o, types.getUnitType(), endAuthoredFrame, 0, null, null);
             finish.getArguments().set(0, BuildersKt.IrGetValueImpl(o, o, token.getSymbol(), null));
             var statements = body.getStatements();
             var authored = BuildersKt.IrBlockImpl(o, end, types.getUnitType(), null, List.copyOf(statements));
@@ -1628,7 +1634,129 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else if (receiver >= 0 && expression instanceof IrCall call && isMembershipCall(call)) {
                 args.set(receiver, instrumentMembershipReceiver(call, args.get(receiver)));
             }
-            return expression;
+            return expression instanceof IrCall call ? instrumentDirectMethod(call) : expression;
+        }
+
+        private IrExpression instrumentDirectMethod(IrCall call) {
+            if (frameFunction == null || insidePropertyAccessor || scope.getScopeOwnerSymbol().getOwner() != frameFunction ||
+                call.getOrigin() != null || call.getSuperQualifierSymbol() != null) return call;
+            var callee = call.getSymbol().getOwner();
+            var receiver = call.getDispatchReceiver();
+            if (!(callee.getParent() instanceof IrClass owner) || frameFunction.getParent() != owner ||
+                callee.getVisibility() != DescriptorVisibilities.PUBLIC || callee.getModality() != Modality.FINAL ||
+                callee.getCorrespondingPropertySymbol() != null || !callee.getOverriddenSymbols().isEmpty() ||
+                callee.isInline() || callee.isSuspend() || callee.isOperator() || callee.getName().isSpecial() ||
+                !isDebuggerScalar(callee.getReturnType()) || receiver == null ||
+                !isClassOrDerivedFrom(receiver.getType(), "godot.scripting.GodotScript")) return call;
+            var parameters = callee.getParameters();
+            var arguments = call.getArguments();
+            if (parameters.isEmpty() || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+                arguments.size() != parameters.size() || arguments.get(0) != receiver) return call;
+            for (int index = 1; index < parameters.size(); index++) {
+                var parameter = parameters.get(index);
+                if (parameter.getKind() != IrParameterKind.Regular || parameter.getName().isSpecial() ||
+                    parameter.getVarargElementType() != null || !isDebuggerScalar(parameter.getType()) ||
+                    arguments.get(index) == null) return call;
+            }
+
+            var invoke = site(call.getStartOffset());
+            var declaration = site(callee.getStartOffset());
+            var caller = site(frameFunction.getStartOffset());
+            var name = callee.getName().asString();
+            if (caller == null || !authoredCallName(invoke, name) || !authoredExpressionFunction(callee, declaration, name))
+                return call;
+            return wrapDirectMethod(call, declaration, caller, invoke, parameters);
+        }
+
+        private boolean authoredCallName(Site location, String name) {
+            if (location == null) return false;
+            var lexer = new KotlinLexer();
+            lexer.start(lines.get(location.line()).substring(entry.getColumnNumber(location.offset())));
+            if (lexer.getTokenType() != KtTokens.IDENTIFIER || !name.equals(lexer.getTokenText())) return false;
+            lexer.advance();
+            while (lexer.getTokenType() != null &&
+                KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(lexer.getTokenType())) lexer.advance();
+            return lexer.getTokenType() == KtTokens.LPAR;
+        }
+
+        private boolean authoredExpressionFunction(IrSimpleFunction function, Site declaration, String name) {
+            if (declaration == null || !(function.getBody() instanceof IrBlockBody block) ||
+                block.getStatements().size() != 1 || !(block.getStatements().get(0) instanceof IrReturn returned) ||
+                returned.getReturnTargetSymbol() != function.getSymbol()) return false;
+            var operand = site(returned.getValue().getStartOffset());
+            var header = sourceSpan(declaration, operand);
+            if (header == null) return false;
+            var lexer = new KotlinLexer();
+            lexer.start(header);
+            IElementType terminal = null;
+            int prefix = 0;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (prefix == 0 && token == KtTokens.PUBLIC_KEYWORD) continue;
+                if (prefix == 0 ? token != KtTokens.FUN_KEYWORD :
+                    prefix == 1 && (token != KtTokens.IDENTIFIER || !name.equals(lexer.getTokenText()))) return false;
+                prefix++;
+                terminal = token;
+            }
+            return prefix > 2 && terminal == KtTokens.EQ;
+        }
+
+        private IrExpression wrapDirectMethod(IrCall call, Site declaration, Site caller, Site invoke,
+                                              List<IrValueParameter> parameters) {
+            var types = context.getIrBuiltIns();
+            int offset = call.getStartOffset();
+            int end = call.getEndOffset();
+            var begin = BuildersKt.IrCallImpl(offset, offset, beginDirectMethod.getOwner().getReturnType(),
+                beginDirectMethod, 0, null, null);
+            var arguments = call.getArguments();
+            var body = new ArrayList<IrStatement>();
+            var fields = new ArrayList<IrVarargElement>();
+            // FIR has already ordered the inputs. Evaluate each original IR argument
+            // once and reuse its value for both the debugger and the unmodified call.
+            for (int index = 0; index < arguments.size(); index++) {
+                var argument = arguments.get(index);
+                var temporary = scope.createTemporaryVariable(argument, "debugArgument", false,
+                    IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), argument.getType(),
+                    argument.getStartOffset(), argument.getEndOffset(), false);
+                body.add(temporary);
+                var read = BuildersKt.IrGetValueImpl(offset, offset, temporary.getSymbol(), null);
+                arguments.set(index, read);
+                var any = types.getAnyNType();
+                var debugValue = BuildersKt.IrTypeOperatorCallImpl(offset, offset, any, IrTypeOperator.IMPLICIT_CAST,
+                    any, BuildersKt.IrGetValueImpl(offset, offset, temporary.getSymbol(), null));
+                if (index == 0) {
+                    begin.getArguments().set(0, debugValue);
+                } else {
+                    fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                        parameters.get(index).getName().asString()));
+                    fields.add(debugValue);
+                }
+            }
+            begin.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
+            begin.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                call.getSymbol().getOwner().getName().asString()));
+            begin.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
+                IrConstKind.Int.INSTANCE, declaration.line() + 1));
+            begin.getArguments().set(4, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                frameFunction.getName().asString()));
+            begin.getArguments().set(5, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
+                IrConstKind.Int.INSTANCE, caller.line() + 1));
+            begin.getArguments().set(6, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
+                IrConstKind.Int.INSTANCE, invoke.line() + 1));
+            var arrayType = beginDirectMethod.getOwner().getParameters().get(7).getType();
+            begin.getArguments().set(7, BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), fields));
+            var active = BuildersKt.IrCallImpl(offset, offset, types.getBooleanType(), activeHook, 0, null, null);
+            var opened = BuildersKt.IrWhenImpl(offset, offset, begin.getType(), IrStatementOrigin.Companion.getIF(), List.of(
+                BuildersKt.IrBranchImpl(offset, offset, active, begin),
+                BuildersKt.IrElseBranchImpl(offset, offset, IrConstImpl.Companion.constTrue(offset, offset, types.getBooleanType()),
+                    IrConstImpl.Companion.constNull(offset, offset, begin.getType()))));
+            var token = scope.createTemporaryVariable(opened, "debugDirectFrame", false,
+                IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), opened.getType(), offset, offset, false);
+            body.add(token);
+            var finish = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), endAuthoredFrame, 0, null, null);
+            finish.getArguments().set(0, BuildersKt.IrGetValueImpl(offset, offset, token.getSymbol(), null));
+            body.add(BuildersKt.IrTryImpl(offset, end, call.getType(), call, List.of(), finish));
+            return BuildersKt.IrBlockImpl(offset, end, call.getType(), null, body);
         }
 
         private IrExpression continuedSpread(IrSpreadElement spread, int callLine) {

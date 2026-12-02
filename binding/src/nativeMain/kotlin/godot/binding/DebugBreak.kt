@@ -53,9 +53,36 @@ internal fun beginDebugAccessor(
             if (argumentName != null) add(argumentName to snapshotAccessorArgument(argumentValue))
         },
     )
+    return enterAuthoredDebugFrame(frame)
+}
+
+internal fun beginDebugDirectMethod(
+    receiver: Any?,
+    source: String,
+    name: String,
+    line: Int,
+    callerName: String,
+    callerDeclaration: Int,
+    invocationLine: Int,
+    vararg formals: Any?,
+): ScriptStackFrame? {
+    if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
+        withBindingLock { ScriptBreaks.reason != null }) return null
+    val caller = activeContinuationFrame(source, callerName, callerDeclaration) ?: return null
+    if (receiver !== caller.state.scriptUser) return null
+    // Arguments have already evaluated, including any authored helper calls.
+    caller.currentLine = invocationLine
+    val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
+    return enterAuthoredDebugFrame(ScriptStackFrame(
+        method, caller.state, caller.scriptClass, null, 0,
+        authoredArguments = (formals.indices step 2).map { index -> (formals[index] as String) to formals[index + 1] },
+    ))
+}
+
+private fun enterAuthoredDebugFrame(frame: ScriptStackFrame): ScriptStackFrame {
     ScriptDebugStack.push(frame)
     try {
-        ScriptBreaks.enter(method)
+        ScriptBreaks.enter(frame.method)
     } catch (failure: Throwable) {
         ScriptDebugStack.pop()
         throw failure
@@ -172,7 +199,7 @@ internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
     else -> value.takeIf(::mapComponentScalar)
 }
 
-internal fun endDebugAccessor(frame: ScriptStackFrame?) {
+internal fun endDebugAuthoredFrame(frame: ScriptStackFrame?) {
     if (frame == null || ScriptDebugStack.frameAt(0) !== frame) return
     try {
         ScriptBreaks.exit()

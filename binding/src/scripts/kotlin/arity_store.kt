@@ -117,4 +117,36 @@ class ArityStore : GodotScript() {
     fun arity_echo_node(n: Node?): Node? = n
 
     fun kotlin_state(): String = "script=ArityStore marks=$marks plain=${arity_plain(3L)}"
+
+    private var directTrace = ""
+
+    fun arity_debug_named(first: Long, second: Long): Long = first * 10L + second
+
+    fun arity_debug_nested(first: Long): Long = arity_debug_named(first, 4L)
+
+    fun arity_debug_throwing(value: Long): Long =
+        if (value < 0L) throw IllegalStateException("direct debugger fixture") else value
+
+    private fun traceDirectArgument(mark: String, amount: Long): Long {
+        directTrace += mark
+        return amount
+    }
+
+    fun arity_debug_direct(): String {
+        directTrace = ""
+        val elsewhere = ArityStore().arity_debug_named(9L, 8L)
+        val defaulted = arity_default_sum(3L)
+        val ordered = arity_debug_named(second = traceDirectArgument("b", 2L),
+            first = traceDirectArgument("a", 1L)) // direct debug named result
+        val nested = arity_debug_nested(5L) // direct debug nested call
+        val caught = try {
+            arity_debug_throwing(-1L) // direct debug throwing call
+            false
+        } catch (_: IllegalStateException) {
+            true
+        }
+        val final = arity_debug_named(8L, 7L) // direct debug last call
+        return "$ordered:$nested:$elsewhere:$defaulted:$caught:$final:$directTrace" // direct debug resumes
+    }
+
 }

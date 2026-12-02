@@ -5761,7 +5761,77 @@ def iterable_map_translation(source):
     return fixture, expected
 
 
+ARITY_STORE = "res://scripts/arity_store.kt"
+
+
+def direct_method_entry(source, step=False):
+    caller = next(line for line, text in enumerate(source, 1) if "fun kotlin_state(" in text)
+    callee = next(line for line, text in enumerate(source, 1) if "fun arity_plain(" in text)
+    stacks = [[3, ARITY_STORE, caller, "kotlin_state"],
+              [6, ARITY_STORE, callee, "arity_plain", ARITY_STORE, caller, "kotlin_state"]]
+    calls = [["kotlin_state"]]
+    results = ["script=ArityStore marks=0 plain=6"]
+    if not step:
+        stacks.append([3, ARITY_STORE, callee, "arity_plain"])
+        calls.append(["arity_plain", 3])
+        results.append(6)
+    return {
+        "anchors": [caller] if step else [caller, callee],
+        "step_after": [caller] if step else [],
+        "calls": calls, "integer_arguments": True, "integer_results": True,
+        "record_full_stack": True, "expected_full_stacks": stacks, "results": results,
+    }, [(stack[1:4], {"x": None if stack[3] == "kotlin_state" else 3}) for stack in stacks]
+
+
+def direct_method_nested(source):
+    function = "arity_debug_direct"
+    named, nested, throwing, omitted = [
+        next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+        for name in ("arity_debug_named", "arity_debug_nested", "arity_debug_throwing", "arity_default_sum")
+    ]
+    order_line = next(line for line, text in enumerate(source, 1) if "val ordered = arity_debug_named(" in text)
+    markers = ("nested call", "throwing call", "last call", "resumes")
+    nested_call, throw_call, last_call, caller = [
+        next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// direct debug " + part))
+        for part in markers
+    ]
+    frames = [
+        [6, ARITY_STORE, named, "arity_debug_named", ARITY_STORE, order_line, function],
+        [6, ARITY_STORE, nested, "arity_debug_nested", ARITY_STORE, nested_call, function],
+        [9, ARITY_STORE, named, "arity_debug_named", ARITY_STORE, nested, "arity_debug_nested",
+         ARITY_STORE, nested_call, function],
+        [6, ARITY_STORE, throwing, "arity_debug_throwing", ARITY_STORE, throw_call, function],
+        [6, ARITY_STORE, named, "arity_debug_named", ARITY_STORE, last_call, function],
+        [3, ARITY_STORE, caller, function],
+    ]
+    snapshots = [
+        {"first": 1, "second": 2}, {"first": 5}, {"first": 5, "second": 4},
+        {"value": -1}, {"first": 8, "second": 7},
+        {"ordered": 12, "nested": 54, "elsewhere": 98, "defaulted": 8, "caught": True, "final": 87},
+    ]
+    for values in snapshots:
+        values["directTrace"] = "ba"
+    variables = sorted({name for values in snapshots for name in values})
+    return {
+        "anchors": [named, nested, throwing, omitted, caller],
+        "calls": [[function]], "record_full_stack": True, "expected_full_stacks": frames,
+        "unique_locals": ["first", "second", "value", "ordered"],
+        "absent_locals": {named: ["ordered", "value"], nested: ["second", "ordered", "value"],
+                          throwing: ["first", "second", "ordered"], caller: ["first", "second", "value"]},
+        "results": ["12:54:98:8:true:87:ba"],
+    }, [(frame[1:4], {name: values.get(name) for name in variables})
+        for frame, values in zip(frames, snapshots, strict=True)]
+
+
+DIRECT_METHOD_CASES = {
+    "direct-method-entry": direct_method_entry,
+    "direct-method-step": lambda source: direct_method_entry(source, step=True),
+    "direct-method-nested": direct_method_nested,
+}
+
+
 CASES = {
+    **DIRECT_METHOD_CASES,
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-custom-ranges": grouped_custom_ranges,
@@ -5975,7 +6045,9 @@ CASES = {
 
 
 def verify(root, engine, log, case):
-    source = (root / "test-project/scripts/break_store.kt").read_text().splitlines()
+    file_name = "arity_store.kt" if case in DIRECT_METHOD_CASES else "break_store.kt"
+    file_path = "scripts/" + file_name
+    source = (root / "test-project" / file_path).read_text().splitlines()
     fixture, expected = CASES[case](source)
     toolchain = json.loads((root / "tools.lock.json").read_text())
     release = toolchain["godot_release"].replace("-", ".")
@@ -5985,13 +6057,14 @@ def verify(root, engine, log, case):
         receiver = tmp / "receiver"
         game = tmp / "game"
         receiver.mkdir()
-        for name in (EXT, BINDING, "scripts/break_store.kt", "scripts/closure_store.kt"):
+        for name in (EXT, BINDING, file_path, "scripts/closure_store.kt"):
             (game / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / "test-project" / name, game / name)
         (game / ".godot").mkdir()
         (game / ".godot/extension_list.cfg").write_text(f"res://{EXT}\n")
-        (game / "game.gd").write_text(GAME)
-        (receiver / "receiver.gd").write_text(RECEIVER)
+        target = "res://" + file_path
+        (game / "game.gd").write_text(GAME.replace(STORE, target))
+        (receiver / "receiver.gd").write_text(RECEIVER.replace(STORE, target))
         for project in (receiver, game):
             (project / "project.godot").write_text(PROJECT)
             (project / "fixture.json").write_text(json.dumps(fixture))
