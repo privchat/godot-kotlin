@@ -1,0 +1,131 @@
+{
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "passed": false,
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_build": {
+    "exit": 0,
+    "seconds": 1.0,
+    "log": "dotnet-build.log"
+  },
+  "dotnet": "10.0.403",
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "732e7fb912b1709d12a6757cc6e8dc9d26664579708a0acf661012aaa6144f93",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": false,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-postimport-replace-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.2,
+      "trace": [
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE accepted called=true artifact=true source_released=true copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE declined called=true artifact=true source_released=true copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE unchanged called=true artifact=true source_released=true copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE recovered called=true artifact=true source_released=true copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-editor-postimport-replace-csharp.log",
+      "callbacks": "",
+      "artifacts": [
+        {
+          "name": "accepted.escn-c23bd573ad5b2de3bf4441331f55cddf.scn",
+          "size": 369,
+          "sha256": "d4cb4de2bb90ab1acbada949a39e2d7131eefeb68e9c72517052a4b7a8584308"
+        },
+        {
+          "name": "declined.escn-c18213c6f833df366d40c58a3857af2d.scn",
+          "size": 337,
+          "sha256": "328c8558fc752b1921be1ee01ccbc5f761e73c1910a26c079843b5f2e2632679"
+        },
+        {
+          "name": "recovered.escn-38537be0e77b6245da72e1eb16d45191.scn",
+          "size": 377,
+          "sha256": "de5df4b236ba7790fd0c42a61bf44d31def43b0f5dd6443e1fbcc72d8f08f566"
+        },
+        {
+          "name": "unchanged.escn-ab747d64b4f9c1175706d6cd35d2e655.scn",
+          "size": 338,
+          "sha256": "cd8ec91f420918bfb2a7381b022513da1f75f8e42ee2ded1c701a6d1c028c7d4"
+        }
+      ],
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-postimport-replace-kotlin-warmup.log",
+      "exit": 1,
+      "seconds": 1.7,
+      "trace": [
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE accepted called=true artifact=true source_released=false copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE declined called=true artifact=true source_released=true copy_released=false distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE unchanged called=true artifact=true source_released=true copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_CASE recovered called=true artifact=true source_released=false copy_released=true distinct=true",
+        "CSHARP_EDITOR_POSTIMPORT_REPLACE_RESULT failures=3"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-editor-postimport-replace-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "accepted.escn-c23bd573ad5b2de3bf4441331f55cddf.scn",
+          "size": 365,
+          "sha256": "736dd92f21172a9e1fa9e2c0f135e9f3a146eef296a69f8238eb61e753fc390e"
+        },
+        {
+          "name": "declined.escn-c18213c6f833df366d40c58a3857af2d.scn",
+          "size": 338,
+          "sha256": "1678b4abaeba61ce52c0db48197069279604f49b952d65f56c002bf6e56149bc"
+        },
+        {
+          "name": "recovered.escn-38537be0e77b6245da72e1eb16d45191.scn",
+          "size": 372,
+          "sha256": "535a350d55c5d3fe75745d79144d0e25bb16e079ce674bca8e532db60a143993"
+        },
+        {
+          "name": "unchanged.escn-ab747d64b4f9c1175706d6cd35d2e655.scn",
+          "size": 339,
+          "sha256": "fb6669b2a0ac1ef55fa1afe62c71e638503d4a527654d593db9c8a18bc0f2b44"
+        }
+      ],
+      "passed": false
+    }
+  }
+}

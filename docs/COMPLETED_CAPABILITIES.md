@@ -299,6 +299,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+- 官方 beta3 独立复验场景根替换中接受、拒绝、空计划和恢复的产物与临时节点释放，同根导入及 Kotlin PCK 对照通过。 [联合验收](../logs/development/beta3-p0-round166-postimport/manifest.json)
+
 - 同一候选通过官方 beta3 无头分支局部导航、首次资源导入器排序及 C# 定向刷新联合验收，包括三项导航、四项 Git 编辑器工作流及两套引擎的十项真实首次导入。[原始证据](../logs/development/beta3-p0-round165-combined/manifest.json)
 
 - 官方 beta3 无头 CodeEdit 已复验超预算源码包名前缀遮蔽、普通和原始模板内写入与嵌套插值上限拒绝，并保留合法的构造接收者、模板读取和局部初始化器导航。 [六项复验](../logs/development/beta3-p0-round164-navigation-regressions/manifest.json)
@@ -2018,6 +2020,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - **KLIB 父类构造器**。继承声明使用编译器解析和 Native 签名确认主构造器及次构造器。真 CodeEdit 七项核对选择、类体、只读坐标、internal 拒绝、歧义拒绝及普通构造调用兼容。[真实 CodeEdit](../logs/development/beta3-constructors-debug-postimport/constructors/editor-secondary-constructors.json)
 - **纯布尔分支的续行局部值**。自定义内联 helper 的纯 `if` 或无主体 `when` 用作布尔条件时，真实断点读到已更新的 `calls` 和 `delta`。12 个停点及其全部局部值逐项比对。含副作用的未知条件保持保守快照，原运行结果和调用序列保持一致。[调试器记录](../logs/development/beta3-constructors-debug-postimport/boolean-choice-debug.log)
 - **场景后处理的 C# 对照**。实际 `.escn` 导入经过 `EditorScenePostImport` 和 `EditorScenePostImportPlugin`。两侧七条行为一致，核对设置改动、产物、错误类型拒绝、注销和实例释放。[共同证据](../logs/development/beta3-constructors-debug-postimport/csharp-reference.json)
+
+- **场景导入根替换**。实际 .escn 导入验收新根替换、拒绝保留、空计划及下一次导入，普通版与 .NET beta3 均核对真实打包子节点和两种临时根的释放。 [验收](../logs/development/beta3-p0-postimport-scene-replace/manifest.json)
 
 ### 官方 beta3 的跨模块导航、标签页关闭与 Window 回调
 

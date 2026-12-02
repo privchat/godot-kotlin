@@ -290,6 +290,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+官方 beta3 独立复验场景根替换中接受、拒绝、空计划和恢复的产物与临时节点释放，同根导入及 Kotlin PCK 对照通过。 [联合验收](../logs/development/beta3-p0-round166-postimport/manifest.json)
+
 同一候选通过官方 beta3 无头分支局部导航、首次资源导入器排序及 C# 定向刷新联合验收，包括三项导航、四项 Git 编辑器工作流及两套引擎的十项真实首次导入。[原始证据](../logs/development/beta3-p0-round165-combined/manifest.json)
 
 官方 beta3 无头 CodeEdit 已复验超预算源码包名前缀遮蔽、普通和原始模板内写入与嵌套插值上限拒绝，并保留合法的构造接收者、模板读取和局部初始化器导航。 [六项复验](../logs/development/beta3-p0-round164-navigation-regressions/manifest.json)
@@ -942,6 +944,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 官方 beta3 补验上下文成员补全与导航、集合分区调试、有符号键无符号行、编辑器外部数据及布局和显式授权的五至八文件 Pull。 [统一验收](../logs/development/beta3-p0-context-partition-external-wide-rows/README.md)
 
 官方 beta3 补验泛型上下文补全和显式类型实参导航、zip 回调断点、主屏幕和现代停靠栏、ULong 键 Float32 行及保留文件 ZIP 导出。 [统一验收](../logs/development/beta3-p0-generic-zip-main-dock-rows-bundle/README.md)
+
+官方普通版与 .NET beta3 的 .escn 导入对照覆盖场景后处理根替换、拒绝、空计划、恢复和临时根释放。[对照](../logs/development/beta3-p0-postimport-scene-replace/result.json)
 
 官方普通版与 .NET beta3 的十次竞争导入核验 Kotlin 优先级的 Float32 范围、非法值默认、资源与元数据。[对照](../logs/development/beta3-p0-editor-import-priority/result.json)
 

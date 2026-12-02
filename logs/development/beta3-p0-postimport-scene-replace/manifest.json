@@ -1,0 +1,260 @@
+{
+  "base_commit": "7c86ced76ae1d64eab99efdf533389ecf91bb272",
+  "tested_source_patch_sha256": "6aae0b376468084711ed9cac1de9be62fa5ece4d8df0c423fcf9bf0a38d8efa6",
+  "tested_source_tree": "927f51acd52628cbe431b60540d1e405ab1090a4",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-postimport-replace/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "844d0f97eaf7094b5de94538abe674f2dbc206e9bd941c75795582ac76d55f50",
+      "bytes": 5520
+    },
+    "baseline.json": {
+      "sha256": "b0baa63868087712df7bd14b07f65b3dab1c824ccca7b640aef6fe9767ec706b",
+      "bytes": 5526
+    },
+    "same-root-control.json": {
+      "sha256": "3e6d7f409d391d12c36ddeca1cb0700e46e244bb8dec16d0707cd4480edbe753",
+      "bytes": 5134
+    },
+    "export-copy-control.json": {
+      "sha256": "44a3ee5c39e5a1314d0ec2623c19661e651ff3355591e9c33b66726576548ddc",
+      "bytes": 2122
+    },
+    "export-copy-dotnet-boundary.json": {
+      "sha256": "c36d0a1bbda2aca6a18280a30f239c6b00071a98166ea5cf9a6156c954393f63",
+      "bytes": 1439
+    },
+    "raw.zip": {
+      "sha256": "8ba21f0b0f2478062bfe092ada4699d16f01c33b49cf29b754a9eddecb9ed6f0",
+      "bytes": 63347
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0,
+    "after-export": 0,
+    "dotnet-angle-after-export": 1
+  },
+  "scope": "macOS arm64 headless per-file EditorScenePostImport through actual .escn imports",
+  "baseline_fixture": "same scene and GDScript driver with raw Kotlin replacement awaiting manual node ownership",
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "resource_importer_source": "editor/import/3d/resource_importer_scene.cpp:3499\u20133558",
+    "observations": "engine packs and deletes the selected root; author releases a displaced input or declined duplicate"
+  },
+  "observations": {
+    "scenes_per_engine": 4,
+    "old_raw_cases_with_live_temporaries": 3,
+    "repaired_cases_with_live_temporaries": 0,
+    "controls": [
+      "paired same-root post-import",
+      "actual Kotlin exported PCK copy handoff"
+    ],
+    "optional_dotnet_export_boundary": "official beta3 ANGLE teardown signal 11/runner -6 after the PCK was written; documented in docs/MACOS_SIGNOFF.md"
+  },
+  "artifacts": {
+    "before/csharp/escn/accepted.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/csharp/escn/accepted.escn.import": {
+      "sha256": "1ccee7f4ae535cfcac14c03d853486aadf91350a89966acde887039a7b4ccd4b",
+      "bytes": 1164
+    },
+    "before/csharp/.godot/imported/accepted.escn-c23bd573ad5b2de3bf4441331f55cddf.scn": {
+      "sha256": "d4cb4de2bb90ab1acbada949a39e2d7131eefeb68e9c72517052a4b7a8584308",
+      "bytes": 369
+    },
+    "before/csharp/escn/declined.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/csharp/escn/declined.escn.import": {
+      "sha256": "e7538c4f7284527a7fc432c67567d2227d22f815e68c72fa384881a6e37d4057",
+      "bytes": 1165
+    },
+    "before/csharp/.godot/imported/declined.escn-c18213c6f833df366d40c58a3857af2d.scn": {
+      "sha256": "328c8558fc752b1921be1ee01ccbc5f761e73c1910a26c079843b5f2e2632679",
+      "bytes": 337
+    },
+    "before/csharp/escn/recovered.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/csharp/escn/recovered.escn.import": {
+      "sha256": "a881e1556f35efc8ac000cd7a1a5f3748e731058b369058a7c75a2929942457f",
+      "bytes": 1167
+    },
+    "before/csharp/.godot/imported/recovered.escn-38537be0e77b6245da72e1eb16d45191.scn": {
+      "sha256": "de5df4b236ba7790fd0c42a61bf44d31def43b0f5dd6443e1fbcc72d8f08f566",
+      "bytes": 377
+    },
+    "before/csharp/escn/unchanged.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/csharp/escn/unchanged.escn.import": {
+      "sha256": "3c25d424c85aadc195cf89f34d690b58db023e9ea1a5be71cbc5860bb7e4f8a9",
+      "bytes": 1168
+    },
+    "before/csharp/.godot/imported/unchanged.escn-ab747d64b4f9c1175706d6cd35d2e655.scn": {
+      "sha256": "cd8ec91f420918bfb2a7381b022513da1f75f8e42ee2ded1c701a6d1c028c7d4",
+      "bytes": 338
+    },
+    "before/kotlin/escn/accepted.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/kotlin/escn/accepted.escn.import": {
+      "sha256": "98f5fcadca22aceecfc07fc49d81017d333ec7dc35a91f3a81bddaf5e4fa53d9",
+      "bytes": 1164
+    },
+    "before/kotlin/.godot/imported/accepted.escn-c23bd573ad5b2de3bf4441331f55cddf.scn": {
+      "sha256": "736dd92f21172a9e1fa9e2c0f135e9f3a146eef296a69f8238eb61e753fc390e",
+      "bytes": 365
+    },
+    "before/kotlin/escn/declined.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/kotlin/escn/declined.escn.import": {
+      "sha256": "8ae3122a7561b59a1b275c80b1b9016024f04ecb19604de0cb6902841555fd7d",
+      "bytes": 1165
+    },
+    "before/kotlin/.godot/imported/declined.escn-c18213c6f833df366d40c58a3857af2d.scn": {
+      "sha256": "1678b4abaeba61ce52c0db48197069279604f49b952d65f56c002bf6e56149bc",
+      "bytes": 338
+    },
+    "before/kotlin/escn/recovered.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/kotlin/escn/recovered.escn.import": {
+      "sha256": "5c82887ec96346f596b3487b3c3f234745350a537d4bcaac6bf7dbdc2b050449",
+      "bytes": 1168
+    },
+    "before/kotlin/.godot/imported/recovered.escn-38537be0e77b6245da72e1eb16d45191.scn": {
+      "sha256": "535a350d55c5d3fe75745d79144d0e25bb16e079ce674bca8e532db60a143993",
+      "bytes": 372
+    },
+    "before/kotlin/escn/unchanged.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "before/kotlin/escn/unchanged.escn.import": {
+      "sha256": "5d386abd9468063e386bb7232f16c7fc79a3ca4b5c10a59cc8bb447f0a8d37e8",
+      "bytes": 1168
+    },
+    "before/kotlin/.godot/imported/unchanged.escn-ab747d64b4f9c1175706d6cd35d2e655.scn": {
+      "sha256": "fb6669b2a0ac1ef55fa1afe62c71e638503d4a527654d593db9c8a18bc0f2b44",
+      "bytes": 339
+    },
+    "after/csharp/escn/accepted.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/csharp/escn/accepted.escn.import": {
+      "sha256": "1ccee7f4ae535cfcac14c03d853486aadf91350a89966acde887039a7b4ccd4b",
+      "bytes": 1164
+    },
+    "after/csharp/.godot/imported/accepted.escn-c23bd573ad5b2de3bf4441331f55cddf.scn": {
+      "sha256": "870f91e3486d071d53cdb070a29b4adfc90b07da8122d8832357bb57e367a638",
+      "bytes": 370
+    },
+    "after/csharp/escn/declined.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/csharp/escn/declined.escn.import": {
+      "sha256": "e7538c4f7284527a7fc432c67567d2227d22f815e68c72fa384881a6e37d4057",
+      "bytes": 1165
+    },
+    "after/csharp/.godot/imported/declined.escn-c18213c6f833df366d40c58a3857af2d.scn": {
+      "sha256": "71563564b8743a02376e3b2542ef8962e64517448af305eca1bb99f3f768ebd7",
+      "bytes": 338
+    },
+    "after/csharp/escn/recovered.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/csharp/escn/recovered.escn.import": {
+      "sha256": "a881e1556f35efc8ac000cd7a1a5f3748e731058b369058a7c75a2929942457f",
+      "bytes": 1167
+    },
+    "after/csharp/.godot/imported/recovered.escn-38537be0e77b6245da72e1eb16d45191.scn": {
+      "sha256": "81dc2b2e04daeffc9b51376e876c3201c62af3059961a5ee869ac0841bb366ed",
+      "bytes": 374
+    },
+    "after/csharp/escn/unchanged.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/csharp/escn/unchanged.escn.import": {
+      "sha256": "3c25d424c85aadc195cf89f34d690b58db023e9ea1a5be71cbc5860bb7e4f8a9",
+      "bytes": 1168
+    },
+    "after/csharp/.godot/imported/unchanged.escn-ab747d64b4f9c1175706d6cd35d2e655.scn": {
+      "sha256": "c88bb177ce497ddaa27d6688258b59f04df7ce0ec91956b8d4214ea0f6d83bae",
+      "bytes": 339
+    },
+    "after/kotlin/escn/accepted.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/kotlin/escn/accepted.escn.import": {
+      "sha256": "98f5fcadca22aceecfc07fc49d81017d333ec7dc35a91f3a81bddaf5e4fa53d9",
+      "bytes": 1164
+    },
+    "after/kotlin/.godot/imported/accepted.escn-c23bd573ad5b2de3bf4441331f55cddf.scn": {
+      "sha256": "ac411275b5dd24997cdc1193de58a6422f80d145f42c13500e2594d8aff032e7",
+      "bytes": 369
+    },
+    "after/kotlin/escn/declined.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/kotlin/escn/declined.escn.import": {
+      "sha256": "8ae3122a7561b59a1b275c80b1b9016024f04ecb19604de0cb6902841555fd7d",
+      "bytes": 1165
+    },
+    "after/kotlin/.godot/imported/declined.escn-c18213c6f833df366d40c58a3857af2d.scn": {
+      "sha256": "2a34cfd240a9a4dbc43e9c3dbbf9cd64a48051a6a0882fa02314155ca087bdee",
+      "bytes": 336
+    },
+    "after/kotlin/escn/recovered.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/kotlin/escn/recovered.escn.import": {
+      "sha256": "5c82887ec96346f596b3487b3c3f234745350a537d4bcaac6bf7dbdc2b050449",
+      "bytes": 1168
+    },
+    "after/kotlin/.godot/imported/recovered.escn-38537be0e77b6245da72e1eb16d45191.scn": {
+      "sha256": "24fb9fa393138dc9dec250215dfde9a738c009a6a0bec11bd7666c82c438fc51",
+      "bytes": 375
+    },
+    "after/kotlin/escn/unchanged.escn": {
+      "sha256": "2132375858396ac0839e9b946f05669551853463352056289635b6daaed765e3",
+      "bytes": 105
+    },
+    "after/kotlin/escn/unchanged.escn.import": {
+      "sha256": "5d386abd9468063e386bb7232f16c7fc79a3ca4b5c10a59cc8bb447f0a8d37e8",
+      "bytes": 1168
+    },
+    "after/kotlin/.godot/imported/unchanged.escn-ab747d64b4f9c1175706d6cd35d2e655.scn": {
+      "sha256": "97777376749094a90fec81303360960d5cd260d3acb7642c91c8c74ab04eab93",
+      "bytes": 340
+    }
+  }
+}

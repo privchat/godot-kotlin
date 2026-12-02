@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "cases": {
+    "kotlin": {
+      "passed": true,
+      "authored": {
+        "accepted.tscn": "aa900ab91b9a47e86fc740ef888221c840a2b98aa5d7b0b7c5149fe7e1da96bf",
+        "declined.tres": "5e47e76acfe2ddb16352ae2402a811bca521a37e36e270cf8b81715d136764d3",
+        "declined.tscn": "b9e3f77cd42f5c45c2496bd0a518f03dcea23e44e6847f394905de3db99ae734",
+        "direct.tres": "ddd52df5183d6d77fc177dac42b9eec4a4bbc9c5542bddf9a84a76de41561ab8"
+      },
+      "exports": {
+        "first": {
+          "pack_sha256": "f6ea400bada3090538f6ead2f2f72bb4c9ff576ac422cfc6da986cd71c3e9d73",
+          "callbacks": [
+            "handoff:resources=3 declined=true immediate=true",
+            "handoff:scenes=2 retired=true"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 3,
+            "owned_released": 3,
+            "owned_live": 0
+          },
+          "passed": true
+        },
+        "cached": {
+          "pack_sha256": "f6ea400bada3090538f6ead2f2f72bb4c9ff576ac422cfc6da986cd71c3e9d73",
+          "callbacks": [
+            "handoff:resources=0 declined=true immediate=true",
+            "handoff:scenes=0 retired=true"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 0,
+            "owned_released": 0,
+            "owned_live": 0
+          },
+          "passed": true
+        },
+        "disabled": {
+          "pack_sha256": "de6f635b753ed1bd489c066a82d73f422be0c3ad77453c0fb6cc242609a0ad25",
+          "callbacks": [],
+          "shutdown": {},
+          "passed": true
+        }
+      },
+      "lifecycle_rounds": 2,
+      "dotnet_build": null
+    },
+    "passed": true
+  },
+  "standard": {
+    "version": "4.8.beta3.official.c51ff06e8",
+    "codesign_exit": 0,
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+  },
+  "kotlin_binding_sha256": "53e51b19a8ed842ff723d9dd170071c91b152f1f55c7a5c1b38c614a9bd52298"
+}
