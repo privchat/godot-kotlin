@@ -9387,6 +9387,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-default-collection-chain", "kbudgetdefaultcollectionchain"),
         ("editor-budget-imported-collection-chain", "kbudgetimportedcollectionchain"),
         ("editor-budget-renamed-collection-chain", "kbudgetrenamedcollectionchain"),
+        ("editor-budget-renamed-function-chain", "kbudgetrenamedfunctionchain"),
     )
     # Each mode creates a separate editor, compiler workspace and log. Preserve each
     # case's timeout and wait for the whole group before later gates rebuild the binding.

@@ -220,6 +220,8 @@ func _enter_tree() -> void:
 		call_deferred("_budget_renamed_expected_reference", true, "multiline")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetimportedcollectionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "imported_collection")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedfunctionchain":
+		call_deferred("_budget_renamed_expected_reference", true, "renamed_function")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrenamedcollectionchain":
 		call_deferred("_budget_renamed_expected_reference", true, "renamed_collection")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetdefaultcollectionchain":
@@ -20014,6 +20016,8 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		"ExternalPrivate", "ExternalLate", "Absent", "ExternalString"]
 	if variant in ["default_collection", "imported_collection", "renamed_collection"]:
 		names[2] = "QualifiedShadow"
+	elif variant == "renamed_function":
+		names[2] = "QualifiedUnused"
 	for name: String in names:
 		editor.text = positive.replace("QualifiedChain" if qualified_chain else "ExternalString", name)
 		if name == "ExternalString":
@@ -20030,8 +20034,12 @@ func _budget_renamed_expected_reference(qualified_chain := false, variant := "")
 		marker = "KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN"
 	elif variant == "renamed_collection":
 		marker = "KOTLIN_BUDGET_RENAMED_COLLECTION_CHAIN"
+	elif variant == "renamed_function":
+		marker = "KOTLIN_BUDGET_RENAMED_FUNCTION_CHAIN"
 	var rename_control := "" if qualified_chain else " other_use_refused=" + str(controls[3])
 	var last_refusal := " shadow_refused=" if variant in ["default_collection", "imported_collection", "renamed_collection"] else " absent_refused="
+	if variant == "renamed_function":
+		last_refusal = " unused_rename_refused="
 	print(marker, " exact=", exact, " preserved=", preserved,
 		" private_refused=", controls[0], " omitted_refused=", controls[1],
 		last_refusal, controls[2], rename_control,

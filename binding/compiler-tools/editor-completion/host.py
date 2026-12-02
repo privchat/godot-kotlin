@@ -3046,7 +3046,7 @@ def reference_container_alias(masked, name, arity, prove_wrapper=None, *, resolv
 
 
 def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, follow_link=None, external_package=None,
-                                 prove_wrapper=None, remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
+                                 renamed=None, prove_wrapper=None, remaining=REFERENCE_ALIAS_CHAIN_LIMIT):
     """Prove a bounded chain ending in an ordinary function type."""
     declarations = defaultdict(list)
     for declaration in REFERENCE_ALIAS_DECLARATION.finditer(masked, 0, offset):
@@ -3087,15 +3087,20 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
         if hop is not None:
             package, _, declared = hop.rpartition(".")
             if package:
-                if follow_link is None:
+                if renamed or follow_link is None:
                     return None
                 linked = follow_link((package, declared), remaining - len(visited), hop_arity, qualified=True)
+                return None if linked is None else visited | linked
+            if renamed and hop in renamed:
+                if follow_link is None or hop in declarations or hop in explicit_imports:
+                    return None
+                linked = follow_link(renamed[hop], remaining - len(visited), hop_arity)
                 return None if linked is None else visited | linked
             packages = explicit_imports.get(hop)
             if packages is None and external_package and hop not in declarations:
                 packages = [external_package]
             if packages is not None:
-                if (follow_link is None or len(packages) != 1 or not packages[0]
+                if (renamed or follow_link is None or len(packages) != 1 or not packages[0]
                         or hop in declarations):
                     return None
                 linked = follow_link((packages[0], hop), remaining - len(visited), hop_arity)
@@ -3103,7 +3108,7 @@ def reference_alias_dependencies(masked, offset, name, imports, arity=0, *, foll
             name = hop
             arity = hop_arity
             continue
-        if not spelling.startswith("("):
+        if renamed or not spelling.startswith("("):
             return None
         target = anchor_type(spelling, 0, apply_anchor_arguments)
         if (target is None or target[0] is None or not REFERENCE_FUNCTION_TYPE.fullmatch(target[0])
@@ -3525,16 +3530,20 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
         followed_aliases.add(key)
         index, alias_text = witness
         alias_package, alias_name = key
-        imports = readable_reference_imports(alias_text)
-        if imports is None or reference_package(alias_text) != alias_package:
+        bindings = reference_collection_imports(alias_text)
+        if bindings is None or reference_package(alias_text) != alias_package:
             return None
-        additional_imports.extend(imports)
+        imports, renamed_links = bindings
+        if len(renamed_links) > 1 or any((alias_package, name) in declarations for name in renamed_links):
+            return None
+        links = {name: tuple(target.rsplit(".", 1)) for name, target in renamed_links.items()}
         alias_scope = visible_packages(entries[index][0])
+        additional_imports.extend([*imports, *renamed_links.values()])
         return reference_alias_dependencies(
             alias_text, len(alias_text), alias_name, imports, arity,
             follow_link=lambda next_key, budget, next_arity, qualified=False: follow_alias(
                 next_key, alias_scope, budget, next_arity, qualified=qualified),
-            external_package=alias_package, prove_wrapper=prove_wrapper, remaining=remaining)
+            external_package=alias_package, renamed=links, prove_wrapper=prove_wrapper, remaining=remaining)
 
     if external_alias is not None:
         # An unparsed package can hide another declaration from the same-package census.

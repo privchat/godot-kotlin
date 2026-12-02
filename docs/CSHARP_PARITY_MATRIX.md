@@ -55,6 +55,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 官方 beta3 CodeEdit 对显式导入及同包集合包装补验精确重载、遮蔽拒绝和缓冲区保全。 [实跑](../logs/development/beta3-p0-imported-collection-reference-chain/manifest.json)
 官方 beta3 CodeEdit 对集合包装中的唯一重命名导入补验精确重载、拒绝边界和缓冲区保全。[实跑](../logs/development/beta3-p0-renamed-collection-reference-chain/manifest.json)
 
+官方 beta3 CodeEdit 补验跨文件函数类型别名转发中的唯一重命名导入，覆盖精确重载、私有、漏收和未使用重命名。 [实跑](../logs/development/beta3-p0-renamed-function-reference-chain/manifest.json)
+
 官方 beta3 CodeEdit 补验默认导入集合别名及同包遮蔽拒绝。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)
 
 官方 beta3 CodeEdit 补验跨行别名链和嵌套集合对精确重载的解析。 [实跑](../logs/development/beta3-p0-multiline-reference-alias-chain/manifest.json)

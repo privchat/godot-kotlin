@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r112-nav.sflX6O/stock/parity/editor_tooling.py", line 2316, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r112-nav.sflX6O/stock/parity/editor_tooling.py", line 2185, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetrenamedfunctionchain (KOTLIN_BUDGET_RENAMED_FUNCTION_CHAIN_RESULT) exit 1; see /private/tmp/godot-r112-nav.sflX6O/stock/logs/development/kbudgetrenamedfunctionchain.log

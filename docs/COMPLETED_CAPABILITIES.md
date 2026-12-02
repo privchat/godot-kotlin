@@ -62,6 +62,8 @@
 - 超预算 CodeEdit 可跟进唯一的显式导入集合包装和跨文件同包集合别名。实测精确跳转，拒绝遮蔽、私有及漏收候选，保全未保存内容。 [实跑](../logs/development/beta3-p0-imported-collection-reference-chain/manifest.json)
 - 超预算 CodeEdit 可沿已核验的重命名导入解析项目集合包装与 Kotlin 标准集合，按预期函数类型跳到精确重载。实测保全光标、未保存内容和磁盘源码，并拒绝私有、漏收及遮蔽的目标。[实跑](../logs/development/beta3-p0-renamed-collection-reference-chain/manifest.json)
 
+- 函数类型别名可通过不同文件中唯一且实际用于转发的重命名导入补齐超预算导航闭包。官方 beta3 CodeEdit 跳到精确重载，保留光标、未保存文本和磁盘源码，并拒绝私有、漏收及无关重命名。 [实跑](../logs/development/beta3-p0-renamed-function-reference-chain/manifest.json)
+
 - 超预算 CodeEdit 在可证明无同名遮蔽的源码范围内解析默认导入的 `Map`、`List` 和 `Set`。实测精确重载、遮蔽拒绝、未保存内容保全和既有跨行别名回归。 [实跑](../logs/development/beta3-p0-default-collection-reference-chain/manifest.json)
 
 - 超预算 CodeEdit 接受已核验的跨行类型别名右侧，包括全限定转发和嵌套集合。精确重载实跑通过，私有、缺失与漏收目标仍拒绝，未保存内容保持原样。 [实跑](../logs/development/beta3-p0-multiline-reference-alias-chain/manifest.json)

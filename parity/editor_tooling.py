@@ -1020,6 +1020,7 @@ def main():
         "kbudgetdefaultcollectionchain": "KOTLIN_BUDGET_DEFAULT_COLLECTION_CHAIN_RESULT",
         "kbudgetimportedcollectionchain": "KOTLIN_BUDGET_IMPORTED_COLLECTION_CHAIN_RESULT",
         "kbudgetrenamedcollectionchain": "KOTLIN_BUDGET_RENAMED_COLLECTION_CHAIN_RESULT",
+        "kbudgetrenamedfunctionchain": "KOTLIN_BUDGET_RENAMED_FUNCTION_CHAIN_RESULT",
         "kbudgetrenamedexpectedalias": "KOTLIN_BUDGET_RENAMED_EXPECTED_ALIAS_RESULT",
         "kbudgetgenericcallablereference": "KOTLIN_BUDGET_GENERIC_CALLABLE_REFERENCE_RESULT",
         "kbudgetboundcallablereference": "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT",
@@ -1116,7 +1117,9 @@ def main():
                     renamed_collection_chain = mode == "kbudgetrenamedcollectionchain"
                     imported_collection_chain = renamed_collection_chain or mode == "kbudgetimportedcollectionchain"
                     default_collection_chain = imported_collection_chain or mode == "kbudgetdefaultcollectionchain"
-                    qualified_chain = multiline_chain or default_collection_chain or mode == "kbudgetqualifiedaliaschain"
+                    renamed_function_chain = mode == "kbudgetrenamedfunctionchain"
+                    qualified_chain = (multiline_chain or default_collection_chain or renamed_function_chain
+                                       or mode == "kbudgetqualifiedaliaschain")
                     qualified_alias = mode in ("kbudgetqualifiedaliasreference", "kbudgetrenamedexpectedalias")
                     graph_hops = qualified_chain or qualified_alias or mode == "kbudgetgraphhopsreference"
                     nested_hops = graph_hops or mode == "kbudgetnestedhopsreference"
@@ -1151,6 +1154,18 @@ def main():
                         (sources / "UnqualifiedControls.kt").write_text(
                             "package proof.reference\n"
                             "typealias ExternalString<T> = (kotlin.collections.Map<Int, kotlin.collections.List<T?>>) -> Int\n")
+                        if renamed_function_chain:
+                            (sources / "QualifiedHop.kt").write_text(
+                                "package proof.forward\n"
+                                "import proof.target.StringRoot as RenamedFunction\n"
+                                "typealias QualifiedHop<T> = RenamedFunction<proof.wrapper.ProjectList<T>, kotlin.Int>\n")
+                            with (sources / "QualifiedChain.kt").open("a") as aliases:
+                                aliases.write("typealias QualifiedUnused<T> = proof.unused.UnusedHop<T>\n")
+                            (sources / "UnusedHop.kt").write_text(
+                                "package proof.unused\n"
+                                "import proof.target.StringRoot as RenamedFunction\n"
+                                "import proof.target.StringRoot as UnusedName\n"
+                                "typealias UnusedHop<T> = RenamedFunction<proof.wrapper.ProjectList<T>, kotlin.Int>\n")
                         if multiline_chain:
                             (sources / "QualifiedChain.kt").write_text(
                                 "package proof.reference\n"
