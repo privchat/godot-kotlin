@@ -670,13 +670,17 @@ def outer_missing_parent(checkout, name):
                  if parent != Path(".") and not os.path.lexists(checkout / parent)), None)
 
 
-def independent_recovery_parents(groups, retained_slots=()):
-    if not 2 <= len(groups) <= MAX_SHARED_ORDINARY_PARENTS or not all(groups):
+def independent_recovery_entries(entries, retained_slots=()):
+    destinations = set(entries)
+    parents = {path.rpartition("/")[0] for path in destinations}
+    if not 2 <= len(parents) <= MAX_SHARED_ORDINARY_PARENTS or not all(parents):
         return False
-    if any(path.startswith(parent + "/") for path in groups for parent in groups if path != parent):
+    # Existing parents can nest. A publication must never occupy a parent
+    # required by another destination in the same captured plan.
+    if any(parent == path or parent.startswith(path + "/") for path in destinations for parent in parents):
         return False
     return all(parent != root and not parent.startswith(root + "/") and not root.startswith(parent + "/")
-               for parent in groups for root in retained_slots)
+               for parent in parents for root in retained_slots)
 
 
 def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False, grouped=False, structural_files=(),
@@ -695,7 +699,8 @@ def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=Fal
             roots.setdefault(root, set()).add(raw)
     need(bool(roots) or allow_no_directories, "the missing target files have no absent directory root")
     if len(missing) > MAX_MISSING_FILES:
-        loose_groups = Counter(name.rpartition("/")[0] for name in loose if name.encode() not in structural_files)
+        ordinary_loose = tuple(name for name in loose if name.encode() not in structural_files)
+        loose_groups = Counter(name.rpartition("/")[0] for name in ordinary_loose)
         ordinary_roots = roots.keys() - set(structural_anchors)
         # Recovery publishes one absent entry per confirmation. A subtree can
         # share the combined budget with loose files in up to four existing
@@ -703,7 +708,8 @@ def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=Fal
         # those loose-file parents. Their identities and witnesses are checked
         # together against the full captured worktree before any publication.
         shared_parents = (allow_shared_ordinary_parents and ordinary_roots and
-                          (len(loose_groups) == 1 and all(loose_groups) or independent_recovery_parents(loose_groups)) and
+                          (len(loose_groups) == 1 and all(loose_groups) or
+                           independent_recovery_entries((*ordinary_roots, *ordinary_loose))) and
                           all(root.rpartition("/")[0] in loose_groups for root in ordinary_roots))
         single_loose_parent = (allow_single_loose_parent and not ordinary_roots and
                                len(loose_groups) == 1 and all(loose_groups))
@@ -1726,9 +1732,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                             # A retained slot is verified separately. Never treat a path
                             # inside or covering that slot as an ordinary recovery parent.
                             ordinary_names = (path.decode() for path in grouped_paths)
-                            ordinary_parents = {(outer_missing_parent(checkout, name) or name).rpartition("/")[0]
-                                                for name in ordinary_names}
-                            recover_shared_parents = independent_recovery_parents(ordinary_parents, retained_names)
+                            ordinary_entries = (outer_missing_parent(checkout, name) or name for name in ordinary_names)
+                            recover_shared_parents = independent_recovery_entries(ordinary_entries, retained_names)
                         directories, loose_paths = missing_directory_plan(
                             checkout, grouped_paths, files.keys() - structural_paths, allow_no_directories=True,
                             grouped=True, allow_single_loose_parent=single_loose_parent,
@@ -1744,17 +1749,18 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                             ordinary_directories = directories
                             ordinary_missing = {path.encode() for path in loose_paths}
                     elif grouped_paths:
-                        groups = Counter(path.decode().rpartition("/")[0] for path in grouped_paths)
+                        ordinary_names = tuple(path.decode() for path in grouped_paths)
+                        groups = Counter(path.rpartition("/")[0] for path in ordinary_names)
                         # Recorded opposite slots can stay in place while a witnessed parent
                         # is restored after its structural prerequisites.
                         single_ordinary_parent = (len(groups) == 1 and "" not in groups and
                                                   not absent_roots and bounded_retained_slots and
                                                   structural_paths.isdisjoint(missing))
                         grouped_ordinary_parents = (bounded_retained_slots and
-                                                   independent_recovery_parents(groups, retained_names) and
+                                                   independent_recovery_entries(ordinary_names, retained_names) and
                                                    structural_paths.isdisjoint(missing) and
-                                                   all(outer_missing_parent(checkout, path.decode()) is None
-                                                       for path in grouped_paths))
+                                                   all(outer_missing_parent(checkout, path) is None
+                                                       for path in ordinary_names))
                         need(single_ordinary_parent or grouped_ordinary_parents or (len(groups) > 1 and
                              all(parent and count <= MAX_MISSING_FILES for parent, count in groups.items())),
                              f"grouped file recovery requires a witnessed ordinary parent or multiple existing parents "

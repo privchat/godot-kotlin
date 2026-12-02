@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 可在见证齐全、各发布路径互不重叠的嵌套父目录内恢复普通或混合暂存的文件。真实中断后恢复 44／47／48 个路径，保留索引、对象和已核对结构的 inode。 [专项证据](../logs/development/beta3-p0-submodule-nested-witnessed-parents/manifest.json)
+
 - 存储回调中的有界 Pair／Triple 解构可在独立远程栈帧显示具名槽。跳过占位符，保留 Color 和 NIL 的原生类型以及异常边界。 [专项证据](../logs/development/beta3-p0-stored-destructured-tuples/result.json)
 
 - Inspector 的同一自定义行可在公开编辑事务中同时提交多个已核验属性。标准版和 .NET 版均通过一次撤销／重做、拒绝坏末项、场景重载及注销。可辨认的待提交动作和全局重做记录受保全。 [专项证据](../logs/development/beta3-p0-inspector-property-batch/result.json)
