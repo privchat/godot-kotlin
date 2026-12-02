@@ -5322,11 +5322,13 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     headers = [source_header(buffer, complete_references=True, complete_names=True) for buffer in buffers]
     lookup_dependencies = ()
     lookup_qualified = ()
-    if len(caret) == 1 and LOOKUP.fullmatch(lookup):
+    exact_lookup = len(caret) == 1 and LOOKUP.fullmatch(lookup)
+    if exact_lookup:
         text = buffers[0].decode("utf-8", errors="replace")
         units = text.encode("utf-16-le", errors="surrogatepass")
+        masked = preserved_mask(text)
         end = len(units[:int(lookup.partition(":")[2]) * 2].decode("utf-16-le", errors="replace"))
-        call = call_arguments(preserved_mask(text), text, end)
+        call = call_arguments(masked, text, end)
         if call is not None and call.lambda_scope:
             lookup_dependencies = tuple(sorted(call.names - headers[0].references))
             lookup_qualified = call.qualified
@@ -5472,7 +5474,16 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A jump may only trust a unique answer when nothing that decides the call was left out. Completion
     # can use the truncated corpus because it lists candidates instead of naming one coordinate.
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
-    if lookup_shape is not None and (not complete or receiver_menu):
+    qualified_constructor = False
+    if exact_lookup and not complete:
+        start = len(units[:int(lookup.partition(":")[0]) * 2].decode("utf-16-le", errors="replace"))
+        receiver = constructor_call_receiver(masked, text, start)
+        if receiver is not None and receiver.package:
+            package = receiver.package
+            qualified_constructor = (any(header.package == package for header in headers)
+                                     or any(source.header.package == package for source in indexed))
+
+    if not qualified_constructor and lookup_shape is not None and (not complete or receiver_menu):
         # A recognized PSI scope that could not close its candidates must stay
         # unresolved. The independent legacy proof applies to unrecognized syntax.
         prune_scope = (lookup_shape.receiver_chain or lookup_shape.effects or lookup_shape.kind == "write"
@@ -5493,7 +5504,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                 stub.write_text(f"package {package}\n", encoding="utf-8")
                 receiver_chain_stubs.append(stub)
     else:
-        jump_scope = not truncated or (not scan_dropped and jump_scope_proven(
+        # A PSI receiver chain can resolve a local value that shadows a real package prefix.
+        # Require the qualified constructor census on any partial snapshot, including a relevance cut.
+        jump_scope = not (truncated or qualified_constructor) or (not scan_dropped and jump_scope_proven(
             indexed, overlays, chosen, caret, lookup, depth_limit,
             default_collection_scope=default_collection_scope if not external_roots else None))
     if budget_proof is not None and truncated and jump_scope:

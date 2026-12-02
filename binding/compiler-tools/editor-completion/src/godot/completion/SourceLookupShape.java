@@ -74,6 +74,7 @@ import org.jetbrains.kotlin.psi.ValueArgument;
 public final class SourceLookupShape {
     private static final int MAX_ENVELOPE = 16_384;
     private static final int MAX_REFERENCES = 256;
+    private static final int MAX_TEMPLATE_INTERPOLATIONS = 16;
     private static final Pattern SIMPLE_NAME = Pattern.compile("[A-Za-z_][A-Za-z_0-9]*");
     private static final Pattern IMPORT_PATH = Pattern.compile("[A-Za-z_][A-Za-z_0-9]*(?:\\.[A-Za-z_][A-Za-z_0-9]*)+");
 
@@ -1071,6 +1072,9 @@ public final class SourceLookupShape {
         }
 
         private boolean writeTarget(KtExpression value, int depth) {
+            // Scoped template lookup can prove read dependencies, not interpolation writes.
+            if (value == null || PsiTreeUtil.getParentOfType(value, KtBlockStringTemplateEntry.class,
+                    true, KtFile.class) != null) return false;
             var leaf = value instanceof KtQualifiedExpression qualified ? qualified.getSelectorExpression() : value;
             if (!(leaf instanceof KtNameReferenceExpression reference)) return false;
             if (reference == use) write = true;
@@ -1108,9 +1112,12 @@ public final class SourceLookupShape {
                 return type(checked.getTypeReference()) && expression(checked.getLeftHandSide(), false, nested);
             }
             if (value instanceof KtStringTemplateExpression template) {
+                int interpolations = 0;
                 for (var entry : template.getEntries()) {
                     var embedded = entry.getExpression();
-                    if (embedded != null && !expression(embedded, false, nested)) return false;
+                    // Keep the bounded legacy lookup's limit when PSI proves the call.
+                    if (embedded != null && (++interpolations > MAX_TEMPLATE_INTERPOLATIONS
+                            || !expression(embedded, false, nested))) return false;
                 }
                 return true;
             }
