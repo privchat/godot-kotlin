@@ -68,6 +68,12 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 同一干净提交通过类型接收者导航、直接方法调试、固定 SSH 组预检和字体设置四项联合验收。 [验收](../logs/development/beta3-p0-round124-combined/manifest.json)
 
+同一干净提交通过多行原始模板的 CodeEdit 跳转、结构落定后的目录文件恢复、NodePath 材质字典与游戏注册表分流。 [联合验收](../logs/development/beta3-p0-round131-combined/manifest.json)
+
+结构槽已完整匹配所选侧、同目录两树均跟踪且有不变见证时，正向 33 份与反向 34 份文件完整恢复。结构异常、缺少见证和替换目录均拒绝。 [专项](../logs/development/beta3-p0-submodule-single-parent-verified-structure/manifest.json)
+
+游戏模式注册表按锁定引擎 API 和生成的基类核对全部分流。专项通过 256 个挂载路径和 45 个 editor-only 路径，并拒绝漏报、误分和重复。 [冻结版失败与复验](../logs/development/beta3-p0-frozen-registry-partition/manifest.json)
+
 官方 beta3 同一干净提交通过有界字符串模板导航、单目录文件恢复、NodePath 导航网格字典及完整断点专项。 [联合验收](../logs/development/beta3-p0-round130-combined/manifest.json)
 
 同一现存子模块目录有可信跟踪见证时，工具可恢复 33 至 64 份两树都跟踪的普通文件。正反向完整恢复通过，超限、缺见证和目录替换保全用户状态。 [专项证据](../logs/development/beta3-p0-submodule-single-parent-recovery/manifest.json)
