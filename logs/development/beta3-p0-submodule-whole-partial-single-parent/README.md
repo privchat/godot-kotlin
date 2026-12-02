@@ -1,0 +1,7 @@
+# Recorded Git structure and witnessed ordinary recovery
+
+The official Godot 4.8-beta3 Tools menu initially refused when a whole directory slot, a whole file slot, a loose leaf of another destination directory and 33 ordinary files were all missing. With the same fixture, the corrected path restores 36 files forward and 64 files in reverse. Each direction uses the real menu for the two whole slots, the partial loose leaf and the first ordinary file. The remaining files use the same receipt inspection and publication commands that the menu calls.
+
+The index includes one valid alternate-side stage-zero entry throughout. Both runs preserve the exact index, detached HEAD, reflog, refs, objects, receipt, surviving file data and existing directory identities. The six refusals cover the two types of missing witness, a modified structural leaf, an occupied path after preview, replacement of the witnessed ordinary parent on APFS, and 65 missing files. Each refusal preserves existing state. Four prior recovery controls also pass.
+
+Run `python3 -B parity/editor_vcs.py --grouped-missing-file-case single-structure-whole-and-partial-target --evidence <json>` from a checkout with the locked editor and deployed Debug binding. Replace the suffix with `original`, `no-witness`, `unwitnessed`, `edited`, `late`, `parent-replaced` or `overflow` for the other cases. The exact counts, exit codes, source hashes and archive hash are in [manifest.json](manifest.json). Raw logs and JSON are in [raw.zip](raw.zip).

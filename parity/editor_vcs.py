@@ -2691,6 +2691,22 @@ func _export_mixed_files(plan: Dictionary, paths: PackedStringArray) -> bool:
     return _panel().begins_with("Mixed submodule export complete.\n") and plan.export_path in _panel()
 
 
+func _refuse_replaced_witness_parent(submodule_path: String, parent_path: String, path: String,
+        dialog: ConfirmationDialog, refusal: String) -> bool:
+    var parent := ProjectSettings.globalize_path("res://" + submodule_path + "/" + parent_path)
+    var parked := parent + "-fixture-parked"
+    var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
+    var replace_parent := "import os, sys; src, dst = sys.argv[1:]; os.rename(src, dst); os.mkdir(src); [os.rename(dst + '/' + name, src + '/' + name) for name in os.listdir(dst)]"
+    var restore_parent := "import os, sys; src, dst = sys.argv[1:]; [os.rename(src + '/' + name, dst + '/' + name) for name in os.listdir(src)]; os.rmdir(src); os.rename(dst, src)"
+    if OS.execute(python, ["-I", "-S", "-c", replace_parent, parent, parked]) != 0:
+        return false
+    dialog.get_ok_button().pressed.emit()
+    var refused := (not FileAccess.file_exists(path) and not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path))
+        and _panel().begins_with(refusal)
+        and "changed after confirmation opened" in _panel())
+    return OS.execute(python, ["-I", "-S", "-c", restore_parent, parent, parked]) == 0 and refused
+
+
 func _recover_missing_target(plan: Dictionary, paths: PackedStringArray) -> bool:
     var side := "Original" if plan.get("restore_original_file", false) else "Target"
     if not _menu("Recover Missing Submodule " + side + " File", true):
@@ -2728,17 +2744,7 @@ func _recover_missing_target(plan: Dictionary, paths: PackedStringArray) -> bool
             and FileAccess.get_file_as_bytes(other + "/kept.txt") == original
         return DirAccess.remove_absolute(absolute + "/kept.txt") == OK and DirAccess.remove_absolute(absolute) == OK and kept
     if plan.has("late_trusted_parent"):
-        var parent := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.late_trusted_parent))
-        var parked := parent + "-fixture-parked"
-        var python := OS.get_environment("GODOT_KOTLIN_LINKED_PULL_PYTHON")
-        var replace_parent := "import os, sys; src, dst = sys.argv[1:]; os.rename(src, dst); os.mkdir(src); [os.rename(dst + '/' + name, src + '/' + name) for name in os.listdir(dst)]"
-        var restore_parent := "import os, sys; src, dst = sys.argv[1:]; [os.rename(src + '/' + name, dst + '/' + name) for name in os.listdir(src)]; os.rmdir(src); os.rename(dst, src)"
-        if OS.execute(python, ["-I", "-S", "-c", replace_parent, parent, parked]) != 0:
-            return false
-        dialog.get_ok_button().pressed.emit()
-        var refused := (not FileAccess.file_exists(path) and _panel().begins_with(refusal)
-            and "changed after confirmation opened" in _panel())
-        return OS.execute(python, ["-I", "-S", "-c", restore_parent, parent, parked]) == 0 and refused
+        return _refuse_replaced_witness_parent(paths[0], plan.late_trusted_parent, path, dialog, refusal)
     if plan.has("late_opposite_file"):
         var other := ProjectSettings.globalize_path("res://" + paths[0] + "/" + String(plan.late_opposite_file))
         var user_content := "user edit after structural preview".to_utf8_buffer()
@@ -2815,7 +2821,9 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
     var refusal := "Git refused to recover the missing %s directory." % side.to_lower()
     var dialog := EditorInterface.get_base_control().find_child("KotlinGitSubmodulePlanStep", true, false) as ConfirmationDialog
     if plan.get("recovery_refused_at_preview", false):
-        return dialog == null and _panel().begins_with(refusal)
+        var detail := String(plan.get("expected_recovery_refusal", ""))
+        var panel := _panel()
+        return dialog == null and panel.begins_with(refusal) and (detail.is_empty() or detail in panel)
     var chosen: String = plan.missing_directory
     var expected := "Missing directory: %s (%d files)" % [chosen, plan.expected_file_count]
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Create Missing Directory" \
@@ -2840,6 +2848,9 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
         return false
     if plan.get("require_no_structural_follow_up", false) and "verified file/directory replacement" in dialog.dialog_text.to_lower():
         return false
+    if plan.has("late_trusted_parent"):
+        var path := "res://" + paths[0] + "/" + chosen
+        return _refuse_replaced_witness_parent(paths[0], plan.late_trusted_parent, path, dialog, refusal)
     if plan.has("late_partial_file"):
         var late_path := "res://" + paths[0] + "/" + str(plan.late_partial_file)
         var selected := ProjectSettings.globalize_path("res://" + paths[0] + "/" + chosen)
@@ -4974,7 +4985,15 @@ GROUPED_SINGLE_PARENT_COUNTS = {"single-target": 33, "single-original": 64, "sin
                                 "single-structure-whole-ancestor-target": 33,
                                 "single-structure-whole-dir-no-witness": 33,
                                 "single-structure-whole-dir-late": 33,
-                                "single-structure-whole-dir-overflow": 63}
+                                "single-structure-whole-dir-overflow": 63,
+                                "single-structure-whole-and-partial-target": 33,
+                                "single-structure-whole-and-partial-original": 61,
+                                "single-structure-whole-and-partial-no-witness": 33,
+                                "single-structure-whole-and-partial-edited": 33,
+                                "single-structure-whole-and-partial-unwitnessed": 33,
+                                "single-structure-whole-and-partial-late": 33,
+                                "single-structure-whole-and-partial-parent-replaced": 33,
+                                "single-structure-whole-and-partial-overflow": 62}
 GROUPED_COMBINED_CAP_FILE_COUNT = 16
 GROUPED_STRUCTURAL_ANCESTOR = "world/arena"
 GROUPED_MIXED_ORIGINAL_ROOT = "z-original"
@@ -4992,9 +5011,10 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     structural = fixture.startswith("single-structure-")
     partial = fixture.startswith("single-structure-partial-")
     whole = fixture.removeprefix("single-structure-whole-") if fixture.startswith("single-structure-whole-") else ""
+    whole_and_partial = whole.startswith("and-partial-")
     refused_at_preview = fixture in ("single-overflow", "single-no-witness", "single-structure-opposite",
                                      "single-structure-edited", "single-structure-partial-no-witness",
-                                     "single-structure-partial-edited") or whole.endswith(("-no-witness", "-overflow"))
+                                     "single-structure-partial-edited") or whole.endswith(("-no-witness", "-overflow", "-edited", "-unwitnessed"))
     parent_replaced = fixture.endswith("-parent-replaced")
     if fixture == "single-structure-opposite":
         shutil.rmtree(child / "reshape")
@@ -5004,24 +5024,38 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     ancestor = whole.startswith("ancestor-")
     structural_paths = ((child / GROUPED_STRUCTURAL_ANCESTOR,) if ancestor else
                         tuple(child / name for name in ("reshape", "flatten")) if structural else ())
+    if whole_and_partial:
+        structural_paths += tuple(child / name for name in (GROUPED_MIXED_ORIGINAL_ROOT, GROUPED_MIXED_TARGET_ROOT))
     structural_paths += tuple(path for slot in structural_paths if slot.is_dir() for path in slot.rglob("*"))
     parent_identity = {parent: (parent.lstat().st_dev, parent.lstat().st_ino) for parent in parents}
     ordinary_missing = sorted(path for parent in parents for path in parent.glob("asset-*.bin"))
     assert len(ordinary_missing) == (single_count or GROUPED_DIRECTORY_FILE_COUNT * len(parents)), case
     slot = "flatten" if original else "reshape"
     file_slot = child / ("reshape" if original else "flatten")
-    whole_directory = (child / GROUPED_STRUCTURAL_ANCESTOR if ancestor else
-                       child / slot if whole.startswith(("dir-", "mixed-")) else None)
+    if whole_and_partial:
+        whole_directory = child / (GROUPED_MIXED_ORIGINAL_ROOT if original else GROUPED_MIXED_TARGET_ROOT)
+        structural_missing = [file_slot, child / slot / "second.bin"]
+        if fixture.endswith("-unwitnessed"):
+            structural_missing.append(child / slot / "deep/first.bin")
+    else:
+        whole_directory = (child / GROUPED_STRUCTURAL_ANCESTOR if ancestor else
+                           child / slot if whole.startswith(("dir-", "mixed-")) else None)
+        structural_missing = [child / slot / "second.bin"] if partial else [file_slot] if whole.startswith(("file-", "mixed-")) else []
     directory_files = sorted(path for path in whole_directory.rglob("*") if path.is_file()) if whole_directory else []
-    structural_missing = [child / slot / "second.bin"] if partial else [file_slot] if whole.startswith(("file-", "mixed-")) else []
     missing = directory_files + structural_missing + ordinary_missing
     expected = {path: path.read_bytes() for path in missing}
     if whole_directory:
         shutil.rmtree(whole_directory)
     for path in structural_missing + ordinary_missing:
         path.unlink()
-    if fixture == "single-structure-partial-edited":
+    if fixture == "single-structure-partial-edited" or (whole_and_partial and fixture.endswith("-edited")):
         (child / slot / "deep/first.bin").write_bytes(b"protected unrecorded partial structural edit")
+    if whole_and_partial:
+        # Keep one valid staged choice from the other tree while restoring both
+        # structural and ordinary worktree paths to the selected side.
+        opposite = payload["target"] if original else payload["current"]
+        blob = git(child, "rev-parse", f"{opposite}:variant.txt").strip()
+        git(child, "update-index", "--cacheinfo", f"100644,{blob},variant.txt")
     structural_paths = tuple(path for path in structural_paths if path.exists())
     structural_identities = {path: (path.lstat().st_dev, path.lstat().st_ino) for path in structural_paths}
     before = git_snapshot()
@@ -5033,7 +5067,16 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     preserved_files = {path: (path.lstat().st_ino, path.lstat().st_mtime_ns) for path in before[0]
                        if path.is_file() and child in path.parents}
     payload.update(receipt_phase=phase, record_name=receipt.name, expected_receipt="", restore_original_file=original,
-                   expect_grouped_missing_count=True, recovery_refused_at_preview=refused_at_preview)
+                   expect_grouped_missing_count=True, recovery_refused_at_preview=refused_at_preview,
+                   mixed_staging=whole_and_partial, expect_leaf_mixed_staging=whole_and_partial)
+    if whole_and_partial and refused_at_preview:
+        reason = whole.removeprefix("and-partial-")
+        payload["expected_recovery_refusal"] = {
+            "edited": "submodule file bytes differ from the recorded trees",
+            "no-witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
+            "overflow": "directory recovery requires between 1 and 64 missing files",
+            "unwitnessed": "an incomplete destination directory has no verified remaining file",
+        }[reason]
     if late:
         payload["late_partial_file"] = missing[-1].relative_to(child).as_posix()
     if parent_replaced:
@@ -5045,7 +5088,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
     direct = not refused and single_count is not None
     steps = ([(whole_directory, directory_files)] if whole_directory else []) + [
         (path, [path]) for path in structural_missing + ordinary_missing]
-    menu_steps = 3 if whole.startswith("mixed-") else 2
+    menu_steps = 4 if whole_and_partial else 3 if whole.startswith("mixed-") else 2
     if not direct:
         steps = steps[:1 if refused else menu_steps]
     tool = Path(options["GODOT_KOTLIN_LINKED_PULL_TOOL"]).with_name("submodule_step_receipt.py")
@@ -5063,7 +5106,9 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             if directory_step:
                 payload.update(missing_directory=relative, expected_file_count=len(directory_files),
                                restore_original_directory=original)
-            if directory_step and structural_missing:
+            if whole_and_partial and follows_structure and step < 3:
+                payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
+            elif directory_step and structural_missing:
                 payload["follow_up_recovery"] = "1 verified missing file remains under an existing parent."
             elif follows_structure:
                 payload["follow_up_recovery"] = f"{len(ordinary_missing)} verified missing files remain under existing parents."
@@ -5120,7 +5165,10 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             prerequisites = ([whole_directory] if whole_directory else []) + structural_missing
             result["structural_prerequisites"] = [path.relative_to(child).as_posix() for path in prerequisites]
         if direct:
-            assert len(restored) == len(missing) and not git(child, "diff", "--name-only"), case
+            pending_edits = git(child, "diff", "--name-only").splitlines()
+            assert len(restored) == len(missing) and pending_edits == (["variant.txt"] if whole_and_partial else []), case
+        if whole_and_partial:
+            result["recorded_mixed_staging_preserved"] = True
         print(f"VCS_SUBMODULE_SINGLE_WITNESSED_PARENT case={case} requested={len(missing)} "
               f"restored={len(restored)} preserved=true", flush=True)
     return result
@@ -6764,7 +6812,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     if grouped_partial_only:
         interior_size = 17
     grouped_absent_and_partial = grouped_combined_cap or grouped_structural_only or any(
-        "-mixed-absent-and-partial-structure-" in case for case in cases or ())
+        "-mixed-absent-and-partial-structure-" in case or "-whole-and-partial-" in case for case in cases or ())
     grouped_structural_fixture = step_restage == "recover-grouped-mixed" and (
         grouped_small_ancestor_mix or grouped_ancestor_fixture or any(
         any(marker in case for marker in ("-mixed-completed-structure-", "-mixed-pending-structure-",

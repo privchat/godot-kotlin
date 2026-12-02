@@ -5,6 +5,8 @@
 
 整文件槽、整目录槽及同一可信祖先全部缺失时，可按各自的 Tools 恢复入口处理，再补同一普通目录的跟踪文件。6 个正例完成 34 至 37 个文件恢复，缺见证、迟到占用或超限时保全 Git 状态。 [官方 beta3 证据](../logs/development/beta3-p0-submodule-single-parent-whole-structure/manifest.json)
 
+关联工作树可先恢复整目录、整文件结构槽和另一处已核验目录的缺失叶子，再补同一有见证目录的普通散文件，合计最多 64 份。两方向实际 Tools 操作保全混合暂存、引用和已存在目录的 inode；缺见证、越限、未记录的修改及确认后的占位或目录更换均拒绝。[专项验收](../logs/development/beta3-p0-submodule-whole-partial-single-parent/manifest.json)
+
 已验证结构目录仅缺跟踪叶子时，关联工作树可先补结构叶，再补同一有见证的普通目录，合计不超过 64 个。官方 beta3 Tools 两方向各恢复 34 个文件，缺见证、已编辑结构及确认后出现占用时保全工作树和索引。 [记录](../logs/development/beta3-p0-submodule-single-parent-partial-structure/manifest.json)
 三个 AudioFrame 指针虚方法在官方 .NET Debug 和 Release 程序集中均未导出，已按 C# 公开工作流范围核对。[官方程序集记录](../logs/development/beta3-csharp-audio-pointer-surface.json)
 

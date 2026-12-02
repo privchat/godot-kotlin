@@ -1502,7 +1502,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 # Select only recorded structural anchors here. The full capture below
                 # must still prove the structure, all ordinary paths and their witness.
                 roots, loose = missing_directory_plan(
-                    checkout, missing, files, grouped=grouped_recovery, structural_files=structural_roots,
+                    checkout, missing, files, grouped=grouped_recovery,
+                    structural_files=structural_paths if grouped_anchors else structural_roots,
                     allow_single_loose_parent=bool(grouped_anchors), structural_anchors=grouped_anchors)
                 # Independent paths can only resume after structural recovery. Do not
                 # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
@@ -1589,9 +1590,10 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         partial_directories, partial_loose = missing_directory_plan(
                             checkout, partial_missing, files, allow_no_directories=True, grouped=True)
                     if grouped_paths and (recover_directory or grouped_absent or grouped_partial):
-                        # Restore the whole slots or the verified partial leaves first.
-                        # The larger loose group still needs its own unchanged witness.
-                        whole_slots = grouped_absent and not grouped_partial
+                        # Whole slots and verified loose structural leaves may coexist.
+                        # Keep missing ancestors and interior directories out of that combination.
+                        whole_slots = grouped_absent and (not grouped_partial or (
+                            not partial_directories and all(anchor.encode() in absent_roots for anchor in grouped_anchors)))
                         partial_leaves = (grouped_partial and not grouped_absent and
                                           not recover_directory and not partial_directories)
                         single_loose_parent = not opposite_roots and (whole_slots or partial_leaves)
