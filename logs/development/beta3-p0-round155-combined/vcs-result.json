@@ -1,0 +1,147 @@
+{
+  "restore_step": {
+    "complete": {
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "restored": true,
+      "index_only": false,
+      "exact_original_index_sha256": "f731da71415782d81fae81dfef7ead7778d58f8b5599a1d2fac74d5335e31531",
+      "resumed_only_head_with_same_index_inode": false
+    },
+    "stage-only": {
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "restored": true,
+      "index_only": true,
+      "exact_original_index_sha256": "776e548f565502699310743d0c2eee8806f0136c88a29aefd15d023555ccf0d7",
+      "resumed_only_head_with_same_index_inode": false
+    },
+    "interrupted": {
+      "editor_exits": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "restored": true,
+      "index_only": false,
+      "exact_original_index_sha256": "5d9d1bca36be2ec0e59fd22d9e74c972420109bdf3942dcf7e42eae06feeb540",
+      "resumed_only_head_with_same_index_inode": true
+    },
+    "late-file": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "late-file"
+    },
+    "late-archive": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "late-archive"
+    },
+    "no-archive": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "no-archive"
+    },
+    "foreign-head": {
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "preserved": true,
+      "refused_restore": "foreign-head"
+    }
+  },
+  "rollback_group": {
+    "complete": {
+      "reversed": [
+        1,
+        0
+      ],
+      "interrupted_exit": null,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "mid_batch_edit_preserved": false,
+      "preserved": true
+    },
+    "cancel": {
+      "cancelled": true,
+      "reversed": [],
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "late": {
+      "late_refused": true,
+      "reversed": [],
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    },
+    "mid": {
+      "reversed": [
+        1,
+        0
+      ],
+      "interrupted_exit": null,
+      "editor_exits": [
+        0,
+        0,
+        0
+      ],
+      "mid_batch_edit_preserved": true,
+      "preserved": true
+    },
+    "interrupted": {
+      "reversed": [
+        1,
+        0
+      ],
+      "interrupted_exit": -9,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "mid_batch_edit_preserved": false,
+      "preserved": true
+    },
+    "foreign-log": {
+      "foreign_reflog_refused": true,
+      "reversed": [],
+      "editor_exits": [
+        0
+      ],
+      "preserved": true
+    }
+  }
+}

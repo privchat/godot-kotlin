@@ -1,0 +1,1103 @@
+{
+  "stacks": {
+    "detached-fixed-array-callbacks": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11974,
+        "lambda in kotlin_debug_store_fixed_arrays",
+        "res://scripts/break_store.kt",
+        11989,
+        "kotlin_debug_invoke_fixed_arrays"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11978,
+        "lambda in kotlin_debug_store_fixed_arrays",
+        "res://scripts/break_store.kt",
+        11989,
+        "kotlin_debug_invoke_fixed_arrays"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11990,
+        "kotlin_debug_invoke_fixed_arrays"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11974,
+        "lambda in kotlin_debug_store_fixed_arrays",
+        "res://scripts/break_store.kt",
+        11989,
+        "kotlin_debug_invoke_fixed_arrays"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11978,
+        "lambda in kotlin_debug_store_fixed_arrays",
+        "res://scripts/break_store.kt",
+        11989,
+        "kotlin_debug_invoke_fixed_arrays"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11990,
+        "kotlin_debug_invoke_fixed_arrays"
+      ]
+    ],
+    "detached-mixed-snapshot-callbacks": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11931,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11933,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11966,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11931,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11933,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11966,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11931,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11933,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11966,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11931,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11933,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11966,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11931,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11933,
+        "lambda in kotlin_debug_store_mixed_snapshots",
+        "res://scripts/break_store.kt",
+        11961,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11966,
+        "kotlin_debug_invoke_mixed_snapshots"
+      ]
+    ],
+    "detached-psi-signature-callbacks": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        12009,
+        "lambda in kotlin_debug_store_psi_callback",
+        "res://scripts/break_store.kt",
+        12024,
+        "kotlin_debug_invoke_psi_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        12025,
+        "kotlin_debug_invoke_psi_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        12015,
+        "lambda in kotlin_debug_store_psi_callback",
+        "res://scripts/break_store.kt",
+        12024,
+        "kotlin_debug_invoke_psi_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        12025,
+        "kotlin_debug_invoke_psi_callback"
+      ]
+    ],
+    "detached-tuple-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11566,
+        "lambda in kotlin_debug_store_tuple_callback",
+        "res://scripts/break_store.kt",
+        11577,
+        "kotlin_debug_invoke_tuple_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11581,
+        "kotlin_debug_invoke_tuple_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11566,
+        "lambda in kotlin_debug_store_tuple_callback",
+        "res://scripts/break_store.kt",
+        11577,
+        "kotlin_debug_invoke_tuple_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11581,
+        "kotlin_debug_invoke_tuple_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11566,
+        "lambda in kotlin_debug_store_tuple_callback",
+        "res://scripts/break_store.kt",
+        11577,
+        "kotlin_debug_invoke_tuple_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11581,
+        "kotlin_debug_invoke_tuple_callback"
+      ]
+    ],
+    "detached-container-callback-frame": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11875,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11877,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11913,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11875,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11877,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11913,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11875,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11877,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11913,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11875,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11877,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11913,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11875,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11877,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11913,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11875,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11877,
+        "lambda in kotlin_debug_store_container_callback",
+        "res://scripts/break_store.kt",
+        11909,
+        "kotlin_debug_invoke_container_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11913,
+        "kotlin_debug_invoke_container_callback"
+      ]
+    ],
+    "property-container-accessor-receivers": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11498,
+        "get inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11533,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11503,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11505,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11511,
+        "get packedReceiverCount",
+        "res://scripts/break_store.kt",
+        11536,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11537,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11498,
+        "get inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11533,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11503,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11505,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11511,
+        "get packedReceiverCount",
+        "res://scripts/break_store.kt",
+        11536,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11537,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11498,
+        "get inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11533,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11503,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11505,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11511,
+        "get packedReceiverCount",
+        "res://scripts/break_store.kt",
+        11536,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11537,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11498,
+        "get inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11533,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11503,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11505,
+        "set inlineContainerReceiver",
+        "res://scripts/break_store.kt",
+        11534,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11511,
+        "get packedReceiverCount",
+        "res://scripts/break_store.kt",
+        11536,
+        "kotlin_debug_container_accessor_receivers"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11537,
+        "kotlin_debug_container_accessor_receivers"
+      ]
+    ],
+    "detached-zero-argument-callbacks": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11810,
+        "lambda in kotlin_debug_store_zero_arguments",
+        "res://scripts/break_store.kt",
+        11827,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11832,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11816,
+        "lambda in kotlin_debug_store_zero_arguments",
+        "res://scripts/break_store.kt",
+        11827,
+        "kotlin_debug_invoke_zero_arguments"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11832,
+        "kotlin_debug_invoke_zero_arguments"
+      ]
+    ],
+    "detached-implicit-argument-callback": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11843,
+        "lambda in kotlin_debug_store_implicit_argument",
+        "res://scripts/break_store.kt",
+        11853,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11843,
+        "lambda in kotlin_debug_store_implicit_argument",
+        "res://scripts/break_store.kt",
+        11853,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11843,
+        "lambda in kotlin_debug_store_implicit_argument",
+        "res://scripts/break_store.kt",
+        11853,
+        "kotlin_debug_invoke_implicit_argument"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11858,
+        "kotlin_debug_invoke_implicit_argument"
+      ]
+    ],
+    "detached-destructured-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11711,
+        "lambda in kotlin_debug_store_destructured_callback",
+        "res://scripts/break_store.kt",
+        11721,
+        "kotlin_debug_invoke_destructured_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11726,
+        "kotlin_debug_invoke_destructured_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11711,
+        "lambda in kotlin_debug_store_destructured_callback",
+        "res://scripts/break_store.kt",
+        11721,
+        "kotlin_debug_invoke_destructured_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11726,
+        "kotlin_debug_invoke_destructured_callback"
+      ]
+    ],
+    "detached-colored-tuple-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11740,
+        "lambda in kotlin_debug_store_colored_tuple",
+        "res://scripts/break_store.kt",
+        11749,
+        "kotlin_debug_invoke_colored_tuple"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11750,
+        "kotlin_debug_invoke_colored_tuple"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11740,
+        "lambda in kotlin_debug_store_colored_tuple",
+        "res://scripts/break_store.kt",
+        11749,
+        "kotlin_debug_invoke_colored_tuple"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11750,
+        "kotlin_debug_invoke_colored_tuple"
+      ]
+    ],
+    "detached-stored-lambda-frame": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        12091,
+        "lambda in kotlin_debug_store_detached_callback",
+        "res://scripts/break_store.kt",
+        12102,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        12106,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        12106,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        12091,
+        "lambda in kotlin_debug_store_detached_callback",
+        "res://scripts/break_store.kt",
+        12102,
+        "kotlin_debug_invoke_detached_callback"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        12106,
+        "kotlin_debug_invoke_detached_callback"
+      ]
+    ],
+    "standalone-destructured-formals": [],
+    "detached-math-rows-callback-frames": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11764,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        11766,
+        "lambda in kotlin_debug_store_math_rows",
+        "res://scripts/break_store.kt",
+        11790,
+        "kotlin_debug_invoke_math_rows"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        11795,
+        "kotlin_debug_invoke_math_rows"
+      ]
+    ]
+  },
+  "mixed_variants": [
+    [
+      11931,
+      "pack",
+      "Array",
+      "[[Vector2i(3, 5), Vector2i(7, 9)], {\n\"optional\": null,\n\"tint\": Color(0.25, 0.5, 0.75, 0.5)\n}]",
+      true
+    ],
+    [
+      11931,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11933,
+      "pack",
+      "Array",
+      "[[Vector2i(3, 5), Vector2i(7, 9)], {\n\"optional\": null,\n\"tint\": Color(0.25, 0.5, 0.75, 0.5)\n}]",
+      true
+    ],
+    [
+      11933,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11931,
+      "pack",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11931,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11933,
+      "pack",
+      "Nil",
+      "null",
+      true
+    ],
+    [
+      11933,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11931,
+      "pack",
+      "String",
+      "\"<tuple unavailable>\"",
+      true
+    ],
+    [
+      11931,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11933,
+      "pack",
+      "String",
+      "\"<tuple unavailable>\"",
+      true
+    ],
+    [
+      11933,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11931,
+      "pack",
+      "String",
+      "\"<tuple exceeds debug limit>\"",
+      true
+    ],
+    [
+      11931,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11933,
+      "pack",
+      "String",
+      "\"<tuple exceeds debug limit>\"",
+      true
+    ],
+    [
+      11933,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11931,
+      "pack",
+      "Array",
+      "[[Vector2i(3, 5), Vector2i(7, 9)], {\n\"optional\": null,\n\"tint\": Color(0.25, 0.5, 0.75, 0.5)\n}]",
+      true
+    ],
+    [
+      11931,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ],
+    [
+      11933,
+      "pack",
+      "Array",
+      "[[Vector2i(3, 5), Vector2i(7, 9)], {\n\"optional\": null,\n\"tint\": Color(0.25, 0.5, 0.75, 0.5)\n}]",
+      true
+    ],
+    [
+      11933,
+      "tags",
+      "Array",
+      "[[7, Vector2i(1, 2)], [9, null]]",
+      true
+    ]
+  ],
+  "fixed_array_variants": [
+    [
+      11974,
+      "this",
+      "Array",
+      "[2, 5]",
+      true
+    ],
+    [
+      11974,
+      "rows",
+      "Array",
+      "[[Vector2i(3, 9), null], [Vector2i(4, 9), null]]",
+      true
+    ],
+    [
+      11974,
+      "flags",
+      "Array",
+      "[true, false]",
+      true
+    ],
+    [
+      11978,
+      "this",
+      "Array",
+      "[2, 5]",
+      true
+    ],
+    [
+      11978,
+      "rows",
+      "Array",
+      "[[Vector2i(99, 99), \"changed\"], [Vector2i(4, 9), null]]",
+      true
+    ],
+    [
+      11978,
+      "flags",
+      "Array",
+      "[false, false]",
+      true
+    ],
+    [
+      11974,
+      "this",
+      "Array",
+      "[2, 5]",
+      true
+    ],
+    [
+      11974,
+      "rows",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11974,
+      "flags",
+      "Array",
+      "[true, false]",
+      true
+    ],
+    [
+      11978,
+      "this",
+      "Array",
+      "[2, 5]",
+      true
+    ],
+    [
+      11978,
+      "rows",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      11978,
+      "flags",
+      "Array",
+      "[false, false]",
+      true
+    ]
+  ]
+}
