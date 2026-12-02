@@ -2,7 +2,7 @@
 
 package godot.binding
 
-import godot.api.Material
+import godot.scripting.RefCounted
 import godot.scripting.AudioStreamParameters
 import godot.scripting.AudioStreamParameters.Default
 import godot.scripting.CameraFeedFormats
@@ -499,7 +499,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NamedPackedByteMapValue, is NamedPackedInt32MapValue, is NamedPackedInt64MapValue,
                     is NamedPackedFloat32MapValue, is NamedPackedFloat64MapValue,
                     is NamedPackedStringMapValue,
-                    is PathMaterialMapValue,
+                    is PathResourceMapValue,
                     is PathPackedVector3MapValue, is PathPackedInt32GroupsValue,
                     is PathPackedVector2MapValue, is PathPackedColorMapValue,
                     is NamedPackedVector2MapValue, is NamedPackedVector3MapValue,
@@ -1490,11 +1490,11 @@ private fun buildNamedPackedEntries(
     CValue.FileDictionary(entries.map { (name, value) -> CValue.Name(name) to value },
         GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(), type.toLong()).build(mem)
 
-internal fun buildPathMaterialMap(
-    mem: MemScope, values: Map<NodePath, Long>, nullable: Boolean = true,
+internal fun buildPathResourceMap(
+    mem: MemScope, values: Map<NodePath, Long>, className: String, nullable: Boolean,
 ): VariantSlot? {
     if (values.size > MAX_VALUE_ROW_SIZE || values.keys.any { !validPackedMapKey(it.path) } ||
-        values.values.any { id -> if (id == 0L) !nullable else !NodeAccess.isClassOf(id, "Material") }
+        values.values.any { id -> if (id == 0L) !nullable else !NodeAccess.isClassOf(id, className) }
     ) {
         KotlinScriptType.count("container_fail")
         return null
@@ -1503,7 +1503,7 @@ internal fun buildPathMaterialMap(
         CValue.Prop(NodePathValue(path)) to if (id == 0L) CValue.Nil else CValue.Instance(id)
     }
     return CValue.FileDictionary(entries, GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
-        GDEXTENSION_VARIANT_TYPE_OBJECT.toLong(), classes = DictionaryClasses("", "Material")).build(mem)
+        GDEXTENSION_VARIANT_TYPE_OBJECT.toLong(), classes = DictionaryClasses("", className)).build(mem)
 }
 
 private fun <Packed, Value> buildPathPackedMathMap(
@@ -2846,13 +2846,15 @@ private fun <Packed, Value> readPathPackedMathMap(
     return readPackedMathMapWithKeys(self, type, kind, decode, pack, keyType, ::readBoundedGroupName, ::readPathGroupKey)
 }
 
-internal fun readPathMaterialMap(self: GDExtensionConstVariantPtr?, nullable: Boolean): Map<NodePath, Long>? {
+internal fun readPathResourceMap(
+    self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean,
+): Map<NodePath, Long>? {
     val keyType = GDEXTENSION_VARIANT_TYPE_NODE_PATH
     val valueType = GDEXTENSION_VARIANT_TYPE_OBJECT
     if (self == null || !matchesPackedMapType(self, keyType, valueType) || !boundedRowMap(self)) return null
     if (dictionaryBuiltin(self, "get_typed_value_builtin") == valueType.toLong()) {
         val declared = objectClassMetadata(self, valueType.toLong(), "value_")?.first ?: return null
-        if (declared != "Material" && !classIsParent(declared, "Material")) {
+        if (declared != className && !classIsParent(declared, className)) {
             KotlinScriptType.count("container_fail")
             return null
         }
@@ -2862,23 +2864,22 @@ internal fun readPathMaterialMap(self: GDExtensionConstVariantPtr?, nullable: Bo
             GDEXTENSION_VARIANT_TYPE_NIL -> if (nullable) 0L else null
             valueType -> {
                 val id = Gd.variantGetObjectInstanceId?.invoke(value)?.toLong() ?: return@readDictionaryValues null
-                if (nullable && id == 0L) 0L else liveObjectId(value)?.takeIf { NodeAccess.isClassOf(it, "Material") }
+                if (nullable && id == 0L) 0L else liveObjectId(value)?.takeIf { NodeAccess.isClassOf(it, className) }
             }
             else -> null
         }
     }
 }
 
-internal fun pathMaterialReferences(entries: Map<NodePath, Long>): Map<NodePath, Material>? =
-    OwnedContainers.mapOfEntries(entries.mapValues { (_, id) ->
-        if (id == 0L) return null
-        Material().also { it.instanceId = id }
-    })
+internal fun <T : RefCounted> pathResourceReferences(
+    entries: Map<NodePath, Long>, wrap: (Long) -> T,
+): Map<NodePath, T>? =
+    OwnedContainers.mapOfEntries(entries.mapValues { (_, id) -> if (id == 0L) return null else wrap(id) })
 
-internal fun nullablePathMaterialReferences(entries: Map<NodePath, Long>): Map<NodePath, Material?> =
-    OwnedContainers.mapOfEntries(entries.mapValues { (_, id) ->
-        if (id == 0L) null else Material().also { it.instanceId = id }
-    })
+internal fun <T : RefCounted> nullablePathResourceReferences(
+    entries: Map<NodePath, Long>, wrap: (Long) -> T,
+): Map<NodePath, T?> =
+    OwnedContainers.mapOfEntries(entries.mapValues { (_, id) -> if (id == 0L) null else wrap(id) })
 
 private fun readPathGroupKey(value: CValue): NodePath? = ((value as? CValue.Prop)?.value as? NodePathValue)?.value
 

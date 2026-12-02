@@ -4,7 +4,7 @@ extends EditorPlugin
 const PROFILE := "@PROFILE@"
 const TRACE := "@TRACE@"
 const PATH_KEYS := PROFILE == "path-keyed-packed-polygons" or PROFILE == "path-keyed-navigation-tiles" \
-	or PROFILE == "path-keyed-material-overrides"
+	or PROFILE == "path-keyed-material-overrides" or PROFILE == "path-keyed-sprite-textures"
 const KEY: Variant = ^"左/轮廓🎮" if PATH_KEYS else &"路🎮"
 const KEY_BUILTIN := TYPE_NODE_PATH if PATH_KEYS else TYPE_STRING_NAME
 const KEY_HINT := "NodePath" if PATH_KEYS else "StringName"
@@ -71,6 +71,14 @@ func _samples() -> Array:
 			var second := StandardMaterial3D.new()
 			second.albedo_color = Color(1.0, 0.25, 0.5)
 			return [[&"overrides", TYPE_OBJECT, "Material", first, second]]
+		"path-keyed-sprite-textures":
+			var first := GradientTexture2D.new()
+			first.width = 32
+			first.height = 16
+			var second := GradientTexture2D.new()
+			second.width = 64
+			second.height = 32
+			return [[&"textures", TYPE_OBJECT, "Texture2D", first, second]]
 	return []
 
 
@@ -90,8 +98,9 @@ func _widget(property: StringName) -> EditorProperty:
 	return null
 
 
-func _matches(resource: Resource, property: StringName, kind: int, sample: Variant) -> bool:
-	var value: Variant = resource.get(property)
+func _matches(resource: Resource, row: Array, sample: Variant) -> bool:
+	var value: Variant = resource.get(row[0])
+	var kind: int = row[1]
 	if not value is Dictionary or value.get_typed_key_builtin() != KEY_BUILTIN \
 			or value.get_typed_value_builtin() != kind or value.size() != 1:
 		return false
@@ -99,7 +108,7 @@ func _matches(resource: Resource, property: StringName, kind: int, sample: Varia
 	if typeof(key) != KEY_BUILTIN or key != KEY or value[key] != sample:
 		return false
 	if kind == TYPE_OBJECT:
-		return value.get_typed_value_class_name() == &"Material"
+		return value.get_typed_value_class_name() == StringName(row[2])
 	return kind != TYPE_ARRAY or value[key].get_typed_builtin() == sample.get_typed_builtin()
 
 
@@ -121,6 +130,16 @@ func _hint(resource: Resource, row: Array) -> bool:
 	return false
 
 
+func _emit_row(widget: EditorProperty, sample: Variant) -> bool:
+	if widget == null:
+		return false
+	for current in widget.find_children("*", "EditorProperty", true, false):
+		if current.get_edited_property() == &"indices/0":
+			current.emit_changed(&"indices/0", sample)
+			return true
+	return false
+
+
 func _edit_row(resource: Resource, row: Array) -> Array:
 	var widget: EditorProperty
 	for _frame in range(200):
@@ -137,21 +156,30 @@ func _edit_row(resource: Resource, row: Array) -> Array:
 			child.pressed.emit()
 			break
 	await _frames(4)
-	var delivered := false
-	for current in widget.find_children("*", "EditorProperty", true, false):
-		if current.get_edited_property() == &"indices/0":
-			current.emit_changed(&"indices/0", row[4])
-			delivered = true
-			break
-	var edited := delivered and _matches(resource, row[0], row[1], row[4])
+	var edited := _emit_row(widget, row[4]) and _matches(resource, row, row[4])
 	var manager := get_undo_redo()
-	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+	var history_id := manager.get_object_history_id(resource)
+	var history := manager.get_history_undo_redo(history_id)
 	var undo_redo := false
 	if edited and history != null and history.has_undo():
 		history.undo()
-		undo_redo = _matches(resource, row[0], row[1], row[3])
+		undo_redo = _matches(resource, row, row[3])
 		history.redo()
-		undo_redo = undo_redo and _matches(resource, row[0], row[1], row[4])
+		undo_redo = undo_redo and _matches(resource, row, row[4])
+	if undo_redo and PROFILE == "path-keyed-sprite-textures":
+		# The editor may merge successive edits of the same slot into one undo action.
+		manager.clear_history(history_id, false)
+		await _frames(4)
+		undo_redo = _emit_row(_widget(row[0]), null) and _matches(resource, row, null)
+		history = manager.get_history_undo_redo(history_id)
+		undo_redo = undo_redo and history != null and history.has_undo()
+		if undo_redo:
+			history.undo()
+			undo_redo = _matches(resource, row, row[4])
+			history.redo()
+			undo_redo = _matches(resource, row, null) and undo_redo
+			history.undo()
+			undo_redo = _matches(resource, row, row[4]) and undo_redo
 	return [edited, undo_redo, widget_id]
 
 
@@ -169,7 +197,7 @@ func _probe() -> void:
 	for row in samples:
 		var value_class := str(row[2]) if row[1] == TYPE_OBJECT else ""
 		resource.set(row[0], Dictionary({KEY: row[3]}, KEY_BUILTIN, "", null, row[1], StringName(value_class), null))
-		seeded = seeded and _matches(resource, row[0], row[1], row[3])
+		seeded = seeded and _matches(resource, row, row[3])
 		metadata = metadata and _hint(resource, row)
 	EditorInterface.inspect_object(resource)
 	var ids: Array[int] = []
@@ -181,7 +209,7 @@ func _probe() -> void:
 		undo_redo = undo_redo and result[1]
 		ids.append(result[2])
 	for row in samples:
-		edited = edited and _matches(resource, row[0], row[1], row[4])
+		edited = edited and _matches(resource, row, row[4])
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := ids.all(func(id: int): return id != 0 and not is_instance_id_valid(id))

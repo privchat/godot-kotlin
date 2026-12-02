@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.api.Material
+import godot.api.Texture2D
 import godot.scripting.AudioStreamParameters
 import godot.scripting.CameraFeedFormats
 import godot.scripting.FontFeatureOverrides
@@ -1613,12 +1614,20 @@ internal class ScriptCallFrame(
         readNamedPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
     fun pathMaterialMapArg(index: Int): Map<NodePath, Material>? =
-        readPathMaterialMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), nullable = false)
-            ?.let(::pathMaterialReferences)
+        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Material", nullable = false)
+            ?.let { entries -> pathResourceReferences(entries) { id -> Material().also { it.instanceId = id } } }
 
     fun nullablePathMaterialMapArg(index: Int): Map<NodePath, Material?>? =
-        readPathMaterialMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), nullable = true)
-            ?.let(::nullablePathMaterialReferences)
+        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Material", nullable = true)
+            ?.let { entries -> nullablePathResourceReferences(entries) { id -> Material().also { it.instanceId = id } } }
+
+    fun pathTexture2DMapArg(index: Int): Map<NodePath, Texture2D>? =
+        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Texture2D", nullable = false)
+            ?.let { entries -> pathResourceReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
+
+    fun nullablePathTexture2DMapArg(index: Int): Map<NodePath, Texture2D?>? =
+        readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), "Texture2D", nullable = true)
+            ?.let { entries -> nullablePathResourceReferences(entries) { id -> Texture2D().also { it.instanceId = id } } }
 
     fun pathPackedVector3MapArg(index: Int): Map<NodePath, PackedVector3Array>? =
         readPathPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
@@ -2727,10 +2736,16 @@ internal class ScriptCallFrame(
         returnContainer { buildNamedPackedStringMap(this, value) }
 
     fun returnPathMaterialMap(value: Map<NodePath, Material>) =
-        returnContainer { buildPathMaterialMap(this, value.mapValues { it.value.instanceId }, nullable = false) }
+        returnContainer { buildPathResourceMap(this, value.mapValues { it.value.instanceId }, "Material", nullable = false) }
 
     fun returnNullablePathMaterialMap(value: Map<NodePath, Material?>) =
-        returnContainer { buildPathMaterialMap(this, value.mapValues { it.value?.instanceId ?: 0L }) }
+        returnContainer { buildPathResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, "Material", nullable = true) }
+
+    fun returnPathTexture2DMap(value: Map<NodePath, Texture2D>) =
+        returnContainer { buildPathResourceMap(this, value.mapValues { it.value.instanceId }, "Texture2D", nullable = false) }
+
+    fun returnNullablePathTexture2DMap(value: Map<NodePath, Texture2D?>) =
+        returnContainer { buildPathResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, "Texture2D", nullable = true) }
 
     fun returnPathPackedVector3Map(value: Map<NodePath, PackedVector3Array>) =
         returnContainer { buildPathPackedVector3Map(this, value) }

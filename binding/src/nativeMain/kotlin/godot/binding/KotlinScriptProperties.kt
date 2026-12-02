@@ -677,10 +677,12 @@ internal class NamedPackedStringMapValue(val value: Map<StringName, PackedString
         writePropertyContainer(slot) { buildNamedPackedStringMap(this, value) }
 }
 
-internal class PathMaterialMapValue(val entries: Map<NodePath, Long>, val nullable: Boolean) :
+internal class PathResourceMapValue(
+    val entries: Map<NodePath, Long>, val className: String, val nullable: Boolean,
+) :
     PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writePropertyContainer(slot) { buildPathMaterialMap(this, entries, nullable) }
+        writePropertyContainer(slot) { buildPathResourceMap(this, entries, className, nullable) }
 }
 
 internal class PathPackedVector3MapValue(val value: Map<NodePath, PackedVector3Array>) :
@@ -1358,8 +1360,11 @@ private fun readDictionaryProperty(
         return readNamedPackedFloat64Map(slot)?.let(::NamedPackedFloat64MapValue)
     if (property.default is NamedPackedStringMapValue)
         return readNamedPackedStringMap(slot)?.let(::NamedPackedStringMapValue)
-    if (property.default is PathMaterialMapValue)
-        return readPathMaterialMap(slot, property.elementNullable)?.let { PathMaterialMapValue(it, property.elementNullable) }
+    if (property.default is PathResourceMapValue) {
+        val shape = property.default
+        return readPathResourceMap(slot, shape.className, shape.nullable)
+            ?.let { PathResourceMapValue(it, shape.className, shape.nullable) }
+    }
     if (property.default is PathPackedVector3MapValue)
         return readPathPackedVector3Map(slot)?.let(::PathPackedVector3MapValue)
     if (property.default is PathPackedInt32GroupsValue)
@@ -1619,7 +1624,7 @@ internal object PropertyRefs {
             is ObjectValue -> listOf(value.instanceId)
             is ArrayValue -> value.items.mapNotNull { (it as? ObjectValue)?.instanceId }
             is DictionaryValue -> value.entries.values.mapNotNull { (it as? ObjectValue)?.instanceId }
-            is PathMaterialMapValue -> value.entries.values.toList()
+            is PathResourceMapValue -> value.entries.values.toList()
             else -> return emptyList()
         }
         return ids.filter { it != 0L && NodeAccess.isRefCounted(it) }
