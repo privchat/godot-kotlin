@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 原生场景导入器可一次登记经验证的 Kotlin 导入选项，并以实际 Import dock、持久化资源和场景输出核对 C# 行为。 [专项证据](../logs/development/beta3-p0-scene-format-import-options/result.json)
+
 - Git 编辑器可一次审阅并推进已核对的多个子模块更新。每项保存回执，中断后复验原生 reflog 和相同索引再继续。 [专项证据](../logs/development/beta3-p0-submodule-batch-forward/manifest.json)
 
 - Git 更新会显示需要匹配的 Kotlin 源码 SHA-256。显式载入匹配的新库后，真实 Tools 更新只刷新受影响 Kotlin 标签，保留无关标签的重做记录。 [专项证据](../logs/development/beta3-p0-linked-kotlin-rebuilt-target/manifest.json)

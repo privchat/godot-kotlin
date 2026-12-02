@@ -432,3 +432,5 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)
 
 在声明 `EditorImportOutput` 的主线程导入回调中，`EditorImportPlugin.importCompanion` 可同步重导入编辑器已索引的配套源文件。路径使用规范的 `res://` 路径。`StringName` 键的 `EditorImportValue` 覆盖项传给配套导入器，嵌套 `EditorWorkspaceValue` 来源信息保存到配套文件的 `.import`。参数校验先于原生调用，同一次回调重复指定文件以及指向当前源或活动上游源的循环均返回明确的错误。配套导入结果独立保存，即使父文件随后导入失败也会保留。官方普通版和 .NET beta3 采用同一实际重导入流程，核对产物、序列化类型、拒绝后的原文件内容和卸载后的重新加载。[验收](../logs/development/beta3-p0-editor-companion-import/result.json)
+
+`@Tool EditorSceneFormatImporter._get_import_options(path)` 可返回 `EditorImportSchema`，让同一份声明驱动原生导入面板与 `_import_scene`。Kotlin 保留 Godot 的原生 void 签名，在回调内预检整份声明后才追加选项。重复名称、无效默认值或超出有符号 Int32 非负范围的用法标志会拒绝本次整份声明。`_get_option_visibility` 可返回 `Boolean?` 表达显示、隐藏或交由 Godot 处理。导入器会收到其他场景格式和空路径的选项请求，脚本可按扩展名筛选，空路径用于项目默认值。[官方无头对照](../logs/development/beta3-p0-scene-format-import-options/result.json)

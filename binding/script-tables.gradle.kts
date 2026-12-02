@@ -8248,14 +8248,20 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     }
                 }
                 if (method.arguments.any { it.type.removeSuffix("?") == "EditorImportSchema" } ||
-                    (method.returnType?.removeSuffix("?") == "EditorImportSchema" &&
-                        (!engineDerives(chain.baseType, "EditorImportPlugin") || !shape.tool ||
-                            method.name != "_get_import_options" || method.returnType != "EditorImportSchema" ||
-                            method.arguments.map { it.type } !in listOf(listOf("String", "Long"), listOf("String", "Int")) ||
-                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                    method.returnType?.removeSuffix("?") == "EditorImportSchema"
                 ) {
-                    body.failAt(parsed.nameToken, "EditorImportSchema is the return of @Tool EditorImportPlugin._get_import_options")
-                    return null
+                    val parameters = method.arguments.map { it.type }
+                    val regularImport = engineDerives(chain.baseType, "EditorImportPlugin") &&
+                        parameters in listOf(listOf("String", "Long"), listOf("String", "Int"))
+                    val sceneImport = engineDerives(chain.baseType, "EditorSceneFormatImporter") && parameters == listOf("String")
+                    if ((!regularImport && !sceneImport) || !shape.tool || method.name != "_get_import_options" ||
+                        method.returnType != "EditorImportSchema" || method.arguments.any { it.vararg || it.default != null } ||
+                        signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken,
+                            "EditorImportSchema requires @Tool EditorImportPlugin or EditorSceneFormatImporter._get_import_options")
+                        return null
+                    }
                 }
                 if (method.arguments.any { it.type.removeSuffix("?") == "EditorImportValues" }) {
                     val expected = when (method.name) {
@@ -9640,6 +9646,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    ) { $call }")
         } else if (method.arguments.firstOrNull()?.type == "EditorDockLayoutDraft") {
             line("    frame.returnEditorDockLayoutDraft(kotlinArg_${method.arguments.first().name}) { $call }")
+        } else if (method.returnType == "EditorImportSchema" && method.arguments.size == 1) {
+            line("    frame.publishSceneImportSchema(state.user,")
+            line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
+            line("    ) { $call }")
         } else if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {
             line("    frame.returnEditorImportOutputs(")
             line("        kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name},")
@@ -10089,6 +10099,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("            ),")
         }
         val returnType = when {
+            method.returnType == "EditorImportSchema" && method.arguments.size == 1 -> null
             usesPackedVirtualStringResult(script.baseType, method) -> "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY"
             else -> method.returnType?.let {
                 if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum

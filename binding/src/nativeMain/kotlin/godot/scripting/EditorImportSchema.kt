@@ -11,7 +11,9 @@ sealed interface EditorImportValue {
     data class Name(val value: StringName) : EditorImportValue
 }
 
-/** Declarations for `EditorImportPlugin._get_import_options`. An invalid row refuses the whole schema. */
+/** Declarations for `EditorImportPlugin._get_import_options` and `EditorSceneFormatImporter._get_import_options`.
+ * An invalid row refuses the whole schema. Scene format importers accept usage flags through `Int.MAX_VALUE`,
+ * the positive range of the native `add_import_option_advanced` parameter. */
 class EditorImportSchema(val options: List<Option>) {
     data class Option(
         val name: String,

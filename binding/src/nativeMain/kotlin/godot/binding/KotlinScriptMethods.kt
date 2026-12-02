@@ -1141,6 +1141,20 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Items(rows.orEmpty(), elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
+    fun publishSceneImportSchema(
+        importer: godot.api.EditorSceneFormatImporter,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        invoke: () -> godot.scripting.EditorImportSchema,
+    ) {
+        val schema = userBoundary<godot.scripting.EditorImportSchema?>(site, null, sourcePath, line, invoke)
+        if (schema != null && !godot.binding.publishSceneImportSchema(importer, schema)) {
+            KotlinScriptType.count("container_fail")
+        }
+        returnVoid()
+    }
+
     fun editorImportOutputArg(index: Int): godot.scripting.EditorImportOutput? {
         val slot = containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
         val values = readTypedStringArray(slot) ?: return null

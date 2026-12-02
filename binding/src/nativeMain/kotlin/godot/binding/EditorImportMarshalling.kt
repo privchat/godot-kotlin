@@ -2,7 +2,9 @@
 
 package godot.binding
 
+import godot.api.EditorSceneFormatImporter
 import godot.api.PropertyHint
+import godot.api.VariantType
 import godot.gdext.*
 import godot.scripting.EditorImportSchema
 import godot.scripting.EditorImportValue
@@ -52,15 +54,22 @@ internal fun validImportOptionName(name: String): Boolean =
 private fun validImportText(text: String): Boolean =
     text.length <= 4096 && '\u0000' !in text
 
-internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.Entries>? {
+private fun checkedImportSchema(
+    schema: EditorImportSchema, maximumUsage: Long,
+): List<Pair<EditorImportSchema.Option, CValue>>? {
     if (schema.options.size > MAX_VALUE_ROW_SIZE) return null
     val names = HashSet<String>()
     return schema.options.map { option ->
         if (!validImportOptionName(option.name) || !names.add(option.name) ||
             option.hint.value !in 0L until PropertyHint.MAX.value || !validImportText(option.hintString) ||
-            option.usage !in 0L..UInt.MAX_VALUE.toLong()
+            option.usage !in 0L..maximumUsage
         ) return null
-        val value = editorImportCell(option.defaultValue) ?: return null
+        option to (editorImportCell(option.defaultValue) ?: return null)
+    }
+}
+
+internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.Entries>? =
+    checkedImportSchema(schema, UInt.MAX_VALUE.toLong())?.map { (option, value) ->
         CValue.Entries(listOf(
             "name" to CValue.Text(option.name),
             "default_value" to value,
@@ -69,6 +78,21 @@ internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.En
             "usage" to CValue.Number(option.usage),
         ))
     }
+
+/** The native void callback owns the option list. Stage the complete schema before appending any of it. */
+internal fun publishSceneImportSchema(importer: EditorSceneFormatImporter, schema: EditorImportSchema): Boolean {
+    val rows = checkedImportSchema(schema, Int.MAX_VALUE.toLong()) ?: return false
+    for ((option, _) in rows) {
+        val (type, value) = when (val default = option.defaultValue) {
+            is EditorImportValue.Toggle -> VariantType.BOOL to default.value
+            is EditorImportValue.Integer -> VariantType.INT to default.value
+            is EditorImportValue.Decimal -> VariantType.FLOAT to default.value
+            is EditorImportValue.Text -> VariantType.STRING to default.value
+            is EditorImportValue.Name -> VariantType.STRING_NAME to default.value
+        }
+        importer.addImportOptionAdvanced(type, option.name, value, option.hint, option.hintString, option.usage)
+    }
+    return true
 }
 
 internal fun editorImportCell(value: EditorImportValue): CValue? = when (value) {

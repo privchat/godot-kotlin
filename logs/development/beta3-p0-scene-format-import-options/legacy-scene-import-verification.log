@@ -1,0 +1,4 @@
+First run detected: importing extension with editor...
+Editor import complete: extension cache built
+verify-editor-scene-importer: EDITOR_SCENE_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_l
+verify-editor-scene-importer: the engine imported the .kscn through Kotlin twice, Kotlin read the options copy (scalars, Nil and the nested _subresources) and the .import edits changed the scene; a bad shape was refused whole and repaired; silent once disabled; refused shapes refused directly

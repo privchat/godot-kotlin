@@ -1,0 +1,5 @@
+$ codesign --verify --deep --strict --verbose=2 /private/tmp/godot-r156-scene-format-options.8SuVBq/repo/tools/Godot.app
+/private/tmp/godot-r156-scene-format-options.8SuVBq/repo/tools/Godot.app: valid on disk
+/private/tmp/godot-r156-scene-format-options.8SuVBq/repo/tools/Godot.app: satisfies its Designated Requirement
+
+[exit 0]
