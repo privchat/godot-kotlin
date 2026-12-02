@@ -1,0 +1,76 @@
+{
+  "scope": "clean integrated headless editor regressions and positive controls",
+  "headless": true,
+  "tested_commit": "f5980e6d1c9ace1bc1625aa7016487f1e8d571ed",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "debug_library_sha256": "e65b037ac75eb98568523eb92e100b68c2725a44fa9107bedbe33d028bedf619",
+  "checks": {
+    "kbudgetqualifiedcallreceiver": 0,
+    "kbudgetstringtemplates": 0,
+    "kbudgetrawtemplates": 0,
+    "kbudgetnestedtemplates": 0,
+    "kbudgetqualifiedtemplates": 0,
+    "kbudgetpsiquallocal": 0
+  },
+  "frozen_ci": {
+    "commit": "ca74a2c245eedc2e4ed6ee6855510dd37eb0d656",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1
+      },
+      {
+        "command": "dev.py build",
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 174
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 112
+      },
+      {
+        "command": "dev.py check --headless",
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 9142
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "archive_sha256": "1baa1630b432aa1831f30824be0879ff475071bed2ec3173b0a1d88d082d1ced",
+  "members_sha256": {
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "build.log": "7213443f0e4301921a5b183065f9e97c5d9edc39b0147c25b6d9848ef2daa297",
+    "setup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "checks.exit": "c84e6489c0629ee97fe2903845f81f9e1c1779055b48d5957764b1af3401e883",
+    "library.sha": "6243366f7a6c78f3c48c876b7af614bba24a84f5a283b99c61e2031598821e0c",
+    "tested.sha": "013618827a7b5a6360b457c884b28371a64c66dd111f9c715f6a39e93268c282",
+    "engine/kbudgetqualifiedcallreceiver.log": "4729d61578d543d76f78b1ddf1635fcbc396f31db0667d61fa6b75a3b0fd8f31",
+    "runner/kbudgetqualifiedcallreceiver.log": "a60016889ac904fea0116187a7bef7987728e2881a68b0c53b54e9d2cb69471b",
+    "engine/kbudgetstringtemplates.log": "ef664420a40ada7625cce5941e2ac0cc02053371c0a82234dff05e7e1c7d4d69",
+    "runner/kbudgetstringtemplates.log": "7cac109cc60eadaf6cc9151fcea1aae93584e89e3469084ec4ee9c073c5822c7",
+    "engine/kbudgetrawtemplates.log": "d00d156f8df3bb7792fc159bfb1b6b17fca0e8dffec6b63e88e58ba8e68c2ca6",
+    "runner/kbudgetrawtemplates.log": "0c1ef9f67f0366e9edc2129a3cd4e7811af1e6a34dc31e44dabbd15c5db27dd8",
+    "engine/kbudgetnestedtemplates.log": "1930f3813a6e97bb81b83e3da96a68cdbf391808a01876932fcee6e5a0a3064a",
+    "runner/kbudgetnestedtemplates.log": "7d22f5042a9346ef50cd854a8fe0f863587ef28b42750e2a69cca84e648dd8a4",
+    "engine/kbudgetqualifiedtemplates.log": "fd1803b073f5f617d642fbb32e003bc9f3b1c7d912a608ac425b812f45a6fffe",
+    "runner/kbudgetqualifiedtemplates.log": "490067f2be77bf69cf5878cc2dc22f9a0c50b80cda8f344b865ececcf3b2a3c5",
+    "engine/kbudgetpsiquallocal.log": "47a630bd6cd97fbd61c2aab78c8bd73b31166512c4770df30e4bf4bf8fb25f14",
+    "runner/kbudgetpsiquallocal.log": "3876f1c2272a3600f66193424ab6c2df68fe6182318fc99dfd59184f273c3e49",
+    "frozen/ci-results.json": "916ad457d6b9c6e6f49814180a72f76721970abe966dfd4781846ac97def5d05",
+    "frozen/ci-dev-check.log": "c073dcc4fb173305de3866d87f05107b8ed184badeb7b2b09e1ef93b60a93795"
+  }
+}
