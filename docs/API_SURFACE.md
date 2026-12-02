@@ -135,6 +135,8 @@ ResourceFormatLoader 的扩展名、依赖和类型清单允许 Kotlin List 返�
 
 EditorImportPlugin.`_get_preset_count` 在构建实际 Import Dock 菜单前核对 Int32 值域。越界时使用 0，保留 Default 项。正常两项及导入清单回归均通过。 [官方对照](../logs/development/beta3-p0-import-preset-width/manifest.json)
 
+EditorImportPlugin 的 `_get_priority` 按原生 Float32 比较。Kotlin 的 Float 或 Double 在转换后须为有限数，超宽和非有限值回到原生默认值 1.0。有限的负数、零和分数保留引擎的排序语义。首次导入夹具用两个已注册导入器核对十组选择，并检查实际资源与 .import 记录。签名 .NET 参考在非有限值和超宽用例中省略优先级覆写。[官方对照](../logs/development/beta3-p0-editor-import-priority/result.json)
+
 EditorPlugin 的 `_forward_3d_gui_input` 在引擎转为 Int32 前只接收 PASS、STOP、CUSTOM 三种结果。越界及未定义值回到 PASS，避免宽整数截断后意外停止点击或保留选区。Kotlin 可返回生成的 `AfterGUIInput` 或整数，官方 .NET beta3 的回调覆写签名返回 `int`。两版官方引擎通过真实 3D 编辑器输入信号验证点击、选择和插件注销，不依赖系统指针。 [无头对照](../logs/development/beta3-p0-viewport-input-domain/result.json)
 
 EditorExportPlatformExtension.`_get_options_count` 按原生 Int32 值域核对。实际 Remote Deploy 菜单验证正常条目与提示、超宽结果回到 0、恢复和注销。 [官方对照](../logs/development/beta3-p0-export-device-count/manifest.json)

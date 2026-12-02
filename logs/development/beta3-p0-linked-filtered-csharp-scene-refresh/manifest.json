@@ -1,0 +1,66 @@
+{
+  "source_base": "e939ca08a61ebe0eb4cfb893e51b7381d134ee03",
+  "tested_source_commit": "2e5d4e80c4b3812b6e0db22fb209465c0e690193",
+  "source_patch_sha256": "2cad5b6e8daf795405531805ae656cb40cfa8b8521c80ffdb1209cad8c7576ba",
+  "engine_version": "4.8.beta3.mono.official.c51ff06e8",
+  "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_library_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "codesign_exit": 0,
+  "headless": true,
+  "command": "python3 -B -u parity/editor_vcs_linked_file.py --engine <verified official .NET Godot beta3> --extension-dir <editor extension fixture> --case <mode>",
+  "case_exits": {
+    "apply_two_csharp": 0,
+    "affected_csharp_redo_refusal": 0,
+    "affected_json_refusal": 0,
+    "existing_mixed_control": 0,
+    "stock": 1
+  },
+  "test_modes": {
+    "apply_two_csharp": "tab-cs-local-kotlin-scene-active-reader",
+    "affected_csharp_redo_refusal": "tab-cs-local-kotlin-scene-redo-active-reader",
+    "affected_json_refusal": "tab-cs-local-kotlin-scene-json-active-reader",
+    "existing_mixed_control": "tab-cs-local-mixed-active-reader"
+  },
+  "assertions": {
+    "apply": [
+      "both affected pristine C# sources and tabs refreshed",
+      "same active unrelated reader and exact undo and redo",
+      "external Kotlin scene resource identity, in-memory text and original disk bytes held",
+      "same live managed C# instance and assembly epoch",
+      "verified commit and retained original bytes"
+    ],
+    "refusals": [
+      "no journal creation",
+      "unchanged targets, refs and index",
+      "affected C# pending redo replayed or affected JSON cached source unchanged",
+      "external Kotlin scene and active reader state unchanged"
+    ]
+  },
+  "engine_boundary": {
+    "commit": "c51ff06e8",
+    "source": "editor/script/script_editor_plugin.cpp",
+    "DocumentEditorContainer::edit_external_scene_check": 2681,
+    "_update_modified_scripts_for_external_editor_script_ref_parameter": 1599,
+    "behavior": "Non-null Script filters reopens to the actual Script. JSON converts to a null Script and scans the edited scene."
+  },
+  "bundle": {
+    "file": "evidence.zip",
+    "sha256": "11f767373e89a1a30af119218e431710773d522675e26a31b39b3bd65eec49d1",
+    "members": {
+      "final-stock.log": "7c36f8bb46aa4b285eb75aed30387f60c4715bda8011ec89cba59b113408c3d3",
+      "final-stock.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "engine-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "engine-codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-version.log": "f6da5531161ab7041d2093d7c4086723d0c58458c387a7c2125968ecccecd845",
+      "tab-cs-local-kotlin-scene-active-reader.log": "fb248f991218202e4ce3c09b2aac23808fc664a45519f7bfed66f72302faa685",
+      "tab-cs-local-kotlin-scene-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-cs-local-kotlin-scene-redo-active-reader.log": "45cc3b4abe19439f7b8d415d826eabe18df5a2aac47f45d0148323902c49feba",
+      "tab-cs-local-kotlin-scene-redo-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-cs-local-kotlin-scene-json-active-reader.log": "e5ee84e25e045935bec71c44a24459e88b1515981a816e31aca472a57e95f740",
+      "tab-cs-local-kotlin-scene-json-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tab-cs-local-mixed-active-reader.log": "e2b04d2a4780e37b9c48a6f90f16d35186db4c507a68808a0879f22817894aa6",
+      "tab-cs-local-mixed-active-reader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}

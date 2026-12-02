@@ -2,6 +2,8 @@
 
 - Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
+- 超预算 CodeEdit 的不可变局部接收者可来自 if／when 的分支结果。已验证作者覆盖声明的位置、分支局部绑定、无效条件和遗漏工厂的拒绝。 [专项验收](../logs/development/beta3-p0-psi-branch-locals/result.json)
+
 - CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
 
 - 原生 Git 定向刷新保留无关有效 JSON 草稿及撤销重做。无效草稿和迟到编辑会拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-unsaved-json-reader-history/manifest.json)
@@ -296,6 +298,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+- 同一候选通过官方 beta3 无头分支局部导航、首次资源导入器排序及 C# 定向刷新联合验收，包括三项导航、四项 Git 编辑器工作流及两套引擎的十项真实首次导入。[原始证据](../logs/development/beta3-p0-round165-combined/manifest.json)
 
 - 官方 beta3 无头 CodeEdit 已复验超预算源码包名前缀遮蔽、普通和原始模板内写入与嵌套插值上限拒绝，并保留合法的构造接收者、模板读取和局部初始化器导航。 [六项复验](../logs/development/beta3-p0-round164-navigation-regressions/manifest.json)
 
@@ -2006,6 +2010,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 - **本地化模板**。官方 Kotlin 与 C# 编辑器通过 Localization 的 Generate 入口，实测解析、带上下文及复数的条目、翻译注释、定制新增与替换、停用后静默、空输入和清空结果。四份 POT 的条目内容一致，两侧分别清理已注销的解析器。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
 - **Inspector 资源转换**。两轮真实资源菜单把 BoxShape3D 转成基于原尺寸计算半径的 SphereShape3D。输入保持原值，错误类型不出现转换选项，移除插件后保持产物的可保存和可重载，菜单不再调用已卸载插件。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
+
+- **编辑器首次导入竞争**。将 Kotlin 优先级转为原生有限 Float32，超宽和非有限值使用引擎默认值。两版官方 beta3 的十次实际首次导入选择、生成资源和 .import 内容一致。 [验收](../logs/development/beta3-p0-editor-import-priority/manifest.json)
 
 ### 官方 beta3 的父类构造器、续行调试与场景后处理
 

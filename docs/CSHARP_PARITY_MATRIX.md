@@ -2,6 +2,8 @@
 
 Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
+官方 beta3 CodeEdit 实测分支局部推断的准确覆盖跳转，以及条件错型或缺少更窄工厂时的拒绝。 [专项验收](../logs/development/beta3-p0-psi-branch-locals/result.json)
+
 CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
 
 原生 Git 定向刷新保留无关有效 JSON 草稿及撤销重做。无效草稿和迟到编辑会拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-unsaved-json-reader-history/manifest.json)
@@ -287,6 +289,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+同一候选通过官方 beta3 无头分支局部导航、首次资源导入器排序及 C# 定向刷新联合验收，包括三项导航、四项 Git 编辑器工作流及两套引擎的十项真实首次导入。[原始证据](../logs/development/beta3-p0-round165-combined/manifest.json)
 
 官方 beta3 无头 CodeEdit 已复验超预算源码包名前缀遮蔽、普通和原始模板内写入与嵌套插值上限拒绝，并保留合法的构造接收者、模板读取和局部初始化器导航。 [六项复验](../logs/development/beta3-p0-round164-navigation-regressions/manifest.json)
 
@@ -938,6 +942,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 官方 beta3 补验上下文成员补全与导航、集合分区调试、有符号键无符号行、编辑器外部数据及布局和显式授权的五至八文件 Pull。 [统一验收](../logs/development/beta3-p0-context-partition-external-wide-rows/README.md)
 
 官方 beta3 补验泛型上下文补全和显式类型实参导航、zip 回调断点、主屏幕和现代停靠栏、ULong 键 Float32 行及保留文件 ZIP 导出。 [统一验收](../logs/development/beta3-p0-generic-zip-main-dock-rows-bundle/README.md)
+
+官方普通版与 .NET beta3 的十次竞争导入核验 Kotlin 优先级的 Float32 范围、非法值默认、资源与元数据。[对照](../logs/development/beta3-p0-editor-import-priority/result.json)
 
 官方 beta3 补验已打开和缓存目标的导航互证、动态整数除数的调试局部值、EditorPlugin 检查对象、ULong 键 Double 行与 Git 续跑及历史发现。 [统一验收](../logs/development/beta3-p0-source-integrity-divisors-inspection-double-recovery/README.md)
 

@@ -1,0 +1,535 @@
+{
+  "base_commit": "2614548121ffa34f668ef7c12a569d11f9d9d0cd",
+  "tested_source_patch_sha256": "35a90ea730da39d113c8c3d011617d7f1e7e92b0fac4eecf5ced55e86154fc22",
+  "tested_source_tree": "03a05bcf6c08e7cd00f6e65da6f6526fcb73a9a7",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-import-priority/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "02b8bf67b0199f0c542dbb6c6dd48cf00bf76467fd4e60ec557495f9aadb363f",
+      "bytes": 5134
+    },
+    "baseline.json": {
+      "sha256": "365fbd474363d523083920475f40e380b4b32a20c86861a017db0220b3e16d6b",
+      "bytes": 5136
+    },
+    "import-metadata-width-control.json": {
+      "sha256": "db59ef42d949f5676d491d18cec17e5f24fc90804c1f242e3873985aa9bd8b37",
+      "bytes": 3911
+    },
+    "raw.zip": {
+      "sha256": "847253e336884ab00176f8442e0057dd02b0a2a1f3528113e77c2e34415d19b7",
+      "bytes": 61038
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless first import of ten new files through EditorFileSystem.scan",
+  "baseline_fixture": "same Kotlin script and first-import driver without the Float32 guard",
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "default_priority": 1.0,
+    "default_source": "editor/import/editor_import_plugin.cpp:83\u201388",
+    "selection_source": "core/io/resource_importer.cpp:521\u2013533",
+    "managed_control": "out-of-domain cases replace the challenger with a class that omits _GetPriority"
+  },
+  "observations": {
+    "first_imports_per_engine": 10,
+    "wrong_first_import_selections_on_old_kotlin": 5,
+    "wrong_first_import_selections_on_repaired_kotlin": 0
+  },
+  "artifacts": {
+    "before/csharp/inputs/float32_max.prioritydemo": {
+      "sha256": "d76b3ebce9c94044863c66d1dd608a21a874e0412b54cdd457eede0e2170850c",
+      "bytes": 19
+    },
+    "before/csharp/inputs/float32_max.prioritydemo.import": {
+      "sha256": "9ac715d28f0851334a59b571faf9d3a9b23e78ba09b3b9b7bb379a5f0c4a1e90",
+      "bytes": 344
+    },
+    "before/csharp/.godot/imported/float32_max.prioritydemo-319e46fcfae72e3e3dd2c785ed7d2497.res": {
+      "sha256": "435a6cb3767fe9fb689d25297af2b3ebe1027c62e0f7c9b3c4edaa2a1669a2bc",
+      "bytes": 277
+    },
+    "before/csharp/inputs/fractional_lose.prioritydemo": {
+      "sha256": "3fc5a9fcfb835180de413f32f15b6fb264892febe36d49c8c748ae78b4500612",
+      "bytes": 23
+    },
+    "before/csharp/inputs/fractional_lose.prioritydemo.import": {
+      "sha256": "74299a5e044b773a536765743dd62641b14afb6a7937a75fb757c6e5ba8bd7a3",
+      "bytes": 355
+    },
+    "before/csharp/.godot/imported/fractional_lose.prioritydemo-cb1d47ed993e65b7acfc86355a512f80.res": {
+      "sha256": "efac015872e25db5230f1edfe49ba23cd3146c5ea1039e84777859477532abc1",
+      "bytes": 280
+    },
+    "before/csharp/inputs/fractional_win.prioritydemo": {
+      "sha256": "c8dee06fc9f372161e52ae18c480c6c4115041b0e9dceccbcdf61f82e31da8cd",
+      "bytes": 22
+    },
+    "before/csharp/inputs/fractional_win.prioritydemo.import": {
+      "sha256": "e7cc5f76375da35926b2469e979542d9e599587fc364988ae01ae141d9a28117",
+      "bytes": 353
+    },
+    "before/csharp/.godot/imported/fractional_win.prioritydemo-73744f1274319015cdefce6e5d061811.res": {
+      "sha256": "b7470106fbdb4d148b08f4b2a586148575b1668b553187945e29835de61b99bb",
+      "bytes": 280
+    },
+    "before/csharp/inputs/nan.prioritydemo": {
+      "sha256": "8735f22482ec18566c1deef3e2c9fe24373e6bd3c4f41672de165f326e70184a",
+      "bytes": 11
+    },
+    "before/csharp/inputs/nan.prioritydemo.import": {
+      "sha256": "02a54b14675c19ed49e2b29ffc040d136e334543c157fbee7bc75eff8ba5f73a",
+      "bytes": 320
+    },
+    "before/csharp/.godot/imported/nan.prioritydemo-7ea999df4414d7cc0cb5f6bb2667e283.res": {
+      "sha256": "564f96e58bdfe4a1a41d0fc0d8dfd24b234f7be8db61607e5fc2ebf6bfec4d10",
+      "bytes": 269
+    },
+    "before/csharp/inputs/negative.prioritydemo": {
+      "sha256": "c5a28ea9e00a7864bb9e438d50aa2f2a567651ca5f581812d94fe17b4daae89d",
+      "bytes": 16
+    },
+    "before/csharp/inputs/negative.prioritydemo.import": {
+      "sha256": "35b918060dfddeaef7d2669d10947962a76f341fedc826a71152fda340d21151",
+      "bytes": 333
+    },
+    "before/csharp/.godot/imported/negative.prioritydemo-f0617ab6669f304a68bd7ef89cb1c587.res": {
+      "sha256": "c1bbb32dfc40a3dad9379a12245f3f226f9e42329ad4d70b870ecf1a28611566",
+      "bytes": 273
+    },
+    "before/csharp/inputs/negative_infinity.prioritydemo": {
+      "sha256": "ad5d5d2bde61a2c55f86edbc806232c6b3d050ae7530ecee1a414b4dc5b6fb62",
+      "bytes": 25
+    },
+    "before/csharp/inputs/negative_infinity.prioritydemo.import": {
+      "sha256": "ac8e7040e3ae3ec0093e15a40ed6dd910487d8ccf43709224403ad7c01aa2cd1",
+      "bytes": 362
+    },
+    "before/csharp/.godot/imported/negative_infinity.prioritydemo-9bd57f2c2ca26550c8c99ed8f1e0241b.res": {
+      "sha256": "636905cc79ae2fcd48f9939f9c3d7b2b94285c47e8127086b7a3c431768ed814",
+      "bytes": 283
+    },
+    "before/csharp/inputs/negative_overflow.prioritydemo": {
+      "sha256": "caa1c139b3e5033323e7eb7230cf7ba3079b92d3bd5ef1331195293cb22fee4d",
+      "bytes": 25
+    },
+    "before/csharp/inputs/negative_overflow.prioritydemo.import": {
+      "sha256": "a8e4699afcddfe810848c1cbffcfe4844fad15f5007f701fc52eeab4d5f57b61",
+      "bytes": 362
+    },
+    "before/csharp/.godot/imported/negative_overflow.prioritydemo-6b6c1bfc0b82a8279785bedaa2506274.res": {
+      "sha256": "69181b5421ca94fa32beafe4410d8f0c395380dea430981c6188628cecfa20ca",
+      "bytes": 283
+    },
+    "before/csharp/inputs/positive_infinity.prioritydemo": {
+      "sha256": "cc4550055cbfe74dedac13654136df1d26d6f401a75988c83e0e58a179d88bfc",
+      "bytes": 25
+    },
+    "before/csharp/inputs/positive_infinity.prioritydemo.import": {
+      "sha256": "e9349b912573e587acc2b77ac817a39e18bf0dc033419b7bb069c8f682f18c7e",
+      "bytes": 361
+    },
+    "before/csharp/.godot/imported/positive_infinity.prioritydemo-04d74f580d7227fe1d762cedd33d8358.res": {
+      "sha256": "7b115a8d6ea3edb3a900c50d23751df0c091131ae5088c9799d834556af01d7a",
+      "bytes": 282
+    },
+    "before/csharp/inputs/positive_overflow.prioritydemo": {
+      "sha256": "ae23635ae96ab2de6a72943a3bb243cefb1bc56250589198c76ce7ff65da89ed",
+      "bytes": 25
+    },
+    "before/csharp/inputs/positive_overflow.prioritydemo.import": {
+      "sha256": "e94db19a8ec75cd6da56c1c0edbfce4efd4d418841bb62208b00393637916dd1",
+      "bytes": 360
+    },
+    "before/csharp/.godot/imported/positive_overflow.prioritydemo-56fe6d09090510649f744362a1dd5f3d.res": {
+      "sha256": "a4f7125f63974baf66b3e96d4b54e9866af9c0e18d6da254cda935935dd95607",
+      "bytes": 282
+    },
+    "before/csharp/inputs/zero.prioritydemo": {
+      "sha256": "0825415e37a4991d3c60968759ba0f3393fcff778af1bf0c09c88577fd6298f0",
+      "bytes": 12
+    },
+    "before/csharp/inputs/zero.prioritydemo.import": {
+      "sha256": "de7c888e83db8245af783db0b2c0d34ba5e01b089baa19deeb0121415bceb350",
+      "bytes": 322
+    },
+    "before/csharp/.godot/imported/zero.prioritydemo-e2f53be3fe99d71e1baf01b54fceb1bf.res": {
+      "sha256": "1b7909dde324eb0a5b272f3ddada7aa127ae9e8aa95a93cb8a5b1530409cc963",
+      "bytes": 269
+    },
+    "before/kotlin/inputs/float32_max.prioritydemo": {
+      "sha256": "d76b3ebce9c94044863c66d1dd608a21a874e0412b54cdd457eede0e2170850c",
+      "bytes": 19
+    },
+    "before/kotlin/inputs/float32_max.prioritydemo.import": {
+      "sha256": "e2c8c074dcef6b3d38e67c6f343cee0243abb413e4c7876336921a7684f916c5",
+      "bytes": 344
+    },
+    "before/kotlin/.godot/imported/float32_max.prioritydemo-319e46fcfae72e3e3dd2c785ed7d2497.res": {
+      "sha256": "435a6cb3767fe9fb689d25297af2b3ebe1027c62e0f7c9b3c4edaa2a1669a2bc",
+      "bytes": 277
+    },
+    "before/kotlin/inputs/fractional_lose.prioritydemo": {
+      "sha256": "3fc5a9fcfb835180de413f32f15b6fb264892febe36d49c8c748ae78b4500612",
+      "bytes": 23
+    },
+    "before/kotlin/inputs/fractional_lose.prioritydemo.import": {
+      "sha256": "1bf377facdfb2504e6a424d92c5e7c97ac2f6fc3902201ede0c4c338284bb324",
+      "bytes": 355
+    },
+    "before/kotlin/.godot/imported/fractional_lose.prioritydemo-cb1d47ed993e65b7acfc86355a512f80.res": {
+      "sha256": "efac015872e25db5230f1edfe49ba23cd3146c5ea1039e84777859477532abc1",
+      "bytes": 280
+    },
+    "before/kotlin/inputs/fractional_win.prioritydemo": {
+      "sha256": "c8dee06fc9f372161e52ae18c480c6c4115041b0e9dceccbcdf61f82e31da8cd",
+      "bytes": 22
+    },
+    "before/kotlin/inputs/fractional_win.prioritydemo.import": {
+      "sha256": "541414a874c60e07ec27f1b5ebffa6d9862920a23ddd25d521ff3fa1d26d950e",
+      "bytes": 352
+    },
+    "before/kotlin/.godot/imported/fractional_win.prioritydemo-73744f1274319015cdefce6e5d061811.res": {
+      "sha256": "b7470106fbdb4d148b08f4b2a586148575b1668b553187945e29835de61b99bb",
+      "bytes": 280
+    },
+    "before/kotlin/inputs/nan.prioritydemo": {
+      "sha256": "8735f22482ec18566c1deef3e2c9fe24373e6bd3c4f41672de165f326e70184a",
+      "bytes": 11
+    },
+    "before/kotlin/inputs/nan.prioritydemo.import": {
+      "sha256": "d117a3dfea7c999a1510df09f85fa58f588f7cbb487785ea811e9a6c55139032",
+      "bytes": 319
+    },
+    "before/kotlin/.godot/imported/nan.prioritydemo-7ea999df4414d7cc0cb5f6bb2667e283.res": {
+      "sha256": "5cf0c6e3ee700ee8211a9fa4945a7bbd991b0158b6906bb7327177ec7d409c9a",
+      "bytes": 268
+    },
+    "before/kotlin/inputs/negative.prioritydemo": {
+      "sha256": "c5a28ea9e00a7864bb9e438d50aa2f2a567651ca5f581812d94fe17b4daae89d",
+      "bytes": 16
+    },
+    "before/kotlin/inputs/negative.prioritydemo.import": {
+      "sha256": "d8b33e3625c5ecc547c67326d6b53db0d966caf1ee7c4bd06c6e9e8b653d31af",
+      "bytes": 333
+    },
+    "before/kotlin/.godot/imported/negative.prioritydemo-f0617ab6669f304a68bd7ef89cb1c587.res": {
+      "sha256": "c1bbb32dfc40a3dad9379a12245f3f226f9e42329ad4d70b870ecf1a28611566",
+      "bytes": 273
+    },
+    "before/kotlin/inputs/negative_infinity.prioritydemo": {
+      "sha256": "ad5d5d2bde61a2c55f86edbc806232c6b3d050ae7530ecee1a414b4dc5b6fb62",
+      "bytes": 25
+    },
+    "before/kotlin/inputs/negative_infinity.prioritydemo.import": {
+      "sha256": "a0259f65b95b967ccd9da655e516864df52ddcd279fb18961a7a2d4baedd6bbf",
+      "bytes": 361
+    },
+    "before/kotlin/.godot/imported/negative_infinity.prioritydemo-9bd57f2c2ca26550c8c99ed8f1e0241b.res": {
+      "sha256": "c8a5d8a469c10f47156435e9f5384bcd1b6665b62a3e7fd692d4ca85f26def74",
+      "bytes": 282
+    },
+    "before/kotlin/inputs/negative_overflow.prioritydemo": {
+      "sha256": "caa1c139b3e5033323e7eb7230cf7ba3079b92d3bd5ef1331195293cb22fee4d",
+      "bytes": 25
+    },
+    "before/kotlin/inputs/negative_overflow.prioritydemo.import": {
+      "sha256": "bffa062444119efbe544f8e36feaece4b410838fb416a81db67953ddc7661b16",
+      "bytes": 360
+    },
+    "before/kotlin/.godot/imported/negative_overflow.prioritydemo-6b6c1bfc0b82a8279785bedaa2506274.res": {
+      "sha256": "e90473b8bf84e33f7163f5f2acd3dc1736739f85eb4f49747d4cf962a90137a3",
+      "bytes": 282
+    },
+    "before/kotlin/inputs/positive_infinity.prioritydemo": {
+      "sha256": "cc4550055cbfe74dedac13654136df1d26d6f401a75988c83e0e58a179d88bfc",
+      "bytes": 25
+    },
+    "before/kotlin/inputs/positive_infinity.prioritydemo.import": {
+      "sha256": "bf7b8ce197c5aa244eeb3f4c403ff507b95fdfd70b0c87c12e99c26bb583edf4",
+      "bytes": 362
+    },
+    "before/kotlin/.godot/imported/positive_infinity.prioritydemo-04d74f580d7227fe1d762cedd33d8358.res": {
+      "sha256": "21081a63d31f206aa1be11427535e7fd4738b5a82788ecd98b59a8631b9c5d78",
+      "bytes": 283
+    },
+    "before/kotlin/inputs/positive_overflow.prioritydemo": {
+      "sha256": "ae23635ae96ab2de6a72943a3bb243cefb1bc56250589198c76ce7ff65da89ed",
+      "bytes": 25
+    },
+    "before/kotlin/inputs/positive_overflow.prioritydemo.import": {
+      "sha256": "cba64d4fa2bf9537a7006ec5add9ffb775c87d5546354b7dd69b40afc9f571f5",
+      "bytes": 362
+    },
+    "before/kotlin/.godot/imported/positive_overflow.prioritydemo-56fe6d09090510649f744362a1dd5f3d.res": {
+      "sha256": "104ce725f135d56c45ddd6612a614936bddfe4e62969556a1941f9c0358636eb",
+      "bytes": 283
+    },
+    "before/kotlin/inputs/zero.prioritydemo": {
+      "sha256": "0825415e37a4991d3c60968759ba0f3393fcff778af1bf0c09c88577fd6298f0",
+      "bytes": 12
+    },
+    "before/kotlin/inputs/zero.prioritydemo.import": {
+      "sha256": "75990dab05f17341e214aa7c32e2dbaf9d6cf39d39ede10bfc96ba8f250ebc9e",
+      "bytes": 322
+    },
+    "before/kotlin/.godot/imported/zero.prioritydemo-e2f53be3fe99d71e1baf01b54fceb1bf.res": {
+      "sha256": "1b7909dde324eb0a5b272f3ddada7aa127ae9e8aa95a93cb8a5b1530409cc963",
+      "bytes": 269
+    },
+    "after/csharp/inputs/float32_max.prioritydemo": {
+      "sha256": "d76b3ebce9c94044863c66d1dd608a21a874e0412b54cdd457eede0e2170850c",
+      "bytes": 19
+    },
+    "after/csharp/inputs/float32_max.prioritydemo.import": {
+      "sha256": "9ac715d28f0851334a59b571faf9d3a9b23e78ba09b3b9b7bb379a5f0c4a1e90",
+      "bytes": 344
+    },
+    "after/csharp/.godot/imported/float32_max.prioritydemo-319e46fcfae72e3e3dd2c785ed7d2497.res": {
+      "sha256": "435a6cb3767fe9fb689d25297af2b3ebe1027c62e0f7c9b3c4edaa2a1669a2bc",
+      "bytes": 277
+    },
+    "after/csharp/inputs/fractional_lose.prioritydemo": {
+      "sha256": "3fc5a9fcfb835180de413f32f15b6fb264892febe36d49c8c748ae78b4500612",
+      "bytes": 23
+    },
+    "after/csharp/inputs/fractional_lose.prioritydemo.import": {
+      "sha256": "74299a5e044b773a536765743dd62641b14afb6a7937a75fb757c6e5ba8bd7a3",
+      "bytes": 355
+    },
+    "after/csharp/.godot/imported/fractional_lose.prioritydemo-cb1d47ed993e65b7acfc86355a512f80.res": {
+      "sha256": "efac015872e25db5230f1edfe49ba23cd3146c5ea1039e84777859477532abc1",
+      "bytes": 280
+    },
+    "after/csharp/inputs/fractional_win.prioritydemo": {
+      "sha256": "c8dee06fc9f372161e52ae18c480c6c4115041b0e9dceccbcdf61f82e31da8cd",
+      "bytes": 22
+    },
+    "after/csharp/inputs/fractional_win.prioritydemo.import": {
+      "sha256": "e7cc5f76375da35926b2469e979542d9e599587fc364988ae01ae141d9a28117",
+      "bytes": 353
+    },
+    "after/csharp/.godot/imported/fractional_win.prioritydemo-73744f1274319015cdefce6e5d061811.res": {
+      "sha256": "b7470106fbdb4d148b08f4b2a586148575b1668b553187945e29835de61b99bb",
+      "bytes": 280
+    },
+    "after/csharp/inputs/nan.prioritydemo": {
+      "sha256": "8735f22482ec18566c1deef3e2c9fe24373e6bd3c4f41672de165f326e70184a",
+      "bytes": 11
+    },
+    "after/csharp/inputs/nan.prioritydemo.import": {
+      "sha256": "02a54b14675c19ed49e2b29ffc040d136e334543c157fbee7bc75eff8ba5f73a",
+      "bytes": 320
+    },
+    "after/csharp/.godot/imported/nan.prioritydemo-7ea999df4414d7cc0cb5f6bb2667e283.res": {
+      "sha256": "564f96e58bdfe4a1a41d0fc0d8dfd24b234f7be8db61607e5fc2ebf6bfec4d10",
+      "bytes": 269
+    },
+    "after/csharp/inputs/negative.prioritydemo": {
+      "sha256": "c5a28ea9e00a7864bb9e438d50aa2f2a567651ca5f581812d94fe17b4daae89d",
+      "bytes": 16
+    },
+    "after/csharp/inputs/negative.prioritydemo.import": {
+      "sha256": "35b918060dfddeaef7d2669d10947962a76f341fedc826a71152fda340d21151",
+      "bytes": 333
+    },
+    "after/csharp/.godot/imported/negative.prioritydemo-f0617ab6669f304a68bd7ef89cb1c587.res": {
+      "sha256": "c1bbb32dfc40a3dad9379a12245f3f226f9e42329ad4d70b870ecf1a28611566",
+      "bytes": 273
+    },
+    "after/csharp/inputs/negative_infinity.prioritydemo": {
+      "sha256": "ad5d5d2bde61a2c55f86edbc806232c6b3d050ae7530ecee1a414b4dc5b6fb62",
+      "bytes": 25
+    },
+    "after/csharp/inputs/negative_infinity.prioritydemo.import": {
+      "sha256": "ac8e7040e3ae3ec0093e15a40ed6dd910487d8ccf43709224403ad7c01aa2cd1",
+      "bytes": 362
+    },
+    "after/csharp/.godot/imported/negative_infinity.prioritydemo-9bd57f2c2ca26550c8c99ed8f1e0241b.res": {
+      "sha256": "636905cc79ae2fcd48f9939f9c3d7b2b94285c47e8127086b7a3c431768ed814",
+      "bytes": 283
+    },
+    "after/csharp/inputs/negative_overflow.prioritydemo": {
+      "sha256": "caa1c139b3e5033323e7eb7230cf7ba3079b92d3bd5ef1331195293cb22fee4d",
+      "bytes": 25
+    },
+    "after/csharp/inputs/negative_overflow.prioritydemo.import": {
+      "sha256": "a8e4699afcddfe810848c1cbffcfe4844fad15f5007f701fc52eeab4d5f57b61",
+      "bytes": 362
+    },
+    "after/csharp/.godot/imported/negative_overflow.prioritydemo-6b6c1bfc0b82a8279785bedaa2506274.res": {
+      "sha256": "69181b5421ca94fa32beafe4410d8f0c395380dea430981c6188628cecfa20ca",
+      "bytes": 283
+    },
+    "after/csharp/inputs/positive_infinity.prioritydemo": {
+      "sha256": "cc4550055cbfe74dedac13654136df1d26d6f401a75988c83e0e58a179d88bfc",
+      "bytes": 25
+    },
+    "after/csharp/inputs/positive_infinity.prioritydemo.import": {
+      "sha256": "e9349b912573e587acc2b77ac817a39e18bf0dc033419b7bb069c8f682f18c7e",
+      "bytes": 361
+    },
+    "after/csharp/.godot/imported/positive_infinity.prioritydemo-04d74f580d7227fe1d762cedd33d8358.res": {
+      "sha256": "7b115a8d6ea3edb3a900c50d23751df0c091131ae5088c9799d834556af01d7a",
+      "bytes": 282
+    },
+    "after/csharp/inputs/positive_overflow.prioritydemo": {
+      "sha256": "ae23635ae96ab2de6a72943a3bb243cefb1bc56250589198c76ce7ff65da89ed",
+      "bytes": 25
+    },
+    "after/csharp/inputs/positive_overflow.prioritydemo.import": {
+      "sha256": "e94db19a8ec75cd6da56c1c0edbfce4efd4d418841bb62208b00393637916dd1",
+      "bytes": 360
+    },
+    "after/csharp/.godot/imported/positive_overflow.prioritydemo-56fe6d09090510649f744362a1dd5f3d.res": {
+      "sha256": "a4f7125f63974baf66b3e96d4b54e9866af9c0e18d6da254cda935935dd95607",
+      "bytes": 282
+    },
+    "after/csharp/inputs/zero.prioritydemo": {
+      "sha256": "0825415e37a4991d3c60968759ba0f3393fcff778af1bf0c09c88577fd6298f0",
+      "bytes": 12
+    },
+    "after/csharp/inputs/zero.prioritydemo.import": {
+      "sha256": "de7c888e83db8245af783db0b2c0d34ba5e01b089baa19deeb0121415bceb350",
+      "bytes": 322
+    },
+    "after/csharp/.godot/imported/zero.prioritydemo-e2f53be3fe99d71e1baf01b54fceb1bf.res": {
+      "sha256": "1b7909dde324eb0a5b272f3ddada7aa127ae9e8aa95a93cb8a5b1530409cc963",
+      "bytes": 269
+    },
+    "after/kotlin/inputs/float32_max.prioritydemo": {
+      "sha256": "d76b3ebce9c94044863c66d1dd608a21a874e0412b54cdd457eede0e2170850c",
+      "bytes": 19
+    },
+    "after/kotlin/inputs/float32_max.prioritydemo.import": {
+      "sha256": "e2c8c074dcef6b3d38e67c6f343cee0243abb413e4c7876336921a7684f916c5",
+      "bytes": 344
+    },
+    "after/kotlin/.godot/imported/float32_max.prioritydemo-319e46fcfae72e3e3dd2c785ed7d2497.res": {
+      "sha256": "435a6cb3767fe9fb689d25297af2b3ebe1027c62e0f7c9b3c4edaa2a1669a2bc",
+      "bytes": 277
+    },
+    "after/kotlin/inputs/fractional_lose.prioritydemo": {
+      "sha256": "3fc5a9fcfb835180de413f32f15b6fb264892febe36d49c8c748ae78b4500612",
+      "bytes": 23
+    },
+    "after/kotlin/inputs/fractional_lose.prioritydemo.import": {
+      "sha256": "1bf377facdfb2504e6a424d92c5e7c97ac2f6fc3902201ede0c4c338284bb324",
+      "bytes": 355
+    },
+    "after/kotlin/.godot/imported/fractional_lose.prioritydemo-cb1d47ed993e65b7acfc86355a512f80.res": {
+      "sha256": "efac015872e25db5230f1edfe49ba23cd3146c5ea1039e84777859477532abc1",
+      "bytes": 280
+    },
+    "after/kotlin/inputs/fractional_win.prioritydemo": {
+      "sha256": "c8dee06fc9f372161e52ae18c480c6c4115041b0e9dceccbcdf61f82e31da8cd",
+      "bytes": 22
+    },
+    "after/kotlin/inputs/fractional_win.prioritydemo.import": {
+      "sha256": "541414a874c60e07ec27f1b5ebffa6d9862920a23ddd25d521ff3fa1d26d950e",
+      "bytes": 352
+    },
+    "after/kotlin/.godot/imported/fractional_win.prioritydemo-73744f1274319015cdefce6e5d061811.res": {
+      "sha256": "b7470106fbdb4d148b08f4b2a586148575b1668b553187945e29835de61b99bb",
+      "bytes": 280
+    },
+    "after/kotlin/inputs/nan.prioritydemo": {
+      "sha256": "8735f22482ec18566c1deef3e2c9fe24373e6bd3c4f41672de165f326e70184a",
+      "bytes": 11
+    },
+    "after/kotlin/inputs/nan.prioritydemo.import": {
+      "sha256": "08005d2b8324645862b59601bc2c6708381e0d5bdee340550e82ec62fc002551",
+      "bytes": 320
+    },
+    "after/kotlin/.godot/imported/nan.prioritydemo-7ea999df4414d7cc0cb5f6bb2667e283.res": {
+      "sha256": "564f96e58bdfe4a1a41d0fc0d8dfd24b234f7be8db61607e5fc2ebf6bfec4d10",
+      "bytes": 269
+    },
+    "after/kotlin/inputs/negative.prioritydemo": {
+      "sha256": "c5a28ea9e00a7864bb9e438d50aa2f2a567651ca5f581812d94fe17b4daae89d",
+      "bytes": 16
+    },
+    "after/kotlin/inputs/negative.prioritydemo.import": {
+      "sha256": "d8b33e3625c5ecc547c67326d6b53db0d966caf1ee7c4bd06c6e9e8b653d31af",
+      "bytes": 333
+    },
+    "after/kotlin/.godot/imported/negative.prioritydemo-f0617ab6669f304a68bd7ef89cb1c587.res": {
+      "sha256": "c1bbb32dfc40a3dad9379a12245f3f226f9e42329ad4d70b870ecf1a28611566",
+      "bytes": 273
+    },
+    "after/kotlin/inputs/negative_infinity.prioritydemo": {
+      "sha256": "ad5d5d2bde61a2c55f86edbc806232c6b3d050ae7530ecee1a414b4dc5b6fb62",
+      "bytes": 25
+    },
+    "after/kotlin/inputs/negative_infinity.prioritydemo.import": {
+      "sha256": "186493d0517162ec60dca2150a2e956af39c6eeb3d529416ad4c743ba59c775a",
+      "bytes": 362
+    },
+    "after/kotlin/.godot/imported/negative_infinity.prioritydemo-9bd57f2c2ca26550c8c99ed8f1e0241b.res": {
+      "sha256": "636905cc79ae2fcd48f9939f9c3d7b2b94285c47e8127086b7a3c431768ed814",
+      "bytes": 283
+    },
+    "after/kotlin/inputs/negative_overflow.prioritydemo": {
+      "sha256": "caa1c139b3e5033323e7eb7230cf7ba3079b92d3bd5ef1331195293cb22fee4d",
+      "bytes": 25
+    },
+    "after/kotlin/inputs/negative_overflow.prioritydemo.import": {
+      "sha256": "63d6e6ccd295ee952f560735ea8b2a16efc3bbd602d8d211e66747d27b65f43d",
+      "bytes": 361
+    },
+    "after/kotlin/.godot/imported/negative_overflow.prioritydemo-6b6c1bfc0b82a8279785bedaa2506274.res": {
+      "sha256": "69181b5421ca94fa32beafe4410d8f0c395380dea430981c6188628cecfa20ca",
+      "bytes": 283
+    },
+    "after/kotlin/inputs/positive_infinity.prioritydemo": {
+      "sha256": "cc4550055cbfe74dedac13654136df1d26d6f401a75988c83e0e58a179d88bfc",
+      "bytes": 25
+    },
+    "after/kotlin/inputs/positive_infinity.prioritydemo.import": {
+      "sha256": "8a192547c323be5e2c96a56c54bad01adef3bd29e8fad46da2f101c12a9934bb",
+      "bytes": 361
+    },
+    "after/kotlin/.godot/imported/positive_infinity.prioritydemo-04d74f580d7227fe1d762cedd33d8358.res": {
+      "sha256": "7b115a8d6ea3edb3a900c50d23751df0c091131ae5088c9799d834556af01d7a",
+      "bytes": 282
+    },
+    "after/kotlin/inputs/positive_overflow.prioritydemo": {
+      "sha256": "ae23635ae96ab2de6a72943a3bb243cefb1bc56250589198c76ce7ff65da89ed",
+      "bytes": 25
+    },
+    "after/kotlin/inputs/positive_overflow.prioritydemo.import": {
+      "sha256": "9bc23749709a2100772ea37a3ff71e13c1c5dda546c1d63ed8f87f6b40407f71",
+      "bytes": 361
+    },
+    "after/kotlin/.godot/imported/positive_overflow.prioritydemo-56fe6d09090510649f744362a1dd5f3d.res": {
+      "sha256": "a4f7125f63974baf66b3e96d4b54e9866af9c0e18d6da254cda935935dd95607",
+      "bytes": 282
+    },
+    "after/kotlin/inputs/zero.prioritydemo": {
+      "sha256": "0825415e37a4991d3c60968759ba0f3393fcff778af1bf0c09c88577fd6298f0",
+      "bytes": 12
+    },
+    "after/kotlin/inputs/zero.prioritydemo.import": {
+      "sha256": "75990dab05f17341e214aa7c32e2dbaf9d6cf39d39ede10bfc96ba8f250ebc9e",
+      "bytes": 322
+    },
+    "after/kotlin/.godot/imported/zero.prioritydemo-e2f53be3fe99d71e1baf01b54fceb1bf.res": {
+      "sha256": "1b7909dde324eb0a5b272f3ddada7aa127ae9e8aa95a93cb8a5b1530409cc963",
+      "bytes": 269
+    }
+  }
+}

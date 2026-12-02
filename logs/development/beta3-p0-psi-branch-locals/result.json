@@ -1,0 +1,87 @@
+{
+  "tested_base_sha": "2614548121ffa34f668ef7c12a569d11f9d9d0cd",
+  "identical_e939ca08_production_inputs_sha": "e939ca08a61ebe0eb4cfb893e51b7381d134ee03",
+  "apply_check_sha": "7c86ced76ae1d64eab99efdf533389ecf91bb272",
+  "headless": true,
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "kotlin_native": "2.4.21",
+  "codesign_exit": 0,
+  "common_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "007086aa48dc14b19d15647183f976cd194a3cabeb03a383fa437cfc27690317",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "eee76b34e386f1adc0a389c25b58658d2a19e401b04d0c395771e64a0811f939",
+    "parity/editor_tooling.py": "766b6af708db1c325433a0fe7a324117307a12eb0e164ebe269e121bb8f6a593",
+    "binding/compiler-tools/editor-completion/host.py": "df5ced70a3654a79737ed05df104ac71ce843973f71d7e7614e17e41c0ced1df",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "baseline_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "7204c073afc1bd650f68f2ba2ea97d6ad111b11fcedcfc94ca25e5a222ad3b39",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "c681516253baa60c3d5248e0e287e5ede2b7e1ab3f53e71f07f36bf321702220"
+  },
+  "candidate_sha256": {
+    "binding/build/compiler-tools/godot-editor-completion.jar": "0ef9d7ef6c3a23e53e2a90af21db62f83ac6b86d62046970382d3f63f3a2bae4",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "fde852885dd71d0124b688a4bf8a8404efbe47176f39fabaeae91e3f7b05db56"
+  },
+  "source_patch_sha256": "5b59340bf7ff7cb4152d9e3bb1672fdd2e40936178516f60b2f1822ed3df3485",
+  "scope": "Bounded if/when expressions selecting the common type for an immutable local. Existing PSI collects condition, subject, branch and factory dependencies. The selected method requires a complete source closure and clean FIR.",
+  "runs": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsibranchlocal",
+      "runner_exit": 1,
+      "engine_exit": 1,
+      "engine_seconds": 21.4,
+      "flags": {
+        "control": true,
+        "conditional": true,
+        "when_subject": true,
+        "nested_block": true,
+        "wrong_condition_refused": false,
+        "omitted_factory_refused": false,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsibranchlocal",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 57.6,
+      "flags": {
+        "control": true,
+        "conditional": true,
+        "when_subject": true,
+        "nested_block": true,
+        "wrong_condition_refused": true,
+        "omitted_factory_refused": true,
+        "disk": true,
+        "over_budget": true
+      }
+    },
+    "existing_qualified_local_control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiquallocal",
+      "runner_exit": 0,
+      "engine_exit": 0,
+      "engine_seconds": 58.9
+    }
+  },
+  "raw_sha256": "b28a3dd7c584d58c2a0d598c429b60ad686abbfb08ebd8b13ccb1d58872dab99",
+  "raw_members_sha256": {
+    "baseline-kbudgetpsibranchlocal.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-kbudgetpsibranchlocal-engine.log": "f70dc9afbc7071b17cdc82eb7f8a9c119d3bbe27cfb96b0d8b2df3a0ef6e513d",
+    "baseline-kbudgetpsibranchlocal-runner.log": "e5a1a86d52ffc098152b83ee53ad397ee72393aaed6d0777b01fc5688ad9bf54",
+    "candidate-kbudgetpsibranchlocal.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsibranchlocal-engine.log": "68ca8205dd66c7278a9c258bc11bf7dacf727186b2ef0b545fac03c00fcde181",
+    "candidate-kbudgetpsibranchlocal-runner.log": "60e660d6f2696dc444eb28b391b04fe099a86e374657e2915179dcd516952cda",
+    "candidate-kbudgetpsiquallocal.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-kbudgetpsiquallocal-engine.log": "78fc21f057b70d65a66620d25e815b54614227c9d1734201647e6219b63063da",
+    "candidate-kbudgetpsiquallocal-runner.log": "3876f1c2272a3600f66193424ab6c2df68fe6182318fc99dfd59184f273c3e49",
+    "codesign.log": "ad81f3f2f8680bbf0ce893c6f9f951a67f811a29c5bcf9d2c2eedccd2b032c78",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "trace-host.jsonl": "a83ce5eb39d0722656672b48d4ae153619cbf8dc2d116983eb1bad96ec2c6721",
+    "trace-kbudgetpsibranchlocal-engine.log": "4614db38db631b5537ef1c431ffce6c2f4ca51a43c62e534ccd72fbdbaeb6ece",
+    "source.sha": "cbb09d53bea0407c2bd6ddea1ee9bb9d686b53b91ec2d161e71908ae2c9a0ec4",
+    "equivalent-source.sha": "55fb4eb1e6bce85c2b188a6525b36bce2972d3cddd9a0ca86ff7edca5de34a59",
+    "apply-check.sha": "6aacbfb777d52348db6fda09391e37ccad9aabc153cfc17b9923a035f58e90e1",
+    "build.zsh": "254dd9ac80330443bd2c0114a9823fb00b1e5ab33e08a5d41fffa17b2a0c10ab"
+  }
+}
