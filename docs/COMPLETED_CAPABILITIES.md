@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- EditorDock 可通过编辑器公开生命周期在受支持布局之间迁移，原 dock 实例和子控件得到保留，并核对迁移、拒绝及注销。 [专项证据](../logs/development/beta3-p0-editor-dock-relocation/result.json)
+
 - CodeEdit 对跨文件类型化接收者与符合闭包条件的推断及委托链读取实际编译器解析结果。缺少来源或重载证明时继续拒绝定位。 [专项证据](../logs/development/beta3-p0-psi-receiver-chains/result.json)
 
 - 目录身份由同一回执和原结构交换归档的原始 inode、Git 对象证明时，即使所有目标跟踪文件均已丢失，也可沿原方向恢复。缺归档、路径换 inode 或确认后变更继续拒绝。 [专项证据](../logs/development/beta3-p0-submodule-archived-directory-custody/manifest.json)

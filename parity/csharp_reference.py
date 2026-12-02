@@ -4443,6 +4443,48 @@ def compare_editor_inspection(binary, project, env, dev):
     return result
 
 
+def compare_editor_dock_relocation(binary, project, env, dev, languages=("csharp", "kotlin")):
+    name = "editor-dock-relocation"
+    fixture = ROOT / "parity/editor-dock-relocation"
+    scripts = {"csharp": "RelocatableDockReference.cs", "kotlin": "kotlin_relocatable_dock.kt"}
+    hosts = {"csharp": "RelocatableDockHostReference.cs", "kotlin": "kotlin_relocatable_dock_host.kt"}
+
+    def prepare(workspace):
+        pass
+
+    result = {"passed": False}
+    for lang in languages:
+        probe = (fixture / "probe.gd").read_text().replace("@HOST@", hosts[lang])
+        trial = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+            extra_kotlin_scripts=(hosts["kotlin"],), languages=(lang,),
+            editor_flags=("--disable-crash-handler",), probe_source=probe)
+        item = result[lang] = trial[lang]
+        if "exit" not in item:
+            return result
+        item["snapshots"] = {}
+        for label, slot in (("right", 4), ("bottom", 8), ("main", 11)):
+            config = WORK / f"{name}-{lang}" / f"relocation_{slot}.cfg"
+            if config.is_file():
+                copied = LOGS / f"{name}-{lang}-{label}.cfg"
+                shutil.copy2(config, copied)
+                item["snapshots"][label] = {"file": copied.name, "sha256": sha256(copied), "slot": slot}
+        trace = [
+            "CSHARP_EDITOR_DOCK_RELOCATION_EVENTS raw_before=0:1 raw_after=0:1 native=0:1,8:2,11:8 managed=4:1,8:2,11:8",
+            "CSHARP_EDITOR_DOCK_RELOCATION_LAYOUT legacy=true mounted=true duplicate=true invalid=true "
+            "lateral=true no_op=true bottom=true main=true retained=true saved=true closed_slot=true guarded=true closed=true cleanup=true",
+            "CSHARP_EDITOR_DOCK_RELOCATION_RESULT failures=0",
+        ]
+        events = next((line for line in item["trace"] if line.startswith("CSHARP_EDITOR_DOCK_RELOCATION_EVENTS ")), "")
+        item["events"] = dict(re.findall(r"(\w+)=([0-9:,]+)", events))
+        item["passed"] = (item["exit"] == 0 and not item["diagnostics"] and item["trace"] == trace and
+                          set(item["snapshots"]) == {"right", "bottom", "main"})
+        if lang == "kotlin":
+            cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="4", instance_free="4")
+            item["passed"] = item["passed"] and item["cleanup"] == cleanup
+    result["passed"] = all(result[lang]["passed"] for lang in languages)
+    return result
+
+
 def compare_editor_owned_dock(binary, project, env, dev):
     scripts = {"csharp": "EditorOwnedDockReference.cs", "kotlin": "kotlin_editor_owned_dock.kt"}
 
@@ -5371,6 +5413,9 @@ def main():
     print(f"editor_inspection: {'passed' if editor_inspection_report['passed'] else 'FAILED'}")
     editor_owned_dock_report = compare_editor_owned_dock(binary, project, env, dev)
     report["editor_owned_dock"] = editor_owned_dock_report
+    editor_dock_relocation_report = compare_editor_dock_relocation(binary, project, env, dev)
+    report["editor_dock_relocation"] = editor_dock_relocation_report
+    print(f"editor_dock_relocation: {'passed' if editor_dock_relocation_report['passed'] else 'FAILED'}")
     print(f"editor_owned_dock: {'passed' if editor_owned_dock_report['passed'] else 'FAILED'}")
     layout_report = compare_editor_layout(binary, project, env, dev)
     report["editor_layout"] = layout_report
@@ -5542,6 +5587,7 @@ def main():
     report["passed"] = report["passed"] and typed_editor_import_report["passed"]
     report["passed"] = report["passed"] and inspector_undo_redo_hook_report["passed"]
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
+    report["passed"] = report["passed"] and editor_dock_relocation_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_export_archives_report["passed"]
     report["passed"] = report["passed"] and editor_workspace_state_report["passed"]

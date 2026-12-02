@@ -417,6 +417,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `@Tool EditorDock` 的 `_save_layout_to_config(draft: EditorDockLayoutDraft, section: String)` 可通过 `draft.replaceState(values)` 写入此 Dock 自己的布局。写入暂存在回调内，整个值树通过校验且回调正常返回后才提交。回调结束后暂存对象失效，无效值会取消此前暂存的写入。`_load_layout_from_config(snapshot: EditorDockLayoutSnapshot, section: String)` 收到已校验的分离副本，新 Dock 的 `snapshot.state` 为 `null`。引擎通过 Dock 的 `layout_key` 在编辑器重启后找回它的状态。可透过原有 `ConfigFile` 签名存取自定义布局格式。[官方无头编辑器对照](../logs/development/beta3-p0-editor-dock-layout/result.json)
 
+`EditorPlugin.mountRelocatableDock` 持有一个未挂载的 Dock，并支持在合法且布局可用的固定槽之间迁移同一个控件。实际挂载完成后发出带槽及朝向的通知，覆盖 beta3 未派发虚方法的同朝向迁移。关闭句柄注销 Dock 并释放其子控件。[官方对照](../logs/development/beta3-p0-editor-dock-relocation/result.json)
+
 `EditorInspectorPlugin.addPropertyBatch` 将现有编辑器行绑定到同一个对象的一组可编辑字段。提交时预检绑定、完整字段集和原生值类型，再在一个场景 UndoRedo 动作中更新。支持标量、数学值和打包数组。只读或已移除的行不能提交。已分配的未提交动作和全局重做会拒绝提交。无上下文且无操作的手工草稿在 beta3 无公开状态，调用方在自己的手工动作外使用此接口。[官方对照](../logs/development/beta3-p0-inspector-property-batch/result.json)
 
 `EditorPlugin.attachInspectorUndoRedoHook` 在原生 Inspector 编辑时读取拟修改字段及值。插件可在现有本地场景 UndoRedo 动作中为同一对象暂存标量和数学伴随字段。重复、错型或主字段冲突拒绝整组伴随操作，主编辑按 Inspector 规则提交。退出插件时关闭原生登记并释放回调。[官方对照](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)
