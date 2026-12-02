@@ -239,11 +239,13 @@
 
 - 超预算 CodeEdit 能核验 lambda 的普通函数类型、带接收者函数类型及可空嵌套函数类型。实测外层调用重载的准确目标，验证回调类型不兼容、类型歧义、不可见或漏收时拒绝跳转，保全未保存缓冲区和光标。 [实跑](../logs/development/beta3-p0-function-lambdas/manifest.json)
 
-- 超预算 CodeEdit 能核验普通带引号模板的简写名称、可证明的非限定表达式和转义美元符号。真实尾随 lambda、位置 lambda 和普通位置实参均定位准确重载。模板捕获沿用作用域绑定和候选闭包，拒绝漏收依赖、不可证明的捕获、修改运算及嵌套引号。 [实跑](../logs/development/beta3-p0-string-templates/manifest.json)
+- 超预算 CodeEdit 能核验普通带引号模板的简写名称、可证明的非限定表达式和转义美元符号。真实尾随 lambda、位置 lambda 和普通位置实参均定位准确重载。模板捕获沿用作用域绑定和候选闭包，拒绝漏收依赖、不可证明的捕获、修改运算及未核验的嵌套形式。 [实跑](../logs/development/beta3-p0-string-templates/manifest.json)
 
 - 超预算 CodeEdit 能核验原始多行字符串中的简写名称及有界非限定插值。真实尾随 lambda、位置 lambda 和普通位置实参定位准确重载。原始字符串中的反斜杠不隐藏插值依赖，漏收依赖时拒绝，未保存缓冲区、光标和磁盘得到保全。 [实跑](../logs/development/beta3-p0-raw-templates/manifest.json)
 
 - 超预算 CodeEdit 能核验字符串插值中包限定调用及已验证本地接收者的成员或扩展。普通及原始字符串内隐藏的限定前缀进入候选闭包，实测安全调用链、精确外层重载、漏收限定候选拒绝和未保存位置保全。 [实跑](../logs/development/beta3-p0-qualified-templates/manifest.json)
+
+- 超预算 CodeEdit 能核验普通及原始模板里的嵌套引号、嵌套插值和双、三美元外层调用。实测保留 UTF-16 前缀、精确重载与脏缓冲区，低于阈值的美元符号保持字面量，未闭合、缺少候选、未核验捕获和越界均拒绝。 [实跑](../logs/development/beta3-p0-nested-templates/manifest.json)
 
 - 超预算 CodeEdit 能解析显式导入且已核验的构造接收者，包括默认构造、命名实参、分组安全调用及次构造后的扩展重载。实测准确位置及未保存内容保全，并拒绝同名局部值、模板隐式依赖与漏收的竞争工厂。 [实跑](../logs/development/beta3-p0-constructed-call-receiver/manifest.json)
 

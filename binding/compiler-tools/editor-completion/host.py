@@ -2310,27 +2310,25 @@ class SourceHeader:
     unparsed_fun: bool = False
     unparsed_package: bool = False
     nested_comment: bool = False
+    incomplete_literal: bool = False
 
 
 def source_header(content, *, complete_references=False, complete_names=False):
-    nested_comment = False
-
-    def mask(match):
-        nonlocal nested_comment
-        token = match[0]
-        if token.startswith("/*") and "/*" in token[2:]:
-            nested_comment = True
-        return " "
-
-    header = HIDDEN_TEXT.sub(mask, content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
+    header, nested_comment, complete_literal = kotlin_source_mask(
+        content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
     names = set()
     depth = 0
     unparsed_fun = False
     declarations = header
-    if complete_names and len(content) > SOURCE_HEADER_BYTES:
-        # An excluded file's declarations past the header still decide a jump, so the proof enumerates
-        # the whole file rather than treating the header as everything it declares.
-        declarations = HIDDEN_TEXT.sub(mask, content.decode("utf-8", errors="replace"))
+    references = header
+    if len(content) > SOURCE_HEADER_BYTES and (complete_names or complete_references):
+        # The full census must still see declarations after the priority header.
+        full, nested, complete_literal = kotlin_source_mask(content.decode("utf-8", errors="replace"))
+        nested_comment |= nested
+        if complete_names:
+            declarations = full
+        if complete_references:
+            references = full
     for event in declaration_scan(declarations):
         if event[0] == "{":
             depth += 1
@@ -2345,12 +2343,6 @@ def source_header(content, *, complete_references=False, complete_names=False):
                 names.add(event[1])
         elif depth == 0:
             names.add(event[1])
-    # Unsaved sources already fit the request's aggregate byte cap. Their late
-    # references still need disk declarations, even though the disk scan is header-only.
-    references = header
-    if complete_references and len(content) > SOURCE_HEADER_BYTES:
-        references = declarations if complete_names else HIDDEN_TEXT.sub(
-            " ", content.decode("utf-8", errors="replace"))
     # Imports and the package declaration already have their own lexical rules.
     qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
                  for name in INDEX_QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
@@ -2362,7 +2354,7 @@ def source_header(content, *, complete_references=False, complete_names=False):
     unparsed_package = (REFERENCE_PACKAGE_HEAD.search(declarations) is not None
                         and reference_package(declarations) != package_name)
     return SourceHeader(package_name, imports, names, set(INDEX_IDENTIFIER.findall(references)),
-                        qualified, escaped, unparsed_fun, unparsed_package, nested_comment)
+                        qualified, escaped, unparsed_fun, unparsed_package, nested_comment, not complete_literal)
 
 
 @dataclass
@@ -2441,6 +2433,204 @@ PLAIN_PARAMETER_DEFAULT = (r"(?:[+-]?(?:" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]
 LITERAL_ESCAPE = r"""\\(?:[btnr"'\\$]|u[0-9a-fA-F]{4})"""
 PLAIN_STRING_LITERAL = re.compile(r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + r')*"')
 PLAIN_CHAR_LITERAL = re.compile(r"'(?:[^'\\\r\n]|" + LITERAL_ESCAPE + r")'")
+
+
+class KotlinTemplate(NamedTuple):
+    end: int
+    entries: list[tuple[bool, str]]
+    proof_supported: bool
+
+
+KOTLIN_HIDDEN_START = re.compile(r"//|/\*|[\"'\x60$]")
+KOTLIN_INTERPOLATION_START = re.compile(r"//|/\*|[\"'\x60\x24{}]")
+KOTLIN_COMMENT_MARKER = re.compile(r"/\*|\*/")
+KOTLIN_LINE_END = re.compile(r"[\r\n]")
+KOTLIN_LITERAL_ESCAPE = re.compile(LITERAL_ESCAPE)
+MAX_TEMPLATE_DEPTH = 8
+
+
+def kotlin_comment_end(text, start):
+    if text.startswith("//", start):
+        end = KOTLIN_LINE_END.search(text, start + 2)
+        return (len(text) if end is None else end.start()), False, True
+    depth = 1
+    nested = False
+    for marker in KOTLIN_COMMENT_MARKER.finditer(text, start + 2):
+        if marker[0] == "/*":
+            depth += 1
+            nested = True
+        else:
+            depth -= 1
+            if not depth:
+                return marker.end(), nested, True
+    return len(text), nested, False
+
+
+def kotlin_quoted_end(text, start):
+    delimiter = text[start]
+    index = start + 1
+    while index < len(text):
+        if text[index] == delimiter:
+            return index + 1
+        if text[index] in "\r\n":
+            return None
+        index += 2 if delimiter == "'" and text[index] == "\\" else 1
+    return None
+
+
+def kotlin_interpolation_end(text, start, depth):
+    if depth > MAX_TEMPLATE_DEPTH:
+        return None
+    index = start
+    braces = 0
+    while marker := KOTLIN_INTERPOLATION_START.search(text, index):
+        index = marker.start()
+        token = marker[0]
+        if token in ("//", "/*"):
+            index, _, complete = kotlin_comment_end(text, index)
+            if not complete:
+                return None
+        elif token in ("'", "\x60"):
+            index = kotlin_quoted_end(text, index)
+            if index is None:
+                return None
+        elif token in ('"', "$"):
+            if token == "$":
+                quote = index + 1
+                while text[quote:quote + 1] == "$":
+                    quote += 1
+                if text[quote:quote + 1] != '"':
+                    index = quote
+                    continue
+            literal = kotlin_template(text, index, depth)
+            if literal is None:
+                return None
+            index = literal.end
+        elif token == "}":
+            if not braces:
+                return index
+            index += 1
+            braces -= 1
+        else:
+            braces += 1
+            if braces > MAX_TEMPLATE_DEPTH:
+                return None
+            index += 1
+    return None
+
+
+def kotlin_template(text, start, depth=0):
+    if depth > MAX_TEMPLATE_DEPTH:
+        return None
+    index = start
+    while text[index:index + 1] == "$":
+        index += 1
+    threshold = index - start
+    if threshold == 1 or text[index:index + 1] != '"':
+        return None
+    raw = text.startswith('"""', index)
+    delimiter = '"""' if raw else '"'
+    index += len(delimiter)
+    supported = threshold <= 3
+    threshold = max(1, threshold)
+    entries = []
+    while index < len(text):
+        if text.startswith(delimiter, index):
+            end = index + len(delimiter)
+            if raw and text[end:end + 1] == '"':
+                # Bounded proof does not depend on runs of closing quotes.
+                supported = False
+                while text[end:end + 1] == '"':
+                    end += 1
+            return KotlinTemplate(end, entries, supported)
+        char = text[index]
+        if not raw:
+            if char in "\r\n":
+                return None
+            if char == "\\":
+                escape = KOTLIN_LITERAL_ESCAPE.match(text, index)
+                supported &= escape is not None
+                index = escape.end() if escape is not None else index + 2
+                continue
+        if char != "$":
+            index += 1
+            continue
+        dollar = index
+        while text[index:index + 1] == "$":
+            index += 1
+        if index - dollar < threshold:
+            continue
+        if text[index:index + 1] == "{":
+            close = kotlin_interpolation_end(text, index + 1, depth + 1)
+            if close is None:
+                return None
+            if len(entries) < 16:
+                entries.append((False, text[index + 1:close]))
+            else:
+                supported = False
+            index = close + 1
+        elif identifier := IDENTIFIER.match(text, index):
+            if len(entries) < 16:
+                entries.append((True, identifier[0]))
+            else:
+                supported = False
+            index = identifier.end()
+        elif text[index:index + 1] == "\x60":
+            index = kotlin_quoted_end(text, index)
+            if index is None:
+                return None
+            supported = False
+    return None
+
+
+def kotlin_source_mask(text, *, keep_offsets=False):
+    """Mask complete Kotlin literals and comments; report a boundary that cannot be proven."""
+    nested_comment = False
+    if "$" not in text:
+        def mask(match):
+            nonlocal nested_comment
+            token = match[0]
+            if token.startswith("/*") and "/*" in token[2:]:
+                nested_comment = True
+            return " " * (len(token) if keep_offsets else 1)
+
+        return HIDDEN_TEXT.sub(mask, text), nested_comment, True
+
+    chunks = []
+    copied = 0
+    index = 0
+    complete = True
+    while marker := KOTLIN_HIDDEN_START.search(text, index):
+        start = marker.start()
+        token = marker[0]
+        if token in ("//", "/*"):
+            index, nested, complete = kotlin_comment_end(text, start)
+            nested_comment |= nested
+        elif token in ("'", "\x60"):
+            index = kotlin_quoted_end(text, start)
+            complete = index is not None
+            if complete and token == "\x60":
+                continue
+        else:
+            if token == "$":
+                index = start + 1
+                while text[index:index + 1] == "$":
+                    index += 1
+                if text[index:index + 1] != '"' or index - start == 1:
+                    continue
+            literal = kotlin_template(text, start)
+            complete = literal is not None
+            index = literal.end if literal is not None else None
+        if not complete:
+            index = len(text)
+        chunks.extend((text[copied:start], " " * (index - start if keep_offsets else 1)))
+        copied = index
+        if not complete:
+            break
+    chunks.append(text[copied:])
+    return "".join(chunks), nested_comment, complete
+
+
 PLAIN_PARAMETER = re.compile(r"(" + IDENTIFIER.pattern + r")\s*:\s*")
 PARAMETER_END = re.compile(r"(?:=\s*" + PLAIN_PARAMETER_DEFAULT + r"\s*)?(?:,\s*|$)")
 PLAIN_FUNCTION_HEADER = re.compile(IDENTIFIER.pattern + r"\s*\((?P<parameters>[^()]*)\)(?P<tail>[^()]*)")
@@ -2457,7 +2647,7 @@ ELSE_GUARD_BODY = re.compile(r"[^{}]*\}\s*else\s*\{")
 
 def preserved_mask(text):
     """Mask comments and literals without moving any offset the editor reported."""
-    return HIDDEN_TEXT.sub(lambda match: " " * len(match.group()), text)
+    return kotlin_source_mask(text, keep_offsets=True)[0]
 
 
 def scope_header(original):
@@ -2638,20 +2828,9 @@ def local_bindings(masked):
 
 CLOSED_LAMBDA_ATOM = (r"(?:" + IDENTIFIER.pattern + r"|(?=[+.\-0-9])" + PLAIN_PARAMETER_DEFAULT + "|"
                       + PLAIN_CHAR_LITERAL.pattern + "|" + PLAIN_STRING_LITERAL.pattern + ")")
-# A braced part still excludes nested literals, escapes and blocks. Its qualifiers are
-# tracked separately because the ordinary index masks strings before finding references.
-LAMBDA_TEMPLATE_EXPRESSION = r"""[^"'\\{}\r\n]+"""
-LAMBDA_TEMPLATE_BINDING = r"\$(?:(" + IDENTIFIER.pattern + r")|\{(" + LAMBDA_TEMPLATE_EXPRESSION + r")\})"
-LAMBDA_TEMPLATE_PART = re.compile(LITERAL_ESCAPE + "|" + LAMBDA_TEMPLATE_BINDING)
-LAMBDA_RAW_TEMPLATE_PART = re.compile(LAMBDA_TEMPLATE_BINDING)
-LAMBDA_TEMPLATE_ENTRY = r"\$(?:" + IDENTIFIER.pattern + r"|\{" + LAMBDA_TEMPLATE_EXPRESSION + r"\})"
-LAMBDA_TEMPLATE_LITERAL = r'"(?:[^"\\$\r\n]|' + LITERAL_ESCAPE + "|" + LAMBDA_TEMPLATE_ENTRY + r')*"'
-LAMBDA_RAW_TEMPLATE_LITERAL = r'"{3}(?:[^"$]|"(?!"{2})|' + LAMBDA_TEMPLATE_ENTRY + r')*"{3}'
 LAMBDA_EXPRESSION_TOKEN = re.compile(
-    r"(?P<space>\s+)|(?P<raw_template>" + LAMBDA_RAW_TEMPLATE_LITERAL + r")|"
-    r"(?P<literal>" + PLAIN_STRING_LITERAL.pattern + "|" + PLAIN_CHAR_LITERAL.pattern + "|"
-    + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<template>"
-    + LAMBDA_TEMPLATE_LITERAL + r")|(?P<name>" + IDENTIFIER.pattern + r")|"
+    r"(?P<space>\s+)|(?P<literal>" + PLAIN_CHAR_LITERAL.pattern + "|"
+    + FLOAT_DEFAULT + "|" + INTEGER_DEFAULT + r"(?:[lL]|[uU][lL]?)?)|(?P<name>" + IDENTIFIER.pattern + r")|"
     r"(?P<symbol>\?\.|\?:|->|===|!==|==|!=|<=|>=|&&|\|\||\+\+|--|!!|::|\.\.<|\.\.|[+*/%<>=!\-]=|"
     r"[.(),:{}?\[\]+*/%<>=!\-])"
 )
@@ -2671,20 +2850,35 @@ class LambdaDependencies(NamedTuple):
     qualified: set[tuple[str, ...]]
 
 
-def closed_lambda_dependencies(body, *, value_arguments=False, inherited_bindings=None):
+def closed_lambda_dependencies(body, *, value_arguments=False, inherited_bindings=None, template_depth=0):
     """Read one bounded expression; the compiler still decides types and overloads."""
     tokens = []
     positions = []
     end = 0
-    for token in LAMBDA_EXPRESSION_TOKEN.finditer(body):
-        if token.start() != end or len(tokens) >= 256:
+    template_literals = {}
+    while end < len(body):
+        if len(tokens) >= 256:
             return None
-        end = token.end()
-        if token.lastgroup != "space":
-            tokens.append((token[0], token.lastgroup))
-            positions.append(token.start())
-    if end != len(body):
-        return None
+        start = end
+        if body[start] in ('"', "$"):
+            literal = kotlin_template(body, start)
+            if literal is None or not literal.proof_supported:
+                return None
+            template_literals[start] = literal
+            kind = "template"
+            end = literal.end
+            value = body[start:end]
+        else:
+            token = LAMBDA_EXPRESSION_TOKEN.match(body, start)
+            if token is None:
+                return None
+            end = token.end()
+            if token.lastgroup == "space":
+                continue
+            kind = token.lastgroup
+            value = token[0]
+        tokens.append((value, kind))
+        positions.append(start)
     tokens.append(("", "end"))
     positions.append(len(body))
     cursor = 0
@@ -2833,32 +3027,30 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
         binding_scopes.pop()
         return parsed
 
-    def template(text):
-        if text.startswith('"""'):
-            parts = LAMBDA_RAW_TEMPLATE_PART.finditer(text[3:-3])
-        else:
-            parts = LAMBDA_TEMPLATE_PART.finditer(text[1:-1])
-        for count, part in enumerate(parts, start=1):
-            if count > 16:
+    def template(literal):
+        if template_depth >= MAX_TEMPLATE_DEPTH:
+            return False
+        for short, fragment in literal.entries:
+            if short:
+                if fragment in KOTLIN_HARD_KEYWORDS:
+                    return False
+                if not any(fragment in bindings for bindings in binding_scopes):
+                    dependencies.add(fragment)
+                    captures.add(fragment)
+                continue
+            embedded = closed_lambda_dependencies(fragment, inherited_bindings=binding_scopes,
+                                                  template_depth=template_depth + 1)
+            if embedded is None:
                 return False
-            name, fragment = part.groups()
-            if name is not None:
-                if name in KOTLIN_HARD_KEYWORDS:
-                    return False
-                if not any(name in bindings for bindings in binding_scopes):
-                    dependencies.add(name)
-                    captures.add(name)
-            elif fragment is not None:
-                embedded = closed_lambda_dependencies(fragment, inherited_bindings=binding_scopes)
-                if embedded is None:
-                    return False
-                dependencies.update(embedded.names)
-                captures.update(embedded.captures)
-                references = {tuple(QUALIFIED_SEPARATOR.split(name))
-                              for name in INDEX_QUALIFIED_REFERENCE.findall(fragment)}
-                if any(len(reference) > 17 for reference in references):
-                    return False
-                qualifiers.update(references)
+            dependencies.update(embedded.names)
+            captures.update(embedded.captures)
+            parameter_types.update(embedded.parameter_types)
+            references = {tuple(QUALIFIED_SEPARATOR.split(name))
+                          for name in INDEX_QUALIFIED_REFERENCE.findall(preserved_mask(fragment))}
+            if any(len(reference) > 17 for reference in references):
+                return False
+            qualifiers.update(references)
+            qualifiers.update(embedded.qualified)
         return True
 
     def operand(depth):
@@ -2877,8 +3069,8 @@ def closed_lambda_dependencies(body, *, value_arguments=False, inherited_binding
         elif take("{"):
             if not lambda_body(depth + 1) or not take("}"):
                 return False
-        elif tokens[cursor][1] in ("raw_template", "template"):
-            if not template(tokens[cursor][0]):
+        elif tokens[cursor][1] == "template":
+            if not template(template_literals[positions[cursor]]):
                 return False
             cursor += 1
         elif tokens[cursor][1] == "literal" or tokens[cursor][0] in ("true", "false", "null"):
@@ -2982,7 +3174,7 @@ def call_arguments(masked, original, offset):
             return None
         source_arguments = original[offset + arguments_start:offset + cursor]
         if tail[after:after + 1] != "{" and "{" not in tail[arguments_start:cursor]:
-            if not any(token[0].startswith('"') and "$" in token[0] and not PLAIN_STRING_LITERAL.fullmatch(token[0])
+            if '$"' not in source_arguments and not any(token[0].startswith('"') and "$" in token[0] and not PLAIN_STRING_LITERAL.fullmatch(token[0])
                        for token in HIDDEN_TEXT.finditer(source_arguments)):
                 return CallDependencies(set(INDEX_IDENTIFIER.findall(tail[:cursor])), False)
         value_arguments = closed_lambda_dependencies(source_arguments, value_arguments=True)
@@ -3996,7 +4188,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
                 or any(header is not None for header, _ in scopes[len(binding_scopes):])):
             return False
     active = source_header(overlay_bytes[0], complete_references=True, complete_names=True)
-    if active.escaped or active.unparsed_fun:
+    if active.escaped or active.unparsed_fun or active.incomplete_literal:
         return False
     call_scope = visible_packages(active)
 
@@ -4052,7 +4244,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
         view = disk_view(index)
-        if view is None or view.escaped or view.unparsed_fun:
+        if view is None or view.escaped or view.unparsed_fun or view.incomplete_literal:
             return False
         entries.append((view, index in chosen, True))
         for declared in view.names:
@@ -4060,7 +4252,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit, *, 
     candidates = []
     for path, content in zip(overlays, overlay_bytes):
         view = source_header(content, complete_references=True, complete_names=True)
-        if view.escaped or view.unparsed_fun:
+        if view.escaped or view.unparsed_fun or view.incomplete_literal:
             return False
         # The active buffer is traced from its call site. A declaration reached in another
         # unsaved tab can still depend on disk files that did not fit the corpus.

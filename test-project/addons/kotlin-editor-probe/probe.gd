@@ -184,6 +184,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_constructed_call_receiver", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetconstructedcallreceiver":
 		call_deferred("_kotlin_budget_constructed_call_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetnestedtemplates":
+		_kotlin_budget_nested_templates()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetqualifiedtemplates":
 		_kotlin_budget_qualified_templates()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetrawtemplates":
@@ -19957,6 +19959,81 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	get_tree().quit(failures)
 
 
+func _kotlin_budget_nested_templates() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "nested template probe requires CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var base := get_editor_interface().get_base_control()
+	var original := editor.text
+	var prefix := "package test.project\nimport proof.arguments.*\n// 😃 unsaved prefix\n"
+	var ordinary := 'budgetLambda { withText { item -> "${templateRender("note ${item + captured}".length)}" } }'
+	var raw := 'budgetLambda({ withText { item -> """${proof.foreign.templateQualified("""abc )} $item""".length)}""" } })'
+	var double := 'budgetTemplate($$"cost $notABinding $${templateRender(3)} $$templateLabel")'
+	var triple := 'budgetTemplate($$$"""cost $$notABinding\n$$${proof.foreign.queryLabel()?.length ?: 0} $$$templateLabel""")'
+	var positives: Array[bool] = []
+	for fixture in [
+		["val captured: Int = 7\n", ordinary, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
+		["", raw, "budgetLambda", "ZLambdaOnly.kt", "body: () -> Int"],
+		["", double, "budgetTemplate", "ZStringTemplate.kt", "text: String"],
+		["", triple, "budgetTemplate", "ZStringTemplate.kt", "text: String"],
+	]:
+		var header := prefix + str(fixture[0])
+		var source := header + "val chosen = " + str(fixture[1]) + "\n"
+		positives.append(await _budget_lambda_target(editor, base, source, fixture[3], fixture[4],
+			header.count("\n"), fixture[2]))
+	var refusals: Array[bool] = []
+	for fixture in [
+		["val captured = templateRender(7)\n", ordinary, "budgetLambda"],
+		["val captured: Int = 7\n", ordinary.replace("item + captured", "++mutableArgument"), "budgetLambda"],
+		["", triple.trim_suffix('""")'), "budgetTemplate"],
+		["", double.replace("$$templateLabel", "$$templateLabel ".repeat(17)), "budgetTemplate"],
+	]:
+		var header := prefix + str(fixture[0])
+		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
+		var row := header.count("\n")
+		refusals.append(await _p5295_lookup_refused(editor, base, fixture[2], row, editor.get_line(row).find(fixture[2]) + 1))
+	var label_path := "res://scripts/ZTemplateLabel.kt"
+	var label_source := FileAccess.get_file_as_string(label_path)
+	var late := FileAccess.open(label_path, FileAccess.WRITE)
+	_check(late != null, "could not move the template label behind the index header")
+	if late != null:
+		late.store_string(label_source.replace("val templateLabel", "// " + "x".repeat(16384) + "\nval templateLabel"))
+		late.close()
+	editor.text = prefix + "val chosen = " + triple + "\n"
+	var main_row := prefix.count("\n")
+	var omitted := await _p5295_lookup_refused(editor, base, "budgetTemplate", main_row,
+		editor.get_line(main_row).find("budgetTemplate") + 1)
+	var restore := FileAccess.open(label_path, FileAccess.WRITE)
+	_check(restore != null, "could not restore the template label")
+	if restore != null:
+		restore.store_string(label_source)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(label_path) == label_source
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_NESTED_TEMPLATES ordinary=", positives[0], " raw=", positives[1],
+		" double=", positives[2], " triple=", positives[3], " opaque_capture_refused=", refusals[0],
+		" mutation_refused=", refusals[1], " unclosed_refused=", refusals[2], " parts_limit_refused=", refusals[3],
+		" omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
+		"nested templates lost an exact overload or ignored an unproven interpolation")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close nested template probe")
+	await _frames(4)
+	print("KOTLIN_BUDGET_NESTED_TEMPLATES_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
 func _kotlin_budget_qualified_templates() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -19991,7 +20068,7 @@ func _kotlin_budget_qualified_templates() -> void:
 	for fixture in [
 		["val captured = templateRender(7)\n", tail, "budgetLambda"],
 		["", positional.replace("proof.foreign.queryLabel()?.length ?: 0", "proof.foreign.templateQualified(++mutableArgument)"), "budgetTemplate"],
-		["", positional.replace("proof.foreign.queryLabel()?.length ?: 0", 'proof.foreign.templateQualified("other".length)'), "budgetTemplate"],
+		["", positional.replace("proof.foreign.queryLabel()?.length ?: 0", 'proof.foreign.templateQualified("other ${++mutableArgument}".length)'), "budgetTemplate"],
 	]:
 		var header := prefix + str(fixture[0])
 		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
@@ -20064,7 +20141,7 @@ func _kotlin_budget_string_templates(raw: bool = false) -> void:
 	for fixture in [
 		["val local = templateRender(7)\n", tail.replace("captured", "local"), "budgetLambda"],
 		["", positional.replace("templateRender(3)", "++mutableArgument"), "budgetTemplate"],
-		["", positional.replace("templateRender(3)", "templateRender(\"other\".length)"), "budgetTemplate"],
+		["", positional.replace("templateRender(3)", "templateRender(\"other ${++mutableArgument}\".length)"), "budgetTemplate"],
 	]:
 		var header := prefix + str(fixture[0])
 		editor.text = header + "val chosen = " + str(fixture[1]) + "\n"
@@ -20469,7 +20546,7 @@ func _kotlin_budget_lambda_expression() -> void:
 	var refusals: Array[bool] = []
 	for unsupported in [
 		"budgetLambda { ++mutableArgument }",
-		"budgetLambda { \"score ${deriveArgument(\"other\".length)}\".length }",
+		"budgetLambda { \"score ${deriveArgument(\"other ${++mutableArgument}\".length)}\".length }",
 		"budgetLambda { val local = deriveArgument(3); local }",
 		"budgetLambda { deriveArgument(false).inc() }",
 	]:

@@ -1,0 +1,65 @@
+{
+  "headless": true,
+  "baseline_commit": "8352faec01129498674124d9ac50103e5efde686",
+  "native_artifacts_commit": "8352faec01129498674124d9ac50103e5efde686",
+  "native_source_diff": [],
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "inputs_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "native_library": "cc5a528b08a044661e08ba7c98d1b165df2fb99d5ecfcf431ca0c435fca1d2b3",
+    "binding_klib": "92bf6ff4bd46ba4079e7517a346974601259f8a0e7b44f2432970c9ee43a2df2",
+    "interop_klib": "c496842ad316381706863231b252f7cf48fc81fc57298e306a24e937f03b1091",
+    "konan_version": "b2355e3c8015c5390f8f1e0948408ed0849f9b97977294cc7e6f24c482d30576",
+    "compiler_plugin": "af564da54d4868c767171dabb6ecccdb88879e38676d927e2c5f46b61cbc06c8",
+    "runner": "0802ba7d896fe0ce91705ea5228705256f8fdb4bb525b71e5b981b5fdc4e8dfa",
+    "probe": "edf981ea0c27f1a68f90e006ea54c150337569bf9b35d30fcb3b3d6bfec6d309",
+    "disk_fixture": "891a0c6fd111c2e9bda5e092a1a2f6dfa9aa4417ec8933692061230d23b86575"
+  },
+  "host_sha256": {
+    "baseline": "af5d89631afa9b06df627b17a4e1704fffed7550157ede82049b48a53c75937d",
+    "candidate": "bb8de268ba7d8217381632d03b9fb51f2c2f3a6132c55ea1e38ec0195124ee51"
+  },
+  "candidate_patch_sha256": "74e94c74a6b6c6616c29beb625c9405833474dfbc0062c3290c657e88a777808",
+  "before": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetnestedtemplates",
+    "runner_exit": 1,
+    "engine_exit": 1,
+    "engine_seconds": 190.6,
+    "marker": "KOTLIN_BUDGET_NESTED_TEMPLATES ordinary=false raw=false double=false triple=false opaque_capture_refused=true mutation_refused=true unclosed_refused=true parts_limit_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "dfdeeb1329dbc2b0f4b549cf93b6438ebc08259485dc19ca65c61605fd5f808c"
+  },
+  "after": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetnestedtemplates",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 121.6,
+    "marker": "KOTLIN_BUDGET_NESTED_TEMPLATES ordinary=true raw=true double=true triple=true opaque_capture_refused=true mutation_refused=true unclosed_refused=true parts_limit_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "31f4769a506f4c5c6976900720d52407d209ec994e4f72fb835bed855c27dcbf"
+  },
+  "qualified_control": {
+    "command": "python3 -B parity/editor_tooling.py --only kbudgetqualifiedtemplates",
+    "runner_exit": 0,
+    "engine_exit": 0,
+    "engine_seconds": 98.2,
+    "marker": "KOTLIN_BUDGET_QUALIFIED_TEMPLATES package_call=true raw_chain=true local_member=true opaque_capture_refused=true mutation_refused=true nested_quote_refused=true omitted_refused=true disk=true over_budget=true",
+    "engine_log_sha256": "699cbf758ca832b913ef68b3c5e7cce3480fde4f6156b6394f668861968ef459"
+  },
+  "scope_cases": {
+    "before": 19,
+    "after": 20
+  },
+  "archived_artifacts": {},
+  "files_sha256": {
+    "README.md": "92064e55c3c5d979faee1c11fe79270165e42b32d0dfa12bdc416f3ff80f96e0",
+    "after-engine.log": "31f4769a506f4c5c6976900720d52407d209ec994e4f72fb835bed855c27dcbf",
+    "after-runner.log": "7d22f5042a9346ef50cd854a8fe0f863587ef28b42750e2a69cca84e648dd8a4",
+    "before-engine.log": "dfdeeb1329dbc2b0f4b549cf93b6438ebc08259485dc19ca65c61605fd5f808c",
+    "before-runner.log": "e9afbc8a92bac206b1fd3d9e86a8aea420b0f7eba3689621fe077b216f2887c4",
+    "control-engine.log": "699cbf758ca832b913ef68b3c5e7cce3480fde4f6156b6394f668861968ef459",
+    "control-runner.log": "490067f2be77bf69cf5878cc2dc22f9a0c50b80cda8f344b865ececcf3b2a3c5",
+    "scope-after.log": "c25b1444da37b3ee61d6ea39f79c2d878e473cca4919a9f00726490093817fdc",
+    "scope-before.log": "0a8abe885ea3cd6b733c4fda7f5b0a30da66a3c4b409ea97e29590e99f47b226",
+    "scope.py": "42361ad0b9760ae614a310424e29a1127fe7b004fe3ecd3939473d532282cf34"
+  }
+}

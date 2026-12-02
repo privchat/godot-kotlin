@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-r133-nav.I5kGAA/stock/parity/editor_tooling.py", line 2535, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/godot-r133-nav.I5kGAA/stock/parity/editor_tooling.py", line 2404, in main
+    raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+RuntimeError: kbudgetnestedtemplates (KOTLIN_BUDGET_NESTED_TEMPLATES_RESULT) exit 1; see /private/tmp/godot-r133-nav.I5kGAA/stock/logs/development/kbudgetnestedtemplates.log
