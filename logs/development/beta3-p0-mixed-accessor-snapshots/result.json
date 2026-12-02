@@ -1,0 +1,1414 @@
+{
+  "headless": true,
+  "base_commit": "10caa93f240a4d38a28e73d3e88072e0c01937d0",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "baseline_library_sha256": "a947b06d86678d244191c324e6355313e0b30232cbde1b49d7d0a5a26ee8e0e0",
+  "candidate_library_sha256": "c58647694221b4ae4054996a13bbf8528b91bb72c68e66dd04300b9205b79ba6",
+  "before": {
+    "exit": 1,
+    "stack": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10632,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10632,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10624,
+        "set typedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10635,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10636,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10636,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10637,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10637,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10643,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10643,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10646,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10646,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10647,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10647,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10648,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10648,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10652,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10652,
+        "kotlin_debug_mixed_setter_snapshots"
+      ]
+    ],
+    "variant": [],
+    "done": [
+      [
+        [
+          "16:0"
+        ],
+        "headless",
+        0
+      ]
+    ]
+  },
+  "after": {
+    "exit": 0,
+    "stack": [
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10632,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10632,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10624,
+        "set typedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10635,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10636,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10636,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10637,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10637,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10643,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10643,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10646,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10646,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10647,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10647,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10648,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10648,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10614,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10652,
+        "kotlin_debug_mixed_setter_snapshots"
+      ],
+      [
+        6,
+        "res://scripts/break_store.kt",
+        10618,
+        "set mixedSnapshotFixture",
+        "res://scripts/break_store.kt",
+        10652,
+        "kotlin_debug_mixed_setter_snapshots"
+      ]
+    ],
+    "variant": [
+      [
+        10614,
+        "records",
+        "Array",
+        "[{\n\"flags\": [true, null],\n\"n\": 7\n}]",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "Array",
+        "[{\n\"flags\": [true, null],\n\"n\": 7\n}]",
+        true
+      ],
+      [
+        10624,
+        "grouped",
+        "Dictionary",
+        "{\n\"cells\": [5, null]\n}",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "Nil",
+        "null",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "Array",
+        "[]",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "Array",
+        "[]",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "String",
+        "\"<collection unavailable>\"",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "String",
+        "\"<collection unavailable>\"",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "String",
+        "\"<collection exceeds debug limit>\"",
+        true
+      ],
+      [
+        10614,
+        "records",
+        "String",
+        "\"<collection unavailable>\"",
+        true
+      ],
+      [
+        10618,
+        "records",
+        "String",
+        "\"<collection unavailable>\"",
+        true
+      ]
+    ],
+    "done": [
+      [
+        [
+          "16:0"
+        ],
+        "headless",
+        0
+      ]
+    ]
+  },
+  "controls": {
+    "property-scalar-collection-setter-arguments": {
+      "exit": 0,
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10561,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10584,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10563,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10584,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10569,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10585,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10571,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10585,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10561,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10588,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10563,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10588,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10561,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10589,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10563,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10589,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10561,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10590,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10563,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10590,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10561,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10595,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10563,
+          "set scalarListFixture",
+          "res://scripts/break_store.kt",
+          10595,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10569,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10596,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10571,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10596,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10569,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10597,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10571,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10597,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10569,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10602,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10571,
+          "set scalarMapFixture",
+          "res://scripts/break_store.kt",
+          10602,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10577,
+          "set nestedListFixture",
+          "res://scripts/break_store.kt",
+          10603,
+          "kotlin_debug_scalar_collection_setter_arguments"
+        ]
+      ],
+      "variant": [
+        [
+          10561,
+          "listInput",
+          "Array",
+          "[7, null]",
+          true
+        ],
+        [
+          10563,
+          "listInput",
+          "Array",
+          "[7, null]",
+          true
+        ],
+        [
+          10569,
+          "mapInput",
+          "Dictionary",
+          "{\n\"first\": \"\u521d\",\n\"optional\": null\n}",
+          true
+        ],
+        [
+          10571,
+          "mapInput",
+          "Dictionary",
+          "{\n\"first\": \"\u521d\",\n\"optional\": null\n}",
+          true
+        ],
+        [
+          10561,
+          "listInput",
+          "Array",
+          "[]",
+          true
+        ],
+        [
+          10563,
+          "listInput",
+          "Array",
+          "[]",
+          true
+        ],
+        [
+          10561,
+          "listInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10563,
+          "listInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10561,
+          "listInput",
+          "String",
+          "\"<collection exceeds debug limit>\"",
+          true
+        ],
+        [
+          10563,
+          "listInput",
+          "String",
+          "\"<collection exceeds debug limit>\"",
+          true
+        ],
+        [
+          10561,
+          "listInput",
+          "String",
+          "\"<collection unavailable>\"",
+          true
+        ],
+        [
+          10563,
+          "listInput",
+          "String",
+          "\"<collection unavailable>\"",
+          true
+        ],
+        [
+          10569,
+          "mapInput",
+          "Dictionary",
+          "{}",
+          true
+        ],
+        [
+          10571,
+          "mapInput",
+          "Dictionary",
+          "{}",
+          true
+        ],
+        [
+          10569,
+          "mapInput",
+          "String",
+          "\"<collection exceeds debug limit>\"",
+          true
+        ],
+        [
+          10571,
+          "mapInput",
+          "String",
+          "\"<collection exceeds debug limit>\"",
+          true
+        ],
+        [
+          10569,
+          "mapInput",
+          "String",
+          "\"<collection unavailable>\"",
+          true
+        ],
+        [
+          10571,
+          "mapInput",
+          "String",
+          "\"<collection unavailable>\"",
+          true
+        ],
+        [
+          10577,
+          "nestedInput",
+          "Array",
+          "[[5]]",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            "19:0"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "property-packed-setter-arguments": {
+      "exit": 0,
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10661,
+          "set packedByteFixture",
+          "res://scripts/break_store.kt",
+          10719,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10667,
+          "set packedInt32Fixture",
+          "res://scripts/break_store.kt",
+          10720,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10673,
+          "set packedInt64Fixture",
+          "res://scripts/break_store.kt",
+          10721,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10679,
+          "set packedFloat32Fixture",
+          "res://scripts/break_store.kt",
+          10722,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10685,
+          "set packedFloat64Fixture",
+          "res://scripts/break_store.kt",
+          10723,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10691,
+          "set packedStringFixture",
+          "res://scripts/break_store.kt",
+          10724,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10697,
+          "set packedVector2Fixture",
+          "res://scripts/break_store.kt",
+          10725,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10703,
+          "set packedVector3Fixture",
+          "res://scripts/break_store.kt",
+          10726,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10709,
+          "set packedVector4Fixture",
+          "res://scripts/break_store.kt",
+          10727,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10715,
+          "set packedColorFixture",
+          "res://scripts/break_store.kt",
+          10728,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10691,
+          "set packedStringFixture",
+          "res://scripts/break_store.kt",
+          10729,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10673,
+          "set packedInt64Fixture",
+          "res://scripts/break_store.kt",
+          10730,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10673,
+          "set packedInt64Fixture",
+          "res://scripts/break_store.kt",
+          10731,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10673,
+          "set packedInt64Fixture",
+          "res://scripts/break_store.kt",
+          10732,
+          "kotlin_debug_packed_setter_arguments"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10733,
+          "kotlin_debug_packed_setter_arguments"
+        ]
+      ],
+      "variant": [
+        [
+          10661,
+          "byteInput",
+          "PackedByteArray",
+          "PackedByteArray(1, 255)",
+          true
+        ],
+        [
+          10667,
+          "int32Input",
+          "PackedInt32Array",
+          "PackedInt32Array(-2147483647, 2147483647)",
+          true
+        ],
+        [
+          10673,
+          "int64Input",
+          "PackedInt64Array",
+          "PackedInt64Array(-4294967297, 4294967297)",
+          true
+        ],
+        [
+          10679,
+          "float32Input",
+          "PackedFloat32Array",
+          "PackedFloat32Array(1.25, -2.5)",
+          true
+        ],
+        [
+          10685,
+          "float64Input",
+          "PackedFloat64Array",
+          "PackedFloat64Array(1.25, -2.5)",
+          true
+        ],
+        [
+          10691,
+          "stringInput",
+          "PackedStringArray",
+          "PackedStringArray(\"\u7f16\u8f91\", \"quote\")",
+          true
+        ],
+        [
+          10697,
+          "vector2Input",
+          "PackedVector2Array",
+          "PackedVector2Array(1, 2, 3, 4)",
+          true
+        ],
+        [
+          10703,
+          "vector3Input",
+          "PackedVector3Array",
+          "PackedVector3Array(1, 2, 3, 4, 5, 6)",
+          true
+        ],
+        [
+          10709,
+          "vector4Input",
+          "PackedVector4Array",
+          "PackedVector4Array(1, 2, 3, 4, 5, 6, 7, 8)",
+          true
+        ],
+        [
+          10715,
+          "colorInput",
+          "PackedColorArray",
+          "PackedColorArray(0.25, 0.5, 0.75, 1, 1, 0.75, 0.5, 0.25)",
+          true
+        ],
+        [
+          10691,
+          "stringInput",
+          "String",
+          "\"<packed array exceeds debug limit>\"",
+          true
+        ],
+        [
+          10673,
+          "int64Input",
+          "String",
+          "\"<packed array exceeds debug limit>\"",
+          true
+        ],
+        [
+          10673,
+          "int64Input",
+          "PackedInt64Array",
+          "PackedInt64Array()",
+          true
+        ],
+        [
+          10673,
+          "int64Input",
+          "Nil",
+          "null",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            86
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "property-node-setter-arguments": {
+      "exit": 0,
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10449,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10491,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10451,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10491,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10449,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10497,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10451,
+          "set borrowedNodeSetter",
+          "res://scripts/break_store.kt",
+          10497,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10457,
+          "set borrowedNode2DSetter",
+          "res://scripts/break_store.kt",
+          10502,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10464,
+          "set borrowedObjectSetter",
+          "res://scripts/break_store.kt",
+          10503,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10464,
+          "set borrowedObjectSetter",
+          "res://scripts/break_store.kt",
+          10510,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10464,
+          "set borrowedObjectSetter",
+          "res://scripts/break_store.kt",
+          10511,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10470,
+          "set concreteReferenceSetter",
+          "res://scripts/break_store.kt",
+          10517,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10470,
+          "set concreteReferenceSetter",
+          "res://scripts/break_store.kt",
+          10524,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10470,
+          "set concreteReferenceSetter",
+          "res://scripts/break_store.kt",
+          10525,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          10476,
+          "set engineMainLoopSetter",
+          "res://scripts/break_store.kt",
+          10528,
+          "kotlin_debug_node_setter_arguments"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10531,
+          "kotlin_debug_node_setter_arguments"
+        ]
+      ],
+      "variant": [
+        [
+          10449,
+          "nodeInput",
+          "EncodedObjectAsID",
+          "27866957320",
+          true
+        ],
+        [
+          10451,
+          "nodeInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10449,
+          "nodeInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10451,
+          "nodeInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10457,
+          "node2DInput",
+          "EncodedObjectAsID",
+          "27900511752",
+          true
+        ],
+        [
+          10464,
+          "objectInput",
+          "EncodedObjectAsID",
+          "27900511752",
+          true
+        ],
+        [
+          10464,
+          "objectInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10464,
+          "objectInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10470,
+          "referenceInput",
+          "EncodedObjectAsID",
+          "-9223372008903932408",
+          true
+        ],
+        [
+          10470,
+          "referenceInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10470,
+          "referenceInput",
+          "Nil",
+          "null",
+          true
+        ],
+        [
+          10476,
+          "loopInput",
+          "EncodedObjectAsID",
+          "27380418038",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            ":before=true:after=false:before=false:after=false:setter-child:owner-still-live:true:false:false:true:true:73:true:false:false"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "ordinary-debugger-collection-inspection": {
+      "exit": 0,
+      "stack": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          10551,
+          "kotlin_debug_collection_inspection"
+        ]
+      ],
+      "variant": [
+        [
+          10551,
+          "liveList",
+          "Array",
+          "[7, null]",
+          true
+        ],
+        [
+          10551,
+          "liveMap",
+          "Dictionary",
+          "{\n\"optional\": null,\n\"plain\": 13\n}",
+          true
+        ],
+        [
+          10551,
+          "customList",
+          "String",
+          "\"<collection unavailable>\"",
+          true
+        ],
+        [
+          10551,
+          "customMap",
+          "String",
+          "\"<collection unavailable>\"",
+          true
+        ],
+        [
+          10551,
+          "mixedList",
+          "Array",
+          "[8, \"<collection unavailable>\", \"<collection unavailable>\"]",
+          true
+        ],
+        [
+          10551,
+          "mixedMap",
+          "Dictionary",
+          "{\n\"inner\": \"<collection unavailable>\",\n\"n\": 9\n}",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            "0"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    },
+    "property-visible-inline-accessors": {
+      "exit": 0,
+      "stack": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11417,
+          "set visibleInlinePublic",
+          "res://scripts/break_store.kt",
+          11437,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11412,
+          "get visibleInlinePublic",
+          "res://scripts/break_store.kt",
+          11438,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11430,
+          "set visibleInlineVector",
+          "res://scripts/break_store.kt",
+          11440,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11425,
+          "get visibleInlineVector",
+          "res://scripts/break_store.kt",
+          11441,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          11412,
+          "get visibleInlinePublic",
+          "res://scripts/break_store.kt",
+          11444,
+          "kotlin_debug_visible_inline_accessors"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          11451,
+          "kotlin_debug_visible_inline_accessors"
+        ]
+      ],
+      "variant": [
+        [
+          11430,
+          "this",
+          "Vector2i",
+          "Vector2i(3, 7)",
+          true
+        ],
+        [
+          11430,
+          "entered",
+          "Vector2i",
+          "Vector2i(2, 9)",
+          true
+        ]
+      ],
+      "done": [
+        [
+          [
+            "44:16:2:23:true:42"
+          ],
+          "headless",
+          0
+        ]
+      ]
+    }
+  },
+  "archived_log_sha256": {
+    "before-engine.log": "f63e3428d95f690f82af12c9d17dca259deab277f0e79eead17c452d25b92eee",
+    "before-runner.log": "b4586243685b6c1fc5741e446879a2111f459b169839123ef1bad0d1e0392830",
+    "after-engine.log": "cb7094e6a27c7e625dabd01a6bd11380af028097da2c44b62dfb4a0c918926ff",
+    "after-runner.log": "b3745d7749e09897ccc920e69aebbab54ef4bef139c8497203882f7f629d7b75",
+    "property-scalar-collection-setter-arguments-engine.log": "0b2ca650b51f23d63a945dc4ad547719619cddb8ea3ca1d27ea77dc0b9a52808",
+    "property-scalar-collection-setter-arguments-runner.log": "6d62ebbe0f134ab69501179f6a70139c0b456e2678fd36ee25ef2d3e0dc890e7",
+    "property-packed-setter-arguments-engine.log": "aeecb4e95e4289ff048963effdfd0a08307120a13dbd805518c93d35ca16b419",
+    "property-packed-setter-arguments-runner.log": "083638b5abdcc7ecd5763d3c64c4c2ce609eccc0397fcaac8e68d773357c00a9",
+    "property-node-setter-arguments-engine.log": "5015d3750eed8c19bce508900b12bc9d848340bf20d3ea5b2321d6047fabee74",
+    "property-node-setter-arguments-runner.log": "22f4b754e60d821a6dc3b1d9e3f626d9c0540b6447ace41d7eaed5674b7e689f",
+    "ordinary-debugger-collection-inspection-engine.log": "af5c670ee5582d0d348abd4248979a04ca2d177416e219b090f33e2ef51f0f89",
+    "ordinary-debugger-collection-inspection-runner.log": "eeff9c554b8cc3e888212bf336e327e8fec6364185057fd55afef9921406c242",
+    "property-visible-inline-accessors-engine.log": "73eefe656fd8490acd7225606000820b16d8def6ef5c633d20add39d442218c3",
+    "property-visible-inline-accessors-runner.log": "018f3164d46ae5c5eb4f38ace595eeb910da83b2d456e37b071326523abee517",
+    "setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "before-build.log": "df999cc2a57a580d99829cba82fde352761a5c8fe55ccd155252b08cb07b95ee",
+    "after-build.log": "52c11f1a4f7a716e8a35a1ec8d9e673a89f4b2c5ef48c83292e63e8c44ec18dc",
+    "stdlib-storage.kt": "7831b63e0e119742c738357b0e0f60ece0e9d32affb7839f867cb48513b1d586",
+    "stdlib-storage.log": "8bebcfa6aeb3fb20f051dc16e8d7266d1b0c265e785654f43e60b1bfc5165e11",
+    "array-backed-control-before.log": "05b3b95d0facfa5e747b77428903e42b5d9d8e38bcfde6bcd2935b4c04f13b9f"
+  }
+}

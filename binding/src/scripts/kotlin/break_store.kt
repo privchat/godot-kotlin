@@ -10604,6 +10604,55 @@ class BreakStore : GodotScript() {
         return "$scalarContainerSteps:$customDebugContainerReads" // collection setter caller
     }
 
+    private var mixedSnapshotSteps = 0
+    private var mixedSnapshotCallbacks = 0
+    private var mutateMixedSnapshot = false
+
+    private var mixedSnapshotFixture: List<Map<String, Any?>>?
+        get() = null
+        set(records) {
+            mixedSnapshotSteps++ // mixed debug setter open
+            if (mutateMixedSnapshot) {
+                (records!!.first() as MutableMap<String, Any?>)["n"] = 41L
+            }
+            mixedSnapshotSteps++ // mixed debug setter close
+        }
+
+    private var typedSnapshotFixture: Map<String, List<Int?>>?
+        get() = null
+        set(grouped) {
+            check(grouped == null || grouped.size == 1) // mixed debug typed setter
+        }
+
+    fun kotlin_debug_mixed_setter_snapshots(): String {
+        mixedSnapshotSteps = 0
+        mixedSnapshotCallbacks = 0
+        val first = linkedMapOf<String, Any?>("n" to 7L, "flags" to arrayListOf(true, null))
+        mutateMixedSnapshot = true
+        mixedSnapshotFixture = arrayListOf(first) // mixed debug live call
+        mutateMixedSnapshot = false
+        check(first["n"] == 41L)
+        typedSnapshotFixture = linkedMapOf("cells" to listOf(5, null)) // mixed debug typed call
+        mixedSnapshotFixture = null // mixed debug null call
+        mixedSnapshotFixture = emptyList() // mixed debug empty call
+        val custom = object : AbstractList<Int>() {
+            override val size: Int get() { mixedSnapshotCallbacks++; return 1 }
+            override fun get(index: Int): Int { mixedSnapshotCallbacks++; return 5 }
+            override fun toString(): String { mixedSnapshotCallbacks++; return "unexpected" }
+        }
+        mixedSnapshotFixture = arrayListOf(linkedMapOf("value" to custom)) // mixed debug custom call
+        val cycle = linkedMapOf<String, Any?>()
+        cycle["self"] = cycle
+        mixedSnapshotFixture = arrayListOf(cycle) // mixed debug cycle call
+        mixedSnapshotFixture = arrayListOf(linkedMapOf("value" to ArrayList(List(63) { 1 }))) // mixed debug budget call
+        mixedSnapshotFixture = arrayListOf(linkedMapOf("value" to "x".repeat(4096))) // mixed debug text call
+        val unknown = object {
+            override fun toString(): String { mixedSnapshotCallbacks++; return "unexpected" }
+        }
+        mixedSnapshotFixture = arrayListOf(linkedMapOf("value" to unknown)) // mixed debug unknown call
+        return "$mixedSnapshotSteps:$mixedSnapshotCallbacks" // mixed debug caller
+    }
+
     private var packedSetterCount = 0
 
     private var packedByteFixture: godot.scripting.PackedByteArray?

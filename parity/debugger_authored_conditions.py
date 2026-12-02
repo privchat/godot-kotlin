@@ -1828,15 +1828,58 @@ def property_scalar_collection_setter_arguments(source):
             *([6, STORE, line, setter, STORE, invoked, function] for line, invoked, setter, *_ in frames),
             [6, STORE, nested[0], nested[2], STORE, nested[1], function],
         ],
-        "present_locals": {line: [name] for line, _, _, name, _, _ in frames},
-        "absent_locals": {nested[0]: ["nestedInput"]},
-        "variant_values": values,
-        "expected_variants": [[line, name, variant] for line, _, _, name, _, variant in frames],
+        "present_locals": {**{line: [name] for line, _, _, name, _, _ in frames}, nested[0]: ["nestedInput"]},
+        "variant_values": {**values, "nestedInput": ["[[5]]"]},
+        "expected_variants": [
+            *([line, name, variant] for line, _, _, name, _, variant in frames),
+            [nested[0], "nestedInput", "Array"],
+        ],
         "results": ["19:0"],
     }, [
         *[([STORE, line, setter], {}) for line, _, setter, *_ in frames],
         ([STORE, nested[0], nested[2]], {}),
     ]
+
+
+def property_mixed_nested_setter_arguments(source):
+    function = "kotlin_debug_mixed_setter_snapshots"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// mixed debug " + label))
+
+    opening, closing, typed = [marked(label) for label in ("setter open", "setter close", "typed setter")]
+    denied = '"<collection unavailable>"'
+    limit = '"<collection exceeds debug limit>"'
+    cases = (
+        ("live", '[{"n": 7, "flags": [true, null]}]', "Array"),
+        ("null", "null", "Nil"),
+        ("empty", "[]", "Array"),
+        ("custom", denied, "String"),
+        ("cycle", limit, "String"),
+        ("budget", limit, "String"),
+        ("text", limit, "String"),
+        ("unknown", denied, "String"),
+    )
+    frames = [(line, "set mixedSnapshotFixture", marked(f"{label} call"), "records", literal, kind)
+              for label, literal, kind in cases for line in (opening, closing)]
+    frames.insert(2, (typed, "set typedSnapshotFixture", marked("typed call"), "grouped", '{"cells": [5, null]}', "Dictionary"))
+    values = {}
+    for _, _, _, name, literal, _ in frames:
+        values.setdefault(name, []).append(literal)
+    return {
+        "anchors": [opening, closing, typed],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": list(values),
+        "expected_full_stacks": [
+            *([6, STORE, line, accessor, STORE, invoke, function] for line, accessor, invoke, _, _, _ in frames),
+        ],
+        "present_locals": {opening: ["records"], closing: ["records"], typed: ["grouped"]},
+        "variant_values": values,
+        "expected_variants": [[line, name, kind] for line, _, _, name, _, kind in frames],
+        "results": ["16:0"],
+    }, [([STORE, line, accessor], {}) for line, accessor, _, _, _, _ in frames]
 
 
 def property_packed_setter_arguments(source):
@@ -6125,6 +6168,7 @@ CASES = {
     "property-packed-setter-arguments": property_packed_setter_arguments,
     "ordinary-debugger-collection-inspection": ordinary_debugger_collection_inspection,
     "property-scalar-collection-setter-arguments": property_scalar_collection_setter_arguments,
+    "property-mixed-nested-setter-arguments": property_mixed_nested_setter_arguments,
     "property-member-extension-accessors": property_member_extension_accessors,
     "property-value-member-extensions": property_value_member_extensions,
     "property-top-level-extension-accessors": property_top_level_extension_accessors,

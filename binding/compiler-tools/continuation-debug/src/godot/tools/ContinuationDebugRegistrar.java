@@ -834,7 +834,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = IrTypesKt.getClassFqName(type);
             if (name == null) return false;
             if (ACCESSOR_MATH_TYPES.contains(name) || ACCESSOR_ARGUMENT_TYPES.contains(name)) return true;
-            if (isAccessorScalarContainer(type, name)) return true;
+            if (isAccessorCollectionType(type, name.asString(), 0)) return true;
             // Generated wrapper subclasses carry the same borrowed instance ID as GodotObject.
             return name.parent().asString().equals("godot.api") && isClassOrDerivedFrom(type, "godot.scripting.GodotObject");
         }
@@ -855,19 +855,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return false;
         }
 
-        private boolean isAccessorScalarContainer(IrType type, FqName name) {
-            if (!(type instanceof IrSimpleType simple)) return false;
+        private boolean isAccessorCollectionType(IrType type, String name, int depth) {
+            if (depth >= 3 || !(type instanceof IrSimpleType simple)) return false;
             var arguments = simple.getArguments();
-            return switch (name.asString()) {
+            return switch (name) {
                 case "kotlin.collections.List", "kotlin.collections.MutableList" ->
                     arguments.size() == 1 && arguments.get(0) instanceof IrTypeProjection element &&
-                    isDebuggerScalar(element.getType());
+                    isAccessorCollectionItem(element.getType(), depth + 1);
                 case "kotlin.collections.Map", "kotlin.collections.MutableMap" ->
                     arguments.size() == 2 && arguments.get(0) instanceof IrTypeProjection key &&
                     key.getType().equals(context.getIrBuiltIns().getStringType()) &&
-                    arguments.get(1) instanceof IrTypeProjection value && isDebuggerScalar(value.getType());
+                    arguments.get(1) instanceof IrTypeProjection value &&
+                    isAccessorCollectionItem(value.getType(), depth + 1);
                 default -> false;
             };
+        }
+
+        private boolean isAccessorCollectionItem(IrType type, int depth) {
+            if (isDebuggerScalar(type)) return true;
+            var name = IrTypesKt.getClassFqName(type);
+            if (name == null) return false;
+            // Dynamically typed leaves are inspected only through the runtime's detached value allowlist.
+            return name.asString().equals("kotlin.Any") || isAccessorCollectionType(type, name.asString(), depth);
         }
 
         private Site authoredAccessorOperand(IrSimpleFunction accessor, IrBlockBody body, boolean getter) {

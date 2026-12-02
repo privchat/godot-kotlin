@@ -109,7 +109,7 @@ private fun snapshotAccessorArgument(value: Any?): Any? {
     if (value is List<*> || value is Map<*, *>) {
         if (!godot.api.Thread.isMainThread()) return ACCESSOR_COLLECTION_UNAVAILABLE
         return try {
-            if (value is List<*>) scalarAccessorList(value) else scalarAccessorMap(value as Map<*, *>)
+            snapshotAccessorCollection(value)
         } catch (_: ConcurrentModificationException) {
             ACCESSOR_COLLECTION_UNAVAILABLE
         } catch (_: IndexOutOfBoundsException) {
@@ -139,37 +139,65 @@ private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
     else -> null
 }
 
-private fun scalarAccessorList(value: List<*>): Any {
-    if (value === emptyList<Any?>()) return CValue.Items(emptyList())
-    // Only inspect standard storage. Even size and iteration on an arbitrary implementation can run user code.
-    if (value::class != ArrayList::class) return ACCESSOR_COLLECTION_UNAVAILABLE
-    if (value.size > MAX_ACCESSOR_COLLECTION_ITEMS) return ACCESSOR_COLLECTION_TOO_LARGE
-    var textRemaining = MAX_ACCESSOR_COLLECTION_TEXT
-    val items = ArrayList<CValue>(value.size)
-    for (element in value) {
-        val item = scalarAccessorItem(element) ?: return ACCESSOR_COLLECTION_UNAVAILABLE
-        if (item is CValue.Text) textRemaining -= item.value.length
-        if (textRemaining < 0) return ACCESSOR_COLLECTION_TOO_LARGE
-        items.add(item)
+private const val MAX_ACCESSOR_COLLECTION_NESTING = 3
+
+private class AccessorCollectionBudget {
+    private var itemsLeft = MAX_ACCESSOR_COLLECTION_ITEMS
+    private var textLeft = MAX_ACCESSOR_COLLECTION_TEXT
+    var exceeded = false
+        private set
+
+    fun enter(depth: Int, count: Int): Boolean {
+        itemsLeft -= count
+        if (depth >= MAX_ACCESSOR_COLLECTION_NESTING || itemsLeft < 0) exceeded = true
+        return !exceeded
     }
-    return CValue.Items(items)
+
+    fun text(length: Int): Boolean {
+        textLeft -= length
+        if (textLeft < 0) exceeded = true
+        return !exceeded
+    }
 }
 
-private fun scalarAccessorMap(value: Map<*, *>): Any {
-    if (value === emptyMap<String, Any?>()) return CValue.Entries(emptyList())
-    if (value::class != LinkedHashMap::class && value::class != HashMap::class) return ACCESSOR_COLLECTION_UNAVAILABLE
-    if (value.size > MAX_ACCESSOR_COLLECTION_ITEMS) return ACCESSOR_COLLECTION_TOO_LARGE
-    var textRemaining = MAX_ACCESSOR_COLLECTION_TEXT
-    val entries = ArrayList<Pair<String, CValue>>(value.size)
-    for ((key, valueAtKey) in value) {
-        if (key !is String) return ACCESSOR_COLLECTION_UNAVAILABLE
-        val item = scalarAccessorItem(valueAtKey) ?: return ACCESSOR_COLLECTION_UNAVAILABLE
-        textRemaining -= key.length
-        if (item is CValue.Text) textRemaining -= item.value.length
-        if (textRemaining < 0) return ACCESSOR_COLLECTION_TOO_LARGE
-        entries.add(key to item)
+private fun snapshotAccessorCollection(value: Any): Any {
+    val budget = AccessorCollectionBudget()
+    return accessorCollection(value, 0, budget)
+        ?: if (budget.exceeded) ACCESSOR_COLLECTION_TOO_LARGE else ACCESSOR_COLLECTION_UNAVAILABLE
+}
+
+private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
+    if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
+    val scalar = scalarAccessorItem(value) ?: return null
+    return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
+}
+
+private val singletonAccessorListClass = listOf(Unit)::class
+private val arrayAccessorListClass = arrayOf(Unit, Unit).asList()::class
+private val singletonAccessorMapClass = mapOf("" to Unit)::class
+
+private fun accessorCollection(value: Any, depth: Int, budget: AccessorCollectionBudget): CValue? {
+    return when (value) {
+        is List<*> -> {
+            // Test storage before reading size or iterating. Author collections can run callbacks.
+            if (value !== emptyList<Any?>() && value::class != ArrayList::class &&
+                value::class != singletonAccessorListClass && value::class != arrayAccessorListClass
+            ) return null
+            if (!budget.enter(depth, value.size)) return null
+            CValue.Items(value.map { captureAccessorItem(it, depth + 1, budget) ?: return null })
+        }
+        is Map<*, *> -> {
+            if (value !== emptyMap<String, Any?>() && value::class != LinkedHashMap::class &&
+                value::class != HashMap::class && value::class != singletonAccessorMapClass
+            ) return null
+            if (!budget.enter(depth, value.size)) return null
+            CValue.Entries(value.entries.map { (key, item) ->
+                if (key !is String || !budget.text(key.length)) return null
+                key to (captureAccessorItem(item, depth + 1, budget) ?: return null)
+            })
+        }
+        else -> null
     }
-    return CValue.Entries(entries)
 }
 
 private fun <E> packedAccessorValue(

@@ -15131,6 +15131,10 @@ def main():
                        "--log", str(LOGS / "debugger-property-callable-setter-arguments-engine.log")],
                       "debugger-property-callable-setter-arguments", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-mixed-nested-setter-arguments",
+                       "--log", str(LOGS / "debugger-property-mixed-nested-setter-arguments-engine.log")],
+                      "debugger-property-mixed-nested-setter-arguments", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-packed-setter-arguments",
                        "--log", str(LOGS / "debugger-property-packed-setter-arguments-engine.log")],
                       "debugger-property-packed-setter-arguments", timeout=150).strip())

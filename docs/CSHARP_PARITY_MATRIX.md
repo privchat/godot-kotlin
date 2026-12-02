@@ -106,6 +106,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 当 Int／Long 旋转前的操作数已证明非零、两个参数读取均无副作用时，内联除法与取余保留作者续行和当前局部值。官方 beta3 远程调试覆盖负位移、超宽位移、动态零分母与带副作用的实参。后两者继续使用安全快照。 [专项验收](../logs/development/beta3-p0-rotated-divisor-continuations/result.json)
 
+官方 beta3 远程调试的访问器可查看有界 List／Map 嵌套标量和动态混合值。调试器显示入口快照，赋值修改实际集合后仍显示原值。自定义存储、任意对象、循环引用及超量整体拒绝，不会调用集合的作者方法或对象的 toString。 [专项验收](../logs/development/beta3-p0-mixed-accessor-snapshots/result.json)
+
 公开内联访问器的生成语句钩子可跨 Kotlin 模块链接。官方 beta3 远程调试验证 public 标量和 internal Vector2i 成员扩展访问器的 getter／setter、异常展开、外部实例和作者局部。 [专项验收](../logs/development/beta3-p0-visible-inline-accessors/result.json)
 
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
