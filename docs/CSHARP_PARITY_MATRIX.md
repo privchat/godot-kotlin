@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
+
 CodeEdit 核验限定调用、对象链、属性读取、安全调用和回退中的局部初始化器，拒绝错型或遗漏候选。 [专项验收](../logs/development/beta3-p0-psi-qualified-locals/result.json)
 
 原生 Git 定向刷新保留无关有效 JSON 草稿及撤销重做。无效草稿和迟到编辑会拒绝发布。 [专项验收](../logs/development/beta3-p0-linked-unsaved-json-reader-history/manifest.json)

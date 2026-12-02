@@ -2304,9 +2304,22 @@ internal class ScriptCallFrame(
         line: Int,
         create: () -> godot.scripting.EditorIconResult?,
     ) {
-        godot.scripting.withEditorIcon(owner) { scope ->
+        godot.scripting.withEditorResourceScope(owner, "Texture2D") { scope ->
             val result = userBoundary(site, null, sourcePath, line, create)
-            returnObjectId(scope.select(result))
+            returnObjectId(scope.select(result?.resource))
+        }
+    }
+
+    fun returnEditorResourceConversionResult(
+        owner: godot.scripting.GodotScript,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        convert: () -> godot.scripting.EditorResourceConversionResult?,
+    ) {
+        godot.scripting.withEditorResourceScope(owner, "Resource") { scope ->
+            val result = userBoundary(site, null, sourcePath, line, convert)
+            returnObjectId(scope.select(result?.resource))
         }
     }
 

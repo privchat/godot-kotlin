@@ -428,6 +428,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `@Tool EditorPlugin._get_plugin_icon()` 可返回 `EditorIconResult?`。`prepareMainScreenIcon` 只在本插件的图标回调中创建具体的原生 Texture2D 并运行配置代码。回调拒绝或未返回的纹理立即归还，跨次回调的凭证被拒绝。返回时 Godot 的 EditorDock 持有独立引用，Kotlin 在本次回调结束时归还自己的引用。借用主题图标的原有入口仍可用。[官方无头对照](../logs/development/beta3-p0-editor-icon-handoff/result.json)
 
+`@Tool EditorResourceConversionPlugin._convert(resource: Resource)` 可返回 `EditorResourceConversionResult?`。`prepareConvertedResource` 在本次主线程回调中创建并配置一个原生 Resource。拒绝、未选和旧回调的资源不会交给 Inspector。Godot 收下有效返回后，Kotlin 归还自身持有。实际 Inspector 资源选择器验证场景副本可保存和重载、原始转换对象和临时资源在插件仍启用时已释放，拒绝转换保留原资源。[官方对照](../logs/development/beta3-p0-editor-converter-ownership/result.json)
+
 `EditorInspectorPlugin.addPropertyBatch` 将现有编辑器行绑定到同一个对象的一组可编辑字段。提交时预检绑定、完整字段集和原生值类型，再在一个场景 UndoRedo 动作中更新。支持标量、数学值和打包数组。只读或已移除的行不能提交。已分配的未提交动作和全局重做会拒绝提交。无上下文且无操作的手工草稿在 beta3 无公开状态，调用方在自己的手工动作外使用此接口。[官方对照](../logs/development/beta3-p0-inspector-property-batch/result.json)
 
 `EditorPlugin.attachInspectorUndoRedoHook` 在原生 Inspector 编辑时读取拟修改字段及值。插件可在现有本地场景 UndoRedo 动作中为同一对象暂存标量和数学伴随字段。重复、错型或主字段冲突拒绝整组伴随操作，主编辑按 Inspector 规则提交。退出插件时关闭原生登记并释放回调。[官方对照](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)

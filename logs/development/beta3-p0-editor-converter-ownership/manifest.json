@@ -1,0 +1,49 @@
+{
+  "base_commit": "0b4461fb0fe5bfb0f3c1867f481d87ebb43a7e35",
+  "tested_source_patch_sha256": "e144b5c854557e34439b9e4d8167a68ab222c01d1cc8bb340711a68425d4cc5b",
+  "tested_source_tree": "02453dd098a609b0da21db2062c4435722dc64ba",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-converter-ownership/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "d9760a86b4bcbef141e2fa54a3fc7e0955361bcc35b9790e31773ae75fae831c",
+      "bytes": 4278
+    },
+    "baseline.json": {
+      "sha256": "c3178f484136a28ca565827b4a26d1f64475cbeec523e547aefce180bd168537",
+      "bytes": 4287
+    },
+    "converter-icon-controls.json": {
+      "sha256": "e07c7338990189085f6d1277b153f67ab350dd9fe467d315b53b832762978dd4",
+      "bytes": 6633
+    },
+    "raw.zip": {
+      "sha256": "45bcb67b76167ee22bba09379b15b7b6d04a8c925eecea382b520c74e8d022d0",
+      "bytes": 31047
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless real Inspector EditorResourcePicker conversion; no user desktop events",
+  "baseline_fixture": "same Inspector and signed .NET reference with original Kotlin RefCounted callback",
+  "observations": {
+    "rounds_per_engine": 2,
+    "original_conversion_stays_live_in_baseline": true,
+    "original_conversion_released_in_candidate": true,
+    "inspector_resource_continues_in_edited_scene": true,
+    "fresh_and_discarded_temporaries_released_while_plugin_active": true,
+    "declined_or_stale_result_preserves_original": true
+  }
+}
