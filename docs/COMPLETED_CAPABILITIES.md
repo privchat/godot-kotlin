@@ -261,6 +261,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 - 本批联合验收的源码提交 `9eb5b711e` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round149-exports/manifest.json)
 
+- 本批联合验收的源码提交 `da1640929` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round150-exports/manifest.json)
+
 - 本批联合验收的源码提交 `887a5183c` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round147-exports/manifest.json)
 
 - 本批联合验收的源码提交 `ca096f012` 通过 Kotlin/Native 门禁。Debug 与 Release 各 64 个导出场景通过，两个 PCK 摘要一致。 [无头记录](../logs/development/beta3-p0-round146-exports/manifest.json)
