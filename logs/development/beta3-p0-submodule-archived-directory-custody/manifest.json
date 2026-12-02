@@ -1,0 +1,309 @@
+{
+  "shared_base": "9eb5b711e8b98b7e39e3ed19ee01d91b8382fbf7",
+  "context": "Private baseline with verified R150 and R151 source patches applied.",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "debug_binding_sha256": "3218a0bb06b2999506fc3ca07337fe3d1b26c64cf061448d45a2ea6b12618bf5",
+  "command": "python3 -B parity/editor_vcs.py --submodule-structural-completion-only --submodule-structural-custody <mode> --evidence <json>",
+  "source_sha256": {
+    "submodule_step_receipt.py": "ea4cb3d70aae77603278aae0c8e6160d183d89f23f1757811981e79f193bd766",
+    "parity/editor_vcs.py": "7e968385b65abeed4be6c1b43931e62e5679a43743c28a7932a60dfed654d0b9",
+    "dev.py": "90500c48946f4916abc5bc3bfaebee3bcf72f73ea46fb7a9a258fc462c50e1a8"
+  },
+  "old_forward": {
+    "exit": 1,
+    "reason": "incomplete destination directory has no verified remaining file",
+    "log_sha256": "47541e20f460dee4bb417fb3eb05f3db31be54f4fe2227842f0eae3243c66527"
+  },
+  "cases": {
+    "forward": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193801119,
+          "installed_inode": 193801688,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193801127,
+          "installed_inode": 193801740,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193801129,
+          "installed_inode": 193802883,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {
+        "reshape/deep/first.bin": "82cddfcbbf67c108a40aa90e98317741c8e47f0a35032e329a2678eaccb62edc",
+        "reshape/second.bin": "879b6642af3099f0a15cf73df75557d58ceafa92f9c18d67cf8ef2d0f67acbb9"
+      },
+      "target_directory_inode": 193801740,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": false,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "d6904f06d4dbda712725858567284711c84ea5ede09745cbf067bf251af0f945",
+      "evidence_sha256": "368f3b51287e098d785dfcdaa1a6a5aa12bb90c10715833b6782b10a9c7d99bc"
+    },
+    "reverse": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193801497,
+          "installed_inode": 193801659,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193801498,
+          "installed_inode": 193801716,
+          "late_edit_retained": false
+        },
+        {
+          "path": "asset.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193801496,
+          "installed_inode": 193802848,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {
+        "flatten/deep/first.bin": "751790177073a02d0c4947d739103e4c41a2c105c9fe43cf976a5ea6080f0bca",
+        "flatten/second.bin": "57eecb520a17cbb14a7fdb81c74240286369301f6502278f10085227bd31c8af"
+      },
+      "target_directory_inode": 193801659,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0,
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": false,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "261332f448be99d2467413d8aa26d44bf538c1cc94c8f722ffdcddf32ae66d88",
+      "evidence_sha256": "fe8d025e92c47039b30c216fcbd3baa781d0c318c68cb018405e518c4cb89345"
+    },
+    "no-archive": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193806514,
+          "installed_inode": 193809139,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193806518,
+          "installed_inode": 193809243,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193806519,
+          "installed_inode": 193811053,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {},
+      "target_directory_inode": 193809243,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": true,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "cae1e7293f05de44f27a981309aab0f7a4788e110d3e4e6d8595ab55a62ba69a",
+      "evidence_sha256": "3b1790e332ba41bc6f43c48dd41bb194b591699ebb3297b0cf20821cce83798b"
+    },
+    "moved": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193807862,
+          "installed_inode": 193809168,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193807866,
+          "installed_inode": 193809273,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193807867,
+          "installed_inode": 193811102,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {},
+      "target_directory_inode": 193811115,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": true,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "d40a7305bd57666939d39adffb69058b701db11d91c21b279aff96d5026cfdcd",
+      "evidence_sha256": "c9082e5ee90318d5977332f91fd6a1292531a798abe0e0d02093b79bf3afa188"
+    },
+    "proof": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193812780,
+          "installed_inode": 193816910,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193812784,
+          "installed_inode": 193818809,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193812785,
+          "installed_inode": 193819034,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {},
+      "target_directory_inode": 193818809,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": true,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "9e083329fa223b51bccd27e0d67e65a24af269cda23bcf4e48c7be7447244d6c",
+      "evidence_sha256": "5531844fb434c51f4d18c0331e978702a970bfd922c5cc3d01e9752222df62c7"
+    },
+    "late-user": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193814576,
+          "installed_inode": 193818471,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193814580,
+          "installed_inode": 193818913,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193814581,
+          "installed_inode": 193819167,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {},
+      "target_directory_inode": 193818913,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": true,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "c4d2814fb54fb8c97a9930d9b87a116d5497aee21b9cc6c43bad99cb6239c615",
+      "evidence_sha256": "0ebb8bb27dfb0c27278ae0dafcfc859c36be9cdcad16e60f0450ed11abbbcee4"
+    },
+    "late-proof-exact": {
+      "prior_structural_exchanges": [
+        {
+          "path": "flatten",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193818604,
+          "installed_inode": 193819215,
+          "late_edit_retained": false
+        },
+        {
+          "path": "reshape",
+          "structural": true,
+          "editor_exit": 0,
+          "retained_original_inode": 193818608,
+          "installed_inode": 193819347,
+          "late_edit_retained": false
+        },
+        {
+          "path": "variant.txt",
+          "structural": false,
+          "editor_exit": 0,
+          "retained_original_inode": 193818609,
+          "installed_inode": 193819392,
+          "late_edit_retained": false
+        }
+      ],
+      "restored": {},
+      "target_directory_inode": 193819347,
+      "index_refs_objects_receipt_preserved": true,
+      "editor_exits": [
+        0
+      ],
+      "interruption_exit": -9,
+      "refused": true,
+      "other_missing_files": 40,
+      "exit": 0,
+      "log_sha256": "e65061078595ccf13f674b3cbc60936b70f96f7d05fd595e8580001469332d27",
+      "evidence_sha256": "9c53a366873511999c93190f6e472cd75fe0bee64b40048359cfdc29d38af277"
+    }
+  },
+  "raw_sha256": "b624ecf3ac3875a9b1d7fe4e65f26bc01cd0b69bd1fcfc8fd6644bd6257eca8c"
+}

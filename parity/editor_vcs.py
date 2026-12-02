@@ -4288,14 +4288,108 @@ def verify_missing_submodule_structural_slot(engine, root, payload, child, admin
     return result
 
 
+def verify_archived_empty_structural_directory(engine, root, payload, child, admin, git_snapshot, options,
+                                               receipt, reverse, completed):
+    case = payload["case"]
+    side = "original" if reverse else "target"
+    stem = "flatten" if reverse else "reshape"
+    directory = child / stem
+    deep = directory / "deep"
+    archive = next(path for path in sorted(admin.glob("kotlin-submodule-structure-*"))
+                   if json.loads((path / "record.json").read_text())["path"] == stem)
+    record = archive / "record.json"
+    proof = json.loads(record.read_bytes())
+    assert proof["prepared_directories"][stem][1] == directory.stat().st_ino and proof["destination"] == side, case
+    known = {path: path.read_bytes() for path in (deep / "first.bin", directory / "second.bin")}
+    ordinary = sorted(path for name in GROUPED_DIRECTORY_ROOTS for path in (child / name).glob("asset-*.bin"))
+    assert len(ordinary) == len(GROUPED_DIRECTORY_ROOTS) * GROUPED_DIRECTORY_FILE_COUNT, case
+    for path in (*known, *ordinary):
+        path.unlink()
+    if not reverse:
+        deep.rmdir()
+    late_proof = case.endswith("-late-proof")
+    blocked = case.endswith(("-no-archive", "-moved", "-proof", "-late-user"))
+    if case.endswith("-no-archive"):
+        archive.rename(root.parent / "parked-valid-archive")
+    elif case.endswith("-moved"):
+        directory.rename(root.parent / "parked-valid-directory")
+        directory.mkdir()
+    elif case.endswith("-proof") and not late_proof:
+        proof["prepared_files"][str((deep / "first.bin").relative_to(child))][-1] = "0" * 64
+        record.write_text(json.dumps(proof))
+    live_identity = directory.lstat().st_dev, directory.lstat().st_ino
+    if reverse:
+        deep_identity = deep.lstat().st_dev, deep.lstat().st_ino
+    metadata = (admin / "index", admin / "HEAD", admin / "logs/HEAD", receipt)
+    if archive.exists():
+        metadata += (record, archive / "retained")
+    assert all(path.is_file() for path in metadata), case
+
+    def custody():
+        return {path: (path.lstat().st_ino, path.lstat().st_mtime_ns, path.read_bytes()) for path in metadata}
+
+    protected = custody()
+    if late_proof:
+        replacement = admin / "fixture-late-archive-record"
+        replacement.write_bytes(record.read_bytes())
+        replacement.chmod(0o600)
+        payload.update(late_recovery_index=str(replacement), live_recovery_index=str(record))
+        expected_record = replacement.lstat().st_ino, replacement.lstat().st_mtime_ns, replacement.read_bytes()
+    before = git_snapshot()
+    steps = (deep / "first.bin", directory / "second.bin") if reverse else (deep, directory / "second.bin")
+    recovered = {}
+    exits = []
+    for index, selected in enumerate(steps):
+        relative = selected.relative_to(child).as_posix()
+        phase = f"recover-{side}-directory" if selected == deep else f"recover-{side}-file"
+        payload.update(receipt_phase=phase, expected_receipt="", record_name=receipt.name,
+                       missing_file=relative, missing_directory=relative, expected_file_count=1,
+                       restore_original_directory=reverse, restore_original_file=reverse,
+                       recovery_refused_at_preview=blocked and not case.endswith(("-late-user", "-late-proof")))
+        if case.endswith("-no-archive"):
+            payload["expected_recovery_refusal"] = "no verified remaining file"
+        elif case.endswith("-moved"):
+            payload["expected_recovery_refusal"] = "destination directory inode changed"
+        elif case.endswith("-proof"):
+            payload["expected_recovery_refusal"] = "does not match a recorded Git blob"
+        if case.endswith("-late-user"):
+            payload["late_partial_file"] = f"{stem}/second.bin"
+        if not blocked:
+            payload["follow_up_recovery"] = ("1 verified missing file remains under an existing parent." if index == 0
+                                             else f"{len(ordinary)} verified missing files remain under existing parents.")
+        (root / "submodule-checkout.json").write_text(json.dumps(payload))
+        result = run(engine, root, "--editor", write=True, launch_options=options, timeout=90)
+        assert f"case={case} phase={phase} cleanup=true ok=true" in result["output"] and "ERROR:" not in result["output"], case
+        exits.append(result["exit"])
+        after = git_snapshot()
+        if late_proof:
+            protected[record] = expected_record
+        assert after[1:3] == before[1:3] and custody() == protected, case
+        assert (directory.lstat().st_dev, directory.lstat().st_ino) == live_identity, case
+        if reverse:
+            assert (deep.lstat().st_dev, deep.lstat().st_ino) == deep_identity, case
+        if blocked:
+            assert after == before and not any(path.exists() for path in (*known, *ordinary)), case
+            break
+        leaf = deep / "first.bin" if selected == deep else selected
+        assert leaf.read_bytes() == known[leaf] and not any(path.exists() for path in ordinary), case
+        assert {path for path in before[0] if before[0][path] != after[0][path]} <= {leaf}, case
+        recovered[leaf.relative_to(child).as_posix()] = hashlib.sha256(leaf.read_bytes()).hexdigest()
+        before = after
+    return {"prior_structural_exchanges": completed, "restored": recovered, "target_directory_inode": live_identity[1],
+            "index_refs_objects_receipt_preserved": True, "editor_exits": exits, "interruption_exit": -9,
+            "refused": blocked, "other_missing_files": len(ordinary)}
+
+
 def verify_structural_submodule_completion(engine, root, payload, child, admin, git_snapshot, options, receipt, *, export_retained=False, ordinary=False):
     case = payload["case"]
     prefix = ("receipt-before-ordinary-completion-" if ordinary else
               "receipt-before-structural-retained-" if export_retained else "receipt-before-structural-completion-")
     kind = case.removeprefix(prefix)
+    archived_custody = kind.startswith("custody-")
     repair_after_restore = kind == "mixed-stage-restore-repair"
-    reverse = kind in ("reverse", "file", "mixed-stage-reverse", "mixed-stage-split-reverse") or repair_after_restore
-    run_series = kind in ("forward", "reverse", "mixed-stage-forward", "mixed-stage-reverse", "mixed-stage-split",
+    reverse = kind == "custody-reverse" or kind in ("reverse", "file", "mixed-stage-reverse", "mixed-stage-split-reverse") or repair_after_restore
+    run_series = archived_custody or kind in ("forward", "reverse", "mixed-stage-forward", "mixed-stage-reverse", "mixed-stage-split",
                           "mixed-stage-split-reverse") or repair_after_restore
     old, new = payload["current"], payload["target"]
     if reverse:
@@ -4307,6 +4401,8 @@ def verify_structural_submodule_completion(engine, root, payload, child, admin, 
         git(child, "restore", f"--source={old}", "--worktree", "--", "variant.txt")
     else:
         git(child, "restore", f"--source={new}", "--worktree", "--", "asset.txt")
+    if archived_custody:
+        git(child, "restore", f"--source={old if reverse else new}", "--worktree", "--", *GROUPED_DIRECTORY_ROOTS)
     mixed_staging = kind.startswith("mixed-stage-")
     late_stage_bytes = None
     shared = None
@@ -4483,6 +4579,9 @@ MacFiles.rename = _rename_after_verified_shape
                                                      options, receipt, archive, kind, reverse, custody, leaves)
     if kind == "locked":
         assert (admin / "index.lock").read_bytes() == b"existing user lock", case
+    if archived_custody:
+        return verify_archived_empty_structural_directory(engine, root, payload, child, admin, git_snapshot,
+                                                         options, receipt, reverse, completed)
     if run_series:
         expected_worktree = {**desired, "asset.txt": b"before\x00" if reverse else b"after\x00",
                              "variant.txt": b"original second side\x00" if reverse else b"target second side\x00"}
@@ -7352,7 +7451,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                                  or bounded_missing_fixture)
     grouped_file_fixture = step_restage == "recover-grouped-files"
     grouped_mixed_fixture = step_restage == "recover-grouped-mixed"
-    grouped_directory_fixture = grouped_file_fixture or grouped_mixed_fixture or step_restage == "recover-grouped-directories"
+    archive_custody_fixture = structural_completion_fixture and any("-completion-custody-" in case for case in cases or ())
+    grouped_directory_fixture = grouped_file_fixture or grouped_mixed_fixture or archive_custody_fixture or step_restage == "recover-grouped-directories"
     recovery_directory_fixture = step_restage == "recover-directory" or missing_mixed_directory_fixture or scattered_missing_fixture
     recovery_original_directory_fixture = step_restage == "recover-original-directory" or missing_mixed_directory_fixture or scattered_missing_fixture
     missing_mixed_fixture = step_restage == "recover-missing-and-mixed"
@@ -7425,7 +7525,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         for directory in directories:
             subtree = leaf / directory
             subtree.mkdir(parents=True)
-            keeps_loose_parent = grouped_file_fixture or (
+            keeps_loose_parent = grouped_file_fixture or archive_custody_fixture or (
                 grouped_mixed_fixture and directory == GROUPED_DIRECTORY_ROOTS[1] and not grouped_retirement)
             witness = (subtree if keeps_loose_parent else subtree.parent) / "witness.bin"
             omit_witness = single and single.endswith("-no-witness") and (
@@ -9713,6 +9813,7 @@ def main() -> int:
     parser.add_argument("--submodule-mixed-files-export-paths-only", action="store_true")
     parser.add_argument("--submodule-mixed-files-export-structural-only", action="store_true")
     parser.add_argument("--submodule-structural-completion-only", action="store_true")
+    parser.add_argument("--submodule-structural-custody", choices=("forward", "reverse", "no-archive", "moved", "proof", "late-user", "late-proof"))
     parser.add_argument("--submodule-structural-split-only", action="store_true")
     parser.add_argument("--submodule-absent-structural-only", action="store_true")
     parser.add_argument("--submodule-partial-structural-only", action="store_true")
@@ -9739,6 +9840,8 @@ def main() -> int:
     if args.aggregate_group and any(value for name, value in vars(args).items()
                                     if name not in ("aggregate_group", "godot_app", "extension_dir", "evidence")):
         parser.error("--aggregate-group cannot be combined with a focused probe mode")
+    if args.submodule_structural_custody and not args.submodule_structural_completion_only:
+        parser.error("--submodule-structural-custody requires --submodule-structural-completion-only")
     if args.bounded_mixed_files_case and not args.submodule_step_complete_bounded_mixed_files_only:
         parser.error("--bounded-mixed-files-case requires --submodule-step-complete-bounded-mixed-files-only")
     if args.bounded_missing_case and not args.submodule_step_recover_bounded_missing_only:
@@ -9951,6 +10054,8 @@ def main() -> int:
                                                                  "small-ancestor-partial-finished-original-direction")}
                 cases = tuple("receipt-before-missing-grouped-mixed-" + suffix
                               for suffix in suffixes[args.grouped_missing_mixed_case])
+            if args.submodule_structural_custody:
+                cases = ("receipt-before-structural-completion-custody-" + args.submodule_structural_custody,)
             if args.submodule_step_recover_shared_index:
                 cases = ("receipt-before-missing-shared-index-" + args.submodule_step_recover_shared_index,)
             if args.bounded_mixed_files_case:

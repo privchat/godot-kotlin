@@ -978,7 +978,7 @@ def read_retained_structure(directory, stem, files, parents):
     return contents, fingerprints
 
 
-def inspect_structural_archive(stack, checkout, admin, admin_fd, name, receipt, trees):
+def inspect_structural_archive(stack, checkout, admin, admin_fd, name, receipt, trees, *, directory_proof=None):
     directory = owned_directory(stack, admin / name, private=True)
     need(exact_spelling(os.listdir(admin_fd), name) and set(os.listdir(directory)) == {"record.json", "retained"},
          "retained structural archive contents differ")
@@ -992,6 +992,8 @@ def inspect_structural_archive(stack, checkout, admin, admin_fd, name, receipt, 
         return None
     stem, destination = data["path"], data["destination"]
     need(isinstance(stem, str) and destination in ("original", "target"), "invalid retained structural direction or path")
+    if directory_proof is not None and (stem, destination) != directory_proof:
+        return None
     source = "target" if destination == "original" else "original"
     roots = overlapping_tree_paths(trees[source], trees[destination])
     raw_path = stem.encode()
@@ -1014,6 +1016,10 @@ def inspect_structural_archive(stack, checkout, admin, admin_fd, name, receipt, 
          os.path.samestat(os.fstat(directory), os.stat(name, dir_fd=admin_fd, follow_symlinks=False)),
          "retained structural archive changed during inspection")
     token = hashlib.sha256(json.dumps([receipt, name, witness, old_dirs, files], sort_keys=True).encode()).hexdigest()
+    if directory_proof is not None:
+        need(new_dirs and files == old_files, "the displaced structural archive no longer proves the directory")
+        return {"archive": name, "snapshot": token, "archive_identity": identity(os.fstat(directory)),
+                "prepared_directories": new_dirs}
     if old_dirs:
         manifest = {"schema": "godot-kotlin-retained-submodule-directory-v1", "receipt": receipt,
                     "archive": name, "path": stem, "side": source,
@@ -1031,6 +1037,46 @@ def inspect_structural_archive(stack, checkout, admin, admin_fd, name, receipt, 
     return {"archive": name, "path": stem, "side": source, "size": sum(row[4] for row in files.values()),
             "edited": files != old_files, "sha256": hashlib.sha256(content).hexdigest(), "snapshot": token,
             "directory": bool(old_dirs)}, content
+
+
+def archived_destination_directory(checkout, checkout_fd, admin, admin_fd, receipt, trees, stem, side, parents,
+                                   reviewed=None):
+    names = sorted(name for name in os.listdir(admin_fd) if STRUCTURE_NAME.fullmatch(name))
+    need(len(names) <= 32, "retained structural archive list exceeds the inspection bound")
+    proofs = []
+    for name in names:
+        if reviewed is not None and name != reviewed["archive"]:
+            continue
+        with ExitStack() as archive_stack:
+            proof = inspect_structural_archive(archive_stack, checkout, admin, admin_fd, name, receipt, trees,
+                                              directory_proof=(stem, side))
+        if proof is not None:
+            proofs.append(proof)
+    need(len(proofs) == 1, "an incomplete destination directory has no verified remaining file or unique archive")
+    proof, = proofs
+    recorded = proof.pop("prepared_directories")
+    checked = {} if reviewed is None else reviewed["parents"]
+    for path, expected in sorted(recorded.items()):
+        if reviewed is not None and path not in checked:
+            continue
+        if path != stem and path in parents and reviewed is None:
+            # A directory already verified through its live contents needs no archive witness.
+            continue
+        if reviewed is None and path != stem and not os.path.lexists(checkout / path):
+            continue
+        with worktree_target(checkout_fd, path) as (parent, leaf):
+            descriptor = os.open(leaf, DIR_FLAGS, dir_fd=parent)
+            try:
+                need(identity(os.fstat(descriptor)) == expected and parents.get(path, expected) == expected,
+                     "recorded destination directory inode changed")
+            finally:
+                os.close(descriptor)
+        if reviewed is None:
+            checked[path] = expected
+    need(stem in checked, "the archive does not bind the existing destination directory")
+    proof["parents"] = checked
+    need(reviewed is None or proof == reviewed, "structural archive changed after confirmation opened")
+    return proof
 
 
 def retained_exchange_files(root, receipt, selected=None, expected=None, output=None, *, source_receipt=None, exact=False):
@@ -1537,6 +1583,23 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         verify_structural_slot(stem, parent, leaf, structural_fingerprints(stem, fingerprints),
                                                structural_fingerprints(stem, parents), MacFiles())
 
+            archive_custody = {}
+            desired_side = "original" if recover_original else "target"
+            archived_trees = ({"target": other_tree, "original": files} if recover_original
+                              else {"original": other_tree, "target": files})
+
+            def verify_archived_destination(raw_stem, parents):
+                stem = raw_stem.decode()
+                reviewed = archive_custody.get(raw_stem)
+                proof = archived_destination_directory(checkout, checkout_fd, admin, admin_fd, name, archived_trees,
+                                                        stem, desired_side, parents, reviewed)
+                archive_custody[raw_stem] = proof
+                parents.update(proof["parents"])
+
+            def verify_archive_custody(parents):
+                for stem in archive_custody:
+                    verify_archived_destination(stem, parents)
+
             def capture_missing(missing_files, destination_roots=()):
                 if not structural_roots:
                     return capture_mixed_recovery_paths(stack, checkout, admin, other_tree, files, probe,
@@ -1558,6 +1621,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 parents.update(absent_parents)
                 opposite_roots = tuple(sorted(root for root in structural_roots if root not in absent_roots and
                                               captured[root.decode()][0] == "original"))
+                verify_archive_custody(parents)
                 if grouped_recovery:
                     absent_paths = set(absent_roots).union(*(structural_roots[root] for root in absent_roots))
                     partial = (missing_files & structural_paths) - absent_paths
@@ -1565,9 +1629,16 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         for stem, descendants in structural_roots.items():
                             if not descendants & partial:
                                 continue
-                            need(stem not in files and stem not in opposite_roots and
-                                 any(captured.get(path.decode(), (None, None))[1] is not None for path in descendants),
-                                 "an incomplete destination directory has no verified remaining file")
+                            need(stem not in files and stem not in opposite_roots,
+                                 "an incomplete destination directory is not on the requested side")
+                            remaining_parents = required_parents(path.decode() for path in descendants & partial)
+                            stem_prefix = stem.decode() + "/"
+                            unseen_parent = any(path not in parents and path.startswith(stem_prefix) and
+                                                os.path.lexists(checkout / path) for path in remaining_parents)
+                            surviving_file = any(captured.get(path.decode(), (None, None))[1] is not None
+                                                 for path in descendants)
+                            if (not surviving_file or unseen_parent) and stem not in archive_custody:
+                                verify_archived_destination(stem, parents)
                     destination_roots = tuple(sorted(structural_roots.keys() - set(opposite_roots) - set(absent_roots)))
                 verify_captured_slots(captured, parents, (*opposite_roots, *destination_roots))
                 need(all(captured[path.decode()][0] == "target" for path in (files.keys() ^ other_tree.keys()) -
@@ -1722,6 +1793,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                         structural_witnesses = {path.rpartition("/")[0] for path, (side, content, _) in captured.items()
                                                 if path.encode() in structural_paths and side == "target" and
                                                 content is not None}
+                        for proof in archive_custody.values():
+                            structural_witnesses.update(proof["parents"])
                         verified_interiors = all(path.rpartition("/")[0] in structural_witnesses
                                                  for path in partial_directories)
                         partial_slots = grouped_partial and (bool(partial_directories) or not recover_directory)
@@ -1819,9 +1892,9 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                                 # destination directory. The menu still restores one slot at a time.
                                 partial_destination_roots = tuple(sorted(by_destination))
                                 for raw_root in partial_destination_roots:
-                                    need(any(captured.get(path.decode(), (None, None))[1] is not None
-                                             for path in structural_roots[raw_root]),
-                                         "a destination structural directory has no verified remaining file")
+                                    if not any(captured.get(path.decode(), (None, None))[1] is not None
+                                               for path in structural_roots[raw_root]) and raw_root not in archive_custody:
+                                        verify_archived_destination(raw_root, layout_parents)
                                 verify_captured_slots(captured, layout_parents, partial_destination_roots)
                                 partial_missing = partial_candidates
                                 uncovered -= partial_missing
@@ -1923,6 +1996,8 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
                 snapshot.append(shared_index)
             if exchange_parents:
                 snapshot.append(exchange_parents)
+            if archive_custody:
+                snapshot.append({stem.decode(): proof for stem, proof in archive_custody.items()})
             token = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
             if expected is not None:
                 need(token == expected and owns_lock(), "working path, staging or detached HEAD changed after confirmation opened")
@@ -2027,6 +2102,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None):
             need(capture_parents(checkout_fd, checked_names, missing=initially_missing) == parent_identities,
                  "a recovery parent changed identity")
             verify_absent_directory_roots(checkout_fd, missing_roots, parent_identities)
+            verify_archive_custody(layout_parents)
             with worktree_target(checkout_fd, recovered_path, parent_identities, allow_absent=True) as (parent_fd, leaf_name):
                 need(owns_lock() and os.path.samestat(checkout_info, checkout.lstat()) and absent(parent_fd, leaf_name),
                      "the missing path is now occupied or the checkout changed")

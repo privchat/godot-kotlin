@@ -14817,6 +14817,9 @@ def main():
             recovery_cases.append(("editor-vcs-submodule-grouped-exchange-" + mode, timeout,
                                    "--submodule-step-complete-bounded-mixed-files-only",
                                    "--bounded-mixed-files-case", mode))
+        for mode in ("forward", "reverse", "no-archive", "moved", "proof", "late-user", "late-proof"):
+            recovery_cases.append(("editor-vcs-submodule-structure-custody-" + mode, 180,
+                                   "--submodule-structural-completion-only", "--submodule-structural-custody", mode))
         for case in ("partial-whole-directory", "partial-whole-directory-refusals"):
             recovery_cases.append(("editor-vcs-submodule-" + case, 180,
                                    "--submodule-structural-neighbor-only", case))

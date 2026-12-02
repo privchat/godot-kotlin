@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 目录身份由同一回执和原结构交换归档的原始 inode、Git 对象证明时，即使所有目标跟踪文件均已丢失，也可沿原方向恢复。缺归档、路径换 inode 或确认后变更继续拒绝。 [专项证据](../logs/development/beta3-p0-submodule-archived-directory-custody/manifest.json)
+
 - 具有明确源码位置的零参数回调及 Kotlin 隐式 it 回调可以停在独立栈帧。验证显式箭头和普通正文、三个整数实参、异常路径、返回后恢复及对象清理。 [专项证据](../logs/development/beta3-p0-stored-implicit-lambdas/result.json)
 
 - 真实 Inspector 的撤销钩子可在当前编辑动作中安全附加经过核验的属性写入。官方标准版与 .NET 版记录动作与生命周期。 [专项证据](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)
