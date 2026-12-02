@@ -424,6 +424,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `EditorPlugin.mountRelocatableDock` 持有一个未挂载的 Dock，并支持在合法且布局可用的固定槽之间迁移同一个控件。实际挂载完成后发出带槽及朝向的通知，覆盖 beta3 未派发虚方法的同朝向迁移。关闭句柄注销 Dock 并释放其子控件。[官方对照](../logs/development/beta3-p0-editor-dock-relocation/result.json)
 
+`@Tool EditorPlugin._get_plugin_icon()` 可返回 `EditorIconResult?`。`prepareMainScreenIcon` 只在本插件的图标回调中创建具体的原生 Texture2D 并运行配置代码。回调拒绝或未返回的纹理立即归还，跨次回调的凭证被拒绝。返回时 Godot 的 EditorDock 持有独立引用，Kotlin 在本次回调结束时归还自己的引用。借用主题图标的原有入口仍可用。[官方无头对照](../logs/development/beta3-p0-editor-icon-handoff/result.json)
+
 `EditorInspectorPlugin.addPropertyBatch` 将现有编辑器行绑定到同一个对象的一组可编辑字段。提交时预检绑定、完整字段集和原生值类型，再在一个场景 UndoRedo 动作中更新。支持标量、数学值和打包数组。只读或已移除的行不能提交。已分配的未提交动作和全局重做会拒绝提交。无上下文且无操作的手工草稿在 beta3 无公开状态，调用方在自己的手工动作外使用此接口。[官方对照](../logs/development/beta3-p0-inspector-property-batch/result.json)
 
 `EditorPlugin.attachInspectorUndoRedoHook` 在原生 Inspector 编辑时读取拟修改字段及值。插件可在现有本地场景 UndoRedo 动作中为同一对象暂存标量和数学伴随字段。重复、错型或主字段冲突拒绝整组伴随操作，主编辑按 Inspector 规则提交。退出插件时关闭原生登记并释放回调。[官方对照](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)

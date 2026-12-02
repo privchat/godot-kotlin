@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- Kotlin 可将拥有的主屏幕插件图标交给原生编辑器。两轮挂载和注销均保全借用图标并释放未选纹理。 [专项验收](../logs/development/beta3-p0-editor-icon-handoff/result.json)
+
 - CodeEdit 解构成员导航会核验组件函数及依赖。缺失组件或遗漏更具体候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-destructured-scope/result.json)
 
 - 三个独立且有可信见证的父目录可正反向交换最多 96 个两侧均跟踪的普通文件。已验收原始 inode 保全和迟到拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-parent-exchanges/manifest.json)

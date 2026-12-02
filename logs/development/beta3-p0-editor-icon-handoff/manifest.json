@@ -1,0 +1,46 @@
+{
+  "base_commit": "10bf492998e12a1da77196c076b06200a4880231",
+  "tested_source_patch_sha256": "f5e87a930cb9d7ed5689203a4a365149611bf3a580745a43b0ec371f3d2a07fb",
+  "tested_source_tree": "b3b50e59b0181be8cfe3879fb3d0070713112a53",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-icon-handoff/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "5a5b0ffab9a27de26c2089e6f1ff69e4fb8470e245843010662558872c5baeeb",
+      "bytes": 3266
+    },
+    "baseline.json": {
+      "sha256": "87bfd793715c602d42b7fbff9b266512765463a047cf1e960970db221b192da1",
+      "bytes": 3274
+    },
+    "borrowed-control.json": {
+      "sha256": "414e235f77a35a4d4bf3bdc9ac7761475694b1d3ba451eec4ee93d824f9ffc58",
+      "bytes": 4120
+    },
+    "raw.zip": {
+      "sha256": "41fbab8f050dda2b60cba36492fff3011cece7368709a420ac3a89afc271f554",
+      "bytes": 22551
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "before-build": 0,
+    "before": 1,
+    "after-build": 0,
+    "after": 0,
+    "after-adjacent": 0
+  },
+  "scope": "macOS arm64 headless actual EditorPlugin and EditorDock native lifecycle; no rendered pixels",
+  "baseline_fixture": "same GDScript driver with raw Kotlin icon return and ordinary author-managed references",
+  "observations": {
+    "baseline_selected_reference_count": 5,
+    "kotlin_reference_count_after_handoff": 4,
+    "csharp_reference_count_after_handoff": 4
+  }
+}

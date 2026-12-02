@@ -2289,6 +2289,19 @@ internal class ScriptCallFrame(
         }
     }
 
+    fun returnEditorIconResult(
+        owner: godot.scripting.GodotScript,
+        site: String,
+        sourcePath: String,
+        line: Int,
+        create: () -> godot.scripting.EditorIconResult?,
+    ) {
+        godot.scripting.withEditorIcon(owner) { scope ->
+            val result = userBoundary(site, null, sourcePath, line, create)
+            returnObjectId(scope.select(result))
+        }
+    }
+
     fun returnNode(value: Node?) = returnObjectId(value?.instanceId)
 
     /** A declared `Node2D` return value — separate from [returnNode] so the generated call site stays typed. */
