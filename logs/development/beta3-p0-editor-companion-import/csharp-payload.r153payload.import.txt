@@ -1,0 +1,22 @@
+[remap]
+
+importer="parity.companion.import"
+type="Resource"
+uid="uid://bt1dvp6wox2s8"
+path="res://.godot/imported/payload.r153payload-3650bf9753e860128d9c508a4df9ccf0.res"
+generator_parameters=Dictionary[StringName, Variant]({
+&"source": Dictionary[StringName, Variant]({
+&"origin": NodePath("Root/Payload"),
+&"revision": 9007199254740993
+})
+})
+
+[deps]
+
+source_file="res://payload.r153payload"
+dest_files=["res://.godot/imported/payload.r153payload-3650bf9753e860128d9c508a4df9ccf0.res"]
+
+[params]
+
+caption=&"配套"
+weight=2.5

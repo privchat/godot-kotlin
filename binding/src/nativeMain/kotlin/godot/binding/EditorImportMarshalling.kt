@@ -60,13 +60,7 @@ internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.En
             option.hint.value !in 0L until PropertyHint.MAX.value || !validImportText(option.hintString) ||
             option.usage !in 0L..UInt.MAX_VALUE.toLong()
         ) return null
-        val value = when (val defaultValue = option.defaultValue) {
-            is EditorImportValue.Toggle -> CValue.Flag(defaultValue.value)
-            is EditorImportValue.Integer -> CValue.Number(defaultValue.value)
-            is EditorImportValue.Decimal -> CValue.Decimal(defaultValue.value.takeIf(Double::isFinite) ?: return null)
-            is EditorImportValue.Text -> CValue.Text(defaultValue.value.takeIf(::validImportText) ?: return null)
-            is EditorImportValue.Name -> CValue.Name(defaultValue.value.text.takeIf(::validImportText) ?: return null)
-        }
+        val value = editorImportCell(option.defaultValue) ?: return null
         CValue.Entries(listOf(
             "name" to CValue.Text(option.name),
             "default_value" to value,
@@ -75,6 +69,14 @@ internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.En
             "usage" to CValue.Number(option.usage),
         ))
     }
+}
+
+internal fun editorImportCell(value: EditorImportValue): CValue? = when (value) {
+    is EditorImportValue.Toggle -> CValue.Flag(value.value)
+    is EditorImportValue.Integer -> CValue.Number(value.value)
+    is EditorImportValue.Decimal -> value.value.takeIf(Double::isFinite)?.let { CValue.Decimal(it) }
+    is EditorImportValue.Text -> value.value.takeIf(::validImportText)?.let { CValue.Text(it) }
+    is EditorImportValue.Name -> value.value.text.takeIf(::validImportText)?.let { CValue.Name(it) }
 }
 
 internal fun editorImportValue(value: CValue): EditorImportValue? = when (value) {

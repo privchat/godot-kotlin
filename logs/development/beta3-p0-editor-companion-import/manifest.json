@@ -1,0 +1,36 @@
+{
+  "candidate_base": "57554dd0b0b8563ff4fe01c2b3618ff5efc552e8",
+  "source_patch_sha256": "ea7a1beb40ae9c01bfead7ce74538836a9d474ebb5fe2429d60bb448dea02391",
+  "baseline": {
+    "revision": "57554dd0b0b8563ff4fe01c2b3618ff5efc552e8",
+    "exit": 1,
+    "error": "unresolved reference 'importCompanion'"
+  },
+  "candidate": {
+    "build_exit": 0,
+    "comparison_exit": 0,
+    "regression_exit": 0
+  },
+  "file_sha256": {
+    "baseline-compiler.log": "6539c584ca501f2095baf87ba7cf53bcc9e0b6025dceed90b4b8dedc862ede48",
+    "candidate-build-summary.log": "0469a73badfaff39da18bbd17c0133c0547030a1513bf6920964d819fe52972d",
+    "comparison-csharp-reference-codesign.log": "29e6ff4d9477f3702ae6d47547cdd36eac51779838691f9b53e084d8a2a536b7",
+    "comparison-csharp-reference-editor-companion-import-csharp-warmup.log": "bb32272b35c10e76360c3c0d66175d615a444a6cd1c49a73c35ed3cd20b8afbc",
+    "comparison-csharp-reference-editor-companion-import-csharp.log": "b32e0389e75842a59ce6ed25f3f25ec70e555e91ce8ab492032fd51a0cc95558",
+    "comparison-csharp-reference-editor-companion-import-kotlin-warmup.log": "5dd087de12a78934daf43e89921aef8dcb66570764dfc6a821167cacb0ec95cc",
+    "comparison-csharp-reference-editor-companion-import-kotlin.log": "1062ea8c19787be48137e0cb595743cc6446bd306fdae944e25f0103e6bbd84e",
+    "comparison-dotnet-build.log": "d2b30ae76b0f7919ed40a66f8d8927f46829ba1a0fb4b48fcfd8c0dea3fd3f1d",
+    "comparison-official-engine-codesign.log": "66f98ce77008031c2b62a82fe802d10025a3cecb9195bafcea8eaea190ec10e3",
+    "csharp-payload.r153payload.import.txt": "f046c288b0bb8268cbe91b81e8aea1f0d596890a6e75bccf414fbbf04e111ab3",
+    "kotlin-payload.r153payload.import.txt": "9eee28da40adca8f0d18105c91cd3242da6fb7b7ee1ab57f6a662839f5bf6377",
+    "result.json": "52b42fc20933633c51a57a52491affbe07531d9125e99ccd04e6c223fe2473b4",
+    "typed-import-regression-csharp-reference-codesign.log": "f829e9263a15ce164c9bfa93175b2187d9d47fb9df51785801f0e2dd56730646",
+    "typed-import-regression-csharp-reference-typed-editor-import-csharp-warmup.log": "a8dd7b871a88ee2663a2ae787d15a140e913f29bdc64f4ec29d6b81eec4d519c",
+    "typed-import-regression-csharp-reference-typed-editor-import-csharp.log": "d5ddc6aa057e327de8a4a2b4a34c848d113c2800380375c7c0c0b8dd1c47c0aa",
+    "typed-import-regression-csharp-reference-typed-editor-import-kotlin-warmup.log": "023d8ea945acc1c39e82ffb0f8acd46f2881a6064918e3068d5428db62fb65c6",
+    "typed-import-regression-csharp-reference-typed-editor-import-kotlin.log": "f0c0d74ac2175655278ef6796a5d342cd0d438281fa0e346a335220da017ba3b",
+    "typed-import-regression-dotnet-build.log": "71bb55740c9c7a3833b8031cc163b3085b2d40be4188866b659af9b949de3a16",
+    "typed-import-regression-official-engine-codesign.log": "66f98ce77008031c2b62a82fe802d10025a3cecb9195bafcea8eaea190ec10e3",
+    "typed-import-regression.json": "a549a44495f4a82f8af3a55e934b2f1a6612bf69719a88fcb37638ea88d34cab"
+  }
+}

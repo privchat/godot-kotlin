@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+编辑器资源导入回调可在经验证的作用域内触发伴随资源导入。以原生生成物、导入选项、拒绝和注销证据核对。 [专项证据](../logs/development/beta3-p0-editor-companion-import/result.json)
+
 CodeEdit 使用 Kotlin 实际接收者解析结果验证跨文件链式补全，保持候选闭包和可见性约束。 [专项证据](../logs/development/beta3-p0-psi-receiver-completion/result.json)
 
 Git 已记录的共享索引无法重建时，可以选用字节、原哈希和暂存项均一致的原始备份。错误备份、迟到替换及未记录暂存继续拒绝并保留现场。 [专项证据](../logs/development/beta3-p0-submodule-shared-index-backup/manifest.json)

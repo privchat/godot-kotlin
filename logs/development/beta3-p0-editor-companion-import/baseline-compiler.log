@@ -1,0 +1,30 @@
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:17:24: error: unresolved reference 'importCompanion'.
+import godot.scripting.importCompanion
+                       ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:55:45: error: unresolved reference 'importCompanion'.
+            if (name == "配套") nestedCycle = importCompanion(parent) == GodotError.ERR_CYCLIC_LINK
+                                            ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:68:26: error: unresolved reference 'importCompanion'.
+            val result = importCompanion(child, mapOf(caption to EditorImportValue.Name(StringName("配套")),
+                         ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:72:17: error: unresolved reference 'importCompanion'.
+                importCompanion(child) == GodotError.ERR_ALREADY_IN_USE && nestedCycle
+                ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:76:34: error: unresolved reference 'importCompanion'.
+            val invalidOptions = importCompanion(child, linkedMapOf(validFirst, weight to EditorImportValue.Decimal(Double.NaN)))
+                                 ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:77:35: error: unresolved reference 'importCompanion'.
+            val invalidMetadata = importCompanion(child, mapOf(validFirst), generatorParameters = mapOf(
+                                  ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:83:17: error: unresolved reference 'importCompanion'.
+                importCompanion("res://./payload.r153payload") == GodotError.ERR_INVALID_PARAMETER &&
+                ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:84:17: error: unresolved reference 'importCompanion'.
+                importCompanion("res://missing.r153payload") == GodotError.ERR_FILE_NOT_FOUND &&
+                ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:85:17: error: unresolved reference 'importCompanion'.
+                importCompanion(parent) == GodotError.ERR_CYCLIC_LINK && childCalls == before
+                ^^^^^^^^^^^^^^^
+binding/src/scripts/kotlin/kotlin_editor_companion_import.kt:105:36: error: unresolved reference 'importCompanion'.
+    fun outside_scope(): Boolean = importCompanion(child) == GodotError.ERR_UNAVAILABLE
+                                   ^^^^^^^^^^^^^^^

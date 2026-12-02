@@ -9583,6 +9583,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         } else if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {
             line("    frame.returnEditorImportOutputs(")
             line("        kotlinArg_${method.arguments[3].name}, kotlinArg_${method.arguments[4].name},")
+            line("        state.user.instanceId, kotlinArg_${method.arguments[0].name},")
             line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
             line("    ) { $call }")
         } else if (method.name == "_load" && engineDerives(script.baseType, "ResourceFormatLoader") &&
