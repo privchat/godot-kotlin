@@ -3073,6 +3073,51 @@ def detached_unsigned_array_callbacks(source):
         ([STORE, caller, invoke], {"amount": None, "result": final})] * 2
 
 
+def detached_unsigned_long_array_callbacks(source):
+    store = "kotlin_debug_store_unsigned_longs"
+    invoke = "kotlin_debug_invoke_unsigned_longs"
+    clear = "kotlin_debug_clear_unsigned_longs"
+
+    def locate(label):
+        return next(i for i, line in enumerate(source, 1)
+                    if line.endswith("// unsigned long array callback " + label))
+
+    before, after, call, caller = map(locate, ("before", "after", "call", "caller"))
+    function = "lambda in " + store
+    snapshots = {
+        "this": ['["18446744073709551615", "9223372036854775808", "9223372036854775807"]'] * 4,
+        "values": ['["0", "9223372036854775807", "18446744073709551615"]',
+                   '["9223372036854775808", "9223372036854775807", "18446744073709551615"]',
+                   '"<collection exceeds debug limit>"', '"<collection exceeds debug limit>"'],
+    }
+    expected = []
+    for index in (0, 2):
+        expected.extend([
+            ([STORE, before, function], {"amount": 7, "result": None,
+                                         "values": json.loads(snapshots["values"][index])}),
+            ([STORE, after, function], {"amount": 7, "result": None,
+                                        "values": json.loads(snapshots["values"][index + 1])}),
+            ([STORE, caller, invoke], {"amount": None, "result": 8,
+                                       "values": json.loads(snapshots["values"][index + 1])}),
+        ])
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store], [invoke, "live"], [invoke, "budget"], [clear]],
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, before, function, STORE, call, invoke],
+                                 [6, STORE, after, function, STORE, call, invoke],
+                                 [3, STORE, caller, invoke]] * 2,
+        "unique_locals": ["this", "values", "amount", "result"],
+        "variant_frame_prefix": "lambda in ", "variant_values": snapshots,
+        "expected_variants": [[stop, name, "String" if index and name == "values" else "Array"]
+                              for index in range(2) for stop in (before, after) for name in snapshots],
+        "present_locals": {before: ["this", "values", "amount"], after: ["this", "values", "amount"],
+                           caller: ["result", "values"]},
+        "absent_locals": {before: ["result"], after: ["result"], caller: ["amount", "this"]},
+        "results": ["stored", "8:13:9223372036854775808", "8:13:9223372036854775808", "cleared"],
+    }, expected
+
+
 def detached_psi_signature_callbacks(source):
     store = "kotlin_debug_store_psi_callback"
     invoke = "kotlin_debug_invoke_psi_callback"
@@ -6969,6 +7014,7 @@ CASES = {
     "detached-native-value-callbacks": detached_native_value_callbacks,
     "detached-fixed-array-callbacks": detached_fixed_array_callbacks,
     "detached-unsigned-array-callbacks": detached_unsigned_array_callbacks,
+    "detached-unsigned-long-array-callbacks": detached_unsigned_long_array_callbacks,
     "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,

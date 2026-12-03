@@ -12107,6 +12107,34 @@ class BreakStore : GodotScript() {
         return "cleared"
     }
 
+    private var unsignedLongArrayCallback: (ULongArray.(ULongArray) -> Long)? = null
+
+    fun kotlin_debug_store_unsigned_longs(): String {
+        unsignedLongArrayCallback = { values ->
+            var amount = 7L
+            check(values[0] == 0uL) // unsigned long array callback before
+            this[0] = 13uL
+            values[0] = 1uL shl 63
+            amount += 1L // unsigned long array callback after
+            amount
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_unsigned_longs(mode: String): String {
+        val callback = unsignedLongArrayCallback ?: return "cleared"
+        val wide = 1uL shl 63
+        val receiver = ulongArrayOf(ULong.MAX_VALUE, wide, wide - 1uL)
+        val values = if (mode == "budget") ULongArray(65) else ulongArrayOf(0uL, wide - 1uL, ULong.MAX_VALUE)
+        val result = receiver.callback(values) // unsigned long array callback call
+        return "$result:${receiver[0]}:${values[0]}" // unsigned long array callback caller
+    }
+
+    fun kotlin_debug_clear_unsigned_longs(): String {
+        unsignedLongArrayCallback = null
+        return "cleared"
+    }
+
     fun kotlin_debug_clear_mixed_snapshots(): String {
         storedMixedSnapshots = null
         return "cleared"

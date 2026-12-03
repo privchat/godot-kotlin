@@ -191,6 +191,9 @@ private fun debugArrayView(value: Any?): DebugArrayView? = when (value) {
     is UByteArray -> DebugArrayView(value.size) { value[it].toLong() }
     is UShortArray -> DebugArrayView(value.size) { value[it].toLong() }
     is UIntArray -> DebugArrayView(value.size) { value[it].toLong() }
+    // Godot's INT is signed. Use decimal text for every element, including low values,
+    // so the display stays uniform and never wraps or rounds a full-width value.
+    is ULongArray -> DebugArrayView(value.size) { value[it].toString() }
     else -> null
 }
 

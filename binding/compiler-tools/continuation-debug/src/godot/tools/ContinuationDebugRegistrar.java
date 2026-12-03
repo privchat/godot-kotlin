@@ -936,7 +936,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return switch (name) {
                 case "kotlin.BooleanArray", "kotlin.ByteArray", "kotlin.CharArray", "kotlin.DoubleArray",
                      "kotlin.FloatArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.ShortArray",
-                     "kotlin.UByteArray", "kotlin.UShortArray", "kotlin.UIntArray" ->
+                     "kotlin.UByteArray", "kotlin.UShortArray", "kotlin.UIntArray", "kotlin.ULongArray" ->
                     arguments.isEmpty();
                 case "kotlin.Array" ->
                     arguments.size() == 1 && arguments.get(0) instanceof IrTypeProjection element &&
