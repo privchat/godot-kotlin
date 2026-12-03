@@ -45,6 +45,11 @@ func run() -> void:
 	if importer == null or cfg == null:
 		result(false)
 		return
+	var importer_packed := packed_extensions(importer, &"_get_recognized_extensions", "r190crop")
+	var importer_typed := SCRIPT.ends_with(".cs") or packed_metadata(importer.get_script(), &"_get_recognized_extensions")
+	print("CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=", importer_packed)
+	if not SCRIPT.ends_with(".cs"):
+		print("KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=", importer_typed)
 	var stored_default: Variant = cfg.get_value("params", EXTENT)
 	var default: bool = stored_default is Vector2i and stored_default == Vector2i(2, 3)
 	var first := artifact(Vector2i(2, 3), "initial")
@@ -77,7 +82,11 @@ func run() -> void:
 	var distinct_scope := scene_importer != null
 	var scene_watch := weakref(scene_importer) if distinct_scope else null
 	var scene_atomic := false
+	var scene_packed := false
+	var scene_typed := false
 	if distinct_scope:
+		scene_packed = packed_extensions(scene_importer, &"_get_extensions", "r190scene")
+		scene_typed = packed_metadata(scene_importer.get_script(), &"_get_extensions")
 		var scene_cfg := config_for(SCENE)
 		var scene := ResourceLoader.load(SCENE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
 		scene_atomic = scene_cfg != null and scene != null and not scene_cfg.has_section_key("params", "sibling") \
@@ -87,10 +96,22 @@ func run() -> void:
 	if distinct_scope:
 		var scene_cleaned := await released(scene_watch)
 		print("KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=", scene_atomic, " cleanup=", scene_cleaned)
+		print("KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=", scene_packed, " typed=", scene_typed)
 		cleanup = cleanup and scene_atomic and scene_cleaned
 	print("CSHARP_EDITOR_IMPORT_VECTOR2I default=", default, " first=", first, " vector=", vector,
 		" inspector=", inspector, " refused=", refused, " recovered=", recovered, " cleanup=", cleanup)
-	result(default and first and vector and inspector and refused and recovered and cleanup)
+	result(default and first and vector and inspector and refused and recovered and cleanup
+		and importer_packed and importer_typed and (not distinct_scope or (scene_packed and scene_typed)))
+
+func packed_extensions(plugin: Object, method: StringName, expected: String) -> bool:
+	var extensions: Variant = plugin.call(method)
+	return typeof(extensions) == TYPE_PACKED_STRING_ARRAY and extensions == PackedStringArray([expected])
+
+func packed_metadata(implementation: Script, method: StringName) -> bool:
+	for candidate in implementation.get_script_method_list():
+		if candidate.name == method:
+			return candidate.return.type == TYPE_PACKED_STRING_ARRAY
+	return false
 
 func config_for(path: String) -> ConfigFile:
 	if not FileAccess.file_exists(path + ".import"):

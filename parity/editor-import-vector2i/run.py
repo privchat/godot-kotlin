@@ -17,6 +17,7 @@ def compare(engine, project, env, languages):
     name = "editor-import-vector2i"
     scripts = {"csharp": "EditorImportVectorReference.cs", "kotlin": "kotlin_editor_import_vector.kt"}
     expected = [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
         "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
         "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0",
     ]
@@ -48,12 +49,17 @@ def compare(engine, project, env, languages):
             and trial["expected_refusal_diagnostics"] == [expected_error]
             and not trial["diagnostics"] and len(trial["artifacts"]) == 3)
         if language == "kotlin":
+            trial["metadata"] = reference.prefixed(raw, "KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA")
             trial["scene_refusal"] = reference.prefixed(raw, "KOTLIN_SCENE_VECTOR2I_REFUSAL")
+            trial["scene_extensions"] = reference.prefixed(raw, "KOTLIN_SCENE_VECTOR2I_EXTENSIONS")
             wanted = dict(reference.EXPECTED_KOTLIN_CLEANUP)
             if extra:
                 wanted.update(instance_create="2", instance_free="2")
-                trial["passed"] = trial["passed"] and trial["scene_refusal"] == ["KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=true cleanup=true"]
-            trial["passed"] = trial["passed"] and trial["cleanup"] == wanted
+                trial["passed"] = (trial["passed"]
+                    and trial["scene_refusal"] == ["KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=true cleanup=true"]
+                    and trial["scene_extensions"] == ["KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=true typed=true"])
+            trial["passed"] = (trial["passed"] and trial["cleanup"] == wanted
+                and trial["metadata"] == ["KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=true"])
     result["passed"] = all(result[language]["passed"] for language in languages)
     if result["passed"] and len(languages) == 2:
         result["artifacts_match"] = result["csharp"]["artifacts"] == result["kotlin"]["artifacts"]

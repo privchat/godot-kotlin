@@ -5689,6 +5689,10 @@ fun usesPackedVirtualStringResult(baseType: String, method: ParsedMethod): Boole
     return when {
         engineDerives(baseType, "EditorSyntaxHighlighter") ->
             method.name == "_get_supported_languages" && method.arguments.isEmpty()
+        engineDerives(baseType, "EditorImportPlugin") ->
+            method.name == "_get_recognized_extensions" && method.arguments.isEmpty()
+        engineDerives(baseType, "EditorSceneFormatImporter") ->
+            method.name == "_get_extensions" && method.arguments.isEmpty()
         engineDerives(baseType, "XRInterfaceExtension") -> when (method.name) {
             "_get_suggested_tracker_names" -> method.arguments.isEmpty()
             "_get_suggested_pose_names" -> method.arguments.singleOrNull()?.type == "StringName"

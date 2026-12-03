@@ -337,6 +337,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - 官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
 - 官方 beta3 实测 `AudioStreamInteractive` 的 `NEXT_BAR` 转场。Kotlin `_get_bar_beats` 超出 Int32 时使用引擎默认值。正负溢出后都立即转场，合法边界与 C# 一致，旧有播放列表行为和资源释放专项通过。 [双引擎实跑](../logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
 - 官方 beta3 Script Editor 的 Git 缓冲区比较会在缺少末尾换行的差异行之后显示标记。公开比较响应提供两侧末行坐标，现有差异行结构兼容。新增和删除末尾换行、3,000 行缓冲区、索引和磁盘保全均通过。 [无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
+- 官方 beta3 的资源和场景导入器现在用 `PackedStringArray` 返回 Kotlin 扩展名列表，脚本反射与原生返回一致。实际资源导入的三份 PNG 与官方 .NET 版逐字节一致，拒绝错型选项及两个 Kotlin 实例的释放通过。 [双引擎实跑](../logs/development/beta3-p0-round188-importer-native-extension-lists/manifest.json)
 - 官方 beta3 的 `EditorSyntaxHighlighter._get_supported_languages` 用原生 `PackedStringArray` 承载 Kotlin 字符串或 StringName 列表，Kotlin 脚本反射报告同一返回类型。真实 ScriptEditor 验证语言列表、注册后的自动选择及注销清理，标准版与官方 .NET 版共享结果一致。 [双引擎实跑](../logs/development/beta3-p0-round186-highlighter-language-list/manifest.json)
 - 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 - 官方 beta3 无头终端调试复验通过方法入口、函数体断点、跨调用单步、原生 Pair 数组及延迟属性快照。 [原始证据](../logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)

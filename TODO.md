@@ -26,6 +26,8 @@
 
 - [x] **Git 缓冲区末尾换行显示**。真实 Script Editor 区分新增和删除末尾换行，索引、磁盘和未保存缓冲区均保全。[无头实跑](logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
 
+- [x] **导入器的原生扩展名列表**。资源与场景导入器均返回 `PackedStringArray` 并报告正确类型，三份 PNG 的 C# 对照与实例清理通过。[双引擎实跑](logs/development/beta3-p0-round188-importer-native-extension-lists/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

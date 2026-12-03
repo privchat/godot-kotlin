@@ -1,0 +1,147 @@
+{
+  "headless": true,
+  "base": "a393b6c0fde23bc3a03fb202ab1e24b38fc62cee",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "dual_engine": "python3 -B -u parity/editor-import-vector2i/run.py <output> --mono-archive <locked beta3 archive>"
+  },
+  "exits": {
+    "baseline.gate.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.gate.exit": 0
+  },
+  "engine_exits": {
+    "baseline": {
+      "kotlin": 1,
+      "csharp": 0
+    },
+    "candidate": {
+      "kotlin": 0,
+      "csharp": 0
+    }
+  },
+  "results": {
+    "baseline": {
+      "kotlin": [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=false",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=1"
+      ],
+      "csharp": [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0"
+      ]
+    },
+    "candidate": {
+      "kotlin": [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0"
+      ],
+      "csharp": [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0"
+      ]
+    }
+  },
+  "kotlin_metadata": {
+    "baseline": {
+      "metadata": [
+        "KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=false"
+      ],
+      "scene_extensions": [
+        "KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=false typed=false"
+      ],
+      "scene_refusal": [
+        "KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=true cleanup=true"
+      ]
+    },
+    "candidate": {
+      "metadata": [
+        "KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=true"
+      ],
+      "scene_extensions": [
+        "KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=true typed=true"
+      ],
+      "scene_refusal": [
+        "KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=true cleanup=true"
+      ]
+    }
+  },
+  "matched_artifacts": [
+    {
+      "name": "artifact-edited.png",
+      "size": 94,
+      "sha256": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e"
+    },
+    {
+      "name": "artifact-initial.png",
+      "size": 94,
+      "sha256": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab"
+    },
+    {
+      "name": "artifact-restored.png",
+      "size": 93,
+      "sha256": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4"
+    }
+  ],
+  "lifecycle": {
+    "instance_create": "2",
+    "instance_free": "2",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "sha256": {
+    "engine_standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "baseline_library": "b24fbc91f0585d090cc20e64a023d5418b348b85f39b68b8faf0a862306e1c8c",
+    "candidate_library": "e427c96d006dc6cb5111d207e87954c4935dcbfc6e84dcac6a01d0f80264dd31",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "77b4609a38a457ce0061a15c5112baa47835dadabae0e34321237f8847ea8572"
+  },
+  "members_sha256": {
+    "source.patch": "0f2b40f10db5ab0112e3c05e910f6751506df3456f487185f945618f3385d540",
+    "run.zsh": "6af98b69eef75ed78e0a87f7a26040c66b2e575a659363c3a7cd8ad7c432677d",
+    "sequence.zsh": "3f4afec4398b75cc020b3f1aeb3e764c5720cfdf80d80365b3d1a501a6eea0d2",
+    "baseline.gate.log": "a192811252324870b7994248b063cacf761688b0615a75e137d7b102fedafd23",
+    "candidate.gate.log": "7d69ae620cbb87a75fddd18e5596ad0133e5675dd3ee75d130e48fe8e71e8ae5",
+    "baseline.gate.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.gate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "c9580177d531a7c98d638713fe8d5d8b1fd19649b754f8b0305228a3fa7434c9",
+    "baseline.library.sha256": "1ca3e245f33de809837c9e49f7ab4416f0032a7b6c45c54a527f9befdf0aa503",
+    "baseline/result.json": "564c19ea5dddd162ba62635f525cb1b17544911924a87ff43bcd6fed8acc4992",
+    "baseline/logs/csharp-reference-codesign.log": "57732f79768feeed6de2323e367483cc5fdd46a6b4d8a6ce37da82f64f4d10a5",
+    "baseline/logs/csharp-reference-editor-import-vector2i-csharp-warmup.log": "a198db3f78919dda1426a7de66e59e7e3e5d678c8088e75caf7adf27560606ee",
+    "baseline/logs/csharp-reference-editor-import-vector2i-csharp.log": "b85c027ca636eb5934a932802932aa73b53a9e9207c2bdae9fcd28af070fbc8a",
+    "baseline/logs/csharp-reference-editor-import-vector2i-kotlin-warmup.log": "2bc18563c6ab5be415b2fddc03e3f519c6197b72acab657ff672536f7e473019",
+    "baseline/logs/csharp-reference-editor-import-vector2i-kotlin.log": "8d8af5cb27faf9fab46bd1525c798fbe20275e5a9dd8194583fed407babe00ed",
+    "baseline/logs/dotnet-build.log": "17559365325bed633a3325a44c5f780084443dfadcdaf9bb6c6125c2500244f9",
+    "baseline/logs/official-engine-codesign.log": "5e9445729b79f5206477664cf786f65aefed2f6ffed09884f2e7de0470a088ef",
+    "baseline/work/editor-import-vector2i-csharp/artifact-edited.png": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e",
+    "baseline/work/editor-import-vector2i-csharp/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "baseline/work/editor-import-vector2i-csharp/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "baseline/work/editor-import-vector2i-kotlin/artifact-edited.png": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e",
+    "baseline/work/editor-import-vector2i-kotlin/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "baseline/work/editor-import-vector2i-kotlin/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "candidate/result.json": "b2704901e2c9e11fcd2cd48adc811763d52825f625d5a37745b438947bd75c04",
+    "candidate/logs/csharp-reference-codesign.log": "86c23e0b2428762f992cba6831f60f7918969153f25a29c963a37e4c33353a52",
+    "candidate/logs/csharp-reference-editor-import-vector2i-csharp-warmup.log": "b985f4eae219fe916752c16b8033064f9adfef6a7bfd88bb53a763585d0d0245",
+    "candidate/logs/csharp-reference-editor-import-vector2i-csharp.log": "1c2d74346461eb9e25350beeb06e084761f194b32b65ba2c69d164ab0cd9fc70",
+    "candidate/logs/csharp-reference-editor-import-vector2i-kotlin-warmup.log": "0c8478639f708c046b5a7c1236e34caa9be5b545fc595c337e30637cf39f33e5",
+    "candidate/logs/csharp-reference-editor-import-vector2i-kotlin.log": "5664acba013b2bf586f3e3d7f5e63f86fcb1f5b364642f90e3b21a69ba4f94ff",
+    "candidate/logs/dotnet-build.log": "2d2505df7db230fb26323e3ea738bcc25b2e0597bcc8fbe53c14434e615e8cf2",
+    "candidate/logs/official-engine-codesign.log": "5e9445729b79f5206477664cf786f65aefed2f6ffed09884f2e7de0470a088ef",
+    "candidate/work/editor-import-vector2i-csharp/artifact-edited.png": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e",
+    "candidate/work/editor-import-vector2i-csharp/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "candidate/work/editor-import-vector2i-csharp/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "candidate/work/editor-import-vector2i-kotlin/artifact-edited.png": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e",
+    "candidate/work/editor-import-vector2i-kotlin/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "candidate/work/editor-import-vector2i-kotlin/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4"
+  }
+}
