@@ -1,0 +1,51 @@
+{
+  "headless": true,
+  "base": "39d71ce7837e4f4b7c0b8845677c17ddf1a244a0",
+  "frozen_failure_commit": "d8d5004461aee39bee341a587a06e6c26c57afe2",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "command": "dev.execute([python3, parity/editor_tooling.py, --only, kbudgetpsiarithmetic], case_name, timeout=390)",
+  "deadlines_seconds": {
+    "old_wrapper": 180,
+    "candidate_wrapper": 390,
+    "inner_godot": 330,
+    "other_wrappers": 180
+  },
+  "frozen_wrapper_outcomes": {
+    "passed": 88,
+    "timed_out": 1
+  },
+  "exits": {
+    "frozen_step_4": 1,
+    "scratch_preparation": 1,
+    "candidate": 0
+  },
+  "marker": "CODEEDIT_ARITHMETIC_OUTER_RESULT cases=1 failures=0 timeout=390 elapsed_seconds=247.3",
+  "sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "e68687aaa674f3b70c1526d6082125fcf0c80b06c3ad387b4c1a5e4194c5868a",
+    "editor_completion_jar": "65fea9b617671764ca8d306b8608359fc79153a8e4a80a15740409ba264a3703",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "2871601c8cdc38cabf5f82c2df157d0b7126c43a7d2bd4a4db7fbac005e7b505"
+  },
+  "members_sha256": {
+    "source.patch": "f84fec75c24a87711e17d393a4fe43830785677bd142240ab2adbd2106cec20d",
+    "focused.py": "df0287373faa0ccc9a869bf41d95d2c6361566ca4da70fdd1878bdc35fbeaff4",
+    "run.zsh": "e3c0cf5dc95736c5a4361b0080f5b59274f4847dfa7e36b64e0bacafb79e9548",
+    "candidate.log": "92bc7a5d7e5a9565f0c181624a640d4e4ac8e8c3eb8f64bb4e0964efc0b55654",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-wrapper.log": "cbc61ba4fc34b1cbee435bafc9038ae73d27000bfd5c15e06c5b653d2c2c14c3",
+    "candidate-engine.log": "db7ef1e6b16b99c6ede7686196edcb094900e5a6c7d9e446b2ef638a217155f3",
+    "frozen-ci-results.json": "2cdf23ea1eee2b9dee9e5bf27adfa3ba4116c63cd5b2eef55ea14e67aa50d4d4",
+    "frozen-ci-dev-check.log": "934c72b00bf22eaae709927bb7c2e00f533c73316403ddfcac3ce74a656c8711",
+    "frozen-wrapper.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "frozen-wrapper-results.json": "975462a8e4268cad4c55f2caff7734b78eaf48d572fdaa17809767725adb15fb",
+    "scratch-preparation.log": "3e647d8f4f1ef6aed1478cc31d541ce5acc5fb19ba5c30540808808e803c66f1",
+    "scratch-preparation.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+  },
+  "integration_base": "8d387386bedb746b613444cb9b86ab62d77698a1",
+  "arity_preflight": {
+    "exit": 0,
+    "manifest": "arity-manifest.json",
+    "archive": "arity-raw.zip"
+  }
+}

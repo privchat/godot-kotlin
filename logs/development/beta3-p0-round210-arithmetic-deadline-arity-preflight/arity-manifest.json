@@ -1,0 +1,68 @@
+{
+  "headless": true,
+  "tested_base": "8d387386bedb746b613444cb9b86ab62d77698a1",
+  "command": "python3 -B -u parity/editor_arity_bounds.py --analysis-api-dir /Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5272/analysis-probe/locked --log-dir /tmp/godot-analysis-late.wRqtnW",
+  "exit": 0,
+  "result": {
+    "passed": true,
+    "cases": [
+      {
+        "count": 0,
+        "passed": true,
+        "log": "editor-arity-0.log",
+        "sha256": "1a6daaca6c6a8453532ccc8e645cecce17142031e51190a0e8abfe6e949aab4d",
+        "lookup_path": "KOTLIN_ANALYSIS_CODEEDIT selected",
+        "witness": "KOTLIN_ANALYSIS_ARITY count=0 jumped=true unchanged=true"
+      },
+      {
+        "count": 16,
+        "passed": true,
+        "log": "editor-arity-16.log",
+        "sha256": "759223ea41029ae6ecf6269a04a16e531c417ec00e04645d4c4de254fc9fb803",
+        "lookup_path": "KOTLIN_ANALYSIS_CODEEDIT selected",
+        "witness": "KOTLIN_ANALYSIS_ARITY count=16 jumped=true unchanged=true"
+      },
+      {
+        "count": 17,
+        "passed": true,
+        "log": "editor-arity-17.log",
+        "sha256": "73fbbae8e10e36e62115881c782cce28001c16577539f612bec1425676b5feb6",
+        "lookup_path": "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "witness": "KOTLIN_ANALYSIS_ARITY count=17 jumped=true unchanged=true"
+      }
+    ],
+    "failures": [],
+    "headless": true,
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "library_sha256": "e68687aaa674f3b70c1526d6082125fcf0c80b06c3ad387b4c1a5e4194c5868a"
+  },
+  "input_sha256": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "65fea9b617671764ca8d306b8608359fc79153a8e4a80a15740409ba264a3703",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "e68687aaa674f3b70c1526d6082125fcf0c80b06c3ad387b4c1a5e4194c5868a"
+  },
+  "analysis_jar_sha256": {
+    "caffeine-2.9.3.jar": "1e0a7bbef1dd791653143f3f05d0e489934bf5481e58a87c9e619cd46b68729b",
+    "checker-qual-3.43.0.jar": "3fbc2e98f05854c3df16df9abaa955b91b15b3ecac33623208ed6424640ef0f6",
+    "error_prone_annotations-2.28.0.jar": "f3fc8a3a0a4020706a373b00e7f57c2512dd26d1f83d28c7d38768f8682b231e",
+    "kotlin-compiler-embeddable-2.4.21.jar": "ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02",
+    "kotlin-stdlib-2.4.21.jar": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+    "kotlinx-coroutines-core-jvm-1.8.0-intellij-13.jar": "48e61a763238a5153e536e69ee756e39fcd52337316f1e1649d59c542ec04296",
+    "kotlinx-serialization-core-jvm-1.7.3.jar": "f0adde45864144475385cf4aa7e0b7feb27f61fcf9472665ed98cc971b06b1eb",
+    "opentelemetry-api-1.41.0.jar": "9336668f388de68a0a2c3e114154febd29db19a7644f27c4eba548f5de852258",
+    "opentelemetry-context-1.41.0.jar": "5e3432a4464a432abfdab73be7142e516d25a84aa8426fce1192ffb0532faa35",
+    "swift-export-embeddable-2.4.21.jar": "615e8a032f47baa15bc6126cbffe707c87069445b215ecce7c4830d13b079180"
+  },
+  "archive_sha256": "182921451e4432c51b635d5714c8e6602dfbc05db38d4a3bb44ee5ba4aa093c7",
+  "members_sha256": {
+    "inputs.sha256": "4d048a558ea8148ef0134cce5ec7839af0cd3c5ca3a932289db56781f781bdfc",
+    "arity.zsh": "ff27bb2d2a8e23ae2ea0e67c2c6da4f266c62e9ca027ea06387653d28fb9a8a4",
+    "arity.log": "138bcb711a4ab0ed6b9b0cb2d9c4d79217c1e2e37c7d59303f5cb1307574dc2d",
+    "arity.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "editor-arity-bounds.json": "4d2c12ac52f2e6f79baa0c0747db77403c582a36968811eff9bf6c1a0e8d2e34",
+    "editor-arity-0.log": "1a6daaca6c6a8453532ccc8e645cecce17142031e51190a0e8abfe6e949aab4d",
+    "editor-arity-16.log": "759223ea41029ae6ecf6269a04a16e531c417ec00e04645d4c4de254fc9fb803",
+    "editor-arity-17.log": "73fbbae8e10e36e62115881c782cce28001c16577539f612bec1425676b5feb6"
+  }
+}

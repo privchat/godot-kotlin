@@ -9572,11 +9572,14 @@ def verify_caret_budget_navigation():
         ("editor-budget-combined-renamed-chain", "kbudgetcombinedrenamedchain"),
         ("editor-budget-root-function-chain", "kbudgetrootfunctionchain"),
     )
-    # Each mode creates a separate editor, compiler workspace and log. Preserve each
-    # case's timeout and wait for the whole group before later gates rebuild the binding.
+    # Arithmetic navigation checks several operator families through real CodeEdit. Let its
+    # 330-second Godot deadline expire first, with time for fixture setup and log collection.
+    case_timeouts = {"kbudgetpsiarithmetic": 390}
+    # Each mode creates a separate editor, compiler workspace and log. Wait for the
+    # whole group before later gates rebuild the binding.
     with ThreadPoolExecutor(max_workers=3) as workers:
         results = [workers.submit(execute, [sys.executable, "parity/editor_tooling.py", "--only", mode],
-                                  name, timeout=180)
+                                  name, timeout=case_timeouts.get(mode, 180))
                    for name, mode in cases]
         for result in results:
             print(result.result().strip())
