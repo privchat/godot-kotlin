@@ -1,0 +1,50 @@
+{
+  "headless": true,
+  "tested_commit": "bdaa1b8172a6d188a8a4214ed05fd886d889a65a",
+  "exits": {
+    "api": 0,
+    "vcs": 0
+  },
+  "git_cases": 4,
+  "arguments_retests": {
+    "frozen": {
+      "commit": "c5288bb8759fa87dd8e3850712a3080291d23377",
+      "exit": 0,
+      "session_seconds": 218.0
+    },
+    "baseline": {
+      "commit": "ac219802433ef3565ba60ed7dd55a8ab8aa0fe6e",
+      "exit": 0,
+      "session_seconds": 223.9
+    }
+  },
+  "original_frozen_full_suite_exit": 1,
+  "arguments_causality": "Candidate timings and all-empty timeout show sensitivity to the compiler cap. The old raw failure lacks per-child traces to prove resource contention caused it.",
+  "library_sha256": "8baaee859ea5e2a4e57057b449c8905677504c59379d3f6e6a0dfae6b1f0c4c0",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "be2ee60d85978c17b1449a23f1e6c8373cfd363747efc288c632de09546a5709",
+  "members_sha256": {
+    "api/logs/csharp-reference-codesign.log": "6c52a80b65b7842025b00b3a90ce69aa544801ef509830a70fe6cc721cd8d4e5",
+    "api/logs/csharp-warmup.log": "3e8d93ad44fc83c52296b5ea10ec19626da43eaee829f46cb3bd9a39cc03cb53",
+    "api/logs/csharp.log": "177f45f6468b6ac35eb0d4c986c5ffc88f48fc22e57aff69914af52b74999dcb",
+    "api/logs/dotnet-build.log": "b43ca4684c40aab0dc692d212205014079e9d150b531436c0ba91d91eea9ea01",
+    "api/logs/kotlin-warmup.log": "11b4b3c7666c26f18e518589623c77db5a9e2639372a58f005a87c2294209efd",
+    "api/logs/kotlin.log": "202b65403ba3011256457735ac8c154696f68c604c0d2307931e944773675457",
+    "api/logs/official-engine-codesign.log": "46c9d806233b51dd35f6c6611794cf80a8d6eec0ae688781aafed2b2b8bde482",
+    "arguments/DIAGNOSTIC.json": "c56ed88dfb2f5f7d7816573ea15945058b10ce8f000c7ec2c51a2a32c7eb1e7f",
+    "arguments/baseline-engine.log": "41fb2820abc0fd116908dc8b190e558ee83ac329141f8a6e7144eaca675a5a2f",
+    "arguments/frozen-engine.log": "0ae1690cf8c714ded537b4ccce965da8d76ead2fcaff98f92b091950550cc699",
+    "arguments/trace-engine.log": "ec368f43bc378053d60b23714e9bd5bd5f14d44d729f1d444aa177d8218c970f",
+    "arguments/trace-host.jsonl": "894dad70b68231ab8c79ecf65191172b217ec101a649591b3eceee4777bcc7ac",
+    "filtered-documents/README.md": "4f4f0c4528edf06424bfb2078bf39172e153c30978c67d4555a7badd92587204",
+    "filtered-documents/READY.json": "8bbb9898b026063d1965df0693c9725322ebc9c3cd6f1bc33ee28e2b51f64cf5",
+    "filtered-documents/composed.log": "5f00ec78edb743e8b6df9ff53c4aefea1951ce4e259dc37d19a62dfd261a3597",
+    "filtered-documents/red.log": "d9eb55b876d257a8636c694ea71a03683bd24a9f6ef581fbbef0983109e315e7",
+    "filtered-documents/verified.log": "5f00ec78edb743e8b6df9ff53c4aefea1951ce4e259dc37d19a62dfd261a3597",
+    "runner/api.log": "11a5c1411dc992ce7e672d9ff5f89e364e54473334d39948999b3762a52dcdd6",
+    "runner/build.log": "98f822db09d430338cb3cef4fcfed1122e6be4e85aad0e283f8f94b0d9ab99ad",
+    "runner/orchestration.log": "ff6022fb0dbc9ba2ba671948e8b5d8205dadd16dc3d9a2a3fa08102d24a37394",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs.log": "5f00ec78edb743e8b6df9ff53c4aefea1951ce4e259dc37d19a62dfd261a3597"
+  }
+}

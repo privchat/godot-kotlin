@@ -1,0 +1,20 @@
+{
+  "exit": 0,
+  "engine_seconds": 0.9,
+  "diagnostics": [],
+  "trace": [
+    "LAYOUT_MINIMUM_SIZE_SHARED control=true style=true panel=true recovery=true",
+    "LAYOUT_MINIMUM_SIZE_REFUSALS [true, true, true, true, true, true, true, true]",
+    "LAYOUT_MINIMUM_SIZE_RESULT failures=0"
+  ],
+  "cleanup": {
+    "instance_create": "2",
+    "instance_free": "2",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "kotlin_library_sha256": "b4bcd5ae9400416bfc523003e84455998b71947425d212bf38f5190cb89cf58f",
+  "passed": true
+}

@@ -1,0 +1,53 @@
+{
+  "base_commit": "ac219802433ef3565ba60ed7dd55a8ab8aa0fe6e",
+  "tested_source_patch_sha256": "ea6d432f3402c3f18154cece271c2723ed5c5c4526cdd3857e3ef80c22135cc7",
+  "tested_source_tree": "c0bbc5c2d1c34f9d804f5dc86bfcfe9eac557fde",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/layout-maximum-size-domain/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "result.json": {
+      "sha256": "d1ecb9cec6881bc1ef7ddaebe402bbc5b7010ef1af6d9886407400011097b80e",
+      "bytes": 2758
+    },
+    "baseline.json": {
+      "sha256": "a402c32cb03933fe385b6ab995e52688a0bdc94fd0959ac374121b591864ebc4",
+      "bytes": 1152
+    },
+    "minimum-size-control.json": {
+      "sha256": "a0cab25f1498d22717c16b1439c0966278587153cca6e2bfa8c99d60c6737abc",
+      "bytes": 586
+    },
+    "raw.zip": {
+      "sha256": "e150ffedc2a2df73f39c4641d970970a53629c11539ec4d0500a2aa6192d93a0",
+      "bytes": 13730
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "baseline-build": 0,
+    "baseline": 1,
+    "candidate-build": 0,
+    "candidate": 0,
+    "adjacent": 0
+  },
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "native_callback": "scene/gui/control.cpp:1891-1895",
+    "native_layout": "scene/gui/container.cpp:133-176",
+    "native_size_clamp": "scene/gui/control.cpp:1610-1626"
+  },
+  "scope": "macOS arm64 signed beta3, headless Control getter and native MarginContainer only. Invalid baseline samples never entered a live scene tree.",
+  "observations": {
+    "before": "Zero of eight invalid axial values used the native per-axis fallback. The companion finite axis remained intact.",
+    "after": "All eight rejected values use native -1 while preserving their finite companion. Actual MarginContainer allocation is 96x24 and recovers to 34x18.",
+    "csharp_control": "The fixed-mode managed fixture checks native float finiteness before returning Vector2. The same public engine workflow verifies the expected axis semantics.",
+    "cleanup": "Both nodes and the extension script instance release after the layout is closed.",
+    "adjacent": "Existing Control, StyleBox and PanelContainer minimum-size behaviors including eight negative inputs remain green."
+  }
+}

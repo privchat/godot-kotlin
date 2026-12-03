@@ -1,0 +1,35 @@
+{
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "passed": false,
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "7111d17f26367ca8a187b6c74dbf3281b979f13c97623999d61d3f7abb0b90ad",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.2,
+      "warmup_log": "kotlin-warmup.log",
+      "warmup_diagnostics": [],
+      "exit": 1,
+      "seconds": 0.4,
+      "trace": [
+        "LAYOUT_MAXIMUM_SIZE_CASE finite=true sentinel=true refused=0 preserve_axis=true native_layout=false recovered=true cleanup=true",
+        "LAYOUT_MAXIMUM_SIZE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "log": "kotlin.log",
+      "passed": false,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": false
+  }
+}

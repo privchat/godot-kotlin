@@ -203,6 +203,8 @@ ShapeCast2D 与 ShapeCast3D 可读取类型化接触快照，并受检刷新。�
 
 `Control` 与 `StyleBox` 的 `_get_minimum_size` 通过真实布局读取。Kotlin 回调在 Float32 边界拒绝两轴的无穷、NaN 和溢出，改用原生零向量，保留 StyleBox 外边距和有效尺寸计算。两版官方 beta3 的 Control、StyleBox、PanelContainer 及再次设置有效尺寸四项输出一致，Kotlin 的两个脚本均释放。 [无头对照](../logs/development/beta3-p0-layout-minimum-size-domain/result.json)
 
+Control 最大尺寸回调按轴验证 Float32 有效值。两版官方 beta3 实跑核对八项拒绝、原生 MarginContainer 布局、有效值恢复和节点释放。 [专项证据](../logs/development/beta3-p0-layout-maximum-size-domain/manifest.json)
+
 整文件槽、整目录槽及同一可信祖先全部缺失时，可按各自的 Tools 恢复入口处理，再补同一普通目录的跟踪文件。6 个正例完成 34 至 37 个文件恢复，缺见证、迟到占用或超限时保全 Git 状态。 [官方 beta3 证据](../logs/development/beta3-p0-submodule-single-parent-whole-structure/manifest.json)
 
 关联工作树可先恢复整目录、整文件结构槽和另一处已核验目录的缺失叶子，再补同一有见证目录的普通散文件，合计最多 64 份。两方向实际 Tools 操作保全混合暂存、引用和已存在目录的 inode；缺见证、越限、未记录的修改及确认后的占位或目录更换均拒绝。[专项验收](../logs/development/beta3-p0-submodule-whole-partial-single-parent/manifest.json)
@@ -319,6 +321,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+官方 beta3 无头通过筛选隐藏的 Kotlin 标签刷新与活动 GDScript 草稿保全、原生布局的最大尺寸拒绝和恢复。原实参失败分组在两提交按原门槛复验通过。 [联合证据](../logs/development/beta3-p0-round177-filter-layout-arguments/manifest.json)
 
 官方 beta3 无头通过绑定引用结果、Kotlin 标签定向刷新及两版引擎的音频选项原生 Inspector 与场景重载。 [联合证据](../logs/development/beta3-p0-round176-bound-audio-scoped/manifest.json)
 
