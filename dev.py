@@ -7301,10 +7301,10 @@ def verify_debugger_break(log_name="debugger-break"):
         # mutating call is refused (const calls only), so the run ends with hits still 6.
         "debug> 12\n", "debug> PROBE\n", "debug> 17\n",
         # P5-114 — fields with no statically named type, read dynamically (the lateinit one is not listed).
-        'hits: 3\ncontinuationTrace: \nrecent: ["first"]\norigin: (spawn, 7)\nwarm: <lazy: not initialized>\nheavy: <lazy: not initialized>',
+        'hits: 3\ncontinuationTrace: \nrecent: ["first"]\norigin: ["spawn", 7]\nwarm: <lazy: not initialized>\nheavy: <lazy: not initialized>',
         # P5-115 — `by lazy` members: `warm` initialized by kotlin_inner (run by the `next`), `heavy` still not, and
         # reading them never ran an initializer.
-        'hits: 6\ncontinuationTrace: \nrecent: ["first"]\norigin: (spawn, 7)\nwarm: 42\nheavy: <lazy: not initialized>',
+        'hits: 6\ncontinuationTrace: \nrecent: ["first"]\norigin: ["spawn", 7]\nwarm: 42\nheavy: <lazy: not initialized>',
         "BREAK_ANSWER outer:probe:3:true state=script=BreakStore label=under-debugger hits=6",
         "BREAK_RESULT failures=0",
     ]
