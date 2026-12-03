@@ -33,6 +33,8 @@
 
 - [x] **远程调试 ULongArray**。六个停点通过，完整无符号值以十进制文本显示。验证参数修改、回调入口快照和超限提示。[无头实跑](logs/development/beta3-p0-round194-debug-unsigned-long-arrays/manifest.json)
 
+- [x] **场景树配置警告返回类型**。真实场景树回调返回 `PackedStringArray`，反射类型、警告显示清除和实例释放均通过。[双引擎实跑](logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

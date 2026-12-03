@@ -35,7 +35,18 @@ func _run() -> void:
 			_finish(false, "dock did not refresh after label changed to %s" % label)
 			return
 		print("CSHARP_EDITOR_WARN label=", label, " warning=", visible, " callback=true")
-	_finish(true, "")
+	node.set("label", "edited")
+	var warnings: Variant = node.call("_get_configuration_warnings")
+	var packed: bool = warnings is PackedStringArray and warnings.size() == 1 and str(warnings[0]).contains(EDITED_TIP)
+	print("CSHARP_EDITOR_WARN native_packed=", packed)
+	var typed := true
+	if node.get_script().resource_path.ends_with(".kt"):
+		typed = false
+		for method in node.get_script().get_script_method_list():
+			if method.name == &"_get_configuration_warnings":
+				typed = method["return"].type == TYPE_PACKED_STRING_ARRAY
+		print("KOTLIN_EDITOR_WARNING_METADATA packed=", typed)
+	_finish(packed and typed, "expected a packed scene-tree warning and reflection return type")
 
 func _wait_for_warning(node: Node, before: int, visible: bool) -> bool:
 	var deadline := Time.get_ticks_msec() + 5000

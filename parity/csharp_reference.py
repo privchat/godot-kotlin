@@ -593,6 +593,7 @@ EDITOR_WARNING_TRACE = [
     "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
     "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
     "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+    "CSHARP_EDITOR_WARN native_packed=true",
     "CSHARP_EDITOR_WARN_RESULT failures=0",
 ]
 
@@ -4980,8 +4981,11 @@ def compare_editor_warnings(binary, project, env, dev):
         report[language] = {"exit": code, "seconds": secs, "trace": prefixed(out, "CSHARP_EDITOR_WARN"),
                             "diagnostics": dev.engine_diagnostic_lines(out), "log": str(log.relative_to(ROOT))}
     report["kotlin_cleanup"] = kotlin_instance_cleanup(out)
-    report["passed"] = report["kotlin_cleanup"] == EXPECTED_KOTLIN_CLEANUP and all(report[lang]["exit"] == 0 and not report[lang]["diagnostics"]
-                           and report[lang]["trace"] == EDITOR_WARNING_TRACE for lang in ("csharp", "kotlin"))
+    report["kotlin_packed_metadata"] = prefixed(out, "KOTLIN_EDITOR_WARNING_METADATA")
+    report["passed"] = (report["kotlin_cleanup"] == EXPECTED_KOTLIN_CLEANUP
+                        and report["kotlin_packed_metadata"] == ["KOTLIN_EDITOR_WARNING_METADATA packed=true"]
+                        and all(report[lang]["exit"] == 0 and not report[lang]["diagnostics"]
+                                and report[lang]["trace"] == EDITOR_WARNING_TRACE for lang in ("csharp", "kotlin")))
     return report
 
 

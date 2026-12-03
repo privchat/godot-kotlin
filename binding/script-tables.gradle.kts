@@ -5691,9 +5691,14 @@ fun engineDerives(type: String, ancestor: String): Boolean {
     return false
 }
 
-fun usesPackedVirtualStringResult(baseType: String, method: ParsedMethod): Boolean {
+fun usesPackedVirtualStringResult(script: ParsedScript, method: ParsedMethod): Boolean {
     if (method.returnType !in setOf("List<String>", "List<StringName>")) return false
+    val baseType = script.baseType
     return when {
+        // Object-backed @Tool scripts can mount on scene nodes and supply this editor callback.
+        method.name == "_get_configuration_warnings" &&
+            (engineDerives(baseType, "Node") || (baseType == "Object" && script.isTool)) ->
+            method.arguments.isEmpty()
         engineDerives(baseType, "EditorSyntaxHighlighter") ->
             method.name == "_get_supported_languages" && method.arguments.isEmpty()
         engineDerives(baseType, "EditorImportPlugin") ->
@@ -9867,7 +9872,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("        maximumSize.x.takeIf { it.toFloat().isFinite() } ?: -1.0,")
             line("        maximumSize.y.takeIf { it.toFloat().isFinite() } ?: -1.0,")
             line("    ))")
-        } else if (usesPackedVirtualStringResult(script.baseType, method)) {
+        } else if (usesPackedVirtualStringResult(script, method)) {
             val names = if (method.returnType == "List<StringName>") "$call.map { it.text }" else call
             line("    frame.returnPackedStringArray(godot.scripting.PackedStringArray($names))")
         } else if (method.name == "_get_resource_uid" && engineDerives(script.baseType, "ResourceFormatLoader") &&
@@ -10299,7 +10304,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         }
         val returnType = when {
             method.returnType == "EditorImportSchema" && method.arguments.size == 1 -> null
-            usesPackedVirtualStringResult(script.baseType, method) -> "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY"
+            usesPackedVirtualStringResult(script, method) -> "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY"
             else -> method.returnType?.let {
                 if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum
             }
