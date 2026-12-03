@@ -1,0 +1,79 @@
+{
+  "headless": true,
+  "patch_base": "0033195b9fabe67eb6484b038eafa6060bc498e1",
+  "frozen_base": "9fbb6b4490b9fd1027648571319bb3ab42c68266",
+  "integrated_base": "a393b6c0fde23bc3a03fb202ab1e24b38fc62cee",
+  "integrated_native_source": "Round 188 candidate importer archive, built from integrated_base plus its tested source.patch",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "failure": {
+    "step": 4,
+    "formal_exit": 1,
+    "assertion": "Unexpected named locals ['nonScalar']",
+    "fixture": "property-setter-arguments",
+    "prior_feature_commit": "2d72fbaaca531854bd29bfd446fc7e3ab264c9d6"
+  },
+  "commands": {
+    "retest": "/bin/zsh retest.zsh <scratch>"
+  },
+  "exits": {
+    "frozen-corrected": 0,
+    "integrated-corrected": 0,
+    "integrated-bounded": 0,
+    "integrated-custom": 0,
+    "integrated-math": 0,
+    "integrated-packed": 0,
+    "integrated-mixed": 0,
+    "integrated-shadow": 0
+  },
+  "results": {
+    "frozen-corrected": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10235, 10239, 10241, 10239, 10241, 10247, 10264] log=/private/tmp/godot-setter-freeze.OGTcV8/frozen-corrected.engine.log case=property-setter-arguments",
+    "integrated-corrected": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10237, 10241, 10243, 10241, 10243, 10249, 10266] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-corrected.engine.log case=property-setter-arguments",
+    "integrated-bounded": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10563, 10565, 10571, 10573, 10563, 10565, 10563, 10565, 10563, 10565, 10563, 10565, 10571, 10573, 10571, 10573, 10571, 10573, 10579] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-bounded.engine.log case=property-scalar-collection-setter-arguments",
+    "integrated-custom": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10553] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-custom.engine.log case=ordinary-debugger-collection-inspection",
+    "integrated-math": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10275, 10280, 10285, 10290, 10295, 10300, 10305, 10310, 10316, 10316, 10322, 10327, 10332, 10337, 10342, 10347, 10352, 10382] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-math.engine.log case=property-math-setter-arguments",
+    "integrated-packed": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10663, 10669, 10675, 10681, 10687, 10693, 10699, 10705, 10711, 10717, 10693, 10675, 10675, 10675, 10735] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-packed.engine.log case=property-packed-setter-arguments",
+    "integrated-mixed": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10616, 10620, 10626, 10616, 10620, 10616, 10620, 10616, 10620, 10616, 10620, 10616, 10620, 10616, 10620, 10616, 10620] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-mixed.engine.log case=property-mixed-nested-setter-arguments",
+    "integrated-shadow": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[8395, 8398, 8401, 8403] log=/private/tmp/godot-setter-freeze.OGTcV8/integrated-shadow.engine.log case=unsupported-inline-shadows"
+  },
+  "sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "frozen_native_library": "cced5e86b516b5431b9f6fc0745d2be784e658aef264ffd02d454ca39b927000",
+    "integrated_native_library": "e427c96d006dc6cb5111d207e87954c4935dcbfc6e84dcac6a01d0f80264dd31",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "965bfda7882cad1310eba513cc249db8b23ca74b8fff69a25a28d3222da3f5b6"
+  },
+  "members_sha256": {
+    "source.patch": "c98ca6e9e63927fd7690df8bdc9abcccb3e5fa8ae59984ca9ad3cb2fbdb510ab",
+    "retest.zsh": "3710c8360e11eca20ac4d5a61f8ac2399a821e0ab439f2a6ef8f3f0d5eff3c17",
+    "frozen-ci-results.json": "fd438237be769d3b30d4b90e888e7c48e228ded100e33606497d47fe25dd3db3",
+    "frozen-unified.log": "9391fff3dd0a6bb53564cd6933a13ade021e322768e3b3b54c8dee2ad45e59f6",
+    "frozen-unified.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "frozen-ci-dev-check.log": "fb86507d4f1e32afe7a16edf8ef949f518f92089ef4188b29e52132f3b2671e1",
+    "frozen-baseline.log": "8f777be7b4083513369a31280a4782e8624161771a7b8828a7e56f02a3661c09",
+    "frozen-baseline.engine.log": "5fe72d426f6ee91e960ac18e6a078db51db3b81d03e486d90a662ec0c2cc6f49",
+    "frozen-corrected.log": "aac8f070f4a5c97077d8efef4d13d95c493ebad16b0b607937dca4d1aa081277",
+    "frozen-corrected.engine.log": "ed19d0dfbed6ae2b784c14d4d5b1e36a74a8f2dcb65fa8abc77aa0beda146ff1",
+    "frozen-corrected.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-corrected.log": "5bcc8b3c29fad676f838e968e36c8028f7d60d2d45679364798821b1022912ca",
+    "integrated-corrected.engine.log": "d2c895eebe28efb86cdff9aee048bd2761d66eb16087c06cf1ea7e561e1d39ad",
+    "integrated-corrected.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-bounded.log": "f4d782808810c4d440d397457cb76fd0e1e5b32e52f6c42b534a77c4903230ac",
+    "integrated-bounded.engine.log": "8836289863777d0296e87443091eb87764f9ec95a76f19ffeeef22029bdd0d0c",
+    "integrated-bounded.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-custom.log": "500b95f988e9e1791c6e57cad37147df4e7f91bb45591a55cc1ae20084e86b50",
+    "integrated-custom.engine.log": "1de7648b1d31d55510022f061aa1c1d9c919ee09bf7844bfff09228fb574a10a",
+    "integrated-custom.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-math.log": "df1ef242dfe2f7c59056366629243e70d520fbe3e3cf3d7d0b1cdd9b6f8116a7",
+    "integrated-math.engine.log": "40ee4e14a26433c3b672dbab19d0229eb81099d4a74a55556b01c83716d5653d",
+    "integrated-math.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-packed.log": "4ec1a5c34f03a4b710ae5df9843ce9a6881f0cd5db044181379e4d06cba8d849",
+    "integrated-packed.engine.log": "eee1c0cc21b1f48deb4891a0e68afc95c1921d34ba5ab444b060f3881ff6e491",
+    "integrated-packed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-mixed.log": "cd72b40b0038ed221a1198f94505aa8b658c4829d3e432f5ce1b5bdebc28d57f",
+    "integrated-mixed.engine.log": "e1f49d222b048a2400ddf444434588d10a2e315d9c6a0dec5fa0358220662169",
+    "integrated-mixed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integrated-shadow.log": "cf645319cf9525f5eaca44241485a2fcdb1d18bf2c4944de6d4ffcf9db068cf8",
+    "integrated-shadow.engine.log": "07cd9220791b0a72e94abe65df401f77c7dd3d6173850833c23cd03b047bddfe",
+    "integrated-shadow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

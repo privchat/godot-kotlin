@@ -1575,7 +1575,7 @@ def property_setter_arguments(source):
         (block_body, nullable, null_invoke, {"newAmount": None, "digit": 9}),
         (block_entry, nullable, nullable_invoke, {"newAmount": 6}),
         (block_body, nullable, nullable_invoke, {"newAmount": 6, "digit": 6}),
-        (unsupported, "set unsupportedSetterArgument", unsupported_invoke, {}),
+        (unsupported, "set unsupportedSetterArgument", unsupported_invoke, {"nonScalar": [1, 2]}),
         (caller, function, None, {"newAmount": 80, "foreignResult": 45}),
     ]
     names = {"assignedValue", "newAmount", "digit", "nonScalar", "foreignResult"}
@@ -1591,6 +1591,9 @@ def property_setter_arguments(source):
         "unique_locals": sorted(names),
         "present_locals": {line: sorted(values) for line, _, _, values in frames},
         "absent_locals": {line: sorted(names - values.keys()) for line, _, _, values in frames},
+        "variant_frame_prefix": "set unsupportedSetterArgument",
+        "variant_values": {"nonScalar": ["[1, 2]"]},
+        "expected_variants": [[unsupported, "nonScalar", "Array"]],
         "results": ["7962:80:45"],
     }
     return fixture, [
