@@ -331,6 +331,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
+- 官方 beta3 无头终端调试复验通过方法入口、函数体断点、跨调用单步、原生 Pair 数组及延迟属性快照。 [原始证据](../logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)
+
 - 同一候选通过 beta3 无头非空接收者导航和双引擎 Vector2i 导入选项，Git 用原时限核对两种 65 文件拒绝、96 文件恢复及 97 文件拒绝。 [联合证据](../logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
 
 - 官方 beta3 无头通过筛选隐藏的 Kotlin 标签刷新与活动 GDScript 草稿保全、原生布局的最大尺寸拒绝和恢复。原实参失败分组在两提交按原门槛复验通过。 [联合证据](../logs/development/beta3-p0-round177-filter-layout-arguments/manifest.json)
