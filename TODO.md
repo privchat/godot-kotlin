@@ -2,6 +2,16 @@
 
 目标基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（c51ff06e8）。本清单记录仍需实现的行为、待验证的边界及发布事项。已实现能力及专项证据见[已具备能力](docs/COMPLETED_CAPABILITIES.md)，整体验收状态见[能力矩阵](docs/CSHARP_PARITY_MATRIX.md)和 [macOS 核销表](docs/MACOS_SIGNOFF.md)。
 
+## 最近已验收
+
+- [x] **第二标签补全与缓冲区隔离**。真实 CodeEdit 验证第二标签的首次补全与未保存修订均生效，磁盘内容保持一致。跨标签导航另有专项证据。[补全](logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json) · [隔离](logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json)
+- [x] **非空接收者导航**。真实 CodeEdit 通过 `!!` 接收者的补全和跳转探针。[无头实跑](logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
+- [x] **Vector2i 导入选项**。官方标准版与 .NET 版实跑后，三份对应的 Kotlin 与 C# PNG 产物逐字节一致。[实跑及产物校验](logs/development/beta3-p0-round178-null-vector-recovery/import.json)
+- [x] **Git 恢复边界**。四组恢复专项均按预期退出，覆盖超限拒绝及工作区保全。[原命令与退出码](logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
+- [x] **远程调试元组显示**。真实远程断点和单步捕获到原生 Array `origin: ["spawn", 7]`。第 4 步中的旧显示断言已修正，调试专项复验退出 0。[调试日志与退出码](logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)
+
+整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
+
 ## 第一组 · 本地开发缺口
 
 P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补齐。
