@@ -145,6 +145,10 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     val indexed = lines(before)
     val buffer = lines(after)
     val changedFinalNewline = before.endsWith('\n') != after.endsWith('\n')
+    val indexedUnterminated = if (before.endsWith('\n')) -1 else indexed.lastIndex
+    val bufferUnterminated = if (after.endsWith('\n')) -1 else buffer.lastIndex
+    fun terminatorDiffers(oldLine: Int, newLine: Int): Boolean =
+        (oldLine == indexedUnterminated) != (newLine == bufferUnterminated)
     val maxCells = 1_000_000L
     val maxChangedRows = 8192
     var leading = 0
@@ -154,7 +158,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
         // Keep the existing alignment for small diffs. For larger ones, put only
         // the unmatched window in the matrix and carry its original line offset.
         while (leading < oldEnd && leading < newEnd && indexed[leading] == buffer[leading]) {
-            if (changedFinalNewline && leading == oldEnd - 1 && leading == newEnd - 1) break
+            if (terminatorDiffers(leading, leading)) break
             leading++
         }
         if (!changedFinalNewline) {
@@ -208,25 +212,21 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     var changedRows = 0
     while (i < old.size || j < new.size) {
         if (i < old.size && j < new.size && (matches?.let { it[i] == j } ?: (old[i] == new[j]))) {
-            // An EOF newline-only change still produces a replacement for the final line.
-            if (i == old.lastIndex && j == new.lastIndex && changedFinalNewline) {
-                finishHunk()
-                startI = i
-                startJ = j
+            finishHunk()
+            startI = i
+            startJ = j
+            // The same text can move between a final and interior line when other lines are added or removed.
+            if (terminatorDiffers(leading + i, leading + j)) {
                 changedRows += 2
                 if (changedRows > maxChangedRows) return null
                 changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
                 changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
-            } else {
-                finishHunk()
-                i++
-                j++
-                startI = i
-                startJ = j
-                continue
             }
             i++
             j++
+            finishHunk()
+            startI = i
+            startJ = j
         } else if (i < old.size && (j == new.size ||
                 (matches?.let { it[i] < 0 } ?: (lengths!![(i + 1) * stride + j] >= lengths[i * stride + j + 1])))) {
             changedRows += 1

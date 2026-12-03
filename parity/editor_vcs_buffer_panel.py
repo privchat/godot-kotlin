@@ -65,6 +65,9 @@ func _run() -> void:
 	var visible := false
 	var eof_removed := false
 	var eof_added := false
+	var eof_appended := false
+	var eof_truncated := false
+	var eof_large := false
 	var unchanged := false
 	if code != null:
 		code.text = BUFFER
@@ -79,6 +82,12 @@ func _run() -> void:
 			eof_removed = _panel().text == expected and code.text == INDEXED.trim_suffix("\\n")
 			if not eof_removed:
 				print("VCS_BUFFER_EOF_REMOVED_RENDERED ", _panel().text.c_escape())
+		code.text = "extends Node"
+		if _compare():
+			var expected := "res://tracked.gd\\n@@ -1,1 +1,1 @@\\n-extends Node\\n+extends Node\\n\\\\ No newline at end of file\\n@@ -2,1 +1,0 @@\\n-# indexed"
+			eof_truncated = _panel().text == expected and code.text == "extends Node"
+			if not eof_truncated:
+				print("VCS_BUFFER_EOF_TRUNCATED_RENDERED ", _panel().text.c_escape())
 		code.text = INDEXED
 		clean = _compare() and _panel().text.ends_with("The buffer matches the Git index.")
 		code.text = DISK
@@ -97,9 +106,31 @@ func _run() -> void:
 			eof_added = _panel().text == expected and code.text == INDEXED
 			if not eof_added:
 				print("VCS_BUFFER_EOF_ADDED_RENDERED ", _panel().text.c_escape())
+		code.text = INDEXED + "# appended"
+		if _compare():
+			var expected := "res://unterminated.gd\\n@@ -2,1 +2,1 @@\\n-# indexed\\n\\\\ No newline at end of file\\n+# indexed\\n@@ -2,0 +3,1 @@\\n+# appended\\n\\\\ No newline at end of file"
+			eof_appended = _panel().text == expected and code.text == INDEXED + "# appended"
+			if not eof_appended:
+				print("VCS_BUFFER_EOF_APPENDED_RENDERED ", _panel().text.c_escape())
 		code.text = INDEXED.trim_suffix("\\n")
 		code.tag_saved_version()
 		scripts.close_file("res://unterminated.gd")
+	var large_tail := "extends Node\\n" + "# filler\\n".repeat(2998) + "# tail"
+	EditorInterface.edit_script(load("res://large_tail.gd"), 1, 0, true)
+	for frame in 5:
+		await get_tree().process_frame
+	editor = scripts.get_current_editor()
+	code = editor.get_base_editor() as CodeEdit if editor != null else null
+	if code != null:
+		code.text = large_tail + "\\n# appended"
+		if _compare():
+			var expected := "res://large_tail.gd\\n@@ -3000,1 +3000,1 @@\\n-# tail\\n\\\\ No newline at end of file\\n+# tail\\n@@ -3000,0 +3001,1 @@\\n+# appended\\n\\\\ No newline at end of file"
+			eof_large = _panel().text == expected and code.text == large_tail + "\\n# appended"
+			if not eof_large:
+				print("VCS_BUFFER_EOF_LARGE_RENDERED ", _panel().text.c_escape())
+		code.text = large_tail
+		code.tag_saved_version()
+		scripts.close_file("res://large_tail.gd")
 	var absent := _compare() and _panel().text.begins_with("Open a project script")
 	var previous := _panel()
 	EditorInterface.set_plugin_enabled(ADDON, false)
@@ -110,9 +141,10 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and _panel() == null and _find_menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and changed and visible and clean and eof_removed and eof_added and unchanged and absent and removed and repeated
+	var ok := DisplayServer.get_name() == "headless" and changed and visible and clean and eof_removed and eof_added and eof_appended and eof_truncated and eof_large and unchanged and absent and removed and repeated
 	print("VCS_BUFFER_PANEL changed=", changed, " visible=", visible, " clean=", clean,
-		" eof_removed=", eof_removed, " eof_added=", eof_added, " unchanged=", unchanged, " no_script=", absent, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" eof_removed=", eof_removed, " eof_added=", eof_added, " eof_appended=", eof_appended,
+		" eof_truncated=", eof_truncated, " eof_large=", eof_large, " unchanged=", unchanged, " no_script=", absent, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -261,27 +293,31 @@ def main() -> int:
         (project / "addons/probe/probe.gd").write_text(PROBE)
         file = project / "tracked.gd"
         missing_eof = project / "unterminated.gd"
+        large_tail = project / "large_tail.gd"
         indexed = "extends Node\n# indexed\n"
         disk = "extends Node\n# disk\n"
         git(project, "init", "-q")
         file.write_text(indexed)
         missing_eof.write_text(indexed.removesuffix("\n"))
-        git(project, "add", "--", file.name, missing_eof.name)
+        large_saved = "extends Node\n" + "# filler\n" * 2998 + "# tail"
+        large_tail.write_text(large_saved)
+        git(project, "add", "--", file.name, missing_eof.name, large_tail.name)
         index = (project / ".git/index").read_bytes()
         file.write_text(disk)
         result = run(app / "Contents/MacOS/Godot", project, "--editor")
         if ((project / ".git/index").read_bytes() != index or file.read_text() != disk
-                or missing_eof.read_text() != indexed.removesuffix("\n")):
+                or missing_eof.read_text() != indexed.removesuffix("\n") or large_tail.read_text() != large_saved):
             raise RuntimeError("The buffer comparison changed Git or the worktree")
         comparison = verify_branch_compare(app / "Contents/MacOS/Godot", scratch / "branch", args.extension_dir)
     output = result["output"]
-    marker = ("VCS_BUFFER_PANEL changed=true visible=true clean=true eof_removed=true eof_added=true unchanged=true "
+    marker = ("VCS_BUFFER_PANEL changed=true visible=true clean=true eof_removed=true eof_added=true eof_appended=true "
+              "eof_truncated=true eof_large=true unchanged=true "
               "no_script=true removed=true repeated=true ok=true")
     if args.evidence:
         args.evidence.write_text(output.rstrip() + f"\n[exit {result['exit']}]\n" +
                                  comparison["output"].rstrip() + f"\n[exit {comparison['exit']}]\n")
     if (marker not in output or "ERROR:" in output or "leaked at exit" in output or
-            "KotlinGitStatus factory: allocated=4 freed=4 live=0" not in output):
+            "KotlinGitStatus factory: allocated=7 freed=7 live=0" not in output):
         raise RuntimeError("Buffer panel probe failed")
     return 0
 

@@ -203,6 +203,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
+官方 beta3 Script Editor 验证 Git 比较在脚本追加或截断时仍显示行尾换行变化。普通追加、截断及 3,000 行追加的换行标记数量与 Git 对照一致，工作树、索引及未保存缓冲区保全，原有分支和大文件预算用例继续通过。 [无头实跑](../logs/development/beta3-p0-round206-git-moved-line-termination/manifest.json)
+
 官方 beta3 Script Editor 的 Git 缓冲区比较会在缺少末尾换行的差异行之后显示标记。公开比较响应提供两侧末行坐标，现有差异行结构兼容。新增和删除末尾换行、3,000 行缓冲区、索引和磁盘保全均通过。 [无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
 
 官方 beta3 的 Double 分组对照覆盖 Int64 和 String 外键、相邻大整数内键及空值，两边的 `.tres` 和 `.res` 均精确保留数据值。`.tres` 重载后两边都保留内层字典类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照返回无类型内层字典。 [双引擎实跑](../logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)

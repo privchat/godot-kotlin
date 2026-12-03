@@ -53,6 +53,8 @@
 
 - [x] **中缀调用接收者导航**。超预算 CodeEdit 对直接和局部推断的中缀结果精确跳转，错误操作数及遗漏更具体重载时拒绝。[无头实跑](logs/development/beta3-p0-round205-infix-receiver-navigation/manifest.json)
 
+- [x] **Git 追加和截断的换行差异**。比较面板保留同文本行的换行变化，真实 CodeEdit 验证追加、截断和 3,000 行文件。[无头实跑](logs/development/beta3-p0-round206-git-moved-line-termination/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
