@@ -1191,6 +1191,16 @@ internal class NameKeyNestedNullableDoubleMapValue(val value: Map<StringName, Ma
         writePropertyContainer(slot) { buildNameKeyNestedNullableDoubleMap(this, value) }
 }
 
+internal class IntKeyNestedDoubleMapValue(val value: Map<Long, Map<Long, Double>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNestedDoubleMap(this, value) }
+}
+
+internal class IntKeyNestedNullableDoubleMapValue(val value: Map<Long, Map<Long, Double?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNestedNullableDoubleMap(this, value) }
+}
+
 private fun writePropertyContainer(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
     if (slot == null) return false
     val duplicate = Gd.variantDuplicate ?: return false
@@ -1497,6 +1507,10 @@ private fun readDictionaryProperty(
         return readNameKeyNestedDoubleMap(slot)?.let(::NameKeyNestedDoubleMapValue)
     if (property.default is NameKeyNestedNullableDoubleMapValue)
         return readNameKeyNestedNullableDoubleMap(slot)?.let(::NameKeyNestedNullableDoubleMapValue)
+    if (property.default is IntKeyNestedDoubleMapValue)
+        return readIntKeyNestedDoubleMap(slot)?.let(::IntKeyNestedDoubleMapValue)
+    if (property.default is IntKeyNestedNullableDoubleMapValue)
+        return readIntKeyNestedNullableDoubleMap(slot)?.let(::IntKeyNestedNullableDoubleMapValue)
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
         return when {
             property.default is ShortRowMapValue -> readShortRowMap(slot)?.let(::ShortRowMapValue)

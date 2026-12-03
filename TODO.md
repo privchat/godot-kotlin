@@ -16,6 +16,8 @@
 
 - [x] **视频音频采样率的整数边界**。`VideoStreamPlayback._get_mix_rate` 超出 Int32 时使用音频输出采样率。真实 `VideoStreamPlayer` 验证帧接收、合法值对照和清理。[双引擎实跑](logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
 
+- [x] **Int64 索引的 Double 分组**。Inspector 通过精确键值、撤销重做和资源往返验证，方法探针覆盖有效参数、拒绝和返回副本。[双引擎实跑](logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

@@ -550,7 +550,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is IntKeyNestedNullableInt64MapValue,
                     is IntKeyNestedInt64MapValue, is NameKeyNestedInt64MapValue, is NameKeyNestedNullableInt64MapValue,
                     is NestedNullableInt64MapValue, is NameKeyNestedDoubleMapValue,
-                    is NameKeyNestedNullableDoubleMapValue -> CValue.Prop(default)
+                    is NameKeyNestedNullableDoubleMapValue, is IntKeyNestedDoubleMapValue,
+                    is IntKeyNestedNullableDoubleMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
@@ -2651,14 +2652,27 @@ internal fun readNameKeyNestedDoubleMap(self: GDExtensionConstVariantPtr?): Map<
 internal fun readNameKeyNestedNullableDoubleMap(self: GDExtensionConstVariantPtr?): Map<StringName, Map<Long, Double?>>? =
     readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey, ::readNullableDoubleGroup)
 
+internal fun readIntKeyNestedDoubleMap(self: GDExtensionConstVariantPtr?): Map<Long, Map<Long, Double>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, ::readDoubleGroup)
+
+internal fun readIntKeyNestedNullableDoubleMap(self: GDExtensionConstVariantPtr?): Map<Long, Map<Long, Double?>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, ::readNullableDoubleGroup)
+
 internal fun buildNameKeyNestedDoubleMap(mem: MemScope, groups: Map<StringName, Map<Long, Double>>): VariantSlot? =
-    buildNameKeyDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_FLOAT)
+    buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_FLOAT, ::dictAssign)
 
 internal fun buildNameKeyNestedNullableDoubleMap(mem: MemScope, groups: Map<StringName, Map<Long, Double?>>): VariantSlot? =
-    buildNameKeyDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_NIL)
+    buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
 
-private fun buildNameKeyDoubleGroupMap(
-    mem: MemScope, groups: Map<StringName, Map<Long, Double?>>, cellType: GDExtensionVariantType,
+internal fun buildIntKeyNestedDoubleMap(mem: MemScope, groups: Map<Long, Map<Long, Double>>): VariantSlot? =
+    buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_FLOAT, ::dictAssign)
+
+internal fun buildIntKeyNestedNullableDoubleMap(mem: MemScope, groups: Map<Long, Map<Long, Double?>>): VariantSlot? =
+    buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
+
+private fun <K : Any> buildDoubleGroupMap(
+    mem: MemScope, groups: Map<K, Map<Long, Double?>>, keyType: GDExtensionVariantType,
+    cellType: GDExtensionVariantType, assign: (VariantSlot, K, VariantSlot) -> Boolean,
 ): VariantSlot? {
     if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { group ->
             group.size > MAX_VALUE_ROW_SIZE || group.values.any { it != null && !it.isFinite() }
@@ -2666,7 +2680,7 @@ private fun buildNameKeyDoubleGroupMap(
         KotlinScriptType.count("container_fail")
         return null
     }
-    return buildNestedGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::dictAssign) { scope, group ->
+    return buildNestedGroupMap(mem, groups, keyType, assign) { scope, group ->
         buildIntKeyScalarDictionary(scope, group, cellType) { CValue.Decimal(it) }
     }
 }

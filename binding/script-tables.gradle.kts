@@ -542,6 +542,10 @@ val engineTypes = mapOf(
         "nameKeyNestedDoubleMapArg", "returnNameKeyNestedDoubleMap", true),
     "Map<StringName, Map<Long, Double?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NameKeyNestedNullableDoubleMapValue",
         "nameKeyNestedNullableDoubleMapArg", "returnNameKeyNestedNullableDoubleMap", true),
+    "Map<Long, Map<Long, Double>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedDoubleMapValue",
+        "intKeyNestedDoubleMapArg", "returnIntKeyNestedDoubleMap", true),
+    "Map<Long, Map<Long, Double?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedNullableDoubleMapValue",
+        "intKeyNestedNullableDoubleMapArg", "returnIntKeyNestedNullableDoubleMap", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
@@ -2025,13 +2029,16 @@ fun isNamedDoubleGroupMap(type: String): Boolean =
 
 fun isNumericGroupMap(type: String): Boolean = when (type) {
     "Map<String, Map<Long, Long?>>", "Map<String, Map<Long, Long>>",
-    "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>" -> true
+    "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>",
+    "Map<Long, Map<Long, Double>>", "Map<Long, Map<Long, Double?>>" -> true
     else -> unsignedGroupMap(type) != null || isNamedDoubleGroupMap(type)
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
     "Map<StringName, Map<Long, Double>>" -> "group_stringname_long_double_nonnull"
     "Map<StringName, Map<Long, Double?>>" -> "group_stringname_long_double_nullable"
+    "Map<Long, Map<Long, Double>>" -> "group_long_long_double_nonnull"
+    "Map<Long, Map<Long, Double?>>" -> "group_long_long_double_nullable"
     "Map<String, Map<ULong, ULong>>" -> "nonnull_ulong_group_map"
     "Map<String, Map<ULong, ULong?>>" -> "nullable_ulong_group_map"
     "Map<Long, Map<ULong, ULong>>" -> "nonnull_ulong_signed_key_group_map"

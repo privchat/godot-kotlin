@@ -11888,8 +11888,11 @@ NAMED_WEIGHT_PROFILES_KOTLIN_RESULT = (
 
 
 def named_weight_profiles_refusal_diagnostics(diagnostics):
-    return len(diagnostics) == 6 and all(
-        "Cannot convert argument 1 from Dictionary to Dictionary" in line for line in diagnostics
+    expected = {"echo_weights": 1, "echo_optional_weights": 5,
+                "echo_indexed_weights": 3, "echo_optional_indexed_weights": 3}
+    return len(diagnostics) == sum(expected.values()) and all(
+        sum(f"::{method}': Cannot convert argument 1 from Dictionary to Dictionary" in line
+            for line in diagnostics) == count for method, count in expected.items()
     )
 
 
@@ -11898,14 +11901,15 @@ def verify_named_weight_profiles():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/named-weight-profiles/probe.gd"),
                       "--", "res://scripts/kotlin_weight_profiles.kt"], name, timeout=60)
+    indexed_result = "INDEXED_WEIGHT_PROFILES_KOTLIN accepted=true detached=true refused=true"
     if (NAMED_WEIGHT_PROFILES_SHARED_RESULT not in output or NAMED_WEIGHT_PROFILES_KOTLIN_RESULT not in output
-            or not named_weight_profiles_refusal_diagnostics(engine_diagnostic_lines(output))):
+            or indexed_result not in output or not named_weight_profiles_refusal_diagnostics(engine_diagnostic_lines(output))):
         raise RuntimeError(f"Named weight profiles failed; see logs/development/{name}.log")
     env = editor_environment()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamedweightprofiles"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
                      "editor-named-weight-profiles", env=env, timeout=95)
-    expected = "EDITOR_NAMED_WEIGHT_PROFILES cases=2 exact=true undo=true redo=true persisted=true cleaned=true"
+    expected = "EDITOR_NAMED_WEIGHT_PROFILES cases=4 exact=true undo=true redo=true persisted=true cleaned=true"
     if expected not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Named weight profile Inspector verification failed")
 
