@@ -35,6 +35,8 @@
 
 - [x] **场景树配置警告返回类型**。真实场景树回调返回 `PackedStringArray`，反射类型、警告显示清除和实例释放均通过。[双引擎实跑](logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
 
+- [x] **Double 分组的正式 C# 对照**。Int64 与 String 键的分组通过精确值往返对照，记录二进制重载的内层字典类型差异。[双引擎实跑](logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

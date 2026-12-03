@@ -11,6 +11,78 @@ func persisted(resource: Resource, required: Dictionary, optional: Dictionary, e
 	var removed := DirAccess.remove_absolute(path) == OK
 	return removed and loaded != null and loaded.get("weights") == required and loaded.get("optionalWeights") == optional
 
+func _matches_group(value: Variant, expected: Dictionary, key_type: int, cell_type: int, inner_key_type: int = TYPE_INT) -> bool:
+	if not value is Dictionary or value != expected or value.get_typed_key_builtin() != key_type \
+			or value.get_typed_value_builtin() != TYPE_DICTIONARY:
+		return false
+	for key: Variant in expected:
+		if value[key].get_typed_key_builtin() != inner_key_type or value[key].get_typed_value_builtin() != cell_type:
+			return false
+	return true
+
+
+func shared_groups(resource: Resource, required_field: StringName, optional_field: StringName,
+		group: Variant, sibling: Variant, default_id: int, marker: String, kotlin: bool) -> bool:
+	const a := 9007199254740992
+	const b := 9007199254740993
+	var key_type := typeof(group)
+	var defaults: bool = resource.get(required_field) == {group: {default_id: 0.5}} and resource.get(optional_field) == {}
+	var required_cells: Dictionary[int, float] = {a: 0.125, b: -0.0}
+	var optional_cells: Dictionary[int, Variant] = {a: 0.25, b: null}
+	var empty_required: Dictionary[int, float] = {}
+	var empty_optional: Dictionary[int, Variant] = {}
+	var required := Dictionary({group: required_cells, sibling: empty_required}, key_type, &"", null, TYPE_DICTIONARY, &"", null)
+	var optional := Dictionary({group: optional_cells, sibling: empty_optional}, key_type, &"", null, TYPE_DICTIONARY, &"", null)
+	var exact := false
+	var typed := false
+	var saved := false
+	var text_typed := false
+	var binary_shape := "missing"
+	if _has_property(resource, required_field) and _has_property(resource, optional_field):
+		resource.set(required_field, required)
+		resource.set(optional_field, optional)
+		var actual: Variant = resource.get(required_field)
+		var actual_optional: Variant = resource.get(optional_field)
+		exact = actual == required and actual_optional == optional
+		typed = _matches_group(actual, required, key_type, TYPE_FLOAT) and _matches_group(actual_optional, optional, key_type, TYPE_NIL)
+		saved = true
+		for extension: String in ["tres", "res"]:
+			var path := "user://weight-groups-%s-%s.%s" % [marker, OS.get_process_id(), extension]
+			if ResourceSaver.save(resource, path) != OK:
+				saved = false
+				continue
+			var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+			var removed := DirAccess.remove_absolute(path) == OK
+			if restored == null or not removed:
+				saved = false
+				continue
+			actual = restored.get(required_field)
+			actual_optional = restored.get(optional_field)
+			saved = actual == required and actual_optional == optional and saved
+			var restored_typed := _matches_group(actual, required, key_type, TYPE_FLOAT) \
+				and _matches_group(actual_optional, optional, key_type, TYPE_NIL)
+			if extension == "tres":
+				text_typed = restored_typed
+			elif restored_typed:
+				binary_shape = "typed"
+			elif _matches_group(actual, required, key_type, TYPE_NIL, TYPE_NIL) \
+					and _matches_group(actual_optional, optional, key_type, TYPE_NIL, TYPE_NIL):
+				binary_shape = "untyped_inner"
+			else:
+				binary_shape = "unexpected"
+	print(marker, "_WEIGHT_PROFILE_SHARED defaults=", defaults, " exact=", exact, " typed=", typed, " persisted=", saved)
+	print(marker, "_WEIGHT_PROFILE_PERSISTENCE_SHAPE text_typed=", text_typed, " binary=", binary_shape)
+	return defaults and exact and typed and saved and text_typed \
+		and binary_shape == ("typed" if kotlin else "untyped_inner")
+
+
+func _has_property(resource: Resource, field: StringName) -> bool:
+	for property: Dictionary in resource.get_property_list():
+		if property["name"] == field:
+			return true
+	return false
+
+
 func probe() -> void:
 	var filename := OS.get_cmdline_user_args()[0]
 	var script := load(filename) as Script
@@ -58,6 +130,10 @@ func probe() -> void:
 	instance.set("optionalWeights", optional_typed)
 	var text := persisted(instance, required, optional, "tres")
 	var binary := persisted(instance, required, optional, "res")
+	var indexed_shared := shared_groups(instance, &"indexedWeights", &"optionalIndexedWeights",
+		b, a, -b, "INDEXED", filename.ends_with(".kt"))
+	var text_shared := shared_groups(instance, &"textWeights", &"optionalTextWeights",
+		"读取:🚀", "", b, "TEXT", filename.ends_with(".kt"))
 	var property_ok := true
 	if filename.ends_with(".kt"):
 		var read: Dictionary = instance.get("optionalWeights")
@@ -79,7 +155,8 @@ func probe() -> void:
 		property_ok = property_ok and indexed_groups and text_groups
 		print("WEIGHT_PROFILES_KOTLIN typed=", typed, " property_detached=", property_detached, " property_rejected=", property_rejected, " defaults=", defaults)
 	print("WEIGHT_PROFILES accepted=", accepted, " detached=", detached, " rejected=", rejected, " applied=", applied, " no_partial=", no_partial, " text=", text, " binary=", binary)
-	quit(0 if accepted and detached and rejected and applied and no_partial and text and binary and property_ok else 1)
+	quit(0 if accepted and detached and rejected and applied and no_partial and text and binary \
+		and indexed_shared and text_shared and property_ok else 1)
 
 
 func _typed_groups(instance: Resource, required_field: StringName, optional_field: StringName,

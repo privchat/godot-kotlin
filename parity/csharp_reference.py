@@ -3050,14 +3050,25 @@ def compare_named_weight_profiles(binary, project, env, dev):
                                      "--", f"res://scripts/{script}"], log, env=env, timeout=60)
         diagnostics = dev.engine_diagnostic_lines(output)
         trace = prefixed(output, "WEIGHT_PROFILES ")
-        valid = code == 0 and trace == [dev.NAMED_WEIGHT_PROFILES_SHARED_RESULT]
+        indexed = prefixed(output, "INDEXED_WEIGHT_PROFILE_SHARED ")
+        text = prefixed(output, "TEXT_WEIGHT_PROFILE_SHARED ")
+        persistence = [line for line in output.splitlines() if line.startswith((
+            "INDEXED_WEIGHT_PROFILE_PERSISTENCE_SHAPE ", "TEXT_WEIGHT_PROFILE_PERSISTENCE_SHAPE "))]
+        expected = " defaults=true exact=true typed=true persisted=true"
+        binary_inner = "typed" if lang == "kotlin" else "untyped_inner"
+        expected_persistence = [f"{kind}_WEIGHT_PROFILE_PERSISTENCE_SHAPE text_typed=true binary={binary_inner}"
+                                for kind in ("INDEXED", "TEXT")]
+        valid = (code == 0 and trace == [dev.NAMED_WEIGHT_PROFILES_SHARED_RESULT]
+                 and indexed == ["INDEXED_WEIGHT_PROFILE_SHARED" + expected]
+                 and text == ["TEXT_WEIGHT_PROFILE_SHARED" + expected]
+                 and persistence == expected_persistence)
         if lang == "kotlin":
             valid = (valid and dev.NAMED_WEIGHT_PROFILES_KOTLIN_RESULT in output
                      and dev.named_weight_profiles_refusal_diagnostics(diagnostics))
         else:
             valid = valid and not diagnostics
-        result[lang] = {"exit": code, "seconds": seconds, "trace": trace,
-                        "diagnostics": diagnostics, "log": log.name, "passed": valid}
+        result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "indexed": indexed, "text": text,
+                        "persistence": persistence, "diagnostics": diagnostics, "log": log.name, "passed": valid}
     result["passed"] = all(item["passed"] for item in result.values())
     return result
 

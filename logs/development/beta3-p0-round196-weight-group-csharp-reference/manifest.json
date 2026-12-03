@@ -1,0 +1,118 @@
+{
+  "headless": true,
+  "base": "ccc0733c7050962da694cf5cef8c47b166dd5829",
+  "native_artifact_source": "Round 195 candidate deployDebugMacos, ccc0733c7 product contents",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "oracle": "The same GDScript checks adjacent signed Int64 keys, finite and NIL weights, and exact values after .tres/.res load. The permanent compare_named_weight_profiles runner checks both output dialects, including binary nested metadata.",
+  "exits": {
+    "baseline-exact": 1,
+    "exact": 0,
+    "persistence-detail": 1
+  },
+  "engine_exits": {
+    "baseline-exact": {
+      "kotlin": 0,
+      "csharp": 1
+    },
+    "exact": {
+      "kotlin": 0,
+      "csharp": 0
+    },
+    "persistence-detail": {
+      "kotlin": 0,
+      "csharp": 1
+    }
+  },
+  "candidate_result": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true"
+      ],
+      "indexed": [
+        "INDEXED_WEIGHT_PROFILE_SHARED defaults=true exact=true typed=true persisted=true"
+      ],
+      "text": [
+        "TEXT_WEIGHT_PROFILE_SHARED defaults=true exact=true typed=true persisted=true"
+      ],
+      "persistence": [
+        "INDEXED_WEIGHT_PROFILE_PERSISTENCE_SHAPE text_typed=true binary=untyped_inner",
+        "TEXT_WEIGHT_PROFILE_PERSISTENCE_SHAPE text_typed=true binary=untyped_inner"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-named-weight-profiles-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "WEIGHT_PROFILES accepted=true detached=true rejected=true applied=true no_partial=true text=true binary=true"
+      ],
+      "indexed": [
+        "INDEXED_WEIGHT_PROFILE_SHARED defaults=true exact=true typed=true persisted=true"
+      ],
+      "text": [
+        "TEXT_WEIGHT_PROFILE_SHARED defaults=true exact=true typed=true persisted=true"
+      ],
+      "persistence": [
+        "INDEXED_WEIGHT_PROFILE_PERSISTENCE_SHAPE text_typed=true binary=typed",
+        "TEXT_WEIGHT_PROFILE_PERSISTENCE_SHAPE text_typed=true binary=typed"
+      ],
+      "diagnostics": [
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_indexed_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_indexed_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_indexed_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_indexed_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_indexed_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_indexed_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_text_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_text_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_text_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_text_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_text_weights': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Resource(kotlin_weight_profiles.kt)::echo_optional_text_weights': Cannot convert argument 1 from Dictionary to Dictionary."
+      ],
+      "log": "csharp-reference-named-weight-profiles-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "binary_detail": "Both official engines preserve values. .NET returns untyped inner dictionaries after binary resource load. Kotlin rebuilds the specified typed dictionaries, and both preserve metadata in text resource load.",
+  "sha256": {
+    "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_sha256": "00df1dccc734360aadfbb0ed434811c5b0b6e44082075cf418618c4bea623f3b",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "86ec7aeeade59650b12df80d31e7a9ebb4b39944b5284cc1925e041117332b81"
+  },
+  "members_sha256": {
+    "source.patch": "334e47c73e3a3940ec6ab78319eead272ed19b56828dd738c6c4e3df8c1096ec",
+    "gate.py": "42380ce2f69ebba78eced0a8b2bd9d77067dc3af2482a222016f346323ce0036",
+    "baseline-exact.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-exact/result.json": "1b2f51bfd3489e526ce4b7595b01decd6906f120650d112c048d387446cbf62b",
+    "baseline-exact/logs/csharp-reference-named-weight-profiles-csharp.log": "29e75491122e77098390c60986b2fbac2a21be4927c90773bf9ae141ce4ace0a",
+    "baseline-exact/logs/csharp-reference-named-weight-profiles-kotlin.log": "2949c3e746499aff59b06ab39bd9859f2d5cddbec549a026462a8ce81eecb8c8",
+    "baseline-exact/logs/dotnet-build.log": "9475a352cdaaf955be5aed33a7af176b6d0e3d3dbc897074ecd931df8c259bf9",
+    "baseline-exact/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "exact.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "exact/result.json": "7bbed4223548994ff6eda24a04d16191b8e2f51a6ee2cad5fc38e709efb6cb8e",
+    "exact/logs/csharp-reference-named-weight-profiles-csharp.log": "48d34e590989f5e3c0e1f85d6deb28f7b35214558bf866b0319157673499eb21",
+    "exact/logs/csharp-reference-named-weight-profiles-kotlin.log": "2949c3e746499aff59b06ab39bd9859f2d5cddbec549a026462a8ce81eecb8c8",
+    "exact/logs/dotnet-build.log": "9be01faf33f257ad540e12f5211dbefcd56ad8c6531c8d3931b3612c1d153ddd",
+    "exact/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "persistence-detail.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "persistence-detail/result.json": "71d2755c7dd402d0cf25049c829cf1fd983b8bea8a932716d0314f0c0374bec6",
+    "persistence-detail/logs/csharp-reference-named-weight-profiles-csharp.log": "8705b6ff0429f7291ef49531468b04354440350319ac617e995f22ca24f18f2f",
+    "persistence-detail/logs/csharp-reference-named-weight-profiles-kotlin.log": "f4989ef509c0cee3ff737fa651bc84622fc8b33ba7995289496e9533f2d5b97a",
+    "persistence-detail/logs/dotnet-build.log": "7bd8df2f7b7b679eb6d67ca855528da352c4b71e175df94641929d25f5d4bd60",
+    "persistence-detail/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761"
+  }
+}
