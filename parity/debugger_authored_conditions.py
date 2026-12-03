@@ -2379,31 +2379,46 @@ def property_declared_inline_getter(source):
 def property_declared_inline_setter(source):
     function = "kotlin_debug_declared_inline_setter"
     setter = "set declaredInlineSetterFixture"
+    node_setter = "set unsupportedInlineSetterFixture"
 
     def marked(label):
         return next(line for line, text in enumerate(source, 1)
                     if text.rstrip().endswith("// declared inline setter " + label))
 
-    operand, invoked, caller, refused = [marked(label) for label in ("operand", "invoke", "caller", "forbidden object")]
-    frames = ([6, STORE, operand, setter, STORE, invoked, function],
-              [3, STORE, caller, function])
-    caller_only = {"foreignResult", "caught", "objectControl"}
-    caller_locals = {"foreignResult": 19, "caught": False, "objectControl": True, "assigned": 81}
-    setter_locals = {**dict.fromkeys(sorted(caller_only)), "assigned": 31}
-    expected = [
-        ([STORE, operand, setter], setter_locals),
-        ([STORE, caller, function], caller_locals),
-        ([STORE, operand, setter], setter_locals),
-        ([STORE, caller, function], {**caller_locals, "caught": True}),
+    operand, invoked, caller, node_operand = [
+        marked(label) for label in ("operand", "invoke", "caller", "forbidden object")
     ]
+    node_invoked = next(line for line, text in enumerate(source, 1)
+                        if text.strip() == "unsupportedInlineSetterFixture = objectReceiver")
+    frames = ([6, STORE, operand, setter, STORE, invoked, function],
+              [6, STORE, node_operand, node_setter, STORE, node_invoked, function],
+              [3, STORE, caller, function])
+    caller_only = {"foreignResult", "caught", "objectControl", "objectReceiver"}
+    caller_locals = {"foreignResult": 19, "caught": False, "objectControl": True,
+                     "objectReceiver": None, "assigned": 81}
+    setter_locals = {**dict.fromkeys(sorted(caller_only)), "assigned": 31}
+    node_setter_locals = dict.fromkeys(caller_locals)
+    expected = []
+    for throwing in (False, True):
+        expected.extend([
+            ([STORE, operand, setter], setter_locals),
+            ([STORE, node_operand, node_setter], node_setter_locals),
+            ([STORE, caller, function], {**caller_locals, "caught": throwing}),
+        ])
     return {
-        "anchors": [operand, caller, refused],
+        "anchors": [operand, caller, node_operand],
         "calls": [[function, False], [function, True]],
         "record_full_stack": True,
         "expected_full_stacks": [*frames, *frames],
-        "unique_locals": sorted(caller_locals),
-        "present_locals": {caller: sorted(caller_locals), operand: ["assigned"]},
-        "absent_locals": {operand: sorted(caller_only)},
+        "unique_locals": sorted({*caller_locals, "node"}),
+        "present_locals": {caller: sorted(caller_locals), operand: ["assigned"], node_operand: ["node"]},
+        "absent_locals": {
+            operand: sorted(caller_only | {"node"}),
+            node_operand: sorted(caller_locals),
+            caller: ["node"],
+        },
+        "variant_values": {"node": ["<borrowed-object>", "<borrowed-object>"]},
+        "expected_variants": [[node_operand, "node", "EncodedObjectAsID"]] * 2,
         "results": ["31:19:false:true:81", "7:19:true:true:81"],
     }, expected
 
