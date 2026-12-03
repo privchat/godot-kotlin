@@ -54,6 +54,7 @@ func _run() -> void:
 			metered.call("kotlin_configure_metadata", 120.0, beats, 2.5)
 			wide_guard = wide_guard and playlist.get_length() == 2.5 \
 				and metered.call("kotlin_metadata_trace") == "bpm,beats,length"
+	var bar_guard := _verify_interactive_bar_width(metered) if check_wide else true
 	var bpm_guard := true
 	var duration_guard := true
 	if check_wide:
@@ -91,6 +92,43 @@ func _run() -> void:
 		" derived=", derived, " zero_beats=", zero_beats, " zero_bpm=", zero_bpm, " detached_trace=", detached_trace,
 		" slots_cleared=", slots_cleared, " released=", released)
 	var passed: bool = mounted and retained and derived and zero_beats and zero_bpm and detached == 2.5 \
-		and emptied == 0.0 and detached_trace and slots_cleared and released and int_min and int_max and wide_guard and bpm_guard and duration_guard
+		and emptied == 0.0 and detached_trace and slots_cleared and released and int_min and int_max and wide_guard and bar_guard and bpm_guard and duration_guard
 	print("AUDIO_PLAYLIST_METADATA_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _verify_interactive_bar_width(source: AudioStream) -> bool:
+	var silent := AudioStreamWAV.new()
+	silent.format = AudioStreamWAV.FORMAT_16_BITS
+	silent.mix_rate = 48000
+	silent.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	var samples := PackedByteArray()
+	samples.resize(2048)
+	silent.data = samples
+	silent.loop_end = 1024
+	var passed := true
+	for beats: int in [0, 1, -1, 2147483647, -2147483648, 4294967297, -4294967295, 1]:
+		var source_playback := silent.instantiate_playback()
+		source.call("kotlin_configure_bar", beats, source_playback.get_instance_id())
+		var interactive := AudioStreamInteractive.new()
+		interactive.clip_count = 2
+		interactive.set_clip_stream(0, source)
+		interactive.set_clip_stream(1, silent)
+		interactive.add_transition(0, 1, AudioStreamInteractive.TRANSITION_FROM_TIME_NEXT_BAR,
+			AudioStreamInteractive.TRANSITION_TO_TIME_START, AudioStreamInteractive.FADE_DISABLED, 1.0)
+		# Driving mix_audio synchronously leaves the AudioServer mixer out of this probe.
+		var playback := interactive.instantiate_playback() as AudioStreamPlaybackInteractive
+		playback.start()
+		playback.mix_audio(1.0, 32)
+		playback.switch_to_clip(1)
+		playback.mix_audio(1.0, 32)
+		var expected_delay := beats > 0 and beats <= 2147483647
+		var expected_trace := "bpm,bpm,bar,bar" if expected_delay else "bpm,bpm,bar"
+		var delayed := playback.get_current_clip_index() == 0
+		var trace: String = source.call("kotlin_metadata_trace")
+		print("AUDIO_INTERACTIVE_BAR_WIDTH value=", beats, " delayed=", delayed, " trace=", trace)
+		passed = delayed == expected_delay and trace == expected_trace and passed
+		playback.stop()
+		source.call("kotlin_configure_bar", 0, 0)
+	print("AUDIO_INTERACTIVE_BAR_WIDTH_RESULT failures=", 0 if passed else 1)
+	return passed

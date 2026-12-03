@@ -12,6 +12,8 @@
 
 - [x] **显式泛型调用导航**。官方 beta3 CodeEdit 在超预算项目中通过直接泛型调用和局部推断两个准确跳转，缺类型或候选文件超限仍拒绝。[专项实跑](logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
 
+- [x] **音频小节转场的整数边界**。`NEXT_BAR` 在 `_get_bar_beats` 超出 Int32 时按引擎默认值转场。合法边界与官方 .NET 版一致。[双引擎实跑](logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

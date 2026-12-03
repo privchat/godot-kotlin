@@ -1,0 +1,84 @@
+{
+  "headless": true,
+  "base": "9fbb6b4490b9fd1027648571319bb3ab42c68266",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "kotlin_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "kotlin_runtime": "Godot --headless --path test-project --script parity/audio-playlist-metadata/probe.gd",
+    "csharp_build": "dotnet build --configfile nuget.config",
+    "csharp_runtime": "Godot_mono --headless --path csharp --script probe.gd"
+  },
+  "exits": {
+    "stock.exit": 0,
+    "csharp.build.exit": 0,
+    "csharp.exit": 0,
+    "baseline.build.exit": 0,
+    "baseline.final-probe.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.kotlin.exit": 0
+  },
+  "baseline": [
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=0 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=1 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=-1 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=2147483647 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=-2147483648 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=4294967297 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=-4294967295 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=1 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH_RESULT failures=1"
+  ],
+  "candidate": [
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=0 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=1 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=-1 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=2147483647 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=-2147483648 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=4294967297 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=-4294967295 delayed=false trace=bpm,bpm,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH value=1 delayed=true trace=bpm,bpm,bar,bar",
+    "AUDIO_INTERACTIVE_BAR_WIDTH_RESULT failures=0"
+  ],
+  "csharp": [
+    "AUDIO_BAR_CSHARP bar_beats=0 queries=1 delayed=false current=1",
+    "AUDIO_BAR_CSHARP bar_beats=1 queries=2 delayed=true current=0",
+    "AUDIO_BAR_CSHARP bar_beats=-1 queries=1 delayed=false current=1",
+    "AUDIO_BAR_CSHARP bar_beats=2147483647 queries=2 delayed=true current=0",
+    "AUDIO_BAR_CSHARP bar_beats=-2147483648 queries=1 delayed=false current=1",
+    "AUDIO_BAR_CSHARP bar_beats=1 queries=2 delayed=true current=0",
+    "AUDIO_BAR_CSHARP_RESULT passed=true"
+  ],
+  "sha256": {
+    "baseline_library": "f61121a4d3851eda8c3aabbd1c9dee7328347ee9258915fae3d7b2a199f100bb",
+    "candidate_library": "cfa76a67ef186bc555aea485b42d3efe509932574984a659a4585e5d6c163612",
+    "standard_engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "mono_engine": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "7118cf08347fbf09646b50e475b14ff10523a075a11d7b6b47cb1001fc6b0777"
+  },
+  "members_sha256": {
+    "stock.log": "81339b2ba2e241f7f22e2949118c12510e3a56ca492c1fff39461ae5abd29e28",
+    "stock.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "probe.gd": "3c601a1ad8b7401a2bdc14b9c6553dc3ab6a93ee1765a50974fee5796631d419",
+    "csharp/MeteredStream.cs": "b936008a34ea85df9ceb691b70dec2e5b997dcc43c223011abb124d9828071f5",
+    "csharp/probe.gd": "edb6bbd1441920e5592d2777217b8b9ff97ff85a389c6d10cc4fbd07c20d6e67",
+    "csharp/CSharpReference.csproj": "c202b6afbf26e4b4365eb57548fa263584e4bea1da7377df2040dcd27beef3ad",
+    "csharp.build.log": "760f42451c35feb00b58387ee83629677d73d740be11f97bdf9928b501688cc7",
+    "csharp.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "csharp.log": "475d71f6499c5a7abc35024c92604b75504840525ccf1d84cd0698c3345b676b",
+    "csharp.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "f0189194846830503ae2e969b7f5a4aabe27052d4939438e9a49b4aaf8dbfbe1",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.final-probe.log": "0cfc1def48be5a01af88ce88e2f5b8127151e395c90c087624a4d176fdd71a6b",
+    "baseline.final-probe.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.log": "a86c38f33d9a94faddf9c52c7bc10c4bbff69fb6ab96ff6a0c18f6aff0061da5",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.kotlin.log": "e7a440bd77413f34bcdcf8f0ab1af7be4fc4c0c7fc5182926c6550c979b4809d",
+    "candidate.kotlin.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run.sh": "877944c0c5fdb965bc2657fc01eeb00b4cc0c1efc29c1251fd7fd23d046dd82e",
+    "sequence.py": "7be70f0fd4d3f96dbfd30efbe46329c0524c1b20d73c8cef0f9ecae80e713b95",
+    "source.patch": "8b18ded3966549ffc19f5e31ecd44b481c09eeabb0d5df7662c6aa365fd9dd3f"
+  },
+  "integration_base": "c64eee3c14ab5e844c7b7f7ad49c4b3d08a556cf",
+  "integration_note": "The tested source paths were unchanged between the tested base and integration base."
+}

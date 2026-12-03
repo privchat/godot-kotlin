@@ -328,6 +328,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 CodeEdit 对限定的普通泛型调用收集显式类型实参依赖。超预算时，直接调用和局部推断都能跳到准确的重载。缺少类型或无法纳入更具体候选时拒绝跳转，磁盘源码保持一致。 [无头专项](../logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
 
+官方 beta3 实测 `AudioStreamInteractive` 的 `NEXT_BAR` 转场。Kotlin `_get_bar_beats` 超出 Int32 时使用引擎默认值。正负溢出后都立即转场，合法边界与 C# 一致，旧有播放列表行为和资源释放专项通过。 [双引擎实跑](../logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
+
 官方 beta3 无头终端调试复验通过方法入口、函数体断点、跨调用单步、原生 Pair 数组及延迟属性快照。 [原始证据](../logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)
 
 同一候选通过 beta3 无头非空接收者导航和双引擎 Vector2i 导入选项，Git 用原时限核对两种 65 文件拒绝、96 文件恢复及 97 文件拒绝。 [联合证据](../logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)

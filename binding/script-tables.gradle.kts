@@ -10105,7 +10105,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 (method.arguments.isEmpty() &&
                     ((method.name == "_get_channels" && engineDerives(script.baseType, "VideoStreamPlayback")) ||
                         (method.name == "_get_loop_count" && engineDerives(script.baseType, "AudioStreamPlayback")) ||
-                        (method.name == "_get_beat_count" && engineDerives(script.baseType, "AudioStream")) ||
+                        (method.name in setOf("_get_beat_count", "_get_bar_beats") &&
+                            engineDerives(script.baseType, "AudioStream")) ||
                         (method.name == "_get_options_count" && engineDerives(script.baseType, "EditorExportPlatformExtension")) ||
                         (method.name in setOf("_get_format_version", "_get_import_order", "_get_preset_count") &&
                             engineDerives(script.baseType, "EditorImportPlugin")) ||
