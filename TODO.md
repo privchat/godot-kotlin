@@ -49,6 +49,8 @@
 
 - [x] **提前复验的双配置无头导出**。材质候选 Debug 和 Release 均退出 0，各运行 64 个打包场景。双包解压签名和内容摘要通过。[验收与包摘要](logs/development/beta3-p0-round203-csharp-and-export-preflight/manifest.json)
 
+- [x] **官方 C# 无头对照整组复验**。候选 d8d50044 的 174 项对照和 36 个共享场景均通过，纹理枚举已复验。[完整日志](logs/development/beta3-p0-round204-official-csharp-no-window/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

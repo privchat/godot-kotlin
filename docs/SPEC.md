@@ -377,6 +377,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 ## 验收与发布
 
+候选 d8d50044 通过官方 beta3 C# 无头对照整组复验。174 项已纳入的对照与 36 个共享场景全部通过，包含纹理枚举校正。官方 .NET 归档摘要、签名与 SDK 10.0.403 经本机核验。 [完整证据](../logs/development/beta3-p0-round204-official-csharp-no-window/manifest.json)
+
 Git 编辑器基础回归分六组运行。各组分别记录退出状态、场景结果和同一引擎及库摘要。某组缺失、失败、重复或使用不同构建时，整组门禁失败。每场引擎时限保持。
 
 游戏模式的脚本注册专项按引擎 API 类型分流。运行时报告挂载结果与 editor-only 路径，验收脚本用生成基类元数据和锁定的引擎 API 清单分别核对两组，拒绝漏报、错分和重复。 [实跑](../logs/development/beta3-p0-frozen-registry-partition/manifest.json)
