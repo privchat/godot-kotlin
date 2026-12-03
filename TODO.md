@@ -24,6 +24,8 @@
 
 - [x] **语法高亮器的原生语言列表**。`_get_supported_languages` 的 Kotlin 列表经原生 `PackedStringArray` 返回并报告准确类型，自动选择和实例清理通过。[双引擎实跑](logs/development/beta3-p0-round186-highlighter-language-list/manifest.json)
 
+- [x] **Git 缓冲区末尾换行显示**。真实 Script Editor 区分新增和删除末尾换行，索引、磁盘和未保存缓冲区均保全。[无头实跑](logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

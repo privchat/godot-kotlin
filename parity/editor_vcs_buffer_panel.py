@@ -63,6 +63,8 @@ func _run() -> void:
 	var changed := false
 	var clean := false
 	var visible := false
+	var eof_removed := false
+	var eof_added := false
 	var unchanged := false
 	if code != null:
 		code.text = BUFFER
@@ -71,11 +73,33 @@ func _run() -> void:
 			changed = _panel().text == expected and not _panel().editable
 			visible = _panel().is_visible_in_tree()
 			unchanged = code.text == BUFFER and FileAccess.get_file_as_string("res://tracked.gd") == DISK
+		code.text = INDEXED.trim_suffix("\\n")
+		if _compare():
+			var expected := "res://tracked.gd\\n@@ -2,1 +2,1 @@\\n-# indexed\\n+# indexed\\n\\\\ No newline at end of file"
+			eof_removed = _panel().text == expected and code.text == INDEXED.trim_suffix("\\n")
+			if not eof_removed:
+				print("VCS_BUFFER_EOF_REMOVED_RENDERED ", _panel().text.c_escape())
 		code.text = INDEXED
 		clean = _compare() and _panel().text.ends_with("The buffer matches the Git index.")
 		code.text = DISK
 		code.tag_saved_version()
 		scripts.close_file("res://tracked.gd")
+	var unterminated: Script = load("res://unterminated.gd")
+	EditorInterface.edit_script(unterminated, 1, 0, true)
+	for frame in 5:
+		await get_tree().process_frame
+	editor = scripts.get_current_editor()
+	code = editor.get_base_editor() as CodeEdit if editor != null else null
+	if code != null:
+		code.text = INDEXED
+		if _compare():
+			var expected := "res://unterminated.gd\\n@@ -2,1 +2,1 @@\\n-# indexed\\n\\\\ No newline at end of file\\n+# indexed"
+			eof_added = _panel().text == expected and code.text == INDEXED
+			if not eof_added:
+				print("VCS_BUFFER_EOF_ADDED_RENDERED ", _panel().text.c_escape())
+		code.text = INDEXED.trim_suffix("\\n")
+		code.tag_saved_version()
+		scripts.close_file("res://unterminated.gd")
 	var absent := _compare() and _panel().text.begins_with("Open a project script")
 	var previous := _panel()
 	EditorInterface.set_plugin_enabled(ADDON, false)
@@ -86,9 +110,9 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and _panel() == null and _find_menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and changed and visible and clean and unchanged and absent and removed and repeated
+	var ok := DisplayServer.get_name() == "headless" and changed and visible and clean and eof_removed and eof_added and unchanged and absent and removed and repeated
 	print("VCS_BUFFER_PANEL changed=", changed, " visible=", visible, " clean=", clean,
-		" unchanged=", unchanged, " no_script=", absent, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" eof_removed=", eof_removed, " eof_added=", eof_added, " unchanged=", unchanged, " no_script=", absent, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -236,26 +260,29 @@ def main() -> int:
         (project / "project.godot").write_text(PROJECT)
         (project / "addons/probe/probe.gd").write_text(PROBE)
         file = project / "tracked.gd"
+        missing_eof = project / "unterminated.gd"
         indexed = "extends Node\n# indexed\n"
         disk = "extends Node\n# disk\n"
         git(project, "init", "-q")
         file.write_text(indexed)
-        git(project, "add", "--", file.name)
+        missing_eof.write_text(indexed.removesuffix("\n"))
+        git(project, "add", "--", file.name, missing_eof.name)
         index = (project / ".git/index").read_bytes()
         file.write_text(disk)
         result = run(app / "Contents/MacOS/Godot", project, "--editor")
-        if (project / ".git/index").read_bytes() != index or file.read_text() != disk:
+        if ((project / ".git/index").read_bytes() != index or file.read_text() != disk
+                or missing_eof.read_text() != indexed.removesuffix("\n")):
             raise RuntimeError("The buffer comparison changed Git or the worktree")
         comparison = verify_branch_compare(app / "Contents/MacOS/Godot", scratch / "branch", args.extension_dir)
     output = result["output"]
-    marker = ("VCS_BUFFER_PANEL changed=true visible=true clean=true unchanged=true "
+    marker = ("VCS_BUFFER_PANEL changed=true visible=true clean=true eof_removed=true eof_added=true unchanged=true "
               "no_script=true removed=true repeated=true ok=true")
-    if (marker not in output or "ERROR:" in output or "leaked at exit" in output or
-            "KotlinGitStatus factory: allocated=2 freed=2 live=0" not in output):
-        raise RuntimeError("Buffer panel probe failed")
     if args.evidence:
         args.evidence.write_text(output.rstrip() + f"\n[exit {result['exit']}]\n" +
                                  comparison["output"].rstrip() + f"\n[exit {comparison['exit']}]\n")
+    if (marker not in output or "ERROR:" in output or "leaked at exit" in output or
+            "KotlinGitStatus factory: allocated=4 freed=4 live=0" not in output):
+        raise RuntimeError("Buffer panel probe failed")
     return 0
 
 

@@ -374,10 +374,14 @@ func _compare_current_buffer() -> void:
 		return
 
 	var rows := PackedStringArray([path])
+	var old_unterminated: int = diff.get("old_unterminated_line", 0)
+	var new_unterminated: int = diff.get("new_unterminated_line", 0)
 	for hunk: Dictionary in hunks:
 		rows.append("@@ -%d,%d +%d,%d @@" % [hunk["old_start"], hunk["old_lines"], hunk["new_start"], hunk["new_lines"]])
 		for line: Dictionary in hunk["diff_lines"]:
 			rows.append(str(line["status"]) + str(line["content"]))
+			if line["old_line_no"] == old_unterminated or line["new_line_no"] == new_unterminated:
+				rows.append("\\ No newline at end of file")
 	_show_result("\n".join(rows))
 
 

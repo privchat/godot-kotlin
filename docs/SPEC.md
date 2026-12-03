@@ -187,6 +187,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
+官方 beta3 Script Editor 的 Git 缓冲区比较会在缺少末尾换行的差异行之后显示标记。公开比较响应提供两侧末行坐标，现有差异行结构兼容。新增和删除末尾换行、3,000 行缓冲区、索引和磁盘保全均通过。 [无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
+
 官方 beta3 验收外层与内层均以 Int64 为键的 Double 分组。可空单元保留 NIL，非有限值和错型值拒绝写入。Inspector 核对精确键值、撤销重做、保存及释放，方法探针核对独立返回值。相邻大整数键、类型化字典及两种资源格式的共享结果与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
 
 官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)

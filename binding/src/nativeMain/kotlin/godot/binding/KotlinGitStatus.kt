@@ -1168,12 +1168,19 @@ private fun gitLineDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     val path = stringFromSlot(args?.get(0)) ?: return
     val text = stringFromSlot(args?.get(1)) ?: return
     val hunks = runCatching {
-        instance.gitState()?.activeProject()?.let { indexedBufferDiff(it, path, text) }
+        instance.gitState()?.activeProject()?.let { indexedBufferDiff(it, path, text)?.hunks }
     }.getOrNull() ?: return
     fillVirtualArray(result, hunks)
 }
 
-private fun indexedBufferDiff(project: String, path: String, text: String): List<CValue>? {
+private data class IndexedBufferComparison(
+    val hunks: List<CValue>, val oldUnterminatedLine: Int, val newUnterminatedLine: Int,
+)
+
+private fun unterminatedLine(text: String): Int =
+    if (text.isEmpty() || text.endsWith('\n')) 0 else text.count { it == '\n' } + 1
+
+private fun indexedBufferDiff(project: String, path: String, text: String): IndexedBufferComparison? {
     val relative = path.removePrefix("res://")
     if (!isProjectPath(relative) || text.length > 256_000 || '\u0000' in text) return null
     // Pin the index object id so a concurrent index update cannot change which blob the size check refers to.
@@ -1183,17 +1190,25 @@ private fun indexedBufferDiff(project: String, path: String, text: String): List
     val indexed = runGit(project, "cat-file", "blob", blob) ?: return null
     // OS.execute's pipe is text; a NUL or invalid UTF-8 can lose bytes in transport.
     if (indexed.encodeToByteArray().size != size) return null
-    return gitBufferDiff(indexed, text)
+    val hunks = gitBufferDiff(indexed, text) ?: return null
+    return IndexedBufferComparison(hunks, unterminatedLine(indexed), unterminatedLine(text))
 }
 
 private fun publicBufferDiff(instance: GDExtensionClassInstancePtr?, path: String?, text: String?): List<Pair<String, CValue>> {
-    val hunks = runCatching {
+    val comparison = runCatching {
         if (instance == null || path == null || text == null || !MainThread.isCurrent()) return@runCatching null
         val project = readableGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))
             ?.takeIf(::permitsStatus) ?: return@runCatching null
         indexedBufferDiff(project, path, text)
     }.getOrNull()
-    return listOf("ok" to CValue.Flag(hunks != null), "hunks" to vcsRows(hunks.orEmpty()))
+    return buildList {
+        add("ok" to CValue.Flag(comparison != null))
+        add("hunks" to vcsRows(comparison?.hunks.orEmpty()))
+        if (comparison != null) {
+            add("old_unterminated_line" to CValue.Number(comparison.oldUnterminatedLine.toLong()))
+            add("new_unterminated_line" to CValue.Number(comparison.newUnterminatedLine.toLong()))
+        }
+    }
 }
 
 private fun gitIndexedBufferDiffCall(
