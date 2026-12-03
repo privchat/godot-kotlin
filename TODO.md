@@ -43,6 +43,8 @@
 
 - [x] **TextServer 运行段方向**。合法方向与官方 .NET 版一致，越界返回使用引擎默认从左到右，64 位索引和释放均通过。[双引擎实跑](logs/development/beta3-p0-round199-text-run-direction/manifest.json)
 
+- [x] **可变属性自增自减导航**。超预算 CodeEdit 验证前缀 `++` 与后缀 `--` 局部推断的准确跳转，不可变目标及遗漏更具体运算符时拒绝。[无头实跑](logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

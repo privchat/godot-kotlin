@@ -1583,6 +1583,13 @@ class ReboundNamespace {
                     if mode == "kbudgetpsiarithmetic":
                         declarations = {
                             "ArithModels": "class ArithBasis\nclass ArithKey\nclass ArithHolder(val basis: ArithBasis)",
+                            "MutationModels": "class MutationCounter {\n"
+                                              "    fun mutationRank(value: Int): Int = value\n"
+                                              "    fun mutationRank(value: Any): Int = 0\n}\n"
+                                              "class MutationHolder(var counter: MutationCounter, val fixed: MutationCounter)",
+                            "AMutationBroad": "operator fun Any.inc(): MutationCounter = MutationCounter()",
+                            "ZMutationExact": "operator fun MutationCounter.inc(): MutationCounter = this\n"
+                                              "operator fun MutationCounter.dec(): MutationCounter = this",
                             "ArithBroad": "class ArithBroad { fun mathRank(value: Int): Int = 0 }",
                             "ArithExact": "class ArithExact {\n"
                                           "    fun mathRank(value: Int): Int = value\n"

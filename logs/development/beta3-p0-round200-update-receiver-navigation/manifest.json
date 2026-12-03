@@ -1,0 +1,55 @@
+{
+  "headless": true,
+  "base": "8a9f9ec93b99286fac580595fce8f8074ce9a557",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "native_artifact": "Verified Official macOS ARM64 debug artifact from Round 195, unchanged for both probes.",
+  "commands": {
+    "editor_jar": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 editorCompletionPluginJar",
+    "codeedit": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiarithmetic",
+    "psi_shape": "python3 -B verify_shape.py <scratch>"
+  },
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0
+  },
+  "markers": {
+    "baseline": [
+      "KOTLIN_BUDGET_PSI_UNARY_RECEIVERS plus=true minus=true not=true missing_refused=true omitted_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_RANGE_RECEIVERS closed=true open=true bad_operand_refused=true omitted_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_MUTATION_RECEIVERS direct=true inferred=true immutable_refused=false omitted_refused=false disk=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=true plus=true minus=true times=true div=true rem=true bad_operand_refused=true omitted_operator_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=1"
+    ],
+    "candidate": [
+      "KOTLIN_BUDGET_PSI_UNARY_RECEIVERS plus=true minus=true not=true missing_refused=true omitted_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_RANGE_RECEIVERS closed=true open=true bad_operand_refused=true omitted_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_MUTATION_RECEIVERS direct=true inferred=true immutable_refused=true omitted_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=true plus=true minus=true times=true div=true rem=true bad_operand_refused=true omitted_operator_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=0"
+    ]
+  },
+  "sha256": {
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "00df1dccc734360aadfbb0ed434811c5b0b6e44082075cf418618c4bea623f3b",
+    "baseline_editor_completion_jar": "b48d9d43caaacdde296e4954e539444b1466999377035e42eedf2103fbc0a04a",
+    "candidate_editor_completion_jar": "10b0463084e88d16a5a1cc5b92277e39aa15096f9d289a9315760cc081a901df",
+    "archive": "845143e6b268b418055d1646d811b4bd4291f8d5946dc47ad10c7bea513fc03e"
+  },
+  "members_sha256": {
+    "source.patch": "8b650d4444695fc514561b95ec5dcd4a59e3969b68904fa93e46eb5e21c1a65e",
+    "run.zsh": "e92b15884a4f4618907b30b397a3796fb033abb4d76c05c8aaeca9f140198f2f",
+    "candidate.zsh": "a7960bd6cb8fa6fdd71e80e5d03bac51f63bb47e06a0f75f10b514c308a6e66b",
+    "baseline.log": "1105a573ea41dd0eed379222e1e02fc4865904f7988b7d10f88a3801350f97ca",
+    "baseline.engine.log": "e1e1aea22c14b1c6b2171dd4d140d0a584bb51471bf62e11c80ea3775ad3c2e5",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.log": "e1aa561e1afbe0d3b6170f3610ac3c5c21bccc603230600ab9313dc4aaef8ba5",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "461bd60271121f7f17ab5a9d1f790d3ae0d4b5de96fc2e811f79be9b8f9e3f2d",
+    "candidate.engine.log": "48e6e4a8798d351372e396ea903daa21c6f99ff086f416ae01f47fa0e6f66088",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify_shape.py": "a6589771ae491cf8048048571135c135401d5fdc979a9e482f102f8e4f7543ec",
+    "psi.log": "77c97965d4847a61e0328760c6961079b3add638c3e35690ad8e6186cc2906f0"
+  }
+}

@@ -22703,6 +22703,43 @@ func _kotlin_budget_psi_arithmetic_receivers() -> void:
 		" bad_operand_refused=", bad_range, " omitted_refused=", omitted_range, " disk=", range_disk)
 	_check(closed_range and open_range and bad_range and omitted_range and range_disk,
 		"range receiver did not preserve exact targets or safe refusals")
+	var mutation_direct := """fun inspect(holder: MutationHolder): Int {
+    return (++holder.counter).mutationRank(3)
+}
+"""
+	var mutation_local := """fun inspect(holder: MutationHolder): Int {
+    val selected = holder.counter--
+    return selected.mutationRank(3)
+}
+"""
+	var direct_mutation := await _budget_lambda_target(editor, base, prefix + mutation_direct,
+		"MutationModels.kt", "fun mutationRank(value: Int)", row + 1, "mutationRank")
+	var inferred_mutation := await _budget_lambda_target(editor, base, prefix + mutation_local,
+		"MutationModels.kt", "fun mutationRank(value: Int)", row + 2, "mutationRank")
+	editor.text = prefix + mutation_local.replace("holder.counter--", "holder.fixed--")
+	var invalid_mutation := await _p5295_lookup_refused(editor, base, "mutationRank", row + 2,
+		editor.get_line(row + 2).find("mutationRank") + 1)
+	var mutation_path := "res://scripts/ZMutationExact.kt"
+	var mutation_exact := FileAccess.get_file_as_string(mutation_path)
+	var mutation_hidden := FileAccess.open(mutation_path, FileAccess.WRITE)
+	_check(mutation_hidden != null and not mutation_exact.is_empty(), "mutation overload witness unavailable")
+	if mutation_hidden != null:
+		mutation_hidden.store_string("// " + "x".repeat(16384) + "\n" + mutation_exact)
+		mutation_hidden.close()
+	editor.text = prefix + mutation_direct
+	var omitted_mutation := await _p5295_lookup_refused(editor, base, "mutationRank", row + 1,
+		editor.get_line(row + 1).find("mutationRank") + 1)
+	var mutation_fixed := FileAccess.open(mutation_path, FileAccess.WRITE)
+	_check(mutation_fixed != null, "could not restore mutation overload witness")
+	if mutation_fixed != null:
+		mutation_fixed.store_string(mutation_exact)
+		mutation_fixed.close()
+	var mutation_disk := FileAccess.get_file_as_string(path) == disk \
+		and FileAccess.get_file_as_string(mutation_path) == mutation_exact
+	print("KOTLIN_BUDGET_PSI_MUTATION_RECEIVERS direct=", direct_mutation, " inferred=", inferred_mutation,
+		" immutable_refused=", invalid_mutation, " omitted_refused=", omitted_mutation, " disk=", mutation_disk)
+	_check(direct_mutation and inferred_mutation and invalid_mutation and omitted_mutation and mutation_disk,
+		"mutation result receiver did not preserve exact targets or safe refusals")
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=", control, " plus=", targets[0], " minus=", targets[1],

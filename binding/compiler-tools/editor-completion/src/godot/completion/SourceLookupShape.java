@@ -835,8 +835,9 @@ public final class SourceLookupShape {
                     || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
                     || initializer instanceof KtBinaryExpressionWithTypeRHS
                     || initializer instanceof KtCallableReferenceExpression || nonNullAssertion(initializer)) return true;
-            if (initializer instanceof KtPrefixExpression prefix) {
-                return prefixOperator(prefix.getOperationToken()) != null;
+            if (initializer instanceof KtUnaryExpression unary) {
+                return updateOperator(unary.getOperationToken())
+                        || (unary instanceof KtPrefixExpression && prefixOperator(unary.getOperationToken()) != null);
             }
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
@@ -1022,6 +1023,10 @@ public final class SourceLookupShape {
             if (receiver instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null) {
                 return expression(prefix, false, depth + 1);
             }
+            if (receiver instanceof KtUnaryExpression unary && updateOperator(unary.getOperationToken())) {
+                receiverChain = true;
+                return expression(unary, false, depth + 1);
+            }
             if (nonNullAssertion(receiver)) return expression(receiver, false, depth + 1);
             if (receiver instanceof KtBinaryExpressionWithTypeRHS cast) return castReceiver(cast, depth + 1);
             if (receiver instanceof KtArrayAccessExpression access) {
@@ -1206,6 +1211,10 @@ public final class SourceLookupShape {
             }
         }
 
+        private static boolean updateOperator(IElementType token) {
+            return token == KtTokens.PLUSPLUS || token == KtTokens.MINUSMINUS;
+        }
+
         private static boolean nonNullAssertion(KtExpression value) {
             return value instanceof KtPostfixExpression assertion && assertion.getOperationToken() == KtTokens.EXCLEXCL;
         }
@@ -1319,7 +1328,7 @@ public final class SourceLookupShape {
                     receiverChain = true;
                     return expression(unary.getBaseExpression(), false, nested);
                 }
-                if (operation != KtTokens.PLUSPLUS && operation != KtTokens.MINUSMINUS) return false;
+                if (!updateOperator(operation)) return false;
                 names.add(operation == KtTokens.PLUSPLUS ? "inc" : "dec");
                 names.add("getValue");
                 return writeTarget(unary.getBaseExpression(), nested);
