@@ -5720,6 +5720,8 @@ fun usesPackedVirtualStringResult(script: ParsedScript, method: ParsedMethod): B
             method.arguments.isEmpty()
         engineDerives(baseType, "EditorSyntaxHighlighter") ->
             method.name == "_get_supported_languages" && method.arguments.isEmpty()
+        engineDerives(baseType, "EditorTranslationParserPlugin") ->
+            method.name == "_get_recognized_extensions" && method.arguments.isEmpty()
         engineDerives(baseType, "EditorImportPlugin") ->
             method.name == "_get_recognized_extensions" && method.arguments.isEmpty()
         engineDerives(baseType, "EditorSceneFormatImporter") ->

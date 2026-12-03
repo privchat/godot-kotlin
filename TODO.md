@@ -59,6 +59,8 @@
 
 - [x] **双层 Int64 键的 Int32 分组**。支持普通和可空单元，Inspector 精确编辑、越界拒绝、撤销重做和资源值往返通过。[双引擎实跑](logs/development/beta3-p0-round208-indexed-int32-groups/manifest.json)
 
+- [x] **翻译解析器的原生扩展名列表**。Localization 的五项模板工作流通过，Kotlin 反射类型正确，四份 POT 正文与 .NET 对照一致。[双引擎实跑](logs/development/beta3-p0-round209-translation-packed-extensions/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

@@ -3243,6 +3243,7 @@ def compare_editor_build_profile(binary, project, env, dev):
 
 
 TRANSLATION_EDITOR_TRACE = [
+    "CSHARP_TRANSLATION extensions_packed=true",
     "CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true",
     "CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true",
     "CSHARP_TRANSLATION case=on1 dialog=true written=true messages=true callbacks=true cleaned=true",
@@ -3366,6 +3367,9 @@ def compare_editor_translation(binary, project, env, dev):
 
     scripts = {"csharp": "TranslationTemplateParser.cs", "kotlin": "kotlin_translation_parser.kt"}
     result = run_editor_asset_workflow(binary, project, env, dev, "translation", scripts, prepare)
+    if "log" in result.get("kotlin", {}):
+        kotlin_log = (LOGS / result["kotlin"]["log"]).read_text()
+        result["kotlin"]["extension_metadata"] = prefixed(kotlin_log, "KOTLIN_TRANSLATION_EXTENSIONS_METADATA")
     record_editor_artifacts(result, "translation", "i18n/template_*.pot")
     if not all("artifacts" in result.get(lang, {}) for lang in scripts):
         return result
@@ -3379,6 +3383,7 @@ def compare_editor_translation(binary, project, env, dev):
     cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="4", instance_free="4")
     result["passed"] = (
         result["kotlin"]["cleanup"] == cleanup
+        and result["kotlin"]["extension_metadata"] == ["KOTLIN_TRANSLATION_EXTENSIONS_METADATA packed=true"]
         and result["csharp"]["template_bodies"] == result["kotlin"]["template_bodies"]
         and all(result[lang]["exit"] == 0 and result[lang]["diagnostics"] == expected
                 and result[lang]["trace"] == TRANSLATION_EDITOR_TRACE

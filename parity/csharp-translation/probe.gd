@@ -86,6 +86,18 @@ func _run() -> void:
 			weak = weakref(parser)
 			add_translation_parser_plugin(parser)
 			await _frames(5)
+		if step == "on0":
+			var extensions: Variant = parser.call("_get_recognized_extensions")
+			var packed: bool = typeof(extensions) == TYPE_PACKED_STRING_ARRAY and extensions == PackedStringArray(["ktr"])
+			var kotlin := "@SCRIPT@".ends_with(".kt")
+			var reflected := not kotlin
+			if kotlin:
+				for method in parser.get_script().get_script_method_list():
+					if method.get("name") == &"_get_recognized_extensions":
+						reflected = method.get("return", {}).get("type") == TYPE_PACKED_STRING_ARRAY
+				print("KOTLIN_TRANSLATION_EXTENSIONS_METADATA packed=", reflected)
+			print("CSHARP_TRANSLATION extensions_packed=", packed)
+			_check(packed and reflected, "translation parser extension list must have the native packed type")
 		var mark := _log().length()
 		var pot_path := "res://i18n/template_%s.pot" % step
 		generate.pressed.emit()
