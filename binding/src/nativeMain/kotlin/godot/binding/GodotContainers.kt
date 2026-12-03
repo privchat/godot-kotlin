@@ -2627,6 +2627,18 @@ internal fun buildNameKeyNestedNullableInt64Map(mem: MemScope, groups: Map<Strin
 internal fun buildNameKeyNestedInt64Map(mem: MemScope, groups: Map<StringName, Map<Long, Long>>): VariantSlot? =
     buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_INT, ::dictAssign)
 
+internal fun narrowInt32GroupMap(groups: Map<Long, Map<Long, Long>>): Map<Long, Map<Long, Int>>? =
+    groups.mapValues { (_, group) ->
+        group.mapValues { (_, cell) -> cell.toInt().takeIf { it.toLong() == cell } ?: return null }
+    }
+
+internal fun narrowNullableInt32GroupMap(groups: Map<Long, Map<Long, Long?>>): Map<Long, Map<Long, Int?>>? =
+    groups.mapValues { (_, group) ->
+        group.mapValues { (_, cell) ->
+            if (cell == null) null else cell.toInt().takeIf { it.toLong() == cell } ?: return null
+        }
+    }
+
 internal fun buildIntKeyNestedNullableInt64Map(mem: MemScope, groups: Map<Long, Map<Long, Long?>>): VariantSlot? =
     buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
 

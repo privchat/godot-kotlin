@@ -27,6 +27,15 @@ public partial class NamedWeightProfilesReference : Resource
     [Export]
     public Dictionary<string, Dictionary<long, Variant>> optionalTextWeights { get; set; } = new();
 
+    [Export]
+    public Dictionary<long, Dictionary<long, int>> indexedIntegerWeights { get; set; } = new()
+    {
+        { 9007199254740993, new() { { -9007199254740993, int.MinValue } } },
+    };
+
+    [Export]
+    public Dictionary<long, Dictionary<long, Variant>> optionalIndexedIntegerWeights { get; set; } = new();
+
     public Variant echo_weights(Dictionary rows) =>
         TryCopy(rows, false, out var result) ? Variant.From(result) : default;
     public Variant echo_optional_weights(Dictionary rows) =>

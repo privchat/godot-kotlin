@@ -536,6 +536,10 @@ val engineTypes = mapOf(
         "intKeyNestedNullableInt64MapArg", "returnIntKeyNestedNullableInt64Map", true),
     "Map<Long, Map<Long, Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedInt64MapValue",
         "intKeyNestedInt64MapArg", "returnIntKeyNestedInt64Map", true),
+    "Map<Long, Map<Long, Int>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedInt64MapValue",
+        "intKeyNestedInt64MapArg(%i)?.let(::narrowInt32GroupMap)", "returnIntKeyNestedInt64Map", true),
+    "Map<Long, Map<Long, Int?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedNullableInt64MapValue",
+        "intKeyNestedNullableInt64MapArg(%i)?.let(::narrowNullableInt32GroupMap)", "returnIntKeyNestedNullableInt64Map", true),
     "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NestedNullableInt64MapValue",
         "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", true),
     "Map<StringName, Map<Long, Double>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NameKeyNestedDoubleMapValue",
@@ -1222,6 +1226,7 @@ fun isVisualShaderCodeVirtual(baseType: String, methodName: String): Boolean =
 fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
     unsignedGroupMap(type)?.let { return it.encode(value) }
+    int32GroupMapValue(type, value)?.let { return it }
     engineEnumRowShape(type)?.let { return it.encode(value) }
     engineEnumKeyedMap(type)?.let { return it.encode(value) }
     resourceMapShape(type)?.let { return "$value, \"${it.className}\", nullable = ${it.nullable}" }
@@ -2034,15 +2039,26 @@ fun unsignedGroupMap(type: String): UnsignedGroupMap? = UnsignedGroupMap.byType[
 fun isNamedDoubleGroupMap(type: String): Boolean =
     type == "Map<StringName, Map<Long, Double>>" || type == "Map<StringName, Map<Long, Double?>>"
 
+fun int32GroupMapValue(type: String, value: String): String? = when (type) {
+    "Map<Long, Map<Long, Int>>" -> "$value.mapValues { (_, group) -> group.mapValues { it.value.toLong() } }"
+    "Map<Long, Map<Long, Int?>>" -> "$value.mapValues { (_, group) -> group.mapValues { it.value?.toLong() } }"
+    else -> null
+}
+
+fun isInt32GroupMap(type: String): Boolean =
+    type == "Map<Long, Map<Long, Int>>" || type == "Map<Long, Map<Long, Int?>>"
+
 fun isNumericGroupMap(type: String): Boolean = when (type) {
     "Map<String, Map<Long, Long?>>", "Map<String, Map<Long, Long>>",
     "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>",
     "Map<String, Map<Long, Double>>", "Map<String, Map<Long, Double?>>",
     "Map<Long, Map<Long, Double>>", "Map<Long, Map<Long, Double?>>" -> true
-    else -> unsignedGroupMap(type) != null || isNamedDoubleGroupMap(type)
+    else -> unsignedGroupMap(type) != null || isNamedDoubleGroupMap(type) || isInt32GroupMap(type)
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
+    "Map<Long, Map<Long, Int>>" -> "group_long_long_int32_nonnull"
+    "Map<Long, Map<Long, Int?>>" -> "group_long_long_int32_nullable"
     "Map<StringName, Map<Long, Double>>" -> "group_stringname_long_double_nonnull"
     "Map<StringName, Map<Long, Double?>>" -> "group_stringname_long_double_nullable"
     "Map<String, Map<Long, Double>>" -> "group_string_long_double_nonnull"
@@ -7537,7 +7553,7 @@ fun readExportCollectionLiteral(
         }
         val value = when {
             maxEntries != null && (element.startsWith("Map<Long, ") || element.startsWith("Map<ULong, ")) &&
-                containerElementType(element).removeSuffix("?") in setOf("Long", "ULong", "Double") -> {
+                containerElementType(element).removeSuffix("?") in setOf("Int", "Long", "ULong", "Double") -> {
                 val innerKey = element.substringAfter("<").substringBefore(",")
                 val cell = containerElementType(element)
                 readExportCollectionLiteral(c, cell, name, list = false, intKeys = true,
@@ -9128,6 +9144,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val enumRows = engineEnumRowShape(property.type)
     val enumKeyed = engineEnumKeyedMap(property.type)
     val unsignedGroups = unsignedGroupMap(property.type)
+    val int32Groups = int32GroupMapValue(property.type, field)
     val resourceMap = resourceMapShape(property.type)
     val resourceGroups = resourceGroupShape(property.type)
     return when {
@@ -9136,6 +9153,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
             "${resourceGroups.valueClass}($encode($field), ${resourceGroups.nativeShape()})"
         }
         unsignedGroups != null -> "${unsignedGroups.valueClass}(${unsignedGroups.encode(field)})"
+        int32Groups != null -> "${engine.propValueClass}($int32Groups)"
         enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
         enumKeyed != null ->
             "IntKeyIntegerDictionaryValue(${enumKeyed.encode(field)}, nullableValues = ${enumKeyed.nullable})"
@@ -9221,6 +9239,14 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
                 "    val candidate = ${resourceGroups.reader}(entries) { id -> godot.api.${resourceGroups.className}.wrap(id) }$refuse",
                 "    $field = candidate",
                 "    return $field === candidate",
+            )
+        }
+        isInt32GroupMap(property.type) -> {
+            val narrow = if (property.type.endsWith("Int?>>")) "narrowNullableInt32GroupMap" else "narrowInt32GroupMap"
+            listOf(
+                "    val groups = (value as? ${engine.propValueClass})?.value ?: return false",
+                "    $field = $narrow(groups) ?: return false",
+                "    return true",
             )
         }
         unsignedGroups != null -> listOf(
@@ -9546,7 +9572,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         val encoded = exportReadExpression(property, engine, "defaultValues")
         return "run { val defaultValues: ${property.type} = ${property.literal}; requireNotNull($encoded) }"
     }
-    if (unsignedGroupMap(property.type) != null) {
+    if (unsignedGroupMap(property.type) != null || isInt32GroupMap(property.type)) {
         val encoded = exportReadExpression(property, engine, "defaultValues")
         val declared = property.type.replace("Map<StringName,", "Map<godot.scripting.StringName,")
         return "run { val defaultValues: $declared = ${property.literal}; $encoded }"
