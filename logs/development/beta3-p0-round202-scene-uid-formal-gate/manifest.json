@@ -1,0 +1,81 @@
+{
+  "base": "2ba48d338250ab6610b634d34692a8439158ca98",
+  "frozen_failure_commit": "d062cb85f12188090a4c484db913279fa80f90f7",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "uid_guard": "python3 -B -c 'import dev; dev.verify_scene_uids()'",
+    "regenerate": "Godot --headless --path <generation project> --script regenerate.gd",
+    "import": "Godot --headless --path <clean reload project> --import",
+    "runtime_reload": "Godot --headless --path <clean reload project> --script verify_reload.gd",
+    "id_comparison": "python3 -B check-roundtrip.py <clean reload project>",
+    "debugger_payload": "python3 -B -u parity/editor-debugger-payload/run.py <output> --mono-archive <locked beta3 archive>"
+  },
+  "exits": {
+    "baseline.exit": 1,
+    "candidate.exit": 0,
+    "regenerate.exit": 0,
+    "import.exit": 0,
+    "reload.exit": 0,
+    "roundtrip.exit": 0,
+    "payload.exit": 0
+  },
+  "results": {
+    "tracked_scenes": 136,
+    "fixed_scenes": 5,
+    "reloaded_node_ids": 7,
+    "guard_rejects_missing_scene_and_node_ids": true,
+    "payload_engines": {
+      "kotlin": 0,
+      "csharp": 0
+    }
+  },
+  "sha256": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "b815efe8658cd373665586ce44c114ede898076c624daf904da9aac567755743",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "fac31b7a2efac401ef9669731ea3815636853d82e82f73fe1f222d80f44cbdec",
+    "debugger_payload": "54d682baff28905b53241ba8d4a2d15a70038727be520ae51f09fe7ab2c48b10"
+  },
+  "members_sha256": {
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "90fb8120576d35068505f8e1f718e3f194f7b30fe0c10f4b52984b4ccea28d02",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "e1b299fbb7954217a05c2ce33557969ecce801c7e62f2fcd769757d713fb81c3",
+    "check-roundtrip.py": "84762eeca5da0aa118fb3f25dc9e63bd5d96f9c67af6a9952c06bb3aac8b81d6",
+    "frozen-ci-dev-check.log": "47b9a591f867631ac751b5fde1b353309ef668f28aa4af8432320540dfa0af58",
+    "frozen-ci-results.json": "9b4e177f986ffd55b830f43ca6ea1004c6149e3734c5b50d7d4ef2629bba9697",
+    "generate/regenerate.gd": "6c33f209c05aa7acdc27f175e8ff77b3e6343a47a94779e0073d191ae3dbad08",
+    "generate/verify_reload.gd": "0da0b3a74a0795c9eacae51b9249fea9fffad177c3fdbba2ee91acf8cb93a1d2",
+    "import.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "import.log": "ec4ad9bb5a53304958d337ff9f88ea49eb62417bdf43c7c60da89d2fcf6a12a6",
+    "payload.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "payload.log": "9df17165e86d122d4631c803e8b9f8c58669975bf75da2e13fdbfa388d9e0451",
+    "payload/logs/csharp-reference-codesign.log": "5223b972846d848a18aec83e966d28f483d84ad98c7f0a2137c2850e73f51caf",
+    "payload/logs/csharp-reference-editor-debugger-payload-csharp-warmup.log": "3556739a30348a29626536beb739aa0e413f693bd49f0498d0029394ba34444d",
+    "payload/logs/csharp-reference-editor-debugger-payload-csharp.log": "2aa3786a2d73b5f3d245a0d771c5e5806acd1a5348b4e82cacf1f33f98ea8fa9",
+    "payload/logs/csharp-reference-editor-debugger-payload-kotlin-warmup.log": "7078aa39e3d5f7117d13321de77611325facd4fd716575c23aa894d20887e7a9",
+    "payload/logs/csharp-reference-editor-debugger-payload-kotlin.log": "f7491f0f31aafa07256062cbd0f99da3ceefc32ac86782727e6837c168f3bd66",
+    "payload/logs/dotnet-build.log": "1532fd5c1a8c15a26532e1e03bbf80f61287130732a78e18f3ae9c5d9336d692",
+    "payload/logs/official-engine-codesign.log": "7027a9428bd040cdaac1afb16155737778ab303ffd6292758a8b5536a9aefa20",
+    "payload/result.json": "54d682baff28905b53241ba8d4a2d15a70038727be520ae51f09fe7ab2c48b10",
+    "regenerate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "regenerate.log": "53e5369b15e31b824bc7991297a8fcf6c8861bdf4a87bdf713b82c80fbeefac3",
+    "reload-project/fixed/debugger-payload.tscn": "ab1fec7625a6e42662917cf5e67a199a8961e66bf34c89b0b9a2d9bebdd5e7bb",
+    "reload-project/fixed/object-menus.tscn": "cd4abdfa41a4a9126dcf50c63cae3eccf7406554b05d9e1f1cf4d5ba27d1d964",
+    "reload-project/fixed/property-batch.tscn": "e23c3ea636a1442a8b9a8854cfddeb9cb5b80e748424fb5f82e249d36ae36f6e",
+    "reload-project/fixed/undo-redo-hook.tscn": "e5d516b42055bc829edba81c901ca2fa4eb9da5912f852b773e907a1c0d7b543",
+    "reload-project/fixed/viewport-input.tscn": "b67137a10c127eb5b2a007b1249cd119ddf4333c7bb7fd66cd6b8953db9d6430",
+    "reload-project/reloaded/debugger-payload.tscn": "aeaff0e2e98caf07d0a928cb339cea41b8361b3bdb85a4ab43c667a7f86d9607",
+    "reload-project/reloaded/object-menus.tscn": "0a5ac9105e81325d4c767c8b3e38b4811cd5deb528be42331c58065232ac134b",
+    "reload-project/reloaded/property-batch.tscn": "d77d04bec3d01a3443ac4f92bb1839782705fe31c18e017a9384c02df846e51a",
+    "reload-project/reloaded/undo-redo-hook.tscn": "f783e9fe43063ed2c7d83c6fec9088bf4c0dc57ccac836ef1d9485384853984e",
+    "reload-project/reloaded/viewport-input.tscn": "e713ed138c7bfce8dfd965ca7c5bebb0c42d12a3994ff6e64abe5cbd34fc38db",
+    "reload.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reload.log": "58b1c09dc19f4c2668ee3a2edb6d1c495ffcbd0cb3446ef86758eb196e492c1d",
+    "roundtrip.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "roundtrip.log": "b6773d4cc04f9e8ffb4cdbad0efa66e709e833e2818cd4452f9340fcb882f662",
+    "source.patch": "d4b377ea46c252c53dabf72979f929dac7a63636016cd16d5d6529f22db91ffc"
+  },
+  "integration_base": "4d490633f873e000a886fb3fb8a70fb34edf08fc"
+}

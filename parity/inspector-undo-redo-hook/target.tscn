@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ca5dng5rn70bc"]
 
-[node name="UndoHookSprite151" type="Sprite2D"]
+[node name="UndoHookSprite151" type="Sprite2D" unique_id=310153421]
 position = Vector2(1, 2)

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dhady2i4eqovo"]
 
 [ext_resource type="Script" path="res://debug_payload_game.gd" id="1"]
 
-[node name="DebuggerPayloadGame" type="Node"]
+[node name="DebuggerPayloadGame" type="Node" unique_id=364673305]
 script = ExtResource("1")
