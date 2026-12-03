@@ -330,6 +330,10 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 CodeEdit 对限定的普通泛型调用收集显式类型实参依赖。超预算时，直接调用和局部推断都能跳到准确的重载。缺少类型或无法纳入更具体候选时拒绝跳转，磁盘源码保持一致。 [无头专项](../logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
 
+官方 beta3 通过普通 String 键的 Double 分组验收，外层保存为 STRING、内层保存为 INT 字典键，可空单元保留 NIL。Inspector 核对撤销重做，调用核对精确键和值及错误参数拒绝，标准版与官方 .NET 版资源往返一致。 [双引擎实跑](../logs/development/beta3-p0-round192-text-key-weight-profiles/manifest.json)
+
+官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)
+
 官方 beta3 验收外层与内层均以 Int64 为键的 Double 分组。可空单元保留 NIL，非有限值和错型值拒绝写入。Inspector 核对精确键值、撤销重做、保存及释放，方法探针核对独立返回值。相邻大整数键、类型化字典及两种资源格式的共享结果与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
 
 官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)

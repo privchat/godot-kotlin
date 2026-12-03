@@ -1,0 +1,55 @@
+{
+  "base": "d062cb85f12188090a4c484db913279fa80f90f7",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "native_artifact": "Verified macOS ARM64 debug Native library from the isolated importer extension-list candidate build",
+  "commands": {
+    "editor_jar": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 editorCompletionPluginJar",
+    "codeedit": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiarithmetic"
+  },
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0
+  },
+  "markers": {
+    "baseline": [
+      "KOTLIN_BUDGET_PSI_UNARY_RECEIVERS plus=true minus=true not=true missing_refused=false omitted_refused=false disk=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=true plus=true minus=true times=true div=true rem=true bad_operand_refused=true omitted_operator_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=1"
+    ],
+    "candidate": [
+      "KOTLIN_BUDGET_PSI_UNARY_RECEIVERS plus=true minus=true not=true missing_refused=true omitted_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=true plus=true minus=true times=true div=true rem=true bad_operand_refused=true omitted_operator_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS_RESULT failures=0"
+    ]
+  },
+  "sha256": {
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "e427c96d006dc6cb5111d207e87954c4935dcbfc6e84dcac6a01d0f80264dd31",
+    "baseline_editor_completion_jar": "52d7f69cd04aab0736d6ca35fe33e485cb51232fccdf32b3c975c87612aba174",
+    "candidate_editor_completion_jar": "b6a8fa72930f86caa98b7813d376c0271be62f5ded42bc077301d5d51d9693b3",
+    "archive": "7e2026e6400b71c4f001319117dc5150ec7f4aa037a1d7c08acf45aa5ccd664f"
+  },
+  "members_sha256": {
+    "source.patch": "3c38a87fcc89a54b2777b731a7a940dd60677ef1f1cf89440ac8bf0fcc051846",
+    "apply-and-retest.zsh": "05ac6b7905f0d89b8fd2b33a57f7753e63bb91ffc947755b01654b1845ed6835",
+    "finish-inferred.zsh": "56f04210d3ca54618b2135274f0bfec0ecb3cbb0cea1ee96f5fea6a2e1cb5586",
+    "baseline.log": "4622c3a0133afaedcf321a9af685ff1e4784a2d511433349d77d0fe19fe3d22e",
+    "baseline.engine.log": "9ddd288e4c531430634c0b24630869569b1f90b84b9b09f44a8e883bfd736904",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.log": "fee90558aab4376f43a425b5fca82b8255a7a598bc6f342db26eb7301ca2d4a8",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "461bd60271121f7f17ab5a9d1f790d3ae0d4b5de96fc2e811f79be9b8f9e3f2d",
+    "candidate.engine.log": "46950302237476253481551ebf6f9186d5762574cfb3536a232d2e25184c197d",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "intermediate/candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "intermediate/candidate.build.log": "ef7a49a0188759301004a8db277cb7c3c0a7a72cf2b9998e13fa8f9d769df8d9",
+    "intermediate/candidate.engine.log": "9a32f5e3c12f41edd1f1492078adde99d9aa521f006404da2268f76f0e60be28",
+    "intermediate/candidate.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "intermediate/candidate.log": "4622c3a0133afaedcf321a9af685ff1e4784a2d511433349d77d0fe19fe3d22e"
+  },
+  "integration_base": "568ffb375fa7c0a4e4f6825f6d7bb60fd97e0a3b",
+  "integration_note": "The tested source paths were unchanged between the tested and integration base."
+}

@@ -25,6 +25,15 @@ class KotlinWeightProfiles : Resource() {
     fun echo_indexed_weights(rows: Map<Long, Map<Long, Double>>): Map<Long, Map<Long, Double>> = rows
     fun echo_optional_indexed_weights(rows: Map<Long, Map<Long, Double?>>): Map<Long, Map<Long, Double?>> = rows
 
+    @Export(exactInt64Inspector = true)
+    var textWeights: Map<String, Map<Long, Double>> = mapOf("读取:🚀" to mapOf(9007199254740993L to 0.5))
+
+    @Export(exactInt64Inspector = true)
+    var optionalTextWeights: Map<String, Map<Long, Double?>> = mapOf()
+
+    fun echo_text_weights(rows: Map<String, Map<Long, Double>>): Map<String, Map<Long, Double>> = rows
+    fun echo_optional_text_weights(rows: Map<String, Map<Long, Double?>>): Map<String, Map<Long, Double?>> = rows
+
     fun apply_weights(graph: AStar2D, name: StringName): Boolean {
         val profile = optionalWeights[name] ?: return false
         if (profile.any { (id, weight) ->

@@ -2052,6 +2052,12 @@ internal class ScriptCallFrame(
     fun nameKeyNestedNullableDoubleMapArg(index: Int): Map<StringName, Map<Long, Double?>>? =
         readNameKeyNestedNullableDoubleMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun nestedDoubleMapArg(index: Int): Map<String, Map<Long, Double>>? =
+        readNestedDoubleMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nestedNullableDoubleMapArg(index: Int): Map<String, Map<Long, Double?>>? =
+        readNestedNullableDoubleMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun intKeyNestedDoubleMapArg(index: Int): Map<Long, Map<Long, Double>>? =
         readIntKeyNestedDoubleMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -3693,6 +3699,12 @@ internal class ScriptCallFrame(
 
     fun returnNameKeyNestedNullableDoubleMap(value: Map<StringName, Map<Long, Double?>>) =
         returnContainer { buildNameKeyNestedNullableDoubleMap(this, value) }
+
+    fun returnNestedDoubleMap(value: Map<String, Map<Long, Double>>) =
+        returnContainer { buildNestedDoubleMap(this, value) }
+
+    fun returnNestedNullableDoubleMap(value: Map<String, Map<Long, Double?>>) =
+        returnContainer { buildNestedNullableDoubleMap(this, value) }
 
     fun returnIntKeyNestedDoubleMap(value: Map<Long, Map<Long, Double>>) =
         returnContainer { buildIntKeyNestedDoubleMap(this, value) }

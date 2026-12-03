@@ -32,6 +32,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 超预算 CodeEdit 可核对直接、分组或局部推断中的非空断言。闭包包含原操作数的依赖，FIR 必须无错误并唯一定位成员。可空接收者、无法解析的实参和候选缺失时拒绝。 [专项验收](../logs/development/beta3-p0-psi-non-null-receivers/result.json)
 
+官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)
+
 超预算 CodeEdit 会为五种二元算术接收者及其局部推断收集两个操作数和隐式运算符候选。只在候选闭包完整且 FIR 无错误时定位成员。操作数错型或遗漏更具体运算符时拒绝。 [专项验收](../logs/development/beta3-p0-psi-arithmetic-receivers/result.json)
 
 超预算 CodeEdit 对显式 as／as? 接收者收集原值和目标类型，并用干净 FIR 核对准确成员。覆盖限定属性的局部推断和成组安全转换的 Elvis 回退。目标类型实参数量无效或遗漏更窄扩展时拒绝。 [专项验收](../logs/development/beta3-p0-psi-cast-receivers/result.json)
@@ -190,6 +192,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
 官方 beta3 Script Editor 的 Git 缓冲区比较会在缺少末尾换行的差异行之后显示标记。公开比较响应提供两侧末行坐标，现有差异行结构兼容。新增和删除末尾换行、3,000 行缓冲区、索引和磁盘保全均通过。 [无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
+
+官方 beta3 通过普通 String 键的 Double 分组验收，外层保存为 STRING、内层保存为 INT 字典键，可空单元保留 NIL。Inspector 核对撤销重做，调用核对精确键和值及错误参数拒绝，标准版与官方 .NET 版资源往返一致。 [双引擎实跑](../logs/development/beta3-p0-round192-text-key-weight-profiles/manifest.json)
 
 官方 beta3 验收外层与内层均以 Int64 为键的 Double 分组。可空单元保留 NIL，非有限值和错型值拒绝写入。Inspector 核对精确键值、撤销重做、保存及释放，方法探针核对独立返回值。相邻大整数键、类型化字典及两种资源格式的共享结果与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
 

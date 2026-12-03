@@ -22642,6 +22642,38 @@ func _kotlin_budget_psi_arithmetic_receivers() -> void:
 	if fixed != null:
 		fixed.store_string(exact)
 		fixed.close()
+	var unary_direct := direct.replace("holder.basis + key", "+holder.basis")
+	var unary_local := local.replace("holder.basis / key", "-holder.basis")
+	var unary_joined := direct.replace("holder.basis + key", "!holder.basis")
+	var unary_plus := await _budget_lambda_target(editor, base, prefix + unary_direct,
+		"ArithExact.kt", "fun mathRank(value: Int)", row + 1, "mathRank")
+	var unary_minus := await _budget_lambda_target(editor, base, prefix + unary_local,
+		"ArithExact.kt", "fun mathRank(value: Int)", row + 2, "mathRank")
+	var unary_not := await _budget_lambda_target(editor, base, prefix + unary_joined,
+		"ArithExact.kt", "fun mathRank(value: Int)", row + 1, "mathRank")
+	editor.text = prefix + unary_local.replace("-holder.basis", "-key")
+	var missing_unary := await _p5295_lookup_refused(editor, base, "mathRank", row + 2,
+		editor.get_line(row + 2).find("mathRank") + 1)
+	var unary_path := "res://scripts/ZArithUnaryOperators.kt"
+	var unary_exact := FileAccess.get_file_as_string(unary_path)
+	var unary_hidden := FileAccess.open(unary_path, FileAccess.WRITE)
+	_check(unary_hidden != null and not unary_exact.is_empty(), "unary overload witness unavailable")
+	if unary_hidden != null:
+		unary_hidden.store_string("// " + "x".repeat(16384) + "\n" + unary_exact)
+		unary_hidden.close()
+	editor.text = prefix + unary_direct
+	var omitted_unary := await _p5295_lookup_refused(editor, base, "mathRank", row + 1,
+		editor.get_line(row + 1).find("mathRank") + 1)
+	var unary_fixed := FileAccess.open(unary_path, FileAccess.WRITE)
+	_check(unary_fixed != null, "could not restore unary overload witness")
+	if unary_fixed != null:
+		unary_fixed.store_string(unary_exact)
+		unary_fixed.close()
+	var unary_disk := FileAccess.get_file_as_string(unary_path) == unary_exact
+	print("KOTLIN_BUDGET_PSI_UNARY_RECEIVERS plus=", unary_plus, " minus=", unary_minus, " not=", unary_not,
+		" missing_refused=", missing_unary, " omitted_refused=", omitted_unary, " disk=", unary_disk)
+	_check(unary_plus and unary_minus and unary_not and missing_unary and omitted_unary and unary_disk,
+		"prefix operator receiver did not preserve exact targets or safe refusals")
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=", control, " plus=", targets[0], " minus=", targets[1],

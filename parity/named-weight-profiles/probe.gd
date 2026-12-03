@@ -71,22 +71,27 @@ func probe() -> void:
 			instance.set("optionalWeights", bad)
 			property_rejected = property_rejected and instance.get("optionalWeights") == optional
 		var defaults: bool = script.get_property_default_value("weights") == {profile: {b: 0.5}} and script.get_property_default_value("optionalWeights") == {}
-		property_ok = typed and property_detached and property_rejected and defaults and _indexed_groups(instance)
+		property_ok = typed and property_detached and property_rejected and defaults
+		var indexed_groups := _typed_groups(instance, &"indexedWeights", &"optionalIndexedWeights",
+			&"echo_indexed_weights", &"echo_optional_indexed_weights", 9007199254740993, 9007199254740992, "bad", "INDEXED")
+		var text_groups := _typed_groups(instance, &"textWeights", &"optionalTextWeights",
+			&"echo_text_weights", &"echo_optional_text_weights", "读取:🚀", "empty", &"different key type", "TEXT")
+		property_ok = property_ok and indexed_groups and text_groups
 		print("WEIGHT_PROFILES_KOTLIN typed=", typed, " property_detached=", property_detached, " property_rejected=", property_rejected, " defaults=", defaults)
 	print("WEIGHT_PROFILES accepted=", accepted, " detached=", detached, " rejected=", rejected, " applied=", applied, " no_partial=", no_partial, " text=", text, " binary=", binary)
 	quit(0 if accepted and detached and rejected and applied and no_partial and text and binary and property_ok else 1)
 
 
-func _indexed_groups(instance: Resource) -> bool:
-	const group := 9007199254740993
-	const sibling := 9007199254740992
+func _typed_groups(instance: Resource, required_field: StringName, optional_field: StringName,
+		required_method: StringName, optional_method: StringName, group: Variant,
+		sibling: Variant, wrong_key: Variant, marker: String) -> bool:
 	const point := -9007199254740993
 	var accepted := true
 	var detached := true
 	var refused := true
 	for nullable: bool in [false, true]:
-		var method := &"echo_optional_indexed_weights" if nullable else &"echo_indexed_weights"
-		var field := &"optionalIndexedWeights" if nullable else &"indexedWeights"
+		var method := optional_method if nullable else required_method
+		var field := optional_field if nullable else required_field
 		var expected := {group: {point: 0.125, 0: null if nullable else -0.0}, sibling: {}}
 		var source: Dictionary = expected.duplicate(true)
 		var result: Variant = instance.call(method, source)
@@ -94,16 +99,16 @@ func _indexed_groups(instance: Resource) -> bool:
 		source[group][point] = 3.5
 		accepted = accepted and result == expected and instance.get(field) == expected
 		if result is Dictionary and result.has(group):
-			detached = detached and result.get_typed_key_builtin() == TYPE_INT \
+			detached = detached and result.get_typed_key_builtin() == typeof(group) \
 				and result[group].get_typed_key_builtin() == TYPE_INT \
 				and result[group].get_typed_value_builtin() == (TYPE_NIL if nullable else TYPE_FLOAT)
 			result[group][point] = 4.5
 			detached = detached and instance.get(field) == expected and source[group][point] == 3.5
 		else:
 			detached = false
-		for invalid: Dictionary in [{"bad": {0: 0.25}}, {group: {point: 0.25, 0: true}}, {group: {0: INF}}]:
+		for invalid: Dictionary in [{wrong_key: {0: 0.25}}, {group: {point: 0.25, 0: true}}, {group: {0: INF}}]:
 			refused = instance.callv(method, [invalid]) == null and refused
 			instance.set(field, invalid)
 			refused = instance.get(field) == expected and refused
-	print("INDEXED_WEIGHT_PROFILES_KOTLIN accepted=", accepted, " detached=", detached, " refused=", refused)
+	print(marker, "_WEIGHT_PROFILES_KOTLIN accepted=", accepted, " detached=", detached, " refused=", refused)
 	return accepted and detached and refused

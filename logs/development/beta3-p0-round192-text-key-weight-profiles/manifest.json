@@ -1,0 +1,57 @@
+{
+  "headless": true,
+  "base": "d062cb85f12188090a4c484db913279fa80f90f7",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "baseline_generator": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 generateScriptTables",
+    "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "candidate_gate": "python3 -B -c 'import dev; dev.verify_named_weight_profiles()'",
+    "official_engine_comparison": "compare.zsh <scratch>"
+  },
+  "exits": {
+    "baseline.build.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate-production-gate.exit": 0,
+    "candidate-shared.exit": 0,
+    "csharp.build.exit": 0,
+    "csharp.exit": 0
+  },
+  "results": {
+    "editor": "EDITOR_NAMED_WEIGHT_PROFILES cases=6 exact=true undo=true redo=true persisted=true cleaned=true",
+    "methods": "TEXT_WEIGHT_PROFILES_KOTLIN accepted=true detached=true refused=true",
+    "kotlin_and_csharp": "TEXT_WEIGHT_PROFILE_SHARED defaults=true exact=true typed=true persisted=true"
+  },
+  "sha256": {
+    "engine_standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native_library": "7068f4fc36e235c6234c92c9bcac1641e0ae5380725fcd09ea429b60e9094ab0",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "64a8973ac4410f3affd770e68a9a3e25e9fb5346d4fd7592394c3a913da355c9"
+  },
+  "members_sha256": {
+    "source.patch": "2d2a6997fbe0c5dc0d8e38d2b24701f9c5a18593fdf71c1620ea8fc695b55249",
+    "build.zsh": "b5c854499ba9679d73d9023c181d7b5ee9a0ef39be2a721aec6e7e67cd87d142",
+    "compare.zsh": "de8b5c8232a0c27f374f7ddd647e53cdd8eb63f8220ea84662140c35839bf5f4",
+    "verify.zsh": "4302dca4d96584bafe4c17d9604871ecd91221487a56f7c525c2a7bc572edbc7",
+    "baseline.build.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-production-gate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-shared.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "csharp.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "csharp.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "36392277e6f21499dcff027086b0fea4586f47970cebd7b1062b24c11b0e7f91",
+    "candidate.build.log": "ec937f9d40c0e24fb05e82d05b2159d420b1f0b78cb8d3f5a0b872c556b645ba",
+    "candidate-production-gate.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "csharp.build.log": "1c132a5c8ee2da2cde5979b92e273c2ab0c5244b3bbb38d35f5ba680a32ce5da",
+    "csharp/CSharpReference.csproj": "c202b6afbf26e4b4365eb57548fa263584e4bea1da7377df2040dcd27beef3ad",
+    "csharp/project.godot": "7ca3e081c7e4a5f2fad08f96ad77b6868aa65d711f856049e2c87afd9fd899ca",
+    "csharp/scripts/TextWeightProfilesReference.cs": "70be0776f8670eae34695f22ad0a7ddc4c9fd7e4f5d09315b36f4fe018c9cd70",
+    "csharp/probe.gd": "faa87b7c868a43428878d03eaf4ff63438a41136fffd24cdc6e6936bda9ab0cd",
+    "repo/logs/development/editor-named-weight-profiles.log": "231b7656fdb25ea93e61c21c86d84803c92e755b93df619512730dd7fea9c941",
+    "repo/logs/development/named-weight-profiles.log": "adf2b9c4bbe1c7a046187dd47a904b8d6551dc34f23897d728aad95b33303bdb",
+    "candidate-shared.log": "179aba3e9ad0ba7a13f192f8f3e7ffe26f1500c5ed89cd237034bf99e47f6531",
+    "csharp.log": "bd8d52ad1ab7074b3edf038eefc9bf63b03e3e73113ee63691b833ad934c74d8"
+  },
+  "integration_base": "568ffb375fa7c0a4e4f6825f6d7bb60fd97e0a3b",
+  "integration_note": "The tested source paths were unchanged between the tested and integration base."
+}

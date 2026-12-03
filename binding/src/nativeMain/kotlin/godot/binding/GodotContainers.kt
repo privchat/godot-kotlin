@@ -551,7 +551,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is IntKeyNestedInt64MapValue, is NameKeyNestedInt64MapValue, is NameKeyNestedNullableInt64MapValue,
                     is NestedNullableInt64MapValue, is NameKeyNestedDoubleMapValue,
                     is NameKeyNestedNullableDoubleMapValue, is IntKeyNestedDoubleMapValue,
-                    is IntKeyNestedNullableDoubleMapValue -> CValue.Prop(default)
+                    is IntKeyNestedNullableDoubleMapValue, is NestedDoubleMapValue,
+                    is NestedNullableDoubleMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
@@ -2652,6 +2653,12 @@ internal fun readNameKeyNestedDoubleMap(self: GDExtensionConstVariantPtr?): Map<
 internal fun readNameKeyNestedNullableDoubleMap(self: GDExtensionConstVariantPtr?): Map<StringName, Map<Long, Double?>>? =
     readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey, ::readNullableDoubleGroup)
 
+internal fun readNestedDoubleMap(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Double>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey, ::readDoubleGroup)
+
+internal fun readNestedNullableDoubleMap(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Double?>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey, ::readNullableDoubleGroup)
+
 internal fun readIntKeyNestedDoubleMap(self: GDExtensionConstVariantPtr?): Map<Long, Map<Long, Double>>? =
     readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, ::readDoubleGroup)
 
@@ -2663,6 +2670,12 @@ internal fun buildNameKeyNestedDoubleMap(mem: MemScope, groups: Map<StringName, 
 
 internal fun buildNameKeyNestedNullableDoubleMap(mem: MemScope, groups: Map<StringName, Map<Long, Double?>>): VariantSlot? =
     buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING_NAME, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
+
+internal fun buildNestedDoubleMap(mem: MemScope, groups: Map<String, Map<Long, Double>>): VariantSlot? =
+    buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_FLOAT, ::dictAssign)
+
+internal fun buildNestedNullableDoubleMap(mem: MemScope, groups: Map<String, Map<Long, Double?>>): VariantSlot? =
+    buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
 
 internal fun buildIntKeyNestedDoubleMap(mem: MemScope, groups: Map<Long, Map<Long, Double>>): VariantSlot? =
     buildDoubleGroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_FLOAT, ::dictAssign)

@@ -52,6 +52,7 @@ import org.jetbrains.kotlin.psi.KtNullableType;
 import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtPostfixExpression;
+import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProjectionKind;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
@@ -834,6 +835,9 @@ public final class SourceLookupShape {
                     || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
                     || initializer instanceof KtBinaryExpressionWithTypeRHS
                     || initializer instanceof KtCallableReferenceExpression || nonNullAssertion(initializer)) return true;
+            if (initializer instanceof KtPrefixExpression prefix) {
+                return prefixOperator(prefix.getOperationToken()) != null;
+            }
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
@@ -1015,6 +1019,9 @@ public final class SourceLookupShape {
             if (receiver instanceof KtBinaryExpression binary && arithmeticOperator(binary.getOperationToken()) != null) {
                 return expression(binary, false, depth + 1);
             }
+            if (receiver instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null) {
+                return expression(prefix, false, depth + 1);
+            }
             if (nonNullAssertion(receiver)) return expression(receiver, false, depth + 1);
             if (receiver instanceof KtBinaryExpressionWithTypeRHS cast) return castReceiver(cast, depth + 1);
             if (receiver instanceof KtArrayAccessExpression access) {
@@ -1122,6 +1129,13 @@ public final class SourceLookupShape {
             if (token == KtTokens.MUL) return "times";
             if (token == KtTokens.DIV) return "div";
             if (token == KtTokens.PERC) return "rem";
+            return null;
+        }
+
+        private static String prefixOperator(IElementType token) {
+            if (token == KtTokens.PLUS) return "unaryPlus";
+            if (token == KtTokens.MINUS) return "unaryMinus";
+            if (token == KtTokens.EXCL) return "not";
             return null;
         }
 
@@ -1297,6 +1311,12 @@ public final class SourceLookupShape {
             }
             if (!selector && value instanceof KtUnaryExpression unary) {
                 var operation = unary.getOperationToken();
+                String prefix = unary instanceof KtPrefixExpression ? prefixOperator(operation) : null;
+                if (prefix != null) {
+                    names.add(prefix);
+                    receiverChain = true;
+                    return expression(unary.getBaseExpression(), false, nested);
+                }
                 if (operation != KtTokens.PLUSPLUS && operation != KtTokens.MINUSMINUS) return false;
                 names.add(operation == KtTokens.PLUSPLUS ? "inc" : "dec");
                 names.add("getValue");

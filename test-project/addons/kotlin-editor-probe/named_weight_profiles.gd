@@ -21,12 +21,13 @@ func run(host) -> void:
 	for info: Dictionary in resource.get_property_list():
 		var hint: String = info.hint_string
 		var indexed := hint.begins_with("godot_kotlin:group_long_long_double_")
-		if not indexed and not hint.begins_with("godot_kotlin:group_stringname_"):
+		var plain_text := hint.begins_with("godot_kotlin:group_string_long_double_")
+		if not indexed and not plain_text and not hint.begins_with("godot_kotlin:group_stringname_"):
 			continue
 		var name: String = info.name
 		var parts := hint.trim_prefix("godot_kotlin:group_").split("_")
 		var nullable := parts[3] == "nullable"
-		var kind := ("" if nullable else "NonNull") + ("KeyGroupMap" if indexed else "NameGroupMap")
+		var kind := ("" if nullable else "NonNull") + ("KeyGroupMap" if indexed else ("GroupMap" if plain_text else "NameGroupMap"))
 		var widget: EditorProperty = host._inspector_property(name)
 		var input := widget.find_child("KotlinValue" + kind, true, false) as TextEdit if widget else null
 		var apply := widget.find_child("KotlinApplyValue" + kind, true, false) as Button if widget else null
@@ -41,19 +42,21 @@ func run(host) -> void:
 			expected_default = {&"默认🎮": {9007199254740993: 0.5}}
 		elif name == "indexedWeights":
 			expected_default = {9007199254740993: {-9007199254740993: 0.5}}
+		elif name == "textWeights":
+			expected_default = {"读取:🚀": {9007199254740993: 0.5}}
 		case_valid = case_valid and initial == expected_default and script.get_property_default_value(name) == expected_default
-		var group_name: Variant = 9007199254740993 if indexed else &"路径:🚀"
-		var empty_group: Variant = 9007199254740992 if indexed else &"empty"
+		var group_name: Variant = 9007199254740993 if indexed else ("路径:🚀" if plain_text else &"路径:🚀")
+		var empty_group: Variant = 9007199254740992 if indexed else ("empty" if plain_text else &"empty")
 		var quoted := str(group_name) if indexed else JSON.stringify(str(group_name))
 		var empty_key := str(empty_group) if indexed else JSON.stringify(str(empty_group))
-		var key_type := TYPE_INT if indexed else TYPE_STRING_NAME
+		var key_type := TYPE_INT if indexed else (TYPE_STRING if plain_text else TYPE_STRING_NAME)
 		var expected := {group_name: {9007199254740993: 0.125, 0: null if nullable else -0.0}, empty_group: {}}
 		for broken: String in [
 			quoted + ": {0: 1e999}",
 			quoted + ": {0: NaN}",
 			quoted + ": {9007199254740993: 1.0, 9007199254740993: 3.0}",
 			quoted + ": {}\n" + quoted + ": {}",
-			("9223372036854775808" if indexed else JSON.stringify("路".repeat(257))) + ": {0: 0.0}",
+			("9223372036854775808" if indexed else ("unquoted" if plain_text else JSON.stringify("路".repeat(257)))) + ": {0: 0.0}",
 		]:
 			input.text = broken
 			apply.pressed.emit()
@@ -93,12 +96,12 @@ func run(host) -> void:
 	var success := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if success else null
 	var removed := DirAccess.remove_absolute(path) == OK if success else false
-	var persisted := loaded != null and removed and saved.size() == 4
+	var persisted := loaded != null and removed and saved.size() == 6
 	for name: String in saved:
 		persisted = persisted and loaded.get(name) == saved[name]
 	EditorInterface.inspect_object(null)
 	await host._frames(8)
-	var cleaned := controls.size() == 4 and controls.all(func(id: int) -> bool: return not is_instance_id_valid(id))
+	var cleaned := controls.size() == 6 and controls.all(func(id: int) -> bool: return not is_instance_id_valid(id))
 	print("EDITOR_NAMED_WEIGHT_PROFILES cases=", controls.size(), " exact=", checks, " undo=", undo,
 		" redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
 	host.get_tree().quit(0 if checks and undo and redo and persisted and cleaned else 1)
