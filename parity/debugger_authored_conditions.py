@@ -3017,6 +3017,44 @@ def detached_fixed_array_callbacks(source):
         ([STORE, caller, invoke], {"amount": None, "result": 26})] * 2
 
 
+def detached_unsigned_array_callbacks(source):
+    store = "kotlin_debug_store_unsigned_arrays"
+    invoke = "kotlin_debug_invoke_unsigned_arrays"
+    clear = "kotlin_debug_clear_unsigned_arrays"
+
+    def locate(label):
+        return next(i for i, line in enumerate(source, 1)
+                    if line.endswith("// unsigned array callback " + label))
+
+    before, after, call, caller = map(locate, ("before", "after", "call", "caller"))
+    function = "lambda in " + store
+    initial = 4294967295 + 65535 + 255
+    final = initial + 11
+    snapshots = {
+        "this": ["[4294967295, 5]"] * 4,
+        "shorts": ["[65535, 65535]", "[17, 65535]"] + ['"<collection exceeds debug limit>"'] * 2,
+        "bytes": ["[255, 0]", "[23, 0]"] * 2,
+    }
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store], [invoke, "live"], [invoke, "budget"], [clear]],
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, before, function, STORE, call, invoke],
+                                 [6, STORE, after, function, STORE, call, invoke],
+                                 [3, STORE, caller, invoke]] * 2,
+        "unique_locals": ["this", "shorts", "bytes", "amount", "result"],
+        "variant_frame_prefix": "lambda in ", "variant_values": snapshots,
+        "expected_variants": [[stop, name, "String" if index and name == "shorts" else "Array"]
+                              for index in range(2) for stop in (before, after) for name in snapshots],
+        "present_locals": {before: ["this", "shorts", "bytes", "amount"], after: ["this", "shorts", "bytes", "amount"],
+                           caller: ["result"]},
+        "absent_locals": {before: ["result"], after: ["result"], caller: ["amount", "this"]},
+        "results": ["stored", f"{final}:11:17:23", f"{final}:11:17:23", "cleared"],
+    }, [([STORE, before, function], {"amount": initial, "result": None}),
+        ([STORE, after, function], {"amount": initial, "result": None}),
+        ([STORE, caller, invoke], {"amount": None, "result": final})] * 2
+
+
 def detached_psi_signature_callbacks(source):
     store = "kotlin_debug_store_psi_callback"
     invoke = "kotlin_debug_invoke_psi_callback"
@@ -6912,6 +6950,7 @@ CASES = {
     "property-native-value-receivers": property_native_value_receivers,
     "detached-native-value-callbacks": detached_native_value_callbacks,
     "detached-fixed-array-callbacks": detached_fixed_array_callbacks,
+    "detached-unsigned-array-callbacks": detached_unsigned_array_callbacks,
     "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,

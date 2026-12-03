@@ -177,6 +177,7 @@ private inline fun snapshotCollection(unavailable: String, tooLarge: String, cap
 
 private class DebugArrayView(val size: Int, val item: (Int) -> Any?)
 
+@OptIn(ExperimentalUnsignedTypes::class)
 private fun debugArrayView(value: Any?): DebugArrayView? = when (value) {
     is Array<*> -> DebugArrayView(value.size) { value[it] }
     is BooleanArray -> DebugArrayView(value.size) { value[it] }
@@ -187,6 +188,9 @@ private fun debugArrayView(value: Any?): DebugArrayView? = when (value) {
     is IntArray -> DebugArrayView(value.size) { value[it] }
     is LongArray -> DebugArrayView(value.size) { value[it] }
     is ShortArray -> DebugArrayView(value.size) { value[it] }
+    is UByteArray -> DebugArrayView(value.size) { value[it].toLong() }
+    is UShortArray -> DebugArrayView(value.size) { value[it].toLong() }
+    is UIntArray -> DebugArrayView(value.size) { value[it].toLong() }
     else -> null
 }
 

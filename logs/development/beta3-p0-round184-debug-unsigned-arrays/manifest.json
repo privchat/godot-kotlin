@@ -1,0 +1,214 @@
+{
+  "headless": true,
+  "base": "9f6d83db6ed1c1b21eea2399df8fa1a41d13cf50",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "native_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "debugger": "python3 -B -u parity/debugger_authored_conditions.py --case detached-unsigned-array-callbacks --log <log>"
+  },
+  "exits": {
+    "baseline.build.exit": 0,
+    "baseline.probe.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.probe.exit": 0,
+    "signed-control.probe.exit": 0
+  },
+  "baseline_stacks": [
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12102,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12102,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ]
+  ],
+  "candidate_stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12086,
+      "lambda in kotlin_debug_store_unsigned_arrays",
+      "res://scripts/break_store.kt",
+      12101,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12090,
+      "lambda in kotlin_debug_store_unsigned_arrays",
+      "res://scripts/break_store.kt",
+      12101,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12102,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12086,
+      "lambda in kotlin_debug_store_unsigned_arrays",
+      "res://scripts/break_store.kt",
+      12101,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12090,
+      "lambda in kotlin_debug_store_unsigned_arrays",
+      "res://scripts/break_store.kt",
+      12101,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12102,
+      "kotlin_debug_invoke_unsigned_arrays"
+    ]
+  ],
+  "candidate_variants": [
+    [
+      12086,
+      "this",
+      "Array",
+      "[4294967295, 5]",
+      true
+    ],
+    [
+      12086,
+      "shorts",
+      "Array",
+      "[65535, 65535]",
+      true
+    ],
+    [
+      12086,
+      "bytes",
+      "Array",
+      "[255, 0]",
+      true
+    ],
+    [
+      12090,
+      "this",
+      "Array",
+      "[4294967295, 5]",
+      true
+    ],
+    [
+      12090,
+      "shorts",
+      "Array",
+      "[17, 65535]",
+      true
+    ],
+    [
+      12090,
+      "bytes",
+      "Array",
+      "[23, 0]",
+      true
+    ],
+    [
+      12086,
+      "this",
+      "Array",
+      "[4294967295, 5]",
+      true
+    ],
+    [
+      12086,
+      "shorts",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      12086,
+      "bytes",
+      "Array",
+      "[255, 0]",
+      true
+    ],
+    [
+      12090,
+      "this",
+      "Array",
+      "[4294967295, 5]",
+      true
+    ],
+    [
+      12090,
+      "shorts",
+      "String",
+      "\"<collection exceeds debug limit>\"",
+      true
+    ],
+    [
+      12090,
+      "bytes",
+      "Array",
+      "[23, 0]",
+      true
+    ]
+  ],
+  "runtime_return_control": [
+    [
+      [
+        "stored",
+        "4295033096:11:17:23",
+        "4295033096:11:17:23",
+        "cleared"
+      ],
+      "headless",
+      0
+    ]
+  ],
+  "sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "0266ae1a109fbc4df25bb007f19f64af08e6b7a92e4d5f254a9a6b8875595b4e",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "74e9f8cea922a4c876fb8cfcb782df870111828c274c77d005603ef440a01799"
+  },
+  "members_sha256": {
+    "source.patch": "a1272f48ea6962ff20e3fac2780855e3af8ab304ce3436a6fd21712e8f0f5407",
+    "run.sh": "044bb9d2a43c370ad0b8959d51371c80adc9d8d524f79e7989c39c871f371c6a",
+    "candidate.py": "0d9de0644dec9071ff170ec57438fc8271f88e091258663467f6debd8195c7c5",
+    "baseline.build.log": "2d0874c73e9c774f04c0cbfa0e6b734b7e056d39d6c788a9c92614d4c81b6df8",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.engine.log": "b9f4d04b4bedeb7b2a403c4b0511e2ecfd70b85ba2feea63a092d7041ec95081",
+    "baseline.probe.log": "8a534074cd3637cd1c275ea6f082b255167fbaca6a87636654d02723bb632db9",
+    "baseline.probe.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.log": "8f9f22ecd5fb31a4616be8b4382024a76607e09e53d06782fd2b2f9c3afa89d0",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine.log": "1041ba796b3048cadd7ef61b2347842e493310d1136f2028a1f77ba0e1a6c0bd",
+    "candidate.probe.log": "b90ce850fd790f9c727bb2f21e625a05d34d6d1cbb0c1debb8c98ef229e49c25",
+    "candidate.probe.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "signed-control.engine.log": "b104a8f1cf34ba8e221ec525c56d7753253c171588a914d0537edbf6f4df083e",
+    "signed-control.probe.log": "f51605edea0a028d5ea43a9187f7cf519faa500c5e2cbd04cc83a427684ded53",
+    "signed-control.probe.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  "independent_terminal_regression": {
+    "command": "python3 -B -u dev.py verify-debugger-break",
+    "exit": 0,
+    "archive_sha256": "6017c6b4ddd16d69c06873ebf43f41670bd711c6dce885dc90421d01848aae84",
+    "members_sha256": {
+      "debugger-break.log": "00d46922d1a765f183385523563c973426b7b7b87505ce440bf558fe5718d22a",
+      "boolean-choice-debug-step.log": "5a31475e9f7dec9c59e07503ddad3b6de4dd6ea0d001b187a9f7fbaf1230ce6e",
+      "boolean-choice-debug.log": "9c5b153825353e5322cb52ff9660be78a954e045927edd51683fd89f153bae34"
+    },
+    "boolean_choice_step_stops": 5,
+    "boolean_choice_stops": 12
+  }
+}

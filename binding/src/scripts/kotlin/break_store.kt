@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalUnsignedTypes::class)
+
 // P5-25 — the target of `dev.py verify-debugger-break`: Godot's own debugger (the terminal debugger under `-d`)
 // stops at a breakpoint on `kotlin_outer`'s declaration line, and a "step" from there stops at the next Kotlin
 // method the engine calls — `kotlin_inner`, reached through a GDScript callable while `kotlin_outer` is still on the
@@ -12073,6 +12075,35 @@ class BreakStore : GodotScript() {
 
     fun kotlin_debug_clear_fixed_arrays(): String {
         fixedArrayCallback = null
+        return "cleared"
+    }
+
+    private var unsignedArrayCallback: (UIntArray.(UShortArray, UByteArray) -> Long)? = null
+
+    fun kotlin_debug_store_unsigned_arrays(): String {
+        unsignedArrayCallback = { shorts, bytes ->
+            var amount = this[0].toLong() + shorts[0].toLong() + bytes[0].toLong()
+            check(amount > 0L) // unsigned array callback before
+            this[0] = 11u
+            shorts[0] = 17u
+            bytes[0] = 23u
+            amount += this[0].toLong() // unsigned array callback after
+            amount
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_unsigned_arrays(mode: String): String {
+        val callback = unsignedArrayCallback ?: return "cleared"
+        val ints = uintArrayOf(UInt.MAX_VALUE, 5u)
+        val shorts = UShortArray(if (mode == "budget") 65 else 2) { UShort.MAX_VALUE }
+        val bytes = ubyteArrayOf(UByte.MAX_VALUE, 0u)
+        val result = ints.callback(shorts, bytes) // unsigned array callback call
+        return "$result:${ints[0]}:${shorts[0]}:${bytes[0]}" // unsigned array callback caller
+    }
+
+    fun kotlin_debug_clear_unsigned_arrays(): String {
+        unsignedArrayCallback = null
         return "cleared"
     }
 

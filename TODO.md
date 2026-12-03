@@ -18,6 +18,8 @@
 
 - [x] **Int64 索引的 Double 分组**。Inspector 通过精确键值、撤销重做和资源往返验证，方法探针覆盖有效参数、拒绝和返回副本。[双引擎实跑](logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
 
+- [x] **远程调试无符号数组**。保存后调用的 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数通过断点和快照验收，超限数组显示省略提示。[无头实跑](logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
