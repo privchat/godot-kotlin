@@ -37,6 +37,8 @@
 
 - [x] **Double 分组的正式 C# 对照**。Int64 与 String 键的分组通过精确值往返对照，记录二进制重载的内层字典类型差异。[双引擎实跑](logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)
 
+- [x] **范围运算接收者导航**。真实 CodeEdit 验证 `..` 与 `..<` 的精确跳转，错误操作数和遗漏更具体重载时拒绝。[无头实跑](logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

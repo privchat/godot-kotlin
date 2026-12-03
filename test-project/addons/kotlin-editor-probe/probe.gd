@@ -22674,6 +22674,35 @@ func _kotlin_budget_psi_arithmetic_receivers() -> void:
 		" missing_refused=", missing_unary, " omitted_refused=", omitted_unary, " disk=", unary_disk)
 	_check(unary_plus and unary_minus and unary_not and missing_unary and omitted_unary and unary_disk,
 		"prefix operator receiver did not preserve exact targets or safe refusals")
+	var closed_source := direct.replace(" + ", "..")
+	var open_source := local.replace(" / ", "..<")
+	var closed_range := await _budget_lambda_target(editor, base, prefix + closed_source,
+		"ArithExact.kt", "fun mathRank(value: Int)", row + 1, "mathRank")
+	var open_range := await _budget_lambda_target(editor, base, prefix + open_source,
+		"ArithExact.kt", "fun mathRank(value: Int)", row + 2, "mathRank")
+	editor.text = prefix + open_source.replace("..<key", "..<false")
+	var bad_range := await _p5295_lookup_refused(editor, base, "mathRank", row + 2,
+		editor.get_line(row + 2).find("mathRank") + 1)
+	var range_path := "res://scripts/ZArithRanges.kt"
+	var range_exact := FileAccess.get_file_as_string(range_path)
+	var range_hidden := FileAccess.open(range_path, FileAccess.WRITE)
+	_check(range_hidden != null and not range_exact.is_empty(), "range overload witness unavailable")
+	if range_hidden != null:
+		range_hidden.store_string("// " + "x".repeat(16384) + "\n" + range_exact)
+		range_hidden.close()
+	editor.text = prefix + closed_source
+	var omitted_range := await _p5295_lookup_refused(editor, base, "mathRank", row + 1,
+		editor.get_line(row + 1).find("mathRank") + 1)
+	var range_fixed := FileAccess.open(range_path, FileAccess.WRITE)
+	_check(range_fixed != null, "could not restore range overload witness")
+	if range_fixed != null:
+		range_fixed.store_string(range_exact)
+		range_fixed.close()
+	var range_disk := FileAccess.get_file_as_string(range_path) == range_exact
+	print("KOTLIN_BUDGET_PSI_RANGE_RECEIVERS closed=", closed_range, " open=", open_range,
+		" bad_operand_refused=", bad_range, " omitted_refused=", omitted_range, " disk=", range_disk)
+	_check(closed_range and open_range and bad_range and omitted_range and range_disk,
+		"range receiver did not preserve exact targets or safe refusals")
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=", control, " plus=", targets[0], " minus=", targets[1],

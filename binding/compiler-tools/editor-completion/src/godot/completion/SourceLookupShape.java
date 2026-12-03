@@ -841,7 +841,7 @@ public final class SourceLookupShape {
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
-            if (arithmeticOperator(token) != null) return true;
+            if (binaryValueOperator(token) != null) return true;
             if (token != KtTokens.ELVIS) return false;
 
             var fallback = binary.getRight();
@@ -1016,7 +1016,7 @@ public final class SourceLookupShape {
                         && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
-            if (receiver instanceof KtBinaryExpression binary && arithmeticOperator(binary.getOperationToken()) != null) {
+            if (receiver instanceof KtBinaryExpression binary && binaryValueOperator(binary.getOperationToken()) != null) {
                 return expression(binary, false, depth + 1);
             }
             if (receiver instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null) {
@@ -1123,12 +1123,14 @@ public final class SourceLookupShape {
             return match != null && match.getDelegateExpression() != null ? match : null;
         }
 
-        private static String arithmeticOperator(IElementType token) {
+        private static String binaryValueOperator(IElementType token) {
             if (token == KtTokens.PLUS) return "plus";
             if (token == KtTokens.MINUS) return "minus";
             if (token == KtTokens.MUL) return "times";
             if (token == KtTokens.DIV) return "div";
             if (token == KtTokens.PERC) return "rem";
+            if (token == KtTokens.RANGE) return "rangeTo";
+            if (token == KtTokens.RANGE_UNTIL) return "rangeUntil";
             return null;
         }
 
@@ -1334,13 +1336,11 @@ public final class SourceLookupShape {
                     }
                     return writeTarget(binary.getLeft(), nested) && expression(binary.getRight(), false, nested);
                 }
-                var arithmetic = arithmeticOperator(token);
-                if (arithmetic != null) {
-                    names.add(arithmetic);
+                var resultOperator = binaryValueOperator(token);
+                if (resultOperator != null) {
+                    names.add(resultOperator);
                     receiverChain = true;
                 } else if (token == KtTokens.EQEQ || token == KtTokens.EXCLEQ) names.add("equals");
-                else if (token == KtTokens.RANGE) names.add("rangeTo");
-                else if (token == KtTokens.RANGE_UNTIL) names.add("rangeUntil");
                 else if (token != KtTokens.ELVIS && token != KtTokens.ANDAND && token != KtTokens.OROR
                         && token != KtTokens.EQEQEQ && token != KtTokens.EXCLEQEQEQ) return false;
                 return expression(binary.getLeft(), false, nested) && expression(binary.getRight(), false, nested);

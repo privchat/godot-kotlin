@@ -1589,6 +1589,10 @@ class ReboundNamespace {
                                           "    fun mathRank(value: Any): Int = 3\n}",
                             "AArithBroadPlus": "operator fun ArithBasis.plus(key: Any): ArithBroad = ArithBroad()",
                             "AArithBroadUnary": "operator fun Any.unaryPlus(): ArithBroad = ArithBroad()",
+                            "AArithBroadRange": "operator fun ArithBasis.rangeTo(key: Any): ArithBroad = ArithBroad()",
+                            "ZArithRanges": "\n".join(
+                                f"operator fun ArithBasis.{name}(key: ArithKey): ArithExact = ArithExact()"
+                                for name in ("rangeTo", "rangeUntil")),
                             "ZArithUnaryOperators": "\n".join(
                                 f"operator fun ArithBasis.{name}(): ArithExact = ArithExact()"
                                 for name in ("unaryPlus", "unaryMinus", "not")),
