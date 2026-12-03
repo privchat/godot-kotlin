@@ -5,6 +5,7 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
 {
     private int audioChannels;
     private long mixRateRequests;
+    private int fixtureMixRate = 24000;
     private ulong textureId;
     private int audioTrack = -1;
     private double position;
@@ -21,6 +22,8 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
         audioChannels = value is >= int.MinValue and <= int.MaxValue ? (int)value : 0;
 
     public long kotlin_mix_rate_requests() => mixRateRequests;
+
+    public void kotlin_set_fixture_mix_rate(int value) => fixtureMixRate = value;
 
     public int kotlin_submit_fixture_audio() =>
         MixAudio(3, new float[] { 0.75f, 0.125f, -0.125f, 0.5f }, 1);
@@ -75,7 +78,7 @@ public partial class KotlinProbeVideoPlayback : VideoStreamPlayback
     public override int _GetMixRate()
     {
         mixRateRequests++;
-        return 24000;
+        return fixtureMixRate;
     }
 
     public override void _Update(double delta)

@@ -9,6 +9,7 @@ import godot.scripting.mixAudio
 class KotlinProbeVideoPlayback : VideoStreamPlayback() {
     private var audioChannels = 0L
     private var mixRateRequests = 0L
+    private var fixtureMixRate = 24000L
     private var textureId = 0L
     private var audioTrack = -1L
     private var position = 0.0
@@ -33,6 +34,10 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
     }
 
     fun kotlin_mix_rate_requests(): Long = mixRateRequests
+
+    fun kotlin_set_fixture_mix_rate(value: Long) {
+        fixtureMixRate = value
+    }
 
     fun kotlin_submit_fixture_audio(): Long =
         mixAudio(3, PackedFloat32Array(listOf(0.75f, 0.125f, -0.125f, 0.5f)), 1)
@@ -105,7 +110,7 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
 
     fun _get_mix_rate(): Long {
         mixRateRequests++
-        return 24000L
+        return fixtureMixRate
     }
 
     fun _update(delta: Double) {

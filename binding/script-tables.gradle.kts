@@ -10080,6 +10080,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 val minimum = if (signed) "Int.MIN_VALUE.toLong()" else "0L"
                 line("    frame.returnLong($call.toLong().takeIf { it in $minimum..$maximum.toLong() } ?: $fallback)")
             }
+        } else if (method.name == "_get_mix_rate" && method.arguments.isEmpty() &&
+            engineDerives(script.baseType, "VideoStreamPlayback") &&
+            method.returnType in setOf("Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")
+        ) {
+            // The enabled video resampler needs a positive source rate. Match its output rate
+            // when an override cannot fit the signed engine slot.
+            val result = if (method.returnType == "ULong") "$call.takeIf { it <= Int.MAX_VALUE.toULong() }?.toLong()"
+                else "$call.toLong().takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }"
+            line("    frame.returnLong($result ?: godot.api.AudioServer.getMixRate().toLong())")
         } else if (engineDerives(script.baseType, "Mesh") && method.arguments.singleOrNull()?.type in setOf("Long", "Int") &&
             method.name in setOf("_surface_get_array_len", "_surface_get_array_index_len",
                 "_surface_get_format", "_surface_get_primitive_type") &&

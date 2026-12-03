@@ -17,6 +17,23 @@ func _collect_wrappers() -> void:
 	await process_frame
 
 
+func _at_mix_rate(playback_script: Script, stream_script: Script, rate: int) -> int:
+	var playback := playback_script.new() as VideoStreamPlayback
+	var stream := stream_script.new() as VideoStream
+	playback.call("kotlin_enable_audio")
+	playback.call("kotlin_set_fixture_mix_rate", rate)
+	stream.call("kotlin_set_playback", playback.get_instance_id())
+	var player := VideoStreamPlayer.new()
+	player.buffering_msec = 500
+	player.stream = stream
+	var samples := PackedFloat32Array()
+	samples.resize(10000)
+	var accepted := playback.mix_audio(samples.size(), samples)
+	player.stream = null
+	player.free()
+	return accepted if playback.call("kotlin_mix_rate_requests") == 1 else -1
+
+
 func _probe() -> void:
 	var playback_script := load("res://scripts/kotlin_probe_video_playback.kt") as Script
 	var stream_script := load("res://scripts/kotlin_probe_video_stream.kt") as Script
@@ -43,7 +60,20 @@ func _probe() -> void:
 	stream = null
 	await _collect_wrappers()
 	var cleaned := not is_instance_id_valid(playback_id) and not is_instance_id_valid(stream_id)
-	var passed := without_player and empty and mix_rate and frames and cleaned
+	var baseline_rate := int(AudioServer.get_mix_rate())
+	var low_frames := _at_mix_rate(playback_script, stream_script, 8000)
+	var engine_frames := _at_mix_rate(playback_script, stream_script, baseline_rate)
+	var low_recovered := _at_mix_rate(playback_script, stream_script, 8000) == low_frames
+	var legal_width := low_frames > 0 and low_frames < engine_frames and low_recovered
+	var refusal := true
+	if not playback_script.resource_path.ends_with(".cs"):
+		var wide_positive := _at_mix_rate(playback_script, stream_script, 4294975296)
+		var wide_negative := _at_mix_rate(playback_script, stream_script, -4294959296)
+		refusal = wide_positive == engine_frames and wide_negative == engine_frames
+		print("VIDEO_MIX_RATE_KOTLIN positive=", wide_positive, " negative=", wide_negative,
+			" fallback=", engine_frames, " passed=", refusal)
+	print("VIDEO_PLAYBACK_AUDIO_RATE low=", low_frames, " output=", engine_frames, " recovered=", low_recovered)
+	var passed := without_player and empty and mix_rate and frames and cleaned and legal_width and refusal
 	print("VIDEO_PLAYBACK_AUDIO_SHARED unattached=", without_player, " empty=", empty,
 		" mix_rate_callback=", mix_rate, " frames_consumed=", frames, " cleanup=", cleaned)
 	print("VIDEO_PLAYBACK_AUDIO_RESULT failures=", 0 if passed else 1)

@@ -14,6 +14,8 @@
 
 - [x] **音频小节转场的整数边界**。`NEXT_BAR` 在 `_get_bar_beats` 超出 Int32 时按引擎默认值转场。合法边界与官方 .NET 版一致。[双引擎实跑](logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
 
+- [x] **视频音频采样率的整数边界**。`VideoStreamPlayback._get_mix_rate` 超出 Int32 时使用音频输出采样率。真实 `VideoStreamPlayer` 验证帧接收、合法值对照和清理。[双引擎实跑](logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

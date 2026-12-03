@@ -332,6 +332,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
 
 - 官方 beta3 CodeEdit 对限定的普通泛型调用收集显式类型实参依赖。超预算时，直接调用和局部推断都能跳到准确的重载。缺少类型或无法纳入更具体候选时拒绝跳转，磁盘源码保持一致。 [无头专项](../logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
+- 官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
 - 官方 beta3 实测 `AudioStreamInteractive` 的 `NEXT_BAR` 转场。Kotlin `_get_bar_beats` 超出 Int32 时使用引擎默认值。正负溢出后都立即转场，合法边界与 C# 一致，旧有播放列表行为和资源释放专项通过。 [双引擎实跑](../logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
 - 官方 beta3 无头终端调试复验通过方法入口、函数体断点、跨调用单步、原生 Pair 数组及延迟属性快照。 [原始证据](../logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)
 

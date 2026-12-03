@@ -181,6 +181,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 ## 已确认的行为边界
 
+官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
+
 官方 beta3 实测 `AudioStreamInteractive` 的 `NEXT_BAR` 转场。Kotlin `_get_bar_beats` 超出 Int32 时使用引擎默认值。正负溢出后都立即转场，合法边界与 C# 一致，旧有播放列表行为和资源释放专项通过。 [双引擎实跑](../logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
 
 - 重载分派和引擎按名查询的元数据分别验收。按名查询当前只返回一个签名，这是**引擎接口形状，与 C# 平级**而非本绑定的缺口：`Script::get_script_method_argument_count` 先取 `get_method_info(p_method)` 再答 `mi.arguments.size()`，整个入口只有名字一个键（`core/object/script_language.cpp:122-136`）；C# 的同名覆写遍历 `methods` 并在**第一条名字命中处直接返回** `E.method_info.arguments.size()`（`modules/mono/csharp_script.cpp:2741-2762`），本绑定的 `lookup(name)` 同样返回表里第一条名字命中（`binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt:380-386`）。三者都只能答其中一条，`Callable.get_argument_count` 因此在重载集上不准，任何语言同样。本绑定比 C# 多做一件事：`nameMatches` 数出同名条数（`KotlinScriptMethods.kt:389-396`），由 `KotlinScript.kt:1772` 在 `> 1` 时记进 `arity_ambiguous` 格（`arity_probe` F 实测 1），把不准显式记账而不是静默。分派本身不受影响，仍按 arity 窗口选体。

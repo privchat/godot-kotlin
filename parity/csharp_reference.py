@@ -1842,6 +1842,7 @@ def compare_video_worker_pause(binary, project, env, dev):
 def compare_video_playback_audio(binary, project, env, dev):
     audio = compare_reference_script(
         "video-playback-audio", "VIDEO_PLAYBACK_AUDIO_", [
+            "VIDEO_PLAYBACK_AUDIO_RATE low=4095 output=10000 recovered=true",
             "VIDEO_PLAYBACK_AUDIO_SHARED unattached=true empty=true mix_rate_callback=true frames_consumed=true cleanup=true",
             "VIDEO_PLAYBACK_AUDIO_RESULT failures=0",
         ], binary, project, env, dev)
