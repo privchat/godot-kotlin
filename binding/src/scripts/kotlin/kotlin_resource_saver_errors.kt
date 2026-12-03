@@ -4,7 +4,7 @@ import godot.api.FileAccess
 import godot.api.GodotError
 import godot.api.Resource
 import godot.api.ResourceFormatSaver
-import godot.scripting.PackedStringArray
+import godot.scripting.StringName
 
 class KotlinResourceSaverErrors : ResourceFormatSaver() {
     private var reply = 0L
@@ -21,7 +21,9 @@ class KotlinResourceSaverErrors : ResourceFormatSaver() {
 
     fun _recognize_path(resource: Resource, path: String): Boolean = path.endsWith(".kerrprobe")
 
-    fun _get_recognized_extensions(resource: Resource): PackedStringArray = PackedStringArray(listOf("kerrprobe"))
+    fun _get_recognized_extensions(resource: Resource): List<StringName> =
+        if (resource.resourceName == "stored α") listOf(StringName("kerrprobe"), StringName("kerrbackup"))
+        else emptyList()
 
     fun _save(resource: Resource, path: String, flags: Int): GodotError {
         trace = "save:${resource.resourceName}:$flags"

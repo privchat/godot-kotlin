@@ -55,6 +55,8 @@
 
 - [x] **Git 追加和截断的换行差异**。比较面板保留同文本行的换行变化，真实 CodeEdit 验证追加、截断和 3,000 行文件。[无头实跑](logs/development/beta3-p0-round206-git-moved-line-termination/manifest.json)
 
+- [x] **资源保存器的原生扩展名列表**。注册发现、空列表、Kotlin 反射类型、注销和既有保存及 UID 用例均通过。[双引擎实跑](logs/development/beta3-p0-round207-resource-saver-packed-extensions/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

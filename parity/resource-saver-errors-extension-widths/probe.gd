@@ -19,8 +19,25 @@ func _probe() -> void:
 	var path := "user://saver-error-width-%s.kerrprobe" % OS.get_process_id()
 	var resource := Resource.new()
 	resource.resource_name = RESOURCE_NAME
+	var expected_extensions := PackedStringArray(["kerrprobe", "kerrbackup"])
+	var before_registration := _saver_extensions_absent(resource, expected_extensions)
 	ResourceSaver.add_resource_format_saver(saver)
 	var csharp := "--csharp" in OS.get_cmdline_user_args()
+	var result: Variant = saver.call("_get_recognized_extensions", resource)
+	var other := Resource.new()
+	var empty: Variant = saver.call("_get_recognized_extensions", other)
+	var packed: bool = typeof(result) == TYPE_PACKED_STRING_ARRAY and result == expected_extensions \
+		and typeof(empty) == TYPE_PACKED_STRING_ARRAY and empty.is_empty()
+	var reflected := csharp
+	if not csharp:
+		for method in script.get_script_method_list():
+			if method.get("name") == &"_get_recognized_extensions":
+				reflected = method.get("return", {}).get("type") == TYPE_PACKED_STRING_ARRAY
+	var discovered := ResourceSaver.get_recognized_extensions(resource)
+	var registered := before_registration and discovered.find(expected_extensions[0]) >= 0 \
+		and discovered.find(expected_extensions[1]) == discovered.find(expected_extensions[0]) + 1 \
+		and _saver_extensions_absent(other, expected_extensions)
+	print("RESOURCE_SAVER_EXTENSION_LIST packed=", packed, " reflected=", reflected, " registered=", registered)
 	var stock := _observe(saver, resource, path, OK) == [OK, OK, true]
 	var exact := true
 	for legal in [ERR_UNAVAILABLE, ERR_BUSY, ERR_PRINTER_ON_FIRE]:
@@ -33,7 +50,8 @@ func _probe() -> void:
 			refusals.append(observed[1] == FAILED and observed[2])
 	var recovered := _observe(saver, resource, path, OK) == [OK, OK, true]
 	ResourceSaver.remove_resource_format_saver(saver)
-	var unregistered := ResourceSaver.save(resource, path) != OK and ResourceSaver.set_uid(path, UID_VALUE) != OK
+	var unregistered := ResourceSaver.save(resource, path) != OK and ResourceSaver.set_uid(path, UID_VALUE) != OK \
+		and _saver_extensions_absent(resource, expected_extensions)
 	var witness: WeakRef = weakref(saver)
 	saver = null
 	resource = null
@@ -49,9 +67,15 @@ func _probe() -> void:
 	print("RESOURCE_SAVER_ERROR_ENUM_SHARED stock=", stock, " exact=", exact, " recovered=", recovered,
 		" unregistered=", unregistered, " released=", released)
 	print("RESOURCE_SAVER_ERROR_ENUM_REFUSALS ", "typed" if csharp else str(refusals))
-	var passed := stock and exact and recovered and unregistered and released and (csharp or refusals.count(true) == 10)
+	var passed := stock and exact and recovered and unregistered and released and packed and reflected and registered \
+		and (csharp or refusals.count(true) == 10)
 	print("RESOURCE_SAVER_ERROR_ENUM_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _saver_extensions_absent(resource: Resource, probes: PackedStringArray) -> bool:
+	var extensions := ResourceSaver.get_recognized_extensions(resource)
+	return not extensions.has(probes[0]) and not extensions.has(probes[1])
 
 
 func _observe(saver: ResourceFormatSaver, resource: Resource, path: String, reply: int) -> Array:

@@ -360,6 +360,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 验收场景树 `_get_configuration_warnings` 的原生 `PackedStringArray` 返回值。适用于 Node 脚本和可挂载于场景节点的 Object 基类 `@Tool` 脚本。Kotlin 反射报告同一返回类型，警告显示和清除两轮行为与官方 .NET 版一致，Kotlin 实例已释放。 [双引擎实跑](../logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
 
+官方 beta3 验收 `ResourceFormatSaver._get_recognized_extensions(Resource)` 的列表返回。Kotlin 反射与原生 PackedStringArray 一致，空列表保持原生类型。公开注册和注销入口核对资源相关的扩展名顺序，保存、UID、十种错误拒绝及释放通过，合法工作流与官方 .NET 对照一致。 [双引擎实跑](../logs/development/beta3-p0-round207-resource-saver-packed-extensions/manifest.json)
+
 官方 beta3 的资源和场景导入器现在用 `PackedStringArray` 返回 Kotlin 扩展名列表，脚本反射与原生返回一致。实际资源导入的三份 PNG 与官方 .NET 版逐字节一致，拒绝错型选项及两个 Kotlin 实例的释放通过。 [双引擎实跑](../logs/development/beta3-p0-round188-importer-native-extension-lists/manifest.json)
 
 官方 beta3 的 `EditorSyntaxHighlighter._get_supported_languages` 用原生 `PackedStringArray` 承载 Kotlin 字符串或 StringName 列表，Kotlin 脚本反射报告同一返回类型。真实 ScriptEditor 验证语言列表、注册后的自动选择及注销清理，标准版与官方 .NET 版共享结果一致。 [双引擎实跑](../logs/development/beta3-p0-round186-highlighter-language-list/manifest.json)

@@ -15,7 +15,8 @@ public partial class ResourceSaverErrorsReference : ResourceFormatSaver
 
     public override bool _Recognize(Resource resource) => true;
     public override bool _RecognizePath(Resource resource, string path) => path.EndsWith(".kerrprobe");
-    public override string[] _GetRecognizedExtensions(Resource resource) => ["kerrprobe"];
+    public override string[] _GetRecognizedExtensions(Resource resource) =>
+        resource.ResourceName == "stored α" ? ["kerrprobe", "kerrbackup"] : [];
 
     public override Error _Save(Resource resource, string path, uint flags)
     {

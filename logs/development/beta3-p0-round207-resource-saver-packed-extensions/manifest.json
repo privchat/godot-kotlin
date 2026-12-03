@@ -1,0 +1,103 @@
+{
+  "base": "87859902d563d444843c0d1536b34001af78a2f9",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "entrypoint": "ResourceSaver.get_recognized_extensions(resource) through an explicitly registered ResourceFormatSaver",
+  "commands": {
+    "build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "dual_engine": "python3 -B -u gate.py baseline|candidate; compare_resource_saver_errors in parity/csharp_reference.py"
+  },
+  "exits": {
+    "baseline.build.exit": 0,
+    "baseline.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.exit": 0
+  },
+  "results": {
+    "baseline": {
+      "kotlin": {
+        "exit": 1,
+        "extensions": [
+          "RESOURCE_SAVER_EXTENSION_LIST packed=false reflected=false registered=true"
+        ],
+        "lifecycle": [
+          "RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true"
+        ],
+        "refusals": [
+          "RESOURCE_SAVER_ERROR_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true]"
+        ]
+      },
+      "csharp": {
+        "exit": 0,
+        "extensions": [
+          "RESOURCE_SAVER_EXTENSION_LIST packed=true reflected=true registered=true"
+        ],
+        "lifecycle": [
+          "RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true"
+        ],
+        "refusals": [
+          "RESOURCE_SAVER_ERROR_ENUM_REFUSALS typed"
+        ]
+      }
+    },
+    "candidate": {
+      "kotlin": {
+        "exit": 0,
+        "extensions": [
+          "RESOURCE_SAVER_EXTENSION_LIST packed=true reflected=true registered=true"
+        ],
+        "lifecycle": [
+          "RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true"
+        ],
+        "refusals": [
+          "RESOURCE_SAVER_ERROR_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true]"
+        ]
+      },
+      "csharp": {
+        "exit": 0,
+        "extensions": [
+          "RESOURCE_SAVER_EXTENSION_LIST packed=true reflected=true registered=true"
+        ],
+        "lifecycle": [
+          "RESOURCE_SAVER_ERROR_ENUM_SHARED stock=true exact=true recovered=true unregistered=true released=true"
+        ],
+        "refusals": [
+          "RESOURCE_SAVER_ERROR_ENUM_REFUSALS typed"
+        ]
+      }
+    }
+  },
+  "sha256": {
+    "raw.zip": "e82f86c985365eafdfbe6c556719b1bbaa604402132d034b4b16d29d6290a578",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "engine_standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "baseline_library": "eb2e04ac2fff628b4bb9f4fc0740ceb65b70a42e9eb9ebd6608f69a4f515c7e9",
+    "candidate_library": "b223a2e383cd1ebf161dfe333fae738167ec262604f20c5a533bfff9fecc0ca3"
+  },
+  "members_sha256": {
+    "source.patch": "190047e71e3f31df46b07492b256eb2b502bf0dfeec57164fc03e8004033003b",
+    "sequence.zsh": "cfb4a6141c4832692a328c25c981e3c2d33535628095719ad5cfb110f0cfa275",
+    "gate.py": "df38626ed594e5dc822137119c375d6813875e7f0cb210b236ea39d46d89de74",
+    "baseline.build.log": "9db2b06b32750e196168871f6c38b00a6f9f4ee953ec5e175a452690d3be9b70",
+    "baseline.log": "2f58cb59dcb55b1e711456f9a3e87aa2758582b27a656ba88951c0631ac00f00",
+    "baseline.library.sha256": "dd427857e62cbad222c90dace116e1316152a40d06fb23e541c48988c8087f53",
+    "candidate.build.log": "121012854b61c4656b25d82df5bf56ec8ac06dbab85be5520b9209b409e70053",
+    "candidate.log": "f6d527a55c01d8ef7ba0f59b13ecb8fb03f9c41ce13895a0cf971fcdf104c865",
+    "candidate.library.sha256": "9329266402fab297f3d10b70a1c222937c1fa3cdb9d7a294349169b35c0efb20",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline/result.json": "0ce52a7f5ccaa7098ba06e0abbba7494e181f0e6797378328b0b2e2653178b78",
+    "baseline/logs/csharp-reference-resource-saver-errors-widths-csharp.log": "233ee77c7c4782c92b5f5b2d49c9aab4475693c02fc895dab3ca485b840586cd",
+    "baseline/logs/csharp-reference-resource-saver-errors-widths-kotlin.log": "082e61a670336c936ab219fb74eb47d7ccee42be115b3baea32fc40adc2494fd",
+    "baseline/logs/dotnet-build.log": "e265ec92fa5996ac7efc05e5c40df1f42951d689f921c76eec55d49b072c67f2",
+    "baseline/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "candidate/result.json": "34fbd9023a6ff915d9e4f58aa2fa96ff28b1bfd4ca75019d1d3bff35261ff4cc",
+    "candidate/logs/csharp-reference-resource-saver-errors-widths-csharp.log": "0df13ab0a7d56943856976cc08b02dd2f774012edd7c3484996d9245abd57fdf",
+    "candidate/logs/csharp-reference-resource-saver-errors-widths-kotlin.log": "29ffcb46a85132b6d66b2a1dd44754854172960b439ad526a3e0eeb4974ac169",
+    "candidate/logs/dotnet-build.log": "b603e692a0f474b80a2012d30e186ee9bee9541cecdf0a1ac4064c7a28f080f8",
+    "candidate/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761"
+  }
+}

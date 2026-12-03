@@ -5713,6 +5713,8 @@ fun usesPackedVirtualStringResult(script: ParsedScript, method: ParsedMethod): B
             "_get_suggested_pose_names" -> method.arguments.singleOrNull()?.type == "StringName"
             else -> false
         }
+        engineDerives(baseType, "ResourceFormatSaver") ->
+            method.name == "_get_recognized_extensions" && method.arguments.singleOrNull()?.type == "Resource"
         engineDerives(baseType, "ResourceFormatLoader") -> when (method.name) {
             "_get_recognized_extensions" -> method.arguments.isEmpty()
             "_get_dependencies" -> method.arguments.map { it.type } == listOf("String", "Boolean")
