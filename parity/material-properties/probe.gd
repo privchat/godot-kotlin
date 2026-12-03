@@ -31,7 +31,31 @@ func _shader_queries(material: Material) -> bool:
 	var shader: bool = material.call("kotlin_shader_queries") == "3:1"
 	print("MATERIAL_SHADER_QUERY no_material=", no_material, " single=", single, " multiple=", multiple,
 		" changed=", changed, " shader=", shader)
-	return no_material and single and multiple and changed and shader
+	var mode_domain := _shader_mode_domain(material, drawable, source, region)
+	return no_material and single and multiple and changed and shader and mode_domain
+
+func _shader_mode_domain(material: Material, drawable: DrawableTexture2D, source: Texture2D, region: Rect2i) -> bool:
+	if not material.has_method("kotlin_shader_mode_raw"):
+		return true
+	var texture_blit := int(Shader.MODE_TEXTURE_BLIT)
+	var no_override := texture_blit + 1
+	var positive := texture_blit + 4294967296
+	var negative := texture_blit - 4294967296
+	material.call("kotlin_shader_mode_raw", positive)
+	var positive_refused: bool = material.call("_get_shader_mode") == no_override
+	drawable.blit_rect(region, source, Color.WHITE, 0, material)
+	material.call("kotlin_shader_mode_raw", negative)
+	var negative_refused: bool = material.call("_get_shader_mode") == no_override
+	drawable.blit_rect(region, source, Color.WHITE, 0, material)
+	material.call("kotlin_shader_mode_raw", no_override + 1)
+	var domain_refused: bool = material.call("_get_shader_mode") == no_override
+	material.call("kotlin_shader_mode", true)
+	drawable.blit_rect(region, source, Color.WHITE, 0, material)
+	var recovered: bool = material.call("_get_shader_mode") == texture_blit
+	var queried: bool = material.call("kotlin_shader_queries") == "10:1"
+	print("MATERIAL_SHADER_MODE_DOMAIN positive_refused=", positive_refused, " negative_refused=", negative_refused,
+		" domain_refused=", domain_refused, " recovered=", recovered, " queried=", queried)
+	return positive_refused and negative_refused and domain_refused and recovered and queried
 
 func _run() -> void:
 	var material := load("res://scripts/kotlin_material_properties_probe.kt").new() as Material

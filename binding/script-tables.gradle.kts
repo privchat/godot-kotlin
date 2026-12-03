@@ -10059,6 +10059,15 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             val number = if (method.returnType == enumReturn.enumType) "$call.value" else "$call.toLong()"
             val max = "${enumReturn.enumType}.${enumReturn.maxMode}.value"
             line("    frame.returnLong($number.takeIf { it in 0L..$max } ?: ${enumReturn.fallback}L)")
+        } else if (method.name == "_get_shader_mode" && method.arguments.isEmpty() &&
+            engineDerives(script.baseType, "Material") &&
+            method.returnType in setOf("godot.api.Shader.Mode", "Long", "Int", "Short", "Byte",
+                "ULong", "UInt", "UShort", "UByte")
+        ) {
+            val number = if (method.returnType == "godot.api.Shader.Mode") "$call.value" else "$call.toLong()"
+            val maximum = "godot.api.Shader.Mode.TEXTURE_BLIT.value"
+            // Preserve the native MODE_MAX fallback, even when a wide value would truncate to TEXTURE_BLIT.
+            line("    frame.returnLong($number.takeIf { it in 0L..$maximum } ?: ($maximum + 1L))")
         } else if (method.name == "_get_format" && method.arguments.isEmpty() &&
             method.returnType in setOf("godot.api.Image.Format", "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte") &&
             (engineDerives(script.baseType, "Texture2D") || engineDerives(script.baseType, "Texture3D") ||

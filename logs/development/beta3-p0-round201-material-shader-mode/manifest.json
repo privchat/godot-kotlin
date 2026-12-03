@@ -1,0 +1,138 @@
+{
+  "base": "2ba48d338250ab6610b634d34692a8439158ca98",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "native_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "official_gate": "python3 -B -u gate.py <baseline-or-candidate>"
+  },
+  "entrypoint": "DrawableTexture2D.blit_rect calls Material::_get_shader_mode through the engine. Headless execution covers admission and warning transitions.",
+  "standard_bundle_verification": {
+    "archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "fresh_extraction_codesign_exit": 1
+  },
+  "engine_default": {
+    "mode": 6,
+    "source": "scene/resources/material.cpp Material::get_shader_mode initializes ret = Shader::MODE_MAX"
+  },
+  "exits": {
+    "baseline.build.exit": 0,
+    "baseline.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.exit": 0
+  },
+  "results": {
+    "baseline": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "trace": [
+          "MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true saved_pass=true saved_priority=true cleared=true released=true"
+        ],
+        "shader_queries": [
+          "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+        ],
+        "mode_domain": [],
+        "warnings": [
+          "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-material-properties-csharp.log"
+      },
+      "kotlin": {
+        "exit": 1,
+        "seconds": 1.2,
+        "trace": [
+          "MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true saved_pass=true saved_priority=true cleared=true released=true"
+        ],
+        "shader_queries": [
+          "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+        ],
+        "mode_domain": [
+          "MATERIAL_SHADER_MODE_DOMAIN positive_refused=false negative_refused=false domain_refused=false recovered=true queried=true"
+        ],
+        "warnings": [
+          "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-material-properties-kotlin.log"
+      },
+      "passed": false
+    },
+    "candidate": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true saved_pass=true saved_priority=true cleared=true released=true"
+        ],
+        "shader_queries": [
+          "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+        ],
+        "mode_domain": [],
+        "warnings": [
+          "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-material-properties-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.9,
+        "trace": [
+          "MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true saved_pass=true saved_priority=true cleared=true released=true"
+        ],
+        "shader_queries": [
+          "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+        ],
+        "mode_domain": [
+          "MATERIAL_SHADER_MODE_DOMAIN positive_refused=true negative_refused=true domain_refused=true recovered=true queried=true"
+        ],
+        "warnings": [
+          "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead.",
+          "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead.",
+          "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-material-properties-kotlin.log"
+      },
+      "passed": true
+    }
+  },
+  "sha256": {
+    "engine_standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "baseline_library": "ca76279837e3f73611b8967ebec4893b858172781b679e58ea02c845eb6cc247",
+    "candidate_library": "729bb59835ef112dba3d05e71bb9298fe2aff9d9365be67de0881042c5d047a6",
+    "raw.zip": "f811fedc79a19ccacb4655987d5d10d58aef23ad1a3b611999ef1bc80dd3b036"
+  },
+  "members_sha256": {
+    "source.patch": "4b4d1b527f7aaf568d4cdd24baa1a5461b6f6a3d95ffe942072d7d963209b353",
+    "gate.py": "1bdfce9c8f1fb02c45e5eed62508a7a8b17195e120778fdb4ffe630934aa035f",
+    "sequence.zsh": "32524b4d3c71fde40021fa073a5ac26613acb42d8b8783ab13af3cdf6c337d8f",
+    "official-standard-archive.sha256": "ef1a42b03298bc6bae092f25634f56d9b5f99bcce415e68f73d20b2f9b2c21af",
+    "official-standard-codesign.log": "020da12f45bcddf5a6560d641375a0f7d9f2e74c049c1a4f0e3a867e34e760f6",
+    "official-standard-codesign.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "c1f55e9f460ef465bda0983a2da00742c001e9c877d372dbbd09ad6fea0fca82",
+    "baseline.log": "e35e0df4437363d588530c77c4ec1319889b8506afc171f71a38d85d39abc3c6",
+    "baseline.library.sha256": "25b7237c77a2bedf6ba2090c443884f96f4b5573366dfceb8f30399d6129ba79",
+    "candidate.build.log": "9afea9069d8951bfe2b8bebeca346185d9963e425340601f0d33eb366aabad5c",
+    "candidate.log": "a4e0ac6e05b86a0e19d20c53d221dda1a41e04a14c8dbc509eae71d77ddb0d2f",
+    "candidate.library.sha256": "f017e3d9ad034d10e5c106cbb9a85373ad1050fc88ad1c47cf063ebc6d43b868",
+    "baseline/result.json": "5a098af609412b0a332214c0d04cd335aafad6e7f46f6fe340c6826c6438a207",
+    "baseline/logs/csharp-reference-material-properties-kotlin.log": "12d71fc81fc478737241c56cfcccea9d61acbb92a9d1de3cd7d35c7e5b68c39f",
+    "baseline/logs/csharp-reference-material-properties-csharp.log": "e5e46cccc1c626dc555cb3b7f9c41d0d0d2a4c4a36f86e8c01213e7c2e10f231",
+    "baseline/logs/dotnet-build.log": "0f03d6121f997366ff888af5001788a99458686c538c890101fcedc543692085",
+    "baseline/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "candidate/result.json": "dac00da5df6d3da0ded88c9891ccaaab9f2573cac5842466840732497ef40503",
+    "candidate/logs/csharp-reference-material-properties-kotlin.log": "a5a0759b338759943b7c960b3a0622ef78818f8a586b04ba42a9cd071bc9e522",
+    "candidate/logs/csharp-reference-material-properties-csharp.log": "8419f95ec2f6cf7950442011eb09894a9c90ba08e16ff2c5f7e17b1774e78c98",
+    "candidate/logs/dotnet-build.log": "709cb6e2e1c77020856c4a719eca3508323898b557f68e377b50cb355a0dd8b9",
+    "candidate/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761"
+  }
+}
