@@ -63,6 +63,8 @@
 
 - [x] **索引更新结果导航**。超预算 CodeEdit 验证前缀和局部推断的准确重载，缺少 `set` 或候选不完整时拒绝。[无头实跑](logs/development/beta3-p0-round211-indexed-update-navigation/manifest.json)
 
+- [x] **TextServer 字体支持列表的原生返回**。语言和文字系统覆盖列表返回 `PackedStringArray`，反射、无效 RID 及注销释放通过。[双引擎实跑](logs/development/beta3-p0-round212-text-server-packed-overrides/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

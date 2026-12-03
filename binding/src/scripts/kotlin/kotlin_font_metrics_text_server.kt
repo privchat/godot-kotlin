@@ -20,8 +20,8 @@ import godot.scripting.FontVariationAxes.Axis
 import godot.scripting.FontVariationCoordinates
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedInt32Array
-import godot.scripting.PackedStringArray
 import godot.scripting.RID
+import godot.scripting.StringName
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
 import godot.scripting.Vector3i
@@ -96,8 +96,8 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         if (_has(font)) languageOverrides.remove(language)
     }
 
-    fun _font_get_language_support_overrides(font: RID): PackedStringArray =
-        PackedStringArray(if (_has(font)) languageOverrides.keys.toList() else emptyList())
+    fun _font_get_language_support_overrides(font: RID): List<String> =
+        if (_has(font)) languageOverrides.keys.toList() else emptyList()
 
     fun _font_set_script_support_override(font: RID, script: String, supported: Boolean) {
         if (_has(font) && script.isNotEmpty()) scriptOverrides[script] = supported
@@ -110,8 +110,8 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         if (_has(font)) scriptOverrides.remove(script)
     }
 
-    fun _font_get_script_support_overrides(font: RID): PackedStringArray =
-        PackedStringArray(if (_has(font)) scriptOverrides.keys.toList() else emptyList())
+    fun _font_get_script_support_overrides(font: RID): List<StringName> =
+        if (_has(font)) scriptOverrides.keys.map(::StringName) else emptyList()
 
     fun kotlin_font_coordinate_calls(primary: TextServer, font: RID): Boolean {
         val weight = 0x77676874L

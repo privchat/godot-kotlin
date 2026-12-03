@@ -223,6 +223,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 锁定 beta3 在真实 `DrawableTexture2D.blit_rect` 路径核对 `Material._get_shader_mode`。Kotlin 超出合法枚举范围时返回引擎默认 MODE_MAX，宽值无法截断为有效的 TEXTURE_BLIT。合法模式、属性持久化及释放与官方 .NET 对照一致。标准版归档和可执行文件摘要匹配工具锁，标准版包签名本机检查退出 1 并保留原始日志。 [双引擎实跑](../logs/development/beta3-p0-round201-material-shader-mode/manifest.json)
 
+官方 beta3 通过 TextServerManager 注册的字体工作流验收语言和文字系统覆盖列表。Kotlin List 返回原生 PackedStringArray，反射报告相同类型。无效 RID、注册注销与引用释放通过，公开字体行为与官方 .NET 对照一致。 [双引擎实跑](../logs/development/beta3-p0-round212-text-server-packed-overrides/manifest.json)
+
 官方 beta3 通过公共 `TextServer.shaped_get_run_direction` 验证四种合法方向、完整 RID 和 64 位运行段索引。Kotlin 越界值使用引擎默认从左到右，恢复与资源释放通过。合法输入的结果与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round199-text-run-direction/manifest.json)
 
 官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)

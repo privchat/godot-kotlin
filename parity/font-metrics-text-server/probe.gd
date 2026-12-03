@@ -149,6 +149,7 @@ func _run() -> void:
 	print("FONT_SUPPORT_OVERRIDES_SHARED values=", overrides[0], " detached=", overrides[1],
 		" foreign=", overrides[2], " removed=", overrides[3], " closed=", overrides_closed,
 		" reopened=", overrides_reopened)
+	print("FONT_SUPPORT_OVERRIDES_NATIVE language=", overrides[4], " script=", overrides[5])
 	var cache_reopened := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var catalog_reset := _typed_pairs(server.font_get_size_cache_list(issued)) \
 		and server.font_get_size_cache_list(issued).is_empty() \
@@ -364,6 +365,8 @@ func _check_support_overrides(server: TextServerExtension, font: RID, foreign: R
 	server.font_set_script_support_override(font, "Latn", false)
 	var languages := server.font_get_language_support_overrides(font)
 	var scripts := server.font_get_script_support_overrides(font)
+	var native_language := _packed_support_override(server, &"_font_get_language_support_overrides", font, foreign, languages)
+	var native_script := _packed_support_override(server, &"_font_get_script_support_overrides", font, foreign, scripts)
 	var values := languages.size() == 2 and languages.has("zh") and languages.has("en") \
 		and scripts.size() == 2 and scripts.has("Hani") and scripts.has("Latn") \
 		and server.font_get_language_support_override(font, "zh") \
@@ -385,7 +388,25 @@ func _check_support_overrides(server: TextServerExtension, font: RID, foreign: R
 	server.font_remove_script_support_override(font, "Latn")
 	var removed := server.font_get_language_support_overrides(font) == PackedStringArray(["zh"]) \
 		and server.font_get_script_support_overrides(font) == PackedStringArray(["Hani"])
-	return [values, detached, foreign_safe, removed]
+	return [values, detached, foreign_safe, removed, native_language, native_script]
+
+
+func _packed_support_override(server: TextServerExtension, callback: StringName, font: RID, foreign: RID,
+		expected: Variant) -> bool:
+	if typeof(expected) != TYPE_PACKED_STRING_ARRAY:
+		return false
+	# The C# control reaches its native override through TextServer, which already returns PackedStringArray.
+	if server.get_script().resource_path.ends_with(".cs"):
+		return true
+	var result: Variant = server.call(callback, font)
+	var rejected: Variant = server.call(callback, foreign)
+	if typeof(result) != TYPE_PACKED_STRING_ARRAY or result != expected \
+		or typeof(rejected) != TYPE_PACKED_STRING_ARRAY or not rejected.is_empty():
+		return false
+	for method: Dictionary in server.get_script().get_script_method_list():
+		if method.name == callback:
+			return method["return"].type == TYPE_PACKED_STRING_ARRAY
+	return false
 
 
 func _check_glyph_catalog(server: TextServerExtension, issued: RID, foreign: RID) -> Array[bool]:

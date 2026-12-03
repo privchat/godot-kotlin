@@ -2503,6 +2503,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                         "contours": prefixed(output, "FONT_GLYPH_CONTOURS_SHARED "),
                         "catalog": prefixed(output, "FONT_GLYPH_CATALOG_SHARED "),
                         "support_overrides": prefixed(output, "FONT_SUPPORT_OVERRIDES_SHARED "),
+                        "support_overrides_native": prefixed(output, "FONT_SUPPORT_OVERRIDES_NATIVE "),
                         "variation_axes": prefixed(output, "FONT_VARIATION_AXES_SHARED "),
                         "stock_variation_axes": prefixed(output, "FONT_STOCK_VARIATION_AXES_SHARED "),
                         "variation_coordinates": prefixed(output, "FONT_VARIATION_COORDINATES_SHARED "),
@@ -2517,6 +2518,7 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                            and item["contours"] == [dev.FONT_GLYPH_CONTOURS_SHARED_RESULT]
                            and item["catalog"] == [dev.FONT_GLYPH_CATALOG_SHARED_RESULT]
                            and item["support_overrides"] == [dev.FONT_SUPPORT_OVERRIDES_SHARED_RESULT]
+                           and item["support_overrides_native"] == [dev.FONT_SUPPORT_OVERRIDES_NATIVE_RESULT]
                            and item["variation_axes"] == [dev.FONT_VARIATION_AXES_SHARED_RESULT]
                            and item["stock_variation_axes"] == [dev.FONT_STOCK_VARIATION_AXES_SHARED_RESULT]
                            and item["variation_coordinates"] == [dev.FONT_VARIATION_COORDINATES_SHARED_RESULT]

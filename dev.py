@@ -10473,6 +10473,8 @@ FONT_SUPPORT_OVERRIDES_SHARED_RESULT = (
     "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
 )
 
+FONT_SUPPORT_OVERRIDES_NATIVE_RESULT = "FONT_SUPPORT_OVERRIDES_NATIVE language=true script=true"
+
 
 FONT_VARIATION_CALLBACKS_SHARED_RESULT = (
     "FONT_VARIATION_CALLBACKS_SHARED methods=true exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
@@ -10506,6 +10508,7 @@ def verify_font_metrics_text_server():
     if ("FONT_METRICS_TEXT_SERVER_RESULT failures=0" not in output or FONT_METRICS_TEXT_SERVER_PROBE_RESULT not in output
             or FONT_CACHE_INFO_SHARED_RESULT not in output or FONT_CACHE_INFO_KOTLIN_RESULT not in output
             or FONT_GLYPH_CATALOG_SHARED_RESULT not in output or FONT_SUPPORT_OVERRIDES_SHARED_RESULT not in output
+            or FONT_SUPPORT_OVERRIDES_NATIVE_RESULT not in output
             or FONT_VARIATION_AXES_SHARED_RESULT not in output or FONT_VARIATION_AXES_KOTLIN_RESULT not in output
             or FONT_STOCK_VARIATION_AXES_SHARED_RESULT not in output
             or FONT_VARIATION_COORDINATES_SHARED_RESULT not in output or FONT_VARIATION_COORDINATES_KOTLIN_RESULT not in output

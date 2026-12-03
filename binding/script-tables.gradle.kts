@@ -5733,6 +5733,9 @@ fun usesPackedVirtualStringResult(script: ParsedScript, method: ParsedMethod): B
         }
         engineDerives(baseType, "ResourceFormatSaver") ->
             method.name == "_get_recognized_extensions" && method.arguments.singleOrNull()?.type == "Resource"
+        engineDerives(baseType, "TextServerExtension") ->
+            method.name in setOf("_font_get_language_support_overrides", "_font_get_script_support_overrides") &&
+                method.arguments.singleOrNull()?.type == "RID"
         engineDerives(baseType, "ResourceFormatLoader") -> when (method.name) {
             "_get_recognized_extensions" -> method.arguments.isEmpty()
             "_get_dependencies" -> method.arguments.map { it.type } == listOf("String", "Boolean")
