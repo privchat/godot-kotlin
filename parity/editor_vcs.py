@@ -2832,7 +2832,11 @@ func _recover_missing_directory(plan: Dictionary, paths: PackedStringArray) -> b
     if plan.get("recovery_refused_at_preview", false):
         var detail := String(plan.get("expected_recovery_refusal", ""))
         var panel := _panel()
-        return dialog == null and panel.begins_with(refusal) and (detail.is_empty() or detail in panel)
+        var refused := dialog == null and panel.begins_with(refusal) and (detail.is_empty() or detail in panel)
+        if not refused:
+            print("VCS_MISSING_DIRECTORY_REFUSAL dialog_present=", dialog != null,
+                " expected=", detail, " observed=", panel)
+        return refused
     var chosen: String = plan.missing_directory
     var expected := "Missing directory: %s (%d files)" % [chosen, plan.expected_file_count]
     if dialog == null or not dialog.visible or dialog.get_ok_button().text != "Create Missing Directory" \
@@ -5776,7 +5780,7 @@ def verify_grouped_missing_submodule_files(engine, root, payload, child, admin, 
             "witness": "each existing subtree or loose-file parent needs an unchanged tracked witness",
             "edited": "submodule file bytes differ from the recorded trees",
             "multiple": "grouped directory recovery requires at most 32 files per subtree or loose parent",
-            "overflow": "directory recovery requires between 1 and 64 missing files",
+            "overflow": "expanded recovery requires three complete ordinary subtrees under independent existing parents",
             "limit": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "parent": "grouped directory recovery requires at most 32 files per subtree or loose parent",
             "foreign": "submodule contains untracked files",

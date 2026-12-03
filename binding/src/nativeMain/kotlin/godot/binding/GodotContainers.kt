@@ -3342,6 +3342,7 @@ internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.sc
             GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(value)?.let { CValue.Decimal(it) }
             GDEXTENSION_VARIANT_TYPE_STRING -> variantText(value)?.let { CValue.Text(it) }
             GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(value)?.let { CValue.Name(it) }
+            GDEXTENSION_VARIANT_TYPE_VECTOR2I -> readMathPropValue(value, MathKind.VECTOR2I)?.let { CValue.Prop(it) }
             else -> null
         }
         decoded?.let(::editorImportValue)

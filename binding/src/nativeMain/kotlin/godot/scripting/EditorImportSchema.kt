@@ -2,13 +2,15 @@ package godot.scripting
 
 import godot.api.PropertyHint
 
-/** Scalar option defaults and values supported by a typed EditorImportPlugin. */
+/** Option defaults and values supported by a typed EditorImportPlugin. */
 sealed interface EditorImportValue {
     data class Toggle(val value: Boolean) : EditorImportValue
     data class Integer(val value: Long) : EditorImportValue
     data class Decimal(val value: Double) : EditorImportValue
     data class Text(val value: String) : EditorImportValue
     data class Name(val value: StringName) : EditorImportValue
+    /** Two native signed Int32 components for EditorImportPlugin options. */
+    data class Vector2i(val value: godot.scripting.Vector2i) : EditorImportValue
 }
 
 /** Declarations for `EditorImportPlugin._get_import_options` and `EditorSceneFormatImporter._get_import_options`.
@@ -35,4 +37,5 @@ class EditorImportValues internal constructor(private val values: Map<StringName
     fun decimal(name: StringName): Double? = (values[name] as? EditorImportValue.Decimal)?.value
     fun string(name: StringName): String? = (values[name] as? EditorImportValue.Text)?.value
     fun name(key: StringName): StringName? = (values[key] as? EditorImportValue.Name)?.value
+    fun vector2i(name: StringName): Vector2i? = (values[name] as? EditorImportValue.Vector2i)?.value
 }

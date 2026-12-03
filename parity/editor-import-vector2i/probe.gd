@@ -1,0 +1,160 @@
+@tool
+extends EditorPlugin
+
+const SCRIPT := "@SCRIPT@"
+const SCENE_SCRIPT := "res://scripts/kotlin_scene_vector_refusal.kt"
+const SOURCE := "res://tiles.r190crop"
+const SCENE := "res://scene.r190scene"
+const PARK := "res://park.svg"
+const EXTENT := &"crop_extent"
+var importer: EditorImportPlugin
+var scene_importer: EditorSceneFormatImporter
+
+func _enter_tree() -> void:
+	var script := load(SCRIPT) as Script
+	if script != null and script.can_instantiate() and script.is_tool():
+		importer = EditorImportPlugin.new()
+		importer.set_script(script)
+		add_import_plugin(importer)
+	if ResourceLoader.exists(SCENE_SCRIPT):
+		scene_importer = EditorSceneFormatImporter.new()
+		scene_importer.set_script(load(SCENE_SCRIPT))
+		add_scene_format_importer_plugin(scene_importer)
+	run.call_deferred()
+
+func _exit_tree() -> void:
+	unregister()
+
+func unregister() -> void:
+	if importer != null:
+		remove_import_plugin(importer)
+		importer = null
+	if scene_importer != null:
+		remove_scene_format_importer_plugin(scene_importer)
+		scene_importer = null
+
+func run() -> void:
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var deadline := Time.get_ticks_msec() + 16000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		if not filesystem.is_scanning() and config_for(SOURCE) != null and config_for(PARK) != null \
+				and (scene_importer == null or config_for(SCENE) != null):
+			break
+	var cfg := config_for(SOURCE)
+	if importer == null or cfg == null:
+		result(false)
+		return
+	var stored_default: Variant = cfg.get_value("params", EXTENT)
+	var default: bool = stored_default is Vector2i and stored_default == Vector2i(2, 3)
+	var first := artifact(Vector2i(2, 3), "initial")
+	var path: String = cfg.get_value("remap", "path", "")
+	var attempts: int = importer.call(&"import_calls")
+	var changed := reimport(filesystem, cfg, Vector2i(4, 5))
+	var updated := config_for(SOURCE)
+	var vector: bool = changed and updated != null and updated.get_value("remap", "valid", true) \
+		and updated.get_value("params", EXTENT) == Vector2i(4, 5) and importer.call(&"last_shape") == "4,5" \
+		and importer.call(&"import_calls") == attempts + 1 and artifact(Vector2i(4, 5), "edited")
+	await select(SOURCE)
+	var inspector := await has_vector_option()
+	await select(PARK)
+
+	var prior := FileAccess.get_file_as_bytes(path)
+	attempts = importer.call(&"import_calls")
+	print("VECTOR2I_EXPECTED_INVALID_BEGIN")
+	var saved := reimport(filesystem, cfg, Vector2(5.0, 6.0))
+	print("VECTOR2I_EXPECTED_INVALID_END")
+	var invalid := config_for(SOURCE)
+	var refused: bool = saved and invalid != null and not invalid.get_value("remap", "valid", true) \
+		and importer.call(&"import_calls") == attempts and not prior.is_empty() and FileAccess.get_file_as_bytes(path) == prior
+
+	var restore := reimport(filesystem, cfg, Vector2i(6, 4))
+	var restored := config_for(SOURCE)
+	var recovered: bool = restore and restored != null and restored.get_value("remap", "valid", true) \
+		and restored.get_value("params", EXTENT) == Vector2i(6, 4) and importer.call(&"last_shape") == "6,4" \
+		and importer.call(&"import_calls") == attempts + 1 and artifact(Vector2i(6, 4), "restored")
+	var watched := weakref(importer)
+	var distinct_scope := scene_importer != null
+	var scene_watch := weakref(scene_importer) if distinct_scope else null
+	var scene_atomic := false
+	if distinct_scope:
+		var scene_cfg := config_for(SCENE)
+		var scene := ResourceLoader.load(SCENE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
+		scene_atomic = scene_cfg != null and scene != null and not scene_cfg.has_section_key("params", "sibling") \
+			and not scene_cfg.has_section_key("params", EXTENT)
+	unregister()
+	var cleanup := await released(watched)
+	if distinct_scope:
+		var scene_cleaned := await released(scene_watch)
+		print("KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=", scene_atomic, " cleanup=", scene_cleaned)
+		cleanup = cleanup and scene_atomic and scene_cleaned
+	print("CSHARP_EDITOR_IMPORT_VECTOR2I default=", default, " first=", first, " vector=", vector,
+		" inspector=", inspector, " refused=", refused, " recovered=", recovered, " cleanup=", cleanup)
+	result(default and first and vector and inspector and refused and recovered and cleanup)
+
+func config_for(path: String) -> ConfigFile:
+	if not FileAccess.file_exists(path + ".import"):
+		return null
+	var cfg := ConfigFile.new()
+	return cfg if cfg.load(path + ".import") == OK else null
+
+func reimport(filesystem: EditorFileSystem, cfg: ConfigFile, value: Variant) -> bool:
+	cfg.set_value("params", EXTENT, value)
+	if cfg.save(SOURCE + ".import") != OK:
+		return false
+	filesystem.reimport_files(PackedStringArray([SOURCE]))
+	return true
+
+func artifact(size: Vector2i, phase: String) -> bool:
+	var image := ResourceLoader.load(SOURCE, "Image", ResourceLoader.CACHE_MODE_IGNORE) as Image
+	return image != null and image.get_size() == size and image.get_pixel(0, 0) == Color.RED \
+		and image.get_pixelv(size - Vector2i.ONE) == Color.MAGENTA \
+		and image.save_png("res://artifact-" + phase + ".png") == OK
+
+func select(path: String) -> void:
+	EditorInterface.get_file_system_dock().navigate_to_path(path)
+	var docks := get_tree().root.find_children("*", "ImportDock", true, false)
+	if docks.size() == 1:
+		docks[0].open()
+	for frame in range(8):
+		await get_tree().process_frame
+
+func has_vector_option() -> bool:
+	for dock in get_tree().root.find_children("*", "ImportDock", true, false):
+		for inspector in dock.find_children("*", "EditorInspector", true, false):
+			var edited: Object = inspector.get_edited_object()
+			if edited == null:
+				continue
+			var typed := false
+			var sibling := false
+			for property in edited.get_property_list():
+				typed = typed or property.name == EXTENT and property.type == TYPE_VECTOR2I
+				sibling = sibling or property.name == &"enabled"
+			if typed and sibling and edited.get(EXTENT) == Vector2i(4, 5):
+				var live := EditorInterface.get_inspector()
+				EditorInterface.inspect_object(edited, "", true)
+				for frame in range(8):
+					await get_tree().process_frame
+				var shown := false
+				for row in live.find_children("*", "EditorProperty", true, false):
+					if row.get_edited_property() == EXTENT and row.get_class() == &"EditorPropertyVector2i":
+						shown = true
+				EditorInterface.inspect_object(null, "", true)
+				return shown
+	return false
+
+func released(lease: WeakRef) -> bool:
+	for frame in range(20):
+		if lease.get_ref() == null:
+			return true
+		if ResourceLoader.exists("res://scripts/BuildProfileLifetime.cs"):
+			var collector := Node.new()
+			collector.set_script(load("res://scripts/BuildProfileLifetime.cs"))
+			collector.call(&"CollectWrappers")
+			collector.free()
+		await get_tree().process_frame
+	return lease.get_ref() == null
+
+func result(passed: bool) -> void:
+	print("CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=", 0 if passed else 1)
+	get_tree().quit(0 if passed else 1)

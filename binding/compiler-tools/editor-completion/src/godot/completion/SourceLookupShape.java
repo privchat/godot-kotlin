@@ -51,6 +51,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtNullableType;
 import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
+import org.jetbrains.kotlin.psi.KtPostfixExpression;
 import org.jetbrains.kotlin.psi.KtProjectionKind;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
@@ -832,7 +833,7 @@ public final class SourceLookupShape {
             if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
                     || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
                     || initializer instanceof KtBinaryExpressionWithTypeRHS
-                    || initializer instanceof KtCallableReferenceExpression) return true;
+                    || initializer instanceof KtCallableReferenceExpression || nonNullAssertion(initializer)) return true;
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
@@ -1014,6 +1015,7 @@ public final class SourceLookupShape {
             if (receiver instanceof KtBinaryExpression binary && arithmeticOperator(binary.getOperationToken()) != null) {
                 return expression(binary, false, depth + 1);
             }
+            if (nonNullAssertion(receiver)) return expression(receiver, false, depth + 1);
             if (receiver instanceof KtBinaryExpressionWithTypeRHS cast) return castReceiver(cast, depth + 1);
             if (receiver instanceof KtArrayAccessExpression access) {
                 return receiver(access.getArrayExpression(), depth + 1) && readIndex(access, depth + 1);
@@ -1181,6 +1183,10 @@ public final class SourceLookupShape {
             }
         }
 
+        private static boolean nonNullAssertion(KtExpression value) {
+            return value instanceof KtPostfixExpression assertion && assertion.getOperationToken() == KtTokens.EXCLEXCL;
+        }
+
         private boolean writeTarget(KtExpression value, int depth) {
             // Scoped template lookup can prove read dependencies, not interpolation writes.
             if (value == null || PsiTreeUtil.getParentOfType(value, KtBlockStringTemplateEntry.class,
@@ -1262,6 +1268,13 @@ public final class SourceLookupShape {
                     if (argument.getSpreadElement() != null
                             || !expression(argument.getArgumentExpression(), false, nested)) return false;
                 }
+                return true;
+            }
+            if (!selector && nonNullAssertion(value)) {
+                // Kotlin cannot overload !!. Only the authored operand contributes dependencies.
+                var assertion = (KtPostfixExpression) value;
+                if (!expression(assertion.getBaseExpression(), false, nested)) return false;
+                receiverChain = true;
                 return true;
             }
             if (!selector && value instanceof KtUnaryExpression unary) {

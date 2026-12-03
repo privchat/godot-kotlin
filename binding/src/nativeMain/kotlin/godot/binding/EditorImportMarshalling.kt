@@ -55,7 +55,7 @@ private fun validImportText(text: String): Boolean =
     text.length <= 4096 && '\u0000' !in text
 
 private fun checkedImportSchema(
-    schema: EditorImportSchema, maximumUsage: Long,
+    schema: EditorImportSchema, maximumUsage: Long, allowVector2i: Boolean = false,
 ): List<Pair<EditorImportSchema.Option, CValue>>? {
     if (schema.options.size > MAX_VALUE_ROW_SIZE) return null
     val names = HashSet<String>()
@@ -64,12 +64,12 @@ private fun checkedImportSchema(
             option.hint.value !in 0L until PropertyHint.MAX.value || !validImportText(option.hintString) ||
             option.usage !in 0L..maximumUsage
         ) return null
-        option to (editorImportCell(option.defaultValue) ?: return null)
+        option to (editorImportCell(option.defaultValue, allowVector2i) ?: return null)
     }
 }
 
 internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.Entries>? =
-    checkedImportSchema(schema, UInt.MAX_VALUE.toLong())?.map { (option, value) ->
+    checkedImportSchema(schema, UInt.MAX_VALUE.toLong(), allowVector2i = true)?.map { (option, value) ->
         CValue.Entries(listOf(
             "name" to CValue.Text(option.name),
             "default_value" to value,
@@ -89,18 +89,20 @@ internal fun publishSceneImportSchema(importer: EditorSceneFormatImporter, schem
             is EditorImportValue.Decimal -> VariantType.FLOAT to default.value
             is EditorImportValue.Text -> VariantType.STRING to default.value
             is EditorImportValue.Name -> VariantType.STRING_NAME to default.value
+            is EditorImportValue.Vector2i -> return false
         }
         importer.addImportOptionAdvanced(type, option.name, value, option.hint, option.hintString, option.usage)
     }
     return true
 }
 
-internal fun editorImportCell(value: EditorImportValue): CValue? = when (value) {
+internal fun editorImportCell(value: EditorImportValue, allowVector2i: Boolean = false): CValue? = when (value) {
     is EditorImportValue.Toggle -> CValue.Flag(value.value)
     is EditorImportValue.Integer -> CValue.Number(value.value)
     is EditorImportValue.Decimal -> value.value.takeIf(Double::isFinite)?.let { CValue.Decimal(it) }
     is EditorImportValue.Text -> value.value.takeIf(::validImportText)?.let { CValue.Text(it) }
     is EditorImportValue.Name -> value.value.text.takeIf(::validImportText)?.let { CValue.Name(it) }
+    is EditorImportValue.Vector2i -> if (allowVector2i) CValue.Prop(Vector2iValue(value.value)) else null
 }
 
 internal fun editorImportValue(value: CValue): EditorImportValue? = when (value) {
@@ -109,5 +111,6 @@ internal fun editorImportValue(value: CValue): EditorImportValue? = when (value)
     is CValue.Decimal -> value.value.takeIf(Double::isFinite)?.let { EditorImportValue.Decimal(it) }
     is CValue.Text -> value.value.takeIf(::validImportText)?.let { EditorImportValue.Text(it) }
     is CValue.Name -> value.value.takeIf(::validImportText)?.let { EditorImportValue.Name(StringName(it)) }
+    is CValue.Prop -> (value.value as? Vector2iValue)?.let { EditorImportValue.Vector2i(it.value) }
     else -> null
 }

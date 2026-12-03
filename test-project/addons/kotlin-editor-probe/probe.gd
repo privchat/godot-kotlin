@@ -244,6 +244,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_callback_result")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiboundresult":
 		call_deferred("_kotlin_budget_psi_bound_result")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsinotnull":
+		call_deferred("_kotlin_budget_psi_not_null_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
 		call_deferred("_kotlin_budget_psi_cast_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
@@ -22954,6 +22956,82 @@ func _kotlin_budget_psi_bound_result() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close bound reference result probe")
 	print("KOTLIN_BUDGET_PSI_BOUND_RESULT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_not_null_receivers() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "non-null receiver navigation requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.notnullreceiver.*\n"
+	var row := prefix.count("\n")
+	var control_source := """fun inspect(value: CertainTarget): Int {
+    return value.rankAfterAssertion(3)
+}
+"""
+	var direct := """fun inspect(holder: NullableHolder): Int {
+    return holder.value!!.rankAfterAssertion(3)
+}
+"""
+	var local := """fun inspect(holder: NullableHolder, key: KnownKey): Int {
+    val selected = holder.pickNullable(key)!!
+    return selected.rankAfterAssertion(3)
+}
+"""
+	var grouped := direct.replace("holder.value!!", "(holder.value!!)")
+	var direct_call := """fun inspect(holder: NullableHolder, key: KnownKey): Int {
+    return holder.pickNullable(key)!!.rankAfterAssertion(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"CertainTarget.kt", "fun rankAfterAssertion(value: Int)", row + 1, "rankAfterAssertion")
+	var targets: Array[bool] = []
+	for fixture in [[direct, 1], [grouped, 1], [local, 2], [direct_call, 1]]:
+		targets.append(await _budget_lambda_target(editor, base, prefix + str(fixture[0]),
+			"CertainTarget.kt", "fun rankAfterAssertion(value: Int)", row + int(fixture[1]), "rankAfterAssertion"))
+	editor.text = prefix + direct.replace("value!!", "value")
+	var nullable := await _p5295_lookup_refused(editor, base, "rankAfterAssertion", row + 1,
+		editor.get_line(row + 1).find("rankAfterAssertion") + 1)
+	editor.text = prefix + local.replace("holder.pickNullable(key)", "holder.pickNullable(missingKey)")
+	var invalid := await _p5295_lookup_refused(editor, base, "rankAfterAssertion", row + 2,
+		editor.get_line(row + 2).find("rankAfterAssertion") + 1)
+	var omitted_path := "res://scripts/ZNullableProducer.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "non-null receiver overload witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + local
+	var omitted := await _p5295_lookup_refused(editor, base, "rankAfterAssertion", row + 2,
+		editor.get_line(row + 2).find("rankAfterAssertion") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore non-null receiver overload witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
+	print("KOTLIN_BUDGET_PSI_NOT_NULL_RECEIVERS control=", control, " direct_property=", targets[0], " grouped=", targets[1],
+		" inferred_local=", targets[2], " direct_call=", targets[3], " nullable_refused=", nullable,
+		" missing_argument_refused=", invalid, " omitted_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control and not targets.has(false) and nullable and invalid and omitted and unchanged and indexed,
+		"non-null assertion did not preserve the exact target or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close non-null receiver probe")
+	print("KOTLIN_BUDGET_PSI_NOT_NULL_RECEIVERS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_cast_receivers() -> void:
