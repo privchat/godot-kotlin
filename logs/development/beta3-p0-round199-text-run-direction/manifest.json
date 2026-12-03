@@ -1,0 +1,130 @@
+{
+  "headless": true,
+  "base": "0f1230e0229edb81b35cfebdc3b8574de391d667",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "probe": "python3 -B -u <scratch>/gate.py <label> (permanent compare_render_text_extension_widths)"
+  },
+  "stock_native_results": [
+    "TEXT_RUN_STOCK_DEFAULT 1",
+    "TEXT_RUN_STOCK_RAW input=-1 output=4294967295",
+    "TEXT_RUN_STOCK_RAW input=4 output=4",
+    "TEXT_RUN_STOCK_RAW input=4294967298 output=2",
+    "TEXT_RUN_STOCK_RAW input=-4294967294 output=2"
+  ],
+  "exits": {
+    "baseline.build.exit": 0,
+    "baseline.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.exit": 0,
+    "text-stock.exit": 0
+  },
+  "engine_exits": {
+    "baseline": {
+      "kotlin": 1,
+      "csharp": 0
+    },
+    "candidate": {
+      "kotlin": 0,
+      "csharp": 0
+    }
+  },
+  "results": {
+    "baseline": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true"
+        ],
+        "refusals": [
+          "RENDER_TEXT_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-render-text-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 1,
+        "seconds": 1.2,
+        "workflow": [
+          "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true"
+        ],
+        "refusals": [
+          "RENDER_TEXT_WIDTHS_REFUSALS [true, true, true, true, true, true, true, false, false, false, false]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-render-text-widths-kotlin.log",
+        "passed": false
+      },
+      "passed": false
+    },
+    "candidate": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.4,
+        "workflow": [
+          "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true"
+        ],
+        "refusals": [
+          "RENDER_TEXT_WIDTHS_REFUSALS typed"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-render-text-widths-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.9,
+        "workflow": [
+          "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true"
+        ],
+        "refusals": [
+          "RENDER_TEXT_WIDTHS_REFUSALS [true, true, true, true, true, true, true, true, true, true, true]"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-render-text-widths-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "sha256": {
+    "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "baseline_library": "d527f5daeeda6d4369b13f5f4241cad1bc6ab1bc837bf4a3b2772a5f6eb35a90",
+    "candidate_library": "679329a5c417e078edaa4bb4b5e568b35a6a3c8a8d4ae9e66288db9e7b296ed6",
+    "raw.zip": "949d8ba6e41a34a982e00711ca374425e1a3dd16e994df1c1b58149eec95b4bb"
+  },
+  "members_sha256": {
+    "source.patch": "f67d7d1dd4cba4254bf5630d530b2fa5b483730f9e81693d8c2b8195946e3327",
+    "sequence.zsh": "7fb2a00bc2c80a2d48bbc016aa289f64388cccdd2d642661f7feef6cf496b304",
+    "gate.py": "70fdfe8398782c051e75c19415ec5b0f523a38e4bac52f84d09709aa6a099af0",
+    "baseline.library.sha256": "305626c3d7642c30d7a9c67be927f2ba7e7d60c9b30a6c2a1e00838423a98425",
+    "candidate.library.sha256": "41bb1512df8048976d29967e71026bf0b6e96b048e855a6beadd77b0ea245162",
+    "text-stock.log": "82c9b3953097becd7a49af79356b3ccd2701d6df52d43a5a787813da87981eb3",
+    "text-stock/check.gd": "45a23792d36bca1d42c5bc76fddb45a3f7f552365c1a7528823b4cdfb7d744e4",
+    "text-stock/project.godot": "9aa7f6cb6e807d59b44f33ddd03d76b694530ae36c4e7320f6b26456a61a1959",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "text-stock.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "b794e5870dbf9b3b064b5ad46c85108a0df17ce6953c0c49906516f4e4a4cbb2",
+    "baseline.log": "81627b8c8cf7180cd127cc7b435f04771f403a6c5f7a12c8e9ebd11acea7a137",
+    "baseline/result.json": "f993769ae4aab2e595a17448ffd6d19ab10d984502dd9d08007ecc5e004bcfe4",
+    "baseline/logs/csharp-reference-render-text-widths-csharp.log": "15faa9155707d2b392eda8982310f90b6db9413dc339a9d8f186e70741c44367",
+    "baseline/logs/csharp-reference-render-text-widths-kotlin.log": "75baa295f15352e580728a9614077572ce3008b65cab0bc8f9f068b7a0e02810",
+    "baseline/logs/dotnet-build.log": "70dab9f90de643fc34c6c021d5809f69b873907bdaf7f1b40ab4e2ba5fc0103e",
+    "baseline/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "candidate.build.log": "369d4488cfaddc6f5f00370b8858a5cfa92cad6e939c85e9844ee7020b3f3524",
+    "candidate.log": "832c162c6065a5e4a114deddeafbb388e981e285576b2393ce736e90697df923",
+    "candidate/result.json": "cb689d8e2b46e19e6a59bb4e93d8f19ccf9a29920dd96d70dae9523e286f27a7",
+    "candidate/logs/csharp-reference-render-text-widths-csharp.log": "9ffca8ea887bb4a397618c7753ad0d305179486f0cf45e27db9904af5cce4af2",
+    "candidate/logs/csharp-reference-render-text-widths-kotlin.log": "7d4754902cf5ec77bc6373a1d568707fe683eeb489c7b6a511c22980b5dc609f",
+    "candidate/logs/dotnet-build.log": "d87e7c9c4448308468fe950aad96fca5b573e76984c1f71313be6853fdf0aa76",
+    "candidate/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761"
+  }
+}

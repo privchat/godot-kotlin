@@ -340,6 +340,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - 官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)
 
 - 官方 beta3 验收外层与内层均以 Int64 为键的 Double 分组。可空单元保留 NIL，非有限值和错型值拒绝写入。Inspector 核对精确键值、撤销重做、保存及释放，方法探针核对独立返回值。相邻大整数键、实时字典类型及两种资源格式的数据值与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
+- 官方 beta3 通过公共 `TextServer.shaped_get_run_direction` 验证四种合法方向、完整 RID 和 64 位运行段索引。Kotlin 越界值使用引擎默认从左到右，恢复与资源释放通过。合法输入的结果与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round199-text-run-direction/manifest.json)
 - 官方 beta3 的 `VideoStreamPlayer` 实测视频音轨采样率。Kotlin `_get_mix_rate` 超出 Int32 时使用音频输出采样率。两种超宽返回值均接收全部 10,000 帧，8 kHz 与输出采样率对照、回调和资源清理与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
 - 官方 beta3 实测 `AudioStreamInteractive` 的 `NEXT_BAR` 转场。Kotlin `_get_bar_beats` 超出 Int32 时使用引擎默认值。正负溢出后都立即转场，合法边界与 C# 一致，旧有播放列表行为和资源释放专项通过。 [双引擎实跑](../logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
 - 官方 beta3 Script Editor 的 Git 缓冲区比较会在缺少末尾换行的差异行之后显示标记。公开比较响应提供两侧末行坐标，现有差异行结构兼容。新增和删除末尾换行、3,000 行缓冲区、索引和磁盘保全均通过。 [无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)

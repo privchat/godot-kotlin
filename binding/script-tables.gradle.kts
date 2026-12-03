@@ -1045,6 +1045,9 @@ val textServerEnumReturns = mapOf(
     "_font_get_fixed_size_scale_mode" to TextServerEnumReturn("godot.api.TextServer.FixedSizeScaleMode", "ENABLED"),
     "_shaped_text_get_direction" to TextServerEnumReturn("godot.api.TextServer.Direction", "INHERITED"),
     "_shaped_text_get_inferred_direction" to TextServerEnumReturn("godot.api.TextServer.Direction", "INHERITED", 1L),
+    "_shaped_get_run_direction" to TextServerEnumReturn(
+        "godot.api.TextServer.Direction", "INHERITED", 1L, listOf("RID", "Long"),
+    ),
     "_shaped_text_get_orientation" to TextServerEnumReturn("godot.api.TextServer.Orientation", "VERTICAL"),
     "_shaped_text_get_dominant_direction_in_range" to TextServerEnumReturn(
         "godot.api.TextServer.Direction", "INHERITED", arguments = listOf("RID", "Long", "Long"),
