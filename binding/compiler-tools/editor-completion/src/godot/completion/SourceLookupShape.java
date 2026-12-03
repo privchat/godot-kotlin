@@ -1020,6 +1020,13 @@ public final class SourceLookupShape {
             if (receiver instanceof KtArrayAccessExpression access) {
                 return receiver(access.getArrayExpression(), depth + 1) && readIndex(access, depth + 1);
             }
+            if (receiver instanceof KtCallExpression call && !call.getTypeArguments().isEmpty()) {
+                if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
+                        .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)
+                        || !expression(call, false, depth + 1)) return false;
+                receiverChain = true;
+                return true;
+            }
             if (receiver instanceof KtNameReferenceExpression reference) {
                 String name = reference.getReferencedName();
                 if (binding(name) != null) return name(reference, false);
@@ -1260,9 +1267,10 @@ public final class SourceLookupShape {
                     return selector ? authoredLambdaCall(call, callee, nested) : lazyValue(call, callee, nested);
                 }
                 if (call.getValueArguments().size() > 16) return false;
+                var bound = binding(callee.getReferencedName());
                 var typeArguments = call.getTypeArguments();
                 if (!typeArguments.isEmpty()) {
-                    if (!selector || authoredLambdaBody || typeArguments.size() > 8) return false;
+                    if (authoredLambdaBody || typeArguments.size() > 8 || (!selector && bound != null)) return false;
                     // A written type can determine the result receiver. Include its full source dependencies
                     // and leave applicability, overloads and substitution to the clean FIR check.
                     for (var argument : typeArguments) {
@@ -1271,7 +1279,6 @@ public final class SourceLookupShape {
                                 || !type(argument.getTypeReference())) return false;
                     }
                 }
-                var bound = binding(callee.getReferencedName());
                 boolean receiverFunction = selector && bound != null && bound.receiverFunction();
                 if (receiverFunction) names.add(callee.getReferencedName());
                 if (!name(callee, selector && !receiverFunction)) return false;

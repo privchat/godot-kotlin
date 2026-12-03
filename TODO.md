@@ -20,6 +20,8 @@
 
 - [x] **远程调试无符号数组**。保存后调用的 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数通过断点和快照验收，超限数组显示省略提示。[无头实跑](logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
+- [x] **顶层泛型工厂导航**。超预算 CodeEdit 验证直接使用及局部推断的准确重载，保留缺类型和遗漏更具体候选的拒绝。[无头实跑](logs/development/beta3-p0-round185-generic-factory-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

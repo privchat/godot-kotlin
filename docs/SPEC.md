@@ -28,6 +28,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 官方 beta3 CodeEdit 对限定的普通泛型调用收集显式类型实参依赖。超预算时，直接调用和局部推断都能跳到准确的重载。缺少类型或无法纳入更具体候选时拒绝跳转，磁盘源码保持一致。 [无头专项](../logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
 
+官方 beta3 CodeEdit 验收顶层显式泛型工厂的返回值导航。直接使用与局部推断均能定位准确的 Int 重载。缺失类型、遗漏更具体候选保持拒绝，已通过的限定调用和磁盘保全对照继续通过。 [无头专项](../logs/development/beta3-p0-round185-generic-factory-navigation/manifest.json)
+
 超预算 CodeEdit 可核对直接、分组或局部推断中的非空断言。闭包包含原操作数的依赖，FIR 必须无错误并唯一定位成员。可空接收者、无法解析的实参和候选缺失时拒绝。 [专项验收](../logs/development/beta3-p0-psi-non-null-receivers/result.json)
 
 超预算 CodeEdit 会为五种二元算术接收者及其局部推断收集两个操作数和隐式运算符候选。只在候选闭包完整且 FIR 无错误时定位成员。操作数错型或遗漏更具体运算符时拒绝。 [专项验收](../logs/development/beta3-p0-psi-arithmetic-receivers/result.json)

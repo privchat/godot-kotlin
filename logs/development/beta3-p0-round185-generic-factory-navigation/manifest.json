@@ -1,0 +1,56 @@
+{
+  "headless": true,
+  "base": "9f6d83db6ed1c1b21eea2399df8fa1a41d13cf50",
+  "native_artifact": "macOS ARM64 debug Native library from the verified Round 183 isolated build",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "codeedit": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiexplicittypes",
+    "candidate_jar": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 editorCompletionPluginJar"
+  },
+  "manifest": "Baseline reproduces missing direct and inferred top-level generic result lookup. Candidate restores both while preserving complete closure guards and the existing qualified-call controls.",
+  "exits": {
+    "baseline-host.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate-host.exit": 0
+  },
+  "results": {
+    "baseline": [
+      "KOTLIN_BUDGET_PSI_EXPLICIT_TYPES control=true direct=true inferred_local=true missing_type_refused=true omitted_overload_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_EXPLICIT_FACTORY direct=false inferred_local=false missing_type_refused=true omitted_overload_refused=true"
+    ],
+    "candidate": [
+      "KOTLIN_BUDGET_PSI_EXPLICIT_TYPES control=true direct=true inferred_local=true missing_type_refused=true omitted_overload_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_EXPLICIT_FACTORY direct=true inferred_local=true missing_type_refused=true omitted_overload_refused=true"
+    ]
+  },
+  "sha256": {
+    "raw.zip": "c70c707f1b1037ddb918b7db6dc6116b3344320378baa211968bae2edd33eff6",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "7599675971201255958f98fcafe21d883414e57b4d8022043e828518175e0221",
+    "baseline_editor_completion_jar": "9b173bdf2fcdaf97b561d53dc1297fce3eeca976ab2c9d3159597a46ec9ab8a5",
+    "candidate_editor_completion_jar": "52d7f69cd04aab0736d6ca35fe33e485cb51232fccdf32b3c975c87612aba174"
+  },
+  "members_sha256": {
+    "source.patch": "057a346fc3fc283a04304af1c25c80a6c4f949f3baa0402fd736c50fc0da4a0d",
+    "sequence-verified.zsh": "8c8bcba24541f12e63a3cac334029b99382a1b895e444f8e7f40911633d9c4e7",
+    "baseline-host.log": "6669216f31ccfce446e9fb5c1206dbbc5339433a6074b1f961b27b661f501270",
+    "baseline.engine.log": "07520ced9caaf01d8aa488f075ebabe0419565c21a339b0f6a415c89cb83fb2e",
+    "candidate.build.log": "0285715168f1b8aec7eefaef4000e40c783fe473ff8b0620ce2eef0c16f9d46f",
+    "candidate-host.log": "8dd10ae4f653164331ac624c46fe40f5173e4b036d20236206140e948f20c70a",
+    "candidate.engine.log": "63704527753a7d35fed6307dffd9089fa086bbea420719dc0ef17cc8098ac131",
+    "baseline-host.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-host.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "finish-direct.zsh": "30c46a7053089a9bc1bccf535ab984f894af16994d584a6add55cda011f82c98",
+    "intermediate/candidate-host.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "intermediate/candidate-host.log": "6669216f31ccfce446e9fb5c1206dbbc5339433a6074b1f961b27b661f501270",
+    "intermediate/candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "intermediate/candidate.build.log": "65670b74887459b7e8b77e8b3d408a013cc912cb9906cb16eae4541b513eb9ce",
+    "intermediate/candidate.engine.log": "7522f23cac6e63fe9f8b08e3cfea00763f5a4eda62954c298fb0d1b9b95e38d7",
+    "verify-shape.py": "b03b79d94d61afd6242e0218a4053cc8642e935f95ed44db31d401e0ae07fafd",
+    "psi.log": "95ddc52207f93934d4f5b670337b4ae3a8aa55daff9817bb0e6baaebbbc0fd0a"
+  },
+  "integration_base": "fa3e307515a3c708e1a511ddbd6d2aee9350099b",
+  "integration_note": "The three tested source paths match the integration base. The independently committed debugger changes were outside this CodeEdit probe."
+}

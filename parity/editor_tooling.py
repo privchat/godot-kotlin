@@ -1461,8 +1461,12 @@ class ReboundNamespace {
                     declarations = {
                         "GenericModels": "class GenericReceiver\nclass GenericKey",
                         "GenericWrong": "class GenericWrong { fun typedRank(value: Int): Int = 0 }",
-                        "AGenericBroad": "fun <T> GenericReceiver.pickTyped(key: Any): GenericWrong = GenericWrong()",
-                        "ZGenericNarrow": "fun <T> GenericReceiver.pickTyped(key: GenericKey): T = error(\"fixture\")",
+                        "AGenericBroad": (
+                            "fun <T> GenericReceiver.pickTyped(key: Any): GenericWrong = GenericWrong()\n"
+                            "fun <T> makeTyped(key: Any): GenericWrong = GenericWrong()"),
+                        "ZGenericNarrow": (
+                            "fun <T> GenericReceiver.pickTyped(key: GenericKey): T = error(\"fixture\")\n"
+                            "fun <T> makeTyped(key: GenericKey): T = error(\"fixture\")"),
                     }
                     for name, source in declarations.items():
                         (sources / (name + ".kt")).write_text("package proof.explicittypes\n" + source + "\n")

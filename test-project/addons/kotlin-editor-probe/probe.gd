@@ -22991,6 +22991,8 @@ func _kotlin_budget_psi_explicit_types() -> void:
     return selected.typedRank(3)
 }
 """
+	var factory_call := call.replace("receiver: GenericReceiver, ", "").replace("receiver.pickTyped", "makeTyped")
+	var factory_local := local.replace("receiver: GenericReceiver, ", "").replace("receiver.pickTyped", "makeTyped")
 	var control_ok := await _budget_lambda_target(editor, base, prefix + control,
 		"GenericExact.kt", "fun typedRank(value: Int)", row + 1, "typedRank")
 	var direct_ok := await _budget_lambda_target(editor, base, prefix + call,
@@ -22999,6 +23001,13 @@ func _kotlin_budget_psi_explicit_types() -> void:
 		"GenericExact.kt", "fun typedRank(value: Int)", row + 2, "typedRank")
 	editor.text = prefix + call.replace("GenericExact", "MissingExplicitType")
 	var invalid := await _p5295_lookup_refused(editor, base, "typedRank", row + 1,
+		editor.get_line(row + 1).find("typedRank") + 1)
+	var factory_ok := await _budget_lambda_target(editor, base, prefix + factory_call,
+		"GenericExact.kt", "fun typedRank(value: Int)", row + 1, "typedRank")
+	var factory_local_ok := await _budget_lambda_target(editor, base, prefix + factory_local,
+		"GenericExact.kt", "fun typedRank(value: Int)", row + 2, "typedRank")
+	editor.text = prefix + factory_call.replace("GenericExact", "MissingExplicitType")
+	var invalid_factory := await _p5295_lookup_refused(editor, base, "typedRank", row + 1,
 		editor.get_line(row + 1).find("typedRank") + 1)
 	var omitted_path := "res://scripts/ZGenericNarrow.kt"
 	var exact := FileAccess.get_file_as_string(omitted_path)
@@ -23010,6 +23019,9 @@ func _kotlin_budget_psi_explicit_types() -> void:
 	editor.text = prefix + call
 	var omitted := await _p5295_lookup_refused(editor, base, "typedRank", row + 1,
 		editor.get_line(row + 1).find("typedRank") + 1)
+	editor.text = prefix + factory_call
+	var omitted_factory := await _p5295_lookup_refused(editor, base, "typedRank", row + 1,
+		editor.get_line(row + 1).find("typedRank") + 1)
 	var restored := FileAccess.open(omitted_path, FileAccess.WRITE)
 	_check(restored != null, "failed to restore explicit type overload witness")
 	if restored != null:
@@ -23020,8 +23032,12 @@ func _kotlin_budget_psi_explicit_types() -> void:
 	print("KOTLIN_BUDGET_PSI_EXPLICIT_TYPES control=", control_ok, " direct=", direct_ok,
 		" inferred_local=", local_ok, " missing_type_refused=", invalid,
 		" omitted_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	print("KOTLIN_BUDGET_PSI_EXPLICIT_FACTORY direct=", factory_ok, " inferred_local=", factory_local_ok,
+		" missing_type_refused=", invalid_factory, " omitted_overload_refused=", omitted_factory)
 	_check(control_ok and direct_ok and local_ok and invalid and omitted and unchanged and indexed,
 		"explicit generic receiver did not preserve the exact target or safe refusals")
+	_check(factory_ok and factory_local_ok and invalid_factory and omitted_factory,
+		"explicit generic factory did not preserve the exact target or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close explicit type receiver probe")
