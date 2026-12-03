@@ -5687,6 +5687,8 @@ fun engineDerives(type: String, ancestor: String): Boolean {
 fun usesPackedVirtualStringResult(baseType: String, method: ParsedMethod): Boolean {
     if (method.returnType !in setOf("List<String>", "List<StringName>")) return false
     return when {
+        engineDerives(baseType, "EditorSyntaxHighlighter") ->
+            method.name == "_get_supported_languages" && method.arguments.isEmpty()
         engineDerives(baseType, "XRInterfaceExtension") -> when (method.name) {
             "_get_suggested_tracker_names" -> method.arguments.isEmpty()
             "_get_suggested_pose_names" -> method.arguments.singleOrNull()?.type == "StringName"

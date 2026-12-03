@@ -1,0 +1,88 @@
+{
+  "headless": true,
+  "base": "d43babe6b86e23bf4f2f1aa1657c75d2594bf516",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "native_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "dual_engine": "python3 -B -u parity/editor-highlighter-factory/run.py <output> --mono-archive <locked beta3 archive>"
+  },
+  "exits": {
+    "baseline.build.exit": 0,
+    "baseline-exact.gate.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.gate.exit": 0
+  },
+  "engine_exits": {
+    "baseline": {
+      "kotlin": 1,
+      "csharp": 0
+    },
+    "candidate": {
+      "kotlin": 0,
+      "csharp": 0
+    }
+  },
+  "results": {
+    "baseline_kotlin": [
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_SHARED distinct=true colors=true isolated=true refused_type=true refused_configuration=true stopped=true cleanup=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_LANGUAGES packed=false automatic=true cleanup=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_KOTLIN_METADATA typed=false",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_RESULT failures=1"
+    ],
+    "candidate_kotlin": [
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_SHARED distinct=true colors=true isolated=true refused_type=true refused_configuration=true stopped=true cleanup=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_LANGUAGES packed=true automatic=true cleanup=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_KOTLIN_METADATA typed=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_RESULT failures=0"
+    ],
+    "candidate_csharp": [
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_SHARED distinct=true colors=true isolated=true refused_type=true refused_configuration=true stopped=true cleanup=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_LANGUAGES packed=true automatic=true cleanup=true",
+      "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_RESULT failures=0"
+    ]
+  },
+  "lifecycle": {
+    "instance_create": "6",
+    "instance_free": "6",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "sha256": {
+    "engine_standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "baseline_library": "52fff9f37905c654407724e6fe325f3872c3614e81f2a49062b76a2ed9fad94d",
+    "candidate_library": "5cb43765acf9093f3ca07ba6938d07c64910d44694faf73344a1a4aa1dcf125e",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "9b2be1d8fbcde4c14742c00af5141b7964970541b8f77a564079f0b845d52704"
+  },
+  "members_sha256": {
+    "source.patch": "c3ffe8921cde7d57898923bc5888bde7f8eac6657633090de626ab909042f178",
+    "sequence.zsh": "e39fdb8e9e29036571afe6d7ab75b63c66f5e44303364646040a0b0ad34119e1",
+    "run.zsh": "f3e9f1fbed3c0e744d17961baf6fb9fb69c755abaa52aceedecdd81b31d27941",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline-exact.gate.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.gate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "f83bfe057bf7237a4df8d476851616aa9e41025f4794d3bdcc3f545f33d16fd9",
+    "candidate.build.log": "9f3c22db518953ab6ee29c26da5fc582cc1721022e78c816a1585a0eeb07c2af",
+    "baseline.library.sha256": "c89f13ddfb3fb1be35021d8d099f989b7d1cd779793ed7d3ba4e6fd8ce4c7851",
+    "baseline-exact/logs/csharp-reference-codesign.log": "7680f48e92d7e9e95456222bb4297b7b0eb734b0939737ba68177229ac64c171",
+    "baseline-exact/logs/csharp-reference-editor-highlighter-factory-csharp-warmup.log": "81932dddd7f24ca0ae13dad289ae7f859d7b9ea08e9d2ac1db266ffbae51e222",
+    "baseline-exact/logs/csharp-reference-editor-highlighter-factory-csharp.log": "acb6b2b80d404a7d9090bce7ea47d3afb36fb15e28c23ef253a2ce6bc4b2d8d0",
+    "baseline-exact/logs/csharp-reference-editor-highlighter-factory-kotlin-warmup.log": "700134fc348840a6ebf6257392ffd85a95f6a64f20de411952d327cb4ca8a9f1",
+    "baseline-exact/logs/csharp-reference-editor-highlighter-factory-kotlin.log": "01cf27341cc41e2bb746818522b1bf4190bc6088c6f3b83c3a6ea14dc0858999",
+    "baseline-exact/logs/dotnet-build.log": "29e73c64d32d0d0654a91767f6bca5570d8261eba0bba205cf9a8621b6327085",
+    "baseline-exact/logs/official-engine-codesign.log": "71456d9c550b211efc8d46f35212174c73e827f5af226508471b286cb9da07e6",
+    "baseline-exact/result.json": "ecfc4d0fa52ad5b0756444742a35bf10ff42071f1663369ecd88a80647ae63b7",
+    "candidate/logs/csharp-reference-codesign.log": "c9540245dda78f8582c71ea27180ffab427ac0055dba3fbf7d08a89b56c9aea2",
+    "candidate/logs/csharp-reference-editor-highlighter-factory-csharp-warmup.log": "bf1e613d5f1721297c62f87e67f31e168e45faed1006afe2d3abf654dc94c9c3",
+    "candidate/logs/csharp-reference-editor-highlighter-factory-csharp.log": "b1eaad573fca659ddc0882804cc61632a078d03e26690f43a51009f83e9a59ef",
+    "candidate/logs/csharp-reference-editor-highlighter-factory-kotlin-warmup.log": "4dff6f4524c69cd4435a1365e5882e8075039ac3357bdf8e605905d8a2cafb7f",
+    "candidate/logs/csharp-reference-editor-highlighter-factory-kotlin.log": "0d574f9f0ea017f0bf2d042a0f4cb9ef1d7b76db885019385e2731d9358bbf4f",
+    "candidate/logs/dotnet-build.log": "4cd8695d004a5838dd9b428af00715666546327c8691fedcf97dd385da6ae5c1",
+    "candidate/logs/official-engine-codesign.log": "71456d9c550b211efc8d46f35212174c73e827f5af226508471b286cb9da07e6",
+    "candidate/result.json": "b99aa8bc4c18178ea3983a25a5253d38cb40c23cd36d36823ab0a1fb2d528cec"
+  }
+}

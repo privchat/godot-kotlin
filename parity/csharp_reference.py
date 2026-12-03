@@ -4744,6 +4744,7 @@ def compare_editor_highlighter_factory(binary, project, env, dev):
     expected = [
         "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_SHARED distinct=true colors=true isolated=true refused_type=true "
         "refused_configuration=true stopped=true cleanup=true",
+        "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_LANGUAGES packed=true automatic=true cleanup=true",
         "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_RESULT failures=0",
     ]
 
@@ -4759,9 +4760,12 @@ def compare_editor_highlighter_factory(binary, project, env, dev):
         trial = result.get(language)
         if not trial or "trace" not in trial:
             return result
-        trial["passed"] = trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+        markers = list(expected)
         if language == "kotlin":
-            trial["passed"] = trial["passed"] and trial["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create="4", instance_free="4")
+            markers.insert(-1, "CSHARP_EDITOR_HIGHLIGHTER_FACTORY_KOTLIN_METADATA typed=true")
+        trial["passed"] = trial["exit"] == 0 and trial["trace"] == markers and not trial["diagnostics"]
+        if language == "kotlin":
+            trial["passed"] = trial["passed"] and trial["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create="6", instance_free="6")
     result["passed"] = all(result[language]["passed"] for language in scripts)
     return result
 

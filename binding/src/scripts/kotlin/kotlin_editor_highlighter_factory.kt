@@ -8,7 +8,6 @@ import godot.api.getMeta
 import godot.api.setMeta
 import godot.scripting.Color
 import godot.scripting.EditorHighlighterFactoryResult
-import godot.scripting.PackedStringArray
 import godot.scripting.StringName
 import godot.scripting.SyntaxHighlighting
 import godot.scripting.Tool
@@ -21,7 +20,8 @@ class KotlinEditorHighlighterFactory : EditorSyntaxHighlighter() {
     private val serial = StringName("r146_factory_serial")
 
     fun _get_name(): String = "Parity tab colors"
-    fun _get_supported_languages(): PackedStringArray = PackedStringArray(listOf("GDScript"))
+    fun _get_supported_languages(): List<StringName> =
+        listOf(StringName("GDScript"), StringName("Kotlin"), StringName("C#"))
 
     fun _create(): EditorHighlighterFactoryResult? {
         val next = ((Engine.getMeta(calls, 0L) as? Long) ?: 0L) + 1

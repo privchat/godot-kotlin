@@ -89,6 +89,40 @@ func released(id: int) -> bool:
 	return not is_instance_id_valid(id)
 
 
+func language_contract(implementation: Script) -> Dictionary:
+	factory = EditorSyntaxHighlighter.new()
+	factory.set_script(implementation)
+	var prototype := factory.get_instance_id()
+	EditorInterface.get_script_editor().register_syntax_highlighter(factory)
+	Engine.set_meta(CALLS, 0)
+	Engine.set_meta(MODE, "good")
+	var languages: Variant = factory.call("_get_supported_languages")
+	var packed: bool = typeof(languages) == TYPE_PACKED_STRING_ARRAY \
+		and languages == PackedStringArray(["GDScript", "Kotlin", "C#"])
+	var typed := false
+	for method in implementation.get_script_method_list():
+		if method.name == "_get_supported_languages":
+			typed = method.return.type == TYPE_PACKED_STRING_ARRAY
+			break
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	EditorInterface.edit_script(implementation, 0, 0, true)
+	await frames()
+	var scripts := EditorInterface.get_script_editor()
+	var tab := scripts.get_current_editor()
+	var code := tab.get_base_editor() as CodeEdit if tab != null else null
+	var selected := code.syntax_highlighter if code != null else null
+	var id := selected.get_instance_id() if selected != null else 0
+	var automatic: bool = selected != null and code != null and int(selected.get_meta(SERIAL, 0)) == 1 \
+		and selected.get_text_edit() == code and scripts.get_current_script() == implementation
+	selected = null
+	remove_factory()
+	var closed_source := await closed(SCRIPT)
+	var released_tab := await released(id)
+	var released_factory := await released(prototype)
+	var cleaned := closed_source and released_tab and released_factory
+	return {"packed": packed, "typed": typed, "automatic": automatic, "cleaned": cleaned}
+
+
 func run() -> void:
 	await frames(12)
 	var implementation := load(SCRIPT) as Script
@@ -133,11 +167,18 @@ func run() -> void:
 	var second_closed := await closed(SECOND)
 	var second_released: bool = await released(second.id)
 	var cleanup := wrong_closed and decline_closed and prototype_released and end_closed and second_closed and second_released
+	var languages := await language_contract(implementation)
 	for key in [MODE, CALLS, WRONG_REJECTED, REFUSED_ID]:
 		Engine.remove_meta(key)
 	var passed := distinct and colors and isolated and refused_type and refused_configuration and stopped and cleanup
 	print("CSHARP_EDITOR_HIGHLIGHTER_FACTORY_SHARED distinct=", distinct, " colors=", colors, " isolated=", isolated,
 		" refused_type=", refused_type, " refused_configuration=", refused_configuration,
 		" stopped=", stopped, " cleanup=", cleanup)
+	print("CSHARP_EDITOR_HIGHLIGHTER_FACTORY_LANGUAGES packed=", languages.packed,
+		" automatic=", languages.automatic, " cleanup=", languages.cleaned)
+	passed = passed and languages.packed and languages.automatic and languages.cleaned
+	if SCRIPT.ends_with(".kt"):
+		print("CSHARP_EDITOR_HIGHLIGHTER_FACTORY_KOTLIN_METADATA typed=", languages.typed)
+		passed = passed and languages.typed
 	print("CSHARP_EDITOR_HIGHLIGHTER_FACTORY_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)

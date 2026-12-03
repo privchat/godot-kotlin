@@ -5,7 +5,7 @@ using Godot.Collections;
 public partial class EditorHighlighterFactoryReference : EditorSyntaxHighlighter
 {
     public override string _GetName() => "Parity tab colors";
-    public override string[] _GetSupportedLanguages() => new[] { "GDScript" };
+    public override string[] _GetSupportedLanguages() => new[] { "GDScript", "Kotlin", "C#" };
 
     public override EditorSyntaxHighlighter _Create()
     {

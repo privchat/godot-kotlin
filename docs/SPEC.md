@@ -183,6 +183,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 ## 已确认的行为边界
 
+官方 beta3 的 `EditorSyntaxHighlighter._get_supported_languages` 用原生 `PackedStringArray` 承载 Kotlin 字符串或 StringName 列表，Kotlin 脚本反射报告同一返回类型。真实 ScriptEditor 验证语言列表、注册后的自动选择及注销清理，标准版与官方 .NET 版共享结果一致。 [双引擎实跑](../logs/development/beta3-p0-round186-highlighter-language-list/manifest.json)
+
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
 官方 beta3 验收外层与内层均以 Int64 为键的 Double 分组。可空单元保留 NIL，非有限值和错型值拒绝写入。Inspector 核对精确键值、撤销重做、保存及释放，方法探针核对独立返回值。相邻大整数键、类型化字典及两种资源格式的共享结果与官方 .NET 版一致。 [双引擎实跑](../logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
