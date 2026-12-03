@@ -1,0 +1,68 @@
+{
+  "base_commit": "1a8dcc1f77cea3a4dcbbc29390fe6455dcc76c09",
+  "tested_source_patch_sha256": "48cb50def49ac4ea7fb70f2c8ea953bc76ef3f305f5dfc03e21c1dc2bae38d30",
+  "tested_source_tree": "3e1ebb03d92dcb568ca2a09e5c9d6bf11040f2bb",
+  "runner": [
+    "python3",
+    "-B",
+    "parity/editor-import-vector2i/run.py",
+    "<new-output>",
+    "--mono-archive",
+    "Godot_v4.8-beta3_mono_macos.arm64.zip"
+  ],
+  "evidence": {
+    "baseline.json": {
+      "sha256": "bba07caf1d7c1a8dfd1b74f3b51296c2c723889c22cbdb6b27a611b027ff2e7b",
+      "bytes": 1751
+    },
+    "result.json": {
+      "sha256": "64253679fe9a5cc3d581a60a7cc71cde39fc464619ec9c18fa6db0cd9def4e51",
+      "bytes": 4468
+    },
+    "typed-editor-import.json": {
+      "sha256": "72c7a6629bd77225b480dfccf16b333f98b202b7696fca930d4754d207f5f9a6",
+      "bytes": 3230
+    },
+    "scene-format-import-options.json": {
+      "sha256": "4e5cd826e19740b0da5dfd38ac9758021217deb6b308dd38e3147d392f3e5643",
+      "bytes": 3634
+    },
+    "editor-companion-import.json": {
+      "sha256": "7c6463cbfafea0b46e7ec4d89597406e56e3a0d3368dc2519e50cf3348d49e46",
+      "bytes": 3961
+    },
+    "initial-candidate-refusal.json": {
+      "sha256": "c21fff29f8434c1c07141d2ce5fcee51ab46effeb7139698d30c6e835afcdc4c",
+      "bytes": 4236
+    },
+    "raw.zip": {
+      "sha256": "49627de5353bff4fab0d647333040d9ecf6ef776d1292e27bca4b2210d5196a0",
+      "bytes": 50164
+    }
+  },
+  "process_exit": {
+    "setup": 0,
+    "baseline-build": 0,
+    "baseline": 1,
+    "candidate-build": 0,
+    "candidate": 0,
+    "typed-editor-import": 0,
+    "scene-format-import-options": 0,
+    "editor-companion-import": 0
+  },
+  "native_contract": {
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "declaration_and_dispatch": "editor/import/editor_import_plugin.cpp:107-162",
+    "import_sidecar_value_type": "editor/file_system/editor_file_system.cpp:2833-2844,2906-2935",
+    "native_inspector_editor": "editor/inspector/editor_properties.cpp:4190-4195"
+  },
+  "scope": "macOS arm64 signed beta3 headless import settings, Import Dock parameters and native Vector2i Inspector row",
+  "observations": {
+    "before": "A scalar default allowed the control crop. Persisted Vector2i in the same option stopped both native reimports before Kotlin author code.",
+    "after": "The native default and edited Vector2i survive sidecar serialization. Three actual CPU crop PNGs match byte for byte across the pair.",
+    "wrong_type": "A persisted float Vector2 is rejected, with one expected importer diagnostic and prior resource bytes preserved.",
+    "initial_candidate_diagnostic": "The first decoder produced the generic MathPropValue wrapper, while the scoped reader required Vector2iValue. The fix uses the concrete engine property decoder. The failed attempt and its raw logs are retained.",
+    "scene_scope": "A scene format importer declaration with one scalar and one Vector2i option publishes neither. The scene still imports and both plugins release.",
+    "unchanged_controls": "Original typed import, scene format importer options, and companion import all passed with the same candidate library."
+  }
+}

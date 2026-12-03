@@ -462,6 +462,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 在 `@Tool EditorImportPlugin._get_import_options` 中使用 `EditorImportSchema` 可声明布尔、整数、有限小数、文本及 StringName 默认值，并保留提示和用法字段。重复项和无效描述会拒绝整份声明。`EditorImportValues` 为可见性回调和结合 `EditorImportOutput` 的导入回调提供分离的 StringName 键值。坏类型在进入回调前拒绝，导入返回 ERR_INVALID_DATA。[官方无头编辑器对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
+`EditorImportPlugin` 可用 `EditorImportValue.Vector2i` 声明整数二维选项，并在可见性和导入回调通过 `EditorImportValues.vector2i` 读取。Import Dock 保留原生 Vector2i 属性，重导入读取持久化的两个 Int32。其他向量形状继续拒绝。Vector2i 的声明支持限于文件导入器，场景格式导入器的选项声明检查与配套导入覆盖范围保持原有规则。 [官方无头对照](../logs/development/beta3-p0-editor-import-vector2i/manifest.json)
+
 `EditorImportPlugin._import` 可将两个 `Array[String]` 输出声明为 `EditorImportOutput`，在主线程回调内追加平台后缀和生成文件路径。成功返回后才将两个暂存列表回写 Godot。错误返回、抛异常或无效条目均不发布，回调退出后两个输出对象即关闭。官方 beta3 对照使用真实编辑器扫描和重导入核对生成文本、`.import` 中的依赖文件，以及 macOS 在两个平台变体中选中自身资源。[无头验证脚本](../parity/csharp-import/probe.gd)
 
 在声明 `EditorImportOutput` 的主线程导入回调中，`EditorImportPlugin.importCompanion` 可同步重导入编辑器已索引的配套源文件。路径使用规范的 `res://` 路径。`StringName` 键的 `EditorImportValue` 覆盖项传给配套导入器，嵌套 `EditorWorkspaceValue` 来源信息保存到配套文件的 `.import`。参数校验先于原生调用，同一次回调重复指定文件以及指向当前源或活动上游源的循环均返回明确的错误。配套导入结果独立保存，即使父文件随后导入失败也会保留。官方普通版和 .NET beta3 采用同一实际重导入流程，核对产物、序列化类型、拒绝后的原文件内容和卸载后的重新加载。[验收](../logs/development/beta3-p0-editor-companion-import/result.json)

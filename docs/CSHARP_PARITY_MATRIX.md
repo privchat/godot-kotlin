@@ -2,6 +2,8 @@
 
 Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
+官方 beta3 CodeEdit 实测非空断言属性和调用结果的精确成员导航。更具体候选遗漏、可空调用和实参无法解析时拒绝。 [专项验收](../logs/development/beta3-p0-psi-non-null-receivers/result.json)
+
 官方 beta3 CodeEdit 实测五种二元算术结果的准确成员导航，保留错型操作数和不完整运算符候选的拒绝。 [专项验收](../logs/development/beta3-p0-psi-arithmetic-receivers/result.json)
 
 官方 beta3 CodeEdit 补验显式转换及安全转换后的准确扩展跳转，包含局部推断、回退和无效类型或不完整重载的拒绝。 [专项验收](../logs/development/beta3-p0-psi-cast-receivers/result.json)
@@ -188,6 +190,8 @@ EditorPlugin 可按场景保存类型化工作区状态。真实编辑器重新�
 
 EditorImportPlugin 的类型化选项在真实 Import Dock 与 EditorFileSystem 实测。保留原生 StringName 和枚举标签，拒绝重复声明或错型输入，坏重导入保全原有产物。 [官方两版对照](../logs/development/beta3-p0-typed-editor-import/result.json)
 
+自定义文件导入器支持 Vector2i 默认选项和重导入参数。官方普通版与 .NET beta3 核对原生属性行、精确裁剪结果、错型时旧文件保全、恢复与注销。场景格式导入器对该类型仍整份拒绝。 [专项证据](../logs/development/beta3-p0-editor-import-vector2i/manifest.json)
+
 官方 beta3 CodeEdit 已验收上下文函数类型与匿名上下文参数。FIR 核对显式传参、空值守卫、扩展及挂起组合，拒绝缺少上下文、歧义或候选闭包不全的跳转。锁定版本接受 `context(_: T)` 和 `context(T) (A) -> B`。 [专项验收](../logs/development/beta3-p0-psi-context-types/result.json)
 
 关联工作树可在两处各有可信见证的普通父目录恢复总计不超过 64 个文件。官方无头真实中断后，正向、反向及混合暂存反向分别恢复 38、39、42 个路径，保留 Git 索引、引用和已存在目录的 inode。第二处缺见证、迟到占位、父目录替换、第三个父目录及超限均拒绝。 [专项验收](../logs/development/beta3-p0-submodule-witnessed-parent-pair/manifest.json)
@@ -321,6 +325,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 带 Godot Node 或 RefCounted 包装接收者的成员扩展访问器保有作者栈帧。真实远程断点核对 Sprite2D 销毁前后的对象 ID／Nil、私有内联 LabelSettings 的存活、已释放和空接收者，以及同实例帧与跨实例隔离。调试帧只存实例 ID。 [专项验收](../logs/development/beta3-p0-object-member-extension-accessors/result.json)
 
 私有内联成员扩展 getter 和 setter 可在已核验的不可变数学接收者上保有作者栈帧。官方 beta3 无头验证 Vector2i 接收者与参数、可空 Color/Nil、作者局部、同实例调用栈与外部实例隔离。旧版只有调用者一帧，候选命中四次访问器及返回后的调用者。 [断点证据](../logs/development/beta3-p0-inline-math-member-accessors/result.json)
+
+同一候选通过 beta3 无头非空接收者导航和双引擎 Vector2i 导入选项，Git 用原时限核对两种 65 文件拒绝、96 文件恢复及 97 文件拒绝。 [联合证据](../logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
 
 官方 beta3 无头通过筛选隐藏的 Kotlin 标签刷新与活动 GDScript 草稿保全、原生布局的最大尺寸拒绝和恢复。原实参失败分组在两提交按原门槛复验通过。 [联合证据](../logs/development/beta3-p0-round177-filter-layout-arguments/manifest.json)
 

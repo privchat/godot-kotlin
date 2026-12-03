@@ -1,0 +1,93 @@
+{
+  "headless": true,
+  "tested_commit": "a66ea389e7d1b3ae9af18eabb68c758d543633a4",
+  "exits": {
+    "kbudgetpsinotnull": 0,
+    "kbudgetpsielvisexit": 0,
+    "api": 0,
+    "vcs": 0
+  },
+  "original_full_exit": 1,
+  "original_failure": "obsolete refusal assertion",
+  "initial_integrated_import": {
+    "probe_exit": 1,
+    "kotlin_process_exit": 0,
+    "diagnostics": [
+      "WARNING: Scan thread aborted..."
+    ]
+  },
+  "recovery_cases": {
+    "single-shared-parent-pair-overflow": {
+      "requested": 65,
+      "restored": 0,
+      "timeout_seconds": 180,
+      "git_state_preserved": true
+    },
+    "single-structure-whole-and-interior-shared-parent-overflow": {
+      "requested": 65,
+      "restored": 0,
+      "timeout_seconds": 180,
+      "git_state_preserved": true
+    },
+    "three-target": {
+      "requested": 96,
+      "restored": 96,
+      "timeout_seconds": 180,
+      "git_state_preserved": true
+    },
+    "three-limit": {
+      "requested": 97,
+      "restored": 0,
+      "timeout_seconds": 180,
+      "git_state_preserved": true
+    }
+  },
+  "library_sha256": "e37a504141d777bf1d72a78d8c447a6330009d905e02f2cbeffe8c77ffea9fa4",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive_sha256": "61b3ea8b307aedcc5fbbeba3e3adc906be9f908f6b014eb8dc345be0e234ab77",
+  "members_sha256": {
+    "api/logs/csharp-reference-codesign.log": "5e678ceecc17b06aeb72bdc08f73602ef3186ea22c9b4027550fe0ba8918e994",
+    "api/logs/csharp-reference-editor-import-vector2i-csharp-warmup.log": "d2805b3c697abe4a04d6f4292079fdb99a17014e8e468f89181d8327a8a8c1c7",
+    "api/logs/csharp-reference-editor-import-vector2i-csharp.log": "7d6229d1dbb37937ab17cd1fdf5753fc0a72fdcebcf351cf4f07b913b6d197d4",
+    "api/logs/csharp-reference-editor-import-vector2i-kotlin-warmup.log": "c12e818dd63b4accb5f17ac6616a8404fefa2db0eeb1e2d4062107defa66cb8e",
+    "api/logs/csharp-reference-editor-import-vector2i-kotlin.log": "a559ba40379352af35520cbd1445ac6f0552d11c71caa043f19c8c11cf04f1e7",
+    "api/logs/dotnet-build.log": "ccefcb1a14a318ce74693f871364409834e8c0b9caa6f438cc02c098c506f93c",
+    "api/logs/official-engine-codesign.log": "732187d265803e8d4b40ead1d6a38339dd73fe5ee574d6410e2d16a9e3e23403",
+    "artifacts/csharp/artifact-edited.png": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e",
+    "artifacts/csharp/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "artifacts/csharp/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "artifacts/kotlin/artifact-edited.png": "0be815212cd68c730a926f3c3e7aabd2fa5635ccee66192140cac6f0a2db362e",
+    "artifacts/kotlin/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "artifacts/kotlin/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "engine/kbudgetpsielvisexit.log": "1031c85de68f306088431fb6273407b30978a24f91b277e2e33e0d97a8c5a1f0",
+    "engine/kbudgetpsinotnull.log": "176f088fe9b1815fc8fe9897754873c456e85b0d3e133bc37a7b92deb54a82ba",
+    "first-api-attempt/api.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "first-api-attempt/api.log": "d665198588635e01b57fb7fbb58d017f4339c80cf57e01886ee17b4bea33e8e1",
+    "first-api-attempt/api/logs/csharp-reference-codesign.log": "5e678ceecc17b06aeb72bdc08f73602ef3186ea22c9b4027550fe0ba8918e994",
+    "first-api-attempt/api/logs/csharp-reference-editor-import-vector2i-csharp-warmup.log": "d2805b3c697abe4a04d6f4292079fdb99a17014e8e468f89181d8327a8a8c1c7",
+    "first-api-attempt/api/logs/csharp-reference-editor-import-vector2i-csharp.log": "7d6229d1dbb37937ab17cd1fdf5753fc0a72fdcebcf351cf4f07b913b6d197d4",
+    "first-api-attempt/api/logs/csharp-reference-editor-import-vector2i-kotlin-warmup.log": "c12e818dd63b4accb5f17ac6616a8404fefa2db0eeb1e2d4062107defa66cb8e",
+    "first-api-attempt/api/logs/csharp-reference-editor-import-vector2i-kotlin.log": "16918c5af83110b98f29ff0c3e485306fa7cfef1bda52a43f8938361d0125115",
+    "first-api-attempt/api/logs/dotnet-build.log": "f33f9be6b1422063c47482ccd721350a58357f614e2db84fbf56fb3d956cc498",
+    "first-api-attempt/api/logs/official-engine-codesign.log": "732187d265803e8d4b40ead1d6a38339dd73fe5ee574d6410e2d16a9e3e23403",
+    "first-api-attempt/api/result.json": "20861fcd692fd90fb1e0e4e9bf5000b14ac14f8487709d6a625b38693fd1fa48",
+    "first-api-attempt/checks.exit": "e419292790bc075419ad164f08fd19bdf91b5f25b0a391de219c62fb32b525d0",
+    "previous-full/manifest.json": "22cee1c346c29a9a1911c34455af052bcc207b0771ac0386f00037790382aa11",
+    "previous-full/raw.zip": "5b0f22757f403b33eb653696e35ce800616e71c253c4edd3a33aee0572b85609",
+    "recovery-reproduction/README.md": "d9a6e4404dd2a6c81a2e0ca8306fc1c8d1a206fdf8317c10b1fc3a9693ef8d24",
+    "recovery-reproduction/READY.json": "1c84fbd4359cb2ea179c9f79b25b903a369dc963d80288058ef8a424169799a8",
+    "recovery-reproduction/diagnostic-red.log": "679f82e21b8ab41fbdfe1ba44cbaa45e3c3d0f500197b2dba435b667888dbb52",
+    "recovery-reproduction/unmodified-red.log": "32afc2c717b448c0af7155edbd942fb01c5b55ab553b6bb11ea9a22c865538e4",
+    "recovery/editor-vcs-submodule-grouped-directory-three-limit.log": "c74cc5283b4b6c6b477a4abcdf895210db74610b654464fc1072c84bb181d6df",
+    "recovery/editor-vcs-submodule-grouped-directory-three-target.log": "ea177f61716f8712eef841f0afd592ca77fb248ce8f5a1a25f1f8d756de50218",
+    "recovery/editor-vcs-submodule-grouped-file-single-shared-parent-pair-overflow.log": "87d6a360fe65d87c3d5ecb7c34dc56a98c59d7c7244a5dac168cd535a26dd3ef",
+    "recovery/editor-vcs-submodule-grouped-file-single-structure-whole-and-interior-shared-parent-overflow.log": "42cdf0940d4b78dab8c33a7d73905759665ed9807ba04b7235e4d5d996bf0828",
+    "runner/api.log": "7f84db1b24685ffaab741b7c8426c8929c53466398125c653a9626aedc12ea9f",
+    "runner/build.log": "4cee283b47453360bcc9d9ad0538abc1507816929ed8d543a2941a3a6ad6799e",
+    "runner/kbudgetpsielvisexit.log": "d31b1dfd6a17e4d5a18ba2830ec7ae6fc291839a1a5f36fc52303e21c0ee4531",
+    "runner/kbudgetpsinotnull.log": "8d9afe27820092150897bb15d11478d2d6e31bf5e88f3f2d2f55fcbed45be3ee",
+    "runner/orchestration.log": "117564d70fcae59d095981bdb94a98c2180afdc955e2457206ac3eb56a15e784",
+    "runner/setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "runner/vcs.log": "9836f660192f7f2b106ce3761d216dd48fdcae286d34df903a9dc841c32477e6"
+  }
+}

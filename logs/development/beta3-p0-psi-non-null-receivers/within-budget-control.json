@@ -1,0 +1,32 @@
+{
+  "tested_base_sha": "1a8dcc1f77cea3a4dcbbc29390fe6455dcc76c09",
+  "source_patch_sha256": "89c0dbb67ff89222c88d3259536022ca72e20f51cd2f7e7b29c95aa317c62408",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsinotnull",
+  "scope": "Same proposed non-null-assertion implementation with the source set inside the 768-file cap.",
+  "test_only_differences": "Removed the 769 same-package decoys and asserted within_budget instead of over_budget.",
+  "runner_exit": 0,
+  "engine_exit": 0,
+  "engine_seconds": 80.9,
+  "flags": {
+    "control": true,
+    "direct_property": true,
+    "grouped": true,
+    "inferred_local": true,
+    "direct_call": true,
+    "nullable_refused": true,
+    "missing_argument_refused": true,
+    "omitted_overload_refused": true,
+    "disk": true,
+    "within_budget": true
+  },
+  "fixture_sha256": {
+    "parity/editor_tooling.py": "6c53905cb6e5b85dfb36b5413fd089999f1a8014966ec2c344f9630f35514103",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "aa6cbe56d233e821931bd060a4057b11c088fdd0acbf8af39f8bf13f7c38af85"
+  },
+  "raw_sha256": "ea7984bca801a32645d256a496269940dc68f0b92b59f9fba4d93acdc3fcfa1a",
+  "raw_members_sha256": {
+    "candidate-small-kbudgetpsinotnull-engine.log": "280bc3d01b7caacf87c48341f707865897f52bb272c4f8edf142c481fac435f7",
+    "candidate-small-kbudgetpsinotnull-runner.log": "8d9afe27820092150897bb15d11478d2d6e31bf5e88f3f2d2f55fcbed45be3ee",
+    "candidate-small-kbudgetpsinotnull.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

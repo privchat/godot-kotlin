@@ -1,0 +1,51 @@
+{
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "passed": false,
+  "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+  "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "kotlin_library_sha256": "40aa793dd6ff1f4266eb29e98b3d5d9b7fc4ee883874ed489f7ae2b0dc5dff11",
+  "kotlin_built_deploy_match": true,
+  "kotlin_engine_codesign_exit": 0,
+  "cases": {
+    "passed": false,
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-editor-import-vector2i-kotlin-warmup.log",
+      "exit": 1,
+      "seconds": 2.0,
+      "trace": [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I default=false first=true vector=false inspector=false refused=true recovered=false cleanup=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=1"
+      ],
+      "diagnostics": [
+        "ERROR: Error importing 'res://tiles.r190crop'.",
+        "ERROR: Error importing 'res://tiles.r190crop'."
+      ],
+      "log": "csharp-reference-editor-import-vector2i-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "artifact-initial.png",
+          "size": 94,
+          "sha256": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab"
+        }
+      ],
+      "expected_refusal": true,
+      "expected_refusal_diagnostics": [
+        "ERROR: Error importing 'res://tiles.r190crop'."
+      ],
+      "passed": false,
+      "scene_refusal": []
+    }
+  }
+}
