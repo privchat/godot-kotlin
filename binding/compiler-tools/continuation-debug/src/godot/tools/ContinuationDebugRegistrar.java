@@ -1146,10 +1146,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isAccessorCollectionType(type, name.asString(), 0));
         }
 
-        private boolean isDetachedFixedArrayArgument(IrType type) {
+        private boolean isDetachedArrayReceiver(IrType type) {
             var name = IrTypesKt.getClassFqName(type);
-            return name != null && name.parent().asString().equals("kotlin") && name.asString().endsWith("Array") &&
-                isAccessorCollectionType(type, name.asString(), 0);
+            return name != null && (PACKED_ARGUMENT_TYPES.contains(name) ||
+                (name.parent().asString().equals("kotlin") && name.asString().endsWith("Array") &&
+                    isAccessorCollectionType(type, name.asString(), 0)));
         }
 
         private boolean isDetachedValueTuple(IrType type, int depth) {
@@ -1173,7 +1174,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var type = argument.getType();
                 if (argument.getKind() == IrParameterKind.ExtensionReceiver) {
                     if (!formals.isEmpty() || !(isDetachedObjectArgument(type) || isAccessorMathType(type) ||
-                        isDetachedFixedArrayArgument(type) || isDetachedGodotValueType(type))) return null;
+                        isDetachedArrayReceiver(type) || isDetachedGodotValueType(type))) return null;
                     // The function's compiler-owned extension receiver is the Kotlin
                     // this. It must not replace the engine invocation's instance.
                     formals.add(new DetachedFormal(argument, "this"));

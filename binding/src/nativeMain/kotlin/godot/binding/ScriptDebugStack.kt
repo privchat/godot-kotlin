@@ -302,6 +302,7 @@ internal fun debugValue(value: Any?): CValue {
     }
     snapshotDebugTuple(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }
+    snapshotDebugPackedArray(value)?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.

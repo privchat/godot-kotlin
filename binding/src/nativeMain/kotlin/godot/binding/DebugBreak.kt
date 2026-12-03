@@ -104,20 +104,22 @@ private fun snapshotAccessorArgument(value: Any?): Any? {
     else "Callable($kind, unavailable)"
 }
 
+internal fun snapshotDebugPackedArray(value: Any?): CValue? = when (value) {
+    is PackedByteArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) { it.toLong() }
+    is PackedInt32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) { it.toLong() }
+    is PackedInt64Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY) { it }
+    is PackedFloat32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY) { it.toDouble() }
+    is PackedFloat64Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY) { it }
+    is PackedStringArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) { it }
+    is PackedVector2Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY) { it }
+    is PackedVector3Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY) { it }
+    is PackedVector4Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY) { it }
+    is PackedColorArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY) { it }
+    else -> null
+}
+
 private fun snapshotAuthoredContainer(value: Any?): Any? {
-    when (value) {
-        is PackedByteArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) { it.toLong() }
-        is PackedInt32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) { it.toLong() }
-        is PackedInt64Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY) { it }
-        is PackedFloat32Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY) { it.toDouble() }
-        is PackedFloat64Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY) { it }
-        is PackedStringArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) { it }
-        is PackedVector2Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY) { it }
-        is PackedVector3Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY) { it }
-        is PackedVector4Array -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY) { it }
-        is PackedColorArray -> packedAccessorValue(value.values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY) { it }
-        else -> null
-    }?.let { return it }
+    snapshotDebugPackedArray(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
         if (!godot.api.Thread.isMainThread()) return ACCESSOR_COLLECTION_UNAVAILABLE
@@ -269,12 +271,12 @@ private fun <E> packedAccessorValue(
     items: List<E>,
     type: GDExtensionVariantType,
     widen: (E) -> Any,
-): Any {
+): CValue {
     // Each accepted wrapper copies a list of primitive, string or final math values.
     // Bound the paused frame before constructing a detached, typed payload.
     if (items.size > MAX_ACCESSOR_COLLECTION_ITEMS ||
         items.sumOf { (it as? String)?.length?.toLong() ?: 0L } > MAX_ACCESSOR_COLLECTION_TEXT) {
-        return "<packed array exceeds debug limit>"
+        return CValue.Text("<packed array exceeds debug limit>")
     }
     return PackedArray.snapshot(type, items.map(widen)).containerValue()
 }

@@ -3118,6 +3118,46 @@ def detached_unsigned_long_array_callbacks(source):
     }, expected
 
 
+def detached_packed_receiver_callbacks(source):
+    store = "kotlin_debug_store_packed_receiver"
+    invoke = "kotlin_debug_invoke_packed_receiver"
+    clear = "kotlin_debug_clear_packed_receiver"
+
+    def marked(label):
+        return next(i for i, line in enumerate(source, 1)
+                    if line.endswith("// packed receiver callback " + label))
+
+    before, after, call, caller = map(marked, ("before", "after", "call", "caller"))
+    function = "lambda in " + store
+    snapshots = {
+        "this": ["PackedInt64Array(-9223372036854775808, 9007199254740993, 9223372036854775807)"] * 2
+                + ['"<packed array exceeds debug limit>"'] * 2,
+        "points": ["PackedVector2Array(3, 9, 5, 4)"] * 4,
+    }
+    return {
+        "anchors": [before, after, caller],
+        "calls": [[store], [invoke, "live"], [invoke, "budget"], [clear]],
+        "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, before, function, STORE, call, invoke],
+                                 [6, STORE, after, function, STORE, call, invoke],
+                                 [3, STORE, caller, invoke]] * 2,
+        "unique_locals": ["this", "points", "amount", "result"],
+        "variant_frame_prefix": "lambda in ",
+        "variant_values": snapshots,
+        "expected_variants": [
+            variant for oversized in (False, True) for stop in (before, after)
+            for variant in ([stop, "this", "String" if oversized else "PackedInt64Array"],
+                            [stop, "points", "PackedVector2Array"])
+        ],
+        "present_locals": {before: ["this", "points", "amount"], after: ["this", "points", "amount"],
+                           caller: ["result"]},
+        "absent_locals": {before: ["result"], after: ["result"], caller: ["this", "amount"]},
+        "results": ["stored", "8:3:2", "8:65:2", "cleared"],
+    }, [([STORE, before, function], {"amount": 7, "result": None}),
+        ([STORE, after, function], {"amount": 7, "result": None}),
+        ([STORE, caller, invoke], {"amount": None, "result": 8})] * 2
+
+
 def detached_psi_signature_callbacks(source):
     store = "kotlin_debug_store_psi_callback"
     invoke = "kotlin_debug_invoke_psi_callback"
@@ -7015,6 +7055,7 @@ CASES = {
     "detached-fixed-array-callbacks": detached_fixed_array_callbacks,
     "detached-unsigned-array-callbacks": detached_unsigned_array_callbacks,
     "detached-unsigned-long-array-callbacks": detached_unsigned_long_array_callbacks,
+    "detached-packed-receiver-callbacks": detached_packed_receiver_callbacks,
     "detached-mixed-snapshot-callbacks": detached_mixed_snapshot_callbacks,
     "detached-math-receiver-callback": detached_math_receiver_callback,
     "detached-multi-scalar-callback-frame": detached_multi_scalar_callback_frame,

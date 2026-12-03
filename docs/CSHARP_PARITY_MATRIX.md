@@ -352,6 +352,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 官方 beta3 的 `EditorSyntaxHighlighter._get_supported_languages` 用原生 `PackedStringArray` 承载 Kotlin 字符串或 StringName 列表，Kotlin 脚本反射报告同一返回类型。真实 ScriptEditor 验证语言列表、注册后的自动选择及注销清理，标准版与官方 .NET 版共享结果一致。 [双引擎实跑](../logs/development/beta3-p0-round186-highlighter-language-list/manifest.json)
 
+官方 beta3 远程调试在已保存回调中验证 PackedInt64Array 接收者和实时 PackedVector2Array 参数。六个停点与八个类型化快照通过，含精确 Int64 值、65 项超限及未受影响的参数。运行结果与资源清理保持一致，四项调试回归通过。 [无头实跑](../logs/development/beta3-p0-round198-debug-packed-array-receivers/manifest.json)
+
 官方 beta3 远程调试通过 `ULongArray` 回调的六个停点和八个类型化快照。快照内每个无符号值以十进制文本表示，覆盖 `2^63` 和 `ULong.MAX_VALUE`，并核对入口快照、修改后的参数和 65 项数组的预算提示。原有较窄无符号及有符号数组专项通过。 [无头实跑](../logs/development/beta3-p0-round194-debug-unsigned-long-arrays/manifest.json)
 
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)

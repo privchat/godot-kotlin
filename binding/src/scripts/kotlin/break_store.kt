@@ -12135,6 +12135,36 @@ class BreakStore : GodotScript() {
         return "cleared"
     }
 
+    private var packedReceiverCallback: (godot.scripting.PackedInt64Array.(godot.scripting.PackedVector2Array) -> Long)? = null
+
+    fun kotlin_debug_store_packed_receiver(): String {
+        packedReceiverCallback = { points ->
+            var amount = points.values[0].x.toLong() + points.values[1].y.toLong()
+            check(values[0] == Long.MIN_VALUE) // packed receiver callback before
+            amount += 1L // packed receiver callback after
+            amount
+        }
+        return "stored"
+    }
+
+    fun kotlin_debug_invoke_packed_receiver(mode: String): String {
+        val callback = packedReceiverCallback ?: return "cleared"
+        val receiver = godot.scripting.PackedInt64Array(
+            if (mode == "budget") List(65) { Long.MIN_VALUE }
+            else listOf(Long.MIN_VALUE, 9007199254740993L, Long.MAX_VALUE),
+        )
+        val points = godot.scripting.PackedVector2Array(
+            listOf(godot.scripting.Vector2(3.0, 9.0), godot.scripting.Vector2(5.0, 4.0)),
+        )
+        val result = receiver.callback(points) // packed receiver callback call
+        return "$result:${receiver.values.size}:${points.values.size}" // packed receiver callback caller
+    }
+
+    fun kotlin_debug_clear_packed_receiver(): String {
+        packedReceiverCallback = null
+        return "cleared"
+    }
+
     fun kotlin_debug_clear_mixed_snapshots(): String {
         storedMixedSnapshots = null
         return "cleared"

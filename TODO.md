@@ -39,6 +39,8 @@
 
 - [x] **范围运算接收者导航**。真实 CodeEdit 验证 `..` 与 `..<` 的精确跳转，错误操作数和遗漏更具体重载时拒绝。[无头实跑](logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
 
+- [x] **远程调试 PackedArray 回调**。原生 PackedInt64 接收者与 PackedVector2 参数在六个停点正确显示，超限提示和四项回归均通过。[无头实跑](logs/development/beta3-p0-round198-debug-packed-array-receivers/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

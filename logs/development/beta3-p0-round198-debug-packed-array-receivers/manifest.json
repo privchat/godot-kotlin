@@ -1,0 +1,203 @@
+{
+  "headless": true,
+  "base": "93ecaf1c6ee4128e2c275ce621cef84c2b30c20d",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "native_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "probe": "python3 -B -u parity/debugger_authored_conditions.py --case detached-packed-receiver-callbacks --log <log>",
+    "regressions": [
+      "detached-fixed-array-callbacks",
+      "detached-unsigned-long-array-callbacks",
+      "detached-container-callback-frame",
+      "property-packed-setter-arguments"
+    ]
+  },
+  "exits": {
+    "baseline.build.exit": 0,
+    "baseline.probe.exit": 1,
+    "candidate.build.exit": 0,
+    "candidate.probe.exit": 0,
+    "detached-fixed-array-callbacks.exit": 0,
+    "detached-unsigned-long-array-callbacks.exit": 0,
+    "detached-container-callback-frame.exit": 0,
+    "property-packed-setter-arguments.exit": 0
+  },
+  "baseline_stacks": [
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12160,
+      "kotlin_debug_invoke_packed_receiver"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12160,
+      "kotlin_debug_invoke_packed_receiver"
+    ]
+  ],
+  "candidate_stacks": [
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12143,
+      "lambda in kotlin_debug_store_packed_receiver",
+      "res://scripts/break_store.kt",
+      12159,
+      "kotlin_debug_invoke_packed_receiver"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12144,
+      "lambda in kotlin_debug_store_packed_receiver",
+      "res://scripts/break_store.kt",
+      12159,
+      "kotlin_debug_invoke_packed_receiver"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12160,
+      "kotlin_debug_invoke_packed_receiver"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12143,
+      "lambda in kotlin_debug_store_packed_receiver",
+      "res://scripts/break_store.kt",
+      12159,
+      "kotlin_debug_invoke_packed_receiver"
+    ],
+    [
+      6,
+      "res://scripts/break_store.kt",
+      12144,
+      "lambda in kotlin_debug_store_packed_receiver",
+      "res://scripts/break_store.kt",
+      12159,
+      "kotlin_debug_invoke_packed_receiver"
+    ],
+    [
+      3,
+      "res://scripts/break_store.kt",
+      12160,
+      "kotlin_debug_invoke_packed_receiver"
+    ]
+  ],
+  "candidate_variants": [
+    [
+      12143,
+      "this",
+      "PackedInt64Array",
+      "PackedInt64Array(-9223372036854775808, 9007199254740993, 9223372036854775807)",
+      true
+    ],
+    [
+      12143,
+      "points",
+      "PackedVector2Array",
+      "PackedVector2Array(3, 9, 5, 4)",
+      true
+    ],
+    [
+      12144,
+      "this",
+      "PackedInt64Array",
+      "PackedInt64Array(-9223372036854775808, 9007199254740993, 9223372036854775807)",
+      true
+    ],
+    [
+      12144,
+      "points",
+      "PackedVector2Array",
+      "PackedVector2Array(3, 9, 5, 4)",
+      true
+    ],
+    [
+      12143,
+      "this",
+      "String",
+      "\"<packed array exceeds debug limit>\"",
+      true
+    ],
+    [
+      12143,
+      "points",
+      "PackedVector2Array",
+      "PackedVector2Array(3, 9, 5, 4)",
+      true
+    ],
+    [
+      12144,
+      "this",
+      "String",
+      "\"<packed array exceeds debug limit>\"",
+      true
+    ],
+    [
+      12144,
+      "points",
+      "PackedVector2Array",
+      "PackedVector2Array(3, 9, 5, 4)",
+      true
+    ]
+  ],
+  "runtime_and_cleanup": [
+    [
+      [
+        "stored",
+        "8:3:2",
+        "8:65:2",
+        "cleared"
+      ],
+      "headless",
+      0
+    ]
+  ],
+  "sha256": {
+    "tools_lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "6b35fd1c36a4ea4120693e9446a5aaa57aac1ecdff01f92d83a0da57c3ff28ce",
+    "raw.zip": "972c3fbacd04dd1d5033044ddfd09a3aafd06a05943835bc0239f105f33a6f5e"
+  },
+  "members_sha256": {
+    "source.patch": "b3c9716814d269269a64fe62c2c1817bc183da9b4fc886105529eb32ae51e3c3",
+    "candidate.py": "75808986db3c742e301b2c5855c9366b188bc2db82e20de05e6c6340fe56cc83",
+    "run.sh": "b6900b50f64beb2702e8916233cd60109768b663a3dffb007540acfd76182dd1",
+    "final.zsh": "7468737807d43afa251d9bc6701554d76ae0eb767e9eda54582eda5f865a11e5",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.probe.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.probe.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-fixed-array-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-unsigned-long-array-callbacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "detached-container-callback-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "property-packed-setter-arguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "intermediate/candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "intermediate/candidate.build.log": "8050a0c4cccaa20592ab6720c37f57e0a93540213563cf57e25a0f77469fa706",
+    "intermediate/candidate.engine.log": "86eb0407c35f2fb42ff0186fa1eceb09fe17d6b9b59290bee479c8e6bcbc2a14",
+    "intermediate/candidate.probe.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "intermediate/candidate.probe.log": "18305ceff4609be6b51929720aacce33f8a03aa494efb62f4451eaca1675c452",
+    "live-wrapper-pass/candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "live-wrapper-pass/candidate.build.log": "0243256e17d152038f4204aa59433609f2200e355fbb616faf7f69a7e4d966f4",
+    "live-wrapper-pass/candidate.engine.log": "1712cdccd9d0c94b06d6f5449e72cfb94a4a4a1390c57712caf4bb21c364ec03",
+    "live-wrapper-pass/candidate.probe.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "live-wrapper-pass/candidate.probe.log": "74b7ef2e51a61fd7d86d7cb3a6194865cfc413ce43ef7fd2d4673129878f3c8f",
+    "baseline.build.log": "c6822726e067d7181d51daf78479ddae8fc3cfed80053a1d9c7f626d5d3e3f32",
+    "baseline.probe.log": "edde6f37ad473f4e69c634a17bd50876583e087bedf640f982d0b61e41c5a9b5",
+    "baseline.engine.log": "809e2a81f5811bb7b84379ce59eacc415cb3ebf7d0fd913e2db9cb8e3174fde8",
+    "candidate.build.log": "c82eb5c12cc96831ea8de53bee6cf8f58bbfcfc6cf27b4aaa700bcd4af50902c",
+    "candidate.probe.log": "74b7ef2e51a61fd7d86d7cb3a6194865cfc413ce43ef7fd2d4673129878f3c8f",
+    "candidate.engine.log": "ec349e689d40cb7d05920ff69ab3219dec6c9fd7c58e115a6bdde5c6f1f70d0c",
+    "detached-fixed-array-callbacks.log": "d45004370811217f62f133f42e562b2b5b63ab202571c48f7c1d717f0aaff794",
+    "detached-fixed-array-callbacks.engine.log": "9c42e05ea135ac46159dd4bccf59656ef4056b1cb8f557d103e7f8f1c9c64101",
+    "detached-unsigned-long-array-callbacks.log": "12a888c95d348847727d37cb98e276d3dbe12b6a9fabc9702a8813579f2ec961",
+    "detached-unsigned-long-array-callbacks.engine.log": "8f86f51b660dc0d1f20a8cbc4cb863b69efdd0aa85d8ab5847adcc51432bdd7e",
+    "detached-container-callback-frame.log": "2c885bea0f1870cd3cea11e2bc4e9cc16b3d4f5acfd21fb587b8ce77a3c3b45b",
+    "detached-container-callback-frame.engine.log": "6c37df450ab9e3202b09c99e29a9a480aa6bedab7b0c92b287363b1a6fc2c28c",
+    "property-packed-setter-arguments.log": "5304bcc3b76db53e9bde78bb827973067bbd6118f628f8fa24e35c2a7575d0b4",
+    "property-packed-setter-arguments.engine.log": "55a063a143e56674cd175735a26850b992d2453efab6025a635460e7dfb09ed3"
+  }
+}

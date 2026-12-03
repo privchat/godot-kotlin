@@ -15371,7 +15371,8 @@ def main():
                        "--log", str(LOGS / "debugger-detached-psi-signature-callbacks-engine.log")],
                       "debugger-detached-psi-signature-callbacks", timeout=150).strip())
         for name in ("detached-object-receiver-callbacks", "detached-math-receiver-callback",
-                     "detached-unsigned-array-callbacks", "detached-unsigned-long-array-callbacks"):
+                     "detached-unsigned-array-callbacks", "detached-unsigned-long-array-callbacks",
+                     "detached-packed-receiver-callbacks"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"), "--case", name,
                            "--log", str(LOGS / f"debugger-{name}-engine.log")],
                           f"debugger-{name}", timeout=150).strip())
