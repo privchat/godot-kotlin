@@ -1,0 +1,28 @@
+{
+  "headless": true,
+  "base": "9fbb6b4490b9fd1027648571319bb3ab42c68266",
+  "native_artifact_source": "9ebffa9aec37074b62672c6add1d4d94f3e1c7da",
+  "engine": "official Godot 4.8-beta3 c51ff06e8 macOS arm64",
+  "java_toolchain": "Homebrew OpenJDK 17, --release 17",
+  "kotlin_toolchain": "2.4.21 locked compiler embeddable and standard library",
+  "codeedit_command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiexplicittypes",
+  "exits": {
+    "baseline-host": 1,
+    "candidate-host": 0,
+    "direct-host-comparison": 0
+  },
+  "sha256": {
+    "source.patch": "dd69cbb125841e0fdebf0bd383a9391972fe080272d22c0cce395d004af5f203",
+    "baseline-host.log": "a105b9ddaa2c97614660375bc2a80c6a9cbbd39f9e15dc6dd1155acb6e515cf6",
+    "candidate-host.log": "10239c7afb76ddc69729117aca661fe0f1d26105b5714e1dafd1a1ff2fc7ca62",
+    "direct-host-comparison.log": "1c03d51993e0b92d7a6802a300c31b911e6f08bd23c706bc3d2df03c71423857",
+    "psi.log": "87b3a443d3bd08b2c507bf839cc69d23a7c58fce55a3a16f1d43283c7bd6c3cf",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "6640537df52610bcd5d98a9c020fa576aeeaccace92eb1400334afcd5afa4c77",
+    "baseline_editor_completion_jar": "7353b9b3015f2bcc037e515d62c287d23436729a69d2e9b52e84aa3c88307e3a",
+    "candidate_editor_completion_jar": "8b2ede3dc1f2c9df98da8e174011b32d5361b035eaaf766f42ef43d33e7b3800"
+  },
+  "archive_sha256": "fe36efd9bf55e2ffc084e18d28eb309a397b66c6428e10f86ac0a4ecf86bf35f",
+  "candidate_scope": "The archived source.patch was tested. The later dev.py registration schedules the same CodeEdit command in aggregate regression."
+}

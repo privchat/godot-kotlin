@@ -1259,7 +1259,18 @@ public final class SourceLookupShape {
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) {
                     return selector ? authoredLambdaCall(call, callee, nested) : lazyValue(call, callee, nested);
                 }
-                if (!call.getTypeArguments().isEmpty() || call.getValueArguments().size() > 16) return false;
+                if (call.getValueArguments().size() > 16) return false;
+                var typeArguments = call.getTypeArguments();
+                if (!typeArguments.isEmpty()) {
+                    if (!selector || authoredLambdaBody || typeArguments.size() > 8) return false;
+                    // A written type can determine the result receiver. Include its full source dependencies
+                    // and leave applicability, overloads and substitution to the clean FIR check.
+                    for (var argument : typeArguments) {
+                        if (argument.getProjectionKind() != KtProjectionKind.NONE
+                                || !argument.getAnnotationEntries().isEmpty()
+                                || !type(argument.getTypeReference())) return false;
+                    }
+                }
                 var bound = binding(callee.getReferencedName());
                 boolean receiverFunction = selector && bound != null && bound.receiverFunction();
                 if (receiverFunction) names.add(callee.getReferencedName());

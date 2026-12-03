@@ -9518,6 +9518,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-callback-result", "kbudgetpsicallbackresult"),
         ("editor-budget-psi-elvis-exit", "kbudgetpsielvisexit"),
         ("editor-budget-psi-bound-result", "kbudgetpsiboundresult"),
+        ("editor-budget-psi-explicit-types", "kbudgetpsiexplicittypes"),
         ("editor-budget-psi-cast-receivers", "kbudgetpsicasts"),
         ("editor-budget-psi-arithmetic-receivers", "kbudgetpsiarithmetic"),
         ("editor-budget-psi-branch-scope", "kbudgetpsibranchscope"),

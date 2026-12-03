@@ -10,6 +10,8 @@
 - [x] **Git 恢复边界**。四组恢复专项均按预期退出，覆盖超限拒绝及工作区保全。[原命令与退出码](logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
 - [x] **远程调试元组显示**。真实远程断点和单步捕获到原生 Array `origin: ["spawn", 7]`。第 4 步中的旧显示断言已修正，调试专项复验退出 0。[调试日志与退出码](logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)
 
+- [x] **显式泛型调用导航**。官方 beta3 CodeEdit 在超预算项目中通过直接泛型调用和局部推断两个准确跳转，缺类型或候选文件超限仍拒绝。[专项实跑](logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

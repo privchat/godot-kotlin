@@ -244,6 +244,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_callback_result")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiboundresult":
 		call_deferred("_kotlin_budget_psi_bound_result")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiexplicittypes":
+		call_deferred("_kotlin_budget_psi_explicit_types")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsinotnull":
 		call_deferred("_kotlin_budget_psi_not_null_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
@@ -22956,6 +22958,74 @@ func _kotlin_budget_psi_bound_result() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close bound reference result probe")
 	print("KOTLIN_BUDGET_PSI_BOUND_RESULT_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_explicit_types() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "explicit type receiver navigation requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.explicittypes.*\n"
+	var row := prefix.count("\n")
+	var control := """fun inspect(value: proof.explicitresult.GenericExact): Int {
+    return value.typedRank(3)
+}
+"""
+	var call := """fun inspect(receiver: GenericReceiver, key: GenericKey): Int {
+    return receiver.pickTyped<proof.explicitresult.GenericExact>(key).typedRank(3)
+}
+"""
+	var local := """fun inspect(receiver: GenericReceiver, key: GenericKey): Int {
+    val selected = receiver.pickTyped<proof.explicitresult.GenericExact>(key)
+    return selected.typedRank(3)
+}
+"""
+	var control_ok := await _budget_lambda_target(editor, base, prefix + control,
+		"GenericExact.kt", "fun typedRank(value: Int)", row + 1, "typedRank")
+	var direct_ok := await _budget_lambda_target(editor, base, prefix + call,
+		"GenericExact.kt", "fun typedRank(value: Int)", row + 1, "typedRank")
+	var local_ok := await _budget_lambda_target(editor, base, prefix + local,
+		"GenericExact.kt", "fun typedRank(value: Int)", row + 2, "typedRank")
+	editor.text = prefix + call.replace("GenericExact", "MissingExplicitType")
+	var invalid := await _p5295_lookup_refused(editor, base, "typedRank", row + 1,
+		editor.get_line(row + 1).find("typedRank") + 1)
+	var omitted_path := "res://scripts/ZGenericNarrow.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "explicit type receiver overload witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + call
+	var omitted := await _p5295_lookup_refused(editor, base, "typedRank", row + 1,
+		editor.get_line(row + 1).find("typedRank") + 1)
+	var restored := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(restored != null, "failed to restore explicit type overload witness")
+	if restored != null:
+		restored.store_string(exact)
+		restored.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
+	print("KOTLIN_BUDGET_PSI_EXPLICIT_TYPES control=", control_ok, " direct=", direct_ok,
+		" inferred_local=", local_ok, " missing_type_refused=", invalid,
+		" omitted_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(control_ok and direct_ok and local_ok and invalid and omitted and unchanged and indexed,
+		"explicit generic receiver did not preserve the exact target or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close explicit type receiver probe")
+	print("KOTLIN_BUDGET_PSI_EXPLICIT_TYPES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_not_null_receivers() -> void:
