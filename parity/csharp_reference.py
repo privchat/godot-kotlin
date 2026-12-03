@@ -3146,7 +3146,7 @@ def compare_texture_format_widths(binary, project, env, dev):
             "kotlin_texture_layered_probe": "TextureLayersReference",
             "kotlin_texture_volume_probe": "TextureVolumeReference",
         },
-        "stock=true exact=true recovered=true released=true", 20, binary, project, env, dev,
+        "stock=true exact=true recovered=true released=true", 21, binary, project, env, dev,
     )
 
 

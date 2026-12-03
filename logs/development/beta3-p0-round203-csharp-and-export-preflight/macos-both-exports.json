@@ -1,0 +1,50 @@
+{
+  "headless": true,
+  "base": "2ba48d338250ab6610b634d34692a8439158ca98",
+  "material_patch_sha256": "4b4d1b527f7aaf568d4cdd24baa1a5461b6f6a3d95ffe942072d7d963209b353",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "template_archive_sha256": "bd6ee33da077c870f413e8eca82faddf1b5523ee596ff6f032caeba6bb69c3e3",
+  "template_member_sha256": "9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7",
+  "products": {
+    "Debug": {
+      "exit": 0,
+      "bundle_archive": "KotlinPreview-Debug.zip",
+      "bundle_archive_bytes": 55531530,
+      "bundle_archive_sha256": "0324c9decb32ffef4cf6a0d1d6dab998e1d4e4ecd284f6f1860d9215f5843e6f",
+      "archive_codesign_exit": 0,
+      "scenes": 64,
+      "pck_sha256": "1ddabae95c4d55d3a14d3c7dd7ad7d7e2a190816f09b1689f9b5a8b75a51f315",
+      "packaged_dylib_sha256": "cae22fa115e984ece391fc93eaeb65f4ee50d47ae16c5a7569fdbe57ec44cb6a",
+      "packaged_dylib_uuid": "6BF6AB92-E684-3796-A6AF-6FD2EF845326",
+      "engine_error_lines": 264
+    },
+    "Release": {
+      "exit": 0,
+      "bundle_archive": "KotlinPreview-Release.zip",
+      "bundle_archive_bytes": 46778264,
+      "bundle_archive_sha256": "210557e800704d4e4ecd15345742ce464e2d012b7203955766eca9c5bba228a6",
+      "archive_codesign_exit": 0,
+      "scenes": 64,
+      "pck_sha256": "1ddabae95c4d55d3a14d3c7dd7ad7d7e2a190816f09b1689f9b5a8b75a51f315",
+      "packaged_dylib_sha256": "711eea25e2efe01559910648575dbdaa90ecfcc85e745877f5f988e6a14eb040",
+      "packaged_dylib_uuid": "B7DC45A7-6701-3609-B790-BA6AF67A5041",
+      "engine_error_lines": 224
+    }
+  },
+  "result_archive_sha256": "aac7f535fec2aaae00c900407b7bfe30d0b3e2888775e00d26184ae57a0481ec",
+  "members_sha256": {
+    "run.zsh": "110b51a14f0d647a7675b897874bb84ef43916b213bde62a585f09b4d6820984",
+    "verify-artifacts.py": "58b53b8b07882500af546c5e3000240a57930baea0d08ae4b078c97232079914",
+    "template-input-precheck.log": "08242ebe94e0843becde6358c30547a57c720795d253eeb26cd7547a03e5b8de",
+    "template-input-precheck.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "export-macos.log": "9977e8f897933e24593f540297d22016c27d601f7f5d18c3a2a99594bc19e367",
+    "export-macos.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "export-macos-release.log": "5635ea86550a6ae47a19db5d37ba6dfb178dd6b205cb4228c59c543496179569",
+    "export-macos-release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "macos-export.json": "da0eb0aaaf4e06265a2b9510116f051b474e2d8f77373606be1dbba945dcf700",
+    "macos-release-export.json": "3d8d279e662e1ca10bc13a67860b0ad53f1b60c75beb5b0e53db624acba7bfb5",
+    "artifact-Debug.log": "1798ba80318b59303fe481894da0691f455dae947bc1d9db04d2e05de4e48892",
+    "artifact-Release.log": "94bb3a139c05b6788556f1fbd256e8624629369c55d2d30c00a90bab43cdc2f7"
+  }
+}

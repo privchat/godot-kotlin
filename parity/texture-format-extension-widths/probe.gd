@@ -35,11 +35,12 @@ func _probe() -> void:
 		texture.call("kotlin_set_fixture_format", Image.FORMAT_RGBA8)
 		recovered = texture.get_format() == Image.FORMAT_RGBA8 and recovered
 		if texture is TextureLayered:
-			for kind in [0, 1, 2, 3]:
+			for kind in [TextureLayered.LAYERED_TYPE_2D_ARRAY, TextureLayered.LAYERED_TYPE_CUBEMAP,
+					TextureLayered.LAYERED_TYPE_CUBEMAP_ARRAY]:
 				texture.call("kotlin_set_fixture_layered_type", kind)
 				exact = texture.get_layered_type() == kind and exact
 			if not csharp:
-				for invalid in [WRAP + 1, 1 - WRAP, -1, -9223372036854775807 - 1, 9223372036854775807]:
+				for invalid in [WRAP + 1, 1 - WRAP, -1, 3, -9223372036854775807 - 1, 9223372036854775807]:
 					texture.call("kotlin_set_fixture_layered_type", invalid)
 					refusals.append(texture.get_layered_type() == 0)
 			texture.call("kotlin_set_fixture_layered_type", 1)
@@ -56,6 +57,6 @@ func _probe() -> void:
 	var released := ids.all(func(id: int) -> bool: return not is_instance_id_valid(id))
 	print("TEXTURE_FORMAT_ENUM_SHARED stock=", stock, " exact=", exact, " recovered=", recovered, " released=", released)
 	print("TEXTURE_FORMAT_ENUM_REFUSALS ", "typed" if csharp else str(refusals))
-	var passed := stock and exact and recovered and released and (csharp or refusals.count(true) == 20)
+	var passed := stock and exact and recovered and released and (csharp or refusals.count(true) == 21)
 	print("TEXTURE_FORMAT_ENUM_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

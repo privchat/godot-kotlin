@@ -1,0 +1,23 @@
+{
+  "headless": true,
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "material_candidate": "4d490633f873e000a886fb3fb8a70fb34edf08fc",
+  "csharp_original": {
+    "exit": 1,
+    "passed_checks": 173,
+    "total_checks": 174,
+    "failed_check": "texture_formats",
+    "archive_sha256": "a773e1be0619509f498059c0ef728ef28d60a49a8cd39e3988a4bd062e556be7"
+  },
+  "texture_correction": {
+    "official_standard_exit": 0,
+    "official_dotnet_exit": 0,
+    "archive_sha256": "1c4779c685af2f6565beff4f10cc57c5bd5a443d6dfd1f41c14e57837e627090"
+  },
+  "macos_both_exports": {
+    "debug_exit": 0,
+    "release_exit": 0,
+    "headless_scenes_per_configuration": 64,
+    "archive_sha256": "aac7f535fec2aaae00c900407b7bfe30d0b3e2888775e00d26184ae57a0481ec"
+  }
+}

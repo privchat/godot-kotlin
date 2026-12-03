@@ -1,0 +1,63 @@
+{
+  "base": "4d490633f873e000a886fb3fb8a70fb34edf08fc",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "scope": "The pinned TextureLayered layer type enum declares exactly 0, 1, 2. Treat 3 as invalid on Kotlin and check fallback instead of treating the raw .NET uint as a valid enum.",
+  "exits": {
+    "baseline-kotlin": 1,
+    "baseline-csharp": 0,
+    "diagnostic-trace-kotlin": 1,
+    "candidate-kotlin": 0,
+    "candidate-csharp": 0
+  },
+  "candidate": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "TEXTURE_FORMAT_ENUM_SHARED stock=true exact=true recovered=true released=true"
+      ],
+      "refusals": [
+        "TEXTURE_FORMAT_ENUM_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-texture-format-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.4,
+      "workflow": [
+        "TEXTURE_FORMAT_ENUM_SHARED stock=true exact=true recovered=true released=true"
+      ],
+      "refusals": [
+        "TEXTURE_FORMAT_ENUM_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-texture-format-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "sha256": {
+    "standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "dotnet": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "native": "729bb59835ef112dba3d05e71bb9298fe2aff9d9365be67de0881042c5d047a6",
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "1c4779c685af2f6565beff4f10cc57c5bd5a443d6dfd1f41c14e57837e627090"
+  },
+  "members_sha256": {
+    "trace/source.patch": "ed2e28c28c1f845be50666e4ffece3d228adc663d815ee78619824ad5b9e9062",
+    "trace/verify.py": "914618ead16a5f53099d493449ef2eee7745f8ecacc3bdb13d36809c3cd6da29",
+    "trace/texture-probe.gd": "469d27a1d7e302db553417be1ccfc51e66eb3ce63ca0f007983890d06ce37738",
+    "trace/texture-trace.log": "7fd61e19a80476ba16658eec797e1918f208ffaa4ca8fccf8623caa02122a648",
+    "trace/texture-trace.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "trace/candidate.json": "6f1d6fa2b7ca99e1646be294667da20183d7c9fcf094bb305b0385838876e00b",
+    "trace/candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "trace/candidate.log": "6f1d6fa2b7ca99e1646be294667da20183d7c9fcf094bb305b0385838876e00b",
+    "trace/csharp-reference-texture-format-widths-csharp.log": "080222bfd4aba5400bad2a5978bb932cc035c42ba2aa1b2a0f4625a1850e6f6d",
+    "trace/csharp-reference-texture-format-widths-kotlin.log": "2d115aa21b368d3ae31b29eba65c69253ee6d292d8e3f6a9200868656706c12a",
+    "repo/logs/development/csharp-reference-texture-format-widths-csharp.log": "96602112c513a6dbf6925d4876477737ce52d80b61ddb171e598ff1fe21eba0c",
+    "repo/logs/development/csharp-reference-texture-format-widths-kotlin.log": "3f0cedcc3192c9518507d6e4a6f47da0f10c1389b854f6f886b93687c3249813"
+  }
+}
