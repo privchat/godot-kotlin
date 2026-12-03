@@ -1,0 +1,1342 @@
+{
+  "canonical_head": "1a8b775b13cd1d431e03ecd693d825ae58b87e25",
+  "deployed_head": "a393b6c0fde23bc3a03fb202ab1e24b38fc62cee",
+  "deployed_patch_sha256": "0f2b40f10db5ab0112e3c05e910f6751506df3456f487185f945618f3385d540",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_library_sha256": "e427c96d006dc6cb5111d207e87954c4935dcbfc6e84dcac6a01d0f80264dd31",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "planned": [
+    "detached-object-receiver-callbacks",
+    "detached-math-receiver-callback",
+    "detached-unsigned-array-callbacks",
+    "detached-typed-math-callback-frame",
+    "detached-container-callback-frame",
+    "detached-math-rows-callback-frames",
+    "detached-destructured-callback-frames",
+    "detached-colored-tuple-callback-frames",
+    "detached-zero-argument-callbacks",
+    "detached-implicit-argument-callback",
+    "complex-lambda-headers",
+    "detached-tuple-callback-frames",
+    "detached-math-tuple-callback-frames",
+    "detached-general-object-callback-frames",
+    "detached-multi-scalar-callback-frame",
+    "detached-object-callback-frame",
+    "detached-wrapper-callback-frame",
+    "foreign-returning-lambda-snapshot",
+    "structured-elvis-when",
+    "safe-values",
+    "grouped-membership",
+    "split-type-operands",
+    "grouped-type-operands",
+    "closing-type-operands",
+    "split-bound-references",
+    "split-unbound-references",
+    "split-parameterized-references",
+    "closing-reference-receivers",
+    "leading-reference-operators",
+    "split-class-references",
+    "grouped-boolean",
+    "local-updates",
+    "odd-divisors",
+    "parity-divisors",
+    "forced-bit-divisors",
+    "cross-width-divisors",
+    "bounded-arithmetic-divisors",
+    "rotated-divisors",
+    "wrap-and-product-divisors",
+    "lowest-bit-divisors",
+    "offset-xor-divisors",
+    "inline-fallback-locals",
+    "inline-extrema-locals",
+    "inline-computed-callback-locals",
+    "crossinline-callback-locals",
+    "inline-derived-binding-locals",
+    "inline-try-callback-locals",
+    "inline-nullable-callback-locals",
+    "inline-typed-scalar-locals",
+    "immutable-callback-step",
+    "selected-authored-callback-locals",
+    "nested-authored-callback-locals",
+    "subject-selected-callback-locals",
+    "ordered-guard-argument-locals",
+    "branch-guard-divisors",
+    "relay-guard-divisors",
+    "alias-guard-divisors",
+    "subject-guard-divisors",
+    "range-guard-divisors",
+    "earlier-inline",
+    "standard-inline",
+    "repeat-inline-locals",
+    "result-inline-branches",
+    "result-selected-callbacks",
+    "iterable-inline-locals",
+    "fold-inline-locals",
+    "iterable-map-expression",
+    "iterable-map-indexed",
+    "iterable-filter-results",
+    "collection-prefix-predicates"
+  ],
+  "steps": [
+    {
+      "case": "detached-math-receiver-callback",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-math-receiver-callback",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-math-receiver-callback.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "1e2f009ce4a09a1e3ae968553594fd81c2976cf363755faa97cb6e3902a2bae1"
+    },
+    {
+      "case": "detached-object-receiver-callbacks",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-object-receiver-callbacks",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-object-receiver-callbacks.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "c143daf4ac29a85a68450f3f11a59d213d843c35056d04d6a538308b3aed988d"
+    },
+    {
+      "case": "detached-unsigned-array-callbacks",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-unsigned-array-callbacks",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-unsigned-array-callbacks.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.2,
+      "stdout_sha256": "9d40328499078972a251b6eb5e0db73cf0da15ba67f6d8a64bb84ac990f04fbc"
+    },
+    {
+      "case": "detached-typed-math-callback-frame",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-typed-math-callback-frame",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-typed-math-callback-frame.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "7cfe403d86eabe908aca53ee94416845fa3083ba43549befd7f4fcbde0bfd9ff"
+    },
+    {
+      "case": "detached-container-callback-frame",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-container-callback-frame",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-container-callback-frame.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.1,
+      "stdout_sha256": "042f8c702a28aa06c3cc6075b3d4fc45d46143bb767fd6e7ab56ebc123f70e4e"
+    },
+    {
+      "case": "detached-math-rows-callback-frames",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-math-rows-callback-frames",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-math-rows-callback-frames.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.9,
+      "stdout_sha256": "7a9d3b798c51991dfd958d3c748d6072b547916967158e3f0a8b3aa0cceca928"
+    },
+    {
+      "case": "detached-destructured-callback-frames",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-destructured-callback-frames",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-destructured-callback-frames.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "9d720a3f84fa39bbcb030c472b5ed47e20661add64e4cd223cd9b25692b8f296"
+    },
+    {
+      "case": "detached-colored-tuple-callback-frames",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-colored-tuple-callback-frames",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-colored-tuple-callback-frames.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "7dea667678d229c5d09f9293abc6ed968b0bbc1dac10586aa8ef60f04969dfd3"
+    },
+    {
+      "case": "detached-zero-argument-callbacks",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-zero-argument-callbacks",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-zero-argument-callbacks.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "d3c44726c2b6c3fea664b0164e0187fe330470f80d512148b4aada460e9dbbd0"
+    },
+    {
+      "case": "detached-implicit-argument-callback",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-implicit-argument-callback",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-implicit-argument-callback.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "3bb6bbe3ce36b7835b274382eb014aac4627e652b4904b54f2f0683ee754bfdb"
+    },
+    {
+      "case": "complex-lambda-headers",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "complex-lambda-headers",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/complex-lambda-headers.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "39b756499d046e4a2e7a6c59140ea1a3cfca7be68506047f7d43964172ef4ddd"
+    },
+    {
+      "case": "detached-tuple-callback-frames",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-tuple-callback-frames",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-tuple-callback-frames.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.2,
+      "stdout_sha256": "0a983df53cca192f3f108e2dfc86979bc922a1a41f27aa0f325d782596707aa4"
+    },
+    {
+      "case": "detached-math-tuple-callback-frames",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-math-tuple-callback-frames",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-math-tuple-callback-frames.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "de7e17de49c825b53ffd129e42c3a70f69bf0084902e747c951f521da289e112"
+    },
+    {
+      "case": "detached-general-object-callback-frames",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-general-object-callback-frames",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-general-object-callback-frames.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.5,
+      "stdout_sha256": "50b565b00de8d57ca3c6dfb5cdbd2120a57462440c1f4c562e08a9bcbb5dc60b"
+    },
+    {
+      "case": "detached-multi-scalar-callback-frame",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-multi-scalar-callback-frame",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-multi-scalar-callback-frame.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "4df03f3d4df4b9285bce3e439615a5ddd8ec7ba76a7c915a56bac15ecbc2b164"
+    },
+    {
+      "case": "detached-object-callback-frame",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-object-callback-frame",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-object-callback-frame.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.1,
+      "stdout_sha256": "0f9f6713b59b363f7d4cf8cd2100855a5887c96c0482d8abd674557fe70c3e32"
+    },
+    {
+      "case": "detached-wrapper-callback-frame",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "detached-wrapper-callback-frame",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/detached-wrapper-callback-frame.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.9,
+      "stdout_sha256": "76d5cbeae054d221b5474b03a5d5fd7267df29c94812395fbb6664032faa630b"
+    },
+    {
+      "case": "foreign-returning-lambda-snapshot",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "foreign-returning-lambda-snapshot",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/foreign-returning-lambda-snapshot.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "stdout_sha256": "0d7240057ceb93520b4c5a0abc199210c3d1b193c664e1ee4c9f6baf6fd28852"
+    },
+    {
+      "case": "structured-elvis-when",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "structured-elvis-when",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/structured-elvis-when.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "9b2fab07e3a3860c38103253fb0383b139faf1264e58c20158d4b3e802674d97"
+    },
+    {
+      "case": "safe-values",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "safe-values",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/safe-values.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "stdout_sha256": "54a2cbf959f2ad0b16399edbed7168e0596f163596980cdee27bd7d988945738"
+    },
+    {
+      "case": "grouped-membership",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "grouped-membership",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/grouped-membership.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "stdout_sha256": "9fdb207182c99f65a128c1431f471be4c0ce2489269c7ce8a47a4ca02fed2ebd"
+    },
+    {
+      "case": "split-type-operands",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "split-type-operands",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/split-type-operands.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.6,
+      "stdout_sha256": "0ddf7ddf1699988e289f9c0c269e6258c0db9440b3f6243c5b5e2ba453be4179"
+    },
+    {
+      "case": "grouped-type-operands",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "grouped-type-operands",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/grouped-type-operands.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "317b081ae99381d62071b19f0d18cb8c84d6e9f0320d1480e9388b85121f4bfd"
+    },
+    {
+      "case": "closing-type-operands",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "closing-type-operands",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/closing-type-operands.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.6,
+      "stdout_sha256": "ca2c12debfc5e2f153ad8c025a0191cd5d158212b3df927b86cee08d70cf7caf"
+    },
+    {
+      "case": "split-bound-references",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "split-bound-references",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/split-bound-references.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.8,
+      "stdout_sha256": "bdf9a69d6a14517f58992823892e331cb5b316c9703edd5bb3742a409f8489d8"
+    },
+    {
+      "case": "split-parameterized-references",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "split-parameterized-references",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/split-parameterized-references.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "506f83a31c2fb577624a3edc1583f0511a567dece9434790d99db52614986fe6"
+    },
+    {
+      "case": "split-unbound-references",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "split-unbound-references",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/split-unbound-references.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "e74370f6fe8013dc1f73cc05d027d87beefaafb6beda498a54c21e78209ba1c8"
+    },
+    {
+      "case": "closing-reference-receivers",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "closing-reference-receivers",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/closing-reference-receivers.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.2,
+      "stdout_sha256": "12a758258bb231abfe4d829c8dc3fee16a8af594e2f5df404e6a1dbd416214fd"
+    },
+    {
+      "case": "leading-reference-operators",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "leading-reference-operators",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/leading-reference-operators.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "fd1ea54fd529ff1b3ab9832c1a3e6d99d1f7d8016bf8faabaecfccfc88f8edcc"
+    },
+    {
+      "case": "split-class-references",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "split-class-references",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/split-class-references.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.8,
+      "stdout_sha256": "0e9da5c519cee7a3fdada5ae0f42ae8498e4b0568306a78f496f74acfad61005"
+    },
+    {
+      "case": "grouped-boolean",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "grouped-boolean",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/grouped-boolean.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "stdout_sha256": "4cd8c32ac3b4ee70aea03292dcf657988ce32cff3eeb271704ec14019ed2b2f6"
+    },
+    {
+      "case": "local-updates",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "local-updates",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/local-updates.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "stdout_sha256": "b646031834812f4a3696606e139d38a4940ca8ed381076cfb5e3fc840cc971c6"
+    },
+    {
+      "case": "odd-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "odd-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/odd-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.6,
+      "stdout_sha256": "8c320c4fb2f5d2672adc14bf653bf52fb7e93d7defbed35f54d7040f5e33d1f7"
+    },
+    {
+      "case": "parity-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "parity-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/parity-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.0,
+      "stdout_sha256": "9ca4c88f2c969a664cc527f48cdc3f82fca08634a40fcbaa37cf28b81a7ed830"
+    },
+    {
+      "case": "forced-bit-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "forced-bit-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/forced-bit-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.0,
+      "stdout_sha256": "21347476855d8f1e885593b150cc8ae23b4a02dc08b500dcfd642a5705d57711"
+    },
+    {
+      "case": "cross-width-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "cross-width-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/cross-width-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.7,
+      "stdout_sha256": "cf4a4372adc4e8b936ddbc218ce8bc2bcd6b2da80b82df974524facee6099036"
+    },
+    {
+      "case": "bounded-arithmetic-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "bounded-arithmetic-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/bounded-arithmetic-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.7,
+      "stdout_sha256": "3cad8851cb1145f8871857616722a6ea1d5b82f182e6ce92d233a812ef65e45b"
+    },
+    {
+      "case": "rotated-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "rotated-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/rotated-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.3,
+      "stdout_sha256": "4aab88251ccb510fdfd9a7ea2f6b1bc6fac514b84dbb5e2a3c5265b8eaefca4b"
+    },
+    {
+      "case": "wrap-and-product-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "wrap-and-product-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/wrap-and-product-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.0,
+      "stdout_sha256": "9cd6e94f921cdbbcf71dd72e4051cc209e35fe36f98e28de19445879e7dc7af2"
+    },
+    {
+      "case": "lowest-bit-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "lowest-bit-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/lowest-bit-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.7,
+      "stdout_sha256": "ede01d5193a8f998f2896687efa1fc20d994de71ad65ced9f99ce1424eade0c3"
+    },
+    {
+      "case": "offset-xor-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "offset-xor-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/offset-xor-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.5,
+      "stdout_sha256": "ba9b2ab3d3762fa9b0b28fea9e0aa7dafb1c39cbe0bac8d986cc19e4d27ce8d3"
+    },
+    {
+      "case": "inline-fallback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-fallback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-fallback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.9,
+      "stdout_sha256": "ecd3fe6a4de4300a24660c44fe716dd69753653af17a762c6a12bb5aa0671961"
+    },
+    {
+      "case": "inline-extrema-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-extrema-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-extrema-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.0,
+      "stdout_sha256": "5f69b382fd0ba5c377e5a9a355925b661019e0c7a16b81ba164e707ad42ff0b1"
+    },
+    {
+      "case": "inline-computed-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-computed-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-computed-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.5,
+      "stdout_sha256": "14e47dbd75ef19d6cb9cfd2b954f3aa7988ea3b8543cdd10af4ccb840d42907c"
+    },
+    {
+      "case": "crossinline-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "crossinline-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/crossinline-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "5717311569b1db2fcc615a0bdb375ec5d8d2663c348a2e0eb8f15928cebb6f1f"
+    },
+    {
+      "case": "inline-derived-binding-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-derived-binding-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-derived-binding-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "stdout_sha256": "5b3c0d1aebaa70cd10f8c3d9bf67bd62a52228a5b32c69906afab571e5a3ff2d"
+    },
+    {
+      "case": "inline-try-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-try-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-try-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.8,
+      "stdout_sha256": "32ff413026fdef00b931182692d3347a8a270f0a4aea01881f3c02d0fcb8e79f"
+    },
+    {
+      "case": "inline-nullable-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-nullable-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-nullable-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "89501b75955f79c174f5ebad44a7f3528de26f2c2da9556cec880435e33f75a0"
+    },
+    {
+      "case": "inline-typed-scalar-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "inline-typed-scalar-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/inline-typed-scalar-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "stdout_sha256": "84404f5ef38e355dcd697682b050fb027d2a823f38ae03e28864ea894b636c1e"
+    },
+    {
+      "case": "immutable-callback-step",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "immutable-callback-step",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/immutable-callback-step.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.0,
+      "stdout_sha256": "edc12a2f8162b67a4085ed41e03528117d60274bb6203bee74a6d84bcec72256"
+    },
+    {
+      "case": "selected-authored-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "selected-authored-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/selected-authored-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "403a4586a4c25c9e4e8c9157d5b4ef180b4f228fd70c378f48e14940f30e378d"
+    },
+    {
+      "case": "nested-authored-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "nested-authored-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/nested-authored-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.5,
+      "stdout_sha256": "c593cdea2dbb452a84b8d50060e2fb37dfe64d3cda97f319e1889a7078ee509f"
+    },
+    {
+      "case": "subject-selected-callback-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "subject-selected-callback-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/subject-selected-callback-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.6,
+      "stdout_sha256": "585a163872cfae113b052e9232558a77ffc1c4ece6b2c745550933f972cffa66"
+    },
+    {
+      "case": "ordered-guard-argument-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "ordered-guard-argument-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/ordered-guard-argument-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "6260dec0cfbdbf3c91b65fa1489cad395441cad3009bd17abaa7e7b4f7ca4619"
+    },
+    {
+      "case": "branch-guard-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "branch-guard-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/branch-guard-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "stdout_sha256": "be58698903a918c6dbc6797cb0d2bd6618d0a5cf974ac356a70f2550c0243ea7"
+    },
+    {
+      "case": "relay-guard-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "relay-guard-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/relay-guard-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "stdout_sha256": "f333669165455cc73ad0f69225805600d8bfecefb52298f6bd9fd758d0fa1b9f"
+    },
+    {
+      "case": "alias-guard-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "alias-guard-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/alias-guard-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "stdout_sha256": "71aecf05b6929c5bc144a757c0ce5bb361eef513a0f8c0d7e8cb17587cf4a77e"
+    },
+    {
+      "case": "subject-guard-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "subject-guard-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/subject-guard-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "84280976983a8f5eb0ea794172ba69dcf50daec9ae2123c698e9cb51a72791ed"
+    },
+    {
+      "case": "range-guard-divisors",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "range-guard-divisors",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/range-guard-divisors.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "75d7a813186d24aa9b5e7e162c90806d0deca9c58c0f12a14d9b0db55068ecce"
+    },
+    {
+      "case": "earlier-inline",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "earlier-inline",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/earlier-inline.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.4,
+      "stdout_sha256": "07ba584048a3a1f8c592f0ee41d2d09f302e06b0c01623c03ffdc59283e1a5e0"
+    },
+    {
+      "case": "standard-inline",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "standard-inline",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/standard-inline.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.3,
+      "stdout_sha256": "f6b9485a2f6e628bfdd7291b48bb49d16490f8c92844272e04467769014ef37b"
+    },
+    {
+      "case": "repeat-inline-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "repeat-inline-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/repeat-inline-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "5589037944a990b3a91855e2419f540134d42d7de6039af629809d077a52bce9"
+    },
+    {
+      "case": "result-inline-branches",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "result-inline-branches",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/result-inline-branches.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "f092925d646b36fa1ab2037b54ad2618d1c5272738be82576a98f46b3758dc03"
+    },
+    {
+      "case": "result-selected-callbacks",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "result-selected-callbacks",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/result-selected-callbacks.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.1,
+      "stdout_sha256": "0f852380a69553c61736ea023c4b7d7647437d17a897413bef11cbc7718d3853"
+    },
+    {
+      "case": "iterable-inline-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "iterable-inline-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/iterable-inline-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.2,
+      "stdout_sha256": "f5129bb935e7a2ec5cdb241ff5db077f0d4215a06ff5314933c137e380209f7b"
+    },
+    {
+      "case": "fold-inline-locals",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "fold-inline-locals",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/fold-inline-locals.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "989429833bd64233e1f2404610eb26d3d23e9531bfbffdc3902661bc3d4ff179"
+    },
+    {
+      "case": "iterable-map-indexed",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "iterable-map-indexed",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/iterable-map-indexed.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 1.9,
+      "stdout_sha256": "2b4eca98589c2e5781885e02c12f8c5eb034ddd52fa8a32ccabffa17883b7e4a"
+    },
+    {
+      "case": "iterable-map-expression",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "iterable-map-expression",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/iterable-map-expression.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 3.9,
+      "stdout_sha256": "08b7a127bcab5c4d84449e87c9c9cbb55a526281fbda156bd8fbe3d4cde49551"
+    },
+    {
+      "case": "iterable-filter-results",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "iterable-filter-results",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/iterable-filter-results.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.1,
+      "stdout_sha256": "6b00b2c7bc613e8e939b149f3b76e9a627660877e09519222a0027793059e2d2"
+    },
+    {
+      "case": "collection-prefix-predicates",
+      "command": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-B",
+        "-u",
+        "/tmp/godot-r77.jTr85R/repo/parity/debugger_authored_conditions.py",
+        "--workspace",
+        "/tmp/godot-editor-next.jMTEbZ/repo",
+        "--case",
+        "collection-prefix-predicates",
+        "--log",
+        "/private/tmp/godot-formal-debug-tail.I8y52R/collection-prefix-predicates.engine.log"
+      ],
+      "exit": 0,
+      "seconds": 2.9,
+      "stdout_sha256": "9180f54bd919b5d4945a18938d4f835adc585db7c1d940b1633658b2e327ac36"
+    }
+  ]
+}

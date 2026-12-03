@@ -1,0 +1,16 @@
+{
+  "result": "passed",
+  "cases": 70,
+  "exit": 0,
+  "results_sha256": "4df17922e1ef77afbe4a3c7fb46dfcda75e7c79aad6a5cd20fe87fe4d654ed08",
+  "raw_sha256": "54bc00973c9996f57d66a71a9cc3c5e93ad14a9b59d3e804d45f455d2f26dc3e",
+  "native_library_sha256": "e427c96d006dc6cb5111d207e87954c4935dcbfc6e84dcac6a01d0f80264dd31",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "first": "detached-object-receiver-callbacks",
+  "last": "collection-prefix-predicates",
+  "harness_commit": "1a8b775b13cd1d431e03ecd693d825ae58b87e25",
+  "deployed_base": "a393b6c0fde23bc3a03fb202ab1e24b38fc62cee",
+  "deployed_patch_sha256": "0f2b40f10db5ab0112e3c05e910f6751506df3456f487185f945618f3385d540",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "scope": "Independent post-setter debugger preflight on the importer candidate build."
+}
