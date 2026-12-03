@@ -1,0 +1,58 @@
+{
+  "base": "bc505487ca9bf9cb3ff2bf5329391dad9bba047f",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "editor_jar": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 editorCompletionPluginJar",
+    "codeedit": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiindexedupdate",
+    "psi": "python3 verify-shape.py <scratch>",
+    "existing_control": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiindexedread"
+  },
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "control": 0
+  },
+  "markers": {
+    "baseline": [
+      "KOTLIN_BUDGET_PSI_INDEXED_UPDATE direct=true inferred=true missing_set_refused=false omitted_set_refused=false disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_INDEXED_UPDATE_RESULT failures=1"
+    ],
+    "candidate": [
+      "KOTLIN_BUDGET_PSI_INDEXED_UPDATE direct=true inferred=true missing_set_refused=true omitted_set_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_INDEXED_UPDATE_RESULT failures=0"
+    ],
+    "control": [
+      "KOTLIN_BUDGET_PSI_INDEXED_READ control=true indexed_receiver=true property_chain=true inferred_multi_index=true wrong_index_refused=true omitted_get_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_INDEXED_READ_RESULT failures=0"
+    ]
+  },
+  "sha256": {
+    "tools_lock": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_library": "e68687aaa674f3b70c1526d6082125fcf0c80b06c3ad387b4c1a5e4194c5868a",
+    "baseline_editor_completion_jar": "65fea9b617671764ca8d306b8608359fc79153a8e4a80a15740409ba264a3703",
+    "candidate_editor_completion_jar": "61e3173802822a26dde401cf24753374502365988a13ea7a713f892710d4405f",
+    "archive": "b5215cdbad8a829fd0e7d2c67c16c32f22a06f7f4e6f9a1f63b225ec12bee1b2"
+  },
+  "members_sha256": {
+    "source.patch": "05650f6d72edfc557df1116b1a996394bba90e226be9de187022ba1d2d1eb574",
+    "run.zsh": "b761634acd336cf4d696bf32d2f2056d0f11fd6c4ef05a28311a5ddcc378b1b1",
+    "rerun.zsh": "e9a798d22bd67f811ed64015d4de3389b26a6b12b396da13fd2816759008f53c",
+    "verify-final.zsh": "3600444edda9826315ee79a856b9e409e3a8081224b16900c7d9ebfd368dcd79",
+    "baseline.log": "ded0d336c79bce3ef207bf7fd5dbb483760bee3564b55d5b4c3577f5287508f5",
+    "baseline.engine.log": "686141fdc85ff68206bec557da8396377c77e93e934b3283a9d9f69ffd2e5a71",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.log": "7a14187252861cd160361d3574822eaac1ec3fe0fbb9819a52d4d67bccaa0856",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "efe541c661f02481abd3b84c71b15c9ba452ef2804387386bfe3961c46c5ff6f",
+    "candidate.engine.log": "ade4363e113438b168b1e9188ac1e37b2778251da48ef28c2c01b19a6c64d235",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify-shape.py": "26494a05dcda5f0f45a66ab21c679e9ce531866fb4ddf9c9a93f08f16b25b330",
+    "psi.log": "b512b0e226ac7f4a9efdbaef34a18576acfddb710d224dba22202b2c82abb7c4",
+    "control.log": "66ad424a430d60ce965bcbf19fcfba2ba48983d6037f645c0dc5810246cdf47d",
+    "control.engine.log": "72a0ae091464f369bd45fbda930f4dc7515812582c38ec200a4d9063e8ef4e43",
+    "control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

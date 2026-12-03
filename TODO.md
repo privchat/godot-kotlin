@@ -61,6 +61,8 @@
 
 - [x] **翻译解析器的原生扩展名列表**。Localization 的五项模板工作流通过，Kotlin 反射类型正确，四份 POT 正文与 .NET 对照一致。[双引擎实跑](logs/development/beta3-p0-round209-translation-packed-extensions/manifest.json)
 
+- [x] **索引更新结果导航**。超预算 CodeEdit 验证前缀和局部推断的准确重载，缺少 `set` 或候选不完整时拒绝。[无头实跑](logs/development/beta3-p0-round211-indexed-update-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

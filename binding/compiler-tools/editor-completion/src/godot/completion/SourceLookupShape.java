@@ -1224,10 +1224,16 @@ public final class SourceLookupShape {
             return value instanceof KtPostfixExpression assertion && assertion.getOperationToken() == KtTokens.EXCLEXCL;
         }
 
-        private boolean writeTarget(KtExpression value, int depth) {
+        private boolean writeTarget(KtExpression value, int depth, boolean indexedUpdate) {
             // Scoped template lookup can prove read dependencies, not interpolation writes.
             if (value == null || PsiTreeUtil.getParentOfType(value, KtBlockStringTemplateEntry.class,
                     true, KtFile.class) != null) return false;
+            if (indexedUpdate && value instanceof KtArrayAccessExpression access) {
+                // An indexed update reads and writes the same evaluated indices. Keep both
+                // operator families in the witness before FIR checks the update and its result.
+                names.add("set");
+                return receiver(access.getArrayExpression(), depth) && readIndex(access, depth);
+            }
             var leaf = value instanceof KtQualifiedExpression qualified ? qualified.getSelectorExpression() : value;
             if (!(leaf instanceof KtNameReferenceExpression reference)) return false;
             if (reference == use) write = true;
@@ -1336,7 +1342,7 @@ public final class SourceLookupShape {
                 if (!updateOperator(operation)) return false;
                 names.add(operation == KtTokens.PLUSPLUS ? "inc" : "dec");
                 names.add("getValue");
-                return writeTarget(unary.getBaseExpression(), nested);
+                return writeTarget(unary.getBaseExpression(), nested, true);
             }
             if (!selector && value instanceof KtBinaryExpression binary) {
                 var token = binary.getOperationToken();
@@ -1348,7 +1354,7 @@ public final class SourceLookupShape {
                         names.add(operator + "Assign");
                         names.add("getValue");
                     }
-                    return writeTarget(binary.getLeft(), nested) && expression(binary.getRight(), false, nested);
+                    return writeTarget(binary.getLeft(), nested, false) && expression(binary.getRight(), false, nested);
                 }
                 var resultOperator = binaryValueOperator(binary);
                 if (resultOperator != null) {

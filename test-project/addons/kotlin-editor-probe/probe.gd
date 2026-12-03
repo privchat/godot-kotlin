@@ -250,6 +250,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_not_null_receivers")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicasts":
 		call_deferred("_kotlin_budget_psi_cast_receivers")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedupdate":
+		call_deferred("_kotlin_budget_psi_indexed_update")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiindexedread":
 		call_deferred("_kotlin_budget_psi_indexed_read")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsibranchlocal":
@@ -23334,6 +23336,67 @@ func _kotlin_budget_psi_cast_receivers() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close cast receiver probe")
 	print("KOTLIN_BUDGET_PSI_CAST_RECEIVERS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_indexed_update() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "indexed updates require headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.indexedupdate.*\n"
+	var row := prefix.count("\n")
+	var direct := """fun inspect(box: IndexUpdateBox, key: IndexUpdateKey): Int {
+    return (++box[key]).inspectUpdate(3)
+}
+"""
+	var local := """fun inspect(box: IndexUpdateBox, key: IndexUpdateKey): Int {
+    val updated = box[key]--
+    return updated.inspectUpdate(3)
+}
+"""
+	var direct_ok := await _budget_lambda_target(editor, base, prefix + direct,
+		"IndexUpdateExact.kt", "fun inspectUpdate(value: Int)", row + 1, "inspectUpdate")
+	var local_ok := await _budget_lambda_target(editor, base, prefix + local,
+		"IndexUpdateExact.kt", "fun inspectUpdate(value: Int)", row + 2, "inspectUpdate")
+	editor.text = prefix + local.replace("box: IndexUpdateBox", "box: IndexUpdateReadOnly")
+	var missing := await _p5295_lookup_refused(editor, base, "inspectUpdate", row + 2,
+		editor.get_line(row + 2).find("inspectUpdate") + 1)
+	var omitted_path := "res://scripts/ZIndexUpdateWrite.kt"
+	var exact := FileAccess.get_file_as_string(omitted_path)
+	var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "indexed set witness unavailable")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+		hidden.close()
+	editor.text = prefix + direct
+	var omitted := await _p5295_lookup_refused(editor, base, "inspectUpdate", row + 1,
+		editor.get_line(row + 1).find("inspectUpdate") + 1)
+	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
+	_check(fixed != null, "could not restore indexed set witness")
+	if fixed != null:
+		fixed.store_string(exact)
+		fixed.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	print("KOTLIN_BUDGET_PSI_INDEXED_UPDATE direct=", direct_ok, " inferred=", local_ok,
+		" missing_set_refused=", missing, " omitted_set_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	_check(direct_ok and local_ok and missing and omitted and unchanged and indexed,
+		"indexed update did not preserve exact member targets or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close indexed update probe")
+	print("KOTLIN_BUDGET_PSI_INDEXED_UPDATE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_indexed_read() -> void:
