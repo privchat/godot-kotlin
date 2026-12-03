@@ -1590,6 +1590,13 @@ class ReboundNamespace {
                             "AMutationBroad": "operator fun Any.inc(): MutationCounter = MutationCounter()",
                             "ZMutationExact": "operator fun MutationCounter.inc(): MutationCounter = this\n"
                                               "operator fun MutationCounter.dec(): MutationCounter = this",
+                            "InfixModels": "class InfixBasis\nclass InfixKey\nclass InfixOther\n"
+                                           "class InfixExact {\n"
+                                           "    fun infixRank(value: Int): Int = value\n"
+                                           "    fun infixRank(value: Any): Int = 0\n}",
+                            "AInfixBroad": "class InfixBroad { fun infixRank(value: Int): Int = 0 }\n"
+                                           "infix fun InfixBasis.assemble(key: Any): InfixBroad = InfixBroad()",
+                            "ZInfixExact": "infix fun InfixBasis.assemble(key: InfixKey): InfixExact = InfixExact()",
                             "ArithBroad": "class ArithBroad { fun mathRank(value: Int): Int = 0 }",
                             "ArithExact": "class ArithExact {\n"
                                           "    fun mathRank(value: Int): Int = value\n"

@@ -336,6 +336,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - 官方 beta3 的 Double 分组对照覆盖 Int64 和 String 外键、相邻大整数内键及空值，两边的 `.tres` 和 `.res` 均精确保留数据值。`.tres` 重载后两边都保留内层字典类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照返回无类型内层字典。 [双引擎实跑](../logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)
 - 官方 beta3 通过普通 String 键的 Double 分组验收，外层保存为 STRING、内层保存为 INT 字典键，可空单元保留 NIL。Inspector 核对撤销重做，调用核对精确键和值及错误参数拒绝，标准版与官方 .NET 版资源值往返一致。 [双引擎实跑](../logs/development/beta3-p0-round192-text-key-weight-profiles/manifest.json)
 
+- 官方 beta3 CodeEdit 验收具普通名称的 Kotlin 中缀函数结果导航。直接调用和局部推断均采集两个操作数以及中缀候选，FIR 确认后才返回准确重载。错误操作数或遗漏更具体候选时拒绝，范围、自增自减和算术用例继续通过。 [无头实跑](../logs/development/beta3-p0-round205-infix-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)

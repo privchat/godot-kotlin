@@ -32,6 +32,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 超预算 CodeEdit 可核对直接、分组或局部推断中的非空断言。闭包包含原操作数的依赖，FIR 必须无错误并唯一定位成员。可空接收者、无法解析的实参和候选缺失时拒绝。 [专项验收](../logs/development/beta3-p0-psi-non-null-receivers/result.json)
 
+官方 beta3 CodeEdit 验收具普通名称的 Kotlin 中缀函数结果导航。直接调用和局部推断均采集两个操作数以及中缀候选，FIR 确认后才返回准确重载。错误操作数或遗漏更具体候选时拒绝，范围、自增自减和算术用例继续通过。 [无头实跑](../logs/development/beta3-p0-round205-infix-receiver-navigation/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)

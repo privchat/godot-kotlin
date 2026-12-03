@@ -51,6 +51,8 @@
 
 - [x] **官方 C# 无头对照整组复验**。候选 d8d50044 的 174 项对照和 36 个共享场景均通过，纹理枚举已复验。[完整日志](logs/development/beta3-p0-round204-official-csharp-no-window/manifest.json)
 
+- [x] **中缀调用接收者导航**。超预算 CodeEdit 对直接和局部推断的中缀结果精确跳转，错误操作数及遗漏更具体重载时拒绝。[无头实跑](logs/development/beta3-p0-round205-infix-receiver-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

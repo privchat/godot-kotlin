@@ -22740,6 +22740,43 @@ func _kotlin_budget_psi_arithmetic_receivers() -> void:
 		" immutable_refused=", invalid_mutation, " omitted_refused=", omitted_mutation, " disk=", mutation_disk)
 	_check(direct_mutation and inferred_mutation and invalid_mutation and omitted_mutation and mutation_disk,
 		"mutation result receiver did not preserve exact targets or safe refusals")
+	var infix_direct := """fun inspect(basis: InfixBasis, key: InfixKey): Int {
+    return (basis assemble key).infixRank(3)
+}
+"""
+	var infix_local := """fun inspect(basis: InfixBasis, key: InfixKey): Int {
+    val selected = basis assemble key
+    return selected.infixRank(3)
+}
+"""
+	var direct_infix := await _budget_lambda_target(editor, base, prefix + infix_direct,
+		"InfixModels.kt", "fun infixRank(value: Int)", row + 1, "infixRank")
+	var inferred_infix := await _budget_lambda_target(editor, base, prefix + infix_local,
+		"InfixModels.kt", "fun infixRank(value: Int)", row + 2, "infixRank")
+	editor.text = prefix + infix_local.replace("basis assemble key", "key assemble basis")
+	var invalid_infix := await _p5295_lookup_refused(editor, base, "infixRank", row + 2,
+		editor.get_line(row + 2).find("infixRank") + 1)
+	var infix_path := "res://scripts/ZInfixExact.kt"
+	var infix_exact := FileAccess.get_file_as_string(infix_path)
+	var infix_hidden := FileAccess.open(infix_path, FileAccess.WRITE)
+	_check(infix_hidden != null and not infix_exact.is_empty(), "infix overload witness unavailable")
+	if infix_hidden != null:
+		infix_hidden.store_string("// " + "x".repeat(16384) + "\n" + infix_exact)
+		infix_hidden.close()
+	editor.text = prefix + infix_direct
+	var omitted_infix := await _p5295_lookup_refused(editor, base, "infixRank", row + 1,
+		editor.get_line(row + 1).find("infixRank") + 1)
+	var infix_fixed := FileAccess.open(infix_path, FileAccess.WRITE)
+	_check(infix_fixed != null, "could not restore infix overload witness")
+	if infix_fixed != null:
+		infix_fixed.store_string(infix_exact)
+		infix_fixed.close()
+	var infix_disk := FileAccess.get_file_as_string(path) == disk \
+		and FileAccess.get_file_as_string(infix_path) == infix_exact
+	print("KOTLIN_BUDGET_PSI_INFIX_RECEIVERS direct=", direct_infix, " inferred=", inferred_infix,
+		" invalid_refused=", invalid_infix, " omitted_refused=", omitted_infix, " disk=", infix_disk)
+	_check(direct_infix and inferred_infix and invalid_infix and omitted_infix and infix_disk,
+		"infix result receiver did not preserve exact targets or safe refusals")
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_ARITHMETIC_RECEIVERS control=", control, " plus=", targets[0], " minus=", targets[1],

@@ -830,7 +830,7 @@ public final class SourceLookupShape {
             return bindName(property.getNameIdentifier());
         }
 
-        private static boolean inferredLocalInitializer(KtExpression initializer) {
+        private boolean inferredLocalInitializer(KtExpression initializer) {
             if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
                     || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
                     || initializer instanceof KtBinaryExpressionWithTypeRHS
@@ -842,7 +842,7 @@ public final class SourceLookupShape {
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
-            if (binaryValueOperator(token) != null) return true;
+            if (binaryValueOperator(binary) != null) return true;
             if (token != KtTokens.ELVIS) return false;
 
             var fallback = binary.getRight();
@@ -1017,7 +1017,7 @@ public final class SourceLookupShape {
                         && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
-            if (receiver instanceof KtBinaryExpression binary && binaryValueOperator(binary.getOperationToken()) != null) {
+            if (receiver instanceof KtBinaryExpression binary && binaryValueOperator(binary) != null) {
                 return expression(binary, false, depth + 1);
             }
             if (receiver instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null) {
@@ -1128,7 +1128,8 @@ public final class SourceLookupShape {
             return match != null && match.getDelegateExpression() != null ? match : null;
         }
 
-        private static String binaryValueOperator(IElementType token) {
+        private String binaryValueOperator(KtBinaryExpression expression) {
+            var token = expression.getOperationToken();
             if (token == KtTokens.PLUS) return "plus";
             if (token == KtTokens.MINUS) return "minus";
             if (token == KtTokens.MUL) return "times";
@@ -1136,6 +1137,10 @@ public final class SourceLookupShape {
             if (token == KtTokens.PERC) return "rem";
             if (token == KtTokens.RANGE) return "rangeTo";
             if (token == KtTokens.RANGE_UNTIL) return "rangeUntil";
+            if (token == KtTokens.IDENTIFIER && !authoredLambdaBody) {
+                String name = expression.getOperationReference().getText();
+                if (SIMPLE_NAME.matcher(name).matches()) return name;
+            }
             return null;
         }
 
@@ -1345,7 +1350,7 @@ public final class SourceLookupShape {
                     }
                     return writeTarget(binary.getLeft(), nested) && expression(binary.getRight(), false, nested);
                 }
-                var resultOperator = binaryValueOperator(token);
+                var resultOperator = binaryValueOperator(binary);
                 if (resultOperator != null) {
                     names.add(resultOperator);
                     receiverChain = true;
