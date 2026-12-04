@@ -1,0 +1,36 @@
+{
+  "frozen_source": "e866d8d630d7f9cac23d4e576392fb0c11a27349",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "97bf959154b78c41b1b2c05012a273580910231f3cc9080e5072229422128d8d",
+  "formal_baseline_step4": {
+    "command": "dev.py check --headless",
+    "log": "logs/development/ci-dev-check.log",
+    "exit": 1,
+    "seconds": 9
+  },
+  "focused_global_class_import_exit": 0,
+  "focused_visual_shader_exit": 0,
+  "scope": "The annotated VisualShaderNodeCustom fixture is expected as the fourth Kotlin global class; the exact cache comparison remains strict.",
+  "headless": true,
+  "passed": true,
+  "raw_zip": {
+    "sha256": "e7641dcf360c8133f058c4be21c5d2113add0b6aefd2cde3396b1c7a0f2e9079",
+    "members": {
+      "baseline.ci.json": "825f7833cbd06d30c376f3654d4982446da1e49209b5d8a095923c6f81342df5",
+      "global-class.cache": "ab43de7af0e7fbee09a158b950bd27e718228c3793c4617035b1f1824eb372a6",
+      "source.patch": "ab69f28c64f22863be65436ceb1f580b85105bbbf95fafd1b05df8e0d79c897a",
+      "global-class.engine.log": "24191fbb75e94d065f11ae7a5f27f9ee3bb0684f568fd622d8d3198fa3f12aac",
+      "product.sha256": "c3c5e111d9659df8b95e3ac805f5e360af1dee8994a5f4b095c6737a59146afa",
+      "visual-width.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "baseline.log": "9e9a4fd504a752598b209106dc20cca56c5da5f5678a0e1d1909658d97f07c45",
+      "baseline.engine.log": "2aa9ee2529a3ba9bef56be8530b28319a6cf097e1f3a38ac348b41e4b5ea049b",
+      "global-class.log": "cefd9f87dc4c62e5cf6fcd8e5c2bd43d71febee30622d34c45612d2f37281af4",
+      "visual-width.log": "9db996664b43d895461f9f7ea89e1b3bc95afd3fe8625c653ac9464f5289c27a",
+      "source-sha": "3beeda1dba24972a351f83ac210dbfcc17aac72bb37d1d23372101ce1a4a8adb",
+      "global-class.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "visual-width/result.json": "fc598f2d3341511b07b2f43328f9048e238f60c0bb7002db0363e49143802a32",
+      "visual-width/warmup.log": "7a657ff0de0dd8dd114b2520719fe41d004e961f43baefc745706da3bbab315e",
+      "visual-width/engine.log": "d2720e763ce01414ce5f374b27f2142c6e8a4f82af1629aeb608f87ed65ece66"
+    }
+  }
+}

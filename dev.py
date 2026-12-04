@@ -73,6 +73,8 @@ EXPECTED_GLOBAL_CLASSES = {
     # P5-202: a Kotlin EditorScript — the Command Palette lists the global classes that inherit EditorScript.
     "KotlinEditorScriptProbe": {"path": "res://scripts/kotlin_editor_script.kt", "base": "EditorScript", "icon": "",
                                 "language": "Kotlin"},
+    "KotlinVisualShaderDefaultWidth": {"path": "res://scripts/kotlin_visual_shader_default_width.kt",
+                                       "base": "VisualShaderNodeCustom", "icon": "", "language": "Kotlin"},
 }
 
 
