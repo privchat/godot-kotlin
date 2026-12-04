@@ -1,0 +1,18 @@
+{
+  "frozen_sha": "bc505487ca9bf9cb3ff2bf5329391dad9bba047f",
+  "headless": true,
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "stage": "dev.py check --headless",
+  "scope": "Previously failing arithmetic CodeEdit wrapper inside formal stage four",
+  "outcome": "wrapper passed, full stage pending at capture",
+  "case": "kbudgetpsiarithmetic",
+  "wrapper_timeout_seconds": 390,
+  "wrapper_exit": 0,
+  "archive_sha256": "138cf282d79aa6b7f17f34fbe778bbfa8aea58966d3541ed506a1f625c0c2756",
+  "members_sha256": {
+    "formal-step-progress.log": "05a26d4d8c379cef4dd6dfcf797eb8f7763247b0693ab7277fe4b1bbc9e1c69d",
+    "editor-budget-psi-arithmetic-receivers.log": "cbc61ba4fc34b1cbee435bafc9038ae73d27000bfd5c15e06c5b653d2c2c14c3",
+    "kbudgetpsiarithmetic.log": "a81cc209a261c2018e65a1b23af1ed7e66a6aa534ffc46aaea0c4ba091e00d57",
+    "ci-dev-check.snapshot.log": "9c0f520631547ba8a80efd52e73dc58b9ad22ea730e4b8aee8cf739444ad91ce"
+  }
+}
