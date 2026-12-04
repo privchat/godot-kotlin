@@ -1,0 +1,287 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "headless": true,
+  "stage": 4,
+  "frozen_ci_state_at_capture": "running",
+  "groups": {
+    "linked-pull-additions.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_ADDITION_RESULT cases=14 failures=0"
+      ]
+    },
+    "linked-pull-advanced-tracker.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_ADVANCED_TRACKER_RESULT cases=15 failures=0"
+      ]
+    },
+    "linked-pull-bundle.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_BUNDLE_RESULT cases=18 failures=0"
+      ]
+    },
+    "linked-pull-confirmed-preview.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_CONFIRMED_PREVIEW_RESULT cases=12 failures=0"
+      ]
+    },
+    "linked-pull-created-directory.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_CREATED_DIRECTORY_RESULT cases=14 failures=0",
+        "LINKED_PULL_MIXED_DIRECTORY_RESULT cases=7 failures=0",
+        "LINKED_PULL_MULTI_DIRECTORY_RESULT cases=10 failures=0",
+        "LINKED_PULL_CREATED_TREE_RESULT cases=8 failures=0",
+        "LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0"
+      ]
+    },
+    "linked-pull-deep-changes.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DEEP_CHANGES_RESULT cases=11 failures=0"
+      ]
+    },
+    "linked-pull-deep.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DEEP_RESULT cases=13 failures=0"
+      ]
+    },
+    "linked-pull-deletions.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DELETION_RESULT cases=10 failures=0"
+      ]
+    },
+    "linked-pull-expanded-deep.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DEEP_EXPANDED_RESULT cases=8 failures=0"
+      ]
+    },
+    "linked-pull-expanded-mixed.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_EXPANDED_MIXED_RESULT cases=7 failures=0"
+      ]
+    },
+    "linked-pull-expanded-payloads.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LARGE_PAYLOAD_RESULT cases=7 failures=0"
+      ]
+    },
+    "linked-pull-expanded.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_EXPANDED_RESULT cases=12 failures=0"
+      ]
+    },
+    "linked-pull-extended.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_EXTENDED_RESULT cases=10 failures=0"
+      ]
+    },
+    "linked-pull-finalize.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_FINALIZE_RESULT cases=28 settled_cases=12 failures=0"
+      ]
+    },
+    "linked-pull-folded-rename.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_FOLDED_RENAME_RESULT cases=10 failures=0",
+        "LINKED_PULL_FOLDED_BATCH_RESULT cases=5 failures=0"
+      ]
+    },
+    "linked-pull-history-gc.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_HISTORY_GC_RESULT cases=15 failures=0"
+      ]
+    },
+    "linked-pull-history-list.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_HISTORY_LIST_RESULT cases=11 failures=0"
+      ]
+    },
+    "linked-pull-journal-proof.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_JOURNAL_PROOF_RESULT cases=7 failures=0"
+      ]
+    },
+    "linked-pull-large.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LARGE_RESULT cases=10 failures=0"
+      ]
+    },
+    "linked-pull-larger.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LARGER_RESULT cases=11 failures=0"
+      ]
+    },
+    "linked-pull-literal-names.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LITERAL_NAME_RESULT cases=8 failures=0"
+      ]
+    },
+    "linked-pull-modes.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_MODE_RESULT cases=7 failures=0"
+      ]
+    },
+    "linked-pull-multi.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_MULTI_RESULT cases=28 failures=0"
+      ]
+    },
+    "linked-pull-nested.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_NESTED_RESULT cases=12 failures=0"
+      ]
+    },
+    "linked-pull-parent-absence.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PARENT_ABSENCE_RESULT cases=8 failures=0"
+      ]
+    },
+    "linked-pull-pending-preimages.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PENDING_PREIMAGES_RESULT cases=10 failures=0"
+      ]
+    },
+    "linked-pull-preparation.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PREPARATION_RESULT cases=14 failures=0"
+      ]
+    },
+    "linked-pull-preview.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PREVIEW_RESULT cases=17 failures=0"
+      ]
+    },
+    "linked-pull-publication.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PUBLICATION_RESULT cases=18 failures=0"
+      ]
+    },
+    "linked-pull-recovery.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_RECOVERY_RESULT cases=26 failures=0",
+        "LINKED_PULL_APPLY_RESULT cases=19 failures=0"
+      ]
+    },
+    "linked-pull-resume.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_SINGLE_RESUME_RESULT cases=21 failures=0",
+        "LINKED_PULL_RESUME_RESULT cases=26 failures=0"
+      ]
+    },
+    "linked-pull-retire.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_RETIRE_RESULT cases=26 failures=0"
+      ]
+    },
+    "linked-pull-rollback.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_ROLLBACK_RESULT cases=24 failures=0"
+      ]
+    },
+    "linked-pull-sealed.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_SEALED_RESULT cases=12 failures=0"
+      ]
+    },
+    "linked-pull-settled-lock.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_SETTLED_LOCK_RESULT cases=14 failures=0"
+      ]
+    },
+    "linked-pull-tree-spelling.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_TREE_SPELLING_RESULT cases=8 failures=0"
+      ]
+    },
+    "linked-pull-unicode.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_UTF8_RESULT cases=10 failures=0"
+      ]
+    },
+    "linked-pull-wide.log": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_WIDE_RESULT cases=15 failures=0"
+      ]
+    }
+  },
+  "archive": {
+    "sha256": "d95fdf6ac9499ec0ace1bbf846c26e1cf9efb81c17ee21e1b68b88043433843f",
+    "members": {
+      "ci-results-snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "linked-pull-additions.log": "238d26fc764391a57542e28094b74a2959500688160936e0bce373efa424444d",
+      "linked-pull-advanced-tracker.log": "31d0baff025ef89eabd7a1c2cae031bc18dccc91258611edfa28fc80dccf1808",
+      "linked-pull-bundle.log": "01561da93ccb64b2e22c8505085d115570782fc15d4f059a1f1cab3102b14d7c",
+      "linked-pull-confirmed-preview.log": "304097d8900db1c68e33b5720755ae77fa639168d2484944a4bdd948018eebce",
+      "linked-pull-created-directory.log": "ddf1acbb16e87ca63ec25ad4de8b9ebcf30e391d1610cadbb20c937efd5a0b3f",
+      "linked-pull-deep-changes.log": "f9c1f29d218edebde59ee8799fee1147936ef690259a6b20de8785df18495ce6",
+      "linked-pull-deep.log": "49360c4e49ed138c119aa90c771626fb9d14b7809aa755ff02a1bbbb185569be",
+      "linked-pull-deletions.log": "e05bf7059893dd9e60710e3fb88f89f654d23e112524f1da945ae034651d7a4b",
+      "linked-pull-expanded-deep.log": "69b9c1befad1de4c8fb484dccc0507e241c4f1e9685692cb31467526c895734b",
+      "linked-pull-expanded-mixed.log": "0197073df0529c1153ec92b4099d12a985a5f8a730d0db07221fdb7c6112b4c8",
+      "linked-pull-expanded-payloads.log": "a9609e4ff188dc7ae2b4307b22133eea5c9eac5a12f8786d6d181bdf5ce895d7",
+      "linked-pull-expanded.log": "643198a20e9a8a574b8461e741ecb7949f54a84226d8d80f57da5650a39c3ecd",
+      "linked-pull-extended.log": "0cb130b35005a27b7a4acfbbe4591b7e23b8753acb26c5839a52bfb314d574f0",
+      "linked-pull-finalize.log": "a4fbdd48a74741aee4508a2e45f1e11dc0dbcb66feb553ca28d26f01dd9393c4",
+      "linked-pull-folded-rename.log": "ff983901e4fd55c7264480617bf062e5edb1c82fdb9ed72d30960360a2398358",
+      "linked-pull-history-gc.log": "15e480bb28ce92252dd7d0d887f9391a5805a2f7cf509c805abf71be999a0f8d",
+      "linked-pull-history-list.log": "3725cd8d1d3e0f2111252f74bd9ac61d2351a8ff4b6678ab9a535a70c693c859",
+      "linked-pull-journal-proof.log": "97deb756f2999f065ab7e7c7041b23724c39efd88e78db8c3b8fdebcd01891f7",
+      "linked-pull-large.log": "aea39b55a6b2ce5127121ad9b551d4e6c429d35ded9597b3cc59775c213d09ae",
+      "linked-pull-larger.log": "310a984c7d1a65cd469ced208ff2d9e03a8bf3d5db006628b71eace9bb22aadd",
+      "linked-pull-literal-names.log": "9bc916376a1848ffcdf457f5fb4da661200df1ddba0a84fc119286073fd62ffc",
+      "linked-pull-modes.log": "9c5c1fea86e02f3ff78036fd5643a72c76cc35c934d658d95b50e2cf40ac8833",
+      "linked-pull-multi.log": "5e4c991607e19e922935ca4ca1cc85879e954503b5ce3835166df98d552668d8",
+      "linked-pull-nested.log": "561384b8200244d556974d6a5688fd512b8df3f3deafd011eba0b1085babcd31",
+      "linked-pull-parent-absence.log": "b211728dc3e7a8d5930a7fcc06bf3e2c720f9704ba89175b8346d0cc03fa502d",
+      "linked-pull-pending-preimages.log": "21f9c35900b06665e7feeb1770697f0a2b2a9a7b796ff6af8ede3fd083f5d0d2",
+      "linked-pull-preparation.log": "46ef1c1dfaa85bfcfbea50e5ed422f5f62eee45fe408cdef0eba3661e4c8a92e",
+      "linked-pull-preview.log": "a43c8a0d872fd47d0b62df09d3a4e65a3ee868f8c513d830aacc492f3acfe226",
+      "linked-pull-publication.log": "9bd4b8688f273e8b84eeaa7c52cd49d8c14274393119626a3e1fa1dfab9ff65b",
+      "linked-pull-recovery.log": "bcd9b1463319e4b8fbec4f00510d2076cf064836b1dce9524d0a69201c150101",
+      "linked-pull-resume.log": "20ddeb92b3befc7869019a1e174efe90a89bbc13120a81859aef6b4884aadb9b",
+      "linked-pull-retire.log": "6915acb1cb9250a82f945cf93519c3292f84a1cf217e9d3a2fafe25d43b4d78b",
+      "linked-pull-rollback.log": "6562c9de3f6994c29a0409efc110429977b8094dbd11da891da1fa577a608d3c",
+      "linked-pull-sealed.log": "7d23e844b73f00143818c1d364fab901d808c7c39e20e99f596fad9a43cffd7a",
+      "linked-pull-settled-lock.log": "12dbe2821714a29ad3f0636c3c8c66f83677091a08ce76b9a32bbef6b110f51f",
+      "linked-pull-tree-spelling.log": "6b15a686ccdd9817e23bf98859ac132193a49a08a26e0b6c59141d2b2fe570a8",
+      "linked-pull-unicode.log": "a78473aa42ac755d24fb7b96e082f373a7ea9a9fb4f62c0bde7f983aed6f0020",
+      "linked-pull-wide.log": "8cc8a568ed6ed8c5b405939c82a39b8f00e8c3d626a33402397b69f72e767256"
+    }
+  }
+}

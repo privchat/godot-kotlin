@@ -2928,6 +2928,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 新冻结 `dc8bb92e0` 的工具安装、构建及 Kotlin/Native 门禁均退出 0，已归档日志和产物摘要。正式第 4 步继续运行。[新冻结证据](../logs/development/beta3-formal-dc8-initial-stage/manifest.json)
 
+冻结 `dc8bb92e0` 的关联工作树 Pull 38 组包装器全部退出 0。第 4 步随后进入编译器大图用例。[当轮原始证据](../logs/development/beta3-formal-dc8-linked-pull/manifest.json)
+
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)

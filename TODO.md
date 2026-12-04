@@ -43,6 +43,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `dbe69d0ef` 正式第 4 步退出 1。异步导航 27 项中的前 26 项通过，360 秒包装时限耗尽，末项未写入本轮证据。第 5 至 10 步未启动。[原始失败与退出码](logs/development/beta3-formal-dbe-async-timeout/manifest.json)
   - 同一冻结产物保持全部原断言，27 项异步导航专项运行 358.9 秒并退出 0。主线仅把这组外层时限从 360 秒调至 600 秒，末项与单场景时限保留。整轮待新冻结验收。[同产物复验](logs/development/beta3-formal-dbe-async-replay/manifest.json)
   - 新冻结 `dc8bb92e0` 的工具安装、构建及 Kotlin/Native 门禁均退出 0，已归档日志和产物摘要。正式第 4 步继续运行。[新冻结证据](logs/development/beta3-formal-dc8-initial-stage/manifest.json)
+  - 冻结 `dc8bb92e0` 的关联工作树 Pull 38 组包装器全部退出 0。第 4 步随后进入编译器大图用例。[当轮原始证据](logs/development/beta3-formal-dc8-linked-pull/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
