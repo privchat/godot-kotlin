@@ -20848,7 +20848,7 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 		return
 	var base := EditorInterface.get_base_control()
 	var original := editor.text
-	for fixture in ["ForwardExactLeaf.kt", "ForwardGenericOwner.kt", "ForwardPublicValue.kt", "ZOperatorExact.kt", "ZNarrowChain.kt"]:
+	for fixture in ["ForwardExactLeaf.kt", "ForwardGenericOwner.kt", "ForwardPublicValue.kt", "ZOperatorExact.kt", "ZNarrowChain.kt", "APackageFactory.kt", "ZPackageFactory.kt"]:
 		_check(FileAccess.file_exists("res://scripts/" + str(fixture)), "missing receiver-chain fixture " + str(fixture))
 	if failures > 0:
 		get_tree().quit(failures)
@@ -20886,6 +20886,8 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	var local_factory := local_factories + "fun inspect(): String = (buildLocalSurface(priority = 3)).cell.item.caption\n"
 	var local_broad := local_factory.replace("priority = 3", "priority = false")
 	var local_row := row + local_factories.count("\n")
+	var package_factory := "fun inspect(): String = (buildPackageSurface(priority = 3)).cell.item.caption\n"
+	var package_broad := package_factory.replace("priority = 3", "priority = false")
 	var exact_file := "ForwardExactLeaf.kt"
 	var signature := "val caption: String"
 	var matches: Array[bool] = []
@@ -20905,6 +20907,8 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 		[direct_factory, exact_file, "fun render(value: Int)", row + 1, "render"],
 		[local_factory, exact_file, signature, local_row, "caption"],
 		[local_broad, "ForwardFallbackLeaf.kt", signature, local_row, "caption"],
+		[package_factory, exact_file, signature, row, "caption"],
+		[package_broad, "ForwardFallbackLeaf.kt", signature, row, "caption"],
 		[plain, "ForwardGenericOwner.kt", "val retained by lazy", row, "retained"],
 	]:
 		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),
@@ -20917,13 +20921,19 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	var omissions: Array[bool] = []
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	for item in [["ZOperatorExact.kt", computed, row], ["ZNarrowChain.kt", extended, row],
-		[exact_file, local_factory, local_row]]:
+		[exact_file, local_factory, local_row], ["ZPackageFactory.kt", package_factory, row],
+		["ZPackageFactory.kt", package_factory, row, ": Surface<ExactLeaf>"]]:
 		var hidden_path := "res://scripts/" + str(item[0])
 		var content := FileAccess.get_file_as_string(hidden_path)
 		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
-		_check(late != null and not content.is_empty(), "could not hide a receiver-chain candidate")
+		_check(late != null and not content.is_empty(), "could not change a receiver-chain candidate")
 		if late != null:
-			late.store_string("// " + "x".repeat(16384) + "\n" + content)
+			if item.size() == 4:
+				var inferred := content.replace(str(item[3]), "")
+				_check(inferred != content, "could not remove the package factory return type")
+				late.store_string(inferred)
+			else:
+				late.store_string("// " + "x".repeat(16384) + "\n" + content)
 			late.close()
 		editor.text = prefix + str(item[1])
 		var omitted_row := int(item[2])
@@ -20939,7 +20949,8 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	print("KOTLIN_BUDGET_PSI_RECEIVER_CHAINS destinations=", matches, " invisible_refused=", invisible,
 		" omitted_operator_refused=", omissions[0], " omitted_extension_refused=", omissions[1],
 		" disk=", unchanged, " over_budget=", indexed, " wrong_local_refused=", wrong_local,
-		" omitted_local_result_refused=", omissions[2])
+		" omitted_local_result_refused=", omissions[2], " omitted_package_factory_refused=", omissions[3],
+		" inferred_package_factory_refused=", omissions[4])
 	_check(not matches.has(false) and invisible and wrong_local and not omissions.has(false) and unchanged and indexed,
 		"receiver chain selected an unrelated destination or used incomplete source")
 	editor.text = original

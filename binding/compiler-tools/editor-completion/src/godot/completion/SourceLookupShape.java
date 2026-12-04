@@ -230,6 +230,7 @@ public final class SourceLookupShape {
             if (lexical.inferredLocalScope) out.append("INFERRED_LOCAL_SCOPE\n");
             if (lexical.catchScope) out.append("CATCH_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
+            for (String factory : lexical.packageFactories) out.append("PACKAGE_FACTORY\t").append(factory).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
@@ -253,6 +254,7 @@ public final class SourceLookupShape {
         private final TreeSet<String> qualifiers = new TreeSet<>();
         private final TreeMap<String, Binding> ownerTypes = new TreeMap<>();
         private final TreeSet<String> chainImports = new TreeSet<>();
+        private final TreeSet<String> packageFactories = new TreeSet<>();
         private final TreeSet<String> activeReceiverFactories = new TreeSet<>();
         private final TreeSet<String> lazyCalls = new TreeSet<>();
         private final ArrayList<KtLambdaExpression> lazyLambdas = new ArrayList<>();
@@ -1123,7 +1125,7 @@ public final class SourceLookupShape {
                         && (authoredLambdaBody || owner != null || delegateValue
                             || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
                             || binding(factory.getReferencedName()) != null
-                            || (!importedReceiver(factory) && !sameFileFactory(factory)))) return false;
+                            || (!importedReceiver(factory) && !unimportedFactory(factory)))) return false;
                 if (!expression(call, false, depth + 1)) return false;
                 receiverChain = true;
                 return true;
@@ -1303,7 +1305,7 @@ public final class SourceLookupShape {
             return name(reference, false);
         }
 
-        private boolean sameFileFactory(KtNameReferenceExpression reference) {
+        private boolean unimportedFactory(KtNameReferenceExpression reference) {
             if (topLevelExtensionReceiver || effects || namedLocalScope) return false;
             String name = reference.getReferencedName();
             if (!SIMPLE_NAME.matcher(name).matches()) return false;
@@ -1328,7 +1330,15 @@ public final class SourceLookupShape {
                     if (!type(parameter.getTypeReference())) return false;
                 }
             }
-            return matches != 0;
+            if (matches != 0) return true;
+            // For a separate file in this package, the host must prove every matching
+            // declaration has a written result and fits the compiler source closure.
+            String path = file.getPackageFqName().asString() + "." + name;
+            if (!IMPORT_PATH.matcher(path).matches()
+                    || (!packageFactories.contains(name) && packageFactories.size() >= 8)) return false;
+            packageFactories.add(name);
+            qualifiers.add(path);
+            return true;
         }
 
         private KtProperty declaredTopLevelProperty(String name) {

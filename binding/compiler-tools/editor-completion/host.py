@@ -3629,7 +3629,7 @@ def declaration_signature(masked, start):
     return None
 
 
-def function_candidates(content, name, *, known_result=False):
+def function_candidates(content, name, *, known_result=False, explicit_result=False):
     """Signatures of every top-level `fun name(...)`, or None when a declaration has another shape."""
     masked = preserved_mask(content.decode("utf-8", errors="replace"))
     depth = 0
@@ -3645,7 +3645,7 @@ def function_candidates(content, name, *, known_result=False):
             signature = declaration_signature(masked, event[2])
             if signature is None:
                 return None
-            if known_result:
+            if known_result or explicit_result:
                 parameters_end = parentheses_end(signature, 0)
                 if parameters_end is None:
                     return None
@@ -3655,6 +3655,8 @@ def function_candidates(content, name, *, known_result=False):
                     if declared_result is None or declared_result[0] is None or declared_result[1] != len(tail):
                         return None
                 else:
+                    if explicit_result:
+                        return None
                     # A bare parameter result has exactly the authored type of that parameter.
                     body = event[2] + len(signature)
                     if tail or masked[body:body + 1] != "=":
@@ -4787,6 +4789,7 @@ class LookupShape(NamedTuple):
     inferred_local_scope: bool = False
     catch_scope: bool = False
     bound_value_receiver: bool = False
+    package_factories: tuple[str, ...] = ()
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4869,6 +4872,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     catch_scope = False
     bound_value_receiver = False
     chain_imports = set()
+    package_factories = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4932,6 +4936,12 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
                 return None
             chain_imports.add(key)
             continue
+        if lexical is not None and receiver_chain and row.startswith("PACKAGE_FACTORY\t"):
+            name = row.partition("\t")[2]
+            if not IDENTIFIER.fullmatch(name) or len(package_factories) == 8 or name in package_factories:
+                return None
+            package_factories.add(name)
+            continue
         if lexical is not None and delegated and row.startswith("LAZY\t"):
             item = re.fullmatch(r"LAZY\t(\d{1,6})\t(\d{1,6})", row)
             if item is None or len(lazy_calls) == 8:
@@ -4985,7 +4995,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
                        tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback,
                        named_local_scope, callback_body, destructured_scope, inferred_local_scope, catch_scope,
-                       bound_value_receiver)
+                       bound_value_receiver, tuple(sorted(package_factories)))
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -5041,6 +5051,16 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
                                                          or receiver_menu) else frozenset()
     if any(key not in declarations for key in shape.chain_imports):
         return False
+    for name in shape.package_factories:
+        candidates = declarations.get((active.package, name))
+        if not active.package or name in active.names or name not in shape.dependencies.names or not candidates:
+            return False
+        for index in candidates:
+            if name not in entries[index][0].plain_functions:
+                return False
+            path = chosen.get(index) if index < len(indexed) else overlays[index - len(indexed)]
+            if path is None or not function_candidates(path.read_bytes(), name, explicit_result=True):
+                return False
     for visible, key in shape.aliases:
         if visible in active.names:
             return False

@@ -496,6 +496,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `EditorPlugin.mountRelocatableDock` 持有一个未挂载的 Dock，并支持在合法且布局可用的固定槽之间迁移同一个控件。实际挂载完成后发出带槽及朝向的通知，覆盖 beta3 未派发虚方法的同朝向迁移。关闭句柄注销 Dock 并释放其子控件。[官方对照](../logs/development/beta3-p0-editor-dock-relocation/result.json)
 
+`EditorPlugin.setDockTabIcon(control, null)` 可清除由 `addControlToDock` 注册的旧式 Dock 图标并释放纹理引用。另一个纹理可以绑定到同一控件。`removeControlFromDocks` 注销 Dock，调用者仍负责释放自己的控件。
+
 `@Tool EditorPlugin._get_plugin_icon()` 可返回 `EditorIconResult?`。`prepareMainScreenIcon` 只在本插件的图标回调中创建具体的原生 Texture2D 并运行配置代码。回调拒绝或未返回的纹理立即归还，跨次回调的凭证被拒绝。返回时 Godot 的 EditorDock 持有独立引用，Kotlin 在本次回调结束时归还自己的引用。借用主题图标的原有入口仍可用。[官方无头对照](../logs/development/beta3-p0-editor-icon-handoff/result.json)
 
 `@Tool EditorExportPlatformExtension._get_run_icon()` 和 `_get_option_icon(device)` 可返回 `EditorIconResult?`。`prepareDeployIcon` 在本次回调创建和配置原生 Texture2D，Remote Deploy 菜单持有已返回图标。菜单刷新或清空时释放被替换图标。先将设备数设为零并通知菜单刷新，再注销平台。未采用、错型、跨次返回和回调外准备被拒绝或清理。 [官方无头对照](../logs/development/beta3-p0-editor-deploy-icon-handoff/manifest.json)

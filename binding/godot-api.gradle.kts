@@ -1374,6 +1374,7 @@ private val nullableResourceSetters = mapOf(
     "ItemList" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "PopupMenu" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "TextEdit" to mapOf("set_line_gutter_icon" to (2 to "Texture2D")),
+    "EditorPlugin" to mapOf("set_dock_tab_icon" to (1 to "Texture2D")),
     "GraphNode" to mapOf(
         "set_slot_custom_icon_left" to (1 to "Texture2D"),
         "set_slot_custom_icon_right" to (1 to "Texture2D"),

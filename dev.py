@@ -16204,6 +16204,9 @@ def main():
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_unsigned_rows.py"),
+                       "--log", str(LOGS / "debugger-unsigned-rows-engine.log")],
+                      "debugger-unsigned-rows", timeout=60).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

@@ -2247,6 +2247,61 @@ internal fun <V> narrowInt16RowKeys(values: Map<Long, V>): Map<Short, V>? =
 internal fun <V> narrowUInt16RowKeys(values: Map<Long, V>): Map<UShort, V>? =
     narrowRowKeys(values, 0L..UShort.MAX_VALUE.toLong(), Long::toUShort)
 
+/** Inspect unsigned Kotlin row parameters before dispatch without copying the full wire payload. */
+internal fun readDebugUnsignedRows(value: GDExtensionConstVariantPtr?, nullableCells: Boolean): CValue =
+    snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
+        if (value == null) return@snapshotCollection null
+
+        fun enter(slot: GDExtensionConstVariantPtr, depth: Int): Int? {
+            val count = memScoped {
+                val size = callNoArgs(this, slot, "size") ?: return@memScoped null
+                try { variantReadInt(size.pointer) } finally { size.destroy() }
+            } ?: return null
+            if (count < 0L || !budget.canEnter(depth, count)) return null
+            return count.toInt().takeIf { budget.enter(depth, it) }
+        }
+
+        fun readRow(row: GDExtensionConstVariantPtr): CValue.Items? {
+            if (variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+            val count = enter(row, depth = 1) ?: return null
+            var scanned = 0
+            val cells = walkIndexedWith(row) { cell ->
+                if (++scanned > count) return@walkIndexedWith null
+                when (variantTypeOf(cell)) {
+                    GDEXTENSION_VARIANT_TYPE_NIL -> if (nullableCells) CValue.Nil else null
+                    GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(cell)?.let { raw ->
+                        if (raw >= 0) CValue.Number(raw)
+                        else raw.toULong().toString().let { text ->
+                            if (budget.text(text.length)) CValue.Text(text) else null
+                        }
+                    }
+                    else -> null
+                }
+            } ?: return null
+            return if (cells.size == count) CValue.Items(cells) else null
+        }
+
+        when (variantTypeOf(value)) {
+            GDEXTENSION_VARIANT_TYPE_ARRAY -> {
+                val count = enter(value, depth = 0) ?: return@snapshotCollection null
+                var scanned = 0
+                val rows = walkIndexedWith(value) { row -> if (++scanned > count) null else readRow(row) }
+                if (rows != null && rows.size == count) CValue.Items(rows) else null
+            }
+            GDEXTENSION_VARIANT_TYPE_DICTIONARY -> {
+                val count = enter(value, depth = 0) ?: return@snapshotCollection null
+                var scanned = 0
+                val rows = readDictionaryValues(value, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+                    readKeyText = { key ->
+                        if (++scanned > count) null
+                        else variantText(key, MAX_DEBUG_COLLECTION_TEXT * 4)?.takeIf { budget.text(it.length) }
+                    }, read = ::readRow)
+                if (rows != null && rows.size == count) CValue.Entries(rows.toList()) else null
+            }
+            else -> null
+        }
+    }
+
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
 internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? =
     readBoundedRowArray(self, ::readLongRow)

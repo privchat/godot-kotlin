@@ -2360,6 +2360,13 @@ import proof.chainleaf.ExactLeaf
 val sharedProjection by lazy { Surface(Cell(ExactLeaf())) }
 fun buildSurface(priority: Int): Surface<ExactLeaf> = Surface(Cell(ExactLeaf()))
 """)
+                        for name, subtype, argument in (("APackageFactory", "FallbackLeaf", "Any"),
+                                                         ("ZPackageFactory", "ExactLeaf", "Int")):
+                            (sources / f"{name}.kt").write_text(f"""package test.project
+import proof.chainframe.*
+import proof.chainleaf.{subtype}
+fun buildPackageSurface(priority: {argument}): Surface<{subtype}> = Surface(Cell({subtype}()))
+""")
                         (sources / "ZOperatorExact.kt").write_text("""package proof.chainoperator
 import proof.chainframe.*
 import proof.chainleaf.ExactLeaf

@@ -987,8 +987,14 @@ fun hasDetachedDebugCollection(type: String, allowUnsigned: Boolean = false): Bo
             hasDebugRestValue(element) || allowUnsigned && isUnsignedInteger(element)
         }
 
+fun isDebugUnsignedRows(type: String): Boolean = when (type.removeSuffix("?")) {
+    "List<List<ULong>>", "List<List<ULong?>>",
+    "Map<String, List<ULong>>", "Map<String, List<ULong?>>" -> true
+    else -> false
+}
+
 fun hasDebugFixedCollection(baseType: String, method: String, index: Int, type: String): Boolean =
-    hasDetachedDebugCollection(type.removeSuffix("?"), allowUnsigned = true) &&
+    (hasDetachedDebugCollection(type.removeSuffix("?"), allowUnsigned = true) || isDebugUnsignedRows(type)) &&
         !(index < 2 && isVisualShaderCodeVirtual(baseType, method))
 
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
@@ -10472,7 +10478,12 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 val read = readerCall(engine, "index")
                 val debugger = when {
                     hasDebugFixedCollection(script.baseType, method.name, index, argument.type) ->
-                        ", debugRead = { frame, index -> frame.debugCollectionArgument(index, ${engine.variantEnum}) { frame.$read } }"
+                        if (isDebugUnsignedRows(argument.type)) {
+                            val nullableCells = "ULong?" in argument.type
+                            ", debugRead = { frame, index -> frame.debugUnsignedRowsArgument(index, ${engine.variantEnum}, $nullableCells) }"
+                        } else {
+                            ", debugRead = { frame, index -> frame.debugCollectionArgument(index, ${engine.variantEnum}) { frame.$read } }"
+                        }
                     debugValue != null -> ", debugRead = { frame, index -> frame.$read?.let { $debugValue } }"
                     else -> ""
                 }

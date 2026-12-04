@@ -659,6 +659,12 @@ internal class ScriptCallFrame(
         return snapshotDebugCollection(value)
     }
 
+    fun debugUnsignedRowsArgument(index: Int, type: GDExtensionVariantType, nullableCells: Boolean): CValue {
+        debugCollections?.get(index)?.let { return snapshotDebugCollection(it) }
+        if (isNilArg(index)) return CValue.Nil
+        return readDebugUnsignedRows(containerArgument(index, type), nullableCells)
+    }
+
     /**
      * Whether the caller supplied argument [index], as opposed to leaving it to the declaration's default.
      *
