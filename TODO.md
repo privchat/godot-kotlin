@@ -59,6 +59,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 回调前缀表达式的源码导航**。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
+
+- [x] **P0-04 · 物理形状数据保留打包类型**。二维凸多边形点保持 PackedVector2Array，三维高度图保持 PackedFloat32Array。数据可直接用于复制形状，释放源 RID 后克隆射线仍命中，释放克隆后不再命中。Kotlin 与官方 C# 五项行为一致。 [实跑证据](logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
+
+- [x] **P0-03 · 性能分析按继承方法的声明归并**。官方远程逐帧与累计统计合并同一声明。普通容量下继承调用为 3 次，受限时为 99 次，两个独立覆写仍分别可见。保留工作线程、嵌套自耗时和启停的既有验收。 [实跑证据](logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
+
 - [x] **P0-02 · 回调内迭代变量的源码导航**。281 文件项目的真实 CodeEdit 跳转从 1/5 提升到 5/5，覆盖作者回调中的 for、同循环 break 和 continue，以及实际迭代元素的重载。while、标签跳转、缺失精确迭代器等仍拒绝。第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
 
 - [x] **P0-04 · 完整保留网格变形目标的打包槽**。Mesh、ImporterMesh 和 RenderingServer 三个真实读取入口保持打包类型。移植两个命名目标，在源网格清空后验证快照、拓扑、双格式重载和释放。Kotlin 与官方 C# 六项结果一致。 [实跑证据](logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)

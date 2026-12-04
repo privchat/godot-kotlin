@@ -408,9 +408,13 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
+回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
+
 回调内迭代变量的源码导航。281 文件项目的真实 CodeEdit 跳转从 1/5 提升到 5/5，覆盖作者回调中的 for、同循环 break 和 continue，以及实际迭代元素的重载。while、标签跳转、缺失精确迭代器等仍拒绝。第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
 
 带局部早退的回调导航。Kotlin 作者回调允许按当前消费调用的标签局部早退。超预算 CodeEdit 用例从 1/5 提升到 5/5，覆盖早退后的调用、返回表达式内调用和 Unit 裸早退。外层、缺失标签及精确候选缺失仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
+
+性能分析按继承方法的声明归并。官方远程逐帧与累计统计合并同一声明。普通容量下继承调用为 3 次，受限时为 99 次，两个独立覆写仍分别可见。保留工作线程、嵌套自耗时和启停的既有验收。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
 作者局部集合共享调试预算。远程调试的八个停点和八次 Watch 通过。普通 Locals 在嵌套集合超过共享项数预算时返回提示，保留预算内值、packed 类型以及对自定义集合的拒绝。访问器、已转换入参和数学行回调通过对照。 [实跑证据](../logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
 
@@ -1097,6 +1101,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](../logs/development/beta3-p0-tab-null-icons/manifest.json)
 
 GraphNode 端口图标与有主元数据。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](../logs/development/beta3-p0-graph-port-resources/manifest.json)
+
+物理形状数据保留打包类型。二维凸多边形点保持 PackedVector2Array，三维高度图保持 PackedFloat32Array。数据可直接用于复制形状，释放源 RID 后克隆射线仍命中，释放克隆后不再命中。Kotlin 与官方 C# 五项行为一致。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
 完整保留网格变形目标的打包槽。Mesh、ImporterMesh 和 RenderingServer 三个真实读取入口保持打包类型。移植两个命名目标，在源网格清空后验证快照、拓扑、双格式重载和释放。Kotlin 与官方 C# 六项结果一致。 [实跑证据](../logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
 
