@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check lossless line-ending and trailing whitespace display in the native Git panel."""
+"""Check whitespace and metadata-only diffs in the native Git panel."""
 
 import argparse
 from pathlib import Path
@@ -90,12 +90,46 @@ func _untracked(path: String, tree: Tree, item: TreeItem, view: OptionButton, un
 	print("VCS_NATIVE_UNTRACKED_WHITESPACE grant=", wanted, " visible=", visible, " ok=", ok, " path=", path)
 	return ok
 
+func _metadata_views(rows: Dictionary, view: OptionButton) -> bool:
+	if view == null:
+		return false
+	var passed := true
+	for key in [
+		["staged", "mode only 雪.txt", false], ["unstaged", "mode only 雪.txt", false],
+		["staged", "binary data.dat", false], ["unstaged", "binary data.dat", false],
+		["staged", "empty addition.txt", false], ["unstaged", "empty deletion.txt", false],
+		["staged", "text deletion.txt", true]
+	]:
+		var path: String = key[1]
+		var row: Array = rows.get([key[0], path], [])
+		if row.is_empty():
+			print("VCS_NATIVE_METADATA_MISSING area=", key[0], " path=", path)
+			passed = false
+			continue
+		var tree: Tree = row[0]
+		var item: TreeItem = row[1]
+		item.select(0)
+		tree.item_selected.emit()
+		for mode in [0, 1]:
+			view.select(mode)
+			view.item_selected.emit(mode)
+			var text := _diff_text(path)
+			var correct := text.begins_with("File: " + path) and "File: /dev/null" not in text
+			if key[2]:
+				correct = correct and "Removed text" in text
+			else:
+				correct = correct and "@@" not in text
+			print("VCS_NATIVE_METADATA_VIEW area=", key[0], " mode=", mode, " path=", path, " rendered=", correct)
+			passed = passed and correct
+	return passed
+
 func _run() -> void:
 	for frame in 12:
 		await get_tree().process_frame
 	var trees: Array[Tree] = [null, null, null, null, null, null, null]
 	var items: Array[TreeItem] = [null, null, null, null, null, null, null]
 	var view: OptionButton
+	var metadata := {}
 	for candidate in EditorInterface.get_base_control().find_children("*", "Tree", true, false):
 		if candidate.get_root() == null:
 			continue
@@ -105,7 +139,10 @@ func _run() -> void:
 			if data is Dictionary and data.get(&"commit_title") == "Remove trailing whitespace":
 				index = 0
 			elif item.has_meta(&"file_path"):
-				match item.get_meta(&"file_path"):
+				var path: String = item.get_meta(&"file_path")
+				var area := "unstaged" if item.get_button_count(0) == 2 else "staged"
+				metadata[[area, path]] = [candidate, item]
+				match path:
 					"whitespace.txt":
 						index = 2 if item.get_button_count(0) == 2 else 1
 					"untracked whitespace.txt":
@@ -134,7 +171,8 @@ func _run() -> void:
 	var untracked_ok := _untracked("untracked whitespace.txt", trees[3], items[3], view, true)
 	var terminated_ok := _untracked("untracked terminated.txt", trees[4], items[4], view, false)
 	var ok := (staged and unstaged and history and raw and untracked_ok and terminated_ok
-		and staged_eof and unstaged_eof and DisplayServer.get_name() == "headless")
+		and staged_eof and unstaged_eof and _metadata_views(metadata, view)
+		and DisplayServer.get_name() == "headless")
 	print("VCS_NATIVE_WHITESPACE staged=", staged, " unstaged=", unstaged, " history=", history, " raw=", raw, " ok=", ok)
 	get_tree().quit(int(not ok))
 
@@ -168,7 +206,17 @@ def main():
         only_eof = project / "only eof.txt"
         only_eof.write_bytes(b"Same text\n")
         file.write_bytes(original)
-        git(project, "add", "--", file.name, only_eof.name)
+        mode_only = project / "mode only 雪.txt"
+        mode_only.write_text("no changes to executable content\n")
+        binary = project / "binary data.dat"
+        binary.write_bytes(b"\x00base")
+        empty_delete = project / "empty deletion.txt"
+        empty_delete.touch()
+        text_delete = project / "text deletion.txt"
+        text_delete.write_text("Removed text\n")
+        git(project, "config", "core.filemode", "true")
+        git(project, "add", "--", file.name, only_eof.name, mode_only.name, binary.name,
+            empty_delete.name, text_delete.name)
         git(project, *identity, "commit", "-qm", "Initial whitespace")
         file.write_bytes(normalized)
         git(project, *identity, "commit", "-qam", "Remove trailing whitespace")
@@ -178,13 +226,23 @@ def main():
         git(project, "add", "--", file.name, only_eof.name)
         file.write_bytes(normalized)
         only_eof.write_bytes(b"Same text\n")
+        git(project, "update-index", "--chmod=+x", "--", mode_only.name)
+        binary.write_bytes(b"\x00staged")
+        empty_add = project / "empty addition.txt"
+        empty_add.touch()
+        git(project, "add", "--", binary.name, empty_add.name)
+        binary.write_bytes(b"\x00disk")
+        empty_delete.unlink()
+        git(project, "rm", "--", text_delete.name)
         untracked = project / "untracked whitespace.txt"
         untracked.write_bytes(b"Untracked CR\r\nUntracked tail \t\nliteral untracked \\r\r")
         terminated = project / "untracked terminated.txt"
         terminated.write_bytes(b"Terminated line\n")
         git_dir = project / ".git"
-        paths = (file, untracked, terminated, only_eof, git_dir / "index", git_dir / "refs/heads/main", git_dir / "HEAD")
+        paths = (file, untracked, terminated, only_eof, mode_only, binary, empty_add,
+                 git_dir / "index", git_dir / "refs/heads/main", git_dir / "HEAD")
         snapshot = {path: path.read_bytes() for path in paths}
+        mode_before = mode_only.stat().st_mode
         for grant in (False, True):
             options = {"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(project)} if grant else {}
             try:
@@ -192,6 +250,8 @@ def main():
                              "--dap-port", "0", "--lsp-port", "0", launch_options=options)
             finally:
                 assert all(path.read_bytes() == data for path, data in snapshot.items())
+                assert mode_only.stat().st_mode == mode_before
+                assert not empty_delete.exists() and not text_delete.exists()
                 assert not list(git_dir.rglob("*.lock"))
             expected = str(grant).lower()
             assert "VCS_NATIVE_WHITESPACE staged=true unstaged=true history=true raw=true ok=true" in result["output"]

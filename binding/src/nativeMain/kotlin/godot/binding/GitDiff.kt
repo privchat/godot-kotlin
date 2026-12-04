@@ -40,6 +40,7 @@ private fun editorDiffText(text: String): String = buildString {
 }
 
 internal fun gitPatch(patch: String, commitHistory: Boolean, editorPresentation: Boolean = false): List<CValue>? {
+    val retainMetadata = commitHistory || editorPresentation
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
@@ -56,14 +57,14 @@ internal fun gitPatch(patch: String, commitHistory: Boolean, editorPresentation:
         if (resultPath != null && newFile != null && resultPath != newFile) return false
         var from = oldFile ?: previousPath
         var to = newFile ?: resultPath
-        if (commitHistory && from == null && to == null && metadataChanged) {
+        if (retainMetadata && from == null && to == null && metadataChanged) {
             val path = samePatchPath(fileHeader) ?: return false
             from = if (added) "/dev/null" else path
             to = if (deleted) "/dev/null" else path
         }
         if (from != null && to != null) {
-            // Godot titles each history entry with new_file, including deletions.
-            val title = if (commitHistory && to == "/dev/null") from else to
+            // Godot titles displayed entries with new_file, including deletions.
+            val title = if (retainMetadata && to == "/dev/null") from else to
             files.add(CValue.Entries(listOf(
                 "old_file" to CValue.Text(from), "new_file" to CValue.Text(title),
                 "diff_hunks" to vcsRows(hunks.toList()),
@@ -129,7 +130,7 @@ internal fun gitPatch(patch: String, commitHistory: Boolean, editorPresentation:
                 val changes = rows.map { row ->
                     val content = if (escape) editorDiffText(row.content) else row.content
                     // Godot displays only numbered rows. Keep the marker with the affected side.
-                    val text = if (row.noNewline && (editorPresentation || commitHistory)) {
+                    val text = if (row.noNewline && retainMetadata) {
                         "$content\n$noFinalNewline\n"
                     } else content
                     gitLine(row.old, row.new, text, row.status)

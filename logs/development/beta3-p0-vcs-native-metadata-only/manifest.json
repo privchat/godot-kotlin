@@ -1,0 +1,69 @@
+{
+  "source_commit": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "2205b4410e421f88121a5e0dd82ed2cd463b2472d2c2c2e9e76bce6b57b58e71",
+  "products_unchanged": true,
+  "scope": "Native staged and unstaged Split/Unified show exact path titles for binary, executable-mode and empty-file changes, plus the original path and removed lines for staged text deletion.",
+  "editor_cases": [
+    {
+      "area": "staged",
+      "path": "mode only \u96ea.txt"
+    },
+    {
+      "area": "unstaged",
+      "path": "mode only \u96ea.txt"
+    },
+    {
+      "area": "staged",
+      "path": "binary data.dat"
+    },
+    {
+      "area": "unstaged",
+      "path": "binary data.dat"
+    },
+    {
+      "area": "staged",
+      "path": "empty addition.txt"
+    },
+    {
+      "area": "unstaged",
+      "path": "empty deletion.txt"
+    },
+    {
+      "area": "staged",
+      "path": "text deletion.txt"
+    }
+  ],
+  "views_per_session": 14,
+  "sessions": 2,
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "editor": 0
+  },
+  "raw_history_unchanged": true,
+  "worktree_index_refs_unchanged": true,
+  "archive": {
+    "sha256": "d8533059ddec84447a93e51e28fcab245e4f4a8907d567f2761372397d1be908",
+    "members": {
+      "baseline.log": "4dea84002ea6a67b21b00615ae83cd6bb676a3bfea386f0d94de872e504bf8af",
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "candidate.build.log": "5899333bb127174b3d930135f7b6ce392276d2cdc3ce2d8eb6ce0999a0cd3994",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.log": "06bedacbc5117c458d29f726b66db057d65c59aab3c1148d052156d7b5e874bf",
+      "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "editor.log": "edf23a36e34dab5310e1eff8134286282ffc80e646a2f96ec11f8b90b27315b5",
+      "editor.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "e45fb6b7f719ec5bf688f8f4c70fc2adc2ba87d36e8a36fdfdf95d9efaa9ab3e",
+      "source.patch": "9bd3097e893f89baac2575b44243e0975cd9bfa4c8841c88783652c4b3153141",
+      "products.before.sha256": "791d45597db3b27952efafdd29f6251474689a6331727a54c730ac6658bf312d",
+      "products.after.sha256": "791d45597db3b27952efafdd29f6251474689a6331727a54c730ac6658bf312d",
+      "editor.json": "2d57e767b8ebfd91668133cd990831bef4600459773908264ace4575e3e57554",
+      "baseline-native.sha256": "261380083136d947686fd33270e75bd71020af0206bf75ddd87e0ea18c787f32",
+      "baseline-build-source-sha": "21f090bf8fc5942a4d04a933f769ac1185977c0d4d17bf6281beb95dc3e5ec24"
+    }
+  }
+}
