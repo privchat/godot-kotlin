@@ -17,6 +17,8 @@ from parity import csharp_reference as reference
 FIXTURE = "kotlin_editor_inspector_clear.kt"
 HERE = Path(__file__).resolve().parent
 EXPECTED = [
+    "EDITOR_INSPECTOR_CLEAR_EDIT_NODE selected=true cleared=true repeat_stable=true first_preserved=true "
+    "rebound=true final_clear=true",
     "EDITOR_INSPECTOR_CLEAR_SHARED bypassed=true global=true connected=true isolated=true "
     "local_clear=true local_target_preserved=true independent=true global_clear=true global_target_preserved=true "
     "recovered=true clear_requested=true scoped=true released=true scene_clean=true",

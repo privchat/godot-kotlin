@@ -247,8 +247,19 @@ internal class ScriptStackFrame(
             // materialize only possible identifiers or positional slots, once per member.
             val code = debuggerExpressionCode(expression)
             val positions = debuggerExpressionPositions.findAll(code).map { it.groupValues[1].toIntOrNull() }.toSet()
+            val continuations = HashMap<String, Boolean>()
+            fun isUnicodeContinuation(character: String): Boolean = continuations.getOrPut(character) {
+                // Prefix a valid start character so Godot tests the adjacent code point as XID_Continue.
+                val probe = CValue.Text("A$character").build(this) ?: return@getOrPut true
+                try {
+                    val result = callNoArgs(this, probe.pointer, "is_valid_unicode_identifier") ?: return@getOrPut true
+                    try { variantReadBoolean(result.pointer) ?: true } finally { result.destroy() }
+                } finally {
+                    probe.destroy()
+                }
+            }
             val inputs = localInputs.map { it.second } + members.mapIndexed { index, name ->
-                if (code.mayReferenceDebuggerName(name) || null in positions || localInputs.size + index in positions)
+                if (code.mayReferenceDebuggerName(name, ::isUnicodeContinuation) || null in positions || localInputs.size + index in positions)
                     memberValue(name)?.let { CValue.Prop(it) } ?: CValue.Nil
                 else CValue.Nil
             }
@@ -338,15 +349,22 @@ private fun debuggerExpressionCode(expression: String): String = buildString(exp
     }
 }
 
-private fun Char?.isAsciiDebuggerNamePart(): Boolean =
-    this != null && (this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9' || this == '_')
+private fun String.isDebuggerNamePart(index: Int, isUnicodeContinuation: (String) -> Boolean): Boolean {
+    val character = getOrNull(index) ?: return false
+    if (character <= '\u007f') {
+        return character in 'a'..'z' || character in 'A'..'Z' || character in '0'..'9' || character == '_'
+    }
+    val start = if (character.isLowSurrogate() && getOrNull(index - 1)?.isHighSurrogate() == true) index - 1 else index
+    val width = if (this[start].isHighSurrogate() && getOrNull(start + 1)?.isLowSurrogate() == true) 2 else 1
+    return isUnicodeContinuation(substring(start, start + width))
+}
 
-private fun String.mayReferenceDebuggerName(name: String): Boolean {
+private fun String.mayReferenceDebuggerName(name: String, isUnicodeContinuation: (String) -> Boolean): Boolean {
     if (name.isEmpty()) return false
     var start = indexOf(name)
     while (start >= 0) {
         val end = start + name.length
-        if (!getOrNull(start - 1).isAsciiDebuggerNamePart() && !getOrNull(end).isAsciiDebuggerNamePart()) {
+        if (!isDebuggerNamePart(start - 1, isUnicodeContinuation) && !isDebuggerNamePart(end, isUnicodeContinuation)) {
             var previous = start - 1
             while (previous >= 0 && this[previous] <= ' ') previous--
             var next = end

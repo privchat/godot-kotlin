@@ -20888,6 +20888,8 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	var local_row := row + local_factories.count("\n")
 	var package_factory := "fun inspect(): String = (buildPackageSurface(priority = 3)).cell.item.caption\n"
 	var package_broad := package_factory.replace("priority = 3", "priority = false")
+	var qualified_factory := "fun inspect(): String = (proof.chainqualified.buildQualifiedSurface(priority = 3)).cell.item.render(3)\n"
+	var qualified_broad := qualified_factory.replace("priority = 3", "priority = false")
 	var exact_file := "ForwardExactLeaf.kt"
 	var signature := "val caption: String"
 	var matches: Array[bool] = []
@@ -20909,6 +20911,8 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 		[local_broad, "ForwardFallbackLeaf.kt", signature, local_row, "caption"],
 		[package_factory, exact_file, signature, row, "caption"],
 		[package_broad, "ForwardFallbackLeaf.kt", signature, row, "caption"],
+		[qualified_factory, exact_file, "fun render(value: Int)", row, "render"],
+		[qualified_broad, "ForwardFallbackLeaf.kt", "fun render(value: Int)", row, "render"],
 		[plain, "ForwardGenericOwner.kt", "val retained by lazy", row, "retained"],
 	]:
 		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),
@@ -20922,7 +20926,9 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	for item in [["ZOperatorExact.kt", computed, row], ["ZNarrowChain.kt", extended, row],
 		[exact_file, local_factory, local_row], ["ZPackageFactory.kt", package_factory, row],
-		["ZPackageFactory.kt", package_factory, row, ": Surface<ExactLeaf>"]]:
+		["ZPackageFactory.kt", package_factory, row, ": Surface<ExactLeaf>"],
+		["ZQualifiedFactory.kt", qualified_factory, row],
+		["ZQualifiedFactory.kt", qualified_factory, row, ": Surface<ExactLeaf>"]]:
 		var hidden_path := "res://scripts/" + str(item[0])
 		var content := FileAccess.get_file_as_string(hidden_path)
 		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
@@ -20930,28 +20936,45 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 		if late != null:
 			if item.size() == 4:
 				var inferred := content.replace(str(item[3]), "")
-				_check(inferred != content, "could not remove the package factory return type")
+				_check(inferred != content, "could not remove the factory return type")
 				late.store_string(inferred)
 			else:
 				late.store_string("// " + "x".repeat(16384) + "\n" + content)
 			late.close()
 		editor.text = prefix + str(item[1])
 		var omitted_row := int(item[2])
-		omissions.append(await _p5295_lookup_refused(editor, base, "caption", omitted_row,
-			editor.get_line(omitted_row).find("caption") + 1))
+		var target := "render" if str(item[0]) == "ZQualifiedFactory.kt" else "caption"
+		omissions.append(await _p5295_lookup_refused(editor, base, target, omitted_row,
+			editor.get_line(omitted_row).find(target) + 1))
 		var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
 		_check(restore != null, "could not restore the receiver-chain candidate")
 		if restore != null:
 			restore.store_string(content)
 			restore.close()
 		unchanged = unchanged and FileAccess.get_file_as_string(hidden_path) == content
+	var shadow_path := "res://scripts/ZQualifiedShadow.kt"
+	var shadow_content := FileAccess.get_file_as_string(shadow_path)
+	var shadowed := FileAccess.open(shadow_path, FileAccess.WRITE)
+	_check(shadowed != null and shadow_content.contains("val proofShadow"), "could not install a package root shadow")
+	if shadowed != null:
+		shadowed.store_string("// " + "x".repeat(16384) + "\n" + shadow_content.replace("val proofShadow", "val proof"))
+		shadowed.close()
+	editor.text = prefix + qualified_factory
+	var shadow_refused := await _p5295_lookup_refused(editor, base, "render", row, editor.get_line(row).find("render") + 1)
+	var restore_shadow := FileAccess.open(shadow_path, FileAccess.WRITE)
+	_check(restore_shadow != null, "could not restore the package root shadow fixture")
+	if restore_shadow != null:
+		restore_shadow.store_string(shadow_content)
+		restore_shadow.close()
+	unchanged = unchanged and FileAccess.get_file_as_string(shadow_path) == shadow_content
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_RECEIVER_CHAINS destinations=", matches, " invisible_refused=", invisible,
 		" omitted_operator_refused=", omissions[0], " omitted_extension_refused=", omissions[1],
 		" disk=", unchanged, " over_budget=", indexed, " wrong_local_refused=", wrong_local,
 		" omitted_local_result_refused=", omissions[2], " omitted_package_factory_refused=", omissions[3],
-		" inferred_package_factory_refused=", omissions[4])
-	_check(not matches.has(false) and invisible and wrong_local and not omissions.has(false) and unchanged and indexed,
+		" inferred_package_factory_refused=", omissions[4], " omitted_qualified_factory_refused=", omissions[5],
+		" inferred_qualified_factory_refused=", omissions[6], " qualified_root_shadow_refused=", shadow_refused)
+	_check(not matches.has(false) and invisible and wrong_local and not omissions.has(false) and shadow_refused and unchanged and indexed,
 		"receiver chain selected an unrelated destination or used incomplete source")
 	editor.text = original
 	editor.tag_saved_version()

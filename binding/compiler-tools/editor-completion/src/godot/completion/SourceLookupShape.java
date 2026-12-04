@@ -231,6 +231,7 @@ public final class SourceLookupShape {
             if (lexical.catchScope) out.append("CATCH_SCOPE\n");
             for (String root : lexical.chainImports) out.append("CHAIN_IMPORT\t").append(root).append('\n');
             for (String factory : lexical.packageFactories) out.append("PACKAGE_FACTORY\t").append(factory).append('\n');
+            for (String factory : lexical.qualifiedFactories) out.append("QUALIFIED_FACTORY\t").append(factory).append('\n');
             for (String lazy : lexical.lazyCalls) out.append("LAZY\t").append(lazy).append('\n');
             for (String name : lexical.names) out.append("NAME\t").append(name).append('\n');
             for (String qualifier : lexical.qualifiers) out.append("QUAL\t").append(qualifier).append('\n');
@@ -255,6 +256,7 @@ public final class SourceLookupShape {
         private final TreeMap<String, Binding> ownerTypes = new TreeMap<>();
         private final TreeSet<String> chainImports = new TreeSet<>();
         private final TreeSet<String> packageFactories = new TreeSet<>();
+        private final TreeSet<String> qualifiedFactories = new TreeSet<>();
         private final TreeSet<String> activeReceiverFactories = new TreeSet<>();
         private final TreeSet<String> lazyCalls = new TreeSet<>();
         private final ArrayList<KtLambdaExpression> lazyLambdas = new ArrayList<>();
@@ -1152,9 +1154,9 @@ public final class SourceLookupShape {
             }
             if (receiver instanceof KtQualifiedExpression access) {
                 var segment = access.getSelectorExpression();
-                if (!(segment instanceof KtNameReferenceExpression || segment instanceof KtCallExpression)
-                        || !receiver(access.getReceiverExpression(), depth + 1)
-                        || !expression(segment, true, depth + 1)) return false;
+                if (!(segment instanceof KtNameReferenceExpression || segment instanceof KtCallExpression)) return false;
+                if (!receiver(access.getReceiverExpression(), depth + 1)) return qualifiedFactory(access, depth + 1);
+                if (!expression(segment, true, depth + 1)) return false;
                 receiverChain = true;
                 return true;
             }
@@ -1305,17 +1307,42 @@ public final class SourceLookupShape {
             return name(reference, false);
         }
 
-        private boolean unimportedFactory(KtNameReferenceExpression reference) {
-            if (topLevelExtensionReceiver || effects || namedLocalScope) return false;
-            String name = reference.getReferencedName();
-            if (!SIMPLE_NAME.matcher(name).matches()) return false;
-            // The imported proof owns explicitly bound names, including ambiguous imports.
+        private boolean hasExplicitImport(String name) {
             for (var directive : file.getImportDirectives()) {
                 var imported = directive.getImportedFqName();
                 if (imported == null || directive.isAllUnder()) continue;
                 var visible = directive.getAliasName() == null ? imported.shortName().asString() : directive.getAliasName();
-                if (name.equals(visible)) return false;
+                if (name.equals(visible)) return true;
             }
+            return false;
+        }
+
+        private boolean qualifiedFactory(KtQualifiedExpression access, int depth) {
+            if (!(access instanceof KtDotQualifiedExpression) || authoredLambdaBody || owner != null
+                    || delegateValue || topLevelExtensionReceiver || effects || namedLocalScope
+                    || !(access.getSelectorExpression() instanceof KtCallExpression call)
+                    || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
+                    || factory == use || !call.getTypeArguments().isEmpty() || !call.getLambdaArguments().isEmpty()
+                    || call.getValueArguments().stream()
+                        .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
+            String path = access.getReceiverExpression().getText() + "." + factory.getReferencedName();
+            if (!IMPORT_PATH.matcher(path).matches()) return false;
+            String[] parts = path.split("\\.");
+            if (parts.length > 17 || binding(parts[0]) != null || hasExplicitImport(parts[0])
+                    || (!qualifiedFactories.contains(path) && qualifiedFactories.size() >= 8)
+                    || !expression(call, true, depth)) return false;
+            // The host proves the package prefix is unshadowed and closes over the exact function family.
+            qualifiedFactories.add(path);
+            qualifiers.add(path);
+            receiverChain = true;
+            return true;
+        }
+
+        private boolean unimportedFactory(KtNameReferenceExpression reference) {
+            if (topLevelExtensionReceiver || effects || namedLocalScope) return false;
+            String name = reference.getReferencedName();
+            // The imported proof owns explicitly bound names, including ambiguous imports.
+            if (!SIMPLE_NAME.matcher(name).matches() || hasExplicitImport(name)) return false;
             int matches = 0;
             for (var declaration : file.getDeclarations()) {
                 if (!(declaration instanceof KtNamedDeclaration named) || !name.equals(named.getName())) continue;

@@ -2339,7 +2339,11 @@ class ExactLeaf {
 }
 """)
                         (sources / "ForwardFallbackLeaf.kt").write_text("""package proof.chainleaf
-class FallbackLeaf { val caption: String = "fallback" }
+class FallbackLeaf {
+    val caption: String = "fallback"
+    fun render(value: Int): String = "fallback-int"
+    fun render(value: Any): String = "fallback-any"
+}
 """)
                         (sources / "ForwardFrames.kt").write_text("""package proof.chainframe
 class Cell<T>(val item: T)
@@ -2366,6 +2370,22 @@ fun buildSurface(priority: Int): Surface<ExactLeaf> = Surface(Cell(ExactLeaf()))
 import proof.chainframe.*
 import proof.chainleaf.{subtype}
 fun buildPackageSurface(priority: {argument}): Surface<{subtype}> = Surface(Cell({subtype}()))
+""")
+                        for name, subtype, argument in (("AQualifiedFactory", "FallbackLeaf", "Any"),
+                                                         ("ZQualifiedFactory", "ExactLeaf", "Int")):
+                            (sources / f"{name}.kt").write_text(f"""package proof.chainqualified
+import proof.chainframe.*
+import proof.chainleaf.{subtype}
+fun buildQualifiedSurface(priority: {argument}): Surface<{subtype}> = Surface(Cell({subtype}()))
+""")
+                        (sources / "ZQualifiedShadow.kt").write_text("""package test.project
+import proof.chainframe.*
+import proof.chainleaf.FallbackLeaf
+class QualifiedFactoryFacade {
+    val chainqualified: QualifiedFactoryFacade get() = this
+    fun buildQualifiedSurface(priority: Int): Surface<FallbackLeaf> = Surface(Cell(FallbackLeaf()))
+}
+val proofShadow: QualifiedFactoryFacade = QualifiedFactoryFacade()
 """)
                         (sources / "ZOperatorExact.kt").write_text("""package proof.chainoperator
 import proof.chainframe.*

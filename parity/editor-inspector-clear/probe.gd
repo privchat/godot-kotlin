@@ -97,11 +97,6 @@ func probe() -> void:
 	var local_id := local.get_instance_id()
 	local.free()
 	var released := not is_instance_id_valid(local_id)
-	if author != null:
-		var author_id := author.get_instance_id()
-		author.free()
-		author = null
-		released = released and not is_instance_id_valid(author_id)
 	# Clear temporary metadata before closing the editor's actual source scene.
 	for node in [a, b, c]:
 		node.remove_meta(FIXTURE_META)
@@ -109,14 +104,58 @@ func probe() -> void:
 	await frames()
 	var scene_clean := closed and not is_instance_valid(a) and not is_instance_valid(b) and not is_instance_valid(c) \
 		and active_target == null and not visible_active
+
+	var global_trace := edit_events.slice(initial)
+	EditorInterface.open_scene_from_path(SCENE)
+	await frames()
+	var reopened := EditorInterface.get_edited_scene_root()
+	var node_trace := false
+	if reopened != null and reopened.scene_file_path == SCENE:
+		node_trace = await verify_edit_node(public, reopened.get_node("A"), reopened.get_node("B"), reopened)
+		var reopened_id := reopened.get_instance_id()
+		var reclosed := EditorInterface.close_scene() == OK
+		await frames()
+		node_trace = node_trace and reclosed and not is_instance_id_valid(reopened_id)
+	if author != null:
+		var author_id := author.get_instance_id()
+		author.free()
+		author = null
+		released = released and not is_instance_id_valid(author_id)
 	print("EDITOR_INSPECTOR_CLEAR_SHARED bypassed=", bypassed, " global=", global, " connected=", connected,
 		" isolated=", isolated, " local_clear=", local_clear, " local_target_preserved=", live_c,
 		" independent=", independent, " global_clear=", global_clear, " global_target_preserved=", live_b,
 		" recovered=", recovered, " clear_requested=", clear_requested, " scoped=", scoped,
 		" released=", released, " scene_clean=", scene_clean)
-	print("INSPECTOR_EDIT_EVENTS global=", edit_events.slice(initial), " local=", local_events)
+	print("INSPECTOR_EDIT_EVENTS global=", global_trace, " local=", local_events)
 	finish(bypassed and global and connected and isolated and local_clear and live_c and independent and global_clear
-		and live_b and recovered and clear_requested and scoped and released and scene_clean)
+		and live_b and recovered and clear_requested and scoped and released and scene_clean and node_trace)
+
+func verify_edit_node(inspector: EditorInspector, first: Node, second: Node, root: Node) -> bool:
+	edit_node_target(first)
+	await frames()
+	var selected := inspector.get_edited_object() == first and watched(first, inspector)
+	edit_node_target(null)
+	await frames()
+	var cleared := inspector.get_edited_object() == null and not watched(first, inspector)
+	edit_node_target(null)
+	await frames()
+	var repeat_stable := inspector.get_edited_object() == null and not watched(first, inspector)
+	var first_preserved := is_instance_valid(first) and first.get_parent() == root
+	edit_node_target(second)
+	await frames()
+	var rebound := inspector.get_edited_object() == second and watched(second, inspector)
+	edit_node_target(null)
+	await frames()
+	var final_clear := inspector.get_edited_object() == null and not watched(second, inspector)
+	print("EDITOR_INSPECTOR_CLEAR_EDIT_NODE selected=", selected, " cleared=", cleared, " repeat_stable=", repeat_stable,
+		" first_preserved=", first_preserved, " rebound=", rebound, " final_clear=", final_clear)
+	return selected and cleared and repeat_stable and first_preserved and rebound and final_clear
+
+func edit_node_target(target: Node) -> void:
+	if author == null:
+		EditorInterface.edit_node(target)
+	else:
+		author.call("edit_node_target", target)
 
 func watched(node: Node, inspector: EditorInspector) -> bool:
 	for connection in node.get_signal_connection_list(&"property_list_changed"):

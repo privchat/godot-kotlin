@@ -1435,6 +1435,8 @@ fun generatedMethod(
                 ((declaring == "EditorInterface" && method.name == "inspect_object") ||
                     (declaring == "EditorInspector" && method.name == "edit") ||
                     (declaring == "EditorProperty" && method.name == "set_object_and_property"))) ||
+            (declaring == "EditorInterface" && method.name == "edit_node" &&
+                index == 0 && argument.name == "node" && argument.type == "Node") ||
             (declaring == "EditorProperty" && index == 0 && argument.type == "Control" &&
                 ((method.name == "set_bottom_editor" && argument.name == "editor") ||
                     (method.name == "set_label_reference" && argument.name == "control")))

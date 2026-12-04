@@ -4790,6 +4790,7 @@ class LookupShape(NamedTuple):
     catch_scope: bool = False
     bound_value_receiver: bool = False
     package_factories: tuple[str, ...] = ()
+    qualified_factories: tuple[tuple[str, ...], ...] = ()
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4873,6 +4874,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     bound_value_receiver = False
     chain_imports = set()
     package_factories = set()
+    qualified_factories = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
         if item is not None and lexical is None:
@@ -4942,6 +4944,13 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
                 return None
             package_factories.add(name)
             continue
+        if lexical is not None and receiver_chain and row.startswith("QUALIFIED_FACTORY\t"):
+            parts = tuple(row.partition("\t")[2].split("."))
+            if (not 2 <= len(parts) <= 17 or len(qualified_factories) == 8 or parts in qualified_factories
+                    or any(not IDENTIFIER.fullmatch(part) for part in parts)):
+                return None
+            qualified_factories.add(parts)
+            continue
         if lexical is not None and delegated and row.startswith("LAZY\t"):
             item = re.fullmatch(r"LAZY\t(\d{1,6})\t(\d{1,6})", row)
             if item is None or len(lazy_calls) == 8:
@@ -4995,7 +5004,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
                        tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback,
                        named_local_scope, callback_body, destructured_scope, inferred_local_scope, catch_scope,
-                       bound_value_receiver, tuple(sorted(package_factories)))
+                       bound_value_receiver, tuple(sorted(package_factories)), tuple(sorted(qualified_factories)))
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -5051,9 +5060,20 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
                                                          or receiver_menu) else frozenset()
     if any(key not in declarations for key in shape.chain_imports):
         return False
-    for name in shape.package_factories:
-        candidates = declarations.get((active.package, name))
-        if not active.package or name in active.names or name not in shape.dependencies.names or not candidates:
+    if any(name in active.names for name in shape.package_factories):
+        return False
+    factories = {(active.package, name) for name in shape.package_factories}
+    for parts in shape.qualified_factories:
+        # A qualified value or classifier can look like a package path to syntax alone.
+        # Use the entire census, including omitted files, before admitting that interpretation.
+        root = parts[0]
+        if (parts not in shape.qualified or any((package, root) in declarations for package in call_scope | {""})
+                or any((package, name) in declarations for name, package in qualified_declarations((parts[:-1],)))):
+            return False
+        factories.add((".".join(parts[:-1]), parts[-1]))
+    for package, name in sorted(factories):
+        candidates = declarations.get((package, name))
+        if not package or name not in shape.dependencies.names or not candidates:
             return False
         for index in candidates:
             if name not in entries[index][0].plain_functions:
