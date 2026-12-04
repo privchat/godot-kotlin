@@ -69,6 +69,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 跨行及注释分隔的全限定工厂导航**。CodeEdit 从 Kotlin 语法结构提取普通全限定工厂路径，空白、折行和块注释不会改变跳转。保留精确候选闭包、拒绝控制以及第二标签隔离。 [实跑证据](logs/development/beta3-p0-main-factory-layout-float32-tree-theme/manifest.json)
+
+- [x] **P0-03 · 调试器预览 Float32 容器实参**。终端 Watch 与 Kotlin 实际调用使用一致的 Float32 舍入。嵌套数组和字符串键行字典在方法入口按同一有界规则预览，超预算继续拒绝；原 ULong 行和成员 Watch 回归通过。 [实跑证据](logs/development/beta3-p0-main-factory-layout-float32-tree-theme/manifest.json)
+
+- [x] **P0-04／05／07 · 清除 TreeItem 列的字体和样式**。TreeItem 每列可单独清除自定义字体和样式，其他列继续保持原有引用。同列重绑和 Tree 销毁时释放资源，真实无头编辑器的七项结果与官方 C# 一致。 [实跑证据](logs/development/beta3-p0-main-factory-layout-float32-tree-theme/manifest.json)
+
 - [x] **P0-02 · 全限定工厂接收者导航**。超预算源码中的包全限定普通工厂按显式返回类型和完整候选闭包跳转。20 个真实 CodeEdit 目标及第二标签隔离通过，遗漏重载、推断返回类型和根遮蔽仍拒绝。 [实跑证据](logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
 - [x] **P0-03 · 复合 Watch 的 Unicode 标识符边界**。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
