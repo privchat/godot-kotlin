@@ -65,6 +65,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 同一编辑缓冲区的顶层工厂导航**。源码超预算时，真实 CodeEdit 对当前草稿中具有显式返回类型的工厂按具名实参选择 Int 或 Any 重载。16 个正式目标、错误实参拒绝、缺精确返回类型拒绝和第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
+
+- [x] **P0-03 · 暂停中的 Kotlin getter 避免重复执行**。从 Kotlin 内部进入 getter 断点时，裸 Watch、self 限定 Watch、Members 及调用者帧均不再重新执行该 getter。5 个停点通过，验证外部入口、不同实例和同名扩展负控。 [实跑证据](logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
+
+- [x] **P0-04／05／07 · 自定义 Inspector 属性行解绑和重绑**。Kotlin 公开绑定允许清除 EditorProperty 的对象、底部编辑控件和标签引用。真实属性行的解绑、旧对象和控件释放、布局展开与回退及重新绑定，共六项与官方 C# 一致。 [实跑证据](logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
+
 - [x] **P0-02 · Gradle 源集的别名工厂导航**。Gradle 源集间经 `as` 导入的工厂调用在带括号和具名实参时保留精确候选。281 文件真实 CodeEdit 从 4/5 恢复到 5/5，缺少窄工厂或精确成员仍拒绝。正式 14 个目标和第二标签隔离均通过。 [实跑证据](logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
 
 - [x] **P0-03 · 调试器读取整数键 Map**。远程调试 Locals 和 Watch 保留标准 Kotlin Map 的有符号整数键和字符串键，区分 `9` 与 `"9"`。四个读取停点和四个边界停点通过，超界、无符号键和转换后冲突的键继续拒绝，原有属性容器 Watch 回归通过。 [实跑证据](logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)

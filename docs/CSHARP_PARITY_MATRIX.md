@@ -412,11 +412,15 @@ Gradle 源集中的展开实参链式导航。280 文件项目的 CodeEdit 从 1
 
 Gradle 源集的别名工厂导航。Gradle 源集间经 `as` 导入的工厂调用在带括号和具名实参时保留精确候选。281 文件真实 CodeEdit 从 4/5 恢复到 5/5，缺少窄工厂或精确成员仍拒绝。正式 14 个目标和第二标签隔离均通过。 [实跑证据](../logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
 
+同一编辑缓冲区的顶层工厂导航。源码超预算时，真实 CodeEdit 对当前草稿中具有显式返回类型的工厂按具名实参选择 Int 或 Any 重载。16 个正式目标、错误实参拒绝、缺精确返回类型拒绝和第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
 
 Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 11 项结果一致。脚本取得独立资源引用，覆盖剪贴板后仍可读取，支持显式释放和退出清理。旧无参读取仍拒绝资源。通过公开接口设置剪贴板并提交实际 Inspector 属性，验证应用后仍由引擎持有的引用。 [实跑证据](../logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
+
+自定义 Inspector 属性行解绑和重绑。Kotlin 公开绑定允许清除 EditorProperty 的对象、底部编辑控件和标签引用。真实属性行的解绑、旧对象和控件释放、布局展开与回退及重新绑定，共六项与官方 C# 一致。 [实跑证据](../logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
 
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
@@ -435,6 +439,8 @@ Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 
 引擎访问 Kotlin 属性时进入作者断点。官方终端四个停点通过，其中三个由外部引擎读写触发。不同实例分别定位，错误值拒绝，调试器查看暂停中的 getter 不再递归读取。原有访问器和 Watch 回归通过。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
 
 调试器读取整数键 Map。远程调试 Locals 和 Watch 保留标准 Kotlin Map 的有符号整数键和字符串键，区分 `9` 与 `"9"`。四个读取停点和四个边界停点通过，超界、无符号键和转换后冲突的键继续拒绝，原有属性容器 Watch 回归通过。 [实跑证据](../logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
+
+暂停中的 Kotlin getter 避免重复执行。从 Kotlin 内部进入 getter 断点时，裸 Watch、self 限定 Watch、Members 及调用者帧均不再重新执行该 getter。5 个停点通过，验证外部入口、不同实例和同名扩展负控。 [实跑证据](../logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
 
 场景后导入插件注册结构化选项。真实 glTF 导入回调发布经过验证的默认值。重导入使用导入配置的覆盖值，重复键和超宽用法整批拒绝，注销释放通过。Kotlin 与官方 C# 七项结果一致，各生成三个场景产物。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
