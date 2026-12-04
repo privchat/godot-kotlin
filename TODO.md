@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-03 · 私有加法赋值独立帧**。同实例私有非内联成员扩展 `plusAssign(Long): Unit` 支持独立调试帧。官方 beta3 远程调试验证 `+=` 和显式调用的 10 个普通停点和 15 个单步停点。右值异常不进入运算符，正文异常步出恢复调用方局部，跨实例和内联仅停调用方。六组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-plusassign-frames/manifest.json)
+
 - [x] **P0-02 · 当前类标签的成员重载导航**。超预算项目中的 `this@当前类` 可导航到已证明的实例成员和跨文件扩展重载。官方 beta3 CodeEdit 在 4 和 274 个源码文件中验证同文件及跨文件的精确 Int 重载，未知标签与漏掉精确候选时拒绝跳转，未保存文本和磁盘保全。正式函数作用域专项通过。 [实跑证据](logs/development/beta3-p0-direct-this-label-navigation/manifest.json)
 
 - [x] **P0-04 · 播放列表和同步音频槽清空**。AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](logs/development/beta3-p0-stream-slot-clear/manifest.json)

@@ -866,7 +866,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
             var builtIns = context.getIrBuiltIns();
-            boolean range = isLongRangeMemberOperator(operator);
+            boolean isolatedOperand = isLongRangeMemberOperator(operator) || isLongPlusAssign(operator);
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
                 case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
@@ -875,7 +875,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             boolean indexedSet = parameters.size() == 4 && name.equals("set") &&
                 operator.getReturnType().equals(builtIns.getUnitType());
-            if ((!prefix && !binary && !indexedSet && !range) ||
+            if ((!prefix && !binary && !indexedSet && !isolatedOperand) ||
                 parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript") ||
@@ -900,12 +900,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 new FqName("kotlin.ranges.LongRange").equals(IrTypesKt.getClassFqName(returned));
         }
 
+        private boolean isLongPlusAssign(IrSimpleFunction function) {
+            var parameters = function.getParameters();
+            var types = context.getIrBuiltIns();
+            return parameters.size() == 3 && function.getName().asString().equals("plusAssign") &&
+                parameters.get(2).getType().equals(types.getLongType()) &&
+                function.getReturnType().equals(types.getUnitType());
+        }
+
         private IrVariable memberOperatorToken(IrSimpleFunction operator, IrBody body) {
             var returnType = operator.getReturnType();
             boolean unitSet = operator.getName().asString().equals("set") &&
                 returnType.equals(context.getIrBuiltIns().getUnitType());
             if (operator.isInline() || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !isLongRangeMemberOperator(operator) && !isDebuggerScalar(returnType)) ||
+                (!unitSet && !isLongRangeMemberOperator(operator) && !isLongPlusAssign(operator) &&
+                 !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
             var declaration = site(operator.getStartOffset());
@@ -1951,8 +1960,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
 
             int binaryReceiver = singleOperandReceiver(parameters);
-            var rangeInvocation = binaryReceiver == 1 && expression instanceof IrCall call
-                ? memberRangeInvocation(call, site) : null;
+            var operandInvocation = binaryReceiver == 1 && expression instanceof IrCall call
+                ? memberOperandInvocation(call, site) : null;
             int receiver = -1;
             for (int index = 0; index < args.size(); index++) {
                 var parameter = parameters.get(index);
@@ -2018,23 +2027,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else if (receiver >= 0 && expression instanceof IrCall call && isMembershipCall(call)) {
                 args.set(receiver, instrumentMembershipReceiver(call, args.get(receiver)));
             }
-            if (rangeInvocation != null) {
+            if (operandInvocation != null) {
                 var owner = site(frameFunction.getStartOffset());
                 if (owner != null) {
-                    args.set(binaryReceiver, preserveRangeArgument(args.get(binaryReceiver), owner, null));
+                    args.set(binaryReceiver, preserveMemberArgument(args.get(binaryReceiver), owner, null));
                     args.set(binaryReceiver + 1,
-                        preserveRangeArgument(args.get(binaryReceiver + 1), owner, rangeInvocation));
+                        preserveMemberArgument(args.get(binaryReceiver + 1), owner, operandInvocation));
                 }
             }
             return expression instanceof IrCall call ? instrumentDirectMethod(call) : expression;
         }
 
-        private Site memberRangeInvocation(IrCall call, Site callSite) {
+        private Site memberOperandInvocation(IrCall call, Site callSite) {
             if (frameFunction == null || frameFunction.isInline() || insidePropertyAccessor ||
                 scope.getScopeOwnerSymbol().getOwner() != frameFunction || call.getSuperQualifierSymbol() != null)
                 return null;
             var callee = call.getSymbol().getOwner();
-            if (!isLongRangeMemberOperator(callee) || privateMemberOperator(callee) == null ||
+            boolean range = isLongRangeMemberOperator(callee);
+            boolean assignment = isLongPlusAssign(callee);
+            if ((!range && !assignment) || privateMemberOperator(callee) == null ||
                 callee.isInline() || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
@@ -2043,7 +2054,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (left == null || right == null) return null;
             var kinds = IrStatementOrigin.Companion;
             var origin = call.getOrigin();
-            if (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL()) {
+            if ((range && (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL())) ||
+                (assignment && origin == kinds.getPLUSEQ())) {
                 var operand = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
                 return operand != null ? operand : callSite;
             }
@@ -2051,13 +2063,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return authoredCallName(callSite, callee.getName().asString()) ? callSite : null;
         }
 
-        private IrExpression preserveRangeArgument(IrExpression value, Site owner, Site invocation) {
+        private IrExpression preserveMemberArgument(IrExpression value, Site owner, Site invocation) {
             var types = context.getIrBuiltIns();
             int o = value.getStartOffset();
             int end = value.getEndOffset();
             var save = BuildersKt.IrCallImpl(o, o, saveScope.getOwner().getReturnType(), saveScope, 0, null, null);
             setFrameIdentityArguments(save, frameFunction, owner);
-            var saved = scope.createTemporaryVariable(save, "rangeCaller", false,
+            var saved = scope.createTemporaryVariable(save, "operandCaller", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), save.getType(), o, o, false);
             var restore = BuildersKt.IrCallImpl(o, o, types.getUnitType(), restoreScope, 0, null, null);
             restore.getArguments().set(0, BuildersKt.IrGetValueImpl(o, o, saved.getSymbol(), null));
@@ -2066,7 +2078,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // its lexical snapshot even on exceptions. Pin the invocation only if the RHS returns.
             if (invocation == null)
                 return BuildersKt.IrBlockImpl(o, end, value.getType(), null, List.of(saved, guarded));
-            var evaluated = scope.createTemporaryVariable(guarded, "rangeUpper", false,
+            var evaluated = scope.createTemporaryVariable(guarded, "memberOperand", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), value.getType(), o, end, false);
             var position = BuildersKt.IrCallImpl(o, o, types.getUnitType(), positionScope, 0, null, null);
             setFrameIdentityArguments(position, frameFunction, owner);

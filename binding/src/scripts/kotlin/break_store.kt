@@ -10336,7 +10336,45 @@ class BreakStore : GodotScript() {
 
     private operator fun ContinuationMemberCell.plusAssign(value: Long) {
         continuationTrace += "m"
+        if (value == -99L) error("private addition body")
         number += value
+    }
+
+    private inline operator fun InlineContinuationMemberCell.plusAssign(value: Long) {
+        continuationTrace += "i" // inline assignment body
+        number += value
+    }
+
+    fun kotlin_private_member_plusassign_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        val cell = ContinuationMemberCell(8L)
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private addition right")
+            return value
+        }
+        try {
+            cell +=
+                (/* private assignment right */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private addition right" else "private addition body")
+            continuationTrace += "!"
+        }
+        val after = cell.number
+        cell.plusAssign((right("x", 2L))) // private explicit assignment
+        return "$after:${cell.number}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_plusassign_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val cell = ContinuationMemberCell(8L)
+        with(foreign) { cell += 4L }
+        val inlined = InlineContinuationMemberCell(3L)
+        inlined += 5L
+        return "${cell.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // assignment negative resume
     }
 
     fun kotlin_member_extension_compounds(mode: Long): String {
@@ -12873,6 +12911,7 @@ class BreakStore : GodotScript() {
 private class ContinuationMemberAmount(val number: Long)
 
 private class ContinuationMemberCell(var number: Long)
+private class InlineContinuationMemberCell(var number: Long)
 
 private class ContinuationMemberHolder(private val effect: (String) -> Unit) {
     var stored = ContinuationMemberAmount(20L)

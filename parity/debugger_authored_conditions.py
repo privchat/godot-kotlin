@@ -1309,6 +1309,59 @@ def member_extension_compounds(source):
     return fixture, expected
 
 
+def private_member_plusassign_frames(source, step=False):
+    function = "kotlin_private_member_plusassign_frames"
+    body = method_lines(source, function)
+    declaration = next(i for i, text in enumerate(source, 1)
+                       if "fun ContinuationMemberCell.plusAssign(value: Long)" in text)
+    statement = declaration + 1
+    group = next(i for i, text in body if "private assignment right" in text)
+    caught = next(i for i, text in body if "check(failure.message ==" in text)
+    after = next(i for i, text in body if "val after = cell.number" in text)
+    explicit = next(i for i, text in body if "private explicit assignment" in text)
+    returned = next(i for i, text in body if 'return "$after:' in text)
+    stacks, expected = [], []
+
+    def operator(caller, argument, trace):
+        for line in ((declaration, statement) if step else (statement,)):
+            stacks.append([6, STORE, line, "plusAssign", STORE, caller, function])
+            expected.append(([STORE, line, "plusAssign"],
+                             {"mode": None, "value": argument, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "value": None, "observed": observed, "continuationTrace": trace}))
+
+    for mode, prefix in ((1, "rm"), (2, "r!"), (3, "rm!")):
+        if mode != 2:
+            operator(group, -99 if mode == 3 else 5, "r")
+            resumed(caught if mode == 3 else after, mode, 21, "rm")
+        operator(explicit, 2, prefix + "x")
+        resumed(returned, mode, 22, prefix + "xm")
+    return {
+        "anchors": [declaration] if step else [statement],
+        "step_after": [declaration] if step else [], "out_after": [statement],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "value", "observed"],
+        "results": ["13:15:22:rmxm", "8:10:22:r!xm", "8:10:22:rm!xm"],
+    }, expected
+
+
+def private_member_plusassign_negative(source):
+    function = "kotlin_private_member_plusassign_negative"
+    lines = list(enumerate(source, 1))
+    declaration = next(i for i, text in lines if "fun ContinuationMemberCell.plusAssign(value: Long)" in text)
+    inlined = next(i for i, text in lines if "inline assignment body" in text)
+    resumed = next(i for i, text in lines if "assignment negative resume" in text)
+    return {
+        "anchors": [declaration, declaration + 1, inlined, resumed],
+        "calls": [[function]], "results": ["12:8:i:m"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"value": None, "continuationTrace": "i"})]
+
+
 def stored_lambda_snapshot(source):
     function = "kotlin_stored_lambda_snapshot"
     body = method_lines(source, function)
@@ -7524,6 +7577,9 @@ CASES = {
     "signed-bound-divisors": signed_bound_divisor_continuations,
     "structured-arithmetic": structured_arithmetic,
     "member-extension-compounds": member_extension_compounds,
+    "private-member-plusassign-frames": private_member_plusassign_frames,
+    "private-member-plusassign-step": lambda source: private_member_plusassign_frames(source, step=True),
+    "private-member-plusassign-negative": private_member_plusassign_negative,
     "stored-lambda-snapshot": stored_lambda_snapshot,
     "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
     "property-accessor-invocation": property_accessor_invocation,
