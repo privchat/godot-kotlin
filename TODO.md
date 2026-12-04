@@ -103,6 +103,8 @@
 
 - [x] **翻译模板拒绝重复表头**。翻译定制回调先对返回行建立快照，再拒绝会产生第二个 POT 表头的无上下文空消息。官方 beta3 的 Generate POT 实测，畸形结果整次拒绝并保留原始条目；带上下文的空消息和主动清空仍按原意处理。六份生成文件通过 `msgfmt`，六个插件实例全部释放。[无头实跑](logs/development/beta3-p0-round226-translation-row-guard/manifest.json)
 
+- [x] **同一候选的 glTF、翻译和源码导航联合专项**。干净提交 5bdcee31 通过原生构建、Kotlin/Native 门禁和官方引擎签名校验。同一部署库串行运行三个无头专项，均退出 0。[联合验收和 POT 产物](logs/development/beta3-p0-round227-gltf-pot-codeedit-integrated/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
