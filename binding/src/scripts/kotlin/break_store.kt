@@ -3132,6 +3132,20 @@ class BreakStore : GodotScript() {
         return "$closed:$open:$explicit:$observed:$continuationTrace"
     }
 
+    private inline operator fun InlineMemberRangeStart.rangeTo(upper: Long): LongRange {
+        continuationTrace += "I" // member range inline body
+        return lower..upper
+    }
+
+    fun kotlin_private_member_long_range_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val closed = with(foreign) { ContinuationMemberRangeStart(2L)..4L }
+        val opened = with(foreign) { ContinuationMemberRangeStart(2L)..<4L }
+        val inlined = InlineMemberRangeStart(2L)..4L
+        return "${closed.last}:${opened.last}:${inlined.last}:$continuationTrace:${foreign.continuationTrace}" // member range negatives
+    }
+
     fun kotlin_member_extension_when_membership(mode: Long): String {
         continuationTrace = ""
         var observed = 10L
@@ -12906,6 +12920,7 @@ private class ContinuationMembership(private val limit: Int, private val effect:
 
 private class ContinuationExtensionMembership(val limit: Int)
 
+private class InlineMemberRangeStart(val lower: Long)
 private class ContinuationMemberRangeStart(val lower: Long)
 
 private class ContinuationRangeStart(val lower: Long, val effect: (String) -> Unit) {

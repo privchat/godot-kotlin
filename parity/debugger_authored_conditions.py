@@ -3772,6 +3772,63 @@ def member_extension_ranges(source):
     return fixture, expected
 
 
+def private_member_long_range_frames(source, step=False):
+    function = "kotlin_member_extension_ranges"
+    lines = list(enumerate(source, 1))
+    body = method_lines(source, function)
+    closed_declaration = next(i for i, text in lines if "ContinuationMemberRangeStart.rangeTo(upper: Long)" in text)
+    open_declaration = next(i for i, text in lines if "ContinuationMemberRangeStart.rangeUntil(upper: Long)" in text)
+    closed, opened = closed_declaration + 1, open_declaration + 1
+    closed_operand = next(i for i, text in body if "member closed group" in text)
+    open_operand = next(i for i, text in body if "member half-open group" in text)
+    open_caller = next(i for i, text in body if "val open = try" in text)
+    explicit = next(i for i, text in body if "val explicit =" in text)
+    returned = next(i for i, text in body if 'return "$closed:$open:' in text)
+    stacks, expected = [], []
+
+    def operator(declaration, line, name, caller, trace):
+        for at in ((declaration, line) if step else (line,)):
+            stacks.append([6, STORE, at, name, STORE, caller, function])
+            expected.append(([STORE, at, name],
+                             {"mode": None, "upper": 5, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "upper": None, "observed": observed, "continuationTrace": trace}))
+
+    for mode in (1, 2):
+        operator(closed_declaration, closed, "rangeTo", closed_operand, "lr")
+        resumed(open_caller, mode, 13, "lrc")
+        if mode == 1:
+            operator(open_declaration, opened, "rangeUntil", open_operand, "lrcLR")
+            resumed(explicit, mode, 19, "lrcLRo")
+        operator(closed_declaration, closed, "rangeTo", explicit, "lrcLRoxy" if mode == 1 else "lrcLR!xy")
+        resumed(returned, mode, 25, "lrcLRoxyc" if mode == 1 else "lrcLR!xyc")
+    return {
+        "anchors": [closed_declaration, open_declaration] if step else [closed, opened],
+        "step_after": [closed_declaration, open_declaration] if step else [],
+        "out_after": [closed, opened], "calls": [[function, 1], [function, 2]],
+        "integer_arguments": True, "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["upper", "mode", "observed"],
+        "results": ["true:false:true:25:lrcLRoxyc", "true:false:true:25:lrcLR!xyc"],
+    }, expected
+
+
+def private_member_long_range_negative(source):
+    function = "kotlin_private_member_long_range_negative"
+    lines = list(enumerate(source, 1))
+    closed = next(i for i, text in lines if "ContinuationMemberRangeStart.rangeTo(upper: Long)" in text)
+    opened = next(i for i, text in lines if "ContinuationMemberRangeStart.rangeUntil(upper: Long)" in text)
+    inlined = next(i for i, text in lines if "// member range inline body" in text)
+    resumed = next(i for i, text in lines if "// member range negatives" in text)
+    return {
+        "anchors": [closed, closed + 1, opened, opened + 1, inlined, resumed],
+        "calls": [[function]], "results": ["4:3:4:I:co"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"upper": None, "continuationTrace": "I"})]
+
+
 def member_extension_when_membership(source):
     function = "kotlin_member_extension_when_membership"
     body = method_lines(source, function)
@@ -7421,6 +7478,9 @@ CASES = {
     "custom-range": custom_range,
     "grouped-custom-ranges": grouped_custom_ranges,
     "member-extension-ranges": member_extension_ranges,
+    "private-member-long-range-frames": private_member_long_range_frames,
+    "private-member-long-range-step": lambda source: private_member_long_range_frames(source, step=True),
+    "private-member-long-range-negative": private_member_long_range_negative,
     "member-extension-when-membership": member_extension_when_membership,
     "grouped-index-operands": grouped_index_operands,
     "grouped-index-assignments": grouped_index_assignments,

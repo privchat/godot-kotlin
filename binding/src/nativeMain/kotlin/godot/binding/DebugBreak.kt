@@ -389,6 +389,10 @@ private fun activeContinuationFrame(source: String, function: String, declaratio
 internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): DebugContinuationScope? =
     activeContinuationFrame(source, function, declarationLine)?.let { DebugContinuationScope(it) }
 
+internal fun setDebugContinuationPosition(source: String, function: String, declarationLine: Int, line: Int) {
+    if (!ScriptDebugStack.inspecting()) activeContinuationFrame(source, function, declarationLine)?.currentLine = line
+}
+
 internal fun captureDebugContinuationFrame(source: String, function: String, declarationLine: Int): DebugContinuationFrameIdentity? =
     activeContinuationFrame(source, function, declarationLine)?.getOrCreateContinuationIdentity()
 
