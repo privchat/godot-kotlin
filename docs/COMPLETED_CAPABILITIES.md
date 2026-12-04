@@ -2146,6 +2146,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 
 程序化建模工具的空材质。SurfaceTool 与 MeshDataTool 的 setMaterial 支持传空清除待提交表面的材质。官方普通版、.NET 和 Kotlin 验证重复提交、几何保全、旧网格持有与释放、双格式回读及工具复用。Material 错型继续在编译期拒绝。三项正式门禁通过。 [实跑证据](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+列表、菜单和树条目的图标清空。ItemList、PopupMenu 及 TreeItem 的图标写入支持传空，含 TreeItem 覆盖图标。官方普通版、.NET 和 Kotlin 七项行为一致，保留选择、勾选和兄弟图标，旧贴图引用正确释放。超宽索引在调用前拒绝，三项正式门禁通过。 [实跑证据](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
+
 干净提交 `40815d330` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-method-not-material-conflict/manifest.json)
 
 TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](../logs/development/beta3-p0-tile-resource-slots/manifest.json)

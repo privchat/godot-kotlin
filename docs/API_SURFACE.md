@@ -290,6 +290,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.setMaterial(material: Material?)` 和 `MeshDataTool.setMaterial(material: Material?)` 接受空值以清除下一次提交的表面材质。已提交网格保留自己的材质引用，工具保留几何与索引。 [官方 C# 对照](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+`ItemList.setItemIcon`、`PopupMenu.setItemIcon`、`TreeItem.setIcon` 和 `TreeItem.setIconOverlay` 接受 `Texture2D?`。传空仅清除选定条目或列的图标，选择、勾选及同级条目保留。 [官方 C# 对照](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
+
 `Curve`、`Curve2D`、`Curve3D`、`Line2D` 和 `Polygon2D` 的 51 个原生 Int32 方法入参及 6 个属性写入在引擎调用前校验位宽。Kotlin 签名仍接收 Long，合法值由引擎按原有几何规则处理。[官方 C# 对照](../logs/development/beta3-p0-geometry-integer-widths/result.json)
 
 `Animation` 的原生 Int32 和 UInt32 方法入参以锁定 API 的 `meta` 字段为准，Kotlin 方法继续接收 Long。轨道和关键帧索引、位置和优化精度在越界时拒绝，压缩页大小和帧率要求 UInt32。Image 与 XRInterface 同样使用对应元数据校验。[官方 C# 对照](../logs/development/beta3-p0-animation-method-integer-widths/result.json)

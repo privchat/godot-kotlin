@@ -1579,6 +1579,35 @@ def compare_builder_material_clear(binary, project, env, dev):
     return result
 
 
+def compare_ui_item_icon_clear(binary, project, env, dev):
+    driver = ROOT / "parity/ui-item-icon-clear/probe.gd"
+    reference = project / "ui_item_icon_clear_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_ui_item_icon_clear.kt", "UiItemIconClearReference.cs"))
+    expected = dev.UI_ITEM_ICON_CLEAR_WORKFLOW
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-ui-item-icon-clear-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        workflow = prefixed(output, "UI_ITEM_ICON_CLEAR ")
+        completed = prefixed(output, "UI_ITEM_ICON_CLEAR_RESULT ")
+        native = prefixed(output, "UI_ITEM_ICON_CLEAR_NATIVE ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        passed = (code == 0 and workflow == [expected] and completed == ["UI_ITEM_ICON_CLEAR_RESULT failures=0"]
+                  and not diagnostics and not re.search(r"Leaked instance|leaked at exit", output)
+                  and native == (["UI_ITEM_ICON_CLEAR_NATIVE refused=true intact=true"] if lang == "kotlin" else []))
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "native": native,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_tile_resource_slots(binary, project, env, dev):
     driver = ROOT / "parity/tile-resource-slots/probe.gd"
     reference = project / "tile_resource_slots_probe.gd"
@@ -5596,6 +5625,9 @@ def main():
     builder_material_clear_report = compare_builder_material_clear(binary, project, env, dev)
     report["builder_material_clear"] = builder_material_clear_report
     print(f"builder_material_clear: {'passed' if builder_material_clear_report['passed'] else 'FAILED'}")
+    ui_item_icon_clear_report = compare_ui_item_icon_clear(binary, project, env, dev)
+    report["ui_item_icon_clear"] = ui_item_icon_clear_report
+    print(f"ui_item_icon_clear: {'passed' if ui_item_icon_clear_report['passed'] else 'FAILED'}")
     triangle_mesh_hits_report = compare_triangle_mesh_hits(binary, project, env, dev)
     report["triangle_mesh_hits"] = triangle_mesh_hits_report
     print(f"triangle_mesh_hits: {'passed' if triangle_mesh_hits_report['passed'] else 'FAILED'}")
@@ -6105,7 +6137,7 @@ def main():
     report["passed"] = report["passed"] and gltf_index_dictionaries_report["passed"]
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
-    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"]
+    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "

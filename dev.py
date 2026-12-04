@@ -10729,6 +10729,23 @@ def verify_builder_material_clear():
     print("Procedural mesh materials: preserved geometry, cleared slots and released references")
 
 
+UI_ITEM_ICON_CLEAR_WORKFLOW = (
+    "UI_ITEM_ICON_CLEAR assigned=true replaced=true cleared=true peers=true preserved=true "
+    "signaled=true released=true"
+)
+
+
+def verify_ui_item_icon_clear():
+    name = "ui-item-icon-clear"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/ui-item-icon-clear/probe.gd")], name, timeout=45)
+    if ("UI_ITEM_ICON_CLEAR_RESULT failures=0" not in output or UI_ITEM_ICON_CLEAR_WORKFLOW not in output
+            or "UI_ITEM_ICON_CLEAR_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Item icon clearing failed; see logs/development/{name}.log")
+    print("UI item icons: cleared slots, preserved selection and released references")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14709,6 +14726,7 @@ def main():
         verify_csg_mesh_ownership()
         verify_nav_indexed_source()
         verify_builder_material_clear()
+        verify_ui_item_icon_clear()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

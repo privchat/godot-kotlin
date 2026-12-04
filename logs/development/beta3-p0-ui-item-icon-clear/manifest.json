@@ -1,0 +1,152 @@
+{
+  "base": "c5a743dccc22076ce215e976578a0768cc11912d",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.3
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.3
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "8bd90d8c04ca0f25de72261295b787a7d8454d442654907f3fa6356c092d1542",
+  "native_product_unchanged": true,
+  "ui_item_icon_clear": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "UI_ITEM_ICON_CLEAR assigned=true replaced=true cleared=true peers=true preserved=true signaled=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-ui-item-icon-clear-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 2.1,
+      "workflow": [
+        "UI_ITEM_ICON_CLEAR assigned=true replaced=true cleared=true peers=true preserved=true signaled=true released=true"
+      ],
+      "native": [
+        "UI_ITEM_ICON_CLEAR_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-ui-item-icon-clear-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.5,
+    "passed": true
+  },
+  "gates": {
+    "ui-item-icon-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-ui-item-icon-clear.log",
+      "engine_log": "formal-ui-item-icon-clear.engine.log"
+    },
+    "render-texture-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-render-texture-clear.log",
+      "engine_log": "formal-render-texture-clear.engine.log"
+    },
+    "builder-material-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-builder-material-clear.log",
+      "engine_log": "formal-builder-material-clear.engine.log"
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "ui-item-icon-clear.patch",
+    "sha256": "b1c6d07ada7e88bbaa75e7e975977204b6856ad37b8b0b2094b3caa42af76214"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Replace and clear real ItemList, PopupMenu and TreeItem icons, preserving selection, peer icons, menu ID and check state. Verify ItemList texture change connections detach, PopupMenu emits three actual menu_changed notifications and retired textures release. The PopupMenu stays hidden.",
+  "native_gate": "verifyNativeOnly: 2981 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp": 0,
+    "old_kotlin_consumer": 1,
+    "generator_only": 0
+  },
+  "csharp_lifetime": "The C# fixture drains managed finalizers before comparing native texture instance lifetimes with the standard and Kotlin paths.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "c0b0de706800d704a77077b239305d851c90103ee6d4f953dac9868f789284d0",
+    "members": {
+      "source-sha": "ecd88c2ed7f1378dbe4612690d1affda95434792be3541c3e3945cdabad07712",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "ui-item-icon-clear.patch": "b1c6d07ada7e88bbaa75e7e975977204b6856ad37b8b0b2094b3caa42af76214",
+      "clear.kt": "7e689d17c30a40fe5f825f523aaea2fd6a8b32e4c1854e080bc3a7b0627bafac",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "a1705acf15bd28330b1eb9d6a40ea941792feb3748c1716c788bcf07f1f95e7b",
+      "generator-only.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "generator-only.log": "71e4c3f0ba9ba22d90c7b8aa905544f9cf40f6748e7dc22fc12de887a93cec4d",
+      "generated-signatures.log": "33f74d8b81ff073ec92b1bb7d61a89d874526320926461a26b5e8d59bd4a222e",
+      "stock.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock.log": "f3c8141094678f87fc29b119057b0def84a50a8b8ea803c9315f809a60e6819a",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "dc9b2d6353fad1a9778a18978bf0b6ef7c882cff49cd30f911e884448b72bef3",
+      "dotnet-control/logs/dotnet-build.log": "df8c679547c9743de9cabcd670144368f372e76a8bb72bdb1d59f923e4f87fcf",
+      "dotnet-control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "bc70d04cae978f9749f39b25bd69939b6dc0d73e5995b9c801b07633193db1e5",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "78095be838c53a2d99d4087e87e0e7156ece7058d85916046a64152e795c2f0c",
+      "package.py": "ea07756381a30a538ae7e4969f46b7a4e43b0bc51e2eebdd33acc4a73bdd209a",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "fb259ba01c192fcfc51a268f91ea2e3fc7fd4888dff92d1d2e705e23044bcc46",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "521e7d91560167583718dc0cacec7739e8dbf72358ae38f3b509b5db25061acc",
+      "acceptance/candidate-consumer.log": "4cf75c2bf2d8f0355d76130f17f7b681b6d024a57854a5b5c0ad48fa39ee868f",
+      "acceptance/csharp-reference-ui-item-icon-clear-csharp.log": "656b3424b18c7611f5415f321927f1d958c20922a6629cd73931702dc3cc7ce4",
+      "acceptance/csharp-reference-ui-item-icon-clear-kotlin.log": "0e35243bbf953ac24334366a220d9184ff3b1d076380c0debe4148d9f1bb3a3e",
+      "acceptance/formal-builder-material-clear.engine.log": "26bde2a59880244561fc13cfcd83f5b9680cdf38d1f74f549210611eee21b77b",
+      "acceptance/formal-builder-material-clear.log": "880f17f7b970db519ff92902123ecc90624390a701479bf1b6a519aa074f0942",
+      "acceptance/formal-render-texture-clear.engine.log": "16ee0527028e7e4e501c3f0347ddd8335068add628bffd13c12ecf1ef24e43e9",
+      "acceptance/formal-render-texture-clear.log": "f1ceb5c99e1f9da24dfb13663ee84752d66975d5961629edd9ab99466b94e2fc",
+      "acceptance/formal-ui-item-icon-clear.engine.log": "064ed2f1bfb00ac2a2fa24ad0edc7c31a2368b60983feabf071b9dd315e1cae3",
+      "acceptance/formal-ui-item-icon-clear.log": "ec4264ca392cff452c2bef6bb7db70816b666aacd1fcb06ea27ed7fae30c6daf",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "a0436b6d0a81abb855d30625cf3e30efdc6cc423c47e954e0167ebfdcc50042e",
+      "acceptance/standard-engine-codesign.log": "9425e327e40a1b6eeca7e05dd1e1b0a0a920972c1257badd260d6255cdb0979a"
+    }
+  }
+}

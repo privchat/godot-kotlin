@@ -1360,6 +1360,12 @@ private val nullableResourceSetters = mapOf(
     "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
     "BaseMaterial3D" to mapOf("set_texture" to (1 to "Texture2D")),
     "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
+    "ItemList" to mapOf("set_item_icon" to (1 to "Texture2D")),
+    "PopupMenu" to mapOf("set_item_icon" to (1 to "Texture2D")),
+    "TreeItem" to mapOf(
+        "set_icon" to (1 to "Texture2D"),
+        "set_icon_overlay" to (1 to "Texture2D"),
+    ),
     "AudioStreamPlaylist" to mapOf("set_list_stream" to (1 to "AudioStream")),
     "AudioStreamSynchronized" to mapOf("set_sync_stream" to (1 to "AudioStream")),
     "TileSet" to mapOf("set_physics_layer_physics_material" to (1 to "PhysicsMaterial")),
