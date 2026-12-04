@@ -263,6 +263,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 官方 beta3 Script Editor 的 Git 缓冲区比较会在缺少末尾换行的差异行之后显示标记。公开比较响应提供两侧末行坐标，现有差异行结构兼容。新增和删除末尾换行、3,000 行缓冲区、索引和磁盘保全均通过。 [无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
 
+Godot Script Editor 的 Git 缓冲区比较可区分 CRLF、LF 和字面反斜杠。真实 Tools 菜单复验确认未保存文本、光标及撤销重做保持原样，索引、引用和磁盘字节一致。纯 LF 显示、末尾缺换行、大缓冲区和分支比较回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-buffer-crlf/manifest.json)
+
 官方 beta3 验收普通 String 键的有序 Resource 行。`LabelSettings` 可经 Kotlin 方法和 Inspector 选择后用于真实 Label。空槽、顺序和重复项在撤销重做、文本及二进制重载后保留。错型和超过 256 个 Unicode 码点的键拒绝写入，公开行为与官方 .NET 版对照一致。 [双引擎实跑](../logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)
 
 双层 Resource 字典的每层键可独立使用 String、NodePath 或 StringName。官方 beta3 标准版与 .NET 版验证主题字体、Button 与 Label 的继承、Inspector 撤销重做、资源重载及释放。两种写入入口均通过越界键和错型整次拒绝。 [双引擎实跑](../logs/development/beta3-p0-round216-theme-resource-groups/manifest.json)

@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-06 · Git 缓冲区 CRLF 差异显示**。Godot Script Editor 的 Git 缓冲区比较可区分 CRLF、LF 和字面反斜杠。真实 Tools 菜单复验确认未保存文本、光标及撤销重做保持原样，索引、引用和磁盘字节一致。纯 LF 显示、末尾缺换行、大缓冲区和分支比较回归通过。 [实跑证据](logs/development/beta3-p0-vcs-buffer-crlf/manifest.json)
+
 - [x] **P0-03 · 私有区间运算独立帧**。同实例私有、非内联的成员扩展 `rangeTo` 和 `rangeUntil` 在接收 Long 上界并返回标准 LongRange 时支持独立调试帧。官方 beta3 无头验证普通断点 10 停、声明单步 15 停及负控 1 停，覆盖分组、显式调用、操作数异常、调用方局部恢复，跨实例及内联无伪停。六组邻接回归通过。 [实跑证据](logs/development/beta3-p0-private-long-range-frames/manifest.json)
 
 - [x] **P0-01 · 顶层工厂属性补全**。当前缓冲区顶层不可变属性从括号内的工厂调用推断接收者。官方 beta3 CodeEdit 在超预算项目中保留正确前缀菜单，拒绝实参数量错误和更精确工厂超出索引预算时的错误回退。磁盘内容未改，委托、局部补全及限定局部导航复验通过。 [实跑证据](logs/development/beta3-p0-top-level-factory-menu/manifest.json)

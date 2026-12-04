@@ -69,6 +69,7 @@ func _run() -> void:
 	var eof_truncated := false
 	var eof_large := false
 	var unchanged := false
+	var plain_backslash := false
 	if code != null:
 		code.text = BUFFER
 		if _compare():
@@ -90,6 +91,10 @@ func _run() -> void:
 				print("VCS_BUFFER_EOF_TRUNCATED_RENDERED ", _panel().text.c_escape())
 		code.text = INDEXED
 		clean = _compare() and _panel().text.ends_with("The buffer matches the Git index.")
+		var literal := "# literal " + String.chr(92) + "r"
+		code.text = INDEXED + literal + String.chr(10)
+		plain_backslash = (_compare() and _panel().text.ends_with("+" + literal)
+			and not _panel().text.contains("Carriage returns"))
 		code.text = DISK
 		code.tag_saved_version()
 		scripts.close_file("res://tracked.gd")
@@ -131,6 +136,7 @@ func _run() -> void:
 		code.text = large_tail
 		code.tag_saved_version()
 		scripts.close_file("res://large_tail.gd")
+	var crlf := await _probe_crlf_history(scripts)
 	var absent := _compare() and _panel().text.begins_with("Open a project script")
 	var previous := _panel()
 	EditorInterface.set_plugin_enabled(ADDON, false)
@@ -141,11 +147,60 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and _panel() == null and _find_menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and changed and visible and clean and eof_removed and eof_added and eof_appended and eof_truncated and eof_large and unchanged and absent and removed and repeated
+	var ok := DisplayServer.get_name() == "headless" and changed and visible and clean and eof_removed and eof_added and eof_appended and eof_truncated and eof_large and unchanged and crlf and plain_backslash and absent and removed and repeated
 	print("VCS_BUFFER_PANEL changed=", changed, " visible=", visible, " clean=", clean,
 		" eof_removed=", eof_removed, " eof_added=", eof_added, " eof_appended=", eof_appended,
-		" eof_truncated=", eof_truncated, " eof_large=", eof_large, " unchanged=", unchanged, " no_script=", absent, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" eof_truncated=", eof_truncated, " eof_large=", eof_large, " unchanged=", unchanged, " crlf=", crlf, " plain_backslash=", plain_backslash, " no_script=", absent, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
+'''
+
+
+PROBE += r'''
+
+
+func _probe_crlf_history(scripts: ScriptEditor) -> bool:
+	var path := "res://crlf.gd"
+	EditorInterface.edit_script(load(path), 1, 0, true)
+	for frame in 5:
+		await get_tree().process_frame
+	var editor := scripts.get_current_editor()
+	var code := editor.get_base_editor() as CodeEdit if editor != null else null
+	if code == null:
+		return false
+	var normalized := "extends Node\n# indexed CRLF\n# literal \\r\n"
+	var expected := path + "\nCarriage returns are shown as \\r. Literal backslashes are doubled.\n" \
+		+ "@@ -1,3 +1,3 @@\n-extends Node\\r\n-# indexed CRLF\\r\n-# literal \\\\r\\r\n" \
+		+ "+extends Node\n+# indexed CRLF\n+# literal \\\\r"
+	var clean := code.text == normalized and _compare() and _panel().text == expected
+	if not clean:
+		print("VCS_BUFFER_PANEL_CRLF_CLEAN_RENDERED ", _panel().text.c_escape() if _panel() != null else "<no panel>")
+	code.set_caret_line(1)
+	code.set_caret_column(0)
+	code.begin_complex_operation()
+	code.insert_text_at_caret("# DraftOne\n")
+	code.end_complex_operation()
+	code.begin_complex_operation()
+	code.insert_text_at_caret("# DraftTwo\n")
+	code.end_complex_operation()
+	code.undo()
+	var before := _buffer_history(code)
+	var draft := _compare() and "+# DraftOne" in _panel().text and "# DraftTwo" not in _panel().text
+	var unchanged := before == _buffer_history(code) and bool(before[3]) and bool(before[4])
+	code.redo()
+	var redone := "# DraftTwo" in code.text
+	code.undo()
+	var first := "# DraftOne" in code.text and "# DraftTwo" not in code.text
+	code.undo()
+	var history := unchanged and redone and first and code.text == normalized
+	code.tag_saved_version()
+	scripts.close_file(path)
+	print("VCS_BUFFER_PANEL_CRLF escaped=", clean, " draft=", draft, " history=", history)
+	return clean and draft and history
+
+
+func _buffer_history(code: CodeEdit) -> Array:
+	return [code.get_instance_id(), code.get_version(), code.get_saved_version(),
+		code.has_undo(), code.has_redo(), code.get_caret_line(), code.get_caret_column(), code.text]
 '''
 
 
@@ -294,30 +349,35 @@ def main() -> int:
         file = project / "tracked.gd"
         missing_eof = project / "unterminated.gd"
         large_tail = project / "large_tail.gd"
+        crlf = project / "crlf.gd"
+        crlf_bytes = b"extends Node\r\n# indexed CRLF\r\n# literal \\r\r\n"
         indexed = "extends Node\n# indexed\n"
         disk = "extends Node\n# disk\n"
         git(project, "init", "-q")
+        git(project, "config", "core.autocrlf", "false")
         file.write_text(indexed)
         missing_eof.write_text(indexed.removesuffix("\n"))
         large_saved = "extends Node\n" + "# filler\n" * 2998 + "# tail"
         large_tail.write_text(large_saved)
-        git(project, "add", "--", file.name, missing_eof.name, large_tail.name)
+        crlf.write_bytes(crlf_bytes)
+        git(project, "add", "--", file.name, missing_eof.name, large_tail.name, crlf.name)
         index = (project / ".git/index").read_bytes()
         file.write_text(disk)
         result = run(app / "Contents/MacOS/Godot", project, "--editor")
         if ((project / ".git/index").read_bytes() != index or file.read_text() != disk
-                or missing_eof.read_text() != indexed.removesuffix("\n") or large_tail.read_text() != large_saved):
+                or missing_eof.read_text() != indexed.removesuffix("\n") or large_tail.read_text() != large_saved
+                or crlf.read_bytes() != crlf_bytes):
             raise RuntimeError("The buffer comparison changed Git or the worktree")
         comparison = verify_branch_compare(app / "Contents/MacOS/Godot", scratch / "branch", args.extension_dir)
     output = result["output"]
     marker = ("VCS_BUFFER_PANEL changed=true visible=true clean=true eof_removed=true eof_added=true eof_appended=true "
-              "eof_truncated=true eof_large=true unchanged=true "
+              "eof_truncated=true eof_large=true unchanged=true crlf=true plain_backslash=true "
               "no_script=true removed=true repeated=true ok=true")
     if args.evidence:
         args.evidence.write_text(output.rstrip() + f"\n[exit {result['exit']}]\n" +
                                  comparison["output"].rstrip() + f"\n[exit {comparison['exit']}]\n")
     if (marker not in output or "ERROR:" in output or "leaked at exit" in output or
-            "KotlinGitStatus factory: allocated=7 freed=7 live=0" not in output):
+            "KotlinGitStatus factory: allocated=10 freed=10 live=0" not in output):
         raise RuntimeError("Buffer panel probe failed")
     return 0
 
