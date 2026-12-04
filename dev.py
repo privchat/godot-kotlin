@@ -15728,6 +15728,9 @@ def main():
                        "--case", "iteration-callbacks", "--log", str(LOGS / "debugger-iteration-engine.log")],
                       "debugger-iteration", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "eager-iteration-actions", "--log", str(LOGS / "debugger-eager-actions-engine.log")],
+                      "debugger-eager-iteration-actions", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "array-accumulation-results", "--log", str(LOGS / "debugger-array-accumulation-engine.log")],
                       "debugger-array-accumulation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

@@ -105,6 +105,8 @@
 
 - [x] **同一候选的 glTF、翻译和源码导航联合专项**。干净提交 5bdcee31 通过原生构建、Kotlin/Native 门禁和官方引擎签名校验。同一部署库串行运行三个无头专项，均退出 0。[联合验收和 POT 产物](logs/development/beta3-p0-round227-gltf-pot-codeedit-integrated/manifest.json)
 
+- [x] **立即执行的 onEach 回调调试快照**。官方 beta3 远程调试在立即执行的集合 `onEach`／`onEachIndexed` 回调内刷新局部值。实测 Iterable、对象数组、LongArray 和 Map 的 13 个回调停点，以及两个外层停点。接收者身份、执行顺序、提前返回和惰性 Sequence 行为均通过。[远程调试实跑](logs/development/beta3-p0-eager-on-each-debugger/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

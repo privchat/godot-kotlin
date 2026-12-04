@@ -8575,6 +8575,52 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_eager_iteration_actions(mode: Long): String {
+        continuationTrace = ""
+        val values = if (mode != 0L) listOf(3L, 4L) else emptyList()
+        val objects = values.toTypedArray()
+        val primitive = values.toLongArray()
+        val entries = if (mode != 0L) linkedMapOf("a" to 3L, "bb" to 4L) else emptyMap()
+        var total = 0L
+        val sameValues = values.onEachIndexed { index, item ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("L", item + index),
+            ).sum()
+        }
+        val sameObjects = objects.onEach { item ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("A", item + 10L),
+            ).sum()
+        }
+        val samePrimitive = primitive.onEachIndexed { index, item ->
+            if (mode == 1L && index == 1) return "halt:$total:$continuationTrace"
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("P", item * 2L + index),
+            ).sum()
+        }
+        val sameEntries = entries.onEach { (key, item) ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("M", item + key.length),
+            ).sum()
+        }
+        val lazy = values.asSequence().onEachIndexed { index, item ->
+            (continuationIterationValue("S", item + index))
+            total += item
+        }
+        val before = "$total:$continuationTrace"
+        val consumed = lazy.take(1).sum()
+        return "${sameValues === values}:${sameObjects === objects}:${samePrimitive === primitive}:" + // after eager actions
+            "${sameEntries === entries}:$before:$consumed:$total:$continuationTrace"
+    }
+
     private fun continuationArrayAccumulate(tag: String, position: Int, accumulator: Long, item: Long): Long {
         continuationTrace += "$tag$item;"
         return accumulator * 2L + item + position

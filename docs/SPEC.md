@@ -221,6 +221,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 官方 beta3 远程调试可在局部变量前置 `++` 和 `--` 的跨行操作数停住。六个预期停点、写回前的局部值和自定义运算副作用顺序通过。原局部更新、普通一元运算、后备字段、属性和索引回归共五项通过。 [远程调试实跑](../logs/development/beta3-p0-split-local-prefix-debugger/manifest.json)
 
+官方 beta3 远程调试在立即执行的集合 `onEach`／`onEachIndexed` 回调内刷新局部值。实测 Iterable、对象数组、LongArray 和 Map 的 13 个回调停点，以及两个外层停点。接收者身份、执行顺序、提前返回和惰性 Sequence 行为均通过。 [远程调试实跑](../logs/development/beta3-p0-eager-on-each-debugger/manifest.json)
+
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
 官方 beta3 Script Editor 验证 Git 比较在脚本追加或截断时仍显示行尾换行变化。普通追加、截断及 3,000 行追加的换行标记数量与 Git 对照一致，工作树、索引及未保存缓冲区保全，原有分支和大文件预算用例继续通过。 [无头实跑](../logs/development/beta3-p0-round206-git-moved-line-termination/manifest.json)

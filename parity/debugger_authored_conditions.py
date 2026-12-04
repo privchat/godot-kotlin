@@ -6661,6 +6661,46 @@ def iteration_callbacks(source):
     return fixture, expected
 
 
+def eager_iteration_actions(source):
+    function = "kotlin_eager_iteration_actions"
+    body = method_lines(source, function)
+    lines = {tag: next(line for line, text in body if f'continuationIterationValue("{tag}",' in text) for tag in "LAPMS"}
+    outer = next(line for line, text in body if text.endswith("// after eager actions"))
+    fixture = {
+        "anchors": [*lines.values(), outer], "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "true:true:true:true:28:L3;L5;A13;A14;P6;P9;M4;M6;:3:31:L3;L5;A13;A14;P6;P9;M4;M6;S3;",
+            "halt:17:L3;L5;A13;A14;P6;",
+            "true:true:true:true:0::0:0:",
+        ],
+        "absent_locals": {outer: ["index", "item", "key", "pending"]},
+    }
+    expected = []
+    for mode in (2, 1, 0):
+        trace = ""
+        total = 0
+        if mode:
+            for tag in "LAPM":
+                for index, item in enumerate((3, 4)):
+                    if mode == 1 and (tag == "M" or (tag == "P" and index == 1)):
+                        break
+                    key = ("a", "bb")[index] if tag == "M" else None
+                    value = {"L": item + index, "A": item + 10, "P": item * 2 + index, "M": item + len(key or "")}[tag]
+                    total += item
+                    expected.append(([STORE, lines[tag], function], {
+                        "continuationTrace": trace, "total": total, "index": index if tag in "LP" else None,
+                        "item": item, "key": key, "pending": item,
+                    }))
+                    trace += f"{tag}{value};"
+        if mode != 1:
+            expected.append(([STORE, outer, function], {
+                "continuationTrace": trace + ("S3;" if mode else ""), "total": total + (3 if mode else 0),
+                "index": None, "item": None, "key": None, "pending": None,
+            }))
+    return fixture, expected
+
+
 def array_accumulation_results(source):
     function = "kotlin_array_accumulation"
     body = method_lines(source, function)
@@ -7221,6 +7261,7 @@ CASES = {
     "paired-collection-results": paired_collection_results,
     "array-callback-results": array_callback_results,
     "iteration-callbacks": iteration_callbacks,
+    "eager-iteration-actions": eager_iteration_actions,
     "array-accumulation-results": array_accumulation_results,
     "collection-partition-results": collection_partition_results,
     "collection-zip-results": collection_zip_results,

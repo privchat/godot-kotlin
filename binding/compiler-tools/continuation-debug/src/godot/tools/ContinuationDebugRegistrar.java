@@ -1799,7 +1799,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (callee instanceof IrSimpleFunction simple &&
                     (inlineBodies.size() > 1 || pairedSelectors || knownEagerCollectionResult(simple) ||
                      knownSequenceTerminalPredicate(simple) || knownSequenceAction(simple) || knownTextCallback(simple) ||
-                     knownCollectionAction(simple) ||
+                     knownCollectionAction(simple) || knownCollectionOnEach(simple) ||
                      knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
                      knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
@@ -2493,6 +2493,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     new FqName("kotlin.Result").equals(IrTypesKt.getClassFqName(callee.getReturnType()));
                 case "kotlin.collections.forEach", "kotlin.collections.forEachIndexed" ->
                     knownCollectionAction(callee);
+                case "kotlin.collections.onEach", "kotlin.collections.onEachIndexed" ->
+                    knownCollectionOnEach(callee);
                 case "kotlin.sequences.forEach", "kotlin.sequences.forEachIndexed" -> knownSequenceAction(callee);
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
@@ -2585,6 +2587,52 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return hasTypeArguments(receiver, "kotlin.collections.Map", key, value) &&
                 hasTypeArguments(entry.getType(), "kotlin.collections.Map.Entry", key, value) &&
                 hasTypeArguments(action, "kotlin.Function1", entry.getType(), unit);
+        }
+
+        private boolean knownCollectionOnEach(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            boolean indexed = name.asString().equals("kotlin.collections.onEachIndexed");
+            if (!indexed && !name.asString().equals("kotlin.collections.onEach")) return false;
+            var parameters = callee.getParameters();
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1)) ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
+                !receiver.equals(callee.getReturnType())) return false;
+
+            var types = context.getIrBuiltIns();
+            var generics = callee.getTypeParameters();
+            var action = parameters.get(1).getType();
+            var element = synchronousElement(receiver, false);
+            if (element != null) {
+                var receiverClass = IrTypesKt.getClassFqName(receiver);
+                if (receiverClass == null) return false;
+                if (new FqName("kotlin.Array").equals(receiverClass)) {
+                    if (generics.size() != 1 || !IrTypesKt.getDefaultType(generics.get(0)).equals(element)) return false;
+                } else if (!generics.isEmpty()) return false;
+            } else {
+                if (generics.size() != 2 && (indexed || generics.size() != 3)) return false;
+                var container = generics.get(generics.size() - 1);
+                if (!IrTypesKt.getDefaultType(container).equals(receiver) || container.getSuperTypes().size() != 1) return false;
+                var bound = container.getSuperTypes().get(0);
+                var first = IrTypesKt.getDefaultType(generics.get(0));
+                if (generics.size() == 2) {
+                    if (!hasTypeArguments(bound, "kotlin.collections.Iterable", first)) return false;
+                    element = first;
+                } else {
+                    var value = IrTypesKt.getDefaultType(generics.get(1));
+                    if (!hasTypeArguments(bound, "kotlin.collections.Map", first, value) ||
+                        !(action instanceof IrSimpleType function) || function.getArguments().size() != 2 ||
+                        !(function.getArguments().get(0) instanceof IrTypeProjection entry) ||
+                        !hasTypeArguments(entry.getType(), "kotlin.collections.Map.Entry", first, value)) return false;
+                    element = entry.getType();
+                }
+            }
+            // The pinned collection overloads execute eagerly and return the original receiver.
+            // Sequence operations are not in this package or signature set.
+            return indexed
+                ? hasTypeArguments(action, "kotlin.Function2", types.getIntType(), element, types.getUnitType())
+                : hasTypeArguments(action, "kotlin.Function1", element, types.getUnitType());
         }
 
         private boolean knownCollectionSelection(IrSimpleFunction callee, String name) {
