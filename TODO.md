@@ -79,6 +79,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 - [x] **P0-04／05 · API 覆盖率门禁核对可空签名**。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
+  同一候选的脚本生成器整组复验退出 0。288 个拒绝用例、28 个正向或重写用例通过；错误声明未覆盖上次正常部署，恢复构建后的原生库摘要一致。 [原始证据](logs/development/beta3-p0-main-generator-regression-complete/manifest.json)
+
 - [x] **P0-01／02 · 带局部 val 的分支结果补全**。真实 CodeEdit 在 806 文件的工程中验证 if、when 主体绑定与 try/catch 的块结果接收者。成员、继承成员、扩展函数与扩展属性均按候选闭包补全，遗漏候选时返回空菜单，草稿和磁盘文件保全。 [实跑证据](logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
 
 - [x] **P0-03 · 调试器保留 StringName 与 NodePath 字典键**。真实作者断点的 Watch 保留命名资源组和路径资源组字典键的原生类型。键归一化碰撞、String 与 StringName 同名及超过预览预算时拒绝整份快照。正常资源读写及原有打包数组局部值仍通过。 [实跑证据](logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)

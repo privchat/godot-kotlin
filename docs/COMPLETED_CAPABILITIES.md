@@ -453,6 +453,8 @@ Theme 资源条目的空占位。Theme 的字体、图标、样式和音频条�
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
+同一候选的脚本生成器整组复验退出 0。288 个拒绝用例、28 个正向或重写用例通过；错误声明未覆盖上次正常部署，恢复构建后的原生库摘要一致。 [原始证据](../logs/development/beta3-p0-main-generator-regression-complete/manifest.json)
+
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
 性能分析计入已核验的 Kotlin 直接调用。远程分析显示七个声明，包含具名参数三次、已捕获异常一次、同一声明经引擎和 Kotlin 直接调用各一次。外层自耗时排除子调用。保留直接调用断点、旧逐帧和启停行为。 [实跑证据](../logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
