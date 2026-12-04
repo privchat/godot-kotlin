@@ -1,0 +1,64 @@
+{
+  "source_commit": "f479183087ce9e6d26ec79eed29766a3919b57b9",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "command": "python3 -u dev.py verify-coverage",
+  "exit": 0,
+  "mode": "headless",
+  "official_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "dylib_sha256": "50bfb53a5cc763b82943a0a033397a9f239cf6a346a1c8ae0dc873bf836dd14b",
+  "allowlisted_nullable_arguments": 56,
+  "typed_array_members": 166,
+  "baseline": {
+    "classes": 1058,
+    "membersListed": 21107,
+    "methodsTotal": 16837,
+    "methodsGenerated": 15700,
+    "methodsCoveredByProperty": 0,
+    "methodsSkipped": 1137,
+    "propertiesTotal": 4270,
+    "propertiesGenerated": 4264,
+    "propertiesSkipped": 6,
+    "input": "fc16f79d930697d570893ba4ca27fb30388b900084d9a6fcadbf5a0dc05c21fb",
+    "generated": "226c90bcf2c9b277c415c9d1cbafd7e34bf5254f1fa1f899886a317936bf6157",
+    "distinctSkipReasons": 9
+  },
+  "negative_cases": [
+    {
+      "step": "edited-source",
+      "problem": "the generated sources on disk digest to 371e0d7e62bf5120e198d6719bce114bc409594b33b19ab8107a10b5cc509e73 but the report recorded 226c90bcf2c9b277c415c9d1cbafd7e34bf5254f1fa1f899886a317936bf6157"
+    },
+    {
+      "step": "inflated-total",
+      "problem": "totals.methodsGenerated is 15701 but the per-class summaries add to 15700"
+    },
+    {
+      "step": "dropped-member",
+      "problem": "the classes list 21106 member(s) but totals.membersListed says 21107"
+    },
+    {
+      "step": "malformed",
+      "problem": "verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))"
+    },
+    {
+      "step": "unlisted-member",
+      "problem": "the report lists 15684 generated method(s) but this build emitted 15700; emitted and not listed: fun Timer.getTimeLeft(): Double, fun Timer.getTimerProcessCallback(): Timer.TimerProcessCallback, fun Timer.getWaitTime(): Double, fun Timer.hasAutostart(): Boolean"
+    }
+  ],
+  "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=226c90bcf2c9b277",
+  "members": {
+    "verify-coverage.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify-coverage.log": "13d9ee79121db9a4b1bcc8c66e4543f2dbac33f5a430fc5b8bcf457673daf474",
+    "coverage-unpinned.txt": "14bc2d7cbe88eac48ac30595827d0af378e374539acb53639dbd7e1b259aabe0",
+    "coverage-signatures.log": "91e04aa5f5c87d1051fdabc415a61f805ed3088f58b2ea5dbc0c5fc215bea8a6",
+    "verify-coverage-signatures.py": "cc3100efe54b4abcac510970fb2397e285c4a16bb4e6a0a24b8f98e9e10149f5",
+    "api-coverage.json": "cb63fb686f1207521983cf9707467feb73b16039a834d87bcb390d194a074084",
+    "coverage-evidence.json": "67517ed2a9f5011b3ce77489703b5c16bbe805f8ee9f1c1cb74c67498eeb025b",
+    "coverage-negatives.log": "4c69d8001ec292d12ef01c474172859a16fe1c677f05efe2d39487d622bced4c",
+    "coverage-generator-negative.log": "1041629b4e2a05230814f379c33a9e928a5dd8e2731479174910cf8abe171c51",
+    "coverage-api-probe.log": "2a5a5ca6633aabc98bbaf37ef04e2cbf9e1c191a2a5db237e947a01646d60b2d",
+    "deployment.json": "fba01428ea5646bcdebdc08f2f81a141d53e7cda12f42354d47a2008515f741a",
+    "dev.py.diff": "5003e9b2b28323e1e768267dc19c0a479cc874e99c56c3a82bbf69f433757624"
+  },
+  "raw_zip_sha256": "45b6460c362a5c083e25dedebecc69ac225b48368049880eab30e3e06a0212be"
+}
