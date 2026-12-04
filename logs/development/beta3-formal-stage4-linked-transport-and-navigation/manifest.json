@@ -1,0 +1,89 @@
+{
+  "frozen_sha": "bc505487ca9bf9cb3ff2bf5329391dad9bba047f",
+  "headless": true,
+  "stage": "dev.py check --headless",
+  "stage_completion_attested": false,
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "reports": {
+    "editor-vcs-linked-file-serial-heavy": {
+      "exit": 0,
+      "markers": [
+        "VCS_LINKED_FILE_RESULT cases=6 failures=0"
+      ]
+    },
+    "editor-vcs-linked-https": {
+      "exit": 0,
+      "markers": [
+        "VCS_LINKED_HTTPS_RECEIVE cases=21 failures=0"
+      ]
+    },
+    "editor-vcs-linked-ssh": {
+      "exit": 0,
+      "markers": [
+        "VCS_LINKED_SSH_RECEIVE ipv4=20 ipv6=4 failures=0"
+      ]
+    },
+    "editor-vcs-linked-git-daemon": {
+      "exit": 0,
+      "markers": [
+        "VCS_LINKED_GIT_DAEMON_RECEIVE ipv4=24 ipv6=4 scoped_ipv6=4 failures=0"
+      ]
+    },
+    "editor-module-visibility-run": {
+      "exit": 0,
+      "markers": [
+        "MODULE_VISIBILITY_RESULT cases=9 failures=0"
+      ]
+    },
+    "editor-secondary-constructors-run": {
+      "exit": 0,
+      "markers": [
+        "SECONDARY_CONSTRUCTORS_RESULT cases=7 failures=0"
+      ]
+    },
+    "editor-async-navigation-run": {
+      "exit": 0,
+      "cases": [
+        "control",
+        "replace-lookup",
+        "destination-match",
+        "destination-stale",
+        "destination-overlay",
+        "destination-cache-match",
+        "destination-cache-stale",
+        "overload-added",
+        "overload-workspace-added",
+        "overload-after-receipt",
+        "overload-workspace-after-receipt",
+        "overload-attachment-after-receipt",
+        "unsealed-answer",
+        "overload-ignored-added",
+        "disk-replace",
+        "dependency-static",
+        "dependency-replace",
+        "dependency-workspace-static",
+        "dependency-workspace-replace",
+        "buffer-edit",
+        "switch-tab",
+        "close-tab",
+        "repath-tab",
+        "disable-editor",
+        "shutdown",
+        "expired",
+        "late-exit"
+      ]
+    }
+  },
+  "archive_sha256": "7574e6c4eadfacb65ec4e7a30d0b65c4edd41becd69e112acd4c62b9ccc8f522",
+  "members_sha256": {
+    "editor-vcs-linked-file-serial-heavy.log": "0b889c3649636893ecd1437b63e597cad36bc3289668a7ff01504fca3a14d3cd",
+    "editor-vcs-linked-https.log": "dc23f07af0f0a5f289ec9a0550016ff90cd29000c63f0d0f27fbd907319577a7",
+    "editor-vcs-linked-ssh.log": "a9e2f8e4a9d21256def6d074f1ece347056613f9386df32dac3eedce7e8883fc",
+    "editor-vcs-linked-git-daemon.log": "f2b6e3b4207c3ae745a69ab635ae3959120e8dc43964987793317c1892458912",
+    "editor-module-visibility-run.log": "1a841b9e298b6388317798587b1c5db48df079ef90a75d3fcac3ad885b25f2a0",
+    "editor-secondary-constructors-run.log": "e830092bff1c707f7a75672ce05883cdcfc3c5e0b7407f66317cfb9413ee9630",
+    "editor-async-navigation-run.log": "519fbf64d5b35cd8fd8f02017994b0a88abceae66393de3780f6a2330cdb8e5b",
+    "ci-results.snapshot.json": "48c7b0e75373dff28614cef31414bdadf1c465de10b0bd2ab3135250538c933b",
+    "formal-step-progress.log": "05a26d4d8c379cef4dd6dfcf797eb8f7763247b0693ab7277fe4b1bbc9e1c69d"
+  }
+}
