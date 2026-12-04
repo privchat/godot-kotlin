@@ -94,7 +94,11 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
+Gradle 源集中的展开实参链式导航。280 文件项目的 CodeEdit 从 1/5 提升到 5/5。四种展开实参都定位到 Gradle 源集中的精确声明。私有、歧义、错误实参与遗漏窄重载仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
+
+高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
 
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
@@ -109,6 +113,8 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 作者局部集合共享调试预算。远程调试的八个停点和八次 Watch 通过。普通 Locals 在嵌套集合超过共享项数预算时返回提示，保留预算内值、packed 类型以及对自定义集合的拒绝。访问器、已转换入参和数学行回调通过对照。 [实跑证据](../logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
 
 显式导入的顶层回调导航。281 文件的真实 CodeEdit 跳转从 1/5 提升到 5/5，跨包显式导入与重命名导入均按回调参数跳到确切重载。歧义、私有、遮蔽及缺少精确候选时拒绝，第二标签隔离及草稿、光标和磁盘保全通过。 [实跑证据](../logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
+
+引擎访问 Kotlin 属性时进入作者断点。官方终端四个停点通过，其中三个由外部引擎读写触发。不同实例分别定位，错误值拒绝，调试器查看暂停中的 getter 不再递归读取。原有访问器和 Watch 回归通过。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
 
 场景后导入插件注册结构化选项。真实 glTF 导入回调发布经过验证的默认值。重导入使用导入配置的覆盖值，重复键和超宽用法整批拒绝，注销释放通过。Kotlin 与官方 C# 七项结果一致，各生成三个场景产物。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 

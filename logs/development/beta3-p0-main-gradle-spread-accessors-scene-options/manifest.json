@@ -1,0 +1,124 @@
+{
+  "source_commit": "50fc08e4bd3fee3e9b50526b86b54d59db2fc4a2",
+  "base_commit": "3350d06702aa1c863a5ea2a07c12dbf0a869cec6",
+  "official_engine": "Godot 4.8-beta3 macOS arm64",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "engine-accessors": 0,
+    "accessor-transfers": 0,
+    "member-watches": 0,
+    "gradle-spread-navigation": 0,
+    "overlay-isolation": 0,
+    "internal-scene-options": 0,
+    "sequence": 0
+  },
+  "advanced_scene_options": {
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.1,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-advanced-scene-options-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_ADVANCED_SCENE_OPTIONS open=true hidden=true shown=true refresh=true saved=true sibling_untouched=true duplicate=true wide=true recovered=true removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-advanced-scene-options-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "scene.gltf-6fed95f62403ae9d9dbaff08702dc109.scn",
+          "size": 2246,
+          "sha256": "0b83bcf65903f0bb588e70a2734b51102775ff180ff794c515bfcdb6bdf2932e"
+        }
+      ]
+    },
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-advanced-scene-options-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.4,
+      "trace": [
+        "CSHARP_ADVANCED_SCENE_OPTIONS open=true hidden=true shown=true refresh=true saved=true sibling_untouched=true duplicate=true wide=true recovered=true removed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-advanced-scene-options-csharp.log",
+      "callbacks": "",
+      "artifacts": [
+        {
+          "name": "scene.gltf-6fed95f62403ae9d9dbaff08702dc109.scn",
+          "size": 2244,
+          "sha256": "9adc48532a0ece480c1466259bee294567f72ae6e85b29e39e402e7804e01454"
+        }
+      ]
+    }
+  },
+  "archive": {
+    "sha256": "67f1c1b837dfe13af10ae4f85d4f4711616444a2ca87ca73e203671320f1bb2f",
+    "members": {
+      "accessor-transfers.engine.log": "601d5f9b2ff899dc503ce08f13476fc02eab018b312bb01dd91fbf98006c9cc8",
+      "accessor-transfers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "accessor-transfers.log": "6bc9df6ba66c6194b43cdc3ddeaa016786dcbfba40797b26434a380e98f156a1",
+      "after.sha256": "0186439ba534183147b20e18ee8651ef8fcd96c889a6a5b89a9f772f97232a02",
+      "archive.py": "0871f3b5adcca6ccb294a9b44f95f29bfdc56005996f9574c82e5cf637355bc1",
+      "before.sha256": "0186439ba534183147b20e18ee8651ef8fcd96c889a6a5b89a9f772f97232a02",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "a9928684bad169f6854bee34be99a58b20942b88a58ff95fe6ba58665cf4b2ed",
+      "csharp/csharp-reference-advanced-scene-options-csharp-warmup.log": "cccc7fead6d4451dc05c3ab3f81bcd3951061b22592df6553201a2cc3d5fc5d6",
+      "csharp/csharp-reference-advanced-scene-options-csharp.log": "84c9482618c10105fa0bf78f7cf2058b1423353c22e0ad7f217ae47f09536ac1",
+      "csharp/csharp-reference-codesign.log": "a02bac2894daf67a3a0d4b0401d5df3aa547bcd614afda11623a6cb926d591b6",
+      "csharp/dotnet-build.log": "dd5f0939cdd99c8214a1035c9c24b79fe2a8b4b6b32c002bfc7ec99a28cd34ea",
+      "csharp/result.json": "03e1c66a6d94aed49ab6cfc35ed3e0e2e6740462d668b874802bfe77d3cecc41",
+      "engine-accessors.engine.log": "1e81e1d9b2ffb4209f5c6d9c46b23be3ff1b6a8c85232b4afb9bddc2e4f6f1be",
+      "engine-accessors.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-accessors.log": "b1f2777ce2a1a6ac15a8ead71c08451fe6b5795292efa8116938e04e0669f1b4",
+      "gradle-spread-navigation.engine.log": "e89b90b5e8d996a0ef262e2e650b864295100affd3e3f0286723f97769518b05",
+      "gradle-spread-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "gradle-spread-navigation.log": "fddc443e2e15f3d806469eadb9f266f0e6dc77a43e929cbb75a30d6cb01d93ab",
+      "internal-scene-options.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "internal-scene-options.log": "688604cbe8feb8d229715ae20f4d8a1684b74dc4c97f7f6ad16169a1f13ec8b2",
+      "kotlin/csharp-reference-advanced-scene-options-kotlin-warmup.log": "ed5174eece11fcf5c83ddef3678743e47ac791c0a0ccb50876c189a62e558a8b",
+      "kotlin/csharp-reference-advanced-scene-options-kotlin.log": "36c0f9c691f071875396ef9a51c5e050668747ac155221e483c680bbdb96758d",
+      "kotlin/official-engine-codesign.log": "901ba5c40bc8a04c2400d9bcd52cd11e93eb8b1572c2199e08a97816d61b1aa1",
+      "kotlin/result.json": "436edde89e9080a9e2a0758ee214afce6aba02552fa649c18365cd3575edbf2a",
+      "member-watches.engine.log": "807267329da128ad820b1dd2cfcb8cb77f0e3d4f75784e3bc0e1b31d08076497",
+      "member-watches.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "member-watches.log": "9bb20599801cc9acd88f4064d94d1b095113d165b56faf1e300dc476bf4edba0",
+      "overlay-isolation.engine.log": "f33c3c58da96fdc172d1976329e3c28e72c128435cf68ad72647dfe4510acc82",
+      "overlay-isolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "overlay-isolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "preflight/api/manifest.json": "212eff153ae8f890b12fdb0f07e94e6b1edf76490835aebf951013cce72dc54b",
+      "preflight/api/raw.zip": "6ed64e9332c198a928ba798df30362060bb5c2aa3a54709790a9599135cf16b4",
+      "preflight/debugger/manifest.json": "26ba69def0f1778167d209a6749c47ffa4803f15f453c2bc5bdf6896b78d17c8",
+      "preflight/debugger/raw.zip": "84f689bea443e7308498b1e12a4b42f935f8e5fa0cb4ac691cc917ab7cf3bb43",
+      "preflight/navigation/manifest.json": "02f43c7d2ba7d28648ec908ef50685bd6d22de884fd349d49020396f12fc0d42",
+      "preflight/navigation/raw.zip": "3a5edccbfc83e59a4fe7569f59fd17a01123a9daffb25663b1e2f25d12fa1de8",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "serial.zsh": "5a72baefa3192a397a8f6b62403f0fe1bf1a0b9a1e0f9f2531d0b7b21347993f"
+    }
+  },
+  "main_code_commit": "734d87f24be0f25444dae088f031a246402498df",
+  "main_differences_from_tested_commit": [
+    "TODO.md",
+    "docs/COMPLETED_CAPABILITIES.md",
+    "logs/development/beta3-formal-dc8-compiler-graph/manifest.json",
+    "logs/development/beta3-formal-dc8-compiler-graph/raw.zip",
+    "logs/development/beta3-formal-dc8-linked-pull/manifest.json",
+    "logs/development/beta3-formal-dc8-linked-pull/raw.zip"
+  ]
+}

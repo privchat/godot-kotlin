@@ -64,6 +64,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · Gradle 源集中的展开实参链式导航**。280 文件项目的 CodeEdit 从 1/5 提升到 5/5。四种展开实参都定位到 Gradle 源集中的精确声明。私有、歧义、错误实参与遗漏窄重载仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
+
+- [x] **P0-05 · 高级导入子资源选项使用结构化声明**。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
+
+- [x] **P0-03 · 引擎访问 Kotlin 属性时进入作者断点**。官方终端四个停点通过，其中三个由外部引擎读写触发。不同实例分别定位，错误值拒绝，调试器查看暂停中的 getter 不再递归读取。原有访问器和 Watch 回归通过。 [实跑证据](logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
+
 - [x] **P0-02 · 大型项目普通扩展函数的源码导航**。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 - [x] **P0-05 · 场景后导入插件注册结构化选项**。真实 glTF 导入回调发布经过验证的默认值。重导入使用导入配置的覆盖值，重复键和超宽用法整批拒绝，注销释放通过。Kotlin 与官方 C# 七项结果一致，各生成三个场景产物。 [实跑证据](logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
