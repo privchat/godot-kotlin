@@ -54,6 +54,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-04 · GraphNode 端口图标与有主元数据**。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](logs/development/beta3-p0-graph-port-resources/manifest.json)
+
 - [x] **主线联合复验 · 中缀回调、值类型变参、标签图标与 Git 分叉**。干净提交 `5b9d923d7` 的官方 beta3 无头复验通过。四项改动、Git 发布拒绝对照及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。标签图标的 C# 与 Kotlin 八项行为一致。 [实跑证据](logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
 
 - [x] **P0-06 · 超预算 Git 分叉保留关系预览**。官方 beta3 实际菜单确认，已核验的非快进分叉在补丁超限时仍显示分叉与补丁省略。两种应用入口保持拒绝。真实索引、引用和工作区保持原状，八项原有应用回归通过。 [实跑证据](logs/development/beta3-p0-divergent-tracker-budget/manifest.json)

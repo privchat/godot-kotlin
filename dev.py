@@ -10763,6 +10763,22 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+GRAPH_PORT_RESOURCES_WORKFLOW = (
+    "GRAPH_PORT_RESOURCES icons=true metadata=true state=true text=true binary=true released=true"
+)
+
+
+def verify_graph_port_resources():
+    name = "graph-port-resources"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/graph-port-resources/probe.gd")], name, timeout=45)
+    if ("GRAPH_PORT_RESOURCES_RESULT failures=0" not in output or GRAPH_PORT_RESOURCES_WORKFLOW not in output
+            or "GRAPH_PORT_RESOURCES_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"GraphNode port resources failed; see logs/development/{name}.log")
+    print("GraphNode ports: icon clearing and metadata snapshots preserve existing connections and release ownership")
+
+
 TAB_NULL_ICONS_WORKFLOW = (
     "TAB_NULL_ICONS reordered=true selected=true cleared=true retained=true compacted=true "
     "text=true binary=true released=true"
@@ -14796,6 +14812,7 @@ def main():
         verify_builder_material_clear()
         verify_ui_item_icon_clear()
         verify_tab_null_icons()
+        verify_graph_port_resources()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()

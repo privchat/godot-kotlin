@@ -541,6 +541,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 
 TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](../logs/development/beta3-p0-tab-null-icons/manifest.json)
 
+GraphNode 端口图标与有主元数据。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](../logs/development/beta3-p0-graph-port-resources/manifest.json)
+
 干净提交 `5b9d923d7` 的官方 beta3 无头复验通过。四项改动、Git 发布拒绝对照及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。标签图标的 C# 与 Kotlin 八项行为一致。 [实跑证据](../logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
 
 SpriteFrames 可定时播放的空白帧。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)

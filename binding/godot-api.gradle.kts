@@ -1362,6 +1362,10 @@ private val nullableResourceSetters = mapOf(
     "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
     "ItemList" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "PopupMenu" to mapOf("set_item_icon" to (1 to "Texture2D")),
+    "GraphNode" to mapOf(
+        "set_slot_custom_icon_left" to (1 to "Texture2D"),
+        "set_slot_custom_icon_right" to (1 to "Texture2D"),
+    ),
     "TabBar" to mapOf(
         "set_tab_icon" to (1 to "Texture2D"),
         "set_tab_button_icon" to (1 to "Texture2D"),
@@ -2096,6 +2100,18 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
                 append(indent).append("fun ${target}set${shape.name}(values: $dictionary) =\n")
                 append(indent).append("    EngineCall.void($arguments, $writer)\n")
             }
+        }
+        if (member.declaring == "GraphNode" && member.engineName in setOf(
+                "get_slot_metadata_left", "get_slot_metadata_right",
+            )) {
+            check(member.returnType == "Variant" && member.declaredArgs == 1 && !member.isStatic)
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            val name = "getOwned" + member.kotlinName.removePrefix("get")
+            append(indent).append("/** Snapshot of runtime port metadata, with references owned by the caller. */\n")
+            append(indent).append("fun $target$name(owner: godot.scripting.GodotScript, ")
+                .append(member.parameters.single()).append("): Any? =\n")
+            append(indent).append("    EngineCall.ownedVariant(owner, $arguments, ${member.writers.single()}, ")
+                .append("preservePacked = true)\n")
         }
         packedMeshSurfaceMethods["${member.declaring}.${member.engineName}"]?.let { name ->
             check(member.returnType == "Array" && !member.isStatic)
