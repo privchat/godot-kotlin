@@ -1145,6 +1145,19 @@ public final class SourceLookupShape {
             }
             if (value instanceof KtParenthesizedExpression group)
                 return boundReceiverRoot(group.getExpression(), depth + 1);
+            // Every possible result must be a value. The existing expression walk
+            // verifies the condition, operators and the dependency closure of all arms.
+            if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS)
+                return boundReceiverRoot(binary.getLeft(), depth + 1) && boundReceiverRoot(binary.getRight(), depth + 1);
+            if (value instanceof KtIfExpression conditional)
+                return boundReceiverRoot(conditional.getThen(), depth + 1)
+                        && boundReceiverRoot(conditional.getElse(), depth + 1);
+            if (value instanceof KtWhenExpression choice) {
+                var entries = choice.getEntries();
+                return choice.getSubjectVariable() == null && entries.size() <= 16
+                        && entries.stream().anyMatch(entry -> entry.isElse())
+                        && entries.stream().allMatch(entry -> boundReceiverRoot(entry.getExpression(), depth + 1));
+            }
             if (!(value instanceof KtQualifiedExpression qualified)) return false;
             var selector = qualified.getSelectorExpression();
             // The expression walk still proves each overload and argument dependency.

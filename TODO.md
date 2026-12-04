@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01 · Elvis、if 和 when 结果的成员补全**。选项可从每个分支均具备词法值证明的复合接收者产生。806 文件 CodeEdit 用例从 1/5 恢复为 5/5，覆盖窄型和公共父类型，以及完整 if 与 when。遗漏精确属性或扩展时拒绝，未保存文本和磁盘保全。正式预算组与长缓冲跳转均通过。 [实跑证据](logs/development/beta3-p0-conditional-result-menu/manifest.json)
+
 - [x] **主线联合复验 · 方法结果补全、自定义值调试、建模材质与 Git 冲突**。干净提交 `40815d330` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-method-not-material-conflict/manifest.json)
 
 - [x] **P0-04 · 程序化建模工具的空材质**。SurfaceTool 与 MeshDataTool 的 setMaterial 支持传空清除待提交表面的材质。官方普通版、.NET 和 Kotlin 验证重复提交、几何保全、旧网格持有与释放、双格式回读及工具复用。Material 错型继续在编译期拒绝。三项正式门禁通过。 [实跑证据](logs/development/beta3-p0-builder-material-clear/manifest.json)

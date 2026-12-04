@@ -19065,9 +19065,18 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var method_ok := await _await_compiler_options(editor, method, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var fallback := method.replace("input = 3", "input = true")
 	var fallback_ok := await _await_compiler_options(editor, fallback, 2, "p5260Pick", ["p5260PickFallback"], COMPILER_CONTEXT_OBSERVE_MS)
+	var branch_prefix := "package p5234.budget\nfun inspectBranch(panel: P5260Panel, preferred: P5260Subject?, flag: Boolean) {\n"
+	var branch_suffix := ".p5260Pick\n}\n"
+	var elvis := branch_prefix + "    (preferred ?: panel.current)" + branch_suffix
+	var elvis_ok := await _await_compiler_options(editor, elvis, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var conditional := branch_prefix + "    (if (flag) preferred else panel.current)?.p5260Pick\n}\n"
+	var conditional_ok := await _await_compiler_options(editor, conditional, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var choice := conditional.replace("if (flag) preferred else panel.current", "when { flag -> preferred; else -> panel.current }")
+	var choice_ok := await _await_compiler_options(editor, choice, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
-		" method_exact=", method_ok, " method_fallback=", fallback_ok)
-	return completed and grouped_ok and chained_ok and method_ok and fallback_ok
+		" method_exact=", method_ok, " method_fallback=", fallback_ok,
+		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok)
+	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok and conditional_ok and choice_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()
