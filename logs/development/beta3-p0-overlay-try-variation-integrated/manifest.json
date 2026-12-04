@@ -1,0 +1,99 @@
+{
+  "tested_commit": "a8117c6a1abbd713d2dadbe8b3658ba28d2bf5eb",
+  "scope": "Focused official Godot 4.8-beta3 Standard macOS arm64 headless tests. Reused source-equivalent native artifact. Rebuilt the latest editor jar. No full CI, GUI, export/GPU test, or .NET repeat.",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "editor_jar_sha256": "9def84da50902edfcb0f0aaf6cfd99d1b958de081aae6b1661718c11bf5186aa",
+  "native": {
+    "product_sha256": "2264c4a8e2cdecbf7e411e523ba1f2da18474b0e3e07911018cb648d853d9527",
+    "source_validated_receipt": "/tmp/godot-font-variation-lookup.EdQ8hHrD/READY.json",
+    "source_validated_receipt_sha256": "0b531309cf2f6706c2a478f8c3b85dd0d7ef47bfb668e684c0da54c7010c951c",
+    "input_equivalence": "Prior successful worktree content exactly matches target across binding, godot-api and tools.lock.json after excluding the separately rebuilt editor-completion JVM subtree. Target after Font-feature commit changes only SourceLookupShape.java among inputs.",
+    "klib_and_cinterop": "Copied the source-equivalent KLIB/cinterop trees and verified their contents by recursive diff."
+  },
+  "discarded_deployment_helper": {
+    "exit": 143,
+    "reason": "Gradle deployment task implicitly began duplicate native compilation. Stopped its scratch invocation after latest editor jar completion, before its native link. Its native output was unused."
+  },
+  "command_exits": {
+    "editor-build": 0,
+    "codesign": 0,
+    "overlay": 0,
+    "inferred-try": 0,
+    "inferred-try-small": 0,
+    "font-lookup": 0,
+    "sequence": 0
+  },
+  "second_tab": {
+    "exit": 0,
+    "markers": [
+      "KOTLIN_BUDGET_OVERLAY_ISOLATION control=true disjoint_error_isolated=true participating_draft=true dependent_error_refused=true restored=true buffers_and_disk=true dirty=true active=true over_budget=true",
+      "KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "passed": true
+  },
+  "inferred_try": {
+    "inferred-try": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "inferred-try-small": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=false",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "passed": true
+    }
+  },
+  "font_lookup": {
+    "exit": 0,
+    "markers": [
+      "FONT_VARIATION_LOOKUP_NATIVE refused=true unchanged=true",
+      "FONT_VARIATION_LOOKUP_SHARED exact=true reused=true legacy=true separated=true spaced=true cleaned=true"
+    ],
+    "diagnostics": [],
+    "passed": true,
+    "font_metrics_complete": true
+  },
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "adf0a3289e1d0165c020214351be99eba9ad3d6a314ada0dda2f1f8ebc8225b3",
+    "members": {
+      "native-input-equivalence.log": "0a6e637410c9fc22061eec9acf066f8886ad9c60867abbb3af09e0e259dc8688",
+      "native-product.sha256": "0187e8f4b146bf8ffcf1a9362afcb1efa4fc316afcee207bfacd99c1ab0c1321",
+      "editor-build.zsh": "1c853769cd3cea1eaa98fb9a27f80fdac1b8b0b2411083dc210fc8c924db3a3c",
+      "editor-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "editor-build.log": "180e0fcd71e19d33af682248cba5ad7c78793c307d8234cab8be7d9cf86c6f36",
+      "deployment-helper.exit": "9d9b18720961e9b4689fd763b85e7b6f36160ccd3a8a1c9ddc5103bb0f66c396",
+      "deployment-helper.note": "1f62255f39127a89f6015670570dc8a87ffbf5a0a140e65d044631b4c6f3ca52",
+      "deployment-helper.log": "0025ce29db7d054ea06a92647f177d4a15612daa930eee61f5029af2fdc2fb3c",
+      "run.zsh": "ff8c5c7d87360a2782b14f29ec0a701220aa776a2cccb08f797981c0a93839b5",
+      "report.py": "fed80b6f95ee772157256d3413f2779a192f4b342659b690c87941f158c3dcd2",
+      "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "codesign.log": "71dc251a8bf2616c2fec02516734a7e470ef73b8fd109921c5b50858184bd601",
+      "product-before.sha256": "94387153b8797790baac43204a56faf9b6cd201f9c726c71ef8b731598c1a9de",
+      "product-after.sha256": "94387153b8797790baac43204a56faf9b6cd201f9c726c71ef8b731598c1a9de",
+      "overlay.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "overlay.log": "5495aa0af0fb40a20fa796c48bc3d911c3c4a5b5dc70b360d5d45eab5a94ce41",
+      "overlay.engine.log": "892efd61f1682bd16c53522c59b8104f61f21640e58348f30122dd66382018b4",
+      "inferred-try.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "inferred-try.log": "4fe35ee7017aedb45b53a0e3babb067bf654cb3f59956247ffb548cd7056a5dd",
+      "inferred-try.engine.log": "dfd7acfaa05ef8577f4a9b0209150640f4b9962ccfbbcaf248fa8026c3d15ac8",
+      "inferred-try-small.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "inferred-try-small.log": "48ee67ca4078d494dfdcc1f367c385b489270ee772e8cedab7ee784f0523bc1d",
+      "inferred-try-small.engine.log": "5658e1cc07e4baa3276cc5df0fe3197f1467f0c6ccf28217b293bb3a1f93df37",
+      "font-lookup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "font-lookup.log": "b9be6ed7d2ad0d9039916c1dbc53f9beb7a194caeb6f5823d0adeeba6cc88950",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "passed": true
+}
