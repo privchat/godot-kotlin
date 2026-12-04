@@ -1436,6 +1436,36 @@ def compare_tile_resource_slots(binary, project, env, dev):
     return result
 
 
+def compare_stream_slot_clear(binary, project, env, dev):
+    driver = ROOT / "parity/stream-slot-clear/probe.gd"
+    reference = project / "stream_slot_clear_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_stream_slot_clear.kt", "StreamSlotClearReference.cs"))
+    expected = dev.STREAM_SLOT_CLEAR_WORKFLOW
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-stream-slot-clear-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        workflow = prefixed(output, "STREAM_SLOT_CLEAR ")
+        pcm = prefixed(output, "STREAM_SLOT_PCM ")
+        completed = prefixed(output, "STREAM_SLOT_CLEAR_RESULT ")
+        native = prefixed(output, "STREAM_SLOT_CLEAR_NATIVE ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        passed = (code == 0 and workflow == [expected] and len(pcm) == 1 and completed == ["STREAM_SLOT_CLEAR_RESULT failures=0"]
+                  and not diagnostics and not re.search(r"Leaked instance|leaked at exit", output)
+                  and native == (["STREAM_SLOT_CLEAR_NATIVE refused=true intact=true"] if lang == "kotlin" else []))
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "pcm": pcm, "native": native,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_gltf_animation_pointer(binary, project, env, dev):
     driver = ROOT / "parity/gltf-animation-pointer/probe.gd"
     reference = project / "gltf_animation_pointer_probe.gd"
@@ -5373,6 +5403,9 @@ def main():
     tile_resource_slots_report = compare_tile_resource_slots(binary, project, env, dev)
     report["tile_resource_slots"] = tile_resource_slots_report
     print(f"tile_resource_slots: {'passed' if tile_resource_slots_report['passed'] else 'FAILED'}")
+    stream_slot_clear_report = compare_stream_slot_clear(binary, project, env, dev)
+    report["stream_slot_clear"] = stream_slot_clear_report
+    print(f"stream_slot_clear: {'passed' if stream_slot_clear_report['passed'] else 'FAILED'}")
     triangle_mesh_hits_report = compare_triangle_mesh_hits(binary, project, env, dev)
     report["triangle_mesh_hits"] = triangle_mesh_hits_report
     print(f"triangle_mesh_hits: {'passed' if triangle_mesh_hits_report['passed'] else 'FAILED'}")
@@ -5882,7 +5915,7 @@ def main():
     report["passed"] = report["passed"] and gltf_index_dictionaries_report["passed"]
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
-    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"]
+    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "

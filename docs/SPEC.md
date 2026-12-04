@@ -451,6 +451,8 @@ Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官�
 
 TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](../logs/development/beta3-p0-tile-resource-slots/manifest.json)
 
+AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](../logs/development/beta3-p0-stream-slot-clear/manifest.json)
+
 自定义导出平台的本地设备运行回调校验 Error 返回值。真实 Remote Deploy 菜单中，正负 2³²、48 和 −1 均报告失败，可以恢复到正常成功。有效成功和失败与官方 C# 对照一致，注销后菜单、图标及脚本实例均释放。测试设备只返回状态。 [实跑证据](../logs/development/beta3-p0-local-device-export-status/manifest.json)
 
 自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](../logs/development/beta3-p0-export-platform-logo-handoff/manifest.json)

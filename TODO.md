@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-04 · 播放列表和同步音频槽清空**。AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](logs/development/beta3-p0-stream-slot-clear/manifest.json)
+
 - [x] **P0-06 · 分支和 tracker 的 CRLF 差异显示**。本地分支比较和关联工作树 tracker 预览可区分 CRLF、LF 和字面反斜杠。官方 beta3 两个真实 Tools 菜单均由退出 1 转为 0，比对提交期间保全索引、引用和工作区。未保存缓冲区、差异上限、过滤及适配器释放回归通过。 [实跑证据](logs/development/beta3-p0-vcs-branch-tracker-crlf/manifest.json)
 
 - [x] **瓦片与导航主线组合复验**。干净提交 `0d071830c` 组合已经核验的原生库和编辑器组件。瓦片、Inspector 和两种索引规模的 when 导航均退出 0。首轮导航夹具缺少编译库，补齐后通过，夹具现在会提前报告缺件。[原始证据](logs/development/beta3-p0-main-tile-when-navigation/manifest.json)

@@ -1356,6 +1356,8 @@ private val nullableIndexedResourceSlots = mapOf(
     "Mesh" to mapOf("surface_set_material" to (1 to "Material")),
     "MeshInstance3D" to mapOf("set_surface_override_material" to (1 to "Material")),
     "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
+    "AudioStreamPlaylist" to mapOf("set_list_stream" to (1 to "AudioStream")),
+    "AudioStreamSynchronized" to mapOf("set_sync_stream" to (1 to "AudioStream")),
     "TileSet" to mapOf("set_physics_layer_physics_material" to (1 to "PhysicsMaterial")),
     "TileData" to mapOf(
         "set_navigation_polygon" to (1 to "NavigationPolygon"),

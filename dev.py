@@ -10612,6 +10612,23 @@ def verify_tile_resource_slots():
     print("Tile resource slots: navigation and physics updates, persistence and release")
 
 
+STREAM_SLOT_CLEAR_WORKFLOW = (
+    "STREAM_SLOT_CLEAR initial=true stopped=true cleared=true preserved=true duration=true "
+    "remixed=true saved=true released=true live=true"
+)
+
+
+def verify_stream_slot_clear():
+    name = "stream-slot-clear"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/stream-slot-clear/probe.gd")], name, timeout=45)
+    if ("STREAM_SLOT_CLEAR_RESULT failures=0" not in output or STREAM_SLOT_CLEAR_WORKFLOW not in output
+            or "STREAM_SLOT_CLEAR_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Audio stream slots failed; see logs/development/{name}.log")
+    print("Audio stream slots: existing playback remixed, persistence and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14585,6 +14602,7 @@ def main():
         verify_meshlibrary_null_slots()
         verify_surface_material_slots()
         verify_tile_resource_slots()
+        verify_stream_slot_clear()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()
