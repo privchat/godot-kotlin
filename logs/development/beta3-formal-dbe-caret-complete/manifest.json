@@ -1,0 +1,418 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "stage": 4,
+  "frozen_ci_state_at_capture": "running",
+  "previous_checkpoint": "../beta3-formal-dbe-context-caret/manifest.json",
+  "caret_scope_complete": true,
+  "total_caret_modes": 96,
+  "exit": 0,
+  "additional_caret_modes": {
+    "kbudgetpsiinferredtry": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-inferred-try.log",
+      "engine_log": "kbudgetpsiinferredtry.log"
+    },
+    "kbudgetpsimembership": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-membership.log",
+      "engine_log": "kbudgetpsimembership.log"
+    },
+    "kbudgetpsicomparison": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-comparison.log",
+      "engine_log": "kbudgetpsicomparison.log"
+    },
+    "kbudgetpsidirectcallback": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-direct-callback.log",
+      "engine_log": "kbudgetpsidirectcallback.log"
+    },
+    "kbudgetpsidelegatemenu": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-delegate-menu.log",
+      "engine_log": "kbudgetpsidelegatemenu.log"
+    },
+    "kbudgetpsiboundresult": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-bound-result.log",
+      "engine_log": "kbudgetpsiboundresult.log"
+    },
+    "kbudgetpsiexplicittypes": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-explicit-types.log",
+      "engine_log": "kbudgetpsiexplicittypes.log"
+    },
+    "kbudgetpsicasts": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-cast-receivers.log",
+      "engine_log": "kbudgetpsicasts.log"
+    },
+    "kbudgetpsiarithmetic": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-arithmetic-receivers.log",
+      "engine_log": "kbudgetpsiarithmetic.log"
+    },
+    "kbudgetpsibranchscope": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-branch-scope.log",
+      "engine_log": "kbudgetpsibranchscope.log"
+    },
+    "kbudgetpsiwhenscope": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-when-scope.log",
+      "engine_log": "kbudgetpsiwhenscope.log"
+    },
+    "kbudgetpsiloopscope": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-loop-scope.log",
+      "engine_log": "kbudgetpsiloopscope.log"
+    },
+    "kbudgetpsigenericscope": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-generic-scope.log",
+      "engine_log": "kbudgetpsigenericscope.log"
+    },
+    "kbudgetpsifunctiontypes": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-function-types.log",
+      "engine_log": "kbudgetpsifunctiontypes.log"
+    },
+    "kbudgetpsieffects": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-effects.log",
+      "engine_log": "kbudgetpsieffects.log"
+    },
+    "kbudgetpsicontexttypes": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-context-types.log",
+      "engine_log": "kbudgetpsicontexttypes.log"
+    },
+    "kbudgetauthoredcallbacknavigation": {
+      "exit": 0,
+      "wrapper": "editor-budget-authored-callback-navigation.log",
+      "engine_log": "kbudgetauthoredcallbacknavigation.log"
+    },
+    "kbudgetnamedlocalscope": {
+      "exit": 0,
+      "wrapper": "editor-budget-named-local-scope.log",
+      "engine_log": "kbudgetnamedlocalscope.log"
+    },
+    "kbudgetinferredcallbacknavigation": {
+      "exit": 0,
+      "wrapper": "editor-budget-inferred-callback-navigation.log",
+      "engine_log": "kbudgetinferredcallbacknavigation.log"
+    },
+    "kbudgetcallbackbodycompletion": {
+      "exit": 0,
+      "wrapper": "editor-budget-callback-body-completion.log",
+      "engine_log": "kbudgetcallbackbodycompletion.log"
+    },
+    "kbudgetauthoredcallbackcompletion": {
+      "exit": 0,
+      "wrapper": "editor-budget-authored-callback-completion.log",
+      "engine_log": "kbudgetauthoredcallbackcompletion.log"
+    },
+    "kbudgetemptydotcompletion": {
+      "exit": 0,
+      "wrapper": "editor-budget-empty-dot-completion.log",
+      "engine_log": "kbudgetemptydotcompletion.log"
+    },
+    "kbudgetpsireceivercompletion": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-receiver-completion.log",
+      "engine_log": "kbudgetpsireceivercompletion.log"
+    },
+    "kbudgetpsireceiverchains": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-receiver-chains.log",
+      "engine_log": "kbudgetpsireceiverchains.log"
+    },
+    "kbudgetpsisourcewrites": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-source-writes.log",
+      "engine_log": "kbudgetpsisourcewrites.log"
+    },
+    "kbudgetpsiinferreddelegates": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-inferred-delegates.log",
+      "engine_log": "kbudgetpsiinferreddelegates.log"
+    },
+    "kbudgetpsiinterfacedelegation": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-interface-delegation.log",
+      "engine_log": "kbudgetpsiinterfacedelegation.log"
+    },
+    "kbudgetpsidelegates": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-delegates.log",
+      "engine_log": "kbudgetpsidelegates.log"
+    },
+    "kbudgetpsigenericowners": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-generic-owners.log",
+      "engine_log": "kbudgetpsigenericowners.log"
+    },
+    "kbudgetpsiinitialization": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-initialization.log",
+      "engine_log": "kbudgetpsiinitialization.log"
+    },
+    "kbudgetpsiinheritance": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-inheritance.log",
+      "engine_log": "kbudgetpsiinheritance.log"
+    },
+    "kbudgetpsiparentarguments": {
+      "exit": 0,
+      "wrapper": "editor-budget-psi-parent-arguments.log",
+      "engine_log": "kbudgetpsiparentarguments.log"
+    },
+    "kbudgetconstructedcallreceiver": {
+      "exit": 0,
+      "wrapper": "editor-budget-constructed-call-receiver.log",
+      "engine_log": "kbudgetconstructedcallreceiver.log"
+    },
+    "kbudgetrenamedcallreceiver": {
+      "exit": 0,
+      "wrapper": "editor-budget-renamed-call-receiver.log",
+      "engine_log": "kbudgetrenamedcallreceiver.log"
+    },
+    "kbudgetqualifiedcallreceiver": {
+      "exit": 0,
+      "wrapper": "editor-budget-qualified-call-receiver.log",
+      "engine_log": "kbudgetqualifiedcallreceiver.log"
+    },
+    "kbudgetreceiverspine": {
+      "exit": 0,
+      "wrapper": "editor-budget-typed-receiver-spine.log",
+      "engine_log": "kbudgetreceiverspine.log"
+    },
+    "kbudgetinferredreceiver": {
+      "exit": 0,
+      "wrapper": "editor-budget-inferred-receiver.log",
+      "engine_log": "kbudgetinferredreceiver.log"
+    },
+    "kbudgethopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-imported-alias-hops.log",
+      "engine_log": "kbudgethopsreference.log"
+    },
+    "kbudgetgenerichopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-imported-generic-alias-hops.log",
+      "engine_log": "kbudgetgenerichopsreference.log"
+    },
+    "kbudgetpackagehopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-same-package-alias-hops.log",
+      "engine_log": "kbudgetpackagehopsreference.log"
+    },
+    "kbudgetpermutedhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-permuted-alias-hops.log",
+      "engine_log": "kbudgetpermutedhopsreference.log"
+    },
+    "kbudgetfixedhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-fixed-alias-hops.log",
+      "engine_log": "kbudgetfixedhopsreference.log"
+    },
+    "kbudgetwrappedhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-wrapped-alias-hops.log",
+      "engine_log": "kbudgetwrappedhopsreference.log"
+    },
+    "kbudgetcustomhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-custom-wrapper-alias-hops.log",
+      "engine_log": "kbudgetcustomhopsreference.log"
+    },
+    "kbudgetmappedhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-mapped-wrapper-alias-hops.log",
+      "engine_log": "kbudgetmappedhopsreference.log"
+    },
+    "kbudgetnestedhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-nested-wrapper-alias-hops.log",
+      "engine_log": "kbudgetnestedhopsreference.log"
+    },
+    "kbudgetgraphhopsreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-wrapper-dependency-graph.log",
+      "engine_log": "kbudgetgraphhopsreference.log"
+    },
+    "kbudgetqualifiedaliasreference": {
+      "exit": 0,
+      "wrapper": "editor-budget-qualified-expected-reference.log",
+      "engine_log": "kbudgetqualifiedaliasreference.log"
+    },
+    "kbudgetrenamedexpectedalias": {
+      "exit": 0,
+      "wrapper": "editor-budget-renamed-expected-reference.log",
+      "engine_log": "kbudgetrenamedexpectedalias.log"
+    },
+    "kbudgetqualifiedaliaschain": {
+      "exit": 0,
+      "wrapper": "editor-budget-qualified-alias-chain.log",
+      "engine_log": "kbudgetqualifiedaliaschain.log"
+    },
+    "kbudgetmultilinealiaschain": {
+      "exit": 0,
+      "wrapper": "editor-budget-multiline-alias-chain.log",
+      "engine_log": "kbudgetmultilinealiaschain.log"
+    },
+    "kbudgetdefaultcollectionchain": {
+      "exit": 0,
+      "wrapper": "editor-budget-default-collection-chain.log",
+      "engine_log": "kbudgetdefaultcollectionchain.log"
+    },
+    "kbudgetimportedcollectionchain": {
+      "exit": 0,
+      "wrapper": "editor-budget-imported-collection-chain.log",
+      "engine_log": "kbudgetimportedcollectionchain.log"
+    },
+    "kbudgetrenamedcollectionchain": {
+      "exit": 0,
+      "wrapper": "editor-budget-renamed-collection-chain.log",
+      "engine_log": "kbudgetrenamedcollectionchain.log"
+    },
+    "kbudgetrenamedfunctionchain": {
+      "exit": 0,
+      "wrapper": "editor-budget-renamed-function-chain.log",
+      "engine_log": "kbudgetrenamedfunctionchain.log"
+    },
+    "kbudgetcombinedrenamedchain": {
+      "exit": 0,
+      "wrapper": "editor-budget-combined-renamed-chain.log",
+      "engine_log": "kbudgetcombinedrenamedchain.log"
+    },
+    "kbudgetrootfunctionchain": {
+      "exit": 0,
+      "wrapper": "editor-budget-root-function-chain.log",
+      "engine_log": "kbudgetrootfunctionchain.log"
+    }
+  },
+  "archive": {
+    "sha256": "4b1238d698cacc36b3162da76f207116246eef8e82889c33955079202418a9ff",
+    "members": {
+      "ci-dev-check.snapshot.log": "e7a0afa3f04750954e9fd2667c34fc8f2988f31f2a62cbe91f9820518e81924c",
+      "ci-results-snapshot.json": "954076080fa38d17969347e218a6d7e00740d1bc0cc87a31df4f8d7f88e7ac11",
+      "editor-budget-authored-callback-completion.log": "cf98d34ec7abda222ed3c2d8ac1ac106520ca43339690847af9bdb80e8973168",
+      "editor-budget-authored-callback-navigation.log": "0187de2b9cb18a20d01402b13cc5066fd3637aa41344d97213556a05da34cab1",
+      "editor-budget-callback-body-completion.log": "55d179f8750c11b1d990550331ffc70f2c60208e7d94b099605958fc6caff276",
+      "editor-budget-combined-renamed-chain.log": "e5ba5fe8310c3ee1aa0da14710e3180a8cdc84cd419ee26688abbf16d3da4f15",
+      "editor-budget-constructed-call-receiver.log": "3c1275f332938f15dd29f3c958cb0594f37ca2b1eb480bfd6d90a5ad03f44259",
+      "editor-budget-custom-wrapper-alias-hops.log": "1be250de265e5c1ae21c4babb987d93cc5fe30c637e1b00ccf69c122eab0ba59",
+      "editor-budget-default-collection-chain.log": "e38cc56048974913c58e9c418f614dcf05368af2f9bde89c48ace3331f6f2f2a",
+      "editor-budget-empty-dot-completion.log": "cad6218a9eaa0a82e0d8e6924d28d064bfd5457e8a969e10fa2dd8caaba571a8",
+      "editor-budget-fixed-alias-hops.log": "494e4011ef6994650bfc275f2524d42bdccd37567885e96d1d496b9adbc53626",
+      "editor-budget-imported-alias-hops.log": "a8816ead4d74b29f06b0e8b6a17d2c28b2323c0d1af916fb42082ab02c99ed0a",
+      "editor-budget-imported-collection-chain.log": "bc4c115a74434e473ed8bc4d5e618344d9e5dcd91e45b6ade998edb85113fca9",
+      "editor-budget-imported-generic-alias-hops.log": "af9dc171330d44501ff8627cfcb990549805e339c9ae572eeb3db1480f301c01",
+      "editor-budget-inferred-callback-navigation.log": "102200237ade626151821eaa0799619c952350540b0a26112d7584c0ea5a67c6",
+      "editor-budget-inferred-receiver.log": "e1bb9ce27a2a06b732156b8447a507d1a8a9441991b6d356db85acdc876a97fb",
+      "editor-budget-mapped-wrapper-alias-hops.log": "07b3c9cd0bdb316b7a55f4e7518d30c60300889f3b6bc09b98dba7facde5c398",
+      "editor-budget-multiline-alias-chain.log": "6bb8603b508eccd632856b2067bd98e4a2d3e3ff1b9b2fb47ba48d2eb19d98e2",
+      "editor-budget-named-local-scope.log": "e02d7f1744fad8371b2261870206c0b8f73e4eb396db77be5c41d3733a2d3cd6",
+      "editor-budget-nested-wrapper-alias-hops.log": "146c24eeb99ae3bb39c6fe8ea5e30f363da93a2f96c621d786ab77018a763350",
+      "editor-budget-permuted-alias-hops.log": "e0646805ef7c4ec0624bef4c35325ba0b3c4464868d90f146fbe9479a744fdcb",
+      "editor-budget-psi-arithmetic-receivers.log": "cbc61ba4fc34b1cbee435bafc9038ae73d27000bfd5c15e06c5b653d2c2c14c3",
+      "editor-budget-psi-bound-result.log": "bf8cc8a44896ddeae3c5c10dc9a93d6d42fea7489df75644eb97fb1e0ed89b08",
+      "editor-budget-psi-branch-scope.log": "5ffde89ab71f4062c35cfcec19fefd31bf0e7c373ae0211c0a468561e7a55979",
+      "editor-budget-psi-cast-receivers.log": "166eb3ce4a42d6a7be6ed634ba326ff25b53b2cd73af2417683104bf110dbb40",
+      "editor-budget-psi-comparison.log": "d4548a719dd116892118eb4519819346c3297832314ad33e81b68e253dcd6304",
+      "editor-budget-psi-context-types.log": "261899da46b6b184d488e6d7749415e0061fb9bfebb6aa2be661e3fd11667bd5",
+      "editor-budget-psi-delegate-menu.log": "d2b5b3c2ad42348517ae5362414330e5ffd2f03093edba31fa0f64700e34536b",
+      "editor-budget-psi-delegates.log": "af3c6394cab2bb1e20e8c9106b4cf1db5a5f9876b15411e789557ad3f682efbc",
+      "editor-budget-psi-direct-callback.log": "3ddd20833d02c70c2f8a0ff8edbc6a7b8e844c27dcea72feb3cc2f20c6bb24e0",
+      "editor-budget-psi-effects.log": "82a729e4d684d70483a085ca6bf855dd04111483cd4ad91ad53338bc83831cf0",
+      "editor-budget-psi-explicit-types.log": "3c5cde11b5f13df3862bb1d0878436b2d870520f6c7bf1a329d5789fb0c5a1c5",
+      "editor-budget-psi-function-types.log": "276f0479e8d440d88fafc5a236cd4295c90dfcff9fcf4eac69a99cb5f8f0c5e2",
+      "editor-budget-psi-generic-owners.log": "d2ecb55d02bffff29224e7152e854b7ef087bf33ea43a6bda55ef741d7a46e1e",
+      "editor-budget-psi-generic-scope.log": "b80e174c78259467ee42726056e68891efac2b278c66e0de60ee28aaa2dc01a4",
+      "editor-budget-psi-inferred-delegates.log": "2a103f6759ff5edfbc99f37e315d4e9ee6cbac8f503737ca1ff8da2a81ab05a4",
+      "editor-budget-psi-inferred-try.log": "4a3fb4a7b8aa7dd63075c0bbbc91dcea619b8a31662c02850a6e5a62d5a0cdce",
+      "editor-budget-psi-inheritance.log": "52760a32e3f0f9b0108c3bec1afb55d19682dc6c1c1ee2f657f7b60946b5e495",
+      "editor-budget-psi-initialization.log": "f0ea7fcd364d3acf30cfa1723ff2c33ad035baf5d9dc46832681be48b5c46dd7",
+      "editor-budget-psi-interface-delegation.log": "4e4d83fa3410114a8ee08503504eaefe74ec60a33c7c901e9220c543547ac359",
+      "editor-budget-psi-loop-scope.log": "7eb1e0c3c209d87b4c47d65a05f2a527770a1b1a3e357e993709244af381658a",
+      "editor-budget-psi-membership.log": "3a9070113df3facad9fb0422ddd3d963a819ddccf1e3e1bee30a617d9072b3d7",
+      "editor-budget-psi-parent-arguments.log": "7fd27f75359a0f0bc224b56b725c5970005500a44c1ae81c40bcc404186d1129",
+      "editor-budget-psi-receiver-chains.log": "bd928eb8959048b6d57eb688878bc58b9753dd3314aed6835a15addcbdb257cd",
+      "editor-budget-psi-receiver-completion.log": "ce71d8e6651e37f4f8aa4b8cd55c112beeb834bdb604dd9164a42f2cc4998fd6",
+      "editor-budget-psi-source-writes.log": "ae8cc1c7da3aa31ca682d59408132a32153b133061f093d9f13bc8c7c8c583ce",
+      "editor-budget-psi-when-scope.log": "70a714e96a59d626fbfa3ae311f8ce11eb0f1d7b6abb4d57ef998ee5f58bbae5",
+      "editor-budget-qualified-alias-chain.log": "2a857a4468c4e4e901b66e5b9074f091c15a44739aec11021bf510957a7008f3",
+      "editor-budget-qualified-call-receiver.log": "741f7d03530ec3e1f4477a7e2f2983f8c6422fb592da9fbdf9a73f8c2c3571bc",
+      "editor-budget-qualified-expected-reference.log": "46eec11d8848e78af88ffb1e40d9d7fbe9b6e416a2fae213c68fb714021b515b",
+      "editor-budget-renamed-call-receiver.log": "8a8a31154939127f83991beab404646774023ee237c794ae9a87b163e1983bbe",
+      "editor-budget-renamed-collection-chain.log": "90206f2b640f64846a752101a3e37a4b53f1c5b62710f821b27cd9ab2f788cef",
+      "editor-budget-renamed-expected-reference.log": "23a21fde1483b5cc641fe03b09be3977e9224487d950dfaa506e25f5b7152f18",
+      "editor-budget-renamed-function-chain.log": "94a8cd007b7ba16de963a4978f9d6733141da41a485f14bd48f748b2edf33fca",
+      "editor-budget-root-function-chain.log": "62974fe6d087405bae682c8b633e34318fa6d0a70929ba4b39636f2a1922840b",
+      "editor-budget-same-package-alias-hops.log": "c618635ff942bde893bfc0b3cb862e3a70edb8ecbb3dd5aad8aae2aadd74c1cf",
+      "editor-budget-typed-receiver-spine.log": "524bc40ce08d3c7fe67096e4ded4f96951f9783c378171261560fb31cd869d31",
+      "editor-budget-wrapped-alias-hops.log": "6cf2148c0790555c83cebf211a3ef7210a4eecd73c856c68c9a133bbcee77762",
+      "editor-budget-wrapper-dependency-graph.log": "458083492145ffffa4fd888bb2fe00618a732f6ef43a2078d34b001a3739efc2",
+      "kbudgetauthoredcallbackcompletion.log": "f4b24591b71ad00e18e264bcb204e7f8fcfd586da54c6caca836862e344cc828",
+      "kbudgetauthoredcallbacknavigation.log": "1da70591e1f5f85f58511367e0b817945635c9d7722985bd1bd7bcb3e23743b6",
+      "kbudgetcallbackbodycompletion.log": "f01c38a063bc833a8cd478c86ba970facede1370e4ad5a67466de29d62b4fc30",
+      "kbudgetcombinedrenamedchain.log": "2513cf2e769fb1bca7c3c166c07c47fde65cf5f8684882c2df66bec6b2784af3",
+      "kbudgetconstructedcallreceiver.log": "11ffe71965c81984505b3f9ff77b4ae1b590b57eb567c7129dc71876c99e18e5",
+      "kbudgetcustomhopsreference.log": "6e35547acd0c78586d0fd24f37fde3c03a67c2264f6374a45038109ece92c356",
+      "kbudgetdefaultcollectionchain.log": "b32b312bb6ec7d0ab78a5c47279d6c2a862a0473cc48896d94550e7370fe19c5",
+      "kbudgetemptydotcompletion.log": "cc810537f10f439a357b724b3094a109dc217dec5c625469f3dbf199a9f20149",
+      "kbudgetfixedhopsreference.log": "128c45b1cf9d895bc75f8856930ea7ce98b71b77aa85736afa86897e0d853b36",
+      "kbudgetgenerichopsreference.log": "0fd8ecefa09ae500cd9c57e72d54ecd04e2e48910292b58be301ba31277323b2",
+      "kbudgetgraphhopsreference.log": "55d8c163542c9a7cc4b9b32fd815a19a460d2a28f018cf8966f7f2d66261124e",
+      "kbudgethopsreference.log": "e83856f2ea1b08dc771e866f04b7d0aea56dd7f2ec9b5e0c89d1a636d7093e23",
+      "kbudgetimportedcollectionchain.log": "b00114638757526c6a2fe407366862f9dd29a4e02936cf108c6d5b6a53453135",
+      "kbudgetinferredcallbacknavigation.log": "6824eecd45eed8d87bce38c2bf8992374f894826e453ec6289da4808ace6c8bd",
+      "kbudgetinferredreceiver.log": "3841f65db4cc3db47451e73a51d95192a7133923244e40f7ed6802111ee3bdfe",
+      "kbudgetmappedhopsreference.log": "3a323426bb31a66a9f3f8dba0c49965165d7c86c31943de07e00e858c7ab2cf1",
+      "kbudgetmultilinealiaschain.log": "0ac4f8277b0bfd64885a7e7a25e4717902b5f4ec260856f23d7ee3608be22382",
+      "kbudgetnamedlocalscope.log": "953f7b11ec21f66ad872da39b64473849fbc1013fad26ed17c1687547378d9b5",
+      "kbudgetnestedhopsreference.log": "1a5989bc02724fa1be6d780d1a2b053c0ea9d78419f8cf82be7a2ff932069fc6",
+      "kbudgetpackagehopsreference.log": "4673d4dda9027667a881d6b9f992066e892fb41599a1cd56d20b6ed15f8aeba8",
+      "kbudgetpermutedhopsreference.log": "49d8b466e86b1e7c3b4140909b9d0b71ce0fd1886c84923b18611335f9108b9f",
+      "kbudgetpsiarithmetic.log": "19c2b0148313cfde50fc0bda97ca50168ed90ebf184b8b5eb68698192e17096a",
+      "kbudgetpsiboundresult.log": "c035540c56ab2de43d3c92391c5ea7f336dec749125dd69a4b48f06f0b5c7d27",
+      "kbudgetpsibranchscope.log": "128f151e1f8f33c3603496e62dfe8ad35b6926f9a772012cd1d03d6ef7f29d19",
+      "kbudgetpsicasts.log": "cd3aa087f8694ce49425914f9ffc6081c37be8300cc5a838a27989d4b7c87dde",
+      "kbudgetpsicomparison.log": "1967c05cbc54d0ed5b42dae164c01ca9a23403432084eae7193111208431ca54",
+      "kbudgetpsicontexttypes.log": "ef207d8add3133fc3935c1088ed8cc7fd036d23cfa97aac543cbfed8646ec227",
+      "kbudgetpsidelegatemenu.log": "c560be33fa444d77403c030594431918d036a96ca3e441e0db5283ef3a1bbcf3",
+      "kbudgetpsidelegates.log": "6c2425b23d7d3db8cecd2e87f47a164d5006da774a73c626e3b0f8ffaea1d24a",
+      "kbudgetpsidirectcallback.log": "52d8753907b6e79d8cd17086f37cec142adb9e2391a3ee9fdb7057b822b44130",
+      "kbudgetpsieffects.log": "44554ddbb83fbb7b034aef0bbf24a4cb0110a98a1fca268acc370c324d3c05ff",
+      "kbudgetpsiexplicittypes.log": "584c298422dc794b0e4426088fd73268d1b48542c24d766e5a8a7132b7773ab0",
+      "kbudgetpsifunctiontypes.log": "5768c9560f954a0858ef48e03efc1ea64d4ad316e35240e37f7b9e351b3fd821",
+      "kbudgetpsigenericowners.log": "8707921cd9993adf00dc6fd1e3d92df01b680edc900f675bec7086e5c5d13324",
+      "kbudgetpsigenericscope.log": "42501e3e9099aa34dde9cefe328589a32f647a7238b253e6e8106b2213e4574a",
+      "kbudgetpsiinferreddelegates.log": "9bb6e93a667ad4748b1973fdfa22e16c0070d97f27aa0a32ae00792dc72cd516",
+      "kbudgetpsiinferredtry.log": "2108dd57852e3afa6aec29c44909ffe9040ab879022f2ac02a8f1f3ddff9e0e8",
+      "kbudgetpsiinheritance.log": "118b026b35c4e97e477e751c87163243ee76981ec93dc8d536fe1e8a7c5a872f",
+      "kbudgetpsiinitialization.log": "b98daf786add197d1e1e6400a8fd7719e24a5138c18b2857b2f0c2eb1af63efb",
+      "kbudgetpsiinterfacedelegation.log": "7338a6fdb1fb07be37951f548f4bb295bcae8811732bd11507fcfce747b03d08",
+      "kbudgetpsiloopscope.log": "490633ac001a78f3e74703ef13e691f066b5b6623973bd95077f454be189079b",
+      "kbudgetpsimembership.log": "3c6bd4bd0572dbc896353147afa60c4eba51c37c1873346cd798a03dedfd864e",
+      "kbudgetpsiparentarguments.log": "f3fc273fb4807b0d4c8c7636062628e29e109448c7c62711fa9f5beb24674e0f",
+      "kbudgetpsireceiverchains.log": "6a226d298397e87504acf2b225fc212621c9b6694aa551fab87ede56af4988f6",
+      "kbudgetpsireceivercompletion.log": "b45ac9380f17bcefe437c6628a232fbb833e782f79c6d09b9ee6b597740b727c",
+      "kbudgetpsisourcewrites.log": "00955572fa77818274eb3dc4b1db3e7eac18878b6a1eeefafbc9b1dc404562c0",
+      "kbudgetpsiwhenscope.log": "dfa9c1183744f462e3ab058aeadf56454ebd5c14883f59cc3f037a0036e87df3",
+      "kbudgetqualifiedaliaschain.log": "60d28fdb1551a8388bd37ef0c7326d3dfca47ebc7243c42f75d68ee2cf667196",
+      "kbudgetqualifiedaliasreference.log": "4ba6adc21b6251fc0f28e1bd3c56cf6fc7c6128f03cdc393d318059c6f9d5022",
+      "kbudgetqualifiedcallreceiver.log": "189ab3034cb2f179b60e2db483271e3a7d0a5efe7d7645fb3660142e548c7717",
+      "kbudgetreceiverspine.log": "2ea6ba63ccacd79b697db2d2a2727e4171512270ae927eda010df44042572cab",
+      "kbudgetrenamedcallreceiver.log": "217151ac668be94f802325813cc881cb32f1452f38b3aba5d4b015e704a8e4f4",
+      "kbudgetrenamedcollectionchain.log": "e710a8f3b7efddec88ae1cd17a8eda2b716440b69df0a1da313dbe865607c78c",
+      "kbudgetrenamedexpectedalias.log": "857693ba59620950dddeb7deebb05d52247b5b96f00070eb468eebbce1f603e6",
+      "kbudgetrenamedfunctionchain.log": "b23d4d8aadf94d624ee64fc53d486fc17415c406c97842be96d401b807353451",
+      "kbudgetrootfunctionchain.log": "f9cc02c2ec9a017351c37082e89b055fd40ff5220c4ac36294be302d785bddf1",
+      "kbudgetwrappedhopsreference.log": "4ead72a2a6298a8e74828b9421a178619d2c550074255ddcec7951d2e5d5ee7a"
+    }
+  }
+}
