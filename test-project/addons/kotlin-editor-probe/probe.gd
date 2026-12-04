@@ -23130,11 +23130,19 @@ func _kotlin_budget_psi_try_receiver() -> void:
 			restored.store_string(exact)
 			restored.close()
 		refused.append(omitted and FileAccess.get_file_as_string(omitted_path) == exact)
+	var rethrow_source := narrow_source.replace("catch (failure:", "catch (fatal: FatalLoadingFailure) { throw fatal } catch (failure:")
+	var rethrow := await _budget_lambda_target(editor, base, prefix + rethrow_source,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var rethrow_type_omitted := await _branch_dependency_refused(editor, base, prefix + rethrow_source,
+		row, "ZTryRethrowFatal.kt")
 	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
 	print("KOTLIN_BUDGET_PSI_TRY_RECEIVER control=", control, " narrow=", narrow, " broad=", broad,
 		" wrong_type_refused=", wrong_type, " omitted_catch_refused=", refused[0],
 		" omitted_cleanup_refused=", refused[1], " disk=", disk_unchanged, " over_large_budget=", indexed)
+	print("KOTLIN_BUDGET_PSI_TRY_RETHROW exact=", rethrow, " omitted_rethrow_type_refused=", rethrow_type_omitted,
+		" disk=", disk_unchanged, " over_large_budget=", indexed)
+	_check(rethrow and rethrow_type_omitted, "Try receiver rethrow lost the catch binding or ignored missing type evidence")
 	_check(control and narrow and broad and wrong_type and refused[0] and refused[1] and disk_unchanged and indexed,
 		"Try receiver did not preserve exact common-type resolution or safe refusals")
 	editor.text = original

@@ -1695,6 +1695,7 @@ class ReboundNamespace {
                                                 "class PreferredTarget : FallbackBase()\n"
                                                 "class LoadingFailure : Exception()\n"
                                                 "class CleanupSeed",
+                            "ZTryRethrowFatal": "class FatalLoadingFailure : Exception()",
                             "ATryBroadAim": "fun FallbackBase.aimPoint(value: Int): Int = 0",
                             "ZTryNarrowAim": "fun PreferredTarget.aimPoint(value: Int): Int = value",
                             "ATryBroadFallback": "fun fallbackTarget(failure: Any): FallbackBase = FallbackBase()",

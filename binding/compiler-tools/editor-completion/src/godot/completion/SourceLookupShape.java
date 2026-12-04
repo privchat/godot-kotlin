@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtBreakExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
+import org.jetbrains.kotlin.psi.KtCatchClause;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtClassInitializer;
@@ -895,6 +896,17 @@ public final class SourceLookupShape {
                     && binary.getOperationToken() == KtTokens.ELVIS && binary.getRight() == value;
         }
 
+        private static boolean caughtRethrow(KtThrowExpression thrown) {
+            // A catch containing only this rethrow has no local declaration that can
+            // shadow its exception binding. The catch type still enters the proof.
+            return thrown.getThrownExpression() instanceof KtNameReferenceExpression reference
+                    && thrown.getParent() instanceof KtBlockExpression body
+                    && body.getStatements().size() == 1
+                    && body.getParent() instanceof KtCatchClause clause && clause.getCatchBody() == body
+                    && clause.getCatchParameter() != null
+                    && reference.getReferencedName().equals(clause.getCatchParameter().getName());
+        }
+
         private static boolean safeInitializer(KtExpression value) {
             while (value instanceof KtParenthesizedExpression group) value = group.getExpression();
             return value instanceof KtSafeQualifiedExpression
@@ -1413,7 +1425,8 @@ public final class SourceLookupShape {
                 return returned.getTargetLabel() == null
                         && (result == null ? elvisFallback(returned) : expression(result, false, nested));
             }
-            if (!selector && value instanceof KtThrowExpression thrown && elvisFallback(thrown)) {
+            if (!selector && value instanceof KtThrowExpression thrown
+                    && (elvisFallback(thrown) || caughtRethrow(thrown))) {
                 return expression(thrown.getThrownExpression(), false, nested);
             }
             if (!selector && value instanceof KtTryExpression attempt) return tryScope(attempt, nested);

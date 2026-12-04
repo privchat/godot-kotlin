@@ -48,6 +48,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · catch 直接重抛时的 try 结果导航**。catch 只重抛其异常绑定时，导航保留异常类型和所有恢复臂的候选闭包，由 Kotlin 编译器确定结果类型及重载。277 文件 CodeEdit 从 1/5 恢复为 5/5。缺少异常类型或确切恢复方法、以及无法证明的抛出继续拒绝。正式 try 专项通过，未保存内容及磁盘保全。 [实跑证据](logs/development/beta3-p0-catch-rethrow-navigation/manifest.json)
+
 - [x] **主线联合复验 · 复合结果补全、一元运算调试、图标清空与冲突预览**。干净提交 `577ddc261` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-branch-sign-icons-conflict/manifest.json)
 
 - [x] **P0-04 · 列表、菜单和树条目的图标清空**。ItemList、PopupMenu 及 TreeItem 的图标写入支持传空，含 TreeItem 覆盖图标。官方普通版、.NET 和 Kotlin 七项行为一致，保留选择、勾选和兄弟图标，旧贴图引用正确释放。超宽索引在调用前拒绝，三项正式门禁通过。 [实跑证据](logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
