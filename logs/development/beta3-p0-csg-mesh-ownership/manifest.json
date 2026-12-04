@@ -1,0 +1,164 @@
+{
+  "base": "57b32c2d12e042047fbbcad44d788dacc6a63073",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "89ae4bfdb7aadea624eb956db731002c074c5778cc0f6fc78d5e2d1468d4fde5",
+  "native_product_unchanged": true,
+  "csg_mesh_ownership": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "CSG_MESH_OWNERSHIP empty=true baked=true rows=true rebuilt=true saved=true retained=true independent=true explicit=true owner_drop=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-csg-mesh-ownership-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.3,
+      "workflow": [
+        "CSG_MESH_OWNERSHIP empty=true baked=true rows=true rebuilt=true saved=true retained=true independent=true explicit=true owner_drop=true"
+      ],
+      "native": [
+        "CSG_MESH_OWNERSHIP_NATIVE refused_borrow=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-csg-mesh-ownership-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.3,
+    "passed": true
+  },
+  "gates": {
+    "csg-mesh-ownership": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-csg-mesh-ownership.log",
+      "engine_log": "formal-csg-mesh-ownership.engine.log"
+    },
+    "gridmap-shape-write": {
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "formal-gridmap-shape-write.log",
+      "engine_log": "formal-gridmap-shape-write.engine.log"
+    },
+    "surface-material-slots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-surface-material-slots.log",
+      "engine_log": "formal-surface-material-slots.engine.log"
+    },
+    "gridmap-resource-rows": {
+      "exit": 0,
+      "seconds": 1.1,
+      "log": "formal-gridmap-resource-rows.log",
+      "engine_log": "gridmap-resource-rows.log",
+      "library_matches": true
+    }
+  },
+  "passed": true,
+  "kotlin_lease_ledger": {
+    "owned_open": "4",
+    "owned_released": "3",
+    "owned_dropped_on_free": "1",
+    "owned_live": "0"
+  },
+  "candidate_patch": {
+    "file": "csg-mesh-ownership.patch",
+    "sha256": "3bcb6b9d6fbc1166806c25c5216037a15d99597ab7a4e524ea89c3f98999c153"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Read the actual baked CSGShape3D placement with owned ArrayMesh references. Validate CPU geometry from a subtraction, a changed source mesh, saved .tres/.res, independent releases and cleanup when the receiving script is destroyed.",
+  "native_gate": "verifyNativeOnly: 2968 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp_disposed_temporary_variants": 0,
+    "old_kotlin_consumer": 1
+  },
+  "csharp_lifetime": "The C# fixture holds independent native Arrays, explicitly disposes their temporary Variant values and drains managed finalizers before checking resource lifetime. It also disposes arrays on owner destruction.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "26136494f477f5dcc0169a70ba2aea6f96cb31ef5c07d28b37c76275feeba78c",
+    "members": {
+      "source-sha": "e6fbceba5913182e2f69fd1fb5df1663485fdd1a2882278149ca8de409682c57",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "csg-mesh-ownership.patch": "3bcb6b9d6fbc1166806c25c5216037a15d99597ab7a4e524ea89c3f98999c153",
+      "clear.kt": "aea7ecc476eb6b2855f6006772aee2f3ee12e88472407c2f8c30aed12636bf72",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "6a14b7c8452596ce23839ef41ebcd5ba125914a7ae44d742040d55cb88084e4a",
+      "stock.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock.log": "8f34a0e4963f63760d6aac5a697ba83ec421f8212ebea4f0c173e155bc3e0abb",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "c9a81339f4f733cfaa7a3de3ee9e76a8cd612162bc6ddeb0cec26a131fcbba16",
+      "dotnet-control/logs/dotnet-build.log": "f71546f5927d49cf30c63227b5cad99a77172a303846a01c703c2318a0165ab0",
+      "dotnet-control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "bf86749c98dfd6375c73c43227de03863209e51b0b7ef3aef51161bdfc064110",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "6803b31946b91179ed8310033c57df560b7fd879395eb778dd2882212a5ff530",
+      "package.py": "e63d04be0a7ba9d058cd03fa9638dbd7f325e3c7d80d38a892113deadc0010bd",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "5d0e3a9098d3266604cb6858112bbd8e92ebd4c66a80571300dc61de067affc0",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "7e9c1f40a6717f0d9ac8d8d647b78fbf1da0a5cdb86b974ca44b9287db4d89b4",
+      "acceptance/candidate-consumer.log": "1b9349f0a4e2b30e09a91e8b89be5418f3f388ebe640fdbb5a9414733ce71ed8",
+      "acceptance/csharp-reference-csg-mesh-ownership-csharp.log": "5bcc8fdd706495252bb8b1b4a9df63b7854adce8958283a1fc081736bc236d25",
+      "acceptance/csharp-reference-csg-mesh-ownership-kotlin.log": "4d516475fbc5d491af72dd990fc2f32b7b60b88cf8a916a40fee09149acde30a",
+      "acceptance/formal-csg-mesh-ownership.engine.log": "6e69df4a9c8110ebffcdca33a818e3986903cf61e82757c13652b40f5eee55f4",
+      "acceptance/formal-csg-mesh-ownership.log": "de2ac64e11e43fe33719796a01527c7c46b6000d2f06379e5085102c52e8c83f",
+      "acceptance/formal-gridmap-resource-rows.log": "7dbc86f5aeab3ab9c5ba372ea71e92ffa17cfc78095b452dd6600a21e99902a2",
+      "acceptance/formal-gridmap-shape-write.engine.log": "0822d239f0b9927b2bdcfe8f720751444ee2b0ea394243db2f8addc98595d6ef",
+      "acceptance/formal-gridmap-shape-write.log": "c3ec448dd91461865a8535f25593841860f44d9cee9adf2e36d86107a351f793",
+      "acceptance/formal-surface-material-slots.engine.log": "66e71daef6090f7fa2d2b0419836682e5d96b099242894880bc2cf27cafbc285",
+      "acceptance/formal-surface-material-slots.log": "f317a64a1a0d0eb1128f01d9d7f419381ae00c95fffa15f05276cd1f1dbed14f",
+      "acceptance/gridmap-resource-rows.json": "26f8a1d90626edf9d6d5fdef13d75562c9c04698ac531917790dcf5df8b97c17",
+      "acceptance/gridmap-resource-rows.log": "b76e74149402bca6f11e98b16d1b69613ece1ccc2a6209ca9da80a719c4da274",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "da8cb1bcca1e86fe78375c7ad274a75bcee08504df0fd900d8493347bdf8e711",
+      "acceptance/standard-engine-codesign.log": "35b89b7121c99bb73162d11d5a8695039614f3e2d59f75f42d05340696a14ce8"
+    }
+  }
+}

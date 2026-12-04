@@ -10680,6 +10680,23 @@ def verify_animation_method_keys():
     print("Animation methods: typed key playback, replacement, persistence and release")
 
 
+CSG_MESH_OWNERSHIP_WORKFLOW = (
+    "CSG_MESH_OWNERSHIP empty=true baked=true rows=true rebuilt=true saved=true retained=true "
+    "independent=true explicit=true owner_drop=true"
+)
+
+
+def verify_csg_mesh_ownership():
+    name = "csg-mesh-ownership"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/csg-mesh-ownership/probe.gd")], name, timeout=45)
+    if ("CSG_MESH_OWNERSHIP_RESULT failures=0" not in output or CSG_MESH_OWNERSHIP_WORKFLOW not in output
+            or "CSG_MESH_OWNERSHIP_NATIVE refused_borrow=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"CSG mesh ownership failed; see logs/development/{name}.log")
+    print("CSG placements: bake, retained rebuilds, independent leases and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14657,6 +14674,7 @@ def main():
         verify_render_texture_clear()
         verify_gridmap_shape_write()
         verify_animation_method_keys()
+        verify_csg_mesh_ownership()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

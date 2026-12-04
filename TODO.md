@@ -45,6 +45,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-04 · CSG 网格位置与独立资源引用**。CSGShape3D.getMeshes(owner) 在主线程返回带变换和独立 ArrayMesh 引用的结果。官方普通版、.NET 与 Kotlin 在真实布尔组合中验证根子节点、尺寸重建、两格式保存重载、源节点销毁后的几何保留和引用归零。新旧调用边界及四项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-csg-mesh-ownership/manifest.json)
+
 - [x] **P0-03 · when 成员判断的调用方位置**。同实例私有 contains 的 when 内 in、!in 标签和显式调用现在显示各自的作者行。官方 beta3 远程调试通过 11 个普通停点、19 个单步停点及独立复验。返回值、短路、副作用顺序和调用方局部恢复一致。七组相邻回归通过。 [实跑证据](logs/development/beta3-p0-member-when-contains-caller/manifest.json)
 
 - [x] **P0-02 · 上下文扩展函数的接收者导航**。顶层上下文扩展中的显式 this 与未限定调用从已声明的接收者和上下文建立候选闭包，由 K2 选择精确重载。官方 beta3 CodeEdit 在 274 文件从 2/5 恢复到 5/5，区分 Int 与 Any，拒绝缺失、歧义上下文及遗漏候选，保全未保存文本和磁盘。正式专项退出 0。 [实跑证据](logs/development/beta3-p0-context-extension-navigation/manifest.json)

@@ -481,6 +481,8 @@ MeshLibrary.replaceItemShapePlacements 在主线程一次替换现有条目的�
 
 动画方法关键帧类型化写入。Animation 支持在主线程插入或整次替换方法与参数，原有关键帧时间和过渡值保留。官方普通版、.NET 与 Kotlin 通过真实 AnimationPlayer 方法分派，验证大整数、嵌套参数、两类资源文件重载回放及资源释放。Kotlin 八类无效输入整次拒绝并保留旧值，三项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-animation-method-keys/manifest.json)
 
+CSG 网格位置与独立资源引用。CSGShape3D.getMeshes(owner) 在主线程返回带变换和独立 ArrayMesh 引用的结果。官方普通版、.NET 与 Kotlin 在真实布尔组合中验证根子节点、尺寸重建、两格式保存重载、源节点销毁后的几何保留和引用归零。新旧调用边界及四项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-csg-mesh-ownership/manifest.json)
+
 主线联合复验 · 布尔谓词导航、私有对象调试、动画方法键与 Git 预览。干净提交 `399893e3f` 的官方 beta3 无头同构建复验通过。四项改动、第二标签未保存依赖隔离与场景 UID 门禁均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要始终一致。 [实跑证据](../logs/development/beta3-p0-main-predicate-compare-animation-git/manifest.json)
 
 Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](../logs/development/beta3-p0-surface-material-slots/manifest.json)
