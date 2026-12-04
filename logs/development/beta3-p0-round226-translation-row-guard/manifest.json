@@ -1,0 +1,176 @@
+{
+  "base_sha": "edc76e09f094251cfc9fc695f43cf7d3b7ae2815",
+  "scope": "P0-05 native EditorTranslationParserPlugin customization may not publish a duplicate gettext header",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "official_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "engine_proof": {
+    "template_inputs": [
+      "off",
+      "valid",
+      "context-empty",
+      "empty-row",
+      "empty-id",
+      "drop",
+      "recovered"
+    ],
+    "observation_columns": [
+      "context-free empty ids",
+      "original",
+      "valid addition",
+      "partial malformed edit",
+      "contextual empty id",
+      "dispatched",
+      "released"
+    ],
+    "snapshot": "The valid case uses caller-owned outer and inner lists that would produce an empty ID on re-read. Its POT is identical to the ordinary recovered case.",
+    "source": [
+      "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/translations/editor_translation_parser.cpp:88",
+      "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/translations/template_generator.cpp:77",
+      "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/translations/template_generator.cpp:157",
+      "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/translations/localization_editor.cpp:935"
+    ]
+  },
+  "commands": {
+    "build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "baseline_candidate": "python3 parity/translation-row-guard/run.py <output>",
+    "stock": "Godot --headless --editor --single-window --path <native-final> --quit-after 900",
+    "gettext": "msgfmt -o <output-mo> <exported-pot>"
+  },
+  "exits": {
+    "baseline.build": 0,
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "old-control": 0,
+    "native-final": 1,
+    "engine.codesign": 0
+  },
+  "baseline": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "library_sha256": "84998a20264255d752874addef8da09f031f538a9d9cb03031f51f203716d0d0",
+    "deployed_matches_build": true,
+    "warmup_exit": 0,
+    "exit": 1,
+    "trace": [
+      "TRANSLATION_ROWS headless=true observations=[[1,true,false,false,false,true,true],[1,true,true,false,false,true,true],[1,true,false,false,true,true,true],[2,false,false,true,false,true,true],[2,false,false,true,false,true,true],[0,false,false,false,false,true,true],[1,true,true,false,false,true,true]]"
+    ],
+    "result_trace": [
+      "TRANSLATION_ROWS_RESULT failures=1"
+    ],
+    "artifact_sha256": {
+      "context-empty.pot": "8855b26c1f758c1ffc83cb771ea2641c3b82aa48dcd15e05437474d277a9b8e6",
+      "empty-id.pot": "0b7adc366e799eedc04b4039003fcb9bebafeea656a5bcdaab27a331bff054ec",
+      "empty-row.pot": "0b7adc366e799eedc04b4039003fcb9bebafeea656a5bcdaab27a331bff054ec",
+      "off.pot": "3934cd9ce64a60b27345bb8b6423a05e97d2cf0ec053fed7ec2b5d58ffb6cdda",
+      "recovered.pot": "019579f13ae32d607ed1058b703b4394b8dfb7d5b524f19948d4b9a6c1c98098",
+      "valid.pot": "019579f13ae32d607ed1058b703b4394b8dfb7d5b524f19948d4b9a6c1c98098"
+    },
+    "cleanup": {
+      "instance_create": "6",
+      "instance_free": "6",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "diagnostics": [],
+    "container_refusals": 0,
+    "passed": false
+  },
+  "candidate": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "library_sha256": "28a2da121f761498f44e3fa0b5ff27c70f3ac95f4899d72d566931f5d5fd9d30",
+    "deployed_matches_build": true,
+    "warmup_exit": 0,
+    "exit": 0,
+    "trace": [
+      "TRANSLATION_ROWS headless=true observations=[[1,true,false,false,false,true,true],[1,true,true,false,false,true,true],[1,true,false,false,true,true,true],[1,true,false,false,false,true,true],[1,true,false,false,false,true,true],[0,false,false,false,false,true,true],[1,true,true,false,false,true,true]]"
+    ],
+    "result_trace": [
+      "TRANSLATION_ROWS_RESULT failures=0"
+    ],
+    "artifact_sha256": {
+      "context-empty.pot": "8855b26c1f758c1ffc83cb771ea2641c3b82aa48dcd15e05437474d277a9b8e6",
+      "empty-id.pot": "3934cd9ce64a60b27345bb8b6423a05e97d2cf0ec053fed7ec2b5d58ffb6cdda",
+      "empty-row.pot": "3934cd9ce64a60b27345bb8b6423a05e97d2cf0ec053fed7ec2b5d58ffb6cdda",
+      "off.pot": "3934cd9ce64a60b27345bb8b6423a05e97d2cf0ec053fed7ec2b5d58ffb6cdda",
+      "recovered.pot": "019579f13ae32d607ed1058b703b4394b8dfb7d5b524f19948d4b9a6c1c98098",
+      "valid.pot": "019579f13ae32d607ed1058b703b4394b8dfb7d5b524f19948d4b9a6c1c98098"
+    },
+    "cleanup": {
+      "instance_create": "6",
+      "instance_free": "6",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "diagnostics": [],
+    "container_refusals": 2,
+    "passed": true
+  },
+  "existing_control": {
+    "passed": true,
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-translation-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.2,
+      "trace": [
+        "CSHARP_TRANSLATION extensions_packed=true",
+        "CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=on1 dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=empty dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=drop dialog=true written=false messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION_RESULT failures=0"
+      ],
+      "diagnostics": [
+        "ERROR: Cannot parse file 'res://i18n/strings.ktr': unrecognized file extension. Skipping.",
+        "WARNING: No translatable strings found."
+      ],
+      "log": "csharp-reference-translation-kotlin.log",
+      "callbacks": "tr:extensions\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=2\ntr:extensions\ntr:extensions\ntr:customize given=3\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=2\ntr:extensions\ntr:extensions\ntr:customize given=3\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=0\ntr:customize given=0\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=1\ntr:customize given=1\ntr:customize dropped all\n",
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "gettext": {
+    "native-final": {
+      "context-empty": 0,
+      "empty-id": 1,
+      "empty-row": 1,
+      "off": 0,
+      "recovered": 0,
+      "valid": 0
+    },
+    "baseline": {
+      "context-empty": 0,
+      "empty-id": 1,
+      "empty-row": 1,
+      "off": 0,
+      "recovered": 0,
+      "valid": 0
+    },
+    "candidate": {
+      "context-empty": 0,
+      "empty-id": 0,
+      "empty-row": 0,
+      "off": 0,
+      "recovered": 0,
+      "valid": 0
+    }
+  },
+  "source_patch_sha256": "3ce51abbc612c2a1ef34548848ab750939bd53d705b2de91fec9fc0587a58df1",
+  "raw_zip_sha256": "542a4d1fff9bb1228ce643315e5d2908c7d68105393e1a3451062e4a775567bb"
+}

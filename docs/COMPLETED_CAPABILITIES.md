@@ -2004,6 +2004,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json) 官方 .NET 对照中四次有效 Int32 选择及保存重载均通过。[C# 无头对照](../logs/development/beta3-p0-round222-visual-shader-csharp-control/manifest.json)
 
+翻译定制回调先对返回行建立快照，再拒绝会产生第二个 POT 表头的无上下文空消息。官方 beta3 的 Generate POT 实测，畸形结果整次拒绝并保留原始条目；带上下文的空消息和主动清空仍按原意处理。六份生成文件通过 `msgfmt`，六个插件实例全部释放。 [无头实跑](../logs/development/beta3-p0-round226-translation-row-guard/manifest.json)
+
 自定义 `CameraFeed._set_format` 可接收 `CameraFeedFormatParameters`，将文本、数值、布尔、空值及有界嵌套容器作为脱离引擎引用的参数快照。官方 beta3 标准版和 .NET 版通过合成相机的实际 `set_format` 验证参数应用与注册释放。Kotlin 在用户回调前整次拒绝七类无效参数。实体摄像头与 GPU 继续待验。 [双引擎实跑](../logs/development/beta3-p0-round223-camera-format-parameters/manifest.json)
 
 `GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)

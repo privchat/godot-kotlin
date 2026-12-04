@@ -9915,6 +9915,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
+        } else if (method.name == "_customize_strings" && engineDerives(script.baseType, "EditorTranslationParserPlugin") &&
+            method.returnType == "List<List<String>>" && method.arguments.singleOrNull()?.type == "List<List<String>>"
+        ) {
+            line("    frame.returnCustomizedTranslationRows($call)")
         } else if (method.name == "_get_customization_configuration_hash" && method.arguments.isEmpty() &&
             method.returnType == "ULong" && engineDerives(script.baseType, "EditorExportPlugin")
         ) {

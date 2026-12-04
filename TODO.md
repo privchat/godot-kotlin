@@ -101,6 +101,8 @@
 
 - [x] **大小比较条件的分支导航**。官方 beta3 CodeEdit 在超预算项目核对 `<`、`<=`、`>`、`>=` 的 `compareTo` 闭包。直接条件、无主语 when 和推断局部变量定位到准确成员；错误操作数或缺少更具体候选时拒绝，原成员条件回归通过。[无头实跑](logs/development/beta3-p0-comparison-branch-navigation/manifest.json)
 
+- [x] **翻译模板拒绝重复表头**。翻译定制回调先对返回行建立快照，再拒绝会产生第二个 POT 表头的无上下文空消息。官方 beta3 的 Generate POT 实测，畸形结果整次拒绝并保留原始条目；带上下文的空消息和主动清空仍按原意处理。六份生成文件通过 `msgfmt`，六个插件实例全部释放。[无头实跑](logs/development/beta3-p0-round226-translation-row-guard/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

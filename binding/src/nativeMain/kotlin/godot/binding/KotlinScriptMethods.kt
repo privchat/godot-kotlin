@@ -3282,6 +3282,19 @@ internal class ScriptCallFrame(
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
         CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
 
+    fun returnCustomizedTranslationRows(value: List<List<String>>) {
+        val snapshot = value.map { row -> row.toList() }
+        if (snapshot.any { row -> row.firstOrNull().isNullOrEmpty() && row.getOrNull(1).isNullOrEmpty() }) {
+            // Generate POT writes its own context-free empty message header. An additional
+            // header invalidates the file. Declining this optional callback keeps all source rows.
+            KotlinScriptType.count("container_fail")
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnPackedStringRows(snapshot)
+    }
+
     fun returnMeshBlendShapeArrays(value: godot.scripting.MeshBlendShapeArrays) = returnContainer(meshBlendShapeItems(value))
 
     fun returnPrimitiveMeshArrays(owner: godot.api.PrimitiveMesh, value: godot.scripting.PrimitiveMeshArrays) {
