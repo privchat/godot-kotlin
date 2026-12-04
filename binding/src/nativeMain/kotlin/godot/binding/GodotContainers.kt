@@ -1527,6 +1527,12 @@ internal fun buildNamedResourceMap(
     buildResourceMap(mem, values, className, nullable, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
         StringName::text, { CValue.Name(it.text) })
 
+internal fun buildTextResourceMap(
+    mem: MemScope, values: Map<String, Long>, className: String, nullable: Boolean,
+): VariantSlot? =
+    buildResourceMap(mem, values, className, nullable, RESOURCE_TEXT_KEY.builtin,
+        RESOURCE_TEXT_KEY.text, RESOURCE_TEXT_KEY.encode)
+
 private fun <Key> buildResourceMap(
     mem: MemScope, values: Map<Key, Long>, className: String, nullable: Boolean, keyType: GDExtensionVariantType,
     keyText: (Key) -> String, encodeKey: (Key) -> CValue,
@@ -3084,6 +3090,11 @@ internal fun readNamedResourceMap(
     self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean,
 ): Map<StringName, Long>? =
     readResourceMap(self, className, nullable, GDEXTENSION_VARIANT_TYPE_STRING_NAME, ::readNameGroupKey)
+
+internal fun readTextResourceMap(
+    self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean,
+): Map<String, Long>? =
+    readResourceMap(self, className, nullable, RESOURCE_TEXT_KEY.builtin, RESOURCE_TEXT_KEY.decode)
 
 private fun <Key : Any> readResourceMap(
     self: GDExtensionConstVariantPtr?, className: String, nullable: Boolean, keyType: GDExtensionVariantType,

@@ -1148,7 +1148,7 @@ fun scriptContainerType(type: String): EngineType? {
 /** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
 fun boundaryType(type: String): EngineType? =
     engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type) ?:
-        scriptEnumType(type) ?: engineEnumTypes[type] ?: resourceMapShape(type)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
+        scriptEnumType(type) ?: engineEnumTypes[type] ?: resourceMapShape(type, forMethodBoundary = true)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)
 
 /**
  * P5-14 — a top-level `enum class` declared in a script source file, used as a method parameter, a return or an
@@ -1229,7 +1229,7 @@ fun methodBoundaryWriteValue(type: String?, value: String): String {
     int32GroupMapValue(type, value)?.let { return it }
     engineEnumRowShape(type)?.let { return it.encode(value) }
     engineEnumKeyedMap(type)?.let { return it.encode(value) }
-    resourceMapShape(type)?.let { return "$value, \"${it.className}\", nullable = ${it.nullable}" }
+    resourceMapShape(type, forMethodBoundary = true)?.let { return "$value, \"${it.className}\", nullable = ${it.nullable}" }
     resourceGroupShape(type)?.let { return "$value, ${it.nativeShape()}" }
     return when {
         containerElementType(type) == "ULong?" -> value
@@ -2176,9 +2176,19 @@ class ExportShape(
 val emptyValueExports = setOf("Callable", "GodotSignal")
 
 data class ResourceMapShape(val key: String, val className: String, val nullable: Boolean) {
-    private val keyPrefix: String get() = if (key == "NodePath") "Path" else "Named"
+    private val keyPrefix: String get() = when (key) {
+        "String" -> "Text"
+        "StringName" -> "Named"
+        "NodePath" -> "Path"
+        else -> error("Unsupported resource key: $key")
+    }
     val valueClass: String get() = "${keyPrefix}ResourceMapValue"
-    val keyHint: Int get() = if (key == "NodePath") 22 else 21
+    val keyHint: Int get() = when (key) {
+        "String" -> 4
+        "StringName" -> 21
+        "NodePath" -> 22
+        else -> error("Unsupported resource key: $key")
+    }
 
     fun boundaryType(): EngineType {
         val reader = if (nullable) "nullable${keyPrefix}ResourceMapArg"
@@ -2190,13 +2200,15 @@ data class ResourceMapShape(val key: String, val className: String, val nullable
 
 // Use the pinned Godot inheritance graph and the wrapper generator's supported classes.
 // Nodes, standalone RefCounted classes and Kotlin scripts have different engine metadata.
-val resourceMapPattern = Regex("""Map<(NodePath|StringName), ([A-Za-z_][A-Za-z0-9_]*)(\?)?>""")
+val resourceMapPattern = Regex("""Map<(String|NodePath|StringName), ([A-Za-z_][A-Za-z0-9_]*)(\?)?>""")
 
 fun isWrappedResourceClass(className: String): Boolean =
     className in wrappedClassTypes && engineDerives(className, "Resource")
 
-fun resourceMapShape(type: String): ResourceMapShape? {
+fun resourceMapShape(type: String, forMethodBoundary: Boolean = false): ResourceMapShape? {
     val (key, className, nullable) = resourceMapPattern.matchEntire(type)?.destructured ?: return null
+    // Existing String-keyed exports and non-null methods retain their generic dictionary ABI.
+    if (key == "String" && (!forMethodBoundary || nullable.isEmpty())) return null
     if (type in engineTypes || !isWrappedResourceClass(className)) return null
     return ResourceMapShape(key, className, nullable.isNotEmpty())
 }
@@ -9649,7 +9661,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
  */
 fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResRoot: String, sourceDigest: String): String {
     val types = knownTypes.withDefault { type ->
-        requireNotNull(resourceMapShape(type)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
+        requireNotNull(resourceMapShape(type, forMethodBoundary = true)?.boundaryType() ?: resourceGroupShape(type)?.boundaryType() ?: generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
     }
     val holder = "${script.className}State"
     val instance = script.className.lowercase()

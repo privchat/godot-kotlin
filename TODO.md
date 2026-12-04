@@ -83,6 +83,8 @@
 
 - [x] **条件表达式接收者导航**。超预算项目中，直接用 `if` 或 `when` 表达式作为成员调用接收者时，CodeEdit 可按 Kotlin 的共同静态类型跳到正确声明。实测覆盖窄类型、公共基类和分支工厂。没有回退分支、类型不兼容或所需候选缺失时拒绝，保留缓冲区与磁盘内容。原分支作用域回归通过。[无头实跑](logs/development/beta3-p0-conditional-receiver-navigation/manifest.json)
 
+- [x] **String 键的可空 Resource 方法字典**。Kotlin 方法参数与返回值支持 `Map<String, R?>`，保留原生字典的 String 键及 Resource 类标签。官方 beta3 双引擎实测 Sprite2D 纹理切换、空值、越界拒绝和释放，也通过旧版保存的 259 项场景重载。已有导出属性和非空方法保持原有字典契约。[双引擎实跑](logs/development/beta3-p0-round220-nullable-string-resource-map/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

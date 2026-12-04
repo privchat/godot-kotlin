@@ -342,6 +342,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 - 官方 beta3 验收普通 String 键的有序 Resource 行。`LabelSettings` 可经 Kotlin 方法和 Inspector 选择后用于真实 Label。空槽、顺序和重复项在撤销重做、文本及二进制重载后保留。错型和超过 256 个 Unicode 码点的键拒绝写入，公开行为与官方 .NET 版对照一致。 [双引擎实跑](../logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)
 
 - 双层 Resource 字典的每层键可独立使用 String、NodePath 或 StringName。官方 beta3 标准版与 .NET 版验证主题字体、Button 与 Label 的继承、Inspector 撤销重做、资源重载及释放。两种写入入口均通过越界键和错型整次拒绝。 [双引擎实跑](../logs/development/beta3-p0-round216-theme-resource-groups/manifest.json)
+
+- Kotlin 方法参数与返回值支持 `Map<String, R?>`，保留原生字典的 String 键及 Resource 类标签。官方 beta3 双引擎实测 Sprite2D 纹理切换、空值、越界拒绝和释放，也通过旧版保存的 259 项场景重载。已有导出属性和非空方法保持原有字典契约。 [双引擎实跑](../logs/development/beta3-p0-round220-nullable-string-resource-map/manifest.json)
 - 官方 beta3 验收两层 Int64 键的 Int32 分组，支持必填和可空单元。Kotlin 方法及属性在解码时整组检查 Int32 范围，Inspector 在创建撤销记录前拒绝越界。八项 Inspector、资源持久化与旧 Int64 分组对照通过。`.tres` 重载后两边保留内层类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照为无类型内层字典，两种格式的数据值均一致。 [双引擎实跑](../logs/development/beta3-p0-round208-indexed-int32-groups/manifest.json)
 - 官方 beta3 的 Double 分组对照覆盖 Int64 和 String 外键、相邻大整数内键及空值，两边的 `.tres` 和 `.res` 均精确保留数据值。`.tres` 重载后两边都保留内层字典类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照返回无类型内层字典。 [双引擎实跑](../logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)
 - 官方 beta3 通过普通 String 键的 Double 分组验收，外层保存为 STRING、内层保存为 INT 字典键，可空单元保留 NIL。Inspector 核对撤销重做，调用核对精确键和值及错误参数拒绝，标准版与官方 .NET 版资源值往返一致。 [双引擎实跑](../logs/development/beta3-p0-round192-text-key-weight-profiles/manifest.json)

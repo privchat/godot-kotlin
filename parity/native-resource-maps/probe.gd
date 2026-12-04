@@ -6,6 +6,7 @@ const ROWS := [
 	[&"shapes", TYPE_NODE_PATH, &"Shape2D", ^"主/Shape", ^"副/Shape", ^"空/Shape"],
 	[&"scenes", TYPE_STRING_NAME, &"PackedScene", &"剧情🎮", &"备用", null],
 	[&"tiles", TYPE_NODE_PATH, &"TileSet", ^"地形", ^"后景", null],
+	[&"textures", TYPE_STRING, &"Texture2D", "章节 🎮", "别名", "clear"],
 ]
 
 
@@ -64,6 +65,12 @@ func _resource(index: int, generation: int) -> Resource:
 			var tiles := TileSet.new()
 			tiles.add_source(atlas, 7)
 			return tiles
+		4:
+			var texture := GradientTexture2D.new()
+			texture.width = 12 * generation
+			texture.height = 8
+			texture.gradient = Gradient.new()
+			return texture
 	return null
 
 
@@ -151,6 +158,15 @@ func _apply(config: Resource, generation: int) -> bool:
 	var tiled: bool = config.call("apply_tiles", scene) == true and terrain.tile_set != null \
 		and terrain.tile_set == backdrop.tile_set and terrain.get_cell_source_id(Vector2i(2, 3)) == 7 \
 		and backdrop.get_cell_atlas_coords(Vector2i(2, 3)) == Vector2i.ZERO
+	var sprite := Sprite2D.new()
+	scene.add_child(sprite)
+	var textured: bool = config.call("apply_texture", sprite, "章节 🎮") == true
+	var chosen := sprite.texture
+	textured = textured and chosen != null and chosen.get_width() == 12 * generation \
+		and sprite.get_rect().size == Vector2(12 * generation, 8) \
+		and config.call("apply_texture", sprite, "别名") == true and sprite.texture == chosen \
+		and config.call("apply_texture", sprite, "missing") == false and sprite.texture == chosen \
+		and config.call("apply_texture", sprite, "clear") == true and sprite.texture == null
 	await physics_frame
 	await physics_frame
 	var query := PhysicsPointQueryParameters2D.new()
@@ -164,8 +180,8 @@ func _apply(config: Resource, generation: int) -> bool:
 	var ids := [scene.get_instance_id(), parent.get_instance_id(), placed.get_instance_id() if placed else 0]
 	scene.free()
 	print("NATIVE_RESOURCE_MAPS_APPLICATION theme=", skinned, " shape=", shaped, " physics=", collision,
-		" scene=", spawned, " tiles=", tiled)
-	return skinned and shaped and collision and spawned and tiled \
+		" scene=", spawned, " tiles=", tiled, " textures=", textured)
+	return skinned and shaped and collision and spawned and tiled and textured \
 		and ids.all(func(id: int): return id != 0 and not is_instance_id_valid(id))
 
 
@@ -193,9 +209,9 @@ func _roundtrip(config: Resource, extension: String, generation: int) -> bool:
 	return await _apply(restored, generation)
 
 
-func _rejects_call(config: Resource, field: StringName, input: Variant) -> bool:
+func _rejects_call(config: Resource, method: String, input: Variant) -> bool:
 	var expression := Expression.new()
-	if expression.parse("replace_" + str(field) + "(value)", ["value"]) != OK:
+	if expression.parse(method + "(value)", ["value"]) != OK:
 		return false
 	expression.execute([input], config, false)
 	return expression.has_execute_failed()
@@ -203,6 +219,7 @@ func _rejects_call(config: Resource, field: StringName, input: Variant) -> bool:
 
 func _reject_inputs(config: Resource) -> bool:
 	var refused := 0
+	var refused_properties := 0
 	for row in ROWS:
 		var values: Dictionary = config.get(row[0])
 		var asset: Resource = values[row[3]]
@@ -211,23 +228,75 @@ func _reject_inputs(config: Resource) -> bool:
 		var invalid := [
 			{row[3]: asset, row[4]: Resource.new()}, _typed(row, {}, &"Resource"),
 			Dictionary({}, wrong_key_type, "", null, TYPE_OBJECT, row[2], null),
-			{str(row[3]): asset},
+			{StringName(row[3]) if row[1] == TYPE_STRING else str(row[3]): asset},
 		]
 		if row[5] == null:
 			invalid.append({row[3]: asset, row[4]: null})
-		for bad in invalid:
-			config.set(row[0], bad)
-			if not _matches(config.get(row[0]), row, expected) or not _rejects_call(config, row[0], bad) \
+		if row[0] == &"textures":
+			var longest := "界".repeat(256)
+			var accepted: Variant = config.call("echo_textures", {longest: asset})
+			if not _matches(accepted, row, {longest: asset.get_instance_id()}):
+				return false
+			var oversized: Dictionary = {}
+			for index in 257:
+				oversized[str(index)] = asset
+			invalid.append({row[3]: asset, longest + "界": asset})
+			invalid.append(oversized)
+			var bounded := oversized.duplicate()
+			bounded.erase("256")
+			var bounded_ids := {}
+			for key in bounded:
+				bounded_ids[key] = asset.get_instance_id()
+			if not _matches(config.call("echo_textures", bounded), row, bounded_ids):
+				return false
+		for index in invalid.size():
+			var bad: Variant = invalid[index]
+			# Existing String resource exports accept the legacy wider domain.
+			if row[0] != &"textures" or index == 0:
+				config.set(row[0], bad)
+				if not _matches(config.get(row[0]), row, expected):
+					return false
+				refused_properties += 1
+			if not _rejects_call(config, "replace_" + str(row[0]), bad) \
 					or not _matches(config.get(row[0]), row, expected):
 				return false
 			refused += 1
+		if row[0] == &"textures":
+			config.set(row[0], {^"wrong-key": asset})
+			if not _matches(config.get(row[0]), row, expected):
+				return false
+			refused_properties += 1
 		var derived := _typed(row, {row[3]: asset}, asset.get_class())
 		var untyped := {row[3]: asset}
 		for input in [derived, untyped]:
 			if not _matches(config.call("echo_" + str(row[0]), input), row, {row[3]: asset.get_instance_id()}):
 				return false
-	print("NATIVE_RESOURCE_MAPS_REFUSALS properties=", refused, " methods=", refused)
-	return refused == 18
+	print("NATIVE_RESOURCE_MAPS_REFUSALS properties=", refused_properties, " methods=", refused)
+	return refused_properties == 20 and refused == 24 and _legacy_resource_map(config)
+
+
+func _legacy_resource_map(config: Resource) -> bool:
+	var asset := GradientTexture2D.new()
+	var longest := "界".repeat(257)
+	var legacy: Dictionary = {StringName("old-name"): asset, longest: asset}
+	for index in 257:
+		legacy[str(index)] = asset
+	var output: Variant = config.call("echo_required_textures", legacy)
+	var preserved: bool = output is Dictionary and not output.is_typed() and output.size() == legacy.size() \
+		and output["old-name"] == asset and output[longest] == asset and output["256"] == asset \
+		and output.keys().all(func(key: Variant): return typeof(key) == TYPE_STRING)
+	var rejects_nil := _rejects_call(config, "echo_required_textures", {"bad": null})
+	print("NATIVE_RESOURCE_MAPS_LEGACY long_key=", preserved, " count=", legacy.size(),
+		" string_name_conversion=", preserved, " nil_refused=", rejects_nil)
+	legacy["old-null"] = null
+	config.set(&"textures", legacy)
+	var stored: Dictionary = config.get(&"textures")
+	var property_preserved: bool = stored.size() == 260 and stored.get_typed_key_builtin() == TYPE_STRING \
+		and stored.get_typed_value_class_name() == &"Texture2D" and stored[longest] == asset \
+		and stored["old-name"] == asset and stored.has("old-null") and stored["old-null"] == null
+	print("NATIVE_RESOURCE_MAPS_LEGACY_PROPERTY size=", stored.size(), " preserved=", property_preserved)
+	return preserved and rejects_nil and property_preserved
+
 
 
 func _collect_wrappers() -> void:

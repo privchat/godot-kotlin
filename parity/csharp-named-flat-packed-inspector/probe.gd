@@ -100,11 +100,16 @@ func _samples() -> Array:
 			first_tiles.tile_size = Vector2i(16, 16)
 			var second_tiles := TileSet.new()
 			second_tiles.tile_size = Vector2i(32, 32)
+			var first_texture := GradientTexture2D.new()
+			first_texture.width = 16
+			var second_texture := GradientTexture2D.new()
+			second_texture.width = 32
 			return [
 				[&"boxes", TYPE_OBJECT, "StyleBox", first_box, second_box, &"normal", true],
 				[&"shapes", TYPE_OBJECT, "Shape2D", first_shape, second_shape, ^"主/Shape", true],
 				[&"scenes", TYPE_OBJECT, "PackedScene", first_scene, second_scene, &"剧情🎮"],
 				[&"tiles", TYPE_OBJECT, "TileSet", first_tiles, second_tiles, ^"地形"],
+				[&"textures", TYPE_OBJECT, "Texture2D", first_texture, second_texture, "章节 🎮", true],
 			]
 		"named-animation-libraries":
 			var first := AnimationLibrary.new()

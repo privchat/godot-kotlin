@@ -1771,6 +1771,12 @@ internal class ScriptCallFrame(
         readPathResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), className, nullable = true)
             ?.let { nullableResourceMapReferences(it, wrap) }
 
+    fun <T : RefCounted> nullableTextResourceMapArg(
+        index: Int, className: String, wrap: (Long) -> T,
+    ): Map<String, T?>? =
+        readTextResourceMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY), className, nullable = true)
+            ?.let { nullableResourceMapReferences(it, wrap) }
+
     fun namedAnimationLibraryMapArg(index: Int): Map<StringName, AnimationLibrary>? =
         namedResourceMapArg(index, "AnimationLibrary") { AnimationLibrary.wrap(it) }
 
@@ -3114,6 +3120,9 @@ internal class ScriptCallFrame(
 
     fun returnPathResourceMap(value: Map<NodePath, RefCounted?>, className: String, nullable: Boolean) =
         returnContainer { buildPathResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, className, nullable) }
+
+    fun returnTextResourceMap(value: Map<String, RefCounted?>, className: String, nullable: Boolean) =
+        returnContainer { buildTextResourceMap(this, value.mapValues { it.value?.instanceId ?: 0L }, className, nullable) }
 
     fun returnNamedAnimationLibraryMap(value: Map<StringName, AnimationLibrary>) =
         returnNamedResourceMap(value, "AnimationLibrary", nullable = false)

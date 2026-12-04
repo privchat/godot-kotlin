@@ -21,6 +21,12 @@ public partial class NativeResourceMapsReference : Resource
         get => Copy(_scenes);
         set => _scenes = Copy(value);
     }
+    private Dictionary<string, Texture2D> _textures = new();
+    [Export] public Dictionary<string, Texture2D> textures
+    {
+        get => Copy(_textures);
+        set => _textures = Copy(value);
+    }
     private Dictionary<NodePath, TileSet> _tiles = new();
     [Export] public Dictionary<NodePath, TileSet> tiles
     {
@@ -31,11 +37,14 @@ public partial class NativeResourceMapsReference : Resource
     public Dictionary<StringName, StyleBox> echo_boxes(Dictionary<StringName, StyleBox> input) => Copy(input);
     public Dictionary<NodePath, Shape2D> echo_shapes(Dictionary<NodePath, Shape2D> input) => Copy(input);
     public Dictionary<StringName, PackedScene> echo_scenes(Dictionary<StringName, PackedScene> input) => Copy(input);
+    public Dictionary<string, Texture2D> echo_textures(Dictionary<string, Texture2D> input) => Copy(input);
+    public Dictionary<string, Texture2D> echo_required_textures(Dictionary<string, Texture2D> input) => Copy(input);
     public Dictionary<NodePath, TileSet> echo_tiles(Dictionary<NodePath, TileSet> input) => Copy(input);
 
     public void replace_boxes(Dictionary<StringName, StyleBox> input) => boxes = input;
     public void replace_shapes(Dictionary<NodePath, Shape2D> input) => shapes = input;
     public void replace_scenes(Dictionary<StringName, PackedScene> input) => scenes = input;
+    public void replace_textures(Dictionary<string, Texture2D> input) => textures = input;
     public void replace_tiles(Dictionary<NodePath, TileSet> input) => tiles = input;
 
     public bool apply_theme(Theme theme)
@@ -67,6 +76,14 @@ public partial class NativeResourceMapsReference : Resource
         if (!scenes.TryGetValue(name, out var scene))
             return false;
         parent.AddChild(scene.Instantiate());
+        return true;
+    }
+
+    public bool apply_texture(Sprite2D sprite, string key)
+    {
+        if (!_textures.TryGetValue(key, out var texture))
+            return false;
+        sprite.Texture = texture;
         return true;
     }
 
