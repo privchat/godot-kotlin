@@ -28,10 +28,11 @@ func _diff(label: String, tree: Tree, item: TreeItem, view: OptionButton) -> boo
 		var matched := (parsed.count("CR-only") == 2 and parsed.count("CR-only" + slash + "r") == 1
 			and parsed.count("Spaces" + slash + "x20" + slash + "t") == 1
 			and parsed.count(literal) == 2 and parsed.count(literal + slash + "r") == 1)
-		print("VCS_NATIVE_WHITESPACE_VIEW area=", label, " mode=", mode, " rendered=", matched)
-		if not matched:
+		var eof := parsed.count(slash + " No newline at end of file") == 1
+		print("VCS_NATIVE_WHITESPACE_VIEW area=", label, " mode=", mode, " rendered=", matched, " eof=", eof)
+		if not matched or not eof:
 			print("VCS_NATIVE_WHITESPACE_RENDERED ", parsed.c_escape())
-		ok = ok and matched
+		ok = ok and matched and eof
 	return ok
 
 func _diff_text(path: String) -> String:
@@ -41,6 +42,24 @@ func _diff_text(path: String) -> String:
 		if text.begins_with(heading) or (text.begins_with("Commit:") and heading in text):
 			return text
 	return ""
+
+func _only_eof(label: String, tree: Tree, item: TreeItem, view: OptionButton) -> bool:
+	if tree == null or item == null or view == null:
+		return false
+	item.select(0)
+	tree.item_selected.emit()
+	var ok := true
+	for mode in [0, 1]:
+		view.select(mode)
+		view.item_selected.emit(mode)
+		var text := _diff_text("only eof.txt")
+		var marker := String.chr(92) + " No newline at end of file"
+		var matched := text.count("Same text") == 2 and text.count("Same text\n" + marker) == 1
+		print("VCS_NATIVE_EOF_ONLY area=", label, " mode=", mode, " rendered=", matched)
+		if not matched:
+			print("VCS_NATIVE_EOF_ONLY_RENDERED ", text.c_escape())
+		ok = ok and matched
+	return ok
 
 func _untracked(path: String, tree: Tree, item: TreeItem, view: OptionButton, unterminated: bool) -> bool:
 	var wanted := not OS.get_environment("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT").is_empty()
@@ -74,8 +93,8 @@ func _untracked(path: String, tree: Tree, item: TreeItem, view: OptionButton, un
 func _run() -> void:
 	for frame in 12:
 		await get_tree().process_frame
-	var trees: Array[Tree] = [null, null, null, null, null]
-	var items: Array[TreeItem] = [null, null, null, null, null]
+	var trees: Array[Tree] = [null, null, null, null, null, null, null]
+	var items: Array[TreeItem] = [null, null, null, null, null, null, null]
 	var view: OptionButton
 	for candidate in EditorInterface.get_base_control().find_children("*", "Tree", true, false):
 		if candidate.get_root() == null:
@@ -93,6 +112,8 @@ func _run() -> void:
 						index = 3
 					"untracked terminated.txt":
 						index = 4
+					"only eof.txt":
+						index = 6 if item.get_button_count(0) == 2 else 5
 			if index >= 0:
 				trees[index] = candidate
 				items[index] = item
@@ -102,6 +123,8 @@ func _run() -> void:
 	var staged := _diff("staged", trees[1], items[1], view)
 	var unstaged := _diff("unstaged", trees[2], items[2], view)
 	var history := _diff("history", trees[0], items[0], view)
+	var staged_eof := _only_eof("staged", trees[5], items[5], view)
+	var unstaged_eof := _only_eof("unstaged", trees[6], items[6], view)
 	var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
 	var indexed = adapter.indexed_buffer_diff("whitespace.txt", "CR-only\nSpaces\nliteral \\r\n")
 	var committed = adapter.commit_history_diff(FileAccess.get_file_as_string("res://expected-commit"))
@@ -110,7 +133,8 @@ func _run() -> void:
 	raw = raw and committed.files.size() == 1 and _has_raw_whitespace(committed.files[0].diff_hunks)
 	var untracked_ok := _untracked("untracked whitespace.txt", trees[3], items[3], view, true)
 	var terminated_ok := _untracked("untracked terminated.txt", trees[4], items[4], view, false)
-	var ok := staged and unstaged and history and raw and untracked_ok and terminated_ok and DisplayServer.get_name() == "headless"
+	var ok := (staged and unstaged and history and raw and untracked_ok and terminated_ok
+		and staged_eof and unstaged_eof and DisplayServer.get_name() == "headless")
 	print("VCS_NATIVE_WHITESPACE staged=", staged, " unstaged=", unstaged, " history=", history, " raw=", raw, " ok=", ok)
 	get_tree().quit(int(not ok))
 
@@ -140,22 +164,26 @@ def main():
         identity = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
         file = project / "whitespace.txt"
         original = b"CR-only\r\nSpaces \t\nliteral \\r\r\n"
-        normalized = b"CR-only\nSpaces\nliteral \\r\n"
+        normalized = b"CR-only\nSpaces\nliteral \\r"
+        only_eof = project / "only eof.txt"
+        only_eof.write_bytes(b"Same text\n")
         file.write_bytes(original)
-        git(project, "add", "--", file.name)
+        git(project, "add", "--", file.name, only_eof.name)
         git(project, *identity, "commit", "-qm", "Initial whitespace")
         file.write_bytes(normalized)
         git(project, *identity, "commit", "-qam", "Remove trailing whitespace")
         (project / "expected-commit").write_text(git(project, "rev-parse", "HEAD").strip())
         file.write_bytes(original)
-        git(project, "add", "--", file.name)
+        only_eof.write_bytes(b"Same text")
+        git(project, "add", "--", file.name, only_eof.name)
         file.write_bytes(normalized)
+        only_eof.write_bytes(b"Same text\n")
         untracked = project / "untracked whitespace.txt"
         untracked.write_bytes(b"Untracked CR\r\nUntracked tail \t\nliteral untracked \\r\r")
         terminated = project / "untracked terminated.txt"
         terminated.write_bytes(b"Terminated line\n")
         git_dir = project / ".git"
-        paths = (file, untracked, terminated, git_dir / "index", git_dir / "refs/heads/main", git_dir / "HEAD")
+        paths = (file, untracked, terminated, only_eof, git_dir / "index", git_dir / "refs/heads/main", git_dir / "HEAD")
         snapshot = {path: path.read_bytes() for path in paths}
         for grant in (False, True):
             options = {"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(project)} if grant else {}

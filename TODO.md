@@ -45,6 +45,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-06 · 已跟踪文件差异的末尾换行标记**。官方 beta3 原生 Git 面板的暂存和未暂存视图在 Split 与 Unified 中显示缺末尾换行的标记，并在内容完全相同、只有末尾换行变化时标出正确一侧。历史、未跟踪视图和原始差异保持一致，工作区、索引和引用原字节保全。相邻编辑器整组 19 项均退出 0。 [实跑证据](logs/development/beta3-p0-vcs-tracked-eof/manifest.json)
+
 - [x] **主线联合复验 · 布尔谓词导航、私有对象调试、动画方法键与 Git 预览**。干净提交 `399893e3f` 的官方 beta3 无头同构建复验通过。四项改动、第二标签未保存依赖隔离与场景 UID 门禁均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要始终一致。 [实跑证据](logs/development/beta3-p0-main-predicate-compare-animation-git/manifest.json)
 
 - [x] **P0-04 · 动画方法关键帧类型化写入**。Animation 支持在主线程插入或整次替换方法与参数，原有关键帧时间和过渡值保留。官方普通版、.NET 与 Kotlin 通过真实 AnimationPlayer 方法分派，验证大整数、嵌套参数、两类资源文件重载回放及资源释放。Kotlin 八类无效输入整次拒绝并保留旧值，三项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-animation-method-keys/manifest.json)

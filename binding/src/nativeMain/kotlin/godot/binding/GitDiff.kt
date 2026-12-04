@@ -39,7 +39,7 @@ private fun editorDiffText(text: String): String = buildString {
     }
 }
 
-internal fun gitPatch(patch: String, commitHistory: Boolean, editorWhitespace: Boolean = false): List<CValue>? {
+internal fun gitPatch(patch: String, commitHistory: Boolean, editorPresentation: Boolean = false): List<CValue>? {
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
@@ -125,11 +125,13 @@ internal fun gitPatch(patch: String, commitHistory: Boolean, editorWhitespace: B
                     if (noNewline) index++
                     rows.add(ParsedPatchLine(old, new, raw.substring(1), status, noNewline))
                 }
-                val escape = editorWhitespace && rows.any { it.content.lastOrNull() in trailingEditorWhitespace }
+                val escape = editorPresentation && rows.any { it.content.lastOrNull() in trailingEditorWhitespace }
                 val changes = rows.map { row ->
                     val content = if (escape) editorDiffText(row.content) else row.content
-                    // The native panel displays only numbered rows. Keep the marker with its line.
-                    val text = if (commitHistory && row.noNewline) "$content\n$noFinalNewline\n" else content
+                    // Godot displays only numbered rows. Keep the marker with the affected side.
+                    val text = if (row.noNewline && (editorPresentation || commitHistory)) {
+                        "$content\n$noFinalNewline\n"
+                    } else content
                     gitLine(row.old, row.new, text, row.status)
                 }
                 hunks.add(GitHunk(from, to, removed, added, changes).value())
