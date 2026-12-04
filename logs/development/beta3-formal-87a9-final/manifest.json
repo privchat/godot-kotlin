@@ -1,0 +1,73 @@
+{
+  "frozen_commit": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "engine": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "final_exit": 1,
+  "completed_steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 1
+    },
+    {
+      "command": "dev.py build",
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 143
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 119
+    },
+    {
+      "command": "dev.py check --headless",
+      "log": "logs/development/ci-dev-check.log",
+      "exit": 1,
+      "seconds": 10362
+    }
+  ],
+  "planned_steps": 10,
+  "remaining_steps_started": false,
+  "stage4_failed_subgroups": [
+    "kbudgetpsifunctiontypes",
+    "kbudgetpsicontexttypes"
+  ],
+  "fixed_and_rechecked_at": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "replacement_acceptance_at_capture": {
+    "commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "running",
+    "planned_steps": 10,
+    "active_step": {
+      "command": "dev.py build",
+      "log": "logs/development/ci-dev-build.log",
+      "started_unix_seconds": 1796382988
+    }
+  },
+  "archive": {
+    "sha256": "f2247e3304ed005ebab647b77da2064bba347a5bb168115bfa5b2633ab67763d",
+    "members": {
+      "ci-results.json": "fa78cd0a72e5374cd7c96bd922cce75e62e37490abcf4de6f4e5dbe66c770c04",
+      "unified.log": "2ae64d53c5bb513bf1b36b0d4a66c251449ddf831bf6f216a8841ce03c53c6a0",
+      "overall.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "ci-dev-check.log": "e08deb82e6751ac4eba31282fd31df8d35b70a10b092e98032038edd88e77177",
+      "replacement-ci-snapshot.json": "bebb68c90a8177a195fcb023dce6be704d6439553fefb1eb1a351ce189d9a930",
+      "editor-budget-psi-function-types.log": "127c09fd85a3fd6ac78d96521c4470fc3844334f055335861dfa693f2ee5152c",
+      "editor-budget-psi-context-types.log": "c5e8ffa88d0ee9a47569e5a877b67971045f767eb617601cd830ca57adad63a6"
+    }
+  }
+}

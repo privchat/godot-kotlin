@@ -2840,7 +2840,9 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 ## 官方 beta3 无头回归历史
 
-冻结 `87a9d1236` 的正式第 4 步大型 Kotlin 项目套件退出 0。源码第二标签的首次补全和未保存修订均通过，磁盘不变。整步仍在运行。 [原始记录](../logs/development/beta3-formal-87a9-codeedit-graph/manifest.json)
+冻结 `87a9d1236` 的正式第 4 步大型 Kotlin 项目套件退出 0。源码第二标签的首次补全和未保存修订均通过，磁盘不变。 [原始记录](../logs/development/beta3-formal-87a9-codeedit-graph/manifest.json)
+
+冻结 `87a9d1236` 的整轮在第 4 步结束，最终退出 1，第 5 至 10 步未启动。两处失败导航已专项复验通过。已从推送过的 `dbe69d0ef` 干净副本启动新一轮十步验收。 [正式退出码与后续启动证据](../logs/development/beta3-formal-87a9-final/manifest.json)
 
 同一冻结提交的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
