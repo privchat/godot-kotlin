@@ -2065,6 +2065,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     args.set(index, instrumented);
                 }
             }
+            var authoredReceiver = receiver < 0 ? null : args.get(receiver);
             if (receiver >= 0 && expression instanceof IrCall call && isSelectorCall(call) &&
                 (site.prefix().equals(".") || site.prefix().equals("?.") || splitSelector(site))) {
                 // The selector's receiver already evaluated before this line. Keep that order, and stay
@@ -2089,7 +2090,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         preserveMemberArgument(args.get(binaryReceiver + 1), owner, operandInvocation));
                 }
             }
-            return expression instanceof IrCall call ? instrumentDirectMethod(call) : expression;
+            if (!(expression instanceof IrCall call)) return expression;
+            var membership = instrumentScriptValueContains(call, authoredReceiver, site);
+            return membership == call ? instrumentDirectMethod(call) : membership;
         }
 
         private Site memberOperandInvocation(IrCall call, Site callSite) {
@@ -2213,17 +2216,59 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             if (!function.getReturnType().equals(expected) || function.getParent() != IrTypesKt.getClass(receiver) ||
                 !isPrivateScriptValue(receiver, function)) return call;
-            var ownerParameters = frameFunction.getParameters();
-            if (ownerParameters.isEmpty()) return call;
-            var owner = ownerParameters.get(0);
-            if (owner.getKind() != IrParameterKind.DispatchReceiver ||
-                !isClassOrDerivedFrom(owner.getType(), "godot.scripting.GodotScript") ||
-                IrUtilsKt.getFileOrNull(frameFunction) != IrUtilsKt.getFileOrNull(function)) return call;
+            var owner = scriptValueCallOwner(function);
+            if (owner == null) return call;
             var invocation = prefixOperandLocation(call, operand, callSite);
             if (invocation == null && authoredCallName(callSite, name)) invocation = callSite;
             var declaration = site(function.getStartOffset());
             var caller = site(frameFunction.getStartOffset());
             if (invocation == null || declaration == null || caller == null) return call;
+            return wrapDirectMethod(call, declaration, caller, invocation, parameters, owner);
+        }
+
+        private IrValueParameter scriptValueCallOwner(IrSimpleFunction function) {
+            var ownerParameters = frameFunction.getParameters();
+            if (ownerParameters.isEmpty()) return null;
+            var owner = ownerParameters.get(0);
+            return owner.getKind() == IrParameterKind.DispatchReceiver &&
+                isClassOrDerivedFrom(owner.getType(), "godot.scripting.GodotScript") &&
+                IrUtilsKt.getFileOrNull(frameFunction) == IrUtilsKt.getFileOrNull(function) ? owner : null;
+        }
+
+        private IrExpression instrumentScriptValueContains(IrCall call, IrExpression operand, Site callSite) {
+            if (operand == null || frameFunction == null || frameFunction.isInline() || insidePropertyAccessor ||
+                insideMemberOperator || scope.getScopeOwnerSymbol().getOwner() != frameFunction ||
+                call.getSuperQualifierSymbol() != null) return call;
+            var function = call.getSymbol().getOwner();
+            if (!function.isOperator() || !function.getName().asString().equals("contains") ||
+                function.getModality() != Modality.FINAL || function.isInline() || function.isSuspend() ||
+                !function.getTypeParameters().isEmpty()) return call;
+            var types = context.getIrBuiltIns();
+            var parameters = function.getParameters();
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+                parameters.get(1).getKind() != IrParameterKind.Regular || parameters.get(1).getName().isSpecial() ||
+                parameters.get(1).getVarargElementType() != null ||
+                !parameters.get(1).getType().equals(types.getLongType()) ||
+                !function.getReturnType().equals(types.getBooleanType()) || call.getArguments().get(1) == null)
+                return call;
+            var receiver = parameters.get(0).getType();
+            if (function.getParent() != IrTypesKt.getClass(receiver) || !isPrivateScriptValue(receiver, function))
+                return call;
+            var owner = scriptValueCallOwner(function);
+            if (owner == null) return call;
+            Site invocation = null;
+            if (isMembershipCall(call)) {
+                var proof = splitOperandToken(operatorOperandStart(operand));
+                // A real left operand distinguishes this expression from lowered when labels.
+                if (proof != null && proof.leftEnd() != null && proof.origin() == call.getOrigin())
+                    invocation = splitOperandLocation(proof.operand());
+            } else if (call.getOrigin() == null && authoredCallName(callSite, "contains")) {
+                invocation = callSite;
+            }
+            var declaration = site(function.getStartOffset());
+            var caller = site(frameFunction.getStartOffset());
+            if (invocation == null || declaration == null || caller == null) return call;
+            // The IR order is receiver then tested value, even in reversed source syntax.
             return wrapDirectMethod(call, declaration, caller, invocation, parameters, owner);
         }
 

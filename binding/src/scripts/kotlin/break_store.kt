@@ -3065,6 +3065,40 @@ class BreakStore : GodotScript() {
         return "$inside:$outside:$conditional:$explicit:$observed:$continuationTrace"
     }
 
+    fun kotlin_script_value_contains_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun value(tag: String, number: Long): Long {
+            continuationTrace += tag
+            observed += 3L
+            return number
+        }
+        fun bucket(tag: String): ContinuationMembershipBucket {
+            continuationTrace += tag
+            observed += 2L
+            if (mode == 2L && tag == "r") error("value contains receiver")
+            return ContinuationMembershipBucket(5L) {
+                continuationTrace += "c"
+                observed += 4L
+                if (mode == 3L && tag == "r") error("value contains body")
+            }
+        }
+        val skipped = mode == 4L && (value("s", 2L) in
+            /* value membership short circuit */ (run { bucket("t") }))
+        val included = try {
+            value("l", 2L) in
+                /* value membership actual receiver */ (run { bucket("r") })
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "value contains receiver" else "value contains body")
+            continuationTrace += "!"
+            false
+        }
+        val excluded = value("L", 9L) !in
+            /* value negated membership actual receiver */ (run { bucket("R") })
+        val explicit = bucket("e").contains(value("X", 2L))
+        return "$included:$excluded:$explicit:$skipped:$observed:$continuationTrace"
+    }
+
     fun kotlin_custom_range_continuations(enabled: Boolean): String {
         continuationTrace = ""
         if (!enabled) return "disabled:$continuationTrace"

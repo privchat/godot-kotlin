@@ -434,6 +434,8 @@ when 成员判断的调用方位置。同实例私有 contains 的 when 内 in�
 
 私有自定义值的一元加减调试帧。同文件私有最终值的一元加减在返回原类型时支持独立调试帧。官方 beta3 实测括号多行前缀、显式调用、22 个普通停点和 33 个单步停点，确认异常步出和调用方恢复。值对象仍由 Kotlin 持有。13 项专项及相邻复验退出 0。 [实跑证据](../logs/development/beta3-p0-script-value-sign-frames/manifest.json)
 
+私有值 contains 的跨行断点与单步。同文件私有最终值的 Long→Boolean contains 在有精确作者行的 in、!in 与显式调用中支持独立帧。官方 beta3 三项专项验收了 16、24 和 7 个停点。保留接收者与实参求值顺序、短路、副作用、异常和调用者恢复，9 项相邻回归退出 0。 [实跑证据](../logs/development/beta3-p0-script-value-contains-frames/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)

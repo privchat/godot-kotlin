@@ -15379,7 +15379,8 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-custom-ranges", "--log", str(LOGS / "debugger-grouped-custom-ranges-engine.log")],
                       "debugger-grouped-custom-ranges", timeout=150).strip())
-        for case in ("script-value-sign-frames", "script-value-sign-step", "script-value-sign-reused",
+        for case in ("script-value-contains-frames", "script-value-contains-step", "script-value-contains-reused",
+                     "script-value-sign-frames", "script-value-sign-step", "script-value-sign-reused",
                      "script-value-not-frames", "script-value-not-step", "script-value-not-reused",
                      "private-member-object-comparison-frames", "private-member-object-comparison-step",
                      "private-member-object-comparison-reused", "private-member-object-comparison-negative",

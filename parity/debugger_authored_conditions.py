@@ -407,6 +407,81 @@ def grouped_membership(source):
     return fixture, expected
 
 
+def script_value_contains_declaration(source):
+    lines = list(enumerate(source, 1))
+    owner = next(line for line, text in lines if "private class ContinuationMembershipBucket(" in text)
+    return next(line for line, text in lines if line > owner and "operator fun contains(value: Long): Boolean" in text)
+
+
+def script_value_contains_frames(source, step=False):
+    function = "kotlin_script_value_contains_frames"
+    body = method_lines(source, function)
+    declaration = script_value_contains_declaration(source)
+    statement = declaration + 1
+
+    def locate(marker):
+        return next(line for line, text in body if marker in text)
+
+    include = locate("value membership actual receiver")
+    exclude = locate("value negated membership actual receiver")
+    caught = locate("check(failure.message ==")
+    excluded = locate("val excluded =")
+    explicit = locate("val explicit =")
+    returned = locate('return "$included:')
+    stacks, expected = [], []
+
+    def operator(caller, value, trace):
+        for line in ((declaration, statement) if step else (statement,)):
+            stacks.append([6, STORE, line, "contains", STORE, caller, function])
+            expected.append(([STORE, line, "contains"],
+                             {"mode": None, "observed": None, "value": value, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "observed": observed, "value": None, "continuationTrace": trace}))
+
+    for mode, prefix, observed in ((1, "rlc", 29), (2, "r!", 22), (3, "rlc!", 29)):
+        if mode != 2:
+            operator(include, 2, "rl")
+            resumed(caught if mode == 3 else excluded, mode, observed, "rlc")
+        operator(exclude, 9, prefix + "RL")
+        resumed(explicit, mode, observed + 9, prefix + "RLc")
+        operator(explicit, 2, prefix + "RLceX")
+        resumed(returned, mode, observed + 18, prefix + "RLceXc")
+    return {
+        "anchors": [declaration] if step else [statement],
+        "step_after": [declaration] if step else [], "out_after": [statement],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "observed", "value"],
+        "results": ["true:true:true:false:47:rlcRLceXc", "false:true:true:false:40:r!RLceXc",
+                    "false:true:true:false:47:rlc!RLceXc"],
+    }, expected
+
+
+def script_value_contains_reused(source):
+    function = "kotlin_grouped_membership"
+    body = method_lines(source, function)
+    operator = script_value_contains_declaration(source) + 1
+    stacks, expected = [], []
+    base = [("membership opener", 3, "rl"), ("negated membership right", 9, "rlcRL")]
+    optional = ("conditional membership right", 2, "rlcRLCts")
+    for enabled in (False, True):
+        rows = [*base, optional] if enabled else base
+        rows = [*rows, ("val explicit =", 0, "rlcRLCtsuxy" if enabled else "rlcRLCxy")]
+        for marker, value, trace in rows:
+            caller = next(line for line, text in body if marker in text)
+            stacks.append([6, STORE, operator, "contains", STORE, caller, function])
+            expected.append(([STORE, operator, "contains"],
+                             {"value": value, "observed": None, "continuationTrace": trace}))
+    return {
+        "anchors": [operator], "calls": [[function, False], [function, True]], "record_full_stack": True,
+        "expected_full_stacks": stacks,
+        "results": ["true:true:false:true:43:rlcRLCxyz", "true:true:true:true:57:rlcRLCtsuxyz"],
+    }, expected
+
+
 def custom_range(source):
     function = "kotlin_custom_range_continuations"
     explicit = "kotlin_explicit_range_call"
@@ -8106,6 +8181,9 @@ CASES = {
     "structured-elvis-when": structured_elvis_when,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
+    "script-value-contains-frames": script_value_contains_frames,
+    "script-value-contains-step": lambda source: script_value_contains_frames(source, step=True),
+    "script-value-contains-reused": script_value_contains_reused,
     "split-type-operands": split_type_operands,
     "grouped-type-operands": grouped_type_operands,
     "closing-type-operands": closing_type_operands,
