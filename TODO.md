@@ -133,6 +133,8 @@
 
 - [x] **P0-03 · 私有前缀运算符独立帧**。同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)
 
+- [x] **P0-03 · 私有二元 plus 独立帧**。同实例私有、最终、非内联的成员扩展 plus 支持独立调试帧和具名标量实参。官方 beta3 远程调试验证 Int／Long 重载、实参与局部值、右侧一次求值、正常与异常单步退出，并确认跨实例和内联调用无伪停。六组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-plus-operator-frames/manifest.json)
+
 - [x] **合入后专项复验**。从干净提交 95f8d766 一次构建 Kotlin/Native 和编辑器组件。使用同一构建，官方 beta3 验证设备状态与清理、11 个成员扩展调试停点、第二标签四次未保存修改和字体缓存。八个命令均退出 0。[统一产物与日志](logs/development/beta3-p0-device-debugger-overlay-font-integrated/manifest.json)
 
 - [x] **TriangleMesh、独立调试帧和导出编辑器联合复验**。从干净提交 37d478f11 构建同一原生库和编辑器组件，运行 TriangleMesh、私有前缀三组调试、本地设备状态、第二标签及图标交接。十条命令均退出 0，实跑前后产物摘要一致。[统一证据](logs/development/beta3-p0-mesh-private-prefix-export-overlay-integrated/manifest.json)

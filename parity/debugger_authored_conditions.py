@@ -5041,6 +5041,52 @@ def private_member_prefix_negative(source):
     }, [([STORE, resumed, function], {"continuationTrace": "I", "prefixCode": None})]
 
 
+def private_member_binary_frame(source, shape="wide"):
+    operand_type = "narrow" if shape == "narrow" else "wide"
+    labels = [operand_type + " " + name for name in ("declaration", "local", "snapshot")]
+    labels += ["throwing call", "caught"] if shape == "exception" else [shape + " " + name for name in ("call", "after")]
+    declaration, local, snapshot, invocation, resumed = [
+        next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// binary frame " + label))
+        for label in labels
+    ]
+    function = "kotlin_private_member_binary_" + shape
+    actual, subtotal, operand_effect, body_effect, result = {
+        "wide": (6, 11, "R", "L", "11:5:RL"),
+        "narrow": (3, 35, "r", "i", "35:5:ri"),
+        "exception": (-1, 4, "R", "L", "true:5:RL"),
+    }[shape]
+    formal = "delta" if shape == "narrow" else "delta value"
+    rows = [
+        (invocation, function, 5, None, None, ""),
+        (declaration, "plus", None, actual, None, operand_effect),
+        (local, "plus", None, actual, None, operand_effect),
+        (snapshot, "plus", None, actual, subtotal, operand_effect),
+        (resumed, function, 5, None, None, operand_effect + body_effect),
+    ]
+    return {
+        "anchors": [invocation], "step_after": [invocation, declaration, local], "out_after": [snapshot],
+        "record_full_stack": True,
+        "expected_full_stacks": [[3, STORE, line, name] if name == function else
+                                 [6, STORE, line, name, STORE, invocation, function]
+                                 for line, name, _, _, _, _ in rows],
+        "calls": [[function]], "unique_locals": ["callerCode", formal, "subtotal"], "results": [result],
+    }, [([STORE, line, name], {"callerCode": caller, formal: argument, "subtotal": value, "continuationTrace": trace})
+        for line, name, caller, argument, value, trace in rows]
+
+
+def private_member_binary_negative(source):
+    function = "kotlin_private_member_binary_negative"
+    labels = ("wide declaration", "wide local", "wide snapshot", "wide result",
+              "inline declaration", "inline body", "negatives")
+    anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// binary frame " + label))
+               for label in labels]
+    resumed = anchors[-1]
+    return {
+        "anchors": anchors, "calls": [[function]], "results": ["7:5:I:L"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"continuationTrace": "I", "delta value": None, "subtotal": None})]
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7372,6 +7418,10 @@ CASES = {
     "private-member-prefix-frame": private_member_prefix_frame,
     "private-member-prefix-exception": lambda source: private_member_prefix_frame(source, throwing=True),
     "private-member-prefix-negative": private_member_prefix_negative,
+    "private-member-binary-wide": private_member_binary_frame,
+    "private-member-binary-narrow": lambda source: private_member_binary_frame(source, shape="narrow"),
+    "private-member-binary-exception": lambda source: private_member_binary_frame(source, shape="exception"),
+    "private-member-binary-negative": private_member_binary_negative,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,

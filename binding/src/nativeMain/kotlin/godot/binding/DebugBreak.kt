@@ -82,21 +82,27 @@ internal fun beginDebugDirectMethod(
     ))
 }
 
-internal fun beginDebugPrefixOperator(
+internal fun beginDebugMemberOperator(
     receiver: Any?,
     source: String,
     name: String,
     line: Int,
+    argumentName: String?,
+    argumentValue: Any?,
 ): ScriptStackFrame? {
     if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
         withBindingLock { ScriptBreaks.reason != null }) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
     if (caller.continuationLinesBlocked || caller.source != source || receiver !== caller.state.scriptUser) return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
-    return enterAuthoredDebugFrame(ScriptStackFrame(method, caller.state, caller.scriptClass, null, 0))
+    // The compiler only provides an initialized scalar actual, without querying the receiver.
+    val arguments = if (argumentName == null) emptyList() else listOf(argumentName to argumentValue)
+    return enterAuthoredDebugFrame(ScriptStackFrame(
+        method, caller.state, caller.scriptClass, null, 0, authoredArguments = arguments,
+    ))
 }
 
-internal fun inDebugPrefixOperator(frame: ScriptStackFrame?): Boolean =
+internal fun inDebugMemberOperator(frame: ScriptStackFrame?): Boolean =
     frame != null && ScriptDebugStack.frameAt(0) === frame && !ScriptDebugStack.inspecting() &&
         !withBindingLock { ScriptBreaks.reason != null }
 

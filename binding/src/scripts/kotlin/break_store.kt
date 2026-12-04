@@ -7041,6 +7041,61 @@ class BreakStore : GodotScript() {
         return "$caught:$callerCode:$continuationTrace" // prefix frame after throwing
     }
 
+    private operator fun MemberBinaryFrameValue.plus(`delta value`: Long): Long { // binary frame wide declaration
+        val subtotal = value + `delta value` // binary frame wide local
+        continuationTrace += "L" // binary frame wide snapshot
+        if (`delta value` < 0L) throw IllegalStateException("binary frame fixture")
+        return subtotal // binary frame wide result
+    }
+
+    private operator fun MemberBinaryFrameValue.plus(delta: Int): Long { // binary frame narrow declaration
+        val subtotal = value + delta * 10L // binary frame narrow local
+        continuationTrace += "i" // binary frame narrow snapshot
+        return subtotal // binary frame narrow result
+    }
+
+    private inline operator fun InlineMemberBinaryFrameValue.plus(delta: Long): Long { // binary frame inline declaration
+        continuationTrace += "I" // binary frame inline body
+        return value + delta
+    }
+
+    fun kotlin_private_member_binary_wide(): String {
+        continuationTrace = ""
+        val callerCode = 5L
+        val operand = MemberBinaryFrameValue(callerCode)
+        val answered = operand + 6L.also { continuationTrace += "R" } // binary frame wide call
+        return "$answered:$callerCode:$continuationTrace" // binary frame wide after
+    }
+
+    fun kotlin_private_member_binary_narrow(): String {
+        continuationTrace = ""
+        val callerCode = 5L
+        val operand = MemberBinaryFrameValue(callerCode)
+        val answered = operand + 3.also { continuationTrace += "r" } // binary frame narrow call
+        return "$answered:$callerCode:$continuationTrace" // binary frame narrow after
+    }
+
+    fun kotlin_private_member_binary_exception(): String {
+        continuationTrace = ""
+        val callerCode = 5L
+        val operand = MemberBinaryFrameValue(callerCode)
+        val caught = try {
+            operand + (-1L).also { continuationTrace += "R" } // binary frame throwing call
+            false
+        } catch (_: IllegalStateException) {
+            true // binary frame caught
+        }
+        return "$caught:$callerCode:$continuationTrace"
+    }
+
+    fun kotlin_private_member_binary_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val different = with(foreign) { MemberBinaryFrameValue(5L) + 2L }
+        val inlined = InlineMemberBinaryFrameValue(2L) + 3L
+        return "$different:$inlined:$continuationTrace:${foreign.continuationTrace}" // binary frame negatives
+    }
+
     fun kotlin_member_extension_prefix(enabled: Boolean): String {
         continuationTrace = ""
         var count = 1L
@@ -12869,6 +12924,8 @@ private class ContinuationCompareOperand(private val value: Long, private val ef
     override fun hashCode(): Int = value.hashCode()
 }
 
+private class MemberBinaryFrameValue(val value: Long)
+private class InlineMemberBinaryFrameValue(val value: Long)
 private class MemberPrefixValue(val value: Long)
 private class InlineMemberPrefixValue(val value: Long)
 
