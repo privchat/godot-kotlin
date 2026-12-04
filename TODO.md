@@ -93,6 +93,8 @@
 
 - [x] **局部变量前置更新的跨行断点**。官方 beta3 远程调试可在局部变量前置 `++` 和 `--` 的跨行操作数停住。六个预期停点、写回前的局部值和自定义运算副作用顺序通过。原局部更新、普通一元运算、后备字段、属性和索引回归共五项通过。[远程调试实跑](logs/development/beta3-p0-split-local-prefix-debugger/manifest.json)
 
+- [x] **同一候选的着色器、相机与调试联合专项**。干净提交 edc76e09 通过原生构建和 Kotlin/Native 门禁。官方 beta3 使用同一次部署的库完成三个无头专项，均退出 0。[联合验收](logs/development/beta3-p0-round224-shader-camera-debug-integrated/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

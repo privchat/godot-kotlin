@@ -1,0 +1,92 @@
+{
+  "tested_sha": "edc76e09f094251cfc9fc695f43cf7d3b7ae2815",
+  "headless": true,
+  "source_clean_at_start": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_sha256": {
+    "built": "1fefc51593879c5ff4e3728c5dc726e53f276dfa293d2efe99c11b0f10489653",
+    "deployed": "1fefc51593879c5ff4e3728c5dc726e53f276dfa293d2efe99c11b0f10489653"
+  },
+  "exits": {
+    "sequence": 0,
+    "build": 0,
+    "codesign": 0,
+    "shader": 0,
+    "camera": 0,
+    "debugger": 0
+  },
+  "commands": {
+    "build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 generateScriptTables verifyNativeOnly deployDebugMacos",
+    "codesign": "/usr/bin/codesign --verify --deep --strict tools/Godot.app",
+    "shader": "python3 -B -u parity/visual-shader-default-width/run.py /tmp/godot-shader-camera-debug-integrated.wQMUPa86/shader",
+    "camera": "tools/Godot.app/Contents/MacOS/Godot --headless --disable-crash-handler --path test-project --script /tmp/godot-shader-camera-debug-integrated.wQMUPa86/repo/parity/camera-feed/probe.gd",
+    "debugger": "python3 -B -u parity/debugger_authored_conditions.py --case split-local-updates --log /tmp/godot-shader-camera-debug-integrated.wQMUPa86/debugger.engine.log"
+  },
+  "shader": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "library_sha256": "1fefc51593879c5ff4e3728c5dc726e53f276dfa293d2efe99c11b0f10489653",
+    "deployed_matches_build": true,
+    "warmup_exit": 0,
+    "exit": 0,
+    "trace": [
+      "VISUAL_SHADER_DEFAULT_WIDTH headless=true observations=[[0,true,true],[1,true,true],[0,true,true],[0,true,true],[1,true,true]]",
+      "VISUAL_SHADER_DEFAULT_WIDTH_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "22",
+      "instance_free": "22",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": true
+  },
+  "camera_trace": [
+    "CAMERA_FEED_FORMAT_OPTIONS accepted=true applied=true isolated=true atomic=true",
+    "CAMERA_FEED_FORMAT_OPTIONS_NATIVE refused=true callback_skipped=true unchanged=true released=true",
+    "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true removed=true released=true",
+    "CAMERA_FEED_RESULT failures=0"
+  ],
+  "debugger": {
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "authored_stops": [
+      5640,
+      5641,
+      5643,
+      5646,
+      5648,
+      5650
+    ],
+    "trace": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5640, 5641, 5643, 5646, 5648, 5650] log=/private/tmp/godot-shader-camera-debug-integrated.wQMUPa86/debugger.engine.log case=split-local-updates"
+  },
+  "raw_sha256": "c6438edf894e7d82d393d3397da5bec6bfe0dc0d9aa765aefaebe17ecc29d2de",
+  "members_sha256": {
+    "source-sha": "fd76d909bc0179061a5c78fc91c8089a32ad22a47f9ccfb6442ef1221cc6d2ad",
+    "start.status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launch.py": "6a6b6fe83ccdcabaccaffd4f70c80a189e7627f7fd2e3a114b336d1b7d04ef88",
+    "sequence.zsh": "d9889e944967ce47003b59c6d76427d8de6039080d94718d5d612d60ae878a58",
+    "report.py": "27ffd017aacf356768f37e35160b377abcac74da44cbde9cd11bb768d288b1c7",
+    "built-deployed.sha256": "42a1eb8892e5def0de5cb67781eba7c97957bca9f9f8ebaa0f9714273ad7d136",
+    "shader/result.json": "1ffab1d287b038e566d8eb9a0180d355f05ea45146c79d06d1b4daabf232611d",
+    "shader/warmup.log": "e6ea62b80d701a8b34fef29ea60b1369e6b0e43dbd9ddb130d828d10a428329b",
+    "shader/engine.log": "6cdc3d6ee09e31ce080171816471700b7e389b775f351c2da2b85e4a1e9e03ba",
+    "debugger.engine.log": "95dbe40077264795ba4813aa0a0a8c8e92f5f293e6e197ac0436d1311a5b4126",
+    "build.log": "9905fd95b680c3bb7f77d072bd208de613febc701f59cbee6aabb1369ad332f4",
+    "codesign.log": "71dc251a8bf2616c2fec02516734a7e470ef73b8fd109921c5b50858184bd601",
+    "shader.log": "895f63fe133705abf0695a1c5efc61bb8253c7edb49f766dc90468dc01cf48a5",
+    "camera.log": "2fda1c9989fe27ef3ff2729b5a38ba19dc4ae94aa7412c667460899ad3da6d7a",
+    "debugger.log": "e66f10572b5a5e80702b4b115a190f8e3fc95ac139be1968d5aefde8cf7223f6",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "shader.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "camera.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "debugger.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}
