@@ -5181,6 +5181,83 @@ def member_extension_ordering(source):
     return fixture, expected
 
 
+def private_member_object_comparison_frames(source, step=False):
+    function = "kotlin_private_member_object_comparison"
+    caller = method_lines(source, function)
+    lines = list(enumerate(source, 1))
+    declaration = next(i for i, text in lines if "MemberOrdering.compareTo(other: MemberOrdering)" in text)
+    read = next(i for i, text in lines if "author reads the value" in text)
+    statement = next(i for i, text in lines if "object comparison body" in text)
+    group = next(i for i, text in caller if "private comparison grouped" in text)
+    caught = next(i for i, text in caller if "check(failure.message ==" in text)
+    explicit = next(i for i, text in caller if "val explicit =" in text)
+    returned = next(i for i, text in caller if 'return "$ordered:' in text)
+    stacks, expected = [], []
+
+    def operator(caller_line, argument, trace):
+        for line in ((declaration, read, statement) if step else (statement,)):
+            stacks.append([6, STORE, line, "compareTo", STORE, caller_line, function])
+            expected.append(([STORE, line, "compareTo"],
+                             {"other": "<not available>", "inspected": argument if line == statement else None,
+                              "mode": None, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"other": None, "inspected": None, "mode": mode,
+                          "observed": observed, "continuationTrace": trace}))
+
+    for mode, prefix in ((1, "lrm"), (2, "lr!"), (3, "lrm!")):
+        if mode != 2:
+            operator(group, -99 if mode == 3 else 5, "lr")
+            resumed(caught if mode == 3 else explicit, mode, 22, "lrm")
+        operator(explicit, 8, prefix + "xy")
+        resumed(returned, mode, 24, prefix + "xym")
+    return {
+        "anchors": [declaration] if step else [statement],
+        "step_after": [declaration, read] if step else [], "out_after": [statement],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "other", "inspected", "observed"],
+        "results": ["true:1:24:lrmxym", "false:1:24:lr!xym", "false:1:24:lrm!xym"],
+    }, expected
+
+
+def private_member_object_comparison_reused(source):
+    function = "kotlin_member_extension_ordering"
+    body = method_lines(source, function)
+    declaration = next(i for i, text in enumerate(source, 1)
+                       if "MemberOrdering.compareTo(other: MemberOrdering)" in text)
+    statement = next((i for i, text in enumerate(source, 1) if "object comparison body" in text), declaration + 1)
+    rows = (("member less", 3, "ab"), ("member at most", 4, "abmcd"),
+            ("member greater", 3, "abmcdmef"), ("member at least", 8, "abmcdmefmgh"),
+            ("val explicit =", 8, "abmcdmefmghmxy"))
+    stacks, expected = [], []
+    for marker, inspected, trace in rows:
+        caller = next(i for i, text in body if marker in text)
+        stacks.append([6, STORE, statement, "compareTo", STORE, caller, function])
+        expected.append(([STORE, statement, "compareTo"],
+                         {"other": "<not available>", "inspected": inspected,
+                          "count": None, "continuationTrace": trace}))
+    return {
+        "anchors": [statement], "calls": [[function, True]], "record_full_stack": True,
+        "expected_full_stacks": stacks, "results": ["true:true:true:false:1:1023:abmcdmefmghmxym"],
+    }, expected
+
+
+def private_member_object_comparison_negative(source):
+    function = "kotlin_private_member_object_comparison_negative"
+    lines = list(enumerate(source, 1))
+    declaration = next(i for i, text in lines if "MemberOrdering.compareTo(other: MemberOrdering)" in text)
+    inlined = next(i for i, text in lines if "inline object comparison" in text)
+    resumed = next(i for i, text in lines if "private object comparison negative return" in text)
+    return {
+        "anchors": [declaration, declaration + 1, declaration + 2, inlined, resumed],
+        "calls": [[function]], "results": ["true:true:i:m"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"other": None, "inspected": None, "continuationTrace": "i"})]
+
+
 def split_literal_null(source):
     function = "kotlin_split_literal_null"
     body = method_lines(source, function)
@@ -7938,6 +8015,10 @@ CASES = {
     "when-inline-scope": when_inline_scope,
     "split-comparisons": split_comparisons,
     "member-extension-ordering": member_extension_ordering,
+    "private-member-object-comparison-frames": private_member_object_comparison_frames,
+    "private-member-object-comparison-step": lambda source: private_member_object_comparison_frames(source, step=True),
+    "private-member-object-comparison-reused": private_member_object_comparison_reused,
+    "private-member-object-comparison-negative": private_member_object_comparison_negative,
     "split-literal-null": split_literal_null,
     "split-floating-comparisons": split_floating_comparisons,
     "split-comparison-inline-guard": split_comparison_inline_guard,

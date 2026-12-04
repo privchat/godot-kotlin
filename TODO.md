@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-03 · 私有对象比较的独立调试帧**。同实例、同源且同型的私有非内联成员扩展 compareTo 支持独立帧。官方 beta3 无头调试覆盖四种比较、显式调用、20 个单步停点、右值和正文异常、跨实例及内联拒绝。对象实参只显示占位，作者显式读取的标量保持可见。12 套专项和相邻复验退出 0。 [实跑证据](logs/development/beta3-p0-private-member-object-comparison-frames/manifest.json)
+
 - [x] **P0-02 · 超预算布尔谓词接收者导航**。官方 beta3 CodeEdit 在 8 和 278 个文件中均准确定位 5 项，覆盖直接比较、局部成员判断、类型测试和实参重载。缺少精确 `compareTo` 或 `contains` 时拒绝跳转，保全未保存文本及磁盘内容。正式比较门禁退出 0。 [实跑证据](logs/development/beta3-p0-predicate-navigation/manifest.json)
 
 - [x] **碰撞写入、中缀调试、常量默认值和 Git 主线联合复验**。干净提交 `4af80959e` 构建一次。两个真实 Git 菜单、私有中缀单步、GridMap 写入、CodeEdit 默认值导航和场景 UID 门禁全部退出 0，原生库及编辑器组件前后摘要一致。[原始证据](logs/development/beta3-p0-main-infix-gridmap-default-git/manifest.json)

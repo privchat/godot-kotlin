@@ -6945,8 +6945,46 @@ class BreakStore : GodotScript() {
     }
 
     private operator fun MemberOrdering.compareTo(other: MemberOrdering): Int {
-        continuationTrace += "m"
+        val inspected = other.value // author reads the value
+        continuationTrace += "m" // object comparison body
+        if (inspected == -99L) error("private comparison body")
+        return value.compareTo(inspected)
+    }
+
+    private inline operator fun InlineMemberOrdering.compareTo(other: InlineMemberOrdering): Int {
+        continuationTrace += "i" // inline object comparison
         return value.compareTo(other.value)
+    }
+
+    fun kotlin_private_member_object_comparison(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun operand(tag: String, number: Long): MemberOrdering {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private comparison right")
+            return MemberOrdering(number)
+        }
+        val ordered = try {
+            operand("l", 2L) <
+                (/* private comparison grouped */ operand("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private comparison right" else "private comparison body")
+            continuationTrace += "!"
+            false
+        }
+        val explicit = operand("x", 9L).compareTo(
+            operand("y", 8L)
+        )
+        return "$ordered:$explicit:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_object_comparison_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val ordered = with(foreign) { MemberOrdering(4L) < MemberOrdering(5L) }
+        val inlined = InlineMemberOrdering(3L) >= InlineMemberOrdering(2L)
+        return "$ordered:$inlined:$continuationTrace:${foreign.continuationTrace}" // private object comparison negative return
     }
 
     fun kotlin_member_extension_ordering(enabled: Boolean): String {
@@ -13265,7 +13303,10 @@ private class ContinuationLiveSlot(private val effect: (String) -> Unit) {
 
 }
 
-private class MemberOrdering(val value: Long)
+private class MemberOrdering(val value: Long) {
+    override fun toString(): String = error("private comparison argument must stay in Kotlin")
+}
+private class InlineMemberOrdering(val value: Long)
 
 private class ContinuationCompareOperand(private val value: Long, private val effect: (String) -> Unit) {
     operator fun compareTo(other: ContinuationCompareOperand): Int {
