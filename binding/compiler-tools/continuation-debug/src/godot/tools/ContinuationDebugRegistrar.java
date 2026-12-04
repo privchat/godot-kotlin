@@ -141,6 +141,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var beginStoredCallback = debugHook(context, "beginStoredDebugCallback");
             var restoreScope = debugHook(context, "restoreDebugContinuationScope");
             var positionScope = debugHook(context, "setDebugContinuationPosition");
+            var refreshWriteback = debugHook(context, "refreshDebugIndexedWritebackLocals");
             var beginAccessor = debugHook(context, "beginDebugAccessor");
             var endAuthoredFrame = debugHook(context, "endDebugAuthoredFrame");
             var beginDirectMethod = debugHook(context, "beginDebugDirectMethod");
@@ -152,7 +153,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 try {
                     file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope,
                         captureFrame, saveStoredScope, beginStoredCallback, restoreScope, beginAccessor, endAuthoredFrame, inAccessor, beginDirectMethod,
-                        beginMemberOperator, inMemberOperator, positionScope,
+                        beginMemberOperator, inMemberOperator, positionScope, refreshWriteback,
                         scriptFiles, file.getFileEntry(), Files.readAllLines(path),
                         SourceLambdaSignature.read(path),
                         "res://scripts/" + path.getFileName()), null);
@@ -617,6 +618,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol beginStoredCallback;
         private final IrSimpleFunctionSymbol restoreScope;
         private final IrSimpleFunctionSymbol positionScope;
+        private final IrSimpleFunctionSymbol refreshWriteback;
         private final IrSimpleFunctionSymbol beginAccessor;
         private final IrSimpleFunctionSymbol endAuthoredFrame;
         private final IrSimpleFunctionSymbol inAccessor;
@@ -649,7 +651,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                       IrSimpleFunctionSymbol endAuthoredFrame, IrSimpleFunctionSymbol inAccessor,
                       IrSimpleFunctionSymbol beginDirectMethod,
                       IrSimpleFunctionSymbol beginMemberOperator, IrSimpleFunctionSymbol inMemberOperator,
-                      IrSimpleFunctionSymbol positionScope, Set<IrFile> scriptFiles, IrFileEntry entry,
+                      IrSimpleFunctionSymbol positionScope, IrSimpleFunctionSymbol refreshWriteback,
+                      Set<IrFile> scriptFiles, IrFileEntry entry,
                       List<String> lines, Map<SourcePosition, SourceLambdaSignature> sourceLambdaSignatures,
                       String source) {
             this.context = context;
@@ -662,6 +665,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.beginStoredCallback = beginStoredCallback;
             this.restoreScope = restoreScope;
             this.positionScope = positionScope;
+            this.refreshWriteback = refreshWriteback;
             this.beginAccessor = beginAccessor;
             this.endAuthoredFrame = endAuthoredFrame;
             this.inAccessor = inAccessor;
@@ -5090,6 +5094,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitBlock(IrBlock expression) {
+            var indexedWriteback = indexedValuePlusWriteback(expression);
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
             var origin = expression.getOrigin();
@@ -5133,6 +5138,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentIndexedUpdate(expression);
                 instrumentSplitPropertyUpdate(expression);
                 instrumentSplitLocalUpdate(expression);
+                if (indexedWriteback != null) refreshIndexedWriteback(indexedWriteback);
             }
             return expression;
         }
@@ -5339,6 +5345,73 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Native still evaluates every cached receiver, index and get/set argument.
             // This lowered block introduces no name that can shadow a caller local.
             return true;
+        }
+
+        private IrCall indexedValuePlusWriteback(IrBlock block) {
+            var origin = IrStatementOrigin.Companion.getPLUSEQ();
+            if (frameFunction == null || frameFunction.isInline() || scope == null || insidePropertyAccessor ||
+                insideMemberOperator || scope.getScopeOwnerSymbol().getOwner() != frameFunction ||
+                liveScalars.isEmpty() || block.getOrigin() != origin ||
+                block.getStatements().size() != 3 || !transparentIndexedSetter(block)) return null;
+            var setter = (IrCall) block.getStatements().get(2);
+            var writer = setter.getSymbol().getOwner();
+            var args = setter.getArguments();
+            if (updateReceiverIndex(setter) != 0 || !writer.getReturnType().equals(context.getIrBuiltIns().getUnitType()) ||
+                writer.isInline() || writer.isSuspend() ||
+                !(args.get(2) instanceof IrCall operation) || operation.getOrigin() != origin) return null;
+            var plus = operation.getSymbol().getOwner();
+            var operands = operation.getArguments();
+            if (!isScriptValuePlus(plus) || privateMemberOperator(plus) == null || plus.isInline() || plus.isSuspend() ||
+                !plus.getTypeParameters().isEmpty() || operands.size() != 3 ||
+                !(operands.get(1) instanceof IrCall getter) || getter.getOrigin() != origin ||
+                updateReceiverIndex(getter) != 0 || getter.getArguments().size() != 2) return null;
+            var reader = getter.getSymbol().getOwner();
+            var file = IrUtilsKt.getFileOrNull(frameFunction);
+            if (file == null || IrUtilsKt.getFileOrNull(writer) != file || IrUtilsKt.getFileOrNull(reader) != file ||
+                reader.getParent() != writer.getParent() || !reader.isOperator() ||
+                !reader.getName().asString().equals("get") || reader.isInline() || reader.isSuspend()) return null;
+            for (int index = 0; index < 2; index++) {
+                if (!(getter.getArguments().get(index) instanceof IrGetValue read) ||
+                    !(args.get(index) instanceof IrGetValue used) || read.getSymbol() != used.getSymbol()) return null;
+            }
+            var right = operands.get(2);
+            return right != null && splitOperandSite(operatorOperandStart(right), origin, getter.getEndOffset()) != null
+                ? setter : null;
+        }
+
+        private void refreshIndexedWriteback(IrCall setter) {
+            var declaration = site(frameFunction.getStartOffset());
+            if (declaration == null) return;
+            var value = setter.getArguments().get(2);
+            var types = context.getIrBuiltIns();
+            int o = value.getStartOffset();
+            int end = value.getEndOffset();
+            var fields = new ArrayList<IrVarargElement>();
+            for (var variable : liveScalars.values()) {
+                if (variable.getInitializer() == null ||
+                    variable.getParent() != frameFunction || !isAuthoredLocal(variable.getSymbol()) ||
+                    hiddenInlineBindings.contains(variable.getName()) ||
+                    !variable.getType().equals(IrTypesKt.makeNotNull(variable.getType()))) continue;
+                fields.add(IrConstImpl.Companion.string(o, o, types.getStringType(), variable.getName().asString()));
+                var read = BuildersKt.IrGetValueImpl(o, o, variable.getType(), variable.getSymbol(), null);
+                fields.add(BuildersKt.IrTypeOperatorCallImpl(o, o, types.getAnyNType(),
+                    IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), read));
+            }
+            if (fields.isEmpty()) return;
+            var refresh = BuildersKt.IrCallImpl(o, o, types.getUnitType(), refreshWriteback, 0, null, null);
+            setFrameIdentityArguments(refresh, frameFunction, declaration);
+            var arrayType = refreshWriteback.getOwner().getParameters().get(3).getType();
+            refresh.getArguments().set(3, BuildersKt.IrVarargImpl(o, o, arrayType, types.getAnyNType(), fields));
+            var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), activeHook, 0, null, null);
+            var whenActive = BuildersKt.IrWhenImpl(o, o, types.getUnitType(), IrStatementOrigin.Companion.getIF(),
+                List.of(BuildersKt.IrBranchImpl(o, o, active, refresh)));
+            // The getter, RHS and plus return all complete first. Existing break/step hooks
+            // decide whether to stop inside set; this update only replaces caller scalar values.
+            var evaluated = scope.createTemporaryVariable(value, "writebackValue", false,
+                IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), value.getType(), o, end, false);
+            var result = BuildersKt.IrGetValueImpl(o, end, evaluated.getSymbol(), null);
+            setter.getArguments().set(2, BuildersKt.IrBlockImpl(o, end, value.getType(), null,
+                List.of(evaluated, whenActive, result)));
         }
 
         private static boolean transparentPropertyWriteback(IrBlock block) {

@@ -393,6 +393,20 @@ internal fun setDebugContinuationPosition(source: String, function: String, decl
     if (!ScriptDebugStack.inspecting()) activeContinuationFrame(source, function, declarationLine)?.currentLine = line
 }
 
+internal fun refreshDebugIndexedWritebackLocals(
+    source: String,
+    function: String,
+    declarationLine: Int,
+    vararg values: Any?,
+) {
+    if (ScriptDebugStack.inspecting()) return
+    val frame = activeContinuationFrame(source, function, declarationLine) ?: return
+    val refreshed = (values.indices step 2).associate { values[it] as String to values[it + 1] }
+    frame.bodyLocals = frame.bodyLocals.map { (name, previous) ->
+        name to if (name in refreshed && name !in frame.maskedLocalNames) refreshed.getValue(name) else previous
+    }
+}
+
 internal fun captureDebugContinuationFrame(source: String, function: String, declarationLine: Int): DebugContinuationFrameIdentity? =
     activeContinuationFrame(source, function, declarationLine)?.getOrCreateContinuationIdentity()
 

@@ -1363,7 +1363,7 @@ def private_member_value_plus_writebacks(source):
                           if "operator fun set(row: Int, value: ContinuationMemberAmount)" in text)
     writeback_lines = {
         "property": (property_effect, {"mark": "s", "observed": 204}),
-        "indexed": (indexed_setter, {}),
+        "indexed": (indexed_setter, {"observed": 204}),
     }
     anchors, stacks, expected = [operator], [], []
 
