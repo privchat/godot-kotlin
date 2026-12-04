@@ -41,6 +41,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `dbe69d0ef` 的子模块专项已归档 107 个通过的包装器、112 项用例，覆盖分片索引、暂存导出和目录恢复。第 4 步仍在运行。[原始退出码和日志](logs/development/beta3-formal-dbe-submodule-checkpoint/manifest.json)
   - 同一冻结提交的子模块专项继续通过 79 个包装器、97 项用例，另六组编辑器 VCS、文件传输和关联工作树也退出 0。[补充原始记录](logs/development/beta3-formal-dbe-vcs-submodule-tail/manifest.json)
   - 冻结 `dbe69d0ef` 正式第 4 步退出 1。异步导航 27 项中的前 26 项通过，360 秒包装时限耗尽，末项未写入本轮证据。第 5 至 10 步未启动。[原始失败与退出码](logs/development/beta3-formal-dbe-async-timeout/manifest.json)
+  - 同一冻结产物保持全部原断言，27 项异步导航专项运行 358.9 秒并退出 0。主线仅把这组外层时限从 360 秒调至 600 秒，末项与单场景时限保留。整轮待新冻结验收。[同产物复验](logs/development/beta3-formal-dbe-async-replay/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
@@ -59,6 +60,10 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-04 · 动画方法轨关键帧可拆离并重放**。快照保留方法 StringName、时间、过渡、打包实参和资源引用。删除源关键帧后，实际 AnimationPlayer 在目标动画及两种重载格式中回调。Kotlin 与官方 C# 六项结果一致。 [实跑证据](logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
+
+- [x] **P0-03 · 性能分析计入已核验的 Kotlin 直接调用**。远程分析显示七个声明，包含具名参数三次、已捕获异常一次、同一声明经引擎和 Kotlin 直接调用各一次。外层自耗时排除子调用。保留直接调用断点、旧逐帧和启停行为。 [实跑证据](logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
 
 - [x] **P0-02 · 回调前缀表达式的源码导航**。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 

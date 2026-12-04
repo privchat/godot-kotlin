@@ -1,0 +1,63 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "formal_stage4_previously_failed": true,
+  "previous_checkpoint": "../beta3-formal-dbe-async-timeout/manifest.json",
+  "scope": "Isolated retry of the async navigation wrapper using the same frozen executable, library, compiler plugin and fixture.",
+  "product_sha256": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "04175dd7a41ff06e483d3b1e78327920b861799b8405ec06a92a45294dc27a1d",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "b7cc37e2e8f07a5da3781b68005044aa14052ee94ca5c4225ba1f295e46ff772",
+    "parity/editor_async_navigation.py": "1817433a81a28a02fa4d35d5e3f3a3594ab2b8d55ecd252c256367efc6d5beb1"
+  },
+  "case_count": 27,
+  "command": [
+    "/opt/homebrew/opt/python@3.15/bin/python3.15",
+    "-B",
+    "-u",
+    "parity/editor_async_navigation.py",
+    "--log-dir",
+    "/tmp/godot-dbe-async-replay.A6Sjmzq3/sessions"
+  ],
+  "timeout_seconds": 600,
+  "elapsed_seconds": 358.928,
+  "exit": 0,
+  "archive": {
+    "sha256": "604a270fa75a14ec9a046235975d6417c643bbf2b48f0c974a5c6da5f6133778",
+    "members": {
+      "after.sha256": "d77b5628255d4a3208a7b3d6d965383772e5327da0a2d6d2caeed87954f831a3",
+      "before.sha256": "d77b5628255d4a3208a7b3d6d965383772e5327da0a2d6d2caeed87954f831a3",
+      "editor-async-navigation-buffer-edit.log": "f65103d0ce224d333eeaa50b6d94a761ccff59ef260430a39bc574b4cccd3d36",
+      "editor-async-navigation-close-tab.log": "071c51212b4b4dcbcbafc3738dac5d64ec25c0158a200e9e36bed21632fd9cf8",
+      "editor-async-navigation-control.log": "972965da408414f4c0adc8d27ec32a20f880ae0f11fedb9906eb1a2047819244",
+      "editor-async-navigation-dependency-replace.log": "df74122955e701c3423d371b349f38c1a63e1f6ac8651b04bcd0dddbbcd03bb9",
+      "editor-async-navigation-dependency-static.log": "15199e0978b0a98eb9c1ae4486b9833653784ad1ec2a415c3c67941f70302dd1",
+      "editor-async-navigation-dependency-workspace-replace.log": "a7f9a0558314afaa531c8894da361dff1a02425cc0d2ec883a9260e24c6fc37d",
+      "editor-async-navigation-dependency-workspace-static.log": "daceecfb5a2c8b8dca618fe5274b5f1bd1b2a482348901015bdb39cae3dd03a1",
+      "editor-async-navigation-destination-cache-match.log": "736cfac54a0c0bb4552615552646f5da641221605a6c85be78a3d1b2714698ea",
+      "editor-async-navigation-destination-cache-stale.log": "5ec3dab76f623587606bad0d3381ea5eb3438975036f10c27fe911c6211a9e15",
+      "editor-async-navigation-destination-match.log": "ace56fb30162a56a3c481aa9aec1f630bb81e8e39bc1def3c0a6ae8f875c0f0a",
+      "editor-async-navigation-destination-overlay.log": "02efc00ed33cc33d36bc0c43928dfa0db9a81ad1155a2b78493738e42e07d485",
+      "editor-async-navigation-destination-stale.log": "96b44c9a06e60b854d984d1b27fbbc0f8db53b9a0e9b1c41612bd3e6a55a056b",
+      "editor-async-navigation-disable-editor.log": "91ec91b13a031c1cabc0eda8ea707f5c3b4f6824caa7b92807bb381b353ba64a",
+      "editor-async-navigation-disk-replace.log": "d81012070a6ea32bb2c541666ab6824e1ef653f64dfa3789b54b4dcd4083146c",
+      "editor-async-navigation-expired.log": "066fa46bb63a02cfa5dc90f5bb03900836d0b35cc2ecfd5b54d8de81dd828b54",
+      "editor-async-navigation-late-exit.log": "c1012f87f9cb9bc4dd9809aa2b8fafde97beb9c03ea6726c040511c5a5f2f5cc",
+      "editor-async-navigation-overload-added.log": "7697e8514cd7698ef270522d7b053cc14bac2cbbb8da1905411c49197b01fb1a",
+      "editor-async-navigation-overload-after-receipt.log": "330df7f86001a07fcae2b09f0f842c5cc0aa93729b8080211b13dd0c8c6af285",
+      "editor-async-navigation-overload-attachment-after-receipt.log": "5bdbd396ee28846233eeedbce5878f5edfdf58ab15b513ce5efd34fd254b619e",
+      "editor-async-navigation-overload-ignored-added.log": "fe41c4d294f4dc552e9d5d46a9fc696cff1c98b3a6dea6fd8757b7805854208f",
+      "editor-async-navigation-overload-workspace-added.log": "68e17cc785d3fabede668b46c504b06a3ae390f0b6f8a31f67e36e90456f07f5",
+      "editor-async-navigation-overload-workspace-after-receipt.log": "9373cab7f9d6e333450f468640e3916bc4fcf2218711e770f9f62135f06ee7d7",
+      "editor-async-navigation-repath-tab.log": "2717002f6bb948915630eba8ae18f18e1f3a37ee0343d6aa065c8b252f80b8cd",
+      "editor-async-navigation-replace-lookup.log": "567dcc478e8fda58d47a3b3f602897013f6470fdfbe668046c56ca76343a927a",
+      "editor-async-navigation-shutdown.log": "b9831fccd999b7687f932c83c708d948addb2c62e6fdf7441ebbd8589be834db",
+      "editor-async-navigation-switch-tab.log": "9b04b771d4106af3eeea89853034b16b3bb31974641a22f27ccd8bba0aa98389",
+      "editor-async-navigation-unsealed-answer.log": "0f06771033b87416d896bada43782bd346cc1f565041bd16fa4b2bc64ed81764",
+      "editor-async-navigation.json": "4c459fa7c13418d0f33c76f509c9f3e02bcd0b4d61aac9b9ae33982347a3a703",
+      "replay.log": "4ddc5cff1e408156aa0a634ab97a1e9679e0bb986f955d0acc95b5af43f68b0d",
+      "run.json": "dbd7639d112b3a49f0e6902576f9953c837f5720277cd7d8cf4fd893ddbe9375",
+      "tested-sha": "7e692a74cb2ae48bdcf2d130cceb014cf878adc89477e6271f0bc1456452d20e"
+    }
+  }
+}
