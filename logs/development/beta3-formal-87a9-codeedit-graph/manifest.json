@@ -1,0 +1,40 @@
+{
+  "source_commit": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "headless": true,
+  "scope": "Frozen official beta3 Stage 4 compiler graph, initial dirty second-tab completion and edited unseen revision. Stage 4 remains active at capture.",
+  "initial_stages": {
+    "setup": 0,
+    "build": 0,
+    "verify_native_only": 0
+  },
+  "stage4_exit_at_capture": null,
+  "compiler_graph_exit": 0,
+  "global_class_import_exit": 0,
+  "second_tab": {
+    "initial": true,
+    "revised": true,
+    "disk_unchanged": true
+  },
+  "markers": [
+    "KOTLIN_COMPILER_OVERLAYS inferred=true revised=true disk_unchanged=true",
+    "KOTLIN_COMPILER_COMPLETION_RESULT failures=0",
+    "[engine 762.6s, total 831.6s]"
+  ],
+  "products_sha256": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "80181c57b23e7f38de60879b49e13721da411307c5db834daea531dade9b13fc",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "4ba8ad3dcd6e52e23ca5662a4b51f60dbd6b8c8a22d49377e5aaff7e18e0dd49"
+  },
+  "archive": {
+    "sha256": "89b065eb6a589b26a056f120b9b5147ec4a23ec4c416b67d8b1592f0afa84920",
+    "members": {
+      "kcompilercompletion.log": "e47a6bdde6299202912dbb8ded47a554077d7fe2d79764f76249771bf6e2b9c3",
+      "editor-compiler-graph.log": "fcd4e4e495ed79ee092c951cca046c88a05ea619896dd1ab3869ed8429367c60",
+      "kcompilercompletion-gradle.log": "6cbd99cc31b1cae7249939b1ebc3af11ab38b3eb057cb01d24cbab98e81464d4",
+      "global-class-import.log": "171c47c19972089fd2c5e6d5dbfeba33fca981bf3d284705d80c1833e6766eb9",
+      "unified.snapshot.log": "18c9423c6166402daf5e5c28bef91e7450dd25941b2b254d0f9411a3ab5be4b4",
+      "ci-dev-check.snapshot.log": "d8e0a12e14a798dfe2122fc303142f366750ff9e769bbd88ef71ec7ae9ee87d1"
+    }
+  }
+}
