@@ -537,6 +537,8 @@ when 声明的局部接收者可从完整 if 和 try/catch/finally 分支推断�
 
 EditorPlugin.addCustomType 支持省略图标的节点类型。官方 beta3 普通版、Kotlin 和 .NET 在真实创建节点流程中验证空图标、显式图标、注销、场景重开、重新注册与引用释放，13 项结果一致。 [实跑证据](../logs/development/beta3-p0-editor-custom-type-optional-icon/manifest.json)
 
+EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各自的检查器。官方 beta3 普通版、.NET 与 Kotlin 无头实跑的 14 项状态一致。清除会解除旧目标的信号连接，两处检查器互不影响，保留场景节点并可重新选择，关闭场景后编辑器扩展释放。 [实跑证据](../logs/development/beta3-p0-editor-inspector-clear/manifest.json)
+
 - AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚本实例持有的播放引用。官方 beta3 无头以 Dummy 音频驱动和内存 WAV 验证五个临时播放实例在工厂存活时释放，与 C# 对照一致。借用引用保留，重复交接、外部所有者及旧实例凭证均拒绝，原生计数归零。音频回归和场景 UID 门禁均通过。 [实跑证据](../logs/development/beta3-p0-audio-playback-handoff/manifest.json)
 
 - Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](../logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)

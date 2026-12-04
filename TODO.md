@@ -4,6 +4,12 @@
 
 ## 最近已验收
 
+- [x] **P0-05 · 原地清空检查器目标**。EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各自的检查器。官方 beta3 普通版、.NET 与 Kotlin 无头实跑的 14 项状态一致。清除会解除旧目标的信号连接，两处检查器互不影响，保留场景节点并可重新选择，关闭场景后编辑器扩展释放。 [实跑证据](logs/development/beta3-p0-editor-inspector-clear/manifest.json)
+
+- [x] **MeshLibrary、索引调试与编辑器联合复验**。从干净提交 06748e997 构建原生库和编辑器组件。资源槽清空、139 个场景 UID、contains/get 两组、第二标签、预算内外 if/try 导航及局部变量补全均通过，11 条命令退出 0。[同构建证据](logs/development/beta3-p0-meshlibrary-lookup-codeedit-integrated/manifest.json)
+
+- [x] **P0-03 · 私有单索引写入独立帧**。同实例私有、非内联的单标量索引 `set` 支持独立调试帧。官方 beta3 无头验证 14 个预期停点，索引和右值各求值一次，帧内可读两个具名实参、旧值及真实写入结果，正常与异常步出均返回调用方。跨实例和内联负例无伪停，八组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-index-set-frames/manifest.json)
+
 - [x] **第二标签补全与缓冲区隔离**。真实 CodeEdit 验证第二标签的首次补全与未保存修订均生效，磁盘内容保持一致。保持请求文本和前缀相同，仅修改未保存草稿，连续四次交替返回正确候选。[四次修订复验](logs/development/beta3-second-tab-overlay-repeat/manifest.json) · [补全](logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json) · [隔离](logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json) 合入后复验了同一标签的四次未保存修改、大小项目 try 跳转和可变字体缓存，均退出 0。[联合复验证据](logs/development/beta3-p0-overlay-try-variation-integrated/manifest.json)
 - [x] **非空接收者导航**。真实 CodeEdit 通过 `!!` 接收者的补全和跳转探针。[无头实跑](logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
 - [x] **Vector2i 导入选项**。官方标准版与 .NET 版实跑后，三份对应的 Kotlin 与 C# PNG 产物逐字节一致。[实跑及产物校验](logs/development/beta3-p0-round178-null-vector-recovery/import.json)
@@ -161,8 +167,6 @@
 
 - [x] **P0-03 · 私有包含及索引读取独立帧**。同实例私有、非内联的标量 contains 和单标量索引 get 支持独立调试帧。官方 beta3 无头验证 36 个预期停点，包括两种重载、跨行操作数、局部值、求值顺序和异常步出。跨实例与内联无伪停，七组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-membership-index-frames/manifest.json)
 
-- [x] **P0-03 · 私有单索引写入独立帧**。同实例私有、非内联的单标量索引 `set` 支持独立调试帧。官方 beta3 无头验证 14 个预期停点，索引和右值各求值一次，帧内可读两个具名实参、旧值及真实写入结果，正常与异常步出均返回调用方。跨实例和内联负例无伪停，八组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-index-set-frames/manifest.json)
-
 - [x] **合入后专项复验**。从干净提交 95f8d766 一次构建 Kotlin/Native 和编辑器组件。使用同一构建，官方 beta3 验证设备状态与清理、11 个成员扩展调试停点、第二标签四次未保存修改和字体缓存。八个命令均退出 0。[统一产物与日志](logs/development/beta3-p0-device-debugger-overlay-font-integrated/manifest.json)
 
 - [x] **TriangleMesh、独立调试帧和导出编辑器联合复验**。从干净提交 37d478f11 构建同一原生库和编辑器组件，运行 TriangleMesh、私有前缀三组调试、本地设备状态、第二标签及图标交接。十条命令均退出 0，实跑前后产物摘要一致。[统一证据](logs/development/beta3-p0-mesh-private-prefix-export-overlay-integrated/manifest.json)
@@ -170,8 +174,6 @@
 - [x] **音频、图像、资源、调试与编辑器联合复验**。从干净提交 36e34de30 构建同一原生库和编辑器组件，16 条命令全部退出 0。覆盖两个交接门禁、整数键资源与真实 Inspector、私有算术帧、138 个场景 UID、第二标签四次未保存修改和限定 when 导航。[同构建产物与日志](logs/development/beta3-p0-audio-texture-resource-arithmetic-codeedit-integrated/manifest.json)
 
 - [x] **比较调试与资源加载联合复验**。从干净提交 48b35859e 构建同一原生库和编辑器组件。真实远程调试核对 44 个停点、24 个独立帧及负控。同步资源交接、线程加载、原有错误域和 139 个场景 UID 均通过，11 条命令全部退出 0。[同构建证据](logs/development/beta3-p0-resource-compare-integrated/manifest.json)
-
-- [x] **MeshLibrary、索引调试与编辑器联合复验**。从干净提交 06748e997 构建原生库和编辑器组件。资源槽清空、139 个场景 UID、contains/get 两组、第二标签、预算内外 if/try 导航及局部变量补全均通过，11 条命令退出 0。[同构建证据](logs/development/beta3-p0-meshlibrary-lookup-codeedit-integrated/manifest.json)
 
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 

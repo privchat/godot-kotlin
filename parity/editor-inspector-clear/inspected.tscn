@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://inspclear"]
+
+[node name="Root" type="Node2D" unique_id=1755619600]
+
+[node name="A" type="Node2D" parent="." unique_id=1755619601]
+
+[node name="B" type="Node2D" parent="." unique_id=1755619602]
+
+[node name="C" type="Node2D" parent="." unique_id=1755619603]

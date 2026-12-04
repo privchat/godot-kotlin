@@ -1,0 +1,138 @@
+{
+  "scope": "Official macOS Godot 4.8-beta3, headless editor. Empty targets for global EditorInterface.inspectObject and local EditorInspector.edit clear the corresponding inspector through the existing native behavior.",
+  "base_commit": "e3a7be3e3de26d1e7618c2e9db6362be8057af8e",
+  "patch_sha256": "ad5e2a3b3fea2b097ddb258a4afcfcd4c3fec2a868acb13fb0edb7a241d479e3",
+  "official_standard_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "source_boundary": {
+    "baseline": "179:    fun inspectObject(arg0: GodotObject, forProperty: String = \"\", inspectorOnly: Boolean = false) =\n180-        EngineCall.void(instanceId, \"EditorInterface\", \"inspect_object\", 127962172L, 3, SArg.Object(arg0.instanceId), SArg.Text(forProperty), SArg.Flag(inspectorOnly))\n30:    fun edit(arg0: GodotObject) =\n31-        EngineCall.void(instanceId, \"EditorInspector\", \"edit\", 3975164845L, 1, SArg.Object(arg0.instanceId))",
+    "candidate": "179:    fun inspectObject(arg0: GodotObject?, forProperty: String = \"\", inspectorOnly: Boolean = false) =\n180-        EngineCall.void(instanceId, \"EditorInterface\", \"inspect_object\", 127962172L, 3, if (arg0 == null) SArg.Nil else SArg.Object(arg0.instanceId), SArg.Text(forProperty), SArg.Flag(inspectorOnly))\n30:    fun edit(arg0: GodotObject?) =\n31-        EngineCall.void(instanceId, \"EditorInspector\", \"edit\", 3975164845L, 1, if (arg0 == null) SArg.Nil else SArg.Object(arg0.instanceId))"
+  },
+  "build": {
+    "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "exit": 0,
+    "kotlin_native_only_gate": "passed"
+  },
+  "standard": {
+    "driver_sha256": "44c68abc9403d472598c968c7ceb40179bffef9efcb134d6b54b3126afc27083",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "scene_sha256": "ebb23ea9d324ec1bbd25ccdd9344071bfc60640b51050ada4637e6084d4f4a1f",
+    "warmup_exit": 0,
+    "warmup_diagnostics": [],
+    "command": [
+      "/private/tmp/godot-editor-inspector-clear.SEORlD8u/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "/private/tmp/godot-editor-inspector-clear.SEORlD8u/stock",
+      "--disable-crash-handler",
+      "--editor",
+      "--single-window",
+      "--max-fps",
+      "120",
+      "--quit-after",
+      "2800"
+    ],
+    "exit": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "trace": [
+      "EDITOR_INSPECTOR_CLEAR_SHARED bypassed=true global=true connected=true isolated=true local_clear=true local_target_preserved=true independent=true global_clear=true global_target_preserved=true recovered=true clear_requested=true scoped=true released=true scene_clean=true",
+      "EDITOR_INSPECTOR_CLEAR_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": null
+  },
+  "csharp": {
+    "driver_sha256": "44c68abc9403d472598c968c7ceb40179bffef9efcb134d6b54b3126afc27083",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "scene_sha256": "ebb23ea9d324ec1bbd25ccdd9344071bfc60640b51050ada4637e6084d4f4a1f",
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "official_editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "build_rc": 0,
+    "dotnet_sdk": "10.0.403",
+    "warmup_exit": 0,
+    "warmup_diagnostics": [],
+    "command": [
+      "/private/tmp/godot-editor-inspector-clear.SEORlD8u/dotnet-tools/editor/Godot_mono.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "/private/tmp/godot-editor-inspector-clear.SEORlD8u/csharp",
+      "--disable-crash-handler",
+      "--editor",
+      "--single-window",
+      "--max-fps",
+      "120",
+      "--quit-after",
+      "2800"
+    ],
+    "exit": 0,
+    "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "trace": [
+      "EDITOR_INSPECTOR_CLEAR_SHARED bypassed=true global=true connected=true isolated=true local_clear=true local_target_preserved=true independent=true global_clear=true global_target_preserved=true recovered=true clear_requested=true scoped=true released=true scene_clean=true",
+      "EDITOR_INSPECTOR_CLEAR_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": null
+  },
+  "kotlin": {
+    "passed": true,
+    "exit": 0,
+    "seconds": 3.0,
+    "command": [
+      "/private/tmp/godot-editor-inspector-clear.SEORlD8u/repo/tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--disable-crash-handler",
+      "--editor",
+      "--single-window",
+      "--path",
+      "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-editor-inspector-clear-zl735pac",
+      "--max-fps",
+      "60",
+      "--quit-after",
+      "1600"
+    ],
+    "trace": [
+      "EDITOR_INSPECTOR_CLEAR_SHARED bypassed=true global=true connected=true isolated=true local_clear=true local_target_preserved=true independent=true global_clear=true global_target_preserved=true recovered=true clear_requested=true scoped=true released=true scene_clean=true",
+      "EDITOR_INSPECTOR_CLEAR_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "engine_log": "engine.log",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "addc90bd68425b123f6a25aa06f27615f4ac681c3483eb9663429149f4423a13",
+    "deployed_matches_build": true,
+    "scene_sha256": "ebb23ea9d324ec1bbd25ccdd9344071bfc60640b51050ada4637e6084d4f4a1f",
+    "callback_events": [
+      "INSPECTOR_EDIT_EVENTS global=[\"B\", \"B\", \"C\", \"C\", \"-\"] local=[\"C\", \"-\", \"A\", \"-\"]"
+    ]
+  },
+  "scene_uid_gate": "scene-uids.log",
+  "lifecycle": "Both engine paths disconnect the previous target from that inspector. The local panel remains independent of the real Inspector dock. The stock editor leaves its current plugin attached to a still-live scene node until normal scene close.",
+  "raw_archive_sha256": "77f6b1b7110cc7bf5af86501f9e9bbad67204710fee379d1b4b4cab763f56754"
+}

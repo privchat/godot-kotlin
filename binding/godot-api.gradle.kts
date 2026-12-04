@@ -1368,12 +1368,16 @@ fun generatedMethod(
         // property, and `null` is how the engine clears it (`sprite.texture = null` in GDScript, C#'s nullable
         // reference). GLTFState::append_gltf_node explicitly documents a null source scene node during imports.
         // EditorData::add_custom_type retains the script and accepts an empty icon reference.
+        // The inspector entry points interpret a null target as clearing their current inspection.
         val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
             (declaring == "GLTFState" && method.name == "append_gltf_node" &&
                 index == 1 && argument.name == "godot_scene_node" && argument.type == "Node") ||
             (declaring == "MeshLibrary" && index == 1 && nullableMeshLibrarySlots[method.name] == argument.type) ||
             (declaring == "EditorPlugin" && method.name == "add_custom_type" &&
-                index == 3 && argument.name == "icon" && argument.type == "Texture2D")
+                index == 3 && argument.name == "icon" && argument.type == "Texture2D") ||
+            (index == 0 && argument.name == "object" && argument.type == "Object" &&
+                ((declaring == "EditorInterface" && method.name == "inspect_object") ||
+                    (declaring == "EditorInspector" && method.name == "edit")))
         val nullableCallable = argument.type == "Callable" && (argument.default == "Callable()" ||
             (declaring == "MultiplayerSpawner" && method.name == "set_spawn_function") ||
             (declaring == "SceneMultiplayer" && method.name == "set_auth_callback"))

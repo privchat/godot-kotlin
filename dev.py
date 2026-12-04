@@ -15978,6 +15978,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/editor-custom-types/run.py"),
                        "--out", str(LOGS / "editor-custom-types")],
                       "editor-custom-types-driver", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/editor-inspector-clear/run.py"),
+                       "--out", str(LOGS / "editor-inspector-clear")],
+                      "editor-inspector-clear-driver", timeout=75).strip())
         verify_editor_pipeline()
         print(execute([sys.executable, str(ROOT / "parity/export-customization/run.py"),
                        "--logs", str(LOGS / "export-customization")],
