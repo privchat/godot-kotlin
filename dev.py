@@ -15685,7 +15685,8 @@ def main():
                                 "private-member-prefix-negative", "private-member-binary-wide", "private-member-binary-narrow",
                                 "private-member-binary-exception", "private-member-binary-negative",
                                 "private-member-arithmetic-frames", "private-member-arithmetic-negative",
-                                "private-member-ordering-frames", "private-member-ordering-negative"):
+                                "private-member-ordering-frames", "private-member-ordering-negative",
+                                "private-member-lookup-frames", "private-member-lookup-negative"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", comparison_case,
                            "--log", str(LOGS / f"debugger-{comparison_case}-engine.log")],

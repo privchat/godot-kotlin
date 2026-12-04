@@ -7207,6 +7207,69 @@ class BreakStore : GodotScript() {
         return "$lower:$atLeast:$inlined:$continuationTrace:${foreign.continuationTrace}" // comparison frame negatives
     }
 
+    private operator fun MemberReadFrameValue.contains(`element key`: Int): Boolean { // lookup frame in declaration
+        val bound = limit.toLong() // lookup frame in local
+        continuationTrace += "C" // lookup frame in snapshot
+        return `element key` < bound // lookup frame in result
+    }
+
+    private operator fun MemberReadFrameValue.contains(value: Long): Boolean { // lookup frame not in declaration
+        val bound = limit.toLong() // lookup frame not in local
+        continuationTrace += "W" // lookup frame not in snapshot
+        return value < bound // lookup frame not in result
+    }
+
+    private operator fun MemberReadFrameValue.get(`grid index`: Int): Long { // lookup frame get declaration
+        val bound = limit.toLong() // lookup frame get local
+        continuationTrace += "G" // lookup frame get snapshot
+        if (`grid index` < 0) throw IndexOutOfBoundsException("negative authored index")
+        return bound * 10L + `grid index` // lookup frame get result
+    }
+
+    private inline operator fun InlineMemberReadFrameValue.contains(key: Int): Boolean {
+        continuationTrace += "I" // lookup frame inline in
+        return key < limit
+    }
+
+    private inline operator fun InlineMemberReadFrameValue.get(index: Int): Long {
+        continuationTrace += "J" // lookup frame inline get
+        return limit.toLong() + index
+    }
+
+    fun kotlin_private_member_lookup_frames(throwing: Boolean): String {
+        continuationTrace = ""
+        val callerLimit = 5L
+        val receiver = MemberReadFrameValue(callerLimit.toInt())
+        val included = 2.also { continuationTrace += "l" } in // lookup frame in call
+            (run { continuationTrace += "r"; receiver }) // lookup frame in operand
+        continuationTrace += "a" // lookup frame in resume
+        val excluded = 9L.also { continuationTrace += "x" } !in // lookup frame not in call
+            (run { continuationTrace += "y"; receiver }) // lookup frame not in operand
+        continuationTrace += "b" // lookup frame not in resume
+        var indexed = -1L
+        val caught = try {
+            indexed = receiver.also { continuationTrace += "t" }[ // lookup frame get call
+                (run { continuationTrace += "i"; if (throwing) -1 else 4 }), // lookup frame get operand
+            ]
+            continuationTrace += "c" // lookup frame get resume
+            false
+        } catch (_: IndexOutOfBoundsException) {
+            continuationTrace += "e" // lookup frame get caught
+            true
+        }
+        return "$included:$excluded:$indexed:$caught:$continuationTrace"
+    }
+
+    fun kotlin_private_member_lookup_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val included = with(foreign) { 2 in MemberReadFrameValue(5) }
+        val excluded = with(foreign) { 9L !in MemberReadFrameValue(5) }
+        val indexed = with(foreign) { MemberReadFrameValue(5)[4] }
+        val local = InlineMemberReadFrameValue(5)
+        return "$included:$excluded:$indexed:${1 in local}:${local[3]}:$continuationTrace:${foreign.continuationTrace}" // lookup frame negatives
+    }
+
     fun kotlin_member_extension_prefix(enabled: Boolean): String {
         continuationTrace = ""
         var count = 1L
@@ -13041,6 +13104,8 @@ private class MemberArithmeticFrameValue(val value: Long)
 private class InlineMemberArithmeticFrameValue(val value: Long)
 private class MemberScalarOrdering(val value: Long)
 private class InlineMemberScalarOrdering(val value: Long)
+private class MemberReadFrameValue(val limit: Int)
+private class InlineMemberReadFrameValue(val limit: Int)
 private class MemberPrefixValue(val value: Long)
 private class InlineMemberPrefixValue(val value: Long)
 

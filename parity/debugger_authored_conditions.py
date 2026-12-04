@@ -5215,6 +5215,69 @@ def private_member_ordering_negative(source):
     }, [([STORE, resumed, function], {"continuationTrace": "N", "rank": None, "limit": None})]
 
 
+def private_member_lookup_frames(source):
+    function = "kotlin_private_member_lookup_frames"
+    marked = {text.split("// lookup frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// lookup frame " in text}
+    names = ("in", "not in", "get")
+    snapshots, stacks = [], []
+    for throwing in (False, True):
+        descriptions = (
+            ("in", "contains", "element key", 2, "", "", "rl", "C", "resume"),
+            ("not in", "contains", "value", 9, "rlCa", "rlCa", "yx", "W", "resume"),
+            ("get", "get", "grid index", -1 if throwing else 4, "rlCayxWb", "rlCayxWbt", "ti", "G",
+             "caught" if throwing else "resume"),
+        )
+        for kind, author, formal, argument, before, operand_trace, effects, body_effect, finish in descriptions:
+            called = marked[f"{kind} call"]
+            operand = marked[f"{kind} operand"]
+            rows = (
+                (called, False, None, before),
+                (operand, False, None, operand_trace),
+                (marked[f"{kind} declaration"], True, None, before + effects),
+                (marked[f"{kind} local"], True, None, before + effects),
+                (marked[f"{kind} snapshot"], True, 5, before + effects),
+                (marked[f"{kind} {finish}"], False, None, before + effects + body_effect),
+            )
+            for line, own, bound, trace in rows:
+                frame = author if own else function
+                stack = [6, STORE, line, frame, STORE, operand, function] if own else [3, STORE, line, frame]
+                values = dict.fromkeys(("element key", "value", "grid index"))
+                if own:
+                    values[formal] = argument
+                indexed = None
+                if not own and kind == "get":
+                    indexed = 54 if not throwing and line == marked["get resume"] else -1
+                values.update(callerLimit=None if own else 5, bound=bound, indexed=indexed, continuationTrace=trace)
+                stacks.append(stack)
+                snapshots.append(([STORE, line, frame], values))
+    return {
+        "anchors": [marked[f"{kind} call"] for kind in names],
+        "step_after": [marked[f"{kind} {stage}"] for kind in names
+                       for stage in ("call", "operand", "declaration", "local")],
+        "out_after": [marked[f"{kind} snapshot"] for kind in names],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["element key", "value", "grid index", "callerLimit", "bound", "indexed"],
+        "results": ["true:true:54:false:rlCayxWbtiGc", "true:true:-1:true:rlCayxWbtiGe"],
+    }, snapshots
+
+
+def private_member_lookup_negative(source):
+    function = "kotlin_private_member_lookup_negative"
+    marked = {text.split("// lookup frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// lookup frame " in text}
+    resumed = marked["negatives"]
+    anchors = [marked[f"{kind} {stage}"] for kind in ("in", "not in", "get")
+               for stage in ("declaration", "local", "snapshot", "result")]
+    # The return-line breakpoint precedes both inline operations in its string template.
+    return {
+        "anchors": [*anchors, marked["inline in"], marked["inline get"], resumed],
+        "calls": [[function]], "results": ["true:true:54:true:8:IJ:CWG"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"continuationTrace": "", "bound": None, "grid index": None})]
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7554,6 +7617,8 @@ CASES = {
     "private-member-arithmetic-negative": private_member_arithmetic_negative,
     "private-member-ordering-frames": private_member_ordering_frames,
     "private-member-ordering-negative": private_member_ordering_negative,
+    "private-member-lookup-frames": private_member_lookup_frames,
+    "private-member-lookup-negative": private_member_lookup_negative,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,

@@ -1,0 +1,1907 @@
+{
+  "source_commit": "48b35859e0a9512689c0ea438fa5b1513f767f36",
+  "scope": "Same-instance private non-inline Kotlin member extension contains returning Boolean and single-index get returning a scalar. Official remote step into the correct Int or Long membership overload and indexed get, scalar formals and locals, source evaluation order, exception cleanup and caller restoration, foreign-instance and inline refusal.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "remote_protocol_source": "https://github.com/godotengine/godot/blob/c51ff06e8/core/debugger/remote_debugger.cpp#L427-L439",
+  "build_command": "cd binding && ./gradlew --offline deployDebugMacos",
+  "probe_command": "python3 -B -u parity/debugger_authored_conditions.py --case CASE --log PATH",
+  "runs": {
+    "baseline": {
+      "build_exit": 0,
+      "inputs_sha256": {
+        "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "binding/build/compiler-tools/godot-continuation-debug.jar": "a679d38823e76ac7721459077ea6306fad2c519639c8cbc68ac3e68ee84902a9",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "7ca21c00a8ad3ba11f2aff19b4b8bade064833233c2bf0ba168e1b054355e961"
+      },
+      "observations": {
+        "private-member-lookup-frames": {
+          "runner_exit": 1,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 26,
+          "results": [
+            "true:true:54:false:rlCayxWbtiGc",
+            "true:true:-1:true:rlCayxWbtiGe"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7243,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7244,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7211,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7212,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7246,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7247,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7217,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7218,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7251,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7252,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbt"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7223,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7224,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://game.gd",
+                34,
+                "run_probe"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": null
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7243,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7244,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7211,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7212,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7246,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7247,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7217,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7218,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7251,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7252,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbt"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7223,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7224,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://game.gd",
+                48,
+                "run_probe"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": null
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7243,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7211,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7212,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7246,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7217,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7218,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7251,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7223,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7224,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://game.gd",
+              34,
+              "run_probe"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7243,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7211,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7212,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7246,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7217,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7218,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7251,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7223,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7224,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://game.gd",
+              48,
+              "run_probe"
+            ]
+          ]
+        },
+        "private-member-lookup-negative": {
+          "runner_exit": 1,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 12,
+          "results": [
+            "true:true:54:true:8:IJ:CWG"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7211,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7212,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7213,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7217,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7218,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7219,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7223,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7224,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7226,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7270,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": 54,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7230,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": 54,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7235,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": 54,
+              "trace": "I"
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7211,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7212,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7213,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7217,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7218,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7219,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7223,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7224,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7226,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7270,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7230,
+              "kotlin_private_member_lookup_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7235,
+              "kotlin_private_member_lookup_negative"
+            ]
+          ]
+        },
+        "member-extension-when-membership": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "1:true:20:sazAxz",
+            "2:true:23:sazbzBxz",
+            "3:true:23:sazbzCxz"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "grouped-membership": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "true:true:false:true:43:rlcRLCxyz",
+            "true:true:true:true:57:rlcRLCtsuxyz"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "grouped-index-operands": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 4,
+          "results": [
+            "disabled:",
+            "22:39:27:33:trcgTRCgvsxyzg"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "grouped-index-assignments": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 3,
+          "results": [
+            "disabled:",
+            "17:37:33:arcvsxyzws"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-ordering-frames": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 44,
+          "results": [
+            "true:true:true:false:false:lWagIbmWcrI",
+            "true:true:false:false:true:lWagIbmWerI"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-ordering-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "true:true:true:N:WI"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-arithmetic-frames": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 40,
+          "results": [
+            "21:75:5:1:false:mMatTbdDcqQ",
+            "21:75:0:1:true:mMatTbdDeqQ"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        }
+      }
+    },
+    "candidate": {
+      "build_exit": 0,
+      "inputs_sha256": {
+        "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "binding/build/compiler-tools/godot-continuation-debug.jar": "a9e9a719656f3e3ec29ea41980ccde8fad5f4b1fefd44f1ee32cd38ca89c074a",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "636346b6e1a9f2484d1f8ace9f7537eb7b8cf4a7d981870eb1f53d66448d1b2e"
+      },
+      "observations": {
+        "private-member-lookup-frames": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 36,
+          "results": [
+            "true:true:54:false:rlCayxWbtiGc",
+            "true:true:-1:true:rlCayxWbtiGe"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7243,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7244,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7210,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": 2,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7211,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": 2,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7212,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": 2,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7245,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlC"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7246,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7247,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7216,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": 9,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7217,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": 9,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7218,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": 9,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7248,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayxW"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7251,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7252,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbt"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7222,
+                "get"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": 4,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7223,
+                "get"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": 4,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7224,
+                "get"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": 4,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7254,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": 54,
+              "trace": "rlCayxWbtiG"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7243,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7244,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7210,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": 2,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7211,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": 2,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7212,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": 2,
+              "value": null,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rl"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7245,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlC"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7246,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7247,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7216,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": 9,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7217,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": 9,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7218,
+                "contains"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": 9,
+              "grid index": null,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayx"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7248,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayxW"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7251,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7252,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbt"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7222,
+                "get"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": -1,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7223,
+                "get"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": -1,
+              "bound": null,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7224,
+                "get"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": -1,
+              "bound": 5,
+              "indexed": null,
+              "trace": "rlCayxWbti"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7257,
+                "kotlin_private_member_lookup_frames"
+              ],
+              "callerLimit": 5,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": -1,
+              "trace": "rlCayxWbtiG"
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7243,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7210,
+              "contains",
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7211,
+              "contains",
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7212,
+              "contains",
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7245,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7246,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7216,
+              "contains",
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7217,
+              "contains",
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7218,
+              "contains",
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7248,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7251,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7222,
+              "get",
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7223,
+              "get",
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7224,
+              "get",
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7254,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7243,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7210,
+              "contains",
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7211,
+              "contains",
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7212,
+              "contains",
+              "res://scripts/break_store.kt",
+              7244,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7245,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7246,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7216,
+              "contains",
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7217,
+              "contains",
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7218,
+              "contains",
+              "res://scripts/break_store.kt",
+              7247,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7248,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7251,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7222,
+              "get",
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7223,
+              "get",
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7224,
+              "get",
+              "res://scripts/break_store.kt",
+              7252,
+              "kotlin_private_member_lookup_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7257,
+              "kotlin_private_member_lookup_frames"
+            ]
+          ]
+        },
+        "private-member-lookup-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "true:true:54:true:8:IJ:CWG"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7270,
+                "kotlin_private_member_lookup_negative"
+              ],
+              "callerLimit": null,
+              "element key": null,
+              "value": null,
+              "grid index": null,
+              "bound": null,
+              "indexed": 54,
+              "trace": ""
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7270,
+              "kotlin_private_member_lookup_negative"
+            ]
+          ]
+        },
+        "member-extension-when-membership": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "1:true:20:sazAxz",
+            "2:true:23:sazbzBxz",
+            "3:true:23:sazbzCxz"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "grouped-membership": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "true:true:false:true:43:rlcRLCxyz",
+            "true:true:true:true:57:rlcRLCtsuxyz"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "grouped-index-operands": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 4,
+          "results": [
+            "disabled:",
+            "22:39:27:33:trcgTRCgvsxyzg"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "grouped-index-assignments": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 3,
+          "results": [
+            "disabled:",
+            "17:37:33:arcvsxyzws"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-ordering-frames": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 44,
+          "results": [
+            "true:true:true:false:false:lWagIbmWcrI",
+            "true:true:false:false:true:lWagIbmWerI"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-ordering-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "true:true:true:N:WI"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-arithmetic-frames": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 40,
+          "results": [
+            "21:75:5:1:false:mMatTbdDcqQ",
+            "21:75:0:1:true:mMatTbdDeqQ"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        }
+      }
+    }
+  },
+  "negative_snapshot_timing": "Only the assertion after running the fixture was revised to require an empty trace at the return breakpoint. Original runs fail the full-stack assertion first. Final application returns confirm both inline effects occurred after the stop.",
+  "preflight": {
+    "reused_native_product": true,
+    "existing_contains_runner_exit": 1,
+    "game_exit": 0,
+    "receiver_exit": 0,
+    "actual_full_stacks": [
+      [
+        3,
+        "res://scripts/break_store.kt",
+        2985,
+        "kotlin_member_extension_when_membership"
+      ],
+      [
+        3,
+        "res://scripts/break_store.kt",
+        2985,
+        "kotlin_member_extension_when_membership"
+      ]
+    ]
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "9cd6f0759bffe433b4a1262c30724a900c22983eed5438d8dac67dc4e20c1abd",
+  "members_sha256": {
+    "source.patch": "fd7f0e4a3c4cb8cc3cd657fcce5fbd5e933a7c329279bc7cf99c0de42d42b7fd",
+    "fixture.patch": "a7b7d2775596aafcad5c5e69b7e86ecfb27ae85d71b7f97def2e1f11bb29417c",
+    "fix.patch": "13fea2b7e71d172d349a9de74e0d0e5e6484ac30477c333ee1ae123c7c4fec10",
+    "run.zsh": "b47bd7e659c1932e32a1e83edf0392cae341f73f1e854f316002078513fd4b5c",
+    "run-candidate.zsh": "7457b6090f87725663a848fce46c1187da250cede9693ab9ba88929c04830619",
+    "prepare-candidate.zsh": "000906039d221ff583627e6082f4af100c07764e1b9f6eb4cfff626e01ae6f20",
+    "probes.zsh": "839a04bb5d54cfe1529e4ba8b9121be2e43dede9d42608673a8ef755e88eb440",
+    "compile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "compile.log": "ca014976d2f323a0422cbdf6550a97604620b7419eb7d213a6d4cca4df2c5b64",
+    "existing-contains.py": "3bc6cd3b63f9c845e633b309a80395604c85f313be40ceff21bd7944518c5417",
+    "existing-contains.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "existing-contains.log": "347a11d6e05e0c10b37f262ab7b03adb1c1b2db27a66b3d194d0a69e2e457e05",
+    "existing-contains.engine.log": "691cf9b30c8a083bf26fd739357435d1329314f247a4af8b6186a299ea2714de",
+    "existing-contains.inputs.sha256": "b0819f168b479a79cfcc756edd9ec65a18b652d5e9c3381880f0e6920b63c4de",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "48bce3f6e94bad72e778786f54adc957e33b5aa8a8143ac278c5a936f5d31754",
+    "baseline.inputs.sha256": "dbe530b989a6d2c95aed3bee5338931c8241405f23728ade60d806fb3215a921",
+    "baseline.private-member-lookup-frames.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.private-member-lookup-frames.log": "ff0be446700c6e83b229758bc805c71f0598dc3f91e62a56ca48c70804c4ecfa",
+    "baseline.private-member-lookup-frames.engine.log": "6d99eedccbf0859616f1e775a89616d2a6dc72917e1a02e4cf7dd06bbe5161aa",
+    "baseline.private-member-lookup-negative.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.private-member-lookup-negative.log": "bc2e7bc4e70fbc4722aeb1fd47736cc85aac2650ccb436983dbb048afaf82520",
+    "baseline.private-member-lookup-negative.engine.log": "446988d00177a611977d89fe823cf006627cb01444234ea87307cc2e9805ed89",
+    "baseline.member-extension-when-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.member-extension-when-membership.log": "3ee658fc296499dc810188197f182771bf2395f8ed702da003d61c898c3e95d0",
+    "baseline.member-extension-when-membership.engine.log": "e9a33cee7323d6a58800d164245b1c68e88656a6e5d3d9a18a7762fbf54316d4",
+    "baseline.grouped-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.grouped-membership.log": "a41337139e88a0bc43d0b03cda2f9d540be31fc7843ffde007d470267b9158d7",
+    "baseline.grouped-membership.engine.log": "8202862a29768c60776d050beec259fa3f770c9447e3a85532e95508c6c32e50",
+    "baseline.grouped-index-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.grouped-index-operands.log": "23b3dc74cdb0d6e9839bb68446ea1ea7408b71fd7575e4b30408b078260be3cf",
+    "baseline.grouped-index-operands.engine.log": "dc31c6895ed11a776552bd58da418c3e74fd2138da313f5823feee9d66a056d6",
+    "baseline.grouped-index-assignments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.grouped-index-assignments.log": "0b96c428bbc6c1ada4785dd56a0d2b07a75eb5ec78fb74a08fef71acae440d60",
+    "baseline.grouped-index-assignments.engine.log": "e55b0869cdca427fba7dbbf776dd1e7aaecc96fe2f1779c18c435767ef5cff25",
+    "baseline.private-member-ordering-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-ordering-frames.log": "aa43d3a9fb61265a766c8de4121de36bde94a2077d273d2abdd4bf37aec0d176",
+    "baseline.private-member-ordering-frames.engine.log": "8bdb1a0f003ce5a1e4fafc612a948a6853bcd600676f2b858a44852c6e578b58",
+    "baseline.private-member-ordering-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-ordering-negative.log": "0eafcf9d12fcc73c6086b6cda8c31017112cbfa287fefe771690d55533ae7476",
+    "baseline.private-member-ordering-negative.engine.log": "f454db1dff59aba53a189797c6ec397d18415a8a04dbb8e08ede8384dd984e70",
+    "baseline.private-member-arithmetic-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-arithmetic-frames.log": "44c980a872d1f4a0a2e9a3cc0e05be70744e4ea4f0406f31e5181c03d5b7be1e",
+    "baseline.private-member-arithmetic-frames.engine.log": "76be940af63b66690382480b6a4d859bab237651e174d05e7dcfafa757e1bf1d",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "f18bb2c86d6cb9fcc28fb964f7a26dfa7fbd961b0655c3921987d2794ece71c9",
+    "candidate.inputs.sha256": "106945d29130f546042e3510ca2475b39a29d54f3a93f7a143e3b8ac59f8b04e",
+    "candidate.private-member-lookup-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-lookup-frames.log": "61289d4ffb88c448ed2dc05950e701e045401efff3d654c1259caddf12701f76",
+    "candidate.private-member-lookup-frames.engine.log": "a7dcb642008d0c8bda2b5bdfc32884858499bd40570a18882ba2bce9e13a2940",
+    "candidate.private-member-lookup-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-lookup-negative.log": "e711bb26c5f0ba1e42ff6f27869df86490a5e692f387050710c3ba1ba342b0bf",
+    "candidate.private-member-lookup-negative.engine.log": "969a34d1c5957adf1245ae6ee716734c9e6fa67a7021c887823293ecf6ba5399",
+    "candidate.member-extension-when-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-extension-when-membership.log": "94c1366226d70b7e898ca97b28e5fbd4b90397829539063dcb080632cbb04c79",
+    "candidate.member-extension-when-membership.engine.log": "5fc278f59b689a3cc36a71dc48ef73e247c9dea49fe3ff0494bdcf6356f74ff3",
+    "candidate.grouped-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.grouped-membership.log": "d45e203527f2c2f9244c0ead1c3f0bcea596e65b295894c4f20bf7b0f1afe51f",
+    "candidate.grouped-membership.engine.log": "ee9033be5798769dc31a0657187af9b3e544bffc8c4f74a41bac78a746726207",
+    "candidate.grouped-index-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.grouped-index-operands.log": "d45753a8877d4fe6d89f5be45113244e597c9c074b2c627951ee7279ff8b5c0e",
+    "candidate.grouped-index-operands.engine.log": "bdf062580af6c269b607a0d5a19d0a11c5e89ced496cb2faa2af0e2c4dfe5655",
+    "candidate.grouped-index-assignments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.grouped-index-assignments.log": "6adc003a8f0e606dce97812426a6d84de4512ac45eb78f5bb4187804a951d9dd",
+    "candidate.grouped-index-assignments.engine.log": "4d72cfd6f0dc15ae039a53edb98bde492aa4632ae5580d7f88aaa2a3512f2c10",
+    "candidate.private-member-ordering-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-ordering-frames.log": "44148789f271f18647a5e3ac461cd32e74caf7ab5a2e6f99807281eb4331b1e6",
+    "candidate.private-member-ordering-frames.engine.log": "63c3ee6a50400fbf6d072af9b2acc03184859a222c1eab0b8782d2be38d04cee",
+    "candidate.private-member-ordering-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-ordering-negative.log": "643d6f9962314b97d60b56193b630b0169b750c8545b66e3fc22e6b75f4ebb71",
+    "candidate.private-member-ordering-negative.engine.log": "a282a31847bb5cd97c3a92db6ad280d1d8b94e288ff6e57520b27fc21f5b717c",
+    "candidate.private-member-arithmetic-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-arithmetic-frames.log": "fb5bace1d6b227bd24aaea3f901fb8d8e71763db4e827d1e36d9d73d55031345",
+    "candidate.private-member-arithmetic-frames.engine.log": "e9cf301bbe59406c24b7d30e4e5ed3c6bed7ca09e306fe0c9859157730d344c4"
+  }
+}

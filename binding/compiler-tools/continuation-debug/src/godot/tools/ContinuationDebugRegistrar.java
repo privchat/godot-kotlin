@@ -861,9 +861,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = operator.getParameters();
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
-            boolean binary = parameters.size() == 3 &&
-                (Set.of("plus", "minus", "times", "div", "rem").contains(name) ||
-                 name.equals("compareTo") && operator.getReturnType().equals(context.getIrBuiltIns().getIntType()));
+            var builtIns = context.getIrBuiltIns();
+            boolean binary = parameters.size() == 3 && switch (name) {
+                case "plus", "minus", "times", "div", "rem", "get" -> true;
+                case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
+                case "contains" -> operator.getReturnType().equals(builtIns.getBooleanType());
+                default -> false;
+            };
             if ((!prefix && !binary) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript")) return null;
