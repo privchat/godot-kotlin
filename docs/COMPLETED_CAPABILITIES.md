@@ -3034,6 +3034,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 冻结 `dc8bb92e0` 的第 9 步已通过 40 项编辑器检查，覆盖上下文补全、作者标签、精确参数名、包索引和预算内外接收者。整步仍在运行。[原始日志与产物摘要](../logs/development/beta3-formal-dc8-analysis-checkpoint/manifest.json)
 
+后续正式回归的 Analysis API 独立编辑器检查采用两路并行，单项时限、断言及同一探针内部会话顺序保持原样。用相同 beta3 产物对照四项实跑，串行 307 秒，两路 165 秒；选中和拒绝标记一致。 [串行与两路实跑](../logs/development/beta3-formal-analysis-two-workers/manifest.json)
+
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)

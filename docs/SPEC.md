@@ -739,6 +739,8 @@ ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交�
 
 ## 验收与发布
 
+后续正式回归的 Analysis API 独立编辑器检查采用两路并行，单项时限、断言及同一探针内部会话顺序保持原样。用相同 beta3 产物对照四项实跑，串行 307 秒，两路 165 秒；选中和拒绝标记一致。 [串行与两路实跑](../logs/development/beta3-formal-analysis-two-workers/manifest.json)
+
 候选 d8d50044 通过官方 beta3 C# 无头对照整组复验。174 项已纳入的对照与 36 个共享场景全部通过，包含纹理枚举校正。官方 .NET 归档摘要、签名与 SDK 10.0.403 经本机核验。 [完整证据](../logs/development/beta3-p0-round204-official-csharp-no-window/manifest.json)
 
 Git 编辑器基础回归分六组运行。各组分别记录退出状态、场景结果和同一引擎及库摘要。某组缺失、失败、重复或使用不同构建时，整组门禁失败。每场引擎时限保持。

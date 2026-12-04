@@ -95,7 +95,7 @@ def main():
         steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
     if args.analysis_api_dir is not None:
         jars = str(args.analysis_api_dir.resolve())
-        steps = [*steps, ["parity/editor_tooling.py", "--analysis-api-dir", jars],
+        steps = [*steps, ["parity/editor_tooling.py", "--analysis-api-dir", jars, "--analysis-jobs", "2"],
                  ["parity/editor_arity_bounds.py", "--analysis-api-dir", jars]]
     result_file = logs / "ci-results.json"
     staged_result = result_file.with_suffix(".json.tmp")
