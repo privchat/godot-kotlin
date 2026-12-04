@@ -79,6 +79,8 @@ GraphEdit 的 `getConnectionSnapshots`、`getConnectionSnapshotsFromNode`、`get
 
 用 `AStarGrid2D.getPointSnapshotsInRegion(Rect2i)` 可读取类型化寻路格点。每条快照包含 `Vector2i` 格点 ID、`Vector2` 世界位置、阻挡状态和 `Double` 权重。返回值按行排列且独立于源网格。选区会裁剪到已更新的网格，每次最多读取 4,096 格，大网格可分区读取。负尺寸、坐标端点溢出、尚待 `update()` 的网格或含非有限坐标／权重的引擎数据会拒绝整份结果。通用的 `getPointDataInRegion(...)` 仍按原签名使用。[官方双引擎对照](../logs/development/beta3-p0-astar-grid-snapshots/result.json)
 
+AStar2D、AStar3D 和 AStarGrid2D 的 `_estimate_cost` 与 `_compute_cost` 使用 Godot 原生 Float32 槽。Kotlin 的有限 Double 如果窄化为无穷，派发会退回引擎原有欧氏距离或网格预设启发函数。Float32 最大值、显式无穷、NaN 和可表示的负代价保留原有行为。
+
 用 `OggPacketSequence.getPacketPages()` 和 `setPacketPages(...)` 可按 `List<List<PackedByteArray>>` 读取和写入包页。原有 `getPacketData()` 和 `setPacketData(...)` 继续使用通用 Variant 行。脚本方法和 Inspector 也支持这份包页形状。保留空页、包顺序和无符号字节，最多 256 页、每页 256 包、整份 4096 包与 65536 字节。写包页时，采样率和 granule position 仍由 OggPacketSequence 的原生入口单独设置。[官方 beta3 音频与 Inspector 验收](../logs/development/beta3-p0-ogg-packet-pages/result.json)
 
 ## 已复核的虚方法调用点

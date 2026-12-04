@@ -440,6 +440,7 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     // Resolve aliases before inspecting values. Godot shares String and StringName
     // key identity and normalizes NodePath, while Kotlin stores their original spellings.
     val numbers = HashSet<Long>()
+    val decimals = HashSet<Double>()
     val names = HashSet<String>()
     val paths = HashSet<String>()
     val keyed = value.entries.map { entry ->
@@ -465,6 +466,15 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 if (!numbers.add(number)) return null
                 CValue.Number(number)
             }
+            is Float, is Double -> {
+                val decimal = (source as Number).toDouble()
+                // Godot keys compare Float and Double in one Variant type and share zero identity.
+                val identity = if (decimal == 0.0) 0.0 else decimal
+                if (!decimal.isFinite() || !decimals.add(identity)) return null
+                CValue.Decimal(decimal)
+            }
+            is Boolean -> CValue.Flag(source)
+            null -> CValue.Nil
             else -> return null
         }
         key to entry

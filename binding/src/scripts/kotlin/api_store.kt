@@ -213,6 +213,19 @@ class ApiStore : Node2D() {
             cycleRefused?.message == refused?.message
     }
 
+    fun api_debug_scalar_key_preview(): Boolean {
+        val mixedKeys = linkedMapOf<Any?, Long>(
+            null to 6L, false to 7L, 0L to 8L, 0.0 to 9L, true to 10L,
+            1L to 11L, 1.0 to 12L, 1.5f to 13L, 1.0000000000000002 to 14L,
+        )
+        val floatAliases = linkedMapOf<Any, Long>(1.5f to 1L, 1.5 to 2L)
+        val zeroAliases = linkedMapOf(0.0 to 1L, -0.0 to 2L)
+        val nanKey = mapOf(Double.NaN to 3L)
+        val infiniteKey = mapOf(Double.POSITIVE_INFINITY to 4L)
+        return mixedKeys.size == 9 && floatAliases.size == 2 && zeroAliases.size == 2 &&
+            nanKey.size == 1 && infiniteKey.size == 1
+    }
+
     private fun meshHasLod(rid: godot.scripting.RID): Boolean {
         if (RenderingServer.meshGetSurfaceCount(rid) != 1L) return false
         val rows = RenderingServer.meshGetSurface(rid, 0)["lods"] as? List<*>

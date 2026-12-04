@@ -9969,6 +9969,13 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnResourceLoadResult(state.user, $call)")
+        } else if (method.name in setOf("_estimate_cost", "_compute_cost") && method.returnType == "Double" &&
+            ((method.arguments.map { it.type } == listOf("Long", "Long") &&
+                (engineDerives(script.baseType, "AStar2D") || engineDerives(script.baseType, "AStar3D"))) ||
+                (method.arguments.map { it.type } == listOf("Vector2i", "Vector2i") &&
+                    engineDerives(script.baseType, "AStarGrid2D")))
+        ) {
+            line("    frame.returnAStarCost($call)")
         } else if (method.arguments.isEmpty() && method.returnType in setOf("Double", "Float") &&
             when (method.name) {
                 "_get_bpm" -> engineDerives(script.baseType, "AudioStream")

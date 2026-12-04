@@ -1181,10 +1181,16 @@ public final class SourceLookupShape {
                 return boundReceiverRoot(cast.getLeft(), depth + 1);
             if (value instanceof KtArrayAccessExpression indexed)
                 return boundReceiverRoot(indexed.getArrayExpression(), depth + 1);
-            // Every possible result must be a value. The existing expression walk
-            // verifies the condition, operators and the dependency closure of all arms.
-            if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS)
-                return boundReceiverRoot(binary.getLeft(), depth + 1) && boundReceiverRoot(binary.getRight(), depth + 1);
+            // A terminating fallback yields no receiver. The expression walk still
+            // verifies the jump target and the dependencies of the whole fallback.
+            if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS) {
+                var fallback = binary.getRight();
+                return boundReceiverRoot(binary.getLeft(), depth + 1)
+                        && (fallback instanceof KtThrowExpression
+                            || fallback instanceof KtReturnExpression returned && returned.getTargetLabel() == null
+                                && returned.getReturnedExpression() == null
+                            || boundReceiverRoot(fallback, depth + 1));
+            }
             if (value instanceof KtIfExpression conditional)
                 return boundReceiverRoot(conditional.getThen(), depth + 1)
                         && boundReceiverRoot(conditional.getElse(), depth + 1);
@@ -1192,7 +1198,7 @@ public final class SourceLookupShape {
             if (value instanceof KtTryExpression attempt) {
                 var catches = attempt.getCatchClauses();
                 return catches.size() <= 8 && boundBranchResult(attempt.getTryBlock(), depth + 1)
-                        && catches.stream().allMatch(clause -> boundBranchResult(clause.getCatchBody(), depth + 1));
+                        && catches.stream().allMatch(clause -> boundCatchResult(clause, depth + 1));
             }
             if (!(value instanceof KtQualifiedExpression qualified)) return false;
             var selector = qualified.getSelectorExpression();
@@ -1220,6 +1226,14 @@ public final class SourceLookupShape {
             }
         }
 
+        private boolean boundCatchResult(KtCatchClause clause, int depth) {
+            var body = clause.getCatchBody();
+            if (body instanceof KtBlockExpression block && block.getStatements().size() == 1
+                    && block.getStatements().get(0) instanceof KtThrowExpression thrown && caughtRethrow(thrown))
+                return true;
+            return boundBranchResult(body, depth);
+        }
+
         private boolean boundBranchResult(KtExpression body, int depth) {
             if (!(body instanceof KtBlockExpression block)) return false;
             var statements = block.getStatements();
@@ -1229,8 +1243,13 @@ public final class SourceLookupShape {
             frames.push(new TreeMap<>());
             try {
                 for (int index = 0; index < statements.size() - 1; ++index) {
-                    if (!(statements.get(index) instanceof KtProperty local) || !bindReceiverResultLocal(local))
+                    var statement = statements.get(index);
+                    if (statement instanceof KtProperty local) {
+                        if (!bindReceiverResultLocal(local)) return false;
+                    } else if (!(statement instanceof KtDestructuringDeclaration declaration)
+                            || declaration.getInitializer() == null || !destructure(declaration)) {
                         return false;
+                    }
                 }
                 return boundReceiverRoot(statements.get(statements.size() - 1), depth);
             } finally {

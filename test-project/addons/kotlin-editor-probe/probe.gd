@@ -19094,15 +19094,28 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var scoped_when_ok := await _await_compiler_options(editor, scoped_when, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var scoped_try := branch_prefix + "    (try { val chosen = panel.current; chosen } catch (failure: IllegalStateException) { val chosen = panel.resolve(input = 3); chosen })" + branch_suffix
 	var scoped_try_ok := await _await_compiler_options(editor, scoped_try, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var elvis_return := branch_prefix + "    (preferred ?: return)" + branch_suffix
+	var elvis_return_ok := await _await_compiler_options(editor, elvis_return, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var elvis_throw := elvis_return.replace("?: return", "?: throw IllegalStateException()")
+	var elvis_throw_ok := await _await_compiler_options(editor, elvis_throw, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var destructured_prefix := "package p5234.budget\nfun inspectDestructured(candidates: P5260CompletionBundle, panel: P5260Panel, flag: Boolean) {\n"
+	var destructured_suffix := branch_suffix + "class P5260CompletionBundle(val value: P5260Subject) { operator fun component1() = value; operator fun component2() = value }\n"
+	var destructured_if := destructured_prefix + "    (if (flag) { val (preferred, _) = candidates; preferred } else { panel.current })" + destructured_suffix
+	var destructured_if_ok := await _await_compiler_options(editor, destructured_if, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var destructured_try := destructured_prefix + "    (try { val (preferred, _) = candidates; preferred } catch (failure: IllegalStateException) { throw failure })" + destructured_suffix
+	var destructured_try_ok := await _await_compiler_options(editor, destructured_try, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
 		" braced_if=", braced_if_ok, " braced_when=", braced_when_ok, " try_result=", try_ok,
 		" not_null=", asserted_ok, " index=", indexed_ok, " cast=", cast_ok, " safe_cast=", safe_cast_ok,
-		" scoped_if=", scoped_if_ok, " scoped_when=", scoped_when_ok, " scoped_try=", scoped_try_ok)
+		" scoped_if=", scoped_if_ok, " scoped_when=", scoped_when_ok, " scoped_try=", scoped_try_ok,
+		" elvis_return=", elvis_return_ok, " elvis_throw=", elvis_throw_ok,
+		" destructured_if=", destructured_if_ok, " destructured_try=", destructured_try_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
 		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
-		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok
+		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok \
+		and elvis_return_ok and elvis_throw_ok and destructured_if_ok and destructured_try_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

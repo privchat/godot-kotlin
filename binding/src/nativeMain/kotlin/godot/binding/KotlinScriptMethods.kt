@@ -2842,6 +2842,17 @@ internal class ScriptCallFrame(
         ok(rError)
     }
 
+    fun returnAStarCost(value: Double) {
+        if (value.isFinite() && value.toFloat().isInfinite()) {
+            // The pinned engine reads these results as real_t. Declining an unrepresentable
+            // finite cost lets GDVIRTUAL use the original distance or the configured grid heuristic.
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnDouble(value)
+    }
+
     fun returnBoolean(value: Boolean) {
         variantWriteBool(rReturn, value)
         ok(rError)
