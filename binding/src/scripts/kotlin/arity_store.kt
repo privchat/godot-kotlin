@@ -29,13 +29,30 @@
 // refusal with a `file:line` message. `arity_probe.gd` measures only what has to happen once such a table runs.
 package test.project
 
+import godot.scripting.AABB
+import godot.scripting.Basis
+import godot.scripting.Callable
+import godot.scripting.Color
 import godot.scripting.Export
 import godot.scripting.GodotObject
 import godot.scripting.GodotScript
 import godot.scripting.Node
 import godot.scripting.NodePath
+import godot.scripting.Plane
+import godot.scripting.Projection
+import godot.scripting.Quaternion
+import godot.scripting.Rect2
+import godot.scripting.Rect2i
 import godot.scripting.RefCounted
 import godot.scripting.StringName
+import godot.scripting.Transform2D
+import godot.scripting.Transform3D
+import godot.scripting.Vector2
+import godot.scripting.Vector2i
+import godot.scripting.Vector3
+import godot.scripting.Vector3i
+import godot.scripting.Vector4
+import godot.scripting.Vector4i
 
 class ArityStore : GodotScript() {
     @Export var marks: Long = 0
@@ -182,7 +199,7 @@ class ArityStore : GodotScript() {
     fun arity_debug_rest_float(vararg xs: Float): String = xs.joinToString("/")
     fun arity_debug_rest_int(vararg xs: Int): String = xs.joinToString("/")
     fun arity_debug_rest_byte(vararg xs: Byte): String = xs.joinToString("/")
-    fun arity_debug_rest_unsupported(vararg xs: NodePath): Long = xs.size.toLong()
+    fun arity_debug_rest_paths(vararg xs: NodePath): Long = xs.size.toLong()
     fun arity_debug_zero_defaults(number: Long = 0L, flag: Boolean = false, text: String = ""): String =
         "$number/$flag/$text"
     fun arity_debug_nullable_default(node: Node? = null): Boolean = node == null
@@ -193,5 +210,31 @@ class ArityStore : GodotScript() {
     }
 
     fun arity_debug_fixed_name(name: StringName): String = name.text
+
+    fun arity_debug_rest_names(vararg xs: StringName): Long = xs.size.toLong()
+    fun arity_debug_rest_unsupported(vararg xs: Callable): Long = xs.size.toLong()
+
+    fun arity_debug_rest_vector2(vararg xs: Vector2): Long = xs.size.toLong()
+    fun arity_debug_rest_vector2i(vararg xs: Vector2i): Long = xs.size.toLong()
+    fun arity_debug_rest_rect2(vararg xs: Rect2): Long = xs.size.toLong()
+    fun arity_debug_rest_rect2i(vararg xs: Rect2i): Long = xs.size.toLong()
+    fun arity_debug_rest_vector3(vararg xs: Vector3): Long = xs.size.toLong()
+    fun arity_debug_rest_vector3i(vararg xs: Vector3i): Long = xs.size.toLong()
+    fun arity_debug_rest_transform2d(vararg xs: Transform2D): Long = xs.size.toLong()
+    fun arity_debug_rest_vector4(vararg xs: Vector4): Long = xs.size.toLong()
+    fun arity_debug_rest_vector4i(vararg xs: Vector4i): Long = xs.size.toLong()
+    fun arity_debug_rest_plane(vararg xs: Plane): Long = xs.size.toLong()
+    fun arity_debug_rest_quaternion(vararg xs: Quaternion): Long = xs.size.toLong()
+    fun arity_debug_rest_aabb(vararg xs: AABB): Long = xs.size.toLong()
+    fun arity_debug_rest_basis(vararg xs: Basis): Long = xs.size.toLong()
+    fun arity_debug_rest_transform3d(vararg xs: Transform3D): Long = xs.size.toLong()
+    fun arity_debug_rest_projection(vararg xs: Projection): Long = xs.size.toLong()
+    fun arity_debug_rest_color(vararg xs: Color): Long = xs.size.toLong()
+
+    fun arity_debug_rest_vector_body(vararg xs: Vector2): String {
+        val first = xs[0].x // engine typed rest authored before
+        (xs as Array<Vector2>)[0] = Vector2(first + 10.0, xs[0].y)
+        return "$first:${xs[0].x}" // engine typed rest authored after
+    }
 
 }

@@ -881,9 +881,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var elementType = rest.getVarargElementType();
             if (!elementType.equals(IrTypesKt.makeNotNull(elementType))) return;
             var element = IrTypesKt.getClassFqName(elementType);
-            if (element == null || !switch (element.asString()) {
+            if (element == null || !isAccessorMathType(elementType) && !switch (element.asString()) {
                 case "kotlin.Long", "kotlin.Double", "kotlin.Boolean", "kotlin.String",
-                    "kotlin.Int", "kotlin.Short", "kotlin.Byte", "kotlin.Float" -> true;
+                    "kotlin.Int", "kotlin.Short", "kotlin.Byte", "kotlin.Float",
+                    "godot.scripting.StringName", "godot.scripting.NodePath" -> true;
                 default -> false;
             }) return;
             var declaration = site(function.getStartOffset());

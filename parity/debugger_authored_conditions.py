@@ -56,6 +56,10 @@ func run_probe() -> void:
             for index in arguments.size():
                 if arguments[index] is float:
                     arguments[index] = int(arguments[index])
+        for index in fixture.get("node_path_arguments", {}).get(str(values.size()), []):
+            arguments[int(index)] = NodePath(arguments[int(index)])
+        for index in fixture.get("variant_literal_arguments", {}).get(str(values.size()), []):
+            arguments[int(index)] = str_to_var(arguments[int(index)])
         for index in fixture.get("vector2_arguments", {}).get(str(values.size()), []):
             var pair: Array = arguments[int(index)]
             arguments[int(index)] = Vector2(float(pair[0]), float(pair[1]))
@@ -74,6 +78,13 @@ func run_probe() -> void:
         alternate.free()
     var state: String = KotlinScript.new().probe_state()
     var live := int(state.get_slice("instances_alive=", 1).get_slice(" ", 0))
+    if fixture.get("verify_rest_borrow_cleanup", false):
+        var borrowed := state.get_slice("cb_borrowed=", 1).get_slice(" ", 0)
+        var borrow_count := state.get_slice("cb_borrow_live=", 1).get_slice("]", 0)
+        print("AUTHORED_CONDITIONS_REST_BORROWS borrowed=", borrowed, " live=", borrow_count)
+        if borrowed != "1" or borrow_count != "0":
+            quit(1)
+            return
     EngineDebugger.send_message("authored_conditions_probe:done", [values, DisplayServer.get_name(), live])
     await create_timer(0.35).timeout
     var expected: Array = fixture.results
@@ -8320,7 +8331,110 @@ def engine_call_fixed_controls(source):
     }, expected
 
 
+def engine_call_value_rest_paths(source):
+    name = "arity_debug_rest_paths"
+    if not any(f"fun {name}(" in text for text in source):
+        name = "arity_debug_rest_unsupported"
+    declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+    frame = [ARITY_STORE, declaration, name]
+    expression = "xs.size()"
+    return {
+        "anchors": [declaration], "calls": [[name, "Hero/Body:position", "Ω/%Trail"]],
+        "results": [2], "node_path_arguments": {"0": [0, 1]}, "integer_result_indices": [0],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame]],
+        "variant_frame_prefix": name, "variant_values": {"xs": ['[NodePath("Hero/Body:position"), NodePath("Ω/%Trail")]']},
+        "expected_variants": [[declaration, "xs", "Array"]],
+        "evaluation_queries": {declaration: expression},
+        "expected_evaluations": [[declaration, expression, 2]], "unique_locals": ["xs"],
+        "present_locals": {declaration: ["xs"]},
+    }, [(frame, {})]
+
+
+def engine_call_value_rest_shapes(source):
+    literals = [
+        ("Vector2", "Vector2(1.5, -2)"), ("Vector2i", "Vector2i(2, -3)"),
+        ("Rect2", "Rect2(1, 2, 3, 4)"), ("Rect2i", "Rect2i(3, 4, 5, 6)"),
+        ("Vector3", "Vector3(1, -2, 3)"), ("Vector3i", "Vector3i(-1, 2, -3)"),
+        ("Transform2D", "Transform2D(1, 0, 0, 1, 2, 3)"),
+        ("Vector4", "Vector4(1, 2, 3, 4)"), ("Vector4i", "Vector4i(4, 3, 2, 1)"),
+        ("Plane", "Plane(0, 1, 0, 4)"), ("Quaternion", "Quaternion(0, 0, 0, 1)"),
+        ("AABB", "AABB(1, 2, 3, 4, 5, 6)"), ("Basis", "Basis(1, 0, 0, 0, 1, 0, 0, 0, 1)"),
+        ("Transform3D", "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 2, 3)"),
+        ("Projection", "Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"),
+        ("Color", "Color(0.25, 0.5, 0.75, 1)"),
+    ]
+    calls = [[f"arity_debug_rest_{name.lower()}", literal] for name, literal in literals]
+    calls.append(["arity_debug_rest_names", "ordinary", "Ω"])
+    expected = []
+    for name, *_ in calls:
+        declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+        expected.append((([ARITY_STORE, declaration, name]), {}))
+    lines = [frame[1] for frame, _ in expected]
+    expression = "typeof(xs[0])"
+    return {
+        "anchors": lines, "calls": calls, "results": [1] * len(literals) + [2],
+        "integer_results": True, "string_name_arguments": {str(len(literals)): [1]},
+        "variant_literal_arguments": {str(index): [0] for index in range(len(literals))},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "variant_frame_prefix": "arity_debug_rest_",
+        "variant_values": {"xs": [f"[{literal}]" for _, literal in literals] + ['[&"ordinary", &"Ω"]']},
+        "expected_variants": [[line, "xs", "Array"] for line in lines],
+        "evaluation_queries": dict.fromkeys(lines, expression),
+        "expected_evaluations": [[line, expression, kind] for line, kind in zip(lines, range(5, 22), strict=True)],
+        "unique_locals": ["xs"],
+    }, expected
+
+
+def engine_call_value_rest_body(source):
+    name = "arity_debug_rest_vector_body"
+    body = method_lines(source, name)
+    entry, before, after = [next(line for line, text in body if marker in text)
+                             for marker in (f"fun {name}(", "authored before", "authored after")]
+    lines = [entry, before, after]
+    expected = [([ARITY_STORE, line, name], {"first": value}) for line, value in zip(lines, [None, None, 2.0])]
+    expression = "xs[0].x"
+    return {
+        "anchors": lines, "step_after": [entry], "calls": [[name, "Vector2(2, 4)"]], "results": ["2.0:12.0"],
+        "variant_literal_arguments": {"0": [0]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "variant_frame_prefix": name, "variant_values": {"xs": ["[Vector2(2, 4)]", "[Vector2(2, 4)]", "[Vector2(12, 4)]"]},
+        "expected_variants": [[line, "xs", "Array"] for line in lines],
+        "evaluation_queries": dict.fromkeys(lines, expression),
+        "expected_evaluations": [[line, expression, x] for line, x in zip(lines, [2, 2, 12])],
+        "unique_locals": ["xs", "first"],
+    }, expected
+
+
+def engine_call_value_rest_refusals(source):
+    vector, path, borrowed = "arity_debug_rest_vector2", "arity_debug_rest_paths", "arity_debug_rest_unsupported"
+    cases = [
+        ([vector], 0, {"xs": []}),
+        ([vector, *(["Vector2(1, 2)"] * 65)], 65, {"xs": "<collection exceeds debug limit>"}),
+        ([path, "x" * 4097], 1, {"xs": "<collection exceeds debug limit>"}),
+        ([vector, "Vector2(1, 2)", False], None, {"xs": "<collection unavailable>"}),
+        ([borrowed], 1, {"xs": None}),
+    ]
+    expected = []
+    for (name, *_), _, values in cases:
+        line = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+        expected.append(([ARITY_STORE, line, name], values))
+    return {
+        "anchors": sorted({frame[1] for frame, _ in expected}), "calls": [args for args, _, _ in cases],
+        "results": [result for _, result, _ in cases], "integer_result_indices": [0, 1, 2, 4],
+        "variant_literal_arguments": {"1": list(range(65)), "3": [0]}, "node_path_arguments": {"2": [0]},
+        "engine_callbacks": {borrowed: "arity_plain"}, "expected_call_errors": [vector],
+        "verify_rest_borrow_cleanup": True,
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "present_locals": {expected[0][0][1]: ["xs"]},
+        "absent_locals": {expected[-1][0][1]: ["xs"]}, "unique_locals": ["xs"],
+    }, expected
+
+
 DIRECT_METHOD_CASES = {
+    "engine-call-value-rest-paths": engine_call_value_rest_paths,
+    "engine-call-value-rest-shapes": engine_call_value_rest_shapes,
+    "engine-call-value-rest-body": engine_call_value_rest_body,
+    "engine-call-value-rest-refusals": engine_call_value_rest_refusals,
     "engine-call-fixed-mixed": engine_call_fixed_mixed,
     "engine-call-fixed-float": engine_call_fixed_float,
     "engine-call-fixed-step": engine_call_fixed_step,

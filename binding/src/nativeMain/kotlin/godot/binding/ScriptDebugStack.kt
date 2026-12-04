@@ -126,19 +126,8 @@ internal class ScriptStackFrame(
         authoredRest?.let { return snapshotDebugArray(it) }
         pendingRest?.let { return it }
         val count = (call.argumentCount - method.argumentCount).coerceAtLeast(0L)
-        if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
-        val items = ArrayList<CValue>(count.toInt())
-        var remainingText = MAX_DEBUG_COLLECTION_TEXT
-        for (index in 0 until count.toInt()) {
-            val item = rest.read(call, method.argumentCount + index)
-                ?: return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
-            if (item is String) {
-                remainingText -= item.length
-                if (remainingText < 0) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
-            }
-            items.add(debugValue(item))
-        }
-        return CValue.Items(items).also { pendingRest = it }
+        return snapshotDebugRest(count) { index -> rest.read(call, method.argumentCount + index) }
+            .also { pendingRest = it }
     }
 
     private fun isEngineArgumentShadowed(name: String): Boolean =

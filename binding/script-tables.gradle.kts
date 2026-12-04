@@ -10468,7 +10468,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             val element = types.getValue(rest.type)
             line("            varargType = ${element.variantEnum},")
-            if (rest.type in varargElementTypes) {
+            if (rest.type in varargElementTypes || rest.type in mathTypes || rest.type in setOf("StringName", "NodePath")) {
                 val read = readerCall(element, "index")
                 line("            debugRest = ScriptDebugRest(\"${rest.name}\") { frame, index -> frame.$read },")
             }

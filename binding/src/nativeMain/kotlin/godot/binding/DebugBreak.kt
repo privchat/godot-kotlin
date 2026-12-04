@@ -236,6 +236,21 @@ internal fun snapshotDebugArray(value: Any?): CValue? {
     }
 }
 
+/** The generated reader yields only detached values; a bad engine argument refuses the entire snapshot. */
+internal fun snapshotDebugRest(count: Long, read: (Int) -> Any?): CValue {
+    if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
+    return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
+        val size = count.toInt()
+        if (!budget.enter(0, size)) return@snapshotCollection null
+        val values = ArrayList<CValue>(size)
+        for (index in 0 until size) {
+            val value = read(index) ?: return@snapshotCollection null
+            values.add(captureAccessorItem(value, 1, budget) ?: return@snapshotCollection null)
+        }
+        CValue.Items(values)
+    }
+}
+
 private fun detachedGodotDebugValue(value: Any?, budget: AccessorCollectionBudget? = null): CValue? = when (value) {
     is godot.scripting.StringName ->
         if (budget?.text(value.text.length) == false) null else CValue.Name(value.text)
