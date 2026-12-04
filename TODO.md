@@ -51,6 +51,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 索引读写里的回调重载导航**。大型项目中，Kotlin 直接把绑定方法引用传给索引 get，或作为简单 set 的右侧值时，跳转按各自的调用类型选择目标。279 文件 CodeEdit 从 1/5 提升至 5/5。缺少精确方法或索引操作符时拒绝，保留缓冲区、光标和磁盘。正式回归退出 0。 [实跑证据](logs/development/beta3-p0-indexed-callback-reference/manifest.json)
+
 - [x] **P0-03 · 调试器显示 Kotlin 固定参数的实际执行值**。Godot 传入的数值和字符串按 Kotlin 方法实际使用的精度与类型显示。官方无头验证 23 个停点、18 次 Watch 和七项相邻回归。超宽数值仍被引擎拒绝，动态 Variant 类型保全。 [实跑证据](logs/development/beta3-p0-engine-call-fixed-formals/manifest.json)
 
 - [x] **P0-04 · 随机音频带权空槽和顺序试听**。AudioStreamRandomizer 支持插入和清空带权空槽，保留其他音轨和既有权重。官方普通版、C# 和 Kotlin 的八项结果一致，覆盖顺序播放跳空、全空不播放、两种资源存读和旧引用释放。超宽索引在调用引擎前拒绝，三项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-randomizer-null-streams/manifest.json)

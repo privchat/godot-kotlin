@@ -1198,7 +1198,7 @@ public final class SourceLookupShape {
         private boolean boundReference(KtCallableReferenceExpression reference) {
             if (!(reference.getCallableReference() instanceof KtNameReferenceExpression target)) return false;
             boolean selected = target == use;
-            if (selected && !directReferenceArgument(reference)) return false;
+            if (selected && !consumedReference(reference)) return false;
             var receiver = reference.getReceiverExpression();
             var root = receiver;
             for (int depth = 0; depth < 6; ++depth) {
@@ -1220,14 +1220,29 @@ public final class SourceLookupShape {
             return true;
         }
 
-        private static boolean directReferenceArgument(KtCallableReferenceExpression reference) {
+        private static KtExpression groupedReference(KtCallableReferenceExpression reference) {
             KtExpression value = reference;
             for (int depth = 0; depth < 6 && value.getParent() instanceof KtParenthesizedExpression group; ++depth)
                 value = group;
-            return value.getParent() instanceof KtValueArgument argument
-                    && argument.getArgumentExpression() == value && argument.getSpreadElement() == null
-                    && argument.getParent() instanceof KtValueArgumentList list
-                    && list.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == list;
+            return value;
+        }
+
+        private static KtArrayAccessExpression referenceIndexWrite(KtExpression value) {
+            return value.getParent() instanceof KtBinaryExpression assignment
+                    && assignment.getOperationToken() == KtTokens.EQ && assignment.getRight() == value
+                    && assignment.getLeft() instanceof KtArrayAccessExpression access ? access : null;
+        }
+
+        private static boolean consumedReference(KtCallableReferenceExpression reference) {
+            var value = groupedReference(reference);
+            if (value.getParent() instanceof KtValueArgument argument) {
+                return argument.getArgumentExpression() == value && argument.getSpreadElement() == null
+                        && argument.getParent() instanceof KtValueArgumentList list
+                        && list.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == list;
+            }
+            if (referenceIndexWrite(value) != null) return true;
+            var access = PsiTreeUtil.getParentOfType(value, KtArrayAccessExpression.class, true, KtFile.class);
+            return access != null && access.getIndexExpressions().contains(value);
         }
 
         private boolean castReceiver(KtBinaryExpressionWithTypeRHS cast, int depth) {
@@ -1239,14 +1254,19 @@ public final class SourceLookupShape {
         }
 
         private boolean readIndex(KtArrayAccessExpression access, int depth) {
+            if (!indexOperands(access, depth)) return false;
+            // The operator participates in overload selection even when no call is written.
+            names.add("get");
+            receiverChain = true;
+            return true;
+        }
+
+        private boolean indexOperands(KtArrayAccessExpression access, int depth) {
             var indices = access.getIndexExpressions();
             if (indices.isEmpty() || indices.size() > 8) return false;
             for (var index : indices) {
                 if (!expression(index, false, depth)) return false;
             }
-            // The operator participates in overload selection even when no call is written.
-            names.add("get");
-            receiverChain = true;
             return true;
         }
 
@@ -1415,11 +1435,16 @@ public final class SourceLookupShape {
             // Scoped template lookup can prove read dependencies, not interpolation writes.
             if (value == null || PsiTreeUtil.getParentOfType(value, KtBlockStringTemplateEntry.class,
                     true, KtFile.class) != null) return false;
-            if (indexedUpdate && value instanceof KtArrayAccessExpression access) {
-                // An indexed update reads and writes the same evaluated indices. Keep both
-                // operator families in the witness before FIR checks the update and its result.
+            if (value instanceof KtArrayAccessExpression access) {
+                boolean referenceWrite = use.getParent() instanceof KtCallableReferenceExpression reference
+                        && reference.getCallableReference() == use
+                        && referenceIndexWrite(groupedReference(reference)) == access;
+                if (!indexedUpdate && !referenceWrite) return false;
+                // An indexed assignment uses set. An update also needs the original get.
                 names.add("set");
-                return receiver(access.getArrayExpression(), depth) && readIndex(access, depth);
+                receiverChain = true;
+                return receiver(access.getArrayExpression(), depth)
+                        && (indexedUpdate ? readIndex(access, depth) : indexOperands(access, depth));
             }
             var leaf = value instanceof KtQualifiedExpression qualified ? qualified.getSelectorExpression() : value;
             if (!(leaf instanceof KtNameReferenceExpression reference)) return false;

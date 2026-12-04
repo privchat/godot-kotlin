@@ -2643,7 +2643,11 @@ fun Any.specialize(value: Int): Surface<FallbackLeaf> = Surface(Cell(FallbackLea
                         (sources / "OtherReceiver.kt").write_text("package proof.other\nclass ExtensionReceiver\n")
                     if mode == "kbudgetboundcallablereference":
                         (sources / "BoundConsumer.kt").write_text(
-                            "package proof.reference\nfun consumeReference(callback: (Int) -> Int): Int = callback(7)\n")
+                            "package proof.reference\nfun consumeReference(callback: (Int) -> Int): Int = callback(7)\n"
+                            "class IndexedReferenceRegistry {\n"
+                            "    operator fun get(callback: (Int) -> Int): Int = callback(7)\n"
+                            "    operator fun set(slot: Int, callback: (Int) -> Int) {}\n"
+                            "}\n")
                     if mode == "kbudgetinferredreceiver":
                         (sources / "OtherFactory.kt").write_text(
                             "package proof.factory\nfun ExtensionReceiver(): proof.reference.ExtensionReceiver = "

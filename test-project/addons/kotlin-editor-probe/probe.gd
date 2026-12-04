@@ -25691,9 +25691,17 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		positives.append(found and editor.text == source and editor.get_caret_line() == 0)
 	var argument_source := header + "fun inspectReference(subject: ExtensionReceiver): Int = consumeReference((subject)::referencePick)\n"
 	var argument_lookup := true
+	var indexed_get := true
+	var indexed_set := true
 	if mode == "bound":
+		var int_reference := "fun ExtensionReceiver.referencePick(value: Int)"
+		var consumer_row := header.count("\n")
 		argument_lookup = await _budget_lambda_target(editor, base, argument_source, "ZInt.kt",
-			"fun ExtensionReceiver.referencePick(value: Int)", header.count("\n"), "referencePick")
+			int_reference, consumer_row, "referencePick")
+		var indexed_get_source := header + "fun inspectReference(subject: ExtensionReceiver, registry: IndexedReferenceRegistry): Int = registry[subject::referencePick]\n"
+		indexed_get = await _budget_lambda_target(editor, base, indexed_get_source, "ZInt.kt", int_reference, consumer_row, "referencePick")
+		var indexed_set_source := header + "fun inspectReference(subject: ExtensionReceiver, registry: IndexedReferenceRegistry) {\n    registry[3] = (subject::referencePick)\n}\n"
+		indexed_set = await _budget_lambda_target(editor, base, indexed_set_source, "ZInt.kt", int_reference, consumer_row + 1, "referencePick")
 	var refusals: Array[bool] = []
 	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
 	var first_choice := "val chosen: PrivateInt<Int> = " if package_hops else "val chosen = "
@@ -25786,6 +25794,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		print("KOTLIN_BUDGET_DIRECT_CALLBACK_REFERENCE exact=", argument_lookup, " omitted_refused=", argument_omitted,
 			" disk=", unchanged, " over_budget=", over_budget)
 		_check(argument_lookup and argument_omitted, "direct bound callback reference lost its consumer type or dependency proof")
+		print("KOTLIN_BUDGET_INDEXED_CALLBACK_REFERENCE get=", indexed_get, " set=", indexed_set,
+			" disk=", unchanged, " over_budget=", over_budget)
+		_check(indexed_get and indexed_set, "indexed bound callback reference lost its operator's expected type")
 	var boundary := " extension_scope_refused=" if local else " incompatible_refused="
 	if alias:
 		boundary = " external_alias_refused="

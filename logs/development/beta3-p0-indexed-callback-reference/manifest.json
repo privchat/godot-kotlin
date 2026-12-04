@@ -1,0 +1,119 @@
+{
+  "scope": "Official Godot 4.8.beta3 Standard macOS arm64 headless CodeEdit. A bound callable reference supplied directly to an indexed getter or the right-hand side of simple indexed assignment uses the original operator candidate's expected type. Kotlin chooses the String callback for get and the Int callback for the precise Slot set. Grouping preserves both results. Invalid indices, invisible methods, omission of the precise callback overload or omission of the precise set operator refuse. Unsaved buffers, the caret, the read-only preview and disk sources remain verified.",
+  "base_commit": "1a7749607a0a1a4fb9bd2900f32edc9b78e05d22",
+  "native_product_commit": "13183d1aa4d19df9267021ee7defb14edf4cae04",
+  "jvm_editor_tool_baseline_revision": "edade5a4928c09fb3e95a7f1ae34ed3e18d2271e",
+  "unchanged_host_sha256": "1eddffc35d11b335d717885382b04d44cb1c0666bb2a0a6a689162687c1c6205",
+  "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "patch_sha256": "3285b60393de87d5f396fc8d6a9023c0b66f281d25cdb0f454c6184152f231ea",
+  "native_rebuild": false,
+  "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=1 editorCompletionPluginJar",
+  "product_scope": "The same deployed and built Kotlin Native debug dylib, KLIB and cinterop inputs were reused. The editor JVM proof was rebuilt. This is a scoped product comparison rather than a native integration run.",
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "f7f1c4dd9f24c2933c8f4a997657801b7efaaefa847b950e2c0a4351f1c68985",
+        "disk_preserved": true,
+        "source_count": 9,
+        "trace": [
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_text exact=true refused=false buffer=true target=res://scripts/YPanelText.kt line=fun Panel.handle(value: String) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_grouped_text exact=true refused=false buffer=true target=res://scripts/YPanelText.kt line=fun Panel.handle(value: String) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_integer exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_grouped_integer exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_RESULT exact=5 over_budget=false private_refused=true invalid_consumer_refused=true omitted_handler=false omitted_set=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "f7f1c4dd9f24c2933c8f4a997657801b7efaaefa847b950e2c0a4351f1c68985",
+        "disk_preserved": true,
+        "source_count": 279,
+        "trace": [
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_text exact=false refused=true buffer=true target= line=",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_grouped_text exact=false refused=true buffer=true target= line=",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_integer exact=false refused=true buffer=true target= line=",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_grouped_integer exact=false refused=true buffer=true target= line=",
+          "INDEXED_REFERENCE_NAVIGATION_OMITTED file=ZPanelInteger.kt refused=true buffer=true",
+          "INDEXED_REFERENCE_NAVIGATION_OMITTED file=ZIndexInteger.kt refused=true buffer=true",
+          "INDEXED_REFERENCE_NAVIGATION_RESULT exact=1 over_budget=true private_refused=true invalid_consumer_refused=true omitted_handler=true omitted_set=true buffer=true closed=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "dd4d58191aadf01868f0c1011fe0a249bb6a1ca100a7d3832e4ab6bc2b393088",
+        "disk_preserved": true,
+        "source_count": 9,
+        "trace": [
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_text exact=true refused=false buffer=true target=res://scripts/YPanelText.kt line=fun Panel.handle(value: String) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_grouped_text exact=true refused=false buffer=true target=res://scripts/YPanelText.kt line=fun Panel.handle(value: String) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_integer exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_grouped_integer exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_RESULT exact=5 over_budget=false private_refused=true invalid_consumer_refused=true omitted_handler=false omitted_set=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "dd4d58191aadf01868f0c1011fe0a249bb6a1ca100a7d3832e4ab6bc2b393088",
+        "disk_preserved": true,
+        "source_count": 279,
+        "trace": [
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_text exact=true refused=false buffer=true target=res://scripts/YPanelText.kt line=fun Panel.handle(value: String) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=get_grouped_text exact=true refused=false buffer=true target=res://scripts/YPanelText.kt line=fun Panel.handle(value: String) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_integer exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_CASE case=set_grouped_integer exact=true refused=false buffer=true target=res://scripts/ZPanelInteger.kt line=fun Panel.handle(value: Int) {}",
+          "INDEXED_REFERENCE_NAVIGATION_OMITTED file=ZPanelInteger.kt refused=true buffer=true",
+          "INDEXED_REFERENCE_NAVIGATION_OMITTED file=ZIndexInteger.kt refused=true buffer=true",
+          "INDEXED_REFERENCE_NAVIGATION_RESULT exact=5 over_budget=true private_refused=true invalid_consumer_refused=true omitted_handler=true omitted_set=true buffer=true closed=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal_preflight": {
+    "exit": 1,
+    "outcome": "GDScript fixture redeclared its local row variable. The fixture name was corrected before formal verification. The product JAR and test deadlines were unchanged."
+  },
+  "formal": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetboundcallablereference",
+    "exit": 0,
+    "markers": [
+      "KOTLIN_BUDGET_DIRECT_CALLBACK_REFERENCE exact=true omitted_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_INDEXED_CALLBACK_REFERENCE get=true set=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE int=true string=true untyped_refused=true preceding_statement_refused=true omitted_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT failures=0",
+      "[session KOTLIN_BUDGET_BOUND_CALLABLE_REFERENCE_RESULT: 100.5s]"
+    ]
+  },
+  "raw_zip_sha256": "55d66d517bb50e54c0afcb8d074393d1cd27af49ff2983f8d901599283c2da25"
+}
