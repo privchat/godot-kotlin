@@ -24167,6 +24167,27 @@ func _kotlin_budget_psi_qualified_local() -> void:
 		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
 	var safe_target := await _budget_lambda_target(editor, base, prefix + nullable,
 		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	var qualified_when := """fun inspect(catalog: QualCatalog, seed: QualSeed): Int =
+    when (val selected = ((catalog.chooseQualified(seed, count = 3)))) {
+        else -> selected.inspectRank(3)
+    }
+"""
+	var imported_when := qualified_when.replace("catalog.chooseQualified", "QualProviders.catalog.chooseQualified")
+	var safe_when := """fun inspect(catalog: QualCatalog?, seed: QualSeed): Int =
+    when (val selected = catalog?.chooseQualified(seed, count = 3)) {
+        null -> 0
+        else -> selected.inspectRank(3)
+    }
+"""
+	var qualified_subject := await _budget_lambda_target(editor, base, prefix + qualified_when,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	var imported_subject := await _budget_lambda_target(editor, base, prefix + imported_when,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 2, "inspectRank")
+	var safe_subject := await _budget_lambda_target(editor, base, prefix + safe_when,
+		"QualExact.kt", "fun inspectRank(value: Int)", row + 3, "inspectRank")
+	editor.text = prefix + qualified_when.replace("count = 3", "count = \"invalid\"")
+	var subject_wrong := await _p5295_lookup_refused(editor, base, "inspectRank", row + 2,
+		editor.get_line(row + 2).find("inspectRank") + 1)
 	editor.text = prefix + qualified_factory.replace("count = 3", "count = \"invalid\"")
 	var wrong_argument := await _p5295_lookup_refused(editor, base, "inspectRank", row + 2,
 		editor.get_line(row + 2).find("inspectRank") + 1)
@@ -24180,6 +24201,9 @@ func _kotlin_budget_psi_qualified_local() -> void:
 	editor.text = prefix + qualified_factory
 	var omitted := await _p5295_lookup_refused(editor, base, "inspectRank", row + 2,
 		editor.get_line(row + 2).find("inspectRank") + 1)
+	editor.text = prefix + safe_when
+	var subject_omitted := await _p5295_lookup_refused(editor, base, "inspectRank", row + 3,
+		editor.get_line(row + 3).find("inspectRank") + 1)
 	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
 	_check(fixed != null, "could not restore qualified local factory witness")
 	if fixed != null:
@@ -24189,8 +24213,11 @@ func _kotlin_budget_psi_qualified_local() -> void:
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_QUAL_LOCAL control=", control, " qualified_call=", call,
 		" imported_chain=", chained, " property=", property_target, " safe_fallback=", safe_target,
+		" qualified_subject=", qualified_subject, " imported_subject=", imported_subject, " safe_subject=", safe_subject,
+		" subject_wrong_refused=", subject_wrong, " subject_omitted_refused=", subject_omitted,
 		" wrong_argument_refused=", wrong_argument, " omitted_factory_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
-	_check(control and call and chained and property_target and safe_target and wrong_argument and omitted and unchanged and indexed,
+	_check(control and call and chained and property_target and safe_target and qualified_subject and imported_subject and safe_subject
+		and subject_wrong and subject_omitted and wrong_argument and omitted and unchanged and indexed,
 		"qualified local scope did not preserve exact members or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()

@@ -137,6 +137,8 @@
 
 - [x] **P0-02 · when 声明变量的工厂调用导航**。超出索引预算时，when 内声明的由工厂调用推断类型的局部变量可安全导航。官方 beta3 CodeEdit 保持正确重载跳转，并拒绝错误参数或缺失工厂候选。现有类型判断、分支遮蔽、歧义拒绝和磁盘保全复验通过。 [实跑证据](logs/development/beta3-p0-when-declared-factory-subject/manifest.json)
 
+- [x] **P0-02 · 限定和可空 when 局部变量导航**。when 声明变量支持限定工厂、导入链和可空安全调用的重载跳转。官方 beta3 CodeEdit 在超预算项目保持三个正确目标，并拒绝错误实参和无法核验的精确工厂。常用局部变量和已通过的普通工厂调用复验保持绿色。 [实跑证据](logs/development/beta3-p0-qualified-when-subject-navigation/manifest.json)
+
 - [x] **P0-03 · 成员扩展前缀续行断点**。成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 - [x] **P0-03 · 私有前缀运算符独立帧**。同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)
