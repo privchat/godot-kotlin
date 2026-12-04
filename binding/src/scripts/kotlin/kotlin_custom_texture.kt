@@ -17,6 +17,7 @@
 // `_draw_rect` came from P5-139, the other six from this scene.
 package test.project
 
+import godot.scripting.TextureImageHandoff
 import godot.api.Image
 import godot.api.Texture2D
 import godot.scripting.Color
@@ -61,10 +62,16 @@ class KotlinCustomTexture : Texture2D() {
         return Image.Format.RGBA8.value
     }
 
-    /** A fresh owned Image per call, handed over the way the P5-306 loader hands over a created resource. */
-    fun _get_image(): Image? {
+    private var borrowedImage: Image? = null
+
+    fun kotlin_set_borrowed_image(image: Image?) {
+        borrowedImage = image
+    }
+
+    fun _get_image(): TextureImageHandoff? {
         imageReads++
-        return Image.create(this, 4L, 2L, false, Image.Format.RGBA8)
+        val image = borrowedImage ?: Image.create(this, 4L, 2L, false, Image.Format.RGBA8)
+        return image?.let(::TextureImageHandoff)
     }
 
     fun _has_mipmaps(): Boolean {

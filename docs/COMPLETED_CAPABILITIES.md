@@ -525,6 +525,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 - AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚本实例持有的播放引用。官方 beta3 无头以 Dummy 音频驱动和内存 WAV 验证五个临时播放实例在工厂存活时释放，与 C# 对照一致。借用引用保留，重复交接、外部所有者及旧实例凭证均拒绝，原生计数归零。音频回归和场景 UID 门禁均通过。 [实跑证据](../logs/development/beta3-p0-audio-playback-handoff/manifest.json)
 
+- Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](../logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)
+
 - 同一干净提交经官方 beta3 测过解构 lambda 导航、多个固定 HTTPS 子模块的 TLS 代理认证、StringName 复数翻译列表以及导入预设菜单。 [联合验收](../logs/development/beta3-p0-round128-combined/manifest.json)
 
 - 导入预设数量在交给引擎前保留 Int32 值域。官方 C# 与 Kotlin 的 Import Dock 均显示默认项和两项有效预设。Kotlin 的两个超宽结果按原生默认值处理，两个导入器实例全部释放。 [专项](../logs/development/beta3-p0-import-preset-width/manifest.json)

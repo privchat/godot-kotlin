@@ -2251,12 +2251,17 @@ internal class ScriptCallFrame(
         if (missingError != null) returnLong(missingError) else returnVoid()
     }
 
-    fun returnAudioPlaybackHandoff(owner: godot.scripting.GodotScript, result: godot.scripting.AudioPlaybackHandoff?) {
-        val playback = result?.playback
-        if (playback == null || !OwnedRefs.handoff(owner, playback.referenceTicket, playback.instanceId, ::writeObjectId)) {
+    private fun returnRefHandoff(owner: godot.scripting.GodotScript, resource: RefCounted?) {
+        if (resource == null || !OwnedRefs.handoff(owner, resource.referenceTicket, resource.instanceId, ::writeObjectId)) {
             returnVoid()
         }
     }
+
+    fun returnAudioPlaybackHandoff(owner: godot.scripting.GodotScript, result: godot.scripting.AudioPlaybackHandoff?) =
+        returnRefHandoff(owner, result?.playback)
+
+    fun returnTextureImageHandoff(owner: godot.scripting.GodotScript, result: godot.scripting.TextureImageHandoff?) =
+        returnRefHandoff(owner, result?.image)
 
     fun returnExportResourceCopy(
         owner: godot.scripting.GodotScript,

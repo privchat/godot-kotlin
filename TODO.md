@@ -121,6 +121,8 @@
 
 - [x] **P0-05 · 音频播放工厂引用交接**。AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚本实例持有的播放引用。官方 beta3 无头以 Dummy 音频驱动和内存 WAV 验证五个临时播放实例在工厂存活时释放，与 C# 对照一致。借用引用保留，重复交接、外部所有者及旧实例凭证均拒绝，原生计数归零。音频回归和场景 UID 门禁均通过。 [实跑证据](logs/development/beta3-p0-audio-playback-handoff/manifest.json)
 
+- [x] **P0-05 · CPU 纹理回调图像交接**。Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)
+
 - [x] **AnimationTree 内置计时属性保全**。`AnimationNode._get_parameter_list` 拒绝与 `current_length`、`current_position` 或 `current_delta` 冲突的回调结果。官方 beta3 的实际 AnimationTree 中，三个内置计时属性各保留一个只读 Float 描述。原 `gain`、`observer`、普通重复项拒绝和子节点清理均通过。[无头实跑](logs/development/beta3-p0-round229-animation-timing-parameters/manifest.json) 官方 .NET 验证三个计时属性的只读元数据、正常参数和树释放。[C# 无头对照](logs/development/beta3-p0-round229-animation-timing-csharp-control/manifest.json)
 
 - [x] **回调结果的直接链式成员导航**。官方 beta3 CodeEdit 在超预算项目中定位直接链式调用的 Kotlin 回调结果成员。实测尾随和括号内 lambda、准确重载及可空 `let`。类型错误、真实编译歧义或缺少关键工厂与投影候选时拒绝，原推断回调和缓冲区保全通过。[无头实跑](logs/development/beta3-p0-direct-callback-receiver-navigation/manifest.json)

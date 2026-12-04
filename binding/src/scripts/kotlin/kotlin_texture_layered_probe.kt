@@ -3,6 +3,7 @@ package test.project
 import godot.api.Image
 import godot.api.TextureLayered
 import godot.scripting.Color
+import godot.scripting.TextureImageHandoff
 
 class KotlinTextureLayeredProbe : TextureLayered() {
     private var fixture_width = 4L
@@ -30,11 +31,11 @@ class KotlinTextureLayeredProbe : TextureLayered() {
     fun _get_format(): Image.Format = Image.Format(fixture_format)
     fun _has_mipmaps(): Boolean = false
 
-    fun _get_layer_data(layer: Long): Image? {
+    fun _get_layer_data(layer: Long): TextureImageHandoff? {
         if (layer !in 0L..5L) return null
         val face = Image.create(this, 4L, 4L, false, Image.Format.RGBA8) ?: return null
         face.fill(if (layer % 2L == 0L) Color(0.0, 0.0, 1.0, 1.0) else Color(1.0, 1.0, 0.0, 1.0))
-        return face
+        return TextureImageHandoff(face)
     }
 
     fun kotlin_state(): String = "script=KotlinTextureLayeredProbe"

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://cputexhandoff"]
+
+[ext_resource type="Script" path="res://scene/cpu_texture_handoff_probe.gd" id="1"]
+
+[node name="CpuTextureHandoffProbe" type="Node" unique_id=1755351907]
+script = ExtResource("1")
