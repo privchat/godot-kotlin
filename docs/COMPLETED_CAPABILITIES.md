@@ -2910,7 +2910,9 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 冻结 `dbe69d0ef` 的子模块专项已归档 107 个通过的包装器、112 项用例，覆盖分片索引、暂存导出和目录恢复。第 4 步仍在运行。[原始退出码和日志](../logs/development/beta3-formal-dbe-submodule-checkpoint/manifest.json)
 
-同一冻结提交的子模块专项继续通过 79 个包装器、97 项用例，另六组编辑器 VCS、文件传输和关联工作树也退出 0。第 4 步待总结果。[补充原始记录](../logs/development/beta3-formal-dbe-vcs-submodule-tail/manifest.json)
+同一冻结提交的子模块专项继续通过 79 个包装器、97 项用例，另六组编辑器 VCS、文件传输和关联工作树也退出 0。[补充原始记录](../logs/development/beta3-formal-dbe-vcs-submodule-tail/manifest.json)
+
+冻结 `dbe69d0ef` 正式第 4 步退出 1。异步导航 27 项中的前 26 项通过，360 秒包装时限耗尽，末项未写入本轮证据。第 5 至 10 步未启动。[原始失败与退出码](../logs/development/beta3-formal-dbe-async-timeout/manifest.json)
 
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 

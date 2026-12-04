@@ -1,0 +1,111 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "final_exit": 1,
+  "completed_formal_steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 1
+    },
+    {
+      "command": "dev.py build",
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 163
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 134
+    },
+    {
+      "command": "dev.py check --headless",
+      "log": "logs/development/ci-dev-check.log",
+      "exit": 1,
+      "seconds": 14944
+    }
+  ],
+  "skipped_formal_steps": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "async_outer_timeout_seconds": 360,
+  "passed_cases": [
+    "control",
+    "replace-lookup",
+    "destination-match",
+    "destination-stale",
+    "destination-overlay",
+    "destination-cache-match",
+    "destination-cache-stale",
+    "overload-added",
+    "overload-workspace-added",
+    "overload-after-receipt",
+    "overload-workspace-after-receipt",
+    "overload-attachment-after-receipt",
+    "unsealed-answer",
+    "overload-ignored-added",
+    "disk-replace",
+    "dependency-static",
+    "dependency-replace",
+    "dependency-workspace-static",
+    "dependency-workspace-replace",
+    "buffer-edit",
+    "switch-tab",
+    "close-tab",
+    "repath-tab",
+    "disable-editor",
+    "shutdown",
+    "expired"
+  ],
+  "case_without_current_witness": "late-exit",
+  "adjacent_exits": {
+    "editor-module-visibility-run": 0,
+    "editor-secondary-constructors-run": 0
+  },
+  "archive": {
+    "sha256": "74146022db386743e83c3b1325358dfc764e5b72bc84d4a5532488df2f4ab6b2",
+    "members": {
+      "ci-dev-check.log": "4047576841ab33561fd764ac3fdace459d22f68e87e8cfb1d1a5780f1ef48e00",
+      "ci-results.json": "87069168a4b1f6195c5be2975ba70cc4339cd71d95f9a69419a61d34d1ebc680",
+      "editor-async-navigation-buffer-edit.log": "7abb711967d06162c3b65205de15e8b7b21b6591ae48ed202379613cb2c61857",
+      "editor-async-navigation-close-tab.log": "12335ece4b90e7681acea74c32f8c2447c7dc4578a19266e3ff0a21fbad86f8e",
+      "editor-async-navigation-control.log": "be0ffdff5fd28a86f51caf9bd7eb9de3e47ca1f7e76fc41873d42d1cea848ff3",
+      "editor-async-navigation-dependency-replace.log": "19cb5c27bdd8c37bac31d7643a764abfb07c787f64f6a0a75f4904926b41aa16",
+      "editor-async-navigation-dependency-static.log": "77eacc611079ae93d8c018c5126c7e28bfb57fba055efb9702eddf980473d51e",
+      "editor-async-navigation-dependency-workspace-replace.log": "68bd671af5ff48e27cba105d5756c7921fad8bef6013c11b34c85c30c46626bd",
+      "editor-async-navigation-dependency-workspace-static.log": "c8b000ba5b55ff13c8c5fdb53f68f2910ba7a25d423ddadb98530903388d95e0",
+      "editor-async-navigation-destination-cache-match.log": "d5f23043594f440d200dba2836c12497ac6a6813b6f7aa20e667e74f0dbd9e6b",
+      "editor-async-navigation-destination-cache-stale.log": "ac67fb163fb29a1f61ad7fd50b84ca990cb78e47f3692cb8a2f658bd27d3f8fa",
+      "editor-async-navigation-destination-match.log": "9315e03d5bf63bd0ce25c7a4619eb9a872e9abf4ca867948e01a8c206a299c19",
+      "editor-async-navigation-destination-overlay.log": "37b156c16702f2508cc28a3facd3136a9b2200c171a0665c01b519cc743d4e11",
+      "editor-async-navigation-destination-stale.log": "c80c309f0e7b2a5d9811e482a8a92cb3dbe8d179b91472e5dde068b495d1e4f9",
+      "editor-async-navigation-disable-editor.log": "2ba1946c49279dc33a8ff99ca5d342816e360724b357436b93e6ba5cdc26a374",
+      "editor-async-navigation-disk-replace.log": "1f6bc41cbdfda8187bdd9d55c7301e40100121e9cfb5b7b0df8230d2b0a1f393",
+      "editor-async-navigation-expired.log": "93ecd9b8e932359220f087adbf214fc40c3a87963b2f53aaa9975f0cd25152b8",
+      "editor-async-navigation-overload-added.log": "75ae7a998685b24bb17e03df641ea31d04c99e2523ef201c39e2c3b737fa7853",
+      "editor-async-navigation-overload-after-receipt.log": "b90476b53669d636b89e8be822f3fc97660028b67ac51dbb832f3f260f1f525a",
+      "editor-async-navigation-overload-attachment-after-receipt.log": "653dca9566ce56a409cebfd5b9e6a1982a1574267f8c5478e72bed93a85f0822",
+      "editor-async-navigation-overload-ignored-added.log": "22a4593ca9176e0f82e2c20d25f53cf8ed2725d2dce1124250951cbf0d446c36",
+      "editor-async-navigation-overload-workspace-added.log": "e2d89c122f1407b4d2f4f887333a4f9353c51eee285b11db377f1c414c9f0ea0",
+      "editor-async-navigation-overload-workspace-after-receipt.log": "7dde622ec299c69bb74f180836fabd8f6e899ef0395ff9fc35393b547ccf0b4e",
+      "editor-async-navigation-repath-tab.log": "7058a4093f18d1688c4621e2af65132230657af3f0221b00625c198bd3e459e7",
+      "editor-async-navigation-replace-lookup.log": "1f2c9200e645bb2287a8fd295bf4aaef8426037c5f101e999063abdebc51a3ab",
+      "editor-async-navigation-run.log": "173e924b9b34d500ca9fa402a4b742eaa964c1e085ef2951809c8a982ac41db2",
+      "editor-async-navigation-shutdown.log": "5bd84a133bf5ca93fb162cada44fd5e4419812ab7ed65c33818ca8f13c5f75f4",
+      "editor-async-navigation-switch-tab.log": "1c947423a32919744be49b51dec89032050aaf51256ca606b0faae0a0e62a1bb",
+      "editor-async-navigation-unsealed-answer.log": "e17d808c8f29644aa9cb32314c095b04178e08674af93cc171e4b9846ca72f75",
+      "editor-module-visibility-run.log": "1a841b9e298b6388317798587b1c5db48df079ef90a75d3fcac3ad885b25f2a0",
+      "editor-secondary-constructors-run.log": "e830092bff1c707f7a75672ce05883cdcfc3c5e0b7407f66317cfb9413ee9630",
+      "unified.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "unified.log": "58c4bf03c5a23e05be093d8e5dff4ae7fea95b81d9d5daf0c7f0d350b30275d4"
+    }
+  }
+}
