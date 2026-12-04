@@ -1,0 +1,218 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "stage": 4,
+  "frozen_ci_state_at_capture": "running",
+  "previous_checkpoint": "../beta3-formal-dbe-linked-files/manifest.json",
+  "groups": {
+    "additions": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_ADDITION_RESULT cases=14 failures=0"
+      ]
+    },
+    "advanced-tracker": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_ADVANCED_TRACKER_RESULT cases=15 failures=0"
+      ]
+    },
+    "bundle": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_BUNDLE_RESULT cases=18 failures=0"
+      ]
+    },
+    "confirmed-preview": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_CONFIRMED_PREVIEW_RESULT cases=12 failures=0"
+      ]
+    },
+    "created-directory": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_CREATED_DIRECTORY_RESULT cases=14 failures=0",
+        "LINKED_PULL_MIXED_DIRECTORY_RESULT cases=7 failures=0",
+        "LINKED_PULL_MULTI_DIRECTORY_RESULT cases=10 failures=0",
+        "LINKED_PULL_CREATED_TREE_RESULT cases=8 failures=0",
+        "LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0"
+      ]
+    },
+    "deletions": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DELETION_RESULT cases=10 failures=0"
+      ]
+    },
+    "expanded-deep": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DEEP_EXPANDED_RESULT cases=8 failures=0"
+      ]
+    },
+    "expanded-mixed": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_EXPANDED_MIXED_RESULT cases=7 failures=0"
+      ]
+    },
+    "expanded-payloads": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LARGE_PAYLOAD_RESULT cases=7 failures=0"
+      ]
+    },
+    "finalize": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_FINALIZE_RESULT cases=28 settled_cases=12 failures=0"
+      ]
+    },
+    "folded-rename": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_FOLDED_RENAME_RESULT cases=10 failures=0",
+        "LINKED_PULL_FOLDED_BATCH_RESULT cases=5 failures=0"
+      ]
+    },
+    "history-gc": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_HISTORY_GC_RESULT cases=15 failures=0"
+      ]
+    },
+    "history-list": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_HISTORY_LIST_RESULT cases=11 failures=0"
+      ]
+    },
+    "larger": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LARGER_RESULT cases=11 failures=0"
+      ]
+    },
+    "literal-names": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LITERAL_NAME_RESULT cases=8 failures=0"
+      ]
+    },
+    "modes": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_MODE_RESULT cases=7 failures=0"
+      ]
+    },
+    "multi": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_MULTI_RESULT cases=28 failures=0"
+      ]
+    },
+    "nested": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_NESTED_RESULT cases=12 failures=0"
+      ]
+    },
+    "parent-absence": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PARENT_ABSENCE_RESULT cases=8 failures=0"
+      ]
+    },
+    "preparation": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PREPARATION_RESULT cases=14 failures=0"
+      ]
+    },
+    "preview": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PREVIEW_RESULT cases=17 failures=0"
+      ]
+    },
+    "publication": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PUBLICATION_RESULT cases=18 failures=0"
+      ]
+    },
+    "resume": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_SINGLE_RESUME_RESULT cases=21 failures=0",
+        "LINKED_PULL_RESUME_RESULT cases=26 failures=0"
+      ]
+    },
+    "retire": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_RETIRE_RESULT cases=26 failures=0"
+      ]
+    },
+    "rollback": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_ROLLBACK_RESULT cases=24 failures=0"
+      ]
+    },
+    "settled-lock": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_SETTLED_LOCK_RESULT cases=14 failures=0"
+      ]
+    },
+    "unicode": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_UTF8_RESULT cases=10 failures=0"
+      ]
+    },
+    "wide": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_WIDE_RESULT cases=15 failures=0"
+      ]
+    }
+  },
+  "combined_group_count": 38,
+  "archive": {
+    "sha256": "4b037a3ea6a0a204b7e4de8346ac75046f267a2741f789e8ecdc950e30a8c18e",
+    "members": {
+      "ci-results-snapshot.json": "954076080fa38d17969347e218a6d7e00740d1bc0cc87a31df4f8d7f88e7ac11",
+      "linked-pull-additions.log": "238d26fc764391a57542e28094b74a2959500688160936e0bce373efa424444d",
+      "linked-pull-advanced-tracker.log": "31d0baff025ef89eabd7a1c2cae031bc18dccc91258611edfa28fc80dccf1808",
+      "linked-pull-bundle.log": "01561da93ccb64b2e22c8505085d115570782fc15d4f059a1f1cab3102b14d7c",
+      "linked-pull-confirmed-preview.log": "304097d8900db1c68e33b5720755ae77fa639168d2484944a4bdd948018eebce",
+      "linked-pull-created-directory.log": "ddf1acbb16e87ca63ec25ad4de8b9ebcf30e391d1610cadbb20c937efd5a0b3f",
+      "linked-pull-deletions.log": "e05bf7059893dd9e60710e3fb88f89f654d23e112524f1da945ae034651d7a4b",
+      "linked-pull-expanded-deep.log": "69b9c1befad1de4c8fb484dccc0507e241c4f1e9685692cb31467526c895734b",
+      "linked-pull-expanded-mixed.log": "0197073df0529c1153ec92b4099d12a985a5f8a730d0db07221fdb7c6112b4c8",
+      "linked-pull-expanded-payloads.log": "a9609e4ff188dc7ae2b4307b22133eea5c9eac5a12f8786d6d181bdf5ce895d7",
+      "linked-pull-finalize.log": "a4fbdd48a74741aee4508a2e45f1e11dc0dbcb66feb553ca28d26f01dd9393c4",
+      "linked-pull-folded-rename.log": "ff983901e4fd55c7264480617bf062e5edb1c82fdb9ed72d30960360a2398358",
+      "linked-pull-history-gc.log": "15e480bb28ce92252dd7d0d887f9391a5805a2f7cf509c805abf71be999a0f8d",
+      "linked-pull-history-list.log": "3725cd8d1d3e0f2111252f74bd9ac61d2351a8ff4b6678ab9a535a70c693c859",
+      "linked-pull-larger.log": "310a984c7d1a65cd469ced208ff2d9e03a8bf3d5db006628b71eace9bb22aadd",
+      "linked-pull-literal-names.log": "9bc916376a1848ffcdf457f5fb4da661200df1ddba0a84fc119286073fd62ffc",
+      "linked-pull-modes.log": "9c5c1fea86e02f3ff78036fd5643a72c76cc35c934d658d95b50e2cf40ac8833",
+      "linked-pull-multi.log": "5e4c991607e19e922935ca4ca1cc85879e954503b5ce3835166df98d552668d8",
+      "linked-pull-nested.log": "561384b8200244d556974d6a5688fd512b8df3f3deafd011eba0b1085babcd31",
+      "linked-pull-parent-absence.log": "b211728dc3e7a8d5930a7fcc06bf3e2c720f9704ba89175b8346d0cc03fa502d",
+      "linked-pull-preparation.log": "46ef1c1dfaa85bfcfbea50e5ed422f5f62eee45fe408cdef0eba3661e4c8a92e",
+      "linked-pull-preview.log": "a43c8a0d872fd47d0b62df09d3a4e65a3ee868f8c513d830aacc492f3acfe226",
+      "linked-pull-publication.log": "9bd4b8688f273e8b84eeaa7c52cd49d8c14274393119626a3e1fa1dfab9ff65b",
+      "linked-pull-resume.log": "20ddeb92b3befc7869019a1e174efe90a89bbc13120a81859aef6b4884aadb9b",
+      "linked-pull-retire.log": "6915acb1cb9250a82f945cf93519c3292f84a1cf217e9d3a2fafe25d43b4d78b",
+      "linked-pull-rollback.log": "6562c9de3f6994c29a0409efc110429977b8094dbd11da891da1fa577a608d3c",
+      "linked-pull-settled-lock.log": "12dbe2821714a29ad3f0636c3c8c66f83677091a08ce76b9a32bbef6b110f51f",
+      "linked-pull-unicode.log": "a78473aa42ac755d24fb7b96e082f373a7ea9a9fb4f62c0bde7f983aed6f0020",
+      "linked-pull-wide.log": "8cc8a568ed6ed8c5b405939c82a39b8f00e8c3d626a33402397b69f72e767256"
+    }
+  }
+}
