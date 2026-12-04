@@ -826,9 +826,10 @@ public final class SourceLookupShape {
                     && binding(reference.getReferencedName()) != null;
             if (subject) {
                 if (copiesBinding) return bindName(property.getNameIdentifier());
-                // The expression walk proved the complete factory invocation before the subject was bound.
+                // The expression walk proved the complete call or branch before binding its result.
                 while (initializer instanceof KtParenthesizedExpression group) initializer = group.getExpression();
-                if (!(initializer instanceof KtCallExpression) &&
+                if (!(initializer instanceof KtCallExpression || initializer instanceof KtTryExpression
+                      || initializer instanceof KtIfExpression) &&
                     !(initializer instanceof KtQualifiedExpression qualified
                         && qualified.getSelectorExpression() instanceof KtCallExpression)) return false;
             }

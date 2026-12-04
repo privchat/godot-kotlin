@@ -23127,19 +23127,43 @@ func _kotlin_budget_psi_inferred_try() -> void:
 		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
 	editor.text = prefix + narrow_source.replace("preferred: PreferredTarget", "preferred: String")
 	var wrong_type := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	var try_when := """fun inspect(preferred: PreferredTarget, seed: CleanupSeed): Int =
+    when (val selected = (try { preferred } catch (failure: LoadingFailure) { fallbackTarget(failure) } finally { cleanup(seed) })) {
+        else -> selected.aimPoint(3)
+    }
+"""
+	var if_when := """fun inspect(enabled: Boolean, preferred: PreferredTarget, failure: LoadingFailure): Int =
+    when (val selected = if (enabled) preferred else fallbackTarget(failure)) {
+        else -> selected.aimPoint(3)
+    }
+"""
+	var try_subject := await _budget_lambda_target(editor, base, prefix + try_when,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var if_subject := await _budget_lambda_target(editor, base, prefix + if_when,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	editor.text = prefix + if_when.replace("enabled: Boolean", "enabled: String")
+	var invalid_condition := await _p5295_lookup_refused(editor, base, "aimPoint", row,
+		editor.get_line(row).find("aimPoint") + 1)
 	var over_budget := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferredtry"
 	var index_profile := (DirAccess.get_files_at("res://scripts").size() > 768) == over_budget
 	var omitted_catch := true
 	var omitted_cleanup := true
+	var omitted_subject_catch := true
+	var omitted_subject_cleanup := true
 	if over_budget:
 		omitted_catch = await _branch_dependency_refused(editor, base, prefix + narrow_source, row, "ZTryNarrowFallback.kt")
 		omitted_cleanup = await _branch_dependency_refused(editor, base, prefix + grouped_source, row, "ZTryNarrowCleanup.kt")
+		omitted_subject_catch = await _branch_dependency_refused(editor, base, prefix + try_when, row, "ZTryNarrowFallback.kt")
+		omitted_subject_cleanup = await _branch_dependency_refused(editor, base, prefix + try_when, row, "ZTryNarrowCleanup.kt")
 	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
 	print("KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=", narrow, " broad=", broad, " grouped=", grouped,
+		" try_subject=", try_subject, " if_subject=", if_subject, " subject_condition_refused=", invalid_condition,
+		" subject_catch_refused=", omitted_subject_catch, " subject_cleanup_refused=", omitted_subject_cleanup,
 		" wrong_type_refused=", wrong_type, " omitted_catch_refused=", omitted_catch,
 		" omitted_cleanup_refused=", omitted_cleanup, " disk=", disk_unchanged,
 		" index_profile=", index_profile, " over_budget=", over_budget)
-	_check(narrow and broad and grouped and wrong_type and omitted_catch and omitted_cleanup and disk_unchanged and index_profile,
+	_check(narrow and broad and grouped and wrong_type and omitted_catch and omitted_cleanup and try_subject and if_subject and invalid_condition
+		and omitted_subject_catch and omitted_subject_cleanup and disk_unchanged and index_profile,
 		"Inferred try receiver did not preserve exact common-type resolution or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()

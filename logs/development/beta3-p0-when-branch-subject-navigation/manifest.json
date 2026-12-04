@@ -1,0 +1,53 @@
+{
+  "source_commit": "48b35859e0a9512689c0ea438fa5b1513f767f36",
+  "native_source": "37d478f11d4e5bfdc78e200019c63568401b867c",
+  "scope": "Official beta3 Standard CodeEdit/FIR, ordinary and oversized when subjects with complete conditional and try expressions.",
+  "commands": [
+    "parity/editor_tooling.py --only kbudgetpsiinferredtry",
+    "parity/editor_tooling.py --only kbudgetpsiinferredtrysmall"
+  ],
+  "native_sha256": "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "baseline_editor_jar_sha256": "4229c87f40c830f252ab8b118acaa0a3e9a1b94e5acae83a33e225ea530cd51a",
+  "candidate_editor_jar_sha256": "b71bcd20d09fcc44fa3831cdfec0f42e78d96a864c9c2cb6156385eace1f94b0",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true try_subject=false if_subject=false subject_condition_refused=true subject_catch_refused=true subject_cleanup_refused=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=1"
+      ]
+    },
+    "candidate": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true try_subject=true if_subject=true subject_condition_refused=true subject_catch_refused=true subject_cleanup_refused=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0"
+      ]
+    },
+    "small-control": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true try_subject=true if_subject=true subject_condition_refused=true subject_catch_refused=true subject_cleanup_refused=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=false",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0"
+      ]
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "f2506afb38793e5e54c81ecd513388f067f5786c90cf88dc6f38c40ae2cfa5b4",
+  "members_sha256": {
+    "baseline.engine.log": "22c95ef51c875d1df5c67b61397c62176376d5a1bb2aeee7ae2cdd7b8416713a",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "791fd87208618b9073d902e1e8886ed00f5eb84c81c9a13a0af3b4327352f253",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "b17e1dedc77661ae6b2a87c12bbfaa151df7a486356ba167acb5832b807eb378",
+    "candidate.engine.log": "1ce0f0191b233d867f3566768afe644d98eaa961d048a0328ffec1f4f45f1da0",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "49e59620667f7149fb6400fcde3a89a3027382dd45ce6807dd9bc0f4bf202d28",
+    "small-control.engine.log": "5f9d05cd7361713ee67dd45224b1d9badf682b471114da5bca112f129248edc1",
+    "small-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "small-control.log": "7438f9b409e3b2bdfe74f70c490c8a9ae253cd2081e62996d53438d9e9b12105",
+    "source.patch": "9e68a0974fbff9f3083eb7c4ef52c91516c520c4e3d799bee12c5db72b05c6ce"
+  }
+}
