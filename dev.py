@@ -9518,6 +9518,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-overlay-isolation", "kbudgetoverlayisolation"),
         ("editor-budget-psi-callback-result", "kbudgetpsicallbackresult"),
         ("editor-budget-psi-elvis-exit", "kbudgetpsielvisexit"),
+        ("editor-budget-psi-elvis-receiver", "kbudgetpsielvisreceiver"),
         ("editor-budget-psi-bound-result", "kbudgetpsiboundresult"),
         ("editor-budget-psi-explicit-types", "kbudgetpsiexplicittypes"),
         ("editor-budget-psi-cast-receivers", "kbudgetpsicasts"),

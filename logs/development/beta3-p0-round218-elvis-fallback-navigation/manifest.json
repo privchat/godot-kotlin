@@ -1,0 +1,53 @@
+{
+  "scope": "P0-02 direct Elvis fallback receiver on the editor Go to Definition path",
+  "tested_editor_source_base": "39443e4110f102c52fa9fabb38e825e4e839fb67",
+  "editor_java_sources_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/BinarySourceLookup.java": "51b4ca0f5caf24f16585665d0f16cbb05f4629cd24908df7684904a6d1662004",
+    "binding/compiler-tools/editor-completion/src/godot/completion/CompletionRegistrar.java": "5153fbfadfaebc7eb1a5168ba19e60bc6d29e867b64acec949be5e2d387d626d",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "8153a01567f9110b19f569111af2404f7e9570df9d8aec80b3c5248d7ede7a8c"
+  },
+  "compiler_jar_sha256": {
+    "baseline": "86c8908415149d75df2669d20603ba618df99ad37307f16011e2e4369989a73b",
+    "candidate": "dd0959b7e6b0829eefdd948ca506d23ca8b9c45bb478cad4b9123b618932baeb"
+  },
+  "native_product_source": "50286711588841cc6e1ad242787f711a40a1f1b9",
+  "native_product_sha256": "5bb3a1c50b89e790bab88924669ab4e359a5e701b2853a81fd8008b343e0a01c",
+  "native_build_deploy_and_probe_match": true,
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "official_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "engine_codesign_exit": 0,
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsielvisreceiver",
+  "command_exits": {
+    "baseline": 1,
+    "candidate": 0
+  },
+  "baseline": {
+    "control": true,
+    "narrow": false,
+    "broad": false,
+    "factory": false,
+    "wrong_type_refused": true,
+    "omitted_fallback_refused": true,
+    "disk": true,
+    "over_large_budget": true
+  },
+  "candidate": {
+    "control": true,
+    "narrow": true,
+    "broad": true,
+    "factory": true,
+    "wrong_type_refused": true,
+    "omitted_fallback_refused": true,
+    "disk": true,
+    "over_large_budget": true
+  },
+  "control": {
+    "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsielvisexit",
+    "exit_code": 0,
+    "marker": "KOTLIN_BUDGET_PSI_ELVIS_EXIT control=true qualified_source=true plain_source=true nullable_local=true unit_return=true throw_exit=true wrong_return_refused=true omitted_source_refused=true disk=true over_budget=true"
+  },
+  "raw_zip_sha256": "2486936d1810eff8a2e7d6aee502d48113c84d9c260542b7a4265bcb21a08e9b",
+  "source_patch_sha256": "95c6e2ab304e03b7a01b153b94d2c9c922512098e00567c02a07f9ec9bf6f9c4"
+}

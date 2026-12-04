@@ -1017,8 +1017,14 @@ public final class SourceLookupShape {
                         && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
-            if (receiver instanceof KtBinaryExpression binary && binaryValueOperator(binary) != null) {
-                return expression(binary, false, depth + 1);
+            if (receiver instanceof KtBinaryExpression binary) {
+                if (binary.getOperationToken() == KtTokens.ELVIS) {
+                    // Both operands determine the static receiver type. Keep the entire
+                    // fallback in the bounded proof and let Kotlin resolve their common type.
+                    receiverChain = true;
+                    return expression(binary, false, depth + 1);
+                }
+                if (binaryValueOperator(binary) != null) return expression(binary, false, depth + 1);
             }
             if (receiver instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null) {
                 return expression(prefix, false, depth + 1);

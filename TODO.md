@@ -77,6 +77,8 @@
 
 - [x] **Git 子模块四父目录恢复与交换**。在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。[15 项无头实跑](logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
 
+- [x] **Elvis 回退接收者导航**。超预算项目中的真实 CodeEdit 验证 `(preferredTarget ?: fallbackTarget).aimPoint()` 的成员导航。两侧都参与确定静态接收者类型，窄类型、宽类型与工厂回退分别跳到准确重载。错型或缺少回退候选时拒绝，编辑缓冲区和磁盘均保全。[无头实跑](logs/development/beta3-p0-round218-elvis-fallback-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
