@@ -47,6 +47,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 同一冻结的 1116 文件依赖图验收退出 0，补全、准确定位、未保存草稿和磁盘保全均通过。正式第 4 步继续执行余下用例。[大图原始日志](logs/development/beta3-formal-dc8-compiler-graph/manifest.json)
   - 冻结 `dc8bb92e0` 的 CodeEdit 普通补全与导航包装器退出 0，46 个模式全部通过，覆盖源码附件、补全上下文、参数标签和限定名导航。第 4 步已进入编译器上下文组。[原始退出码与日志](logs/development/beta3-formal-dc8-codeedit-completion/manifest.json)
   - 冻结 `dc8bb92e0` 的编译器上下文组退出 0，核对了 Gradle 离线直接、传递和项目依赖，以及 main／test 编译关联和源码根授权。随后预算导航已通过 23 组包装器，第 4 步仍在执行。[原始退出码与日志](logs/development/beta3-formal-dc8-compiler-context-budget/manifest.json)
+  - 冻结 `dc8bb92e0` 的第 4 步又通过 49 组预算导航，累计 72 组。真实 CodeEdit 的调用 lambda 补全也单独退出 0。其余正式用例仍在运行。[原始退出码与日志](logs/development/beta3-formal-dc8-budget-navigation-tail/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
