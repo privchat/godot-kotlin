@@ -2641,6 +2641,9 @@ fun Any.specialize(value: Int): Surface<FallbackLeaf> = Surface(Cell(FallbackLea
                     if mode in ("kbudgetqualifiedclassifierreference", "kbudgetrenamedclassifierreference",
                                 "kbudgetaliasreceiverreference", "kbudgettypedreferenceinitializer"):
                         (sources / "OtherReceiver.kt").write_text("package proof.other\nclass ExtensionReceiver\n")
+                    if mode == "kbudgetboundcallablereference":
+                        (sources / "BoundConsumer.kt").write_text(
+                            "package proof.reference\nfun consumeReference(callback: (Int) -> Int): Int = callback(7)\n")
                     if mode == "kbudgetinferredreceiver":
                         (sources / "OtherFactory.kt").write_text(
                             "package proof.factory\nfun ExtensionReceiver(): proof.reference.ExtensionReceiver = "

@@ -25689,6 +25689,11 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		if preview != null:
 			preview.hide()
 		positives.append(found and editor.text == source and editor.get_caret_line() == 0)
+	var argument_source := header + "fun inspectReference(subject: ExtensionReceiver): Int = consumeReference((subject)::referencePick)\n"
+	var argument_lookup := true
+	if mode == "bound":
+		argument_lookup = await _budget_lambda_target(editor, base, argument_source, "ZInt.kt",
+			"fun ExtensionReceiver.referencePick(value: Int)", header.count("\n"), "referencePick")
 	var refusals: Array[bool] = []
 	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
 	var first_choice := "val chosen: PrivateInt<Int> = " if package_hops else "val chosen = "
@@ -25764,6 +25769,12 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		omitted_row += 4
 	var omitted := await _p5295_lookup_refused(editor, base, "referencePick", omitted_row,
 		editor.get_line(omitted_row).find("referencePick") + 1)
+	var argument_omitted := true
+	if mode == "bound":
+		editor.text = argument_source
+		var argument_row := header.count("\n")
+		argument_omitted = await _p5295_lookup_refused(editor, base, "referencePick", argument_row,
+			editor.get_line(argument_row).find("referencePick") + 1)
 	var restored := FileAccess.open(winner, FileAccess.WRITE)
 	_check(restored != null, "could not restore the callable fixture")
 	if restored != null:
@@ -25771,6 +25782,10 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		restored.close()
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(winner) == winner_text
 	var over_budget := DirAccess.get_files_at("res://scripts").size() > 256
+	if mode == "bound":
+		print("KOTLIN_BUDGET_DIRECT_CALLBACK_REFERENCE exact=", argument_lookup, " omitted_refused=", argument_omitted,
+			" disk=", unchanged, " over_budget=", over_budget)
+		_check(argument_lookup and argument_omitted, "direct bound callback reference lost its consumer type or dependency proof")
 	var boundary := " extension_scope_refused=" if local else " incompatible_refused="
 	if alias:
 		boundary = " external_alias_refused="

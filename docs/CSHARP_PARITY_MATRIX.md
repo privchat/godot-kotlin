@@ -400,6 +400,8 @@ Elvis、if 和 when 结果的成员补全。选项可从每个分支均具备词
 
 catch 直接重抛时的 try 结果导航。catch 只重抛其异常绑定时，导航保留异常类型和所有恢复臂的候选闭包，由 Kotlin 编译器确定结果类型及重载。277 文件 CodeEdit 从 1/5 恢复为 5/5。缺少异常类型或确切恢复方法、以及无法证明的抛出继续拒绝。正式 try 专项通过，未保存内容及磁盘保全。 [实跑证据](../logs/development/beta3-p0-catch-rethrow-navigation/manifest.json)
 
+信号 connect 的直接绑定方法引用导航。官方 beta3 的 276 文件 CodeEdit 由 1/5 提升至 5/5。真实信号的普通参数、具名参数和属性链接收者均跳到 SignalArgs 重载，独立消费者仍跳到 String 重载。私有处理器、错误 owner 及只剩 Any 回退时继续拒绝。小项目、未保存缓冲区、磁盘及既有 typed-val 正式回归均通过。 [实跑证据](../logs/development/beta3-p0-direct-signal-reference/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

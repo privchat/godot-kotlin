@@ -72,6 +72,8 @@ import org.jetbrains.kotlin.psi.KtTryExpression;
 import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
+import org.jetbrains.kotlin.psi.KtValueArgument;
+import org.jetbrains.kotlin.psi.KtValueArgumentList;
 import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtWhenConditionInRange;
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
@@ -197,6 +199,7 @@ public final class SourceLookupShape {
         var range = envelope.getTextRange();
         String scopeKind = insideTemplate ? "template" : lexical != null ? "lexical" : "alias";
         String useKind = isType ? "type" : lexical != null && lexical.write ? "write"
+                : lexical != null && lexical.referenceArgument ? "reference"
                 : !isCall ? "read" : binding == null || binding.namedFunction() ? "call" : "invoke";
         StringBuilder out = new StringBuilder("PSI1\t").append(start).append('\t').append(end).append('\t')
                 .append(range.getStartOffset()).append('\t').append(range.getEndOffset()).append('\t')
@@ -264,6 +267,7 @@ public final class SourceLookupShape {
         private boolean delegateValue;
         private boolean receiverChain;
         private boolean boundValueReceiver;
+        private boolean referenceArgument;
         private boolean authoredLambdaBody;
         private boolean namedLocalScope;
         private boolean destructuredScope;
@@ -1192,18 +1196,38 @@ public final class SourceLookupShape {
         }
 
         private boolean boundReference(KtCallableReferenceExpression reference) {
+            if (!(reference.getCallableReference() instanceof KtNameReferenceExpression target)) return false;
+            boolean selected = target == use;
+            if (selected && !directReferenceArgument(reference)) return false;
             var receiver = reference.getReceiverExpression();
             var root = receiver;
-            for (int depth = 0; depth < 6 && root instanceof KtDotQualifiedExpression access; ++depth) {
-                if (!(access.getSelectorExpression() instanceof KtNameReferenceExpression)) return false;
-                root = access.getReceiverExpression();
+            for (int depth = 0; depth < 6; ++depth) {
+                if (root instanceof KtDotQualifiedExpression access) {
+                    if (!(access.getSelectorExpression() instanceof KtNameReferenceExpression)) return false;
+                    root = access.getReceiverExpression();
+                } else if (selected && root instanceof KtParenthesizedExpression group) {
+                    root = group.getExpression();
+                } else break;
             }
-            if (!(root instanceof KtNameReferenceExpression bound) || binding(bound.getReferencedName()) == null
-                    || !(reference.getCallableReference() instanceof KtNameReferenceExpression target)
-                    || target == use || !receiver(receiver) || !name(target, true)) return false;
-            // A later invocation depends on the same bound-reference overload census.
+            if (!(root instanceof KtNameReferenceExpression bound)) return false;
+            var owner = binding(bound.getReferencedName());
+            if (owner == null || (selected && owner.namedFunction()) || !receiver(receiver) || !name(target, true))
+                return false;
+            // The receiving call supplies the function type. Its own candidates are part of
+            // the enclosing expression walk, together with this receiver and overload family.
+            referenceArgument |= selected;
             receiverChain = true;
             return true;
+        }
+
+        private static boolean directReferenceArgument(KtCallableReferenceExpression reference) {
+            KtExpression value = reference;
+            for (int depth = 0; depth < 6 && value.getParent() instanceof KtParenthesizedExpression group; ++depth)
+                value = group;
+            return value.getParent() instanceof KtValueArgument argument
+                    && argument.getArgumentExpression() == value && argument.getSpreadElement() == null
+                    && argument.getParent() instanceof KtValueArgumentList list
+                    && list.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == list;
         }
 
         private boolean castReceiver(KtBinaryExpressionWithTypeRHS cast, int depth) {

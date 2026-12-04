@@ -4809,9 +4809,12 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     masked = preserved_mask(original)
     possible_template = "$" in original and not masked[offset:stop].strip()
     possible_alias = any(item[2] == symbol for item in SIMPLE_ALIAS_IMPORT.finditer(original))
-    possible_ordinary = (ordinary and masked[offset:stop] == symbol
-                         and not masked[:offset].rstrip().endswith("::"))
-    if not (possible_template or possible_alias or possible_ordinary):
+    written_symbol = ordinary and masked[offset:stop] == symbol
+    reference_spelling = masked[:offset].rstrip().endswith("::")
+    possible_ordinary = written_symbol and not reference_spelling
+    # Keep existing explicit typed-val proofs on their established path.
+    possible_reference = written_symbol and reference_spelling and typed_reference_initializer(masked, offset) is None
+    if not (possible_template or possible_alias or possible_ordinary or possible_reference):
         return None
 
     _, compiler, java = completion_tools(env)
@@ -4828,7 +4831,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         return None
 
     first, *rows = answer.splitlines()
-    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke|write)\t"
+    format_pattern = (r"PSI1\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(\d{1,6})\t(call|read|type|invoke|write|reference)\t"
                       r"([A-Za-z_][A-Za-z_0-9]*)\t(template|alias|lexical)\t([A-Za-z_0-9.]*)")
     shape = re.fullmatch(format_pattern, first)
     if shape is None or len(rows) > 291 or shape[1] != str(start) or shape[2] != str(end) or shape[6] != symbol:
@@ -4842,7 +4845,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     ordinary_lexical = shape[7] == "lexical"
     if shape[5] == "type" and not ordinary_lexical:
         return None
-    if ordinary_lexical and not (possible_ordinary or possible_alias):
+    if (shape[5] == "reference") != possible_reference:
+        return None
+    if ordinary_lexical and not (possible_ordinary or possible_alias or possible_reference):
         return None
     aliases = {}
     scoped_names = set()
@@ -5974,7 +5979,7 @@ def main():
                                 or lookup_shape.generic_owner or lookup_shape.delegated or lookup_shape.receiver_chain
                                 or lookup_shape.authored_callback or lookup_shape.named_local_scope
                                 or lookup_shape.destructured_scope or lookup_shape.inferred_local_scope
-                                or lookup_shape.catch_scope or lookup_shape.kind in ("type", "invoke", "write")):
+                                or lookup_shape.catch_scope or lookup_shape.kind in ("type", "invoke", "write", "reference")):
                             if lookup:
                                 verified_lookup = (kinds.get(lookup_shape.kind), lookup_shape.name)
                     # Restrict compiler inputs only after proof. Keep the original editor snapshots for guards.
