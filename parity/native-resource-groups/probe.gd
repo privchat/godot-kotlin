@@ -11,6 +11,8 @@ const ROWS := [
 		&"normal", null],
 	[&"scenes", TYPE_NODE_PATH, TYPE_NODE_PATH, &"PackedScene", ^"Rooms", ^"Elsewhere", ^"Unused",
 		^"Slot", null],
+	[&"fonts", TYPE_STRING, TYPE_STRING, &"Font", "Button", "Label", "empty 🎮",
+		"font", "retired"],
 ]
 
 
@@ -90,6 +92,10 @@ func _asset(index: int, generation: int) -> Resource:
 			var packed := scene.pack(marker) == OK
 			marker.free()
 			return scene if packed else null
+		4:
+			var font := SystemFont.new()
+			font.font_weight = 100 * generation
+			return font
 	return null
 
 
@@ -174,6 +180,22 @@ func _apply(config: Resource, generation: int) -> bool:
 		and theme.has_stylebox(&"normal", &"Button") and theme.has_stylebox(&"normal", &"Label") \
 		and theme.get_stylebox(&"normal", &"Button").get_minimum_size().x == 12.0 * generation
 
+	theme.set_font(&"retired", &"Button", SystemFont.new())
+	theme.set_font(&"retired", &"Label", SystemFont.new())
+	var fonts: bool = config.call("apply_fonts", theme) == true \
+		and theme.has_font(&"font", &"Button") and theme.has_font(&"font", &"Label") \
+		and not theme.has_font(&"retired", &"Button") and not theme.has_font(&"retired", &"Label") \
+		and not theme.get_type_list().has("empty 🎮")
+	var themed_panel := Control.new()
+	themed_panel.theme = theme
+	host.add_child(themed_panel)
+	var button := Button.new()
+	var label := Label.new()
+	themed_panel.add_child(button)
+	themed_panel.add_child(label)
+	var font := button.get_theme_font(&"font") as SystemFont
+	fonts = fonts and font != null and font.font_weight == 100 * generation and label.get_theme_font(&"font") == font
+
 	var first := _child(_child(host, "Rooms"), "Slot")
 	var second := _child(_child(host, "Elsewhere"), "Slot")
 	var unused := _child(host, "Unused")
@@ -187,8 +209,8 @@ func _apply(config: Resource, generation: int) -> bool:
 	host.free()
 	var cleaned := ids.size() == 3 and ids.all(func(id: int): return not is_instance_id_valid(id))
 	print("NATIVE_RESOURCE_GROUPS_APPLICATION animation=", animated, " audio=", sound,
-		" theme=", styled, " scene=", spawned, " removed=", cleaned)
-	return animated and sound and styled and spawned and cleaned
+		" theme=", styled, " fonts=", fonts, " scene=", spawned, " removed=", cleaned)
+	return animated and sound and styled and fonts and spawned and cleaned
 
 
 func _roundtrip(config: Resource, extension: String, generation: int) -> bool:
@@ -238,13 +260,15 @@ func _reject(config: Resource) -> bool:
 		var values: Dictionary = config.get(row[0])
 		var asset: Resource = values[row[4]][row[7]]
 		var expected := _groups(row, asset.get_instance_id(), true)
+		var wrong_outer := TYPE_STRING_NAME if row[1] == TYPE_STRING else TYPE_STRING
+		var wrong_inner := TYPE_STRING_NAME if row[2] == TYPE_STRING else TYPE_STRING
 		var invalid := [
 			{row[4]: values[row[4]], row[5]: _inner(row, {}, &"Resource")},
 			{row[4]: values[row[4]], row[5]: {row[7]: Resource.new()}},
 			{row[4]: values[row[4]], row[5]: null},
-			{row[4]: values[row[4]], row[5]: _dict({}, TYPE_STRING, TYPE_OBJECT, row[3])},
-			_dict({}, TYPE_STRING, TYPE_DICTIONARY),
-			{row[4]: {str(row[7]): asset}},
+			{row[4]: values[row[4]], row[5]: _dict({}, wrong_inner, TYPE_OBJECT, row[3])},
+			_dict({}, wrong_outer, TYPE_DICTIONARY),
+			{row[4]: {StringName(row[7]) if row[2] == TYPE_STRING else str(row[7]): asset}},
 		]
 		if row[8] == null:
 			invalid.append({row[4]: values[row[4]], row[5]: {row[7]: null}})
@@ -262,6 +286,13 @@ func _reject(config: Resource) -> bool:
 			for index in 17:
 				aggregate[_budget_key(index, row[1])] = large_row
 			invalid.append(_outer(row, aggregate))
+		if row[0] == &"fonts":
+			var longest := "字".repeat(256)
+			var on_limit := {longest: {longest: asset}}
+			if not _matches(config.call("echo_fonts", on_limit), row, {longest: {longest: asset.get_instance_id()}}):
+				return false
+			invalid.append({row[4]: values[row[4]], longest + "字": {row[7]: asset}})
+			invalid.append({row[4]: values[row[4]], row[5]: {longest + "字": asset}})
 		for bad in invalid:
 			config.set(row[0], bad)
 			if not _matches(config.get(row[0]), row, expected) or not _rejected(config, row[0], bad) \
@@ -281,7 +312,21 @@ func _reject(config: Resource) -> bool:
 	var collisions: bool = config.call("test_path_collisions", packed) == true
 	print("NATIVE_RESOURCE_GROUPS_REFUSALS properties=", refused, " methods=", refused,
 		" staged_rollback=", rolled_back, " kotlin_snapshot=", isolated, " path_collisions=", collisions)
-	return refused == 29 and rolled_back and isolated and collisions
+	return refused == 37 and rolled_back and isolated and collisions
+
+
+func _mixed_font_keys(config: Resource) -> bool:
+	var font := SystemFont.new()
+	var path_row := [null, TYPE_NODE_PATH, TYPE_STRING, &"Font"]
+	var name_row := [null, TYPE_STRING, TYPE_STRING_NAME, &"Font"]
+	var path_keys := _outer(path_row, {^"Button": _inner(path_row, {"font": font, "retired": null})})
+	var name_keys := _outer(name_row, {"Label": _inner(name_row, {&"font": font, &"retired": null})})
+	var path_matches := _matches(config.call("echo_path_fonts", path_keys), path_row,
+		{^"Button": {"font": font.get_instance_id(), "retired": 0}})
+	var name_matches := _matches(config.call("echo_named_fonts", name_keys), name_row,
+		{"Label": {&"font": font.get_instance_id(), &"retired": 0}})
+	print("NATIVE_RESOURCE_GROUPS_MIXED_FONTS path_string=", path_matches, " string_name=", name_matches)
+	return path_matches and name_matches
 
 
 func _collect() -> void:
@@ -344,11 +389,12 @@ func _run() -> void:
 	var third := _seed(config, 3, false)
 	await _collect()
 	retained = _all_alive(third.refs) and retained
+	var mixed := _mixed_font_keys(config)
 	third.refs.append(weakref(config))
 	config = null
 	await _collect()
 	var cleanup := _all_dead(third.refs)
-	var methods: bool = first.methods and second.methods and third.methods
+	var methods: bool = first.methods and second.methods and third.methods and mixed
 	var detached: bool = first.detached and second.detached and third.detached
 	var passed: bool = defaults and methods and detached and retained and applied and released \
 		and text and binary and strict and cleared and cleanup

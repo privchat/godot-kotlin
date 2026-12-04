@@ -71,6 +71,8 @@
 
 - [x] **Analysis API 属性导航尾组**。按原断言复验八项真实 CodeEdit 导航。四个成员属性串行用例共耗时 117.4 秒，通过调整后的整组时限。后续四组均按原时限退出 0。[无头实跑](logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)
 
+- [x] **双层 Resource 字典的 String 键**。双层 Resource 字典的每层键可独立使用 String、NodePath 或 StringName。官方 beta3 标准版与 .NET 版验证主题字体、Button 与 Label 的继承、Inspector 撤销重做、资源重载及释放。两种写入入口均通过越界键和错型整次拒绝。[双引擎实跑](logs/development/beta3-p0-round216-theme-resource-groups/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

@@ -215,6 +215,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 官方 beta3 验收普通 String 键的有序 Resource 行。`LabelSettings` 可经 Kotlin 方法和 Inspector 选择后用于真实 Label。空槽、顺序和重复项在撤销重做、文本及二进制重载后保留。错型和超过 256 个 Unicode 码点的键拒绝写入，公开行为与官方 .NET 版对照一致。 [双引擎实跑](../logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)
 
+双层 Resource 字典的每层键可独立使用 String、NodePath 或 StringName。官方 beta3 标准版与 .NET 版验证主题字体、Button 与 Label 的继承、Inspector 撤销重做、资源重载及释放。两种写入入口均通过越界键和错型整次拒绝。 [双引擎实跑](../logs/development/beta3-p0-round216-theme-resource-groups/manifest.json)
+
 官方 beta3 无头 3D 编辑器验收 Gizmo 插件优先级。Int32 上下限保持排序，越界值按引擎默认优先级 0 排序。注销并关闭场景后 12 个实例全部释放，原有工厂回归通过。 [无头实跑](../logs/development/beta3-p0-round214-gizmo-priority/manifest.json)
 
 官方 beta3 验收两层 Int64 键的 Int32 分组，支持必填和可空单元。Kotlin 方法及属性在解码时整组检查 Int32 范围，Inspector 在创建撤销记录前拒绝越界。八项 Inspector、资源持久化与旧 Int64 分组对照通过。`.tres` 重载后两边保留内层类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照为无类型内层字典，两种格式的数据值均一致。 [双引擎实跑](../logs/development/beta3-p0-round208-indexed-int32-groups/manifest.json)

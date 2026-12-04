@@ -2192,9 +2192,12 @@ data class ResourceMapShape(val key: String, val className: String, val nullable
 // Nodes, standalone RefCounted classes and Kotlin scripts have different engine metadata.
 val resourceMapPattern = Regex("""Map<(NodePath|StringName), ([A-Za-z_][A-Za-z0-9_]*)(\?)?>""")
 
+fun isWrappedResourceClass(className: String): Boolean =
+    className in wrappedClassTypes && engineDerives(className, "Resource")
+
 fun resourceMapShape(type: String): ResourceMapShape? {
     val (key, className, nullable) = resourceMapPattern.matchEntire(type)?.destructured ?: return null
-    if (type in engineTypes || !engineDerives(className, "Resource") || className !in wrappedClassTypes) return null
+    if (type in engineTypes || !isWrappedResourceClass(className)) return null
     return ResourceMapShape(key, className, nullable.isNotEmpty())
 }
 
@@ -2236,17 +2239,17 @@ data class ResourceGroupShape(val outer: String, val inner: String?, val classNa
         "${reader}Arg(%i, ${nativeShape()}) { id -> godot.api.$className.wrap(id) }", "return$collectionName", true)
 }
 
-val resourceGroupPattern = Regex("""Map<(NodePath|StringName), (Map<(NodePath|StringName), [A-Za-z_][A-Za-z0-9_]*\??>)>""")
+val resourceGroupPattern = Regex("""Map<(String|NodePath|StringName), Map<(String|NodePath|StringName), ([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
 val resourceRowPattern = Regex("""Map<(String|NodePath|StringName), List<([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
 
 fun resourceGroupShape(type: String): ResourceGroupShape? {
     resourceRowPattern.matchEntire(type)?.destructured?.let { (outer, className, nullable) ->
-        if (type in engineTypes || !engineDerives(className, "Resource") || className !in wrappedClassTypes) return null
+        if (type in engineTypes || !isWrappedResourceClass(className)) return null
         return ResourceGroupShape(outer, null, className, nullable.isNotEmpty())
     }
-    val (outer, innerType, inner) = resourceGroupPattern.matchEntire(type)?.destructured ?: return null
-    val leaf = resourceMapShape(innerType) ?: return null
-    return ResourceGroupShape(outer, inner, leaf.className, leaf.nullable)
+    val (outer, inner, className, nullable) = resourceGroupPattern.matchEntire(type)?.destructured ?: return null
+    if (!isWrappedResourceClass(className)) return null
+    return ResourceGroupShape(outer, inner, className, nullable.isNotEmpty())
 }
 
 fun exportShape(type: String): ExportShape? = when {

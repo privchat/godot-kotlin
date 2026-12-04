@@ -7,6 +7,7 @@ public partial class NativeResourceGroupsReference : Resource
     private Dictionary<NodePath, Dictionary<StringName, AnimationLibrary>> _animations = new();
     private Dictionary<StringName, Dictionary<NodePath, AudioStream>> _streams = new();
     private Dictionary<StringName, Dictionary<StringName, StyleBox>> _skins = new();
+    private Dictionary<string, Dictionary<string, Font>> _fonts = new();
     private Dictionary<NodePath, Dictionary<NodePath, PackedScene>> _scenes = new();
 
     [Export]
@@ -31,6 +32,13 @@ public partial class NativeResourceGroupsReference : Resource
     }
 
     [Export]
+    public Dictionary<string, Dictionary<string, Font>> fonts
+    {
+        get => Copy(_fonts);
+        set => _fonts = Copy(value);
+    }
+
+    [Export]
     public Dictionary<NodePath, Dictionary<NodePath, PackedScene>> scenes
     {
         get => Copy(_scenes);
@@ -40,11 +48,15 @@ public partial class NativeResourceGroupsReference : Resource
     public Dictionary<NodePath, Dictionary<StringName, AnimationLibrary>> echo_animations(Dictionary<NodePath, Dictionary<StringName, AnimationLibrary>> value) => Copy(value);
     public Dictionary<StringName, Dictionary<NodePath, AudioStream>> echo_streams(Dictionary<StringName, Dictionary<NodePath, AudioStream>> value) => Copy(value);
     public Dictionary<StringName, Dictionary<StringName, StyleBox>> echo_skins(Dictionary<StringName, Dictionary<StringName, StyleBox>> value) => Copy(value);
+    public Dictionary<string, Dictionary<string, Font>> echo_fonts(Dictionary<string, Dictionary<string, Font>> value) => Copy(value);
+    public Dictionary<NodePath, Dictionary<string, Font>> echo_path_fonts(Dictionary<NodePath, Dictionary<string, Font>> value) => Copy(value);
+    public Dictionary<string, Dictionary<StringName, Font>> echo_named_fonts(Dictionary<string, Dictionary<StringName, Font>> value) => Copy(value);
     public Dictionary<NodePath, Dictionary<NodePath, PackedScene>> echo_scenes(Dictionary<NodePath, Dictionary<NodePath, PackedScene>> value) => Copy(value);
 
     public void replace_animations(Dictionary<NodePath, Dictionary<StringName, AnimationLibrary>> value) => animations = value;
     public void replace_streams(Dictionary<StringName, Dictionary<NodePath, AudioStream>> value) => streams = value;
     public void replace_skins(Dictionary<StringName, Dictionary<StringName, StyleBox>> value) => skins = value;
+    public void replace_fonts(Dictionary<string, Dictionary<string, Font>> value) => fonts = value;
     public void replace_scenes(Dictionary<NodePath, Dictionary<NodePath, PackedScene>> value) => scenes = value;
 
     public bool apply_animations(Node root)
@@ -83,6 +95,17 @@ public partial class NativeResourceGroupsReference : Resource
         return true;
     }
 
+    public bool apply_fonts(Theme theme)
+    {
+        foreach (var (type, group) in _fonts)
+            foreach (var (name, font) in group)
+            {
+                if (font != null) theme.SetFont(name, type, font);
+                else if (theme.HasFont(name, type)) theme.ClearFont(name, type);
+            }
+        return true;
+    }
+
     public bool apply_scenes(Node root)
     {
         foreach (var (path, group) in _scenes)
@@ -109,6 +132,7 @@ public partial class NativeResourceGroupsReference : Resource
             "animations" => "22:;27/23:21:;24/17:AnimationLibrary",
             "streams" => "21:;27/23:22:;24/17:AudioStream",
             "skins" => "21:;27/23:21:;24/17:StyleBox",
+            "fonts" => "4:;27/23:4:;24/17:Font",
             "scenes" => "22:;27/23:22:;24/17:PackedScene",
             _ => null,
         };

@@ -2,6 +2,7 @@ package test.project
 
 import godot.api.AnimationLibrary
 import godot.api.AudioStream
+import godot.api.Font
 import godot.api.GodotError
 import godot.api.PackedScene
 import godot.api.Resource
@@ -18,16 +19,21 @@ class KotlinNativeResourceGroups : Resource() {
     @Export var animations: Map<NodePath, Map<StringName, AnimationLibrary?>> = mapOf()
     @Export var streams: Map<StringName, Map<NodePath, AudioStream?>> = mapOf()
     @Export var skins: Map<StringName, Map<StringName, StyleBox>> = mapOf()
+    @Export var fonts: Map<String, Map<String, Font?>> = mapOf()
     @Export var scenes: Map<NodePath, Map<NodePath, PackedScene>> = mapOf()
 
     fun echo_animations(input: Map<NodePath, Map<StringName, AnimationLibrary?>>): Map<NodePath, Map<StringName, AnimationLibrary?>> = input
     fun echo_streams(input: Map<StringName, Map<NodePath, AudioStream?>>): Map<StringName, Map<NodePath, AudioStream?>> = input
     fun echo_skins(input: Map<StringName, Map<StringName, StyleBox>>): Map<StringName, Map<StringName, StyleBox>> = input
+    fun echo_fonts(input: Map<String, Map<String, Font?>>): Map<String, Map<String, Font?>> = input
+    fun echo_path_fonts(input: Map<NodePath, Map<String, Font?>>): Map<NodePath, Map<String, Font?>> = input
+    fun echo_named_fonts(input: Map<String, Map<StringName, Font?>>): Map<String, Map<StringName, Font?>> = input
     fun echo_scenes(input: Map<NodePath, Map<NodePath, PackedScene>>): Map<NodePath, Map<NodePath, PackedScene>> = input
 
     fun replace_animations(input: Map<NodePath, Map<StringName, AnimationLibrary?>>) { animations = input }
     fun replace_streams(input: Map<StringName, Map<NodePath, AudioStream?>>) { streams = input }
     fun replace_skins(input: Map<StringName, Map<StringName, StyleBox>>) { skins = input }
+    fun replace_fonts(input: Map<String, Map<String, Font?>>) { fonts = input }
     fun replace_scenes(input: Map<NodePath, Map<NodePath, PackedScene>>) { scenes = input }
 
     fun apply_animations(root: Node): Boolean {
@@ -60,6 +66,18 @@ class KotlinNativeResourceGroups : Resource() {
     fun apply_skins(theme: Theme): Boolean {
         for ((type, group) in skins) {
             for ((name, box) in group) theme.setStylebox(name, type, box)
+        }
+        return true
+    }
+
+    fun apply_fonts(theme: Theme): Boolean {
+        for ((type, group) in fonts) {
+            val itemType = StringName(type)
+            for ((name, font) in group) {
+                val itemName = StringName(name)
+                if (font != null) theme.setFont(itemName, itemType, font)
+                else if (theme.hasFont(itemName, itemType)) theme.clearFont(itemName, itemType)
+            }
         }
         return true
     }

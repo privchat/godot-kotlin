@@ -20,6 +20,7 @@ func _rows() -> Array:
 		[&"streams", &"day", ^"Speaker", &"AudioStream", AudioStreamWAV.new(), AudioStreamWAV.new(), true],
 		[&"skins", &"Button", &"normal", &"StyleBox", StyleBoxFlat.new(), StyleBoxEmpty.new(), false],
 		[&"scenes", ^"Room", ^"Slot", &"PackedScene", PackedScene.new(), PackedScene.new(), false],
+		[&"fonts", "Button", "font", &"Font", SystemFont.new(), SystemFont.new(), true],
 	]
 
 
