@@ -1,0 +1,40 @@
+{
+  "source_commit": "d31c057580541d0db63f0a730c9df54a30d470c7",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "b1b4f017ffbff7ee9d2bb5a7b6b5c1b1bc0596589805283a814526ebfe02c352",
+  "products_unchanged": true,
+  "scope": "Official native Git panel, Split and Unified for the staged, unstaged, and history areas. Show spaces, tabs, and carriage returns at line ends without changing raw buffers or commit data.",
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "control": 0,
+    "editor-aggregate": 0
+  },
+  "raw_queries_preserved": true,
+  "git_state_preserved": true,
+  "passed": true,
+  "archive": {
+    "sha256": "6264173674a3e915d7b7c30e5f790cdee7fdbfdc1abc486e2339b8ad7e6bb96a",
+    "members": {
+      "baseline.log": "433166743f7f43f62041b3f90a7ba2d8191fda40996637ad297c3cc5fc219d1b",
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "candidate.build.log": "3043fc5bb57f7f3042cea7e1ebdb28319fd8c855d59ffca090fa36b4f5090b57",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.log": "f218094b805747d9a46a34ab095431a240cfa656e18d55d2aca8ab8a967df68c",
+      "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "control.log": "815004903a39601aacd0b39dfd2bb00344cf718b1cbd3a91f7ae3fadc2d6d2db",
+      "control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "editor-aggregate.log": "b71dbfddf8a305ec0244b583ccd840145b5bbbb98efab1cc9de784da6f556939",
+      "editor-aggregate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "7b2c737c46db9f02a72ae17186256f6bf8f68a37bbe6d843f7f7f05ee305d816",
+      "source.patch": "4e7e3c8a859bf056ede5bc7e28bffb888f5aac615a2d1f0b9aecce21f4bddf4f",
+      "products.before.sha256": "156fb58f026766712ce7180d621f86ac574c795a8441466f9b7b18f778eb5d16",
+      "products.after.sha256": "156fb58f026766712ce7180d621f86ac574c795a8441466f9b7b18f778eb5d16",
+      "control.engine.log": "49e89fb23f109fc87e72d68a225231c4ebddfdaf4646d649eb3e3c291199d48c",
+      "editor-aggregate.json": "fc27aaf6a48992c102c9c4cc44dc8a78631be742ad5a06a57a99ef7294001d54"
+    }
+  }
+}

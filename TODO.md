@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-06 · 原生 Git 面板的行尾空白**。Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified 视图可辨别行尾 CR、空格和 Tab。受影响的差异块用转义显示，字面反斜杠可区分。官方 beta3 六项显示验收、原始差异数据与索引／引用／工作区保全、编辑器整组 19 项及脚本缓冲区比较均通过。 [实跑证据](logs/development/beta3-p0-native-vcs-whitespace/manifest.json)
+
 - [x] **P0-03 · 私有自定义值加法的独立帧**。同实例私有非内联的成员扩展 `plus(Long)` 可为返回同文件最终私有类型的运算建立独立调试帧。官方 beta3 远程调试验证 10 个普通停点、15 个单步停点、1 个负控和 8 个写回停点，覆盖左右求值、异常和局部／属性／索引写回，七组邻接回归通过。 [实跑证据](logs/development/beta3-p0-private-script-value-plus-frames/manifest.json)
 
 - [x] **P0-02 · 带当前类标签的父类型导航**。已证明的当前类可在 `super@当前类` 与 `super<直接父接口>@当前类` 中用作导航标签。官方 beta3 CodeEdit 在 5 和 275 个文件验证父类泛型重载与指定接口 Int 重载，未知标签、菱形歧义与候选缺失时拒绝，未保存文本及磁盘内容保全。正式继承专项通过。 [实跑证据](logs/development/beta3-p0-labelled-super-navigation/manifest.json)

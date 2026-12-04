@@ -715,7 +715,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
         0L -> {
             if (!gitOid.matches(id)) return
             val patch = gitRead(instance, *commitHistoryQuery(id)) ?: return
-            gitPatch(patch, commitHistory = true)
+            gitPatch(patch, commitHistory = true, editorWhitespace = true)
         }
         1L, 2L -> {
             if (!isProjectPath(id)) return
@@ -727,7 +727,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
                 worktreeGitlinkDiff(project, id)
                     ?: if (hasUntrackedPreviewGrant(project) || linkedUntrackedSelection(project) == id)
                         untrackedFileDiff(project, id) else emptyList()
-            } else gitPatch(patch, commitHistory = false)
+            } else gitPatch(patch, commitHistory = false, editorWhitespace = true)
         }
         else -> return
     }

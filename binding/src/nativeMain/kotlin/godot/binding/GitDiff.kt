@@ -20,7 +20,26 @@ private const val noFinalNewline = "\\ No newline at end of file"
 
 private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*$")
 
-internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
+private data class ParsedPatchLine(val old: Int, val new: Int, val content: String, val status: Char, val noNewline: Boolean)
+
+private val trailingEditorWhitespace = setOf(' ', '\t', '\r')
+
+// The native Git panel strips trailing whitespace from each row. Keep the affected
+// hunk readable and distinguish an actual whitespace suffix from a literal escape.
+private fun editorDiffText(text: String): String = buildString {
+    val lastVisible = text.indexOfLast { it !in trailingEditorWhitespace }
+    text.forEachIndexed { index, character ->
+        when {
+            character == '\\' -> append("\\\\")
+            index <= lastVisible -> append(character)
+            character == ' ' -> append("\\x20")
+            character == '\t' -> append("\\t")
+            character == '\r' -> append("\\r")
+        }
+    }
+}
+
+internal fun gitPatch(patch: String, commitHistory: Boolean, editorWhitespace: Boolean = false): List<CValue>? {
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
@@ -93,7 +112,7 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
                 val to = fields[3].toIntOrNull() ?: return null
                 val added = fields[4].ifEmpty { "1" }.toIntOrNull() ?: return null
                 if (oldFile == null || newFile == null) return null
-                val changes = ArrayList<CValue>()
+                val rows = ArrayList<ParsedPatchLine>()
                 var consumedOld = 0
                 var consumedNew = 0
                 while (consumedOld < removed || consumedNew < added) {
@@ -102,13 +121,16 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
                     val old = if (status == '+') -1 else from + consumedOld++
                     val new = if (status == '-') -1 else to + consumedNew++
                     if (status !in " +-" || consumedOld > removed || consumedNew > added) return null
-                    var text = raw.substring(1)
-                    if (lines.getOrNull(index) == noFinalNewline) {
-                        index++
-                        // The native panel displays only numbered rows. Keep the marker with its line.
-                        if (commitHistory) text += "\n$noFinalNewline\n"
-                    }
-                    changes.add(gitLine(old, new, text, status))
+                    val noNewline = lines.getOrNull(index) == noFinalNewline
+                    if (noNewline) index++
+                    rows.add(ParsedPatchLine(old, new, raw.substring(1), status, noNewline))
+                }
+                val escape = editorWhitespace && rows.any { it.content.lastOrNull() in trailingEditorWhitespace }
+                val changes = rows.map { row ->
+                    val content = if (escape) editorDiffText(row.content) else row.content
+                    // The native panel displays only numbered rows. Keep the marker with its line.
+                    val text = if (commitHistory && row.noNewline) "$content\n$noFinalNewline\n" else content
+                    gitLine(row.old, row.new, text, row.status)
                 }
                 hunks.add(GitHunk(from, to, removed, added, changes).value())
             }

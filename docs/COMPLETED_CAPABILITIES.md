@@ -421,6 +421,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 - Godot Script Editor 的 Git 缓冲区比较可区分 CRLF、LF 和字面反斜杠。真实 Tools 菜单复验确认未保存文本、光标及撤销重做保持原样，索引、引用和磁盘字节一致。纯 LF 显示、末尾缺换行、大缓冲区和分支比较回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-buffer-crlf/manifest.json)
 
 - 本地分支比较和关联工作树 tracker 预览可区分 CRLF、LF 和字面反斜杠。官方 beta3 两个真实 Tools 菜单均由退出 1 转为 0，比对提交期间保全索引、引用和工作区。未保存缓冲区、差异上限、过滤及适配器释放回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-branch-tracker-crlf/manifest.json)
+
+- Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified 视图可辨别行尾 CR、空格和 Tab。受影响的差异块用转义显示，字面反斜杠可区分。官方 beta3 六项显示验收、原始差异数据与索引／引用／工作区保全、编辑器整组 19 项及脚本缓冲区比较均通过。 [实跑证据](../logs/development/beta3-p0-native-vcs-whitespace/manifest.json)
 - 官方 beta3 验收场景树 `_get_configuration_warnings` 的原生 `PackedStringArray` 返回值。适用于 Node 脚本和可挂载于场景节点的 Object 基类 `@Tool` 脚本。Kotlin 反射报告同一返回类型，警告显示和清除两轮行为与官方 .NET 版一致，Kotlin 实例已释放。 [双引擎实跑](../logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
 - 官方 beta3 验收 `ResourceFormatSaver._get_recognized_extensions(Resource)` 的列表返回。Kotlin 反射与原生 PackedStringArray 一致，空列表保持原生类型。公开注册和注销入口核对资源相关的扩展名顺序，保存、UID、十种错误拒绝及释放通过，合法工作流与官方 .NET 对照一致。 [双引擎实跑](../logs/development/beta3-p0-round207-resource-saver-packed-extensions/manifest.json)
 - 官方 beta3 验收 `EditorTranslationParserPlugin._get_recognized_extensions` 的原生 PackedStringArray。Kotlin 脚本反射报告同一类型。真实 Localization 模板生成覆盖五项用例，四份 POT 正文与官方 .NET 对照一致，四个 Kotlin 解析器实例均释放。 [双引擎实跑](../logs/development/beta3-p0-round209-translation-packed-extensions/manifest.json)
