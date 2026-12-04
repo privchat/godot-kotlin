@@ -10763,6 +10763,22 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+PHYSICS_SHAPE_DATA_WORKFLOW = (
+    "PHYSICS_SHAPE_DATA typed=true polygon=true terrain=true distant=true released=true"
+)
+
+
+def verify_physics_shape_data():
+    name = "physics-shape-data"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/physics-shape-data/probe.gd")], name, timeout=45)
+    if ("PHYSICS_SHAPE_DATA_RESULT failures=0" not in output or PHYSICS_SHAPE_DATA_WORKFLOW not in output
+            or "PHYSICS_SHAPE_DATA_NATIVE legacy=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Packed physics shape data failed; see logs/development/{name}.log")
+    print("Physics shape data: packed polygon and height map round trips retain actual collisions")
+
+
 PACKED_MORPH_TRANSFER_WORKFLOW = (
     "PACKED_MORPH_TRANSFER input=true transferred=true geometry=true text=true binary=true released=true"
 )
@@ -14901,6 +14917,7 @@ def main():
         verify_skeleton_damping_curves()
         verify_meshdata_metadata()
         verify_packed_morph_transfer()
+        verify_physics_shape_data()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()

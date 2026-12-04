@@ -1,4 +1,5 @@
 """Verify which Kotlin samples survive Godot’s remote profiler buffer limit."""
+import argparse
 import json
 import shutil
 import subprocess
@@ -24,6 +25,31 @@ func run_probe() -> void:
     store.free()
     await create_timer(0.2).timeout
     quit()
+"""
+INHERITED_GAME = """extends SceneTree
+
+func _initialize() -> void:
+    run_probe.call_deferred()
+
+func run_probe() -> void:
+    var base: Node2D = load("res://scripts/cross_target.kt").new()
+    var derived: Node2D = load("res://scripts/cross_heir.kt").new()
+    EngineDebugger.profiler_enable(&"servers", true, [32, false])
+    var first: int = base.call("kotlin_buff", 2)
+    var second: int = derived.call("kotlin_buff", 3)
+    var third: int = derived.call("kotlin_buff", 4)
+    if int(ProjectSettings.get_setting("debug/settings/profiler/max_functions")) == 6:
+        for _i in range(48):
+            base.call("kotlin_buff", 0)
+            derived.call("kotlin_buff", 0)
+    var base_state: String = base.call("kotlin_state")
+    var derived_state: String = derived.call("kotlin_state")
+    EngineDebugger.profiler_enable(&"servers", false)
+    base.free()
+    derived.free()
+    print("INHERITED_PROFILER_RESULT ", first, ":", second, ":", third, " | ", base_state, " | ", derived_state)
+    await create_timer(0.2).timeout
+    quit(0 if first == 12 and second == 13 and third == 17 and base_state.begins_with("script=CrossTarget") and derived_state.begins_with("script=CrossHeir") else 1)
 """
 RECEIVER = """extends SceneTree
 
@@ -138,3 +164,62 @@ def check_profile(messages, capacity, expected):
     if set(ranked) != expected or other_rows != 4 or ranked["debug_capture"] < 0.05:
         raise RuntimeError(f"profiler capacity {capacity} returned wrong rows: {ranked}")
     return ranked
+
+def verify_inherited(root: Path, engine: Path, engine_commit: str, log: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-profiler-inherited-") as directory:
+        base = Path(directory)
+        receiver, game = base / "receiver", base / "game"
+        receiver.mkdir()
+        (receiver / "project.godot").write_text(PROJECT)
+        (receiver / "receiver.gd").write_text(RECEIVER)
+        for name in (EXT, "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib",
+                     "scripts/cross_target.kt", "scripts/cross_heir.kt"):
+            (game / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / "test-project" / name, game / name)
+        (game / ".godot").mkdir()
+        (game / ".godot/extension_list.cfg").write_text(f"res://{EXT}\n")
+        (game / "game.gd").write_text(INHERITED_GAME)
+        with log.open("w") as evidence:
+            full = run_profile(engine, receiver, game, 32, engine_commit, evidence)
+            limited = run_profile(engine, receiver, game, 6, engine_commit, evidence)
+    check_inherited(root, full, 3, log)
+    check_inherited(root, limited, 99, log)
+    print("INHERITED_PROFILER_CONTRACT declarations=3 inherited_calls=3,99 overrides=2 constrained_slots=3")
+
+
+def check_inherited(root: Path, messages: list, inherited_calls: int, log: Path) -> None:
+    signatures = {data[1]: data[0] for kind, data in messages if kind == "servers:function_signature"}
+    reports = [data for kind, data in messages if kind == "servers:profile_total"]
+    total, = reports
+    if total[6] != 0 or len(total) != 8 + total[7] or total[7] % 5:
+        raise RuntimeError(f"invalid inherited profile packet; see {log}")
+    methods = []
+    other_rows = 0
+    for offset in range(8, len(total), 5):
+        identifier, calls, self_time, elapsed, _ = total[offset:offset + 5]
+        signature = signatures[identifier]
+        path, line, method = signature.split("::", 2)
+        if path in {"res://scripts/cross_target.kt", "res://scripts/cross_heir.kt"}:
+            if not 0 <= self_time <= elapsed:
+                raise RuntimeError(f"invalid debugger timing for {signature}; see {log}")
+            methods.append((path, int(line), method, int(calls)))
+        elif path == "res://game.gd":
+            other_rows += 1
+    expected = []
+    for script, method, calls in (("cross_target.kt", "kotlin_buff", inherited_calls),
+                                  ("cross_target.kt", "kotlin_state", 1), ("cross_heir.kt", "kotlin_state", 1)):
+        lines = (root / "test-project/scripts" / script).read_text().splitlines()
+        declaration, = [line for line, code in enumerate(lines, 1) if f"fun {method}(" in code]
+        expected.append((f"res://scripts/{script}", declaration, method, calls))
+    if sorted(methods) != sorted(expected) or other_rows != 3:
+        raise RuntimeError(f"expected one profiler row per declaration {expected}, got {methods} and {other_rows} game rows; see {log}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workspace", type=Path, required=True)
+    parser.add_argument("--log", type=Path, required=True)
+    args = parser.parse_args()
+    workspace = args.workspace.resolve()
+    version = json.loads((workspace / "tools.lock.json").read_text())["engine_commit"]
+    verify_inherited(workspace, workspace / "tools/Godot.app/Contents/MacOS/Godot", version, args.log)

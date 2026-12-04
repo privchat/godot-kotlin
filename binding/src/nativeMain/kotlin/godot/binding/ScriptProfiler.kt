@@ -18,15 +18,18 @@ internal object ScriptProfiler {
     // Zero means disabled. A nonzero token identifies an entire capture across all dispatch threads.
     private val activeSession = AtomicLong(0L)
     private var generation = 0L
-    private val accumulated = linkedMapOf<ScriptMethod, Totals>()
-    private var collecting = linkedMapOf<ScriptMethod, Totals>()
-    private var frame = linkedMapOf<ScriptMethod, Totals>()
+    private val accumulated = linkedMapOf<Declaration, Totals>()
+    private var collecting = linkedMapOf<Declaration, Totals>()
+    private var frame = linkedMapOf<Declaration, Totals>()
 
-    class Sample(val method: ScriptMethod, val start: TimeMark, val parent: Sample?, val generation: Long) {
+    // Inherited dispatch descriptors are separate objects but publish the same source declaration to Godot.
+    data class Declaration(val path: String, val line: Int, val name: String)
+
+    class Sample(val declaration: Declaration, val start: TimeMark, val parent: Sample?, val generation: Long) {
         var childNanos = 0L
     }
 
-    private data class PublishedSample(val method: ScriptMethod, val count: Long, val total: Long, val self: Long)
+    private data class PublishedSample(val declaration: Declaration, val count: Long, val total: Long, val self: Long)
 
     private class Totals {
         var count = 0L
@@ -73,7 +76,8 @@ internal object ScriptProfiler {
         val session = activeSession.load()
         if (session == 0L) return null
         val parent = activeProfileSample
-        return Sample(method, TimeSource.Monotonic.markNow(), parent, session).also { activeProfileSample = it }
+        val declaration = Declaration(method.sourcePath, method.line, method.name)
+        return Sample(declaration, TimeSource.Monotonic.markNow(), parent, session).also { activeProfileSample = it }
     }
 
     fun exit(sample: Sample?) {
@@ -84,8 +88,8 @@ internal object ScriptProfiler {
         sample.parent?.takeIf { it.generation == sample.generation }?.let { it.childNanos += total }
         withBindingLock {
             if (sample.generation == activeSession.load()) {
-                accumulated.getOrPut(sample.method, ::Totals).add(total, self)
-                collecting.getOrPut(sample.method, ::Totals).add(total, self)
+                accumulated.getOrPut(sample.declaration, ::Totals).add(total, self)
+                collecting.getOrPut(sample.declaration, ::Totals).add(total, self)
             }
         }
     }
@@ -110,8 +114,8 @@ internal object ScriptProfiler {
         if (limit <= 0) return 0
         val capacity = limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val snapshot = withBindingLock {
-            (if (all) accumulated else frame).map { (method, totals) ->
-                PublishedSample(method, totals.count, totals.totalNanos, totals.selfNanos)
+            (if (all) accumulated else frame).map { (declaration, totals) ->
+                PublishedSample(declaration, totals.count, totals.totalNanos, totals.selfNanos)
             }
         }
         // Godot sorts the returned rows by total time, but it cannot recover a hot row omitted at the ABI limit.
@@ -120,9 +124,9 @@ internal object ScriptProfiler {
                 .take(capacity)
         } else snapshot
         var count = 0L
-        for ((method, calls, total, self) in samples) {
+        for ((declaration, calls, total, self) in samples) {
             val entry = target + count * ENTRY_BYTES ?: break
-            val signature = "${method.sourcePath}::${method.line}::${method.name}"
+            val signature = "${declaration.path}::${declaration.line}::${declaration.name}"
             memScoped {
                 // Vector<ProfilingInfo> already owns a live signature, which may be reused across samples.
                 destroy(entry)

@@ -2131,6 +2131,13 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
             append(indent).append("    EngineCall.ownedVariant(owner, $arguments, ${member.writers.single()}, ")
                 .append("preservePacked = true)\n")
         }
+        if (member.declaring in setOf("PhysicsServer2D", "PhysicsServer3D") && member.engineName == "shape_get_data") {
+            check(member.returnType == "Variant" && member.declaredArgs == 1 && !member.isStatic)
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            append(indent).append("/** Detached shape data with its native packed Variant kinds. */\n")
+            append(indent).append("fun ${target}shapeGetPackedData(${member.parameters.single()}): Any? =\n")
+            append(indent).append("    EngineCall.packedVariant($arguments, ${member.writers.single()})\n")
+        }
         packedMeshSurfaceMethods["${member.declaring}.${member.engineName}"]?.let { name ->
             check(member.returnType == "Array" && !member.isStatic)
             val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)

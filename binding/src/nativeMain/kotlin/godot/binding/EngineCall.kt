@@ -416,7 +416,16 @@ internal object EngineCall {
      * Variant's reference dies with this call and there is no owner here to hand a new one to (the typed members
      * that answer a RefCounted take an `owner` for exactly that reason).
      */
-    fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? {
+    fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? =
+        readVariant(id, type, name, hash, declaredArgs, args.toList(), preservePacked = false)
+
+    /** Exact packed Variant read for APIs that expect to receive the snapshot back. */
+    fun packedVariant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? =
+        readVariant(id, type, name, hash, declaredArgs, args.toList(), preservePacked = true)
+
+    private fun readVariant(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, args: List<SArg>, preservePacked: Boolean,
+    ): Any? {
         // P5-156 — read *while the engine's returned Variant is alive*: the RefCounted refusal below
         // ([variantValue]'s object rule) has to see the object the answer holds. Read after the slot was destroyed, an
         // object whose only reference was that answer was already gone, the class test failed, and the call quietly
@@ -438,13 +447,13 @@ internal object EngineCall {
         val shapedObjectKeys = type == "TextServer" && name == "shaped_text_get_objects"
         ContainerNesting.allowing(fileKeys = serializedVariant || xrSystemInfo || shapedObjectKeys) {
             NodeAccess.callGenerated(
-                id, type, name, hash, declaredArgs, args.toList(),
+                id, type, name, hash, declaredArgs, args,
                 allowDictionaryValueKeys = allowDictionaryValueKeys,
             ) { answer ->
                 value = if (type == "CodeEdit" && name == "get_code_completion_options") {
                     codeCompletionOptionMaps(answer)
                 } else {
-                    variantValue(answer, preservePacked = serializedVariant) { site(type, name) }
+                    variantValue(answer, preservePacked = preservePacked || serializedVariant) { site(type, name) }
                 }
             }
         }

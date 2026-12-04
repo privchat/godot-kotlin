@@ -419,6 +419,8 @@ ShapeCast2D 和 ShapeCast3D 的 `collisionSnapshot()` 读取上次扫掠的安�
 
 在主线程可访问物理空间时，对已经进入场景树且属于物理空间的 2D／3D 刚体调用 `testMotionSnapshot`。传入调用方持有的 `PhysicsTestMotionResult2D` 或 `PhysicsTestMotionResult3D`，复制实际行程、剩余移动、命中分数及每个接触的几何和碰撞体标识。调用不会移动刚体。畅通时接触列表为空、分数为空，即使 2D 引擎缓冲区保留了上一轮的碰撞分数。无效输入返回 `null`，3D 查询最多接受 32 个接触，快照可独立于结果资源使用。
 
+`PhysicsServer2D.shapeGetPackedData` 和 `PhysicsServer3D.shapeGetPackedData` 保留形状数据的打包类型，可直接传回同种形状的 `shapeSetData`。二维凸多边形保留打包坐标，三维高度图保留字典内的打包高度。读取返回副本，形状 RID 仍由调用者管理。既有 `shapeGetData` 继续返回普通 Kotlin 列表。
+
 
 `VisualShaderNodeCustom._get_code` 接收 `List<String>` 输入和输出变量、`Shader.Mode` 及 `VisualShader.Type`，返回 GLSL 片段。对应引擎入口为 `modules/visual_shader/visual_shader.cpp:704`。回调只接收 Godot `Array[String]`，未定型、打包数组或错型参数在 Kotlin 执行前拒绝。普通 Kotlin 字符串列表方法的入参兼容性保持原样。官方 beta3 无头对照在真实 CanvasItem 片元图检查代码生成、删除节点后重新生成及节点释放；着色器渲染需 GPU。
 
