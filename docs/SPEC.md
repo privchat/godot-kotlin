@@ -52,6 +52,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](../logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
 
+成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)

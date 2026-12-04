@@ -1823,6 +1823,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var operand = args.get(0);
                     var updated = instrumentPrefixBackingFieldUpdate(call, operand);
                     args.set(0, updated == operand ? instrumentPrefixOperand(call, operand, site) : updated);
+                } else if (args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.DispatchReceiver &&
+                           parameters.get(1).getKind() == IrParameterKind.ExtensionReceiver) {
+                    // A member extension still evaluates its dispatch receiver first. The prefix
+                    // already applies to the extension operand, so wrap only that argument.
+                    args.set(1, instrumentPrefixOperand(call, args.get(1), site));
                 } else if (args.size() == 2 || (args.size() == 3 && singleOperandReceiver(parameters) == 1 &&
                                                 isAuthorOrderingOperator(call))) {
                     var comparison = instrumentComparisonOperand(call, args.size() - 2);

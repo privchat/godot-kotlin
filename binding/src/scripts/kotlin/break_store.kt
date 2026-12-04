@@ -6990,6 +6990,36 @@ class BreakStore : GodotScript() {
         return "${negative.value}:${positive.value}:$conditional:$customNot:$literal:$builtinMinus:$count:$continuationTrace"
     }
 
+    private operator fun MemberPrefixValue.unaryMinus(): Long {
+        continuationTrace += "M"
+        return -value
+    }
+
+    private operator fun MemberPrefixValue.unaryPlus(): Long {
+        continuationTrace += "P"
+        return value + 10L
+    }
+
+    private operator fun MemberPrefixValue.not(): Boolean {
+        continuationTrace += "N"
+        return value == 0L
+    }
+
+    fun kotlin_member_extension_prefix(enabled: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val negative = -
+            /* member minus operand */ (run { count += 2L; continuationTrace += "m"; MemberPrefixValue(count) })
+        val positive = +
+            /* member plus operand */ (run { count += 4L; continuationTrace += "p"; MemberPrefixValue(count + negative) })
+        val conditional = enabled && !
+            /* member gated operand */ run { count += 8L; continuationTrace += "c"; MemberPrefixValue(0L) }
+        val customNot = !
+            /* member not operand */ (run { count += 16L; continuationTrace += "n"; MemberPrefixValue(0L) })
+        val explicit = MemberPrefixValue(5L).unaryMinus() // member prefix next
+        return "$negative:$positive:$conditional:$customNot:$explicit:$count:$continuationTrace" // member prefix returned
+    }
+
     fun kotlin_selector_chain_direct(): String {
         continuationTrace = ""
         var count = 1L
@@ -12802,6 +12832,8 @@ private class ContinuationCompareOperand(private val value: Long, private val ef
 
     override fun hashCode(): Int = value.hashCode()
 }
+
+private class MemberPrefixValue(val value: Long)
 
 private class ContinuationPrefixOperand(val value: Long, private val effect: (String) -> Unit) {
     operator fun unaryMinus(): ContinuationPrefixOperand {

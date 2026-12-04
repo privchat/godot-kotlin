@@ -1,0 +1,257 @@
+{
+  "source_commit": "a8117c6a1abbd713d2dadbe8b3658ba28d2bf5eb",
+  "scope": "Native two-receiver Kotlin member extension unary prefix operations with split authored operands, short-circuit evaluation, statement stepping and live snapshots in the official headless Godot remote debugger.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "build_command": "cd binding && ./gradlew --offline deployDebugMacos",
+  "probe_command": "python3 -B -u parity/debugger_authored_conditions.py --case CASE --log PATH",
+  "observations": {
+    "baseline": {
+      "case": "member-extension-prefix",
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 6,
+      "results": [
+        "-3:14:false:true:-5:23:mMpPnNM",
+        "-3:14:true:true:-5:31:mMpPcNnNM"
+      ],
+      "lifetime_failures": 0,
+      "build_exit": 0,
+      "inputs_sha256": {
+        "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "binding/build/compiler-tools/godot-continuation-debug.jar": "a97e1757d89de3bff40fd2a0b4eb9b3bbcedfa251a4427053c21766957f288d7",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "a1299a77d3023a73e0e5f85753b6d2d875975c0bc885998d0bc8710f34bd58c6"
+      },
+      "snapshots": [
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7011,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 6994,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "m",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7020,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpPnNM",
+          "count": 23
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7011,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 6994,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "m",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7020,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpPcNnNM",
+          "count": 31
+        }
+      ]
+    },
+    "candidate": {
+      "case": "member-extension-prefix",
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 11,
+      "results": [
+        "-3:14:false:true:-5:23:mMpPnNM",
+        "-3:14:true:true:-5:31:mMpPcNnNM"
+      ],
+      "lifetime_failures": 0,
+      "build_exit": 0,
+      "inputs_sha256": {
+        "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "binding/build/compiler-tools/godot-continuation-debug.jar": "c56174eca7bdcaa56299ddfed27f9110105968fd89bf549201ed359ffcf40f98",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "1ddd4ad63e27fdc2f0c53ba975a52df382fabed7c9d5a69a72431ee7f2e24d87"
+      },
+      "snapshots": [
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7011,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7012,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7014,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mM",
+          "count": 3
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7018,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpP",
+          "count": 7
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7020,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpPnNM",
+          "count": 23
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7011,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7012,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "",
+          "count": 1
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7014,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mM",
+          "count": 3
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7016,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpP",
+          "count": 7
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7018,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpPcN",
+          "count": 15
+        },
+        {
+          "file": "res://scripts/break_store.kt",
+          "line": 7020,
+          "function": "kotlin_member_extension_prefix",
+          "trace": "mMpPcNnNM",
+          "count": 31
+        }
+      ]
+    },
+    "candidate.split-prefix-operands": {
+      "case": "split-prefix-operands",
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 13,
+      "results": [
+        "-3:14:false:true:-12:-55:55:mMpPcNn",
+        "-3:14:true:true:-12:-63:63:mMpPbcNn"
+      ],
+      "lifetime_failures": 0
+    },
+    "candidate.split-local-updates": {
+      "case": "split-local-updates",
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 6,
+      "results": [
+        "10:11:10:20:21:20:21:idi"
+      ],
+      "lifetime_failures": 0
+    },
+    "candidate.member-extension-infix": {
+      "case": "member-extension-infix",
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 3,
+      "results": [
+        "disabled:",
+        "13:15:44:16:14:alrmLRnstmxym"
+      ],
+      "lifetime_failures": 0
+    },
+    "candidate.property-backing-field-updates": {
+      "case": "property-backing-field-updates",
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 5,
+      "results": [
+        "11:11:9:9:10:20"
+      ],
+      "lifetime_failures": 0
+    }
+  },
+  "open_step_boundary": "A separate attempted step into the body of the private operator reached the authored body line but kept the caller frame label. The targeted acceptance covers step from the caller's prefix line to its operand. Raw operator-body-step files preserve the independent failure.",
+  "archive": "raw.zip",
+  "archive_sha256": "76e941bc5664bb9caf698020a035f4e7fee1a213f7fdcbeb1f77db7b6d255fde",
+  "members_sha256": {
+    "source.patch": "8ddc9d9b8781be00d561c6b61046b3e3d419b304d8603f700fdb6fcd230e5673",
+    "fixture.patch": "01240d721357e64580209809dc48d2845e02995b622754e0d1a26b1e694a0bbc",
+    "run.zsh": "445c6e266437d465e68eb0cc30df0d68504764c14fba7195740d4d1b6316956c",
+    "run-candidate.zsh": "1c54a0c575cd76ad5b1a9d6c68536f9b59964ab77128a59c2f2805215529f34c",
+    "MemberPrefix.kt": "36a2e6aaa7bbdabdc6ad144fee5123e012c474644ca47224d5dc04c21feb8b66",
+    "operator-body-step.patch": "529d7ae3a6655a17a58b26d7e2bb8fdb27b7f7a51ffea9b7e6d09297e07c9702",
+    "operator-body-step.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "operator-body-step.log": "78a62148a1f8f1fdc40ab20513da958699d8832057dfbed08f27466c581b2766",
+    "operator-body-step.engine.log": "1584fc23d5a5bff8b38beb5f22516b2277f86ea237d064775829b7b955269448",
+    "operand-breakpoints-baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "operand-breakpoints-baseline.log": "ea7c2dd1a8341c28e503a412922006445b625a0f9bd6f0de8360d1ada9e48dc7",
+    "operand-breakpoints-baseline.engine.log": "8b5162c02c82b01be947126e60f246bf91882aab607eec71800a701372e1cc00",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "1b520a485468b19384f09146403ebd7b8db5c979825ec93c6ed9ac6e792c5bef",
+    "baseline.engine.log": "96912eaeca2cd32ca9ecd3907e1ed4ca8e20ecb446778e35acf6d9cfc9f5daad",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "5f9c295263a66fac204f32705a7b8a3a289573572325b2d1a39da3f855e0e727",
+    "baseline.inputs.sha256": "be9f2aca9ce6f8407be303e90a1e1c948cac437e7c5b5342d825cf516c1d5a45",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "dde6b043015887ed0976def85dfd24e06ae9d75ba64c392150ab28d2c64a9945",
+    "candidate.engine.log": "abb772e56e9a1619295b7230d52611e7aa45046bc33f7b830954f69f0d589a4f",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "8d2d4c4dc399f145a75fd9495cd04eccd3f783632a91af075d05f98fb4cb79f4",
+    "candidate.inputs.sha256": "5643aa767c48379ebcba54d008c2bab831b8a9cd206b4d0115be10f650373212",
+    "candidate.split-prefix-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.split-prefix-operands.log": "817e804cc3e4d4b7c77b6ec8907ff6c867df92c27d4c2e85dbbb310c80c5e5de",
+    "candidate.split-prefix-operands.engine.log": "7b97d80531cabbe1ebdf7b65a04cabe65aeef544158e44d4b65cb1798d461e5f",
+    "candidate.split-local-updates.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.split-local-updates.log": "24906082d81e2c9c18938020cb4197fc59397de058ee53ff613c8e430110a25b",
+    "candidate.split-local-updates.engine.log": "1656737db7e6cacb9620f451ede351dbce323b03f254ab028976bc974e5bcb46",
+    "candidate.member-extension-infix.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-extension-infix.log": "951b6d0426c17dfdfe97dde95627d9fa8c64c66b8192e3525bb30f60b85cb86a",
+    "candidate.member-extension-infix.engine.log": "440772d63879bb7b89a91ac05c3b7a7378f286f89d8117410845993ed25c4522",
+    "candidate.property-backing-field-updates.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.property-backing-field-updates.log": "2630743a7580d11f2c7077a04b37a71f45f07e14922f6b4f1dc66b95adb5b618",
+    "candidate.property-backing-field-updates.engine.log": "b4c723063b64f1deba1edc2aa59c61e85e23347fcd791d1abb6b60642b781d09"
+  }
+}

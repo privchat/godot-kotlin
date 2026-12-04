@@ -4969,6 +4969,31 @@ def split_prefix_operands(source):
     return fixture, expected
 
 
+def member_extension_prefix(source):
+    function = "kotlin_member_extension_prefix"
+    body = method_lines(source, function)
+    markers = ("val negative = -", "member minus operand", "member plus operand",
+               "member gated operand", "member not operand", "member prefix returned")
+    owner, negative, positive, gated, not_value, returned = [
+        next(i for i, text in body if marker in text) for marker in markers
+    ]
+    fixture = {
+        "anchors": [owner, positive, gated, not_value, returned],
+        "step_after": [owner],
+        "calls": [[function, False], [function, True]],
+        "results": ["-3:14:false:true:-5:23:mMpPnNM", "-3:14:true:true:-5:31:mMpPcNnNM"],
+    }
+    snapshots = [
+        (owner, "", 1), (negative, "", 1), (positive, "mM", 3), (not_value, "mMpP", 7),
+        (returned, "mMpPnNM", 23),
+        (owner, "", 1), (negative, "", 1), (positive, "mM", 3), (gated, "mMpP", 7),
+        (not_value, "mMpPcN", 15), (returned, "mMpPcNnNM", 31),
+    ]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for line, trace, count in snapshots]
+    return fixture, expected
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7296,6 +7321,7 @@ CASES = {
     "split-floating-comparisons": split_floating_comparisons,
     "split-comparison-inline-guard": split_comparison_inline_guard,
     "split-prefix-operands": split_prefix_operands,
+    "member-extension-prefix": member_extension_prefix,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,
