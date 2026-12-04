@@ -2247,8 +2247,28 @@ internal fun <V> narrowInt16RowKeys(values: Map<Long, V>): Map<Short, V>? =
 internal fun <V> narrowUInt16RowKeys(values: Map<Long, V>): Map<UShort, V>? =
     narrowRowKeys(values, 0L..UShort.MAX_VALUE.toLong(), Long::toUShort)
 
-/** Inspect unsigned Kotlin row parameters before dispatch without copying the full wire payload. */
 internal fun readDebugUnsignedRows(value: GDExtensionConstVariantPtr?, nullableCells: Boolean): CValue =
+    readDebugRows(value, nullableCells) { cell, budget ->
+        if (variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) return@readDebugRows null
+        variantReadInt(cell)?.let { raw ->
+            if (raw >= 0) CValue.Number(raw)
+            else raw.toULong().toString().let { text ->
+                if (budget.text(text.length)) CValue.Text(text) else null
+            }
+        }
+    }
+
+internal fun readDebugFloat32Rows(value: GDExtensionConstVariantPtr?, nullableCells: Boolean): CValue =
+    readDebugRows(value, nullableCells) { cell, _ ->
+        readDoubleRowCell(cell)?.let(::narrowFloatCell)?.let { CValue.Decimal(it.toDouble()) }
+    }
+
+/** Inspect Kotlin row parameters before dispatch without copying the full wire payload. */
+private fun readDebugRows(
+    value: GDExtensionConstVariantPtr?,
+    nullableCells: Boolean,
+    readCell: (GDExtensionConstVariantPtr, DebugCollectionBudget) -> CValue?,
+): CValue =
     snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
         if (value == null) return@snapshotCollection null
 
@@ -2267,16 +2287,9 @@ internal fun readDebugUnsignedRows(value: GDExtensionConstVariantPtr?, nullableC
             var scanned = 0
             val cells = walkIndexedWith(row) { cell ->
                 if (++scanned > count) return@walkIndexedWith null
-                when (variantTypeOf(cell)) {
-                    GDEXTENSION_VARIANT_TYPE_NIL -> if (nullableCells) CValue.Nil else null
-                    GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(cell)?.let { raw ->
-                        if (raw >= 0) CValue.Number(raw)
-                        else raw.toULong().toString().let { text ->
-                            if (budget.text(text.length)) CValue.Text(text) else null
-                        }
-                    }
-                    else -> null
-                }
+                if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_NIL) {
+                    if (nullableCells) CValue.Nil else null
+                } else readCell(cell, budget)
             } ?: return null
             return if (cells.size == count) CValue.Items(cells) else null
         }

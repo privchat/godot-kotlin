@@ -308,6 +308,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `ItemList.setItemIcon`、`PopupMenu.setItemIcon`、`TreeItem.setIcon` 和 `TreeItem.setIconOverlay` 接受 `Texture2D?`。传空仅清除选定条目或列的图标，选择、勾选及同级条目保留。 [官方 C# 对照](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
+`TreeItem.setCustomFont(column, null)` 和 `setCustomStylebox(column, null)` 清除指定列的字体和 StyleBox 覆盖，恢复原生主题回退。其他列保持原样。未被其他对象持有的旧资源在清除或销毁 Tree 时释放。
+
 `OptionButton.addIconItem` 与 `setItemIcon` 接受空值。清空当前选项会同步清除按钮和弹出菜单的图标，保留选项 ID、禁用状态及选择。`getOwnedItemMetadata(owner, index)` 与 `getOwnedSelectedMetadata(owner)` 返回保留打包值和资源引用的运行时快照。调用方可显式释放取得的引用，拥有方销毁时也会清理。选中项及图标可通过场景保存，选项元数据遵循 Godot 的运行时行为。
 
 `SpriteFrames.addFrame` 与 `SpriteFrames.setFrame` 的纹理参数接受 `Texture2D?`。空纹理占用真实帧索引并保留时长，`AnimatedSprite2D` 到达该帧时保持空白。已验证播放位置保全、资源往返及超宽索引拒绝。[实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)

@@ -20890,6 +20890,11 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	var package_broad := package_factory.replace("priority = 3", "priority = false")
 	var qualified_factory := "fun inspect(): String = (proof.chainqualified.buildQualifiedSurface(priority = 3)).cell.item.render(3)\n"
 	var qualified_broad := qualified_factory.replace("priority = 3", "priority = false")
+	var qualified_spaced := qualified_broad.replace("proof.chainqualified.buildQualifiedSurface",
+		"proof /* package */ . chainqualified . buildQualifiedSurface")
+	var qualified_wrapped := qualified_factory.replace("proof.chainqualified.buildQualifiedSurface",
+		"proof\n    .chainqualified\n    .buildQualifiedSurface")
+	var qualified_wrapped_row := row + 2
 	var exact_file := "ForwardExactLeaf.kt"
 	var signature := "val caption: String"
 	var matches: Array[bool] = []
@@ -20913,6 +20918,8 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 		[package_broad, "ForwardFallbackLeaf.kt", signature, row, "caption"],
 		[qualified_factory, exact_file, "fun render(value: Int)", row, "render"],
 		[qualified_broad, "ForwardFallbackLeaf.kt", "fun render(value: Int)", row, "render"],
+		[qualified_spaced, "ForwardFallbackLeaf.kt", "fun render(value: Int)", row, "render"],
+		[qualified_wrapped, exact_file, "fun render(value: Int)", qualified_wrapped_row, "render"],
 		[plain, "ForwardGenericOwner.kt", "val retained by lazy", row, "retained"],
 	]:
 		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),
@@ -20927,7 +20934,7 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	for item in [["ZOperatorExact.kt", computed, row], ["ZNarrowChain.kt", extended, row],
 		[exact_file, local_factory, local_row], ["ZPackageFactory.kt", package_factory, row],
 		["ZPackageFactory.kt", package_factory, row, ": Surface<ExactLeaf>"],
-		["ZQualifiedFactory.kt", qualified_factory, row],
+		["ZQualifiedFactory.kt", qualified_wrapped, qualified_wrapped_row],
 		["ZQualifiedFactory.kt", qualified_factory, row, ": Surface<ExactLeaf>"]]:
 		var hidden_path := "res://scripts/" + str(item[0])
 		var content := FileAccess.get_file_as_string(hidden_path)
@@ -20959,8 +20966,9 @@ private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf
 	if shadowed != null:
 		shadowed.store_string("// " + "x".repeat(16384) + "\n" + shadow_content.replace("val proofShadow", "val proof"))
 		shadowed.close()
-	editor.text = prefix + qualified_factory
-	var shadow_refused := await _p5295_lookup_refused(editor, base, "render", row, editor.get_line(row).find("render") + 1)
+	editor.text = prefix + qualified_wrapped
+	var shadow_refused := await _p5295_lookup_refused(editor, base, "render", qualified_wrapped_row,
+		editor.get_line(qualified_wrapped_row).find("render") + 1)
 	var restore_shadow := FileAccess.open(shadow_path, FileAccess.WRITE)
 	_check(restore_shadow != null, "could not restore the package root shadow fixture")
 	if restore_shadow != null:

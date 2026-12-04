@@ -1325,10 +1325,21 @@ public final class SourceLookupShape {
                     || factory == use || !call.getTypeArguments().isEmpty() || !call.getLambdaArguments().isEmpty()
                     || call.getValueArguments().stream()
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
-            String path = access.getReceiverExpression().getText() + "." + factory.getReferencedName();
-            if (!IMPORT_PATH.matcher(path).matches()) return false;
-            String[] parts = path.split("\\.");
-            if (parts.length > 17 || binding(parts[0]) != null || hasExplicitImport(parts[0])
+            // Read identifier tokens from PSI so formatting between dots is not part of the package path.
+            var prefix = access.getReceiverExpression();
+            String path = factory.getReferencedName();
+            int segments = 1;
+            while (prefix instanceof KtDotQualifiedExpression part) {
+                if (++segments >= 17 || !(part.getSelectorExpression() instanceof KtNameReferenceExpression name)
+                        || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
+                path = name.getText() + "." + path;
+                prefix = part.getReceiverExpression();
+            }
+            if (!(prefix instanceof KtNameReferenceExpression root) || !SIMPLE_NAME.matcher(root.getText()).matches())
+                return false;
+            String rootName = root.getText();
+            path = rootName + "." + path;
+            if (!IMPORT_PATH.matcher(path).matches() || binding(rootName) != null || hasExplicitImport(rootName)
                     || (!qualifiedFactories.contains(path) && qualifiedFactories.size() >= 8)
                     || !expression(call, true, depth)) return false;
             // The host proves the package prefix is unshadowed and closes over the exact function family.

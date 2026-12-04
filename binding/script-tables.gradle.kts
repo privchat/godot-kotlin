@@ -987,14 +987,16 @@ fun hasDetachedDebugCollection(type: String, allowUnsigned: Boolean = false): Bo
             hasDebugRestValue(element) || allowUnsigned && isUnsignedInteger(element)
         }
 
-fun isDebugUnsignedRows(type: String): Boolean = when (type.removeSuffix("?")) {
+fun debugValueRowsReader(type: String): String? = when (type.removeSuffix("?")) {
     "List<List<ULong>>", "List<List<ULong?>>",
-    "Map<String, List<ULong>>", "Map<String, List<ULong?>>" -> true
-    else -> false
+    "Map<String, List<ULong>>", "Map<String, List<ULong?>>" -> "readDebugUnsignedRows"
+    "List<List<Float>>", "List<List<Float?>>",
+    "Map<String, List<Float>>", "Map<String, List<Float?>>" -> "readDebugFloat32Rows"
+    else -> null
 }
 
 fun hasDebugFixedCollection(baseType: String, method: String, index: Int, type: String): Boolean =
-    (hasDetachedDebugCollection(type.removeSuffix("?"), allowUnsigned = true) || isDebugUnsignedRows(type)) &&
+    (hasDetachedDebugCollection(type.removeSuffix("?"), allowUnsigned = true) || debugValueRowsReader(type) != null) &&
         !(index < 2 && isVisualShaderCodeVirtual(baseType, method))
 
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
@@ -10476,11 +10478,12 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                     else -> null
                 }
                 val read = readerCall(engine, "index")
+                val valueRowsReader = debugValueRowsReader(argument.type)
                 val debugger = when {
                     hasDebugFixedCollection(script.baseType, method.name, index, argument.type) ->
-                        if (isDebugUnsignedRows(argument.type)) {
-                            val nullableCells = "ULong?" in argument.type
-                            ", debugRead = { frame, index -> frame.debugUnsignedRowsArgument(index, ${engine.variantEnum}, $nullableCells) }"
+                        if (valueRowsReader != null) {
+                            val nullableCells = "?>" in argument.type
+                            ", debugRead = { frame, index -> frame.debugValueRowsArgument(index, ${engine.variantEnum}, $nullableCells, ::$valueRowsReader) }"
                         } else {
                             ", debugRead = { frame, index -> frame.debugCollectionArgument(index, ${engine.variantEnum}) { frame.$read } }"
                         }

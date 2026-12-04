@@ -659,10 +659,15 @@ internal class ScriptCallFrame(
         return snapshotDebugCollection(value)
     }
 
-    fun debugUnsignedRowsArgument(index: Int, type: GDExtensionVariantType, nullableCells: Boolean): CValue {
+    fun debugValueRowsArgument(
+        index: Int,
+        type: GDExtensionVariantType,
+        nullableCells: Boolean,
+        read: (GDExtensionConstVariantPtr?, Boolean) -> CValue,
+    ): CValue {
         debugCollections?.get(index)?.let { return snapshotDebugCollection(it) }
         if (isNilArg(index)) return CValue.Nil
-        return readDebugUnsignedRows(containerArgument(index, type), nullableCells)
+        return read(containerArgument(index, type), nullableCells)
     }
 
     /**

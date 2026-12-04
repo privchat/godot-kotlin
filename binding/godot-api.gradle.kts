@@ -1392,6 +1392,8 @@ private val nullableResourceSetters = mapOf(
         "set_frame" to (2 to "Texture2D"),
     ),
     "TreeItem" to mapOf(
+        "set_custom_font" to (1 to "Font"),
+        "set_custom_stylebox" to (1 to "StyleBox"),
         "set_icon" to (1 to "Texture2D"),
         "set_icon_overlay" to (1 to "Texture2D"),
     ),
