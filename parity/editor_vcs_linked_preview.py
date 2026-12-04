@@ -83,6 +83,13 @@ func _run() -> void:
 	var revision := _has("refs/remotes/origin/work^{commit}", "Git could not preview this tracker.")
 	var local := _has("refs/heads/main", "Git could not preview this tracker.")
 	var budget := _has("refs/remotes/origin/large", "The patch is unavailable within the preview limits.")
+	var rename_panel := _preview("refs/remotes/origin/renamed")
+	var renamed := rename_panel != null and not rename_panel.editable
+	if renamed:
+		var rename_rows := rename_panel.text.split("\n")
+		renamed = "similarity index 100%" in rename_rows and "rename from old tracker notes.txt" in rename_rows
+		renamed = renamed and "rename to new tracker notes.txt" in rename_rows and "tracker row 14999" not in rename_panel.text
+	print("VCS_LINKED_PREVIEW_RENAMES exact=", renamed)
 	var dialog := EditorInterface.get_base_control().find_child("KotlinGitPullPreview", true, false)
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
 	await get_tree().process_frame
@@ -94,7 +101,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var repeated := was_visible and not is_instance_valid(again) and _action().is_empty()
 	var ok := (changed and visible and crlf and matches and aligned and divergent and unknown
-		and symbolic and revision and local and budget and freed and repeated)
+		and symbolic and revision and local and budget and freed and repeated and renamed)
 	print("VCS_LINKED_PREVIEW changed=", changed, " visible=", visible, " matches=", matches, " same_tree=", aligned,
 		" divergent=", divergent, " crlf=", crlf, " refusal=", unknown and symbolic and revision and local and budget,
 		" cleaned=", freed and repeated, " ok=", ok)
@@ -112,7 +119,9 @@ def fixture(root, extension_dir):
     git(primary, "config", "core.autocrlf", "false")
     tracked.write_text("first common content\n")
     endings.write_bytes(b"identical tracker text\r\ntracker literal \\r\r")
-    git(primary, "add", "--", tracked.name, endings.name)
+    old_large = primary / "old tracker notes.txt"
+    old_large.write_text("".join(f"tracker row {n:05d} needs no edits\n" for n in range(15_000)))
+    git(primary, "add", "--", tracked.name, endings.name, old_large.name)
     git(primary, *author, "commit", "-qm", "common")
     common = git(primary, "rev-parse", "HEAD").strip()
     tracked.write_text("base content\n")
@@ -128,6 +137,10 @@ def fixture(root, extension_dir):
     (primary / "oversize.txt").write_text("0123456789" * 32_000 + "\n")
     git(primary, "add", "--", "oversize.txt")
     git(primary, *author, "commit", "-qm", "large")
+    git(primary, "switch", "-qc", "rename-tracker-notes", current)
+    git(primary, "mv", "--", old_large.name, "new tracker notes.txt")
+    git(primary, *author, "commit", "-qm", "Rename tracker notes")
+    git(primary, "update-ref", "refs/remotes/origin/renamed", "rename-tracker-notes")
     git(primary, "switch", "-qc", "same-tree", current)
     git(primary, *author, "commit", "--allow-empty", "-qm", "empty")
     git(primary, "switch", "-qc", "other", common)
@@ -162,12 +175,14 @@ def main():
         (root / "home").mkdir()
         primary, linked, live, facts = fixture(root, args.extension_dir)
         admin = Path(git(linked, "rev-parse", "--absolute-git-dir").strip())
-        paths = (live, linked / 'line "endings".txt', admin / "HEAD", admin / "index", primary / ".git/index")
+        paths = (live, linked / 'line "endings".txt', linked / "old tracker notes.txt", admin / "HEAD", admin / "index", primary / ".git/index")
         before = {path: path.read_bytes() for path in paths}
         refs = git(primary, "show-ref")
         result = run(args.engine, linked, "--editor")
         assert "VCS_LINKED_PREVIEW changed=true visible=true matches=true same_tree=true divergent=true crlf=true refusal=true cleaned=true ok=true" in result["output"]
-        assert "KotlinGitStatus factory: allocated=10 freed=10 live=0" in result["output"]
+        assert "VCS_LINKED_PREVIEW_RENAMES exact=true" in result["output"]
+        assert not (linked / "new tracker notes.txt").exists()
+        assert "KotlinGitStatus factory: allocated=11 freed=11 live=0" in result["output"]
         refused = run(args.engine, primary, "--editor")["output"]
         git(primary, "config", "filter.probe.clean", "/usr/bin/false")
         (linked / "commits.json").write_text(json.dumps({**facts, "filtered": True}))

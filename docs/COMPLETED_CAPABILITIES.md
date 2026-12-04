@@ -465,6 +465,8 @@ when 成员判断的调用方位置。同实例私有 contains 的 when 内 in�
 - 原生 Git 冲突的工作区差异预览。非空的未合并工作区差异按实际索引阶段比较，优先选共同祖先，无祖先时选择现有一侧。官方 beta3 原生面板实跑双方修改、双方新增和两种修改／删除的 Split 与 Unified，引擎从折叠为标题或空内容恢复到八个有效视图。工作区、索引、合并状态和引用保全，空白及相邻 19 项检查均退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-conflict-preview/manifest.json)
 
 - 已编辑未暂存的 Git 冲突预览。工作区已手工解冲突且内容等于共同祖先或己方时，原生面板改用仍有真实差异的另一索引阶段。官方 beta3 实跑六个文件、12 个 Split 与 Unified 视图，四个曾为空的预览准确显示手工编辑结果，不复写冲突标记。工作区、索引、合并状态和引用保全，空白与 19 项相邻编辑器检查通过。 [实跑证据](../logs/development/beta3-p0-vcs-edited-conflict-preview/manifest.json)
+
+- 分支和跟踪分支的大文件重命名预览。在官方 beta3 的实际工具菜单中，15,000 行不变文件的重命名在差异预算内展示，并保留相似重命名的实际改行。普通超限差异仍按既有规则拒绝或省略。索引、引用和工作区保持原状，工作树六组回归全部通过。 [实跑证据](../logs/development/beta3-p0-vcs-bounded-rename-previews/manifest.json)
 - 官方 beta3 验收场景树 `_get_configuration_warnings` 的原生 `PackedStringArray` 返回值。适用于 Node 脚本和可挂载于场景节点的 Object 基类 `@Tool` 脚本。Kotlin 反射报告同一返回类型，警告显示和清除两轮行为与官方 .NET 版一致，Kotlin 实例已释放。 [双引擎实跑](../logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
 - 官方 beta3 验收 `ResourceFormatSaver._get_recognized_extensions(Resource)` 的列表返回。Kotlin 反射与原生 PackedStringArray 一致，空列表保持原生类型。公开注册和注销入口核对资源相关的扩展名顺序，保存、UID、十种错误拒绝及释放通过，合法工作流与官方 .NET 对照一致。 [双引擎实跑](../logs/development/beta3-p0-round207-resource-saver-packed-extensions/manifest.json)
 - 官方 beta3 验收 `EditorTranslationParserPlugin._get_recognized_extensions` 的原生 PackedStringArray。Kotlin 脚本反射报告同一类型。真实 Localization 模板生成覆盖五项用例，四份 POT 正文与官方 .NET 对照一致，四个 Kotlin 解析器实例均释放。 [双引擎实跑](../logs/development/beta3-p0-round209-translation-packed-extensions/manifest.json)

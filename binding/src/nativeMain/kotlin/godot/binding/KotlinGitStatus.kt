@@ -700,6 +700,7 @@ private fun gitHistory(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
 
 private val gitOid = Regex("(?:[a-f0-9]{40}|[a-f0-9]{64})")
 private val gitTimezone = Regex("[+-][0-9]{4}")
+private val boundedRenameFlags = listOf("--find-renames=50%", "-l256")
 private val patchFlags = listOf(
     "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
     "--src-prefix=a/", "--dst-prefix=b/", "--unified=3", "--no-indent-heuristic", "--no-relative",
@@ -781,7 +782,7 @@ private fun conflictComparisonStages(unmerged: String, path: String): List<Strin
 private fun commitHistoryQuery(id: String): Array<String> = (
     listOf("show", "--format=", "--root", "--diff-merges=first-parent", "--ignore-submodules=none",
         "--submodule=short") + patchFlags +
-        listOf("--find-renames=50%", "--find-copies=50%", "--find-copies-harder", "-l256", id, "--")
+        boundedRenameFlags + listOf("--find-copies=50%", "--find-copies-harder", id, "--")
     ).toTypedArray()
 
 /** The same rows the panel renders for one commit, for callers that must count them without drawing thousands. */
@@ -962,9 +963,10 @@ private fun boundedBranchPatch(
     val directory = mkdtemp("$canonicalTemp/kotlin-branch-diff-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
     val output = "$directory/diff"
     try {
-        // Keep the size ceiling before native text allocation. The bounded reader enforces the UI limit.
+        // Pair renames before reading the bounded patch, so a moved large file does not
+        // spend the preview budget twice. Keep the same similarity limit as history.
         if (runGitResult(project, "diff", "--patch", "--word-diff=none", "--ignore-submodules=none", "--submodule=short",
-                *patchFlags.toTypedArray(), current, target, "--",
+                *patchFlags.toTypedArray(), *boundedRenameFlags.toTypedArray(), current, target, "--",
                 captureFile = output, gitDirectory = gitDirectory)?.code != 0L) return null
         readCanonicalLocalText(output, maxBranchComparisonBytes)
     } finally {

@@ -278,6 +278,16 @@ func _run() -> void:
 	var large := _compare("oversize")
 	var budget := large != null and large.text.begins_with("Git could not compare")
 	var dialog := EditorInterface.get_base_control().find_child("KotlinGitBranchComparison", true, false)
+	var rename_panel := _compare("feature/renames")
+	var renamed := rename_panel != null and not rename_panel.editable
+	if renamed:
+		var rename_rows := rename_panel.text.split("\n")
+		renamed = "similarity index 100%" in rename_rows and "rename from old terrain notes.txt" in rename_rows
+		renamed = renamed and "rename to new terrain notes.txt" in rename_rows
+		renamed = renamed and "rename from old editable notes.txt" in rename_rows and "rename to new editable notes.txt" in rename_rows
+		renamed = renamed and "-Before terrain note" in rename_rows and "+After terrain note" in rename_rows
+		renamed = renamed and "terrain row 14999" not in rename_panel.text
+	print("VCS_BRANCH_RENAMES exact=", renamed)
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	var removed := not is_instance_valid(panel) and not is_instance_valid(dialog) and _menu_action().is_empty()
@@ -287,7 +297,7 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and not is_instance_valid(reopened) and _menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and changed and visible and crlf and identical and invalid and budget and removed and repeated
+	var ok := DisplayServer.get_name() == "headless" and changed and visible and crlf and identical and invalid and budget and removed and repeated and renamed
 	print("VCS_BRANCH_PANEL changed=", changed, " visible=", visible, " identical=", identical, " invalid=", invalid,
 		" crlf=", crlf, " budget=", budget, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
@@ -304,11 +314,17 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     level = project / "level with spaces.txt"
     binary = project / "opaque.bin"
     endings = project / 'line "endings".txt'
+    old_large = project / "old terrain notes.txt"
+    new_large = project / "new terrain notes.txt"
+    old_editable = project / "old editable notes.txt"
+    new_editable = project / "new editable notes.txt"
     git(project, "config", "core.autocrlf", "false")
     level.write_text("Current commit content\n")
     binary.write_bytes(b"base\0binary")
     endings.write_bytes(b"identical text\r\nliteral \\r\r")
-    git(project, "add", "--", level.name, binary.name, endings.name)
+    old_large.write_text("".join(f"terrain row {n:05d} needs no edits\n" for n in range(15_000)))
+    old_editable.write_text("Before terrain note\n" + "".join(f"unchanged terrain detail {n}\n" for n in range(24)))
+    git(project, "add", "--", level.name, binary.name, endings.name, old_large.name, old_editable.name)
     git(project, *author, "commit", "-qm", "Current snapshot")
     current = git(project, "rev-parse", "HEAD").strip()
     git(project, "checkout", "-qb", "feature/map-content")
@@ -318,6 +334,12 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     git(project, "add", "--", level.name, binary.name, endings.name)
     git(project, *author, "commit", "-qm", "Compared snapshot")
     target = git(project, "rev-parse", "HEAD").strip()
+    git(project, "checkout", "-qb", "feature/renames", current)
+    git(project, "mv", "--", old_large.name, new_large.name)
+    git(project, "mv", "--", old_editable.name, new_editable.name)
+    new_editable.write_text(new_editable.read_text().replace("Before terrain note", "After terrain note"))
+    git(project, "add", "--", new_editable.name)
+    git(project, *author, "commit", "-qm", "Rename terrain notes")
     git(project, "checkout", "-qb", "oversize", current)
     large = project / "oversize.txt"
     large.write_text("0123456789" * 32_000 + "\n")
@@ -331,13 +353,14 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     git(project, "add", "--", level.name)
     level.write_text("Unsaved disk\n")
     git_dir = project / ".git"
-    observed = [level, binary, endings, git_dir / "HEAD", git_dir / "index", *sorted((git_dir / "refs").rglob("*"))]
+    observed = [level, binary, endings, old_large, old_editable, git_dir / "HEAD", git_dir / "index", *sorted((git_dir / "refs").rglob("*"))]
     before = {path: path.read_bytes() for path in observed if path.is_file()}
     result = run(engine, project, "--editor")
     assert all(path.read_bytes() == data for path, data in before.items())
-    assert not large.exists() and not list(git_dir.rglob("*.lock"))
+    assert not any(path.exists() for path in (large, new_large, new_editable)) and not list(git_dir.rglob("*.lock"))
     assert "VCS_BRANCH_PANEL changed=true visible=true identical=true invalid=true crlf=true budget=true removed=true repeated=true ok=true" in result["output"], result["output"]
-    assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=6 freed=6 live=0" in result["output"]
+    assert "VCS_BRANCH_RENAMES exact=true" in result["output"]
+    assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=7 freed=7 live=0" in result["output"]
     git(project, "config", "filter.probe.clean", "/usr/bin/false")
     (project / "filtered-comparison").touch()
     filtered = run(engine, project, "--editor")

@@ -1,0 +1,46 @@
+{
+  "source_commit": "245e83965bc10834f59422d0a03e449c90b8069e",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "3b06e5315f92138109e5d1b2df39a47911252d2c170d48c499705e48032655c5",
+  "scope": "Read-only local branch and linked tracker menu previews. Pair large exact renames before the vanilla 256000-byte cap, show actual content changes of a similar rename, and still omit unrelated oversized patches.",
+  "rename_similarity_percent": 50,
+  "expensive_rename_limit": 256,
+  "large_renamed_rows": 15000,
+  "products_unchanged": true,
+  "state_preserved": true,
+  "exits": {
+    "baseline-branch": 1,
+    "baseline-tracker": 1,
+    "candidate.build": 0,
+    "branch": 0,
+    "tracker": 0,
+    "history": 0
+  },
+  "archive": {
+    "sha256": "e40c53d6ab82c03969d1b1cc3b09f01991879415c8935e15797ba6f3deae9c63",
+    "members": {
+      "baseline-branch.log": "ca0512138fd4f79af7a3936015ae7a72eb4deb49f14d7a7dfdab9c815993136e",
+      "baseline-branch.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline-tracker.log": "f323acfa913c93b5aeceba4515ef09015ba9a29c5412e4dbe11435549a71d9a4",
+      "baseline-tracker.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "candidate.build.log": "887172e6bcf71d4cd874e5a55dd2a70867026a91604928f5c23608e4208d0d7d",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "branch.log": "4c6d4a23fbc581f5115465a8201d3a18c3d27b8ed121f25052d37df0f2ea29af",
+      "branch.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tracker.log": "0102fb9e60439c5496483b3424951fef95ea38a04d20d255bb19fcc9f01f1345",
+      "tracker.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "history.log": "4c26506b33caae1af0de0d1a0e2ef6fb8a01f131a0c322d22322f96cee36bcb2",
+      "history.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "f8973d4205e6659c6949dc446188ec073dc952077fddebce4719a2b4870555d4",
+      "source.patch": "e82e8ab29fff33a9a791d964ed574f2679cd1c3baed42189d47ab047e7b5cc52",
+      "products.before.sha256": "d3d0e4be440fd308c8dd277ba2ac343c131148731291b2f82bde096f7e81718e",
+      "products.after.sha256": "d3d0e4be440fd308c8dd277ba2ac343c131148731291b2f82bde096f7e81718e",
+      "history.json": "3d7e2e1a3d16cfc619981b830ad0fdb0325a82b7e52b53d74cad02e96c38586f",
+      "baseline-native.sha256": "e14237358630778678bc27c99056a3f5aedf67da17b775ce1f73c21dd7cc35e4",
+      "baseline-native-source-sha": "3fa85a37971ee6aac261cbd18a0cd2245aa45e3a8c6874f5c52b92596df1c9f2",
+      "branch.engine.log": "c13d49aae03f77859ae6b20640b235665fd7c78b29ea419f0e083e05e6b99fc3"
+    }
+  }
+}
