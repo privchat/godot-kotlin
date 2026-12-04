@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-04 · 表面材质清空与回落**。Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](logs/development/beta3-p0-surface-material-slots/manifest.json)
+
 - [x] **P0-05 · 原地清空检查器目标**。EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各自的检查器。官方 beta3 普通版、.NET 与 Kotlin 无头实跑的 14 项状态一致。清除会解除旧目标的信号连接，两处检查器互不影响，保留场景节点并可重新选择，关闭场景后编辑器扩展释放。 [实跑证据](logs/development/beta3-p0-editor-inspector-clear/manifest.json)
 
 - [x] **MeshLibrary、索引调试与编辑器联合复验**。从干净提交 06748e997 构建原生库和编辑器组件。资源槽清空、139 个场景 UID、contains/get 两组、第二标签、预算内外 if/try 导航及局部变量补全均通过，11 条命令退出 0。[同构建证据](logs/development/beta3-p0-meshlibrary-lookup-codeedit-integrated/manifest.json)

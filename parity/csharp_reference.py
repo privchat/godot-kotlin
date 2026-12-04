@@ -1378,6 +1378,35 @@ def compare_meshlibrary_null_slots(binary, project, env, dev):
     return result
 
 
+def compare_surface_material_slots(binary, project, env, dev):
+    driver = ROOT / "parity/surface-material-slots/probe.gd"
+    reference = project / "surface_material_slots_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_surface_material_slots.kt", "SurfaceMaterialSlotsReference.cs"))
+    expected = dev.SURFACE_MATERIAL_SLOTS_WORKFLOW
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-surface-material-slots-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        workflow = prefixed(output, "SURFACE_MATERIAL_SLOTS ")
+        completed = prefixed(output, "SURFACE_MATERIAL_SLOTS_RESULT ")
+        native = prefixed(output, "SURFACE_MATERIAL_SLOTS_NATIVE ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        passed = (code == 0 and workflow == [expected] and completed == ["SURFACE_MATERIAL_SLOTS_RESULT failures=0"]
+                  and not diagnostics and not re.search(r"Leaked instance|leaked at exit", output)
+                  and native == (["SURFACE_MATERIAL_SLOTS_NATIVE refused=true intact=true"] if lang == "kotlin" else []))
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "native": native,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_gltf_animation_pointer(binary, project, env, dev):
     driver = ROOT / "parity/gltf-animation-pointer/probe.gd"
     reference = project / "gltf_animation_pointer_probe.gd"
@@ -5309,6 +5338,9 @@ def main():
     meshlibrary_null_slots_report = compare_meshlibrary_null_slots(binary, project, env, dev)
     report["meshlibrary_null_slots"] = meshlibrary_null_slots_report
     print(f"meshlibrary_null_slots: {'passed' if meshlibrary_null_slots_report['passed'] else 'FAILED'}")
+    surface_material_slots_report = compare_surface_material_slots(binary, project, env, dev)
+    report["surface_material_slots"] = surface_material_slots_report
+    print(f"surface_material_slots: {'passed' if surface_material_slots_report['passed'] else 'FAILED'}")
     triangle_mesh_hits_report = compare_triangle_mesh_hits(binary, project, env, dev)
     report["triangle_mesh_hits"] = triangle_mesh_hits_report
     print(f"triangle_mesh_hits: {'passed' if triangle_mesh_hits_report['passed'] else 'FAILED'}")
@@ -5818,7 +5850,7 @@ def main():
     report["passed"] = report["passed"] and gltf_index_dictionaries_report["passed"]
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
-    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"]
+    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "

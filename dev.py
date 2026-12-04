@@ -10576,6 +10576,23 @@ FONT_FEATURE_CALLBACKS_SHARED_RESULT = (
 )
 
 
+SURFACE_MATERIAL_SLOTS_WORKFLOW = (
+    "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true "
+    "signaled=true saved=true released=true"
+)
+
+
+def verify_surface_material_slots():
+    name = "surface-material-slots"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/surface-material-slots/probe.gd")], name, timeout=45)
+    if ("SURFACE_MATERIAL_SLOTS_RESULT failures=0" not in output or SURFACE_MATERIAL_SLOTS_WORKFLOW not in output
+            or "SURFACE_MATERIAL_SLOTS_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Surface material slots failed; see logs/development/{name}.log")
+    print("Surface material slots: fallback, clearing, importer rebuild, persistence and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14547,6 +14564,7 @@ def main():
         verify_font_metrics_text_server()
         verify_triangle_mesh_hits()
         verify_meshlibrary_null_slots()
+        verify_surface_material_slots()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

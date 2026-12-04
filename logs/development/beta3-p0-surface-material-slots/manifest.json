@@ -1,0 +1,180 @@
+{
+  "base": "8849dfb20524607a5ed18a51d189c64b7a0b4056",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "7df6d4891c82083db11fb52b90a2b9fefa526525a581e2bc370a428db7e65ceb",
+  "native_product_unchanged": true,
+  "surface_material_slots": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.2,
+      "workflow": [
+        "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true signaled=true saved=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-surface-material-slots-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.2,
+      "workflow": [
+        "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true signaled=true saved=true released=true"
+      ],
+      "native": [
+        "SURFACE_MATERIAL_SLOTS_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-surface-material-slots-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.4,
+    "passed": true
+  },
+  "gates": {
+    "surface-material-slots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-surface-material-slots.log",
+      "engine_log": "formal-surface-material-slots.engine.log"
+    },
+    "meshlibrary-null-slots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-meshlibrary-null-slots.log",
+      "engine_log": "formal-meshlibrary-null-slots.engine.log"
+    },
+    "mesh-blend-shapes": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-mesh-blend-shapes.log",
+      "engine_log": "formal-mesh-blend-shapes.engine.log"
+    }
+  },
+  "frames": {
+    "private-member-index-set": {
+      "exit": 0,
+      "seconds": 2.9,
+      "log": "private-member-index-set.log",
+      "engine_log": "private-member-index-set.engine.log",
+      "passed": true,
+      "stop_count": 14,
+      "independent_member_frames": 6,
+      "game_exit": 0,
+      "receiver_exit": 0
+    },
+    "private-member-index-set-negative": {
+      "exit": 0,
+      "seconds": 1.6,
+      "log": "private-member-index-set-negative.log",
+      "engine_log": "private-member-index-set-negative.engine.log",
+      "passed": true,
+      "stop_count": 1,
+      "independent_member_frames": 0,
+      "game_exit": 0,
+      "receiver_exit": 0
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "surface-material-slots.patch",
+    "sha256": "8a1d6339b0ee91eae70c981fb71d11c87be4b3e7a271027339bca7e7874ac555"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Clearing shared ArrayMesh, per-instance MeshInstance3D override, and ImporterMesh surface material. Native reference slots, material resolution, and resource persistence are covered. No rendered pixels or GPU result is measured.",
+  "native_gate": "verifyNativeOnly: 2939 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp_with_managed_gc": 0,
+    "csharp_without_managed_gc": 1,
+    "old_kotlin_consumer": 1
+  },
+  "csharp_lifetime": "Without a managed collection, this run retained engine instances during the bounded check. Both semantics and native release passed after clearing the managed wrappers and draining finalizers.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "db71b9039f25eb70ca537002764e48fa54ab7821a9cff6e1c148454e8223167a",
+    "members": {
+      "source-sha": "8d60a65e289ce9c396852a2d076c87caef744fb05f1cc263f7f0025db7c93334",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "surface-material-slots.patch": "8a1d6339b0ee91eae70c981fb71d11c87be4b3e7a271027339bca7e7874ac555",
+      "clear.kt": "e35dd0a465707f2753e975ffa918e13c99d7ec27d0386a65e3b777cb5409de93",
+      "typed-signatures.log": "52ad6d27c81de158b80c7962e950c8716af34604fc0ccca84dc89a48bb9fa111",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "748aa73971c859391b3b013236d9be6e675a4d988c75d38ab2144de2be2ddc76",
+      "stock-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-final.log": "8650d119344849bf4548ea6e8584bab35b027e59f53aeaeaff25b03674c00306",
+      "dotnet-control-final.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "dotnet-control-final.log": "d44c2d39fa4cc532286bc7f69903251776c79a9cd9e907542e68af7cbd129994",
+      "dotnet-control-gc.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control-gc.log": "8f91ed110e0ba946cb74483a671abee2fc35bb4a7d2d6a5857cecb26f46b850f",
+      "dotnet-control-gc/logs/dotnet-build.log": "1d7914e9b0c57f126a34f7e13e3c73fcca8a87e899f7e45246bad6334ba0a2b5",
+      "dotnet-control-gc/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "fc6c91ede2fc014896f2994ca5f1f6eeb4659d4c67d7b42cb69f082f61a6de96",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "647841f2cb632eb59059872748b4cf5c2a78fbd254e719d84bc4b57a75e5d50f",
+      "package.py": "cbbd458bd6b76af9e0c501baf1b859a79668c68568b693a68a707ad8c7cb6e0a",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "38f8840b76fd42e6d28944b3732b244fb0d724811cce423dfcd2e4bb399f30c9",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "c31cb03c9838e29bb43f10dd83abe11266bcd019de222607637c960cb6d32db6",
+      "acceptance/candidate-consumer.log": "233bca7017df719db54305633a0d05f69383cc0057617c1a77353a0d4650db2f",
+      "acceptance/csharp-reference-surface-material-slots-csharp.log": "af123c41acf9ef396e3ad8b43a1cc60b11d8190f4c89aeac8124d3a39a895fc8",
+      "acceptance/csharp-reference-surface-material-slots-kotlin.log": "bd6e8115d4b2f065c01cd59713cfc0c54fdb2a3a3ed1248d879a5b6e48535da4",
+      "acceptance/formal-mesh-blend-shapes.engine.log": "456772f3fdd116a5287fc8549d6027a507bfad3fcbe152db78b32aafc81dd0b4",
+      "acceptance/formal-mesh-blend-shapes.log": "1e2d2381d6177cdc31807e0b86d2ac9ec54eb28fb183724da40fe6ff69cd94dc",
+      "acceptance/formal-meshlibrary-null-slots.engine.log": "374796555d14950aa486b42bfa7dda6d4bf73f9b267317df13e5611285acacb7",
+      "acceptance/formal-meshlibrary-null-slots.log": "12ce2a65e499016f673ea185590b73744c70cfde7af525fbc71b368b41058f21",
+      "acceptance/formal-surface-material-slots.engine.log": "66e71daef6090f7fa2d2b0419836682e5d96b099242894880bc2cf27cafbc285",
+      "acceptance/formal-surface-material-slots.log": "f317a64a1a0d0eb1128f01d9d7f419381ae00c95fffa15f05276cd1f1dbed14f",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/private-member-index-set-negative.engine.log": "a4017de4fd3e1a2c853d28359f7c8acdeec3f84313c831f2cf938fcb3c4602bd",
+      "acceptance/private-member-index-set-negative.log": "8073f0a1f580248f593da2f20885e65d65c3a2c123e522ca7b83af80f54679e1",
+      "acceptance/private-member-index-set.engine.log": "a046a511999881db40774baeff91d4a0421e6f5606bf9903a3898f909f8c63a9",
+      "acceptance/private-member-index-set.log": "c95f7384f6affc7966bf0ef1ae4eb0aea02563caf4104aa50b6fd272cdcce6f1",
+      "acceptance/result.json": "76b1b1092b3e51c052b601a9c7c2523b2d25075cda5f217e01f77ec4a186fafd",
+      "acceptance/standard-engine-codesign.log": "4b931102e986ae5e5d7f4de159ec6400955102909cbad6618880ef5b96174b20"
+    }
+  }
+}

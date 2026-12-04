@@ -1346,11 +1346,16 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
     return "godot.binding.checkedIntegerSArg($name, ${minimum}L, ${maximum}L, \"$declaring $name\", \"${argument.meta}\")"
 }
 
-// MeshLibrary item slots explicitly accept an empty native Ref to clear the resource in place.
-private val nullableMeshLibrarySlots = mapOf(
-    "set_item_mesh" to "Mesh",
-    "set_item_navigation_mesh" to "NavigationMesh",
-    "set_item_preview" to "Texture2D",
+// Indexed resource writes that clear or restore a fallback when given an empty native Ref.
+private val nullableIndexedResourceSlots = mapOf(
+    "MeshLibrary" to mapOf(
+        "set_item_mesh" to "Mesh",
+        "set_item_navigation_mesh" to "NavigationMesh",
+        "set_item_preview" to "Texture2D",
+    ),
+    "Mesh" to mapOf("surface_set_material" to "Material"),
+    "MeshInstance3D" to mapOf("set_surface_override_material" to "Material"),
+    "ImporterMesh" to mapOf("set_surface_material" to "Material"),
 )
 
 fun generatedMethod(
@@ -1372,7 +1377,7 @@ fun generatedMethod(
         val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
             (declaring == "GLTFState" && method.name == "append_gltf_node" &&
                 index == 1 && argument.name == "godot_scene_node" && argument.type == "Node") ||
-            (declaring == "MeshLibrary" && index == 1 && nullableMeshLibrarySlots[method.name] == argument.type) ||
+            (index == 1 && nullableIndexedResourceSlots[declaring]?.get(method.name) == argument.type) ||
             (declaring == "EditorPlugin" && method.name == "add_custom_type" &&
                 index == 3 && argument.name == "icon" && argument.type == "Texture2D") ||
             (index == 0 && argument.name == "object" && argument.type == "Object" &&
