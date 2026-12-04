@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.Color
 import godot.scripting.NodePath
 import godot.scripting.StringName
 import kotlinx.cinterop.*
@@ -443,6 +444,7 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     val decimals = HashSet<Double>()
     val names = HashSet<String>()
     val paths = HashSet<String>()
+    val colors = HashSet<List<Float>>()
     val keyed = value.entries.map { entry ->
         val key = when (val source = entry.key) {
             is String -> {
@@ -472,6 +474,14 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 val identity = if (decimal == 0.0) 0.0 else decimal
                 if (!decimal.isFinite() || !decimals.add(identity)) return null
                 CValue.Decimal(decimal)
+            }
+            is Color -> {
+                // The engine stores RGBA as Float32 and considers both signs of zero the same key.
+                val channels = listOf(source.r.toFloat(), source.g.toFloat(), source.b.toFloat(), source.a.toFloat())
+                if (channels.any { !it.isFinite() }) return null
+                val identity = channels.map { if (it == 0f) 0f else it }
+                if (!colors.add(identity)) return null
+                CValue.Prop(ColorValue(source))
             }
             is Boolean -> CValue.Flag(source)
             null -> CValue.Nil

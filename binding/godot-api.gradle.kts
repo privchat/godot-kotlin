@@ -1346,8 +1346,9 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
     return "godot.binding.checkedIntegerSArg($name, ${minimum}L, ${maximum}L, \"$declaring $name\", \"${argument.meta}\")"
 }
 
-// Resource writes that clear a slot or restore a fallback when given an empty native Ref.
-private val nullableResourceSetters = mapOf(
+// Methods that clear a slot or restore a fallback when given an empty native Ref.
+private val nullableRefSetters = mapOf(
+    "SceneTree" to mapOf("set_multiplayer" to (0 to "MultiplayerAPI")),
     "SpringBoneSimulator3D" to mapOf(
         "set_radius_damping_curve" to (1 to "Curve"),
         "set_stiffness_damping_curve" to (1 to "Curve"),
@@ -1440,7 +1441,7 @@ fun generatedMethod(
         val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
             (declaring == "GLTFState" && method.name == "append_gltf_node" &&
                 index == 1 && argument.name == "godot_scene_node" && argument.type == "Node") ||
-            (nullableResourceSetters[declaring]?.get(method.name) == (index to argument.type)) ||
+            (nullableRefSetters[declaring]?.get(method.name) == (index to argument.type)) ||
             (declaring == "EditorPlugin" && method.name == "add_custom_type" &&
                 index == 3 && argument.name == "icon" && argument.type == "Texture2D") ||
             (index == 0 && argument.name == "object" && argument.type == "Object" &&

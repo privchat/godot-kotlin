@@ -1202,13 +1202,12 @@ public final class SourceLookupShape {
             }
             if (!(value instanceof KtQualifiedExpression qualified)) return false;
             var selector = qualified.getSelectorExpression();
-            // The expression walk still proves each overload and argument dependency.
-            // A call rooted in a bound value cannot turn its result into a package qualifier.
+            // A call rooted in a bound value cannot become a package qualifier.
+            // The expression walk independently checks type arguments, spreads and overload dependencies.
             if (!(selector instanceof KtNameReferenceExpression)) {
-                if (!(selector instanceof KtCallExpression call)
-                        || !call.getTypeArguments().isEmpty() || !call.getLambdaArguments().isEmpty()
-                        || call.getValueArguments().stream().anyMatch(argument -> argument.getSpreadElement() != null
-                            || argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
+                if (!(selector instanceof KtCallExpression call) || !call.getLambdaArguments().isEmpty()
+                        || call.getValueArguments().stream().anyMatch(argument ->
+                            argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
             }
             return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
         }

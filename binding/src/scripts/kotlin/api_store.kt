@@ -2597,6 +2597,26 @@ class ApiStore : Node2D() {
             " finite3=" + contacts3.all { it.x.isFinite() && it.y.isFinite() && it.z.isFinite() }
     }
 
+    fun api_debug_color_key_preview(): Boolean {
+        val nativeDistinct = linkedMapOf<Any, Long>(
+            godot.scripting.Color(0.5, 0.25, 0.75, 1.0) to 11L,
+            godot.scripting.Color(0.5, 0.25, 0.75, 0.5) to 12L,
+            "color" to 13L,
+        )
+        val roundedAlias = linkedMapOf(
+            godot.scripting.Color(0.5, 0.0, 0.0) to 1L,
+            godot.scripting.Color(0.5000000000000001, 0.0, 0.0) to 2L,
+        )
+        val zeroAlias = linkedMapOf(
+            godot.scripting.Color(0.0, 0.0, 0.0) to 1L,
+            godot.scripting.Color(-0.0, 0.0, 0.0) to 2L,
+        )
+        val nanKey = mapOf(godot.scripting.Color(Double.NaN, 0.0, 0.0) to 3L)
+        val overflowKey = mapOf(godot.scripting.Color(1.0e100, 0.0, 0.0) to 4L)
+        return nativeDistinct.size == 3 && roundedAlias.size == 2 && zeroAlias.size == 2 &&
+            nanKey.size == 1 && overflowKey.size == 1
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()

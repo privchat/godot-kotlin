@@ -2,6 +2,8 @@
 """Exercise Kotlin completion and, optionally, the patched remote Errors tree headlessly."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from itertools import groupby
 import hashlib
 import json
 import os
@@ -881,6 +883,12 @@ def main():
     parser.add_argument("--compiler", action="store_true", help="also exercise real K2 analysis of an unsaved buffer")
     parser.add_argument("--analysis-api-dir", type=Path, help="run the Analysis API CodeEdit matrix with these pinned jars")
     parser.add_argument("--only", help="run only one configured editor probe by its mode")
+    parser.add_argument("--analysis-case", action="append", choices=ANALYSIS_PROBES,
+                        help="run only this Analysis API probe; repeat for a group")
+    parser.add_argument("--analysis-jobs", type=int, choices=(1, 2), default=1,
+                        help="run at most two isolated Analysis API editors at once")
+    parser.add_argument("--analysis-log-dir", type=Path,
+                        help="store Analysis API probe logs in a separate directory")
     compiler_sessions = parser.add_mutually_exclusive_group()
     compiler_sessions.add_argument("--compiler-context", action="store_true",
                                    help="run just the Native K2 editor context completion sessions")
@@ -899,6 +907,12 @@ def main():
         parser.error("--skip-compiler-context requires --compiler")
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
         parser.error(f"Analysis API jar directory does not exist: {args.analysis_api_dir}")
+    if args.analysis_api_dir is None and (args.analysis_case or args.analysis_jobs != 1 or args.analysis_log_dir):
+        parser.error("--analysis-case, --analysis-jobs and --analysis-log-dir require --analysis-api-dir")
+    if args.analysis_case and (args.only or args.compiler or args.mixed_errors_engine):
+        parser.error("--analysis-case selects only an Analysis API group")
+    if args.analysis_log_dir:
+        args.analysis_log_dir.mkdir(parents=True, exist_ok=True)
     probes = [
         ("kcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot", "KOTLIN_COMPLETION_RESULT"),
     ]
@@ -1247,18 +1261,23 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
+    if args.analysis_case:
+        selected = set(args.analysis_case)
+        probes = [probe for probe in probes if probe[0] in selected]
     if args.skip_compiler_graph:
         probes = [probe for probe in probes if probe[0] != "kcompilercompletion"]
     source_modes = ("kbudgetcallbackbodycompletion", "kbudgetinferredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetauthoredcallbacknavigation", "kbudgetauthoredcallbackcompletion", "kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsiarithmetic", "kbudgetpsielvisexit", "kbudgetpsielvisreceiver", "kbudgetpsiconditionalreceiver", "kbudgetpsitryreceiver", "kbudgetpsiinferredtry", "kbudgetpsiinferredtrysmall", "kbudgetpsimembership", "kbudgetpsicomparison", "kbudgetpsidirectcallback", "kbudgetpsidelegatemenu", "kbudgetoverlayisolation", "kbudgetpsicallbackresult", "kbudgetpsiboundresult", "kbudgetpsinotnull", "kbudgetpsiexplicittypes", "kbudgetpsicasts", "kbudgetpsiindexedread", "kbudgetpsiindexedupdate", "kbudgetpsibranchlocal", "kbudgetpsiquallocal", "kbudgetpsiinferredlocals", "kbudgetpsidestructuredscope", "kbudgetpsifunctionscope", "kbudgetpsicatchscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
-    for mode, source_engine, marker in probes:
+    def run_probe(probe):
+        mode, source_engine, marker = probe
         started = time.monotonic()
+        analysis = mode in ANALYSIS_PROBES
         log_name = "kcompilercompletion-context" if args.compiler_context else mode
-        log = ROOT / "logs/development" / f"{log_name}.log"
+        log_dir = args.analysis_log_dir if analysis and args.analysis_log_dir else ROOT / "logs/development"
+        log = log_dir / f"{log_name}.log"
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
-            analysis = mode in ANALYSIS_PROBES
             if analysis or mode in ("kcompletion", "kcompilercompletion", *source_modes):
                 app = scratch / "Godot.app"
                 subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
@@ -3659,9 +3678,23 @@ val String.p5244ExternalLength get() = length
             ]
             if unexpected:
                 raise RuntimeError(f"{mode} reported errors after navigation: {unexpected[0]}; see {log}")
-        print(f"{mode}: passed")
+        return mode
 
-    if args.analysis_api_dir is not None and args.only is None:
+    for analysis, group in groupby(probes, key=lambda probe: probe[0] in ANALYSIS_PROBES):
+        if analysis and args.analysis_jobs > 1:
+            # Projects, opener files and logs are per probe. Sessions within a
+            # probe and the follow-up navigation groups retain their serial order.
+            workers = ThreadPoolExecutor(max_workers=args.analysis_jobs)
+            try:
+                for mode in workers.map(run_probe, group):
+                    print(f"{mode}: passed")
+            finally:
+                workers.shutdown(cancel_futures=True)
+        else:
+            for probe in group:
+                print(f"{run_probe(probe)}: passed")
+
+    if args.analysis_api_dir is not None and args.only is None and not args.analysis_case:
         member_property_env = dict(os.environ,
                                    GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()))
         # This group runs four editors serially. Allow each editor's 90-second subprocess
