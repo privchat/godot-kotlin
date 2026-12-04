@@ -1,0 +1,162 @@
+{
+  "base": "245e83965bc10834f59422d0a03e449c90b8069e",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.3
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "0f66eba6e4da69d99fc6f0bce4b8243f8897e1f22caea3634b88af0fbdb8d185",
+  "native_product_unchanged": true,
+  "sprite_blank_frames": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "SPRITE_BLANK_FRAMES inserted=true cleared=true durations=true preserved=true signaled=true released=true played=true saved=true live=true"
+      ],
+      "playback": [
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[3, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-sprite-blank-frames-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.2,
+      "workflow": [
+        "SPRITE_BLANK_FRAMES inserted=true cleared=true durations=true preserved=true signaled=true released=true played=true saved=true live=true"
+      ],
+      "playback": [
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[3, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1"
+      ],
+      "native": [
+        "SPRITE_BLANK_FRAMES_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-sprite-blank-frames-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.3,
+    "passed": true
+  },
+  "gates": {
+    "sprite-blank-frames": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-sprite-blank-frames.log",
+      "engine_log": "formal-sprite-blank-frames.engine.log"
+    },
+    "animation-method-keys": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-animation-method-keys.log",
+      "engine_log": "formal-animation-method-keys.engine.log"
+    },
+    "ui-item-icon-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-ui-item-icon-clear.log",
+      "engine_log": "formal-ui-item-icon-clear.engine.log"
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "sprite-blank-frames.patch",
+    "sha256": "8e006dd45960361949fac17f71b5f4ab061cd915084af9e86c21a7bb8ac5317f"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. SpriteFrames supports inserted and replaced blank frames, preserving neighbors and durations. Real AnimatedSprite2D playback shows two timed blanks and preserves an active sprite frame and progress immediately after the resource edit. Text and binary reload replay the same trace, and the cleared frame releases its previous texture.",
+  "native_gate": "verifyNativeOnly: 2985 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp": 0,
+    "old_kotlin_consumer": 1,
+    "generator_only": 0
+  },
+  "csharp_lifetime": "The C# fixture drains managed finalizers before comparing native texture instance lifetimes with the standard and Kotlin paths. Playback uses the explicit 120 FPS simulation; phase order and relative duration are the acceptance criteria.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "34a2f2056b9ac3e2c1341d4262f793757c260506b1e2b857a13df562cd5007c0",
+    "members": {
+      "source-sha": "f8973d4205e6659c6949dc446188ec073dc952077fddebce4719a2b4870555d4",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "sprite-blank-frames.patch": "8e006dd45960361949fac17f71b5f4ab061cd915084af9e86c21a7bb8ac5317f",
+      "clear.kt": "22c6ad01ae53aeb012da248cfc39e894676c506d2d9db2ad110e17064db8411c",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "fd2014b4afb49d9b019c1ca94fda997653d5096a566b4af0d0ff91fccaddf9c2",
+      "generator-only.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "generator-only.log": "e3f36216a301094fde8127822f4a435ff2e1e1127ca8b4a096a2e9b777cce52a",
+      "generated-signatures.log": "7dcbd8bc2ac0132ee2ebbf0da03b114cd26211b2574371ad9cba3f2d2aa989db",
+      "stock-live.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-live.log": "d64376999cb78ded8ae69b13eb5d5554b75ed415a4a76efcfa04233e2b8515b7",
+      "dotnet-control-live.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control-live.log": "2cb7683141940901a4662bff105ba55b83a10949a9106ba445a3d4f79b865392",
+      "dotnet-control-live/logs/dotnet-build.log": "e8ff9eee70c50235420598d83994ae1332076bdda8bbe7c77b98fe7d7a382867",
+      "dotnet-control-live/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "900248b4feb686163d809514660d6b95b4546e6cc6c0fa486861fd8bec230065",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "9f3861dea58c52b390a2abbeee24641e5b334ca30f959e1b1e25a09fd8172f6e",
+      "package.py": "dcf861faee36c7c7b540a1d8a9efa44622e6f27b7af7494d49ddf35c3b793633",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "1f6632bc9a7c4d1f0ede9e96443c124df89579b6dc9066abc3b745dd2940b13a",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "bf371bca1b6b2a27d7e6e9980c9c25135fa6d22096fc1411f5da41443b25c530",
+      "acceptance/candidate-consumer.log": "c98f205f30af6b8b2898062e674acbb67d487722e0a081cfb70b926a4e6950f3",
+      "acceptance/csharp-reference-sprite-blank-frames-csharp.log": "9c479d429f9932d0daa854ce92221ce6791157c261872552d65bdb7869041a73",
+      "acceptance/csharp-reference-sprite-blank-frames-kotlin.log": "213e0c3332b72cc8ec52aac1f2461829190f946c50bda8760911138d421452e2",
+      "acceptance/formal-animation-method-keys.engine.log": "90050635d429cbf2884246060a72133703dcc670a5c0598a9e02c7f6c9e1fce9",
+      "acceptance/formal-animation-method-keys.log": "da2bf20ca7baa1f7fe352dc3de97422912dc3d6701b7c314608099f7de3e22cc",
+      "acceptance/formal-sprite-blank-frames.engine.log": "1d06dc8427af6609d12c1761fedd975bc5352b0b71df7c828cbb48a2d20fccd5",
+      "acceptance/formal-sprite-blank-frames.log": "5e907dc4603d618e7e5cd57fdc85d2a49c16f1bbef0fe87c7838fd4245a6815c",
+      "acceptance/formal-ui-item-icon-clear.engine.log": "064ed2f1bfb00ac2a2fa24ad0edc7c31a2368b60983feabf071b9dd315e1cae3",
+      "acceptance/formal-ui-item-icon-clear.log": "ec4264ca392cff452c2bef6bb7db70816b666aacd1fcb06ea27ed7fae30c6daf",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "a46be2eb2461ba6278c29d552fe1d183aa9d58329c207c1938a7c17b18c1fc8d",
+      "acceptance/standard-engine-codesign.log": "bd3d8edbccf890fd03b61b4ded0d30675f2bb46dd995a9eac48d07aef9e969bc"
+    }
+  }
+}

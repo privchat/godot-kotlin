@@ -1,0 +1,21 @@
+package test.project
+
+import godot.api.SpriteFrames
+import godot.scripting.Node
+import godot.scripting.StringName
+
+class KotlinSpriteBlankFrames : Node() {
+    fun add_blank(frames: SpriteFrames, clip: StringName) =
+        frames.addFrame(clip, null, 2.0, 1)
+
+    fun clear_frame(frames: SpriteFrames, clip: StringName) =
+        frames.setFrame(clip, 2, null, 3.0)
+
+    fun reject_overwide(frames: SpriteFrames, clip: StringName): Boolean {
+        val offset = 1L shl 32
+        val addResult = runCatching { frames.addFrame(clip, null, 2.0, offset + 1) }
+        val clearResult = runCatching { frames.setFrame(clip, offset + 2, null, 3.0) }
+        return addResult.exceptionOrNull() is IllegalArgumentException &&
+            clearResult.exceptionOrNull() is IllegalArgumentException
+    }
+}

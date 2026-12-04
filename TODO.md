@@ -48,6 +48,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-04 · SpriteFrames 可定时播放的空白帧**。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](logs/development/beta3-p0-sprite-blank-frames/manifest.json)
+
 - [x] **P0-03 · 私有值 contains 的跨行断点与单步**。同文件私有最终值的 Long→Boolean contains 在有精确作者行的 in、!in 与显式调用中支持独立帧。官方 beta3 三项专项验收了 16、24 和 7 个停点。保留接收者与实参求值顺序、短路、副作用、异常和调用者恢复，9 项相邻回归退出 0。 [实跑证据](logs/development/beta3-p0-script-value-contains-frames/manifest.json)
 
 - [x] **P0-06 · 分支和跟踪分支的大文件重命名预览**。在官方 beta3 的实际工具菜单中，15,000 行不变文件的重命名在差异预算内展示，并保留相似重命名的实际改行。普通超限差异仍按既有规则拒绝或省略。索引、引用和工作区保持原状，工作树六组回归全部通过。 [实跑证据](logs/development/beta3-p0-vcs-bounded-rename-previews/manifest.json)

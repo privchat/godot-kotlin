@@ -1362,6 +1362,10 @@ private val nullableResourceSetters = mapOf(
     "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
     "ItemList" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "PopupMenu" to mapOf("set_item_icon" to (1 to "Texture2D")),
+    "SpriteFrames" to mapOf(
+        "add_frame" to (1 to "Texture2D"),
+        "set_frame" to (2 to "Texture2D"),
+    ),
     "TreeItem" to mapOf(
         "set_icon" to (1 to "Texture2D"),
         "set_icon_overlay" to (1 to "Texture2D"),

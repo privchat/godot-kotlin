@@ -10746,6 +10746,23 @@ def verify_ui_item_icon_clear():
     print("UI item icons: cleared slots, preserved selection and released references")
 
 
+SPRITE_BLANK_FRAMES_WORKFLOW = (
+    "SPRITE_BLANK_FRAMES inserted=true cleared=true durations=true preserved=true "
+    "signaled=true released=true played=true saved=true live=true"
+)
+
+
+def verify_sprite_blank_frames():
+    name = "sprite-blank-frames"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--fixed-fps", "120", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/sprite-blank-frames/probe.gd")], name, timeout=45)
+    if ("SPRITE_BLANK_FRAMES_RESULT failures=0" not in output or SPRITE_BLANK_FRAMES_WORKFLOW not in output
+            or "SPRITE_BLANK_FRAMES_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Sprite blank frames failed; see logs/development/{name}.log")
+    print("Sprite frames: blank frames, preserved timing, playback and persistence")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14727,6 +14744,7 @@ def main():
         verify_nav_indexed_source()
         verify_builder_material_clear()
         verify_ui_item_icon_clear()
+        verify_sprite_blank_frames()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

@@ -292,6 +292,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `ItemList.setItemIcon`、`PopupMenu.setItemIcon`、`TreeItem.setIcon` 和 `TreeItem.setIconOverlay` 接受 `Texture2D?`。传空仅清除选定条目或列的图标，选择、勾选及同级条目保留。 [官方 C# 对照](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
+`SpriteFrames.addFrame` 与 `SpriteFrames.setFrame` 的纹理参数接受 `Texture2D?`。空纹理占用真实帧索引并保留时长，`AnimatedSprite2D` 到达该帧时保持空白。已验证播放位置保全、资源往返及超宽索引拒绝。[实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)
+
 `Curve`、`Curve2D`、`Curve3D`、`Line2D` 和 `Polygon2D` 的 51 个原生 Int32 方法入参及 6 个属性写入在引擎调用前校验位宽。Kotlin 签名仍接收 Long，合法值由引擎按原有几何规则处理。[官方 C# 对照](../logs/development/beta3-p0-geometry-integer-widths/result.json)
 
 `Animation` 的原生 Int32 和 UInt32 方法入参以锁定 API 的 `meta` 字段为准，Kotlin 方法继续接收 Long。轨道和关键帧索引、位置和优化精度在越界时拒绝，压缩页大小和帧率要求 UInt32。Image 与 XRInterface 同样使用对应元数据校验。[官方 C# 对照](../logs/development/beta3-p0-animation-method-integer-widths/result.json)

@@ -1,0 +1,16 @@
+using Godot;
+
+public partial class SpriteBlankFramesReference : Node
+{
+    public void add_blank(SpriteFrames frames, StringName clip) =>
+        frames.AddFrame(clip, null, 2.0f, 1);
+
+    public void clear_frame(SpriteFrames frames, StringName clip) =>
+        frames.SetFrame(clip, 2, null, 3.0f);
+
+    public void settle_managed_references()
+    {
+        System.GC.Collect();
+        System.GC.WaitForPendingFinalizers();
+    }
+}
