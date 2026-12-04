@@ -109,6 +109,8 @@
 
 - [x] **TextServer 字形 span 的 OpenType 标签**。两个 TextServer 字形排版入口接受数值 OpenType 标签和文本名称，保留原有字典接口。官方 beta3 标准版和 .NET 版使用引擎内置回退字体，更新连字后均从 12 个字形变为 8 个。非法范围或含 NUL 的名称整次拒绝，原排版、元数据及 RID 释放通过。[双引擎实跑](logs/development/beta3-p0-round228-text-span-features/manifest.json)
 
+- [x] **P0-04 · 可变字体坐标查找**。Font.findVariationWithCoordinates 支持数字 OpenType 轴标签和文本轴名。官方 beta3 标准版与 .NET 版实跑确认等价轴值及钳位值复用缓存、不同轴值及间距产生相应 RID，清空字体缓存后所有借用 RID 均失效。非法轴标签、名称或浮点值整次拒绝，原缓存保持不变。 [实跑证据](logs/development/beta3-p0-font-variation-lookup/manifest.json)
+
 - [x] **AnimationTree 内置计时属性保全**。`AnimationNode._get_parameter_list` 拒绝与 `current_length`、`current_position` 或 `current_delta` 冲突的回调结果。官方 beta3 的实际 AnimationTree 中，三个内置计时属性各保留一个只读 Float 描述。原 `gain`、`observer`、普通重复项拒绝和子节点清理均通过。[无头实跑](logs/development/beta3-p0-round229-animation-timing-parameters/manifest.json) 官方 .NET 验证三个计时属性的只读元数据、正常参数和树释放。[C# 无头对照](logs/development/beta3-p0-round229-animation-timing-csharp-control/manifest.json)
 
 - [x] **回调结果的直接链式成员导航**。官方 beta3 CodeEdit 在超预算项目中定位直接链式调用的 Kotlin 回调结果成员。实测尾随和括号内 lambda、准确重载及可空 `let`。类型错误、真实编译歧义或缺少关键工厂与投影候选时拒绝，原推断回调和缓冲区保全通过。[无头实跑](logs/development/beta3-p0-direct-callback-receiver-navigation/manifest.json)

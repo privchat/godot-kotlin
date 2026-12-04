@@ -83,6 +83,7 @@ func _run() -> void:
 	var overrides := _check_support_overrides(server, issued, foreign)
 	var coordinate_calls := _check_variation_coordinates(server, primary, issued, foreign)
 	var stock_axes := _check_stock_variation_axes(server, primary)
+	var variation_lookup := _check_variation_lookup(server, primary)
 	var resource_calls := _check_font_resources(server, primary, issued, foreign)
 	var feature_callbacks := _check_feature_callbacks(server, issued, foreign)
 	var custom_coordinates := _check_custom_coordinates(server, issued, foreign)
@@ -192,7 +193,7 @@ func _run() -> void:
 	passed = passed and supported_exact and supported_stock and supported_generated and supported_detached \
 		and supported_foreign and supported_closed and supported_reopened
 	passed = passed and not custom_coordinates.has(false) and custom_coordinates_closed and custom_coordinates_reopened
-	passed = passed and stock_axes
+	passed = passed and stock_axes and variation_lookup
 	passed = passed and names_exact and names_generated and names_detached and names_foreign and names_closed and names_reopened
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
@@ -272,6 +273,39 @@ func _check_stock_variation_axes(server: TextServerExtension, primary: TextServe
 	print("FONT_STOCK_VARIATION_AXES_SHARED font=", nonempty, " derived=", derived,
 		" server=", server_exact, " generated=", generated)
 	return nonempty and derived and server_exact and generated
+
+
+func _check_variation_lookup(server: TextServerExtension, primary: TextServer) -> bool:
+	var font := FontFile.new()
+	font.data = Marshalls.base64_to_raw(VARIABLE_FONT)
+	var tag := 0x77676874
+	var default_rid := font.get_rids()[0]
+	var varied: RID = server.call("kotlin_find_font_variation", font, 635.5, 0)
+	var again: RID = server.call("kotlin_find_font_variation", font, 635.5, 0)
+	var named: RID = server.call("kotlin_find_font_variation_name", font, primary.tag_to_name(tag), 635.5)
+	var distinct: RID = server.call("kotlin_find_font_variation", font, 741.25, 0)
+	var linked: RID = server.call("kotlin_find_font_variation", font, 635.5, 7)
+	var above: RID = server.call("kotlin_find_font_variation", font, 1000.0, 0)
+	var maximum: RID = server.call("kotlin_find_font_variation", font, 900.0, 0)
+	var exact := primary.has(varied) and varied != default_rid and primary.font_get_variation_coordinates(varied) == {tag: 635.5}
+	var reused := again == varied and maximum == above
+	var legacy := named == varied
+	var separated := distinct != varied and primary.font_get_variation_coordinates(distinct) == {tag: 741.25}
+	var spaced := linked != varied and primary.font_get_variation_coordinates(linked) == {tag: 635.5} \
+		and primary.font_get_spacing(linked, TextServer.SPACING_TOP) == 7 and primary.font_get_spacing(varied, TextServer.SPACING_TOP) == 0
+	var rejected := true
+	if server.has_method("kotlin_refuse_font_variation_lookup"):
+		var cache_count := font.get_cache_count()
+		rejected = server.call("kotlin_refuse_font_variation_lookup", font)
+		var unchanged := font.get_cache_count() == cache_count and primary.font_get_variation_coordinates(varied) == {tag: 635.5}
+		print("FONT_VARIATION_LOOKUP_NATIVE refused=", rejected, " unchanged=", unchanged)
+		rejected = rejected and unchanged
+	font.clear_cache()
+	var cleaned := not primary.has(default_rid) and not primary.has(varied) and not primary.has(distinct) \
+		and not primary.has(linked) and not primary.has(above)
+	print("FONT_VARIATION_LOOKUP_SHARED exact=", exact, " reused=", reused, " legacy=", legacy,
+		" separated=", separated, " spaced=", spaced, " cleaned=", cleaned)
+	return exact and reused and legacy and separated and spaced and cleaned and rejected
 
 
 func _check_font_resources(server: TextServerExtension, primary: TextServer, font: RID, foreign: RID) -> bool:

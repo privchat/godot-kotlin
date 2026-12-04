@@ -312,6 +312,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `shapedTextAddStringWithFeatures` 和 `shapedSetSpanUpdateFontWithFeatures` 使用 `FontFeatureOverrides`。整数标签须在 UInt32 范围，值须在 Int32 范围。字体 RID 沿用原所有权。 两个 TextServer 字形排版入口接受数值 OpenType 标签和文本名称，保留原有字典接口。官方 beta3 标准版和 .NET 版使用引擎内置回退字体，更新连字后均从 12 个字形变为 8 个。非法范围或含 NUL 的名称整次拒绝，原排版、元数据及 RID 释放通过。 [双引擎实跑](../logs/development/beta3-p0-round228-text-span-features/manifest.json)
 
+Font.findVariationWithCoordinates 支持数字 OpenType 轴标签和文本轴名。官方 beta3 标准版与 .NET 版实跑确认等价轴值及钳位值复用缓存、不同轴值及间距产生相应 RID，清空字体缓存后所有借用 RID 均失效。非法轴标签、名称或浮点值整次拒绝，原缓存保持不变。 [实跑证据](../logs/development/beta3-p0-font-variation-lookup/manifest.json)
+
 自定义导出平台在实际 `--export-pack` 请求中分别接收 `_export_pack` 和 `_export_zip`。Kotlin Pack 按预设检查 `kotlin_pack` 能力，再用引擎保存 PCK 或 ZIP。[官方 C# 对照](../logs/development/beta3-p0-portable-data-export/result.json)
 
 自定义导出平台也接收 `--export-patch` 的 `_export_pack_patch` 和 `_export_zip_patch`。显式基包由引擎加载，Kotlin Pack 调用原生补丁保存路径。两个格式均验证从基包加载未变资源，并从补丁加载新场景内容。缺失基包由引擎拒绝，无效预设由平台拒绝。[官方 C# 对照](../logs/development/beta3-p0-portable-patch-export/result.json)

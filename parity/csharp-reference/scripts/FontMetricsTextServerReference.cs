@@ -145,6 +145,18 @@ public partial class FontMetricsTextServerReference : TextServerExtension
         return IsExpectedWeightAxis(baseAxes) && IsExpectedWeightAxis(variedAxes) && IsExpectedWeightAxis(serverAxes);
     }
 
+    public Rid kotlin_find_font_variation(Font font, double weight, long spacing)
+    {
+        using var values = new Godot.Collections.Dictionary { [0x77676874L] = weight };
+        return font.FindVariation(values, spacingTop: checked((int)spacing));
+    }
+
+    public Rid kotlin_find_font_variation_name(Font font, string name, double weight)
+    {
+        using var values = new Godot.Collections.Dictionary { [name] = weight };
+        return font.FindVariation(values);
+    }
+
     private static bool IsExpectedWeightAxis(Godot.Collections.Dictionary axes) =>
         axes.Count == 1 && axes.TryGetValue(0x77676874L, out var weight)
         && weight.VariantType == Variant.Type.Vector3I && weight.AsVector3I() == new Vector3I(100, 900, 400);

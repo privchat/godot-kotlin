@@ -1976,6 +1976,21 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
                 }
             }
         }
+        if (member.declaring == "Font" && member.engineName == "find_variation") {
+            check(member.parameters[0].startsWith("variationCoordinates: Map<") &&
+                member.returnType == "RID" && !member.isStatic)
+            val parameters = member.parameters.toMutableList().apply {
+                this[0] = "variationCoordinates: godot.scripting.FontVariationCoordinates"
+            }
+            val writers = member.writers.toMutableList().apply {
+                this[0] = "godot.binding.fontVariationLookupSArg(variationCoordinates)"
+            }
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            append(indent).append("/** Find or create a font-owned variation cache. The returned RID is borrowed. */\n")
+            append(indent).append("fun ${target}findVariationWithCoordinates(${parameters.joinToString(", ")}): $returnType =\n")
+            append(indent).append("    ")
+                .append(callExpression(arguments, writers, member.returnType, member.ownedReturn)).append('\n')
+        }
         if (member.declaring == "TextServer" && member.engineName in setOf(
                 "shaped_text_add_string", "shaped_set_span_update_font",
             )) {

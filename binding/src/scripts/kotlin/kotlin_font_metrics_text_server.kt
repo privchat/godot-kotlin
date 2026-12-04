@@ -159,6 +159,31 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         return baseAxes == expected && variationAxes == expected && primary.fontSupportedVariationList(fontRid) == expected
     }
 
+    fun kotlin_find_font_variation(font: Font, weight: Double, spacing: Long): RID {
+        val values = mutableMapOf(0x77676874L to FontVariationCoordinates.Coordinate.Floating(weight))
+        val coordinates = FontVariationCoordinates(tags = values)
+        values.clear()
+        return font.findVariationWithCoordinates(coordinates, spacingTop = spacing)
+    }
+
+    fun kotlin_find_font_variation_name(font: Font, name: String, weight: Double): RID =
+        font.findVariation(mapOf(name to weight))
+
+    fun kotlin_refuse_font_variation_lookup(font: Font): Boolean {
+        val weight = 0x77676874L
+        val coordinate = FontVariationCoordinates.Coordinate.Integer(700)
+        val malformedTags = listOf(-1L, UInt.MAX_VALUE.toLong() + 1L).map { tag ->
+            FontVariationCoordinates(tags = mapOf(weight to coordinate, tag to coordinate))
+        }
+        val malformedNumbers = listOf(Double.NaN, Double.POSITIVE_INFINITY, 1e300).map {
+            FontVariationCoordinates(tags = mapOf(weight to FontVariationCoordinates.Coordinate.Floating(it)))
+        }
+        val malformedName = FontVariationCoordinates(tags = mapOf(weight to coordinate), names = mapOf("bad\u0000name" to coordinate))
+        return (malformedTags + malformedNumbers + malformedName).all {
+            runCatching { font.findVariationWithCoordinates(it) }.exceptionOrNull() is IllegalArgumentException
+        }
+    }
+
     fun kotlin_font_resource_matches(variation: FontVariation): Boolean =
         variation.variationOpentype == mapOf(0x77676874L to 625.5, "slant" to -6L) &&
             variation.opentypeFeatures == mapOf(0x6c696761L to 0L, "kerning" to 1L)

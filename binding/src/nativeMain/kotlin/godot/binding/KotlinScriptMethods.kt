@@ -3379,13 +3379,7 @@ internal class ScriptCallFrame(
     fun returnFontGlyphContours(value: FontGlyphContours) = returnContainer(fontGlyphContourValues(value))
 
     fun returnFontVariationCoordinates(value: FontVariationCoordinates) = returnContainer {
-        fun encode(coordinate: Coordinate): CValue = when (coordinate) {
-            is Coordinate.Integer -> CValue.Number(coordinate.value)
-            is Coordinate.Floating -> CValue.Decimal(coordinate.value)
-        }
-        val entries = value.tags.map { (tag, coordinate) -> CValue.Number(tag) to encode(coordinate) } +
-            value.names.map { (name, coordinate) -> CValue.Text(name) to encode(coordinate) }
-        buildDictionaryEntries(this, entries, 0L, 0L)
+        buildDictionaryEntries(this, fontVariationEntries(value), 0L, 0L)
     }
 
     fun returnFontFeatureOverrides(value: FontFeatureOverrides) = returnContainer {

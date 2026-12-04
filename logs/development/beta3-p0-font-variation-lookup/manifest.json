@@ -1,0 +1,206 @@
+{
+  "candidate_base": "8ac972675b29bd6f5cb34c6433f04e5baca8ac19",
+  "candidate_source_patch": {
+    "file": "font-variation-lookup.patch",
+    "sha256": "5495e483e47c69285454cbb6210f7797df350b117b59f77e387d8460914755e2"
+  },
+  "evidence_scope": "Pinned Godot 4.8-beta3 macOS arm64 headless CPU font cache. No GUI/GPU/full regression claim.",
+  "font": "The existing original minimal variable TrueType fixture embedded in parity/font-metrics-text-server/probe.gd has a weight axis from 100 to 900 with default 400.",
+  "ownership": "Native FontFile owns all returned cached RIDs, shared by equivalent coordinates. The probe clears the resource cache and verifies every borrowed RID is freed.",
+  "standard_archive": {
+    "archive": "Godot_v4.8-beta3_macos.arm64.zip",
+    "expected_bytes": 61116821,
+    "observed_bytes": 61116821,
+    "expected_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "observed_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "archived_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+  },
+  "mono_archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine_sha256": {
+    "standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "mono": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "target_native_sha256": "2264c4a8e2cdecbf7e411e523ba1f2da18474b0e3e07911018cb648d853d9527",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "build": {
+      "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+      "exit": 0,
+      "includes": [
+        "generateEngineApi",
+        "generateScriptTables",
+        "verifyEngineApi",
+        "verifyNativeOnly",
+        "compileKotlinMacosArm64",
+        "linkDebugSharedMacosArm64",
+        "deployDebugMacos"
+      ]
+    },
+    "dotnet_build_and_first_control": {
+      "command": "dotnet build CSharpReference.csproj -c Debug then Godot_mono --headless --disable-crash-handler --path reference --script csharp.gd",
+      "exit": 0
+    },
+    "standard_codesign": {
+      "command": "codesign --verify --deep --strict Godot.app",
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "dotnet_codesign": {
+      "command": "codesign --verify --deep --strict Godot_mono.app",
+      "exit": 0,
+      "seconds": 0.4
+    },
+    "standard_kotlin_font_lookup": {
+      "command": "Godot --headless --disable-crash-handler --path test-project --script parity/font-metrics-text-server/probe.gd",
+      "exit": 0,
+      "seconds": 1.5,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "cache_info": [
+        "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+      ],
+      "contours": [
+        "FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true"
+      ],
+      "catalog": [
+        "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+      ],
+      "support_overrides": [
+        "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
+      ],
+      "support_overrides_native": [
+        "FONT_SUPPORT_OVERRIDES_NATIVE language=true script=true"
+      ],
+      "variation_axes": [
+        "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "stock_variation_axes": [
+        "FONT_STOCK_VARIATION_AXES_SHARED font=true derived=true server=true generated=true"
+      ],
+      "variation_lookup": [
+        "FONT_VARIATION_LOOKUP_SHARED exact=true reused=true legacy=true separated=true spaced=true cleaned=true"
+      ],
+      "variation_lookup_native": [
+        "FONT_VARIATION_LOOKUP_NATIVE refused=true unchanged=true"
+      ],
+      "variation_coordinates": [
+        "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+      ],
+      "resource_opentype": [
+        "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
+      ],
+      "feature_callbacks": [
+        "FONT_FEATURE_CALLBACKS_SHARED exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+      ],
+      "open_type_names": [
+        "FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "supported_features": [
+        "FONT_SUPPORTED_FEATURES_SHARED exact=true stock=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "variation_callbacks": [
+        "FONT_VARIATION_CALLBACKS_SHARED methods=true exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-kotlin.log"
+    },
+    "dotnet_csharp_font_lookup": {
+      "command": "Godot_mono --headless --disable-crash-handler --path reference --script font_metrics_text_server_probe.gd",
+      "exit": 0,
+      "seconds": 0.6,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "cache_info": [
+        "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+      ],
+      "contours": [
+        "FONT_GLYPH_CONTOURS_SHARED exact=true triangulated=true detached=true curves=true absent=true"
+      ],
+      "catalog": [
+        "FONT_GLYPH_CATALOG_SHARED exact=true detached=true refused=true reset=true"
+      ],
+      "support_overrides": [
+        "FONT_SUPPORT_OVERRIDES_SHARED values=true detached=true foreign=true removed=true closed=true reopened=true"
+      ],
+      "support_overrides_native": [
+        "FONT_SUPPORT_OVERRIDES_NATIVE language=true script=true"
+      ],
+      "variation_axes": [
+        "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "stock_variation_axes": [
+        "FONT_STOCK_VARIATION_AXES_SHARED font=true derived=true server=true generated=true"
+      ],
+      "variation_lookup": [
+        "FONT_VARIATION_LOOKUP_SHARED exact=true reused=true legacy=true separated=true spaced=true cleaned=true"
+      ],
+      "variation_lookup_native": [],
+      "variation_coordinates": [
+        "FONT_VARIATION_COORDINATES_SHARED methods=true exact=true unchanged=true isolated=true cleared=true"
+      ],
+      "resource_opentype": [
+        "FONT_RESOURCE_OPENTYPE_SHARED methods=true exact=true detached=true isolated=true text=true binary=true"
+      ],
+      "feature_callbacks": [
+        "FONT_FEATURE_CALLBACKS_SHARED exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+      ],
+      "open_type_names": [
+        "FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "supported_features": [
+        "FONT_SUPPORTED_FEATURES_SHARED exact=true stock=true generated=true detached=true foreign=true closed=true reopened=true"
+      ],
+      "variation_callbacks": [
+        "FONT_VARIATION_CALLBACKS_SHARED methods=true exact=true detached=true refused=true foreign=true cleared=true closed=true reopened=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-csharp.log"
+    },
+    "standard_kotlin_span_control": {
+      "command": "Godot --headless --disable-crash-handler --path test-project --script parity/text-span-features/probe.gd",
+      "exit": 0,
+      "seconds": 0.3,
+      "passed": true
+    }
+  },
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "d445094c0b5771301b664159cea9a208d887ef6a441b832e7a756cc449fe87f3",
+    "members": {
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "602f87ac88729aa0a94b05f79809bf599f90ceec1c63e7072b609b8633bff36e",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "889d2ff2d7f8d2d39d8128a0ccbe20ec401703eaa4ece411bb55af8b4de5c42e",
+      "acceptance/result.json": "badbc541a188cc677666f0800e3c66c46f0ea55f3ef87b0441efc2912465aa5e",
+      "acceptance/standard-engine-codesign.log": "c2f85da91a1dabb12daf808f4dc525256e1b86259d932ee418685346c7acf432",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/csharp-reference-font-metrics-text-server-csharp.log": "a11eaa1520370f0304fda8345bb949491060606e9641a49c37e6c12e345036b6",
+      "acceptance/csharp-reference-font-metrics-text-server-kotlin.log": "4dc286266dee31da3219a16be3e7f14bce7837d9464bb4af5f8e4058e734053b",
+      "acceptance/text-span-features-standard.log": "123e80fbb0cf69304fc9c02d420d8d29faca3a1183fcbbb4b73bca8f4c7aef19",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "34d86922fd0317171c778a755a0768b8de224bb2d7abb605af2952e076bb19ec",
+      "dotnet-control/logs/dotnet-build.log": "080aafdd9fc24871455f84ce59b7a0fcaf8f864f020cd4503e3da9f60977e450",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "control.py": "6d10ca09959d0d6c436fb66c55a30752c166467b8bbc67e39f790c8dd7cfdde0",
+      "accept.py": "54365c7934859745efd5f3c710b69805063320f60adbc9c1d616cf73586b88e1",
+      "pack.py": "40e31d4425e8651e7cf269c4802dc51ff937011fbb0eaaf21cb7d723f20bb36a",
+      "font-variation-lookup.patch": "5495e483e47c69285454cbb6210f7797df350b117b59f77e387d8460914755e2",
+      "generated-font-entrypoints.log": "493a64cac7e475ee1b10b8693c6a5279b4ba97ba0b13fdfd51fb0db460e92156"
+    }
+  },
+  "passed": true
+}

@@ -2566,6 +2566,8 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                         "support_overrides_native": prefixed(output, "FONT_SUPPORT_OVERRIDES_NATIVE "),
                         "variation_axes": prefixed(output, "FONT_VARIATION_AXES_SHARED "),
                         "stock_variation_axes": prefixed(output, "FONT_STOCK_VARIATION_AXES_SHARED "),
+                        "variation_lookup": prefixed(output, "FONT_VARIATION_LOOKUP_SHARED "),
+                        "variation_lookup_native": prefixed(output, "FONT_VARIATION_LOOKUP_NATIVE "),
                         "variation_coordinates": prefixed(output, "FONT_VARIATION_COORDINATES_SHARED "),
                         "resource_opentype": prefixed(output, "FONT_RESOURCE_OPENTYPE_SHARED "),
                         "feature_callbacks": prefixed(output, "FONT_FEATURE_CALLBACKS_SHARED "),
@@ -2581,13 +2583,16 @@ def compare_font_metrics_text_server(binary, project, env, dev):
                            and item["support_overrides_native"] == [dev.FONT_SUPPORT_OVERRIDES_NATIVE_RESULT]
                            and item["variation_axes"] == [dev.FONT_VARIATION_AXES_SHARED_RESULT]
                            and item["stock_variation_axes"] == [dev.FONT_STOCK_VARIATION_AXES_SHARED_RESULT]
+                           and item["variation_lookup"] == [dev.FONT_VARIATION_LOOKUP_SHARED_RESULT]
+                           and item["variation_lookup_native"] == (
+                               [dev.FONT_VARIATION_LOOKUP_KOTLIN_RESULT] if lang == "kotlin" else [])
                            and item["variation_coordinates"] == [dev.FONT_VARIATION_COORDINATES_SHARED_RESULT]
                            and item["resource_opentype"] == [dev.FONT_RESOURCE_OPENTYPE_SHARED_RESULT]
                            and item["feature_callbacks"] == [dev.FONT_FEATURE_CALLBACKS_SHARED_RESULT]
                            and item["open_type_names"] == [dev.FONT_OPEN_TYPE_NAMES_SHARED_RESULT]
                            and item["supported_features"] == [dev.FONT_SUPPORTED_FEATURES_SHARED_RESULT]
                            and item["variation_callbacks"] == [dev.FONT_VARIATION_CALLBACKS_SHARED_RESULT]
-                           and not item["diagnostics"] for item in result.values())
+                           and not item["diagnostics"] for lang, item in result.items())
     return result
 
 

@@ -4,6 +4,8 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.FontFeatureOverrides
+import godot.scripting.FontVariationCoordinates
+import godot.scripting.FontVariationCoordinates.Coordinate
 import godot.scripting.RID
 import kotlinx.cinterop.*
 
@@ -151,12 +153,52 @@ internal fun fontFeatureEntries(
         CValue.Text(name) to CValue.Number(setting)
     }
 
+private fun checkOpenTypeTag(tag: Long) {
+    require(tag in 0L..UInt.MAX_VALUE.toLong()) { "OpenType tag must fit UInt32" }
+}
+
+private fun checkOpenTypeName(name: String) {
+    require('\u0000' !in name) { "OpenType name contains NUL" }
+}
+
+internal fun fontVariationEntries(
+    value: FontVariationCoordinates,
+    checkTag: (Long) -> Unit = {},
+    checkName: (String) -> Unit = {},
+    checkFloating: (Double) -> Unit = {},
+): List<Pair<CValue, CValue>> {
+    fun encode(coordinate: Coordinate): CValue = when (coordinate) {
+        is Coordinate.Integer -> CValue.Number(coordinate.value)
+        is Coordinate.Floating -> {
+            checkFloating(coordinate.value)
+            CValue.Decimal(coordinate.value)
+        }
+    }
+    return value.tags.map { (tag, coordinate) ->
+        checkTag(tag)
+        CValue.Number(tag) to encode(coordinate)
+    } + value.names.map { (name, coordinate) ->
+        checkName(name)
+        CValue.Text(name) to encode(coordinate)
+    }
+}
+
+/** FontFile uses native real_t to match axis coordinates before selecting its cache entry. */
+internal fun fontVariationLookupSArg(value: FontVariationCoordinates): SArg = SArg.Entries(
+    fontVariationEntries(value, ::checkOpenTypeTag, ::checkOpenTypeName) { coordinate ->
+        require(coordinate.isFinite() && coordinate.toFloat().isFinite()) {
+            "OpenType variation coordinate must be finite in native single precision"
+        }
+    },
+    rejectDuplicateKeys = true,
+)
+
 /** HarfBuzz span keys use uint32 tags. The text server reads feature settings as int32. */
 internal fun fontSpanFeaturesSArg(value: FontFeatureOverrides): SArg = SArg.Entries(
     fontFeatureEntries(
         value,
-        checkTag = { require(it in 0L..UInt.MAX_VALUE.toLong()) { "OpenType tag must fit UInt32" } },
-        checkName = { require('\u0000' !in it) { "OpenType name contains NUL" } },
+        checkTag = ::checkOpenTypeTag,
+        checkName = ::checkOpenTypeName,
         checkSetting = { require(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { "OpenType setting must fit Int32" } },
     ),
     rejectDuplicateKeys = true,

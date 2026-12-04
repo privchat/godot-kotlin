@@ -10493,6 +10493,10 @@ FONT_OPEN_TYPE_NAMES_SHARED_RESULT = (
     "FONT_OPEN_TYPE_NAMES_SHARED exact=true generated=true detached=true foreign=true closed=true reopened=true"
 )
 FONT_STOCK_VARIATION_AXES_SHARED_RESULT = "FONT_STOCK_VARIATION_AXES_SHARED font=true derived=true server=true generated=true"
+FONT_VARIATION_LOOKUP_SHARED_RESULT = (
+    "FONT_VARIATION_LOOKUP_SHARED exact=true reused=true legacy=true separated=true spaced=true cleaned=true"
+)
+FONT_VARIATION_LOOKUP_KOTLIN_RESULT = "FONT_VARIATION_LOOKUP_NATIVE refused=true unchanged=true"
 FONT_VARIATION_AXES_SHARED_RESULT = "FONT_VARIATION_AXES_SHARED exact=true detached=true foreign=true closed=true reopened=true"
 FONT_VARIATION_AXES_KOTLIN_RESULT = "FONT_VARIATION_AXES_KOTLIN refused=true maximum=true restored=true"
 FONT_VARIATION_COORDINATES_SHARED_RESULT = (
@@ -10518,6 +10522,7 @@ def verify_font_metrics_text_server():
             or FONT_SUPPORT_OVERRIDES_NATIVE_RESULT not in output
             or FONT_VARIATION_AXES_SHARED_RESULT not in output or FONT_VARIATION_AXES_KOTLIN_RESULT not in output
             or FONT_STOCK_VARIATION_AXES_SHARED_RESULT not in output
+            or FONT_VARIATION_LOOKUP_SHARED_RESULT not in output or FONT_VARIATION_LOOKUP_KOTLIN_RESULT not in output
             or FONT_VARIATION_COORDINATES_SHARED_RESULT not in output or FONT_VARIATION_COORDINATES_KOTLIN_RESULT not in output
             or FONT_RESOURCE_OPENTYPE_SHARED_RESULT not in output or FONT_RESOURCE_OPENTYPE_KOTLIN_RESULT not in output
             or FONT_FEATURE_CALLBACKS_SHARED_RESULT not in output or FONT_OPEN_TYPE_NAMES_SHARED_RESULT not in output
