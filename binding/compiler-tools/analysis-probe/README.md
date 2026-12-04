@@ -86,10 +86,14 @@ Use `GODOT_KOTLIN_EDITOR_PROBE=kanalysismanylookup` for three ordinary parameter
 Use `GODOT_KOTLIN_EDITOR_PROBE=kanalysisvarargemptylookup` for a call that omits the vararg entirely, with the overlay and indexed checks both selecting the declaration whose vararg is empty, plus a named array literal, an element-plus-default call and the unknown-name refusal.
 
 
-Run the five current Analysis API CodeEdit lanes together with the local build using:
+Run the Analysis API CodeEdit suite against the local build.
 
-```
-python3 parity/editor_tooling.py --analysis-api-dir /absolute/path/to/pinned-analysis-jars
+```sh
+python3 parity/editor_tooling.py \
+  --analysis-api-dir /absolute/path/to/pinned-analysis-jars \
+  --analysis-jobs 2 --prepare-analysis-helper
 ```
 
-The same option on the root CI command runs these lanes after the normal acceptance. With CI's preflight-only option, it verifies the JAR digests without launching the editor.
+The prepared helper lives in a private temporary directory for one suite. Each request verifies the helper's digest and source fingerprint, then loads a request-local copy alongside the verified dependency JARs. Independent editor projects run in two lanes. Sessions within each project and the follow-up navigation checks run serially with their existing deadlines.
+
+Repeat `--analysis-case MODE` to replay specific probes and use `--analysis-log-dir DIRECTORY` to keep the replay logs together. The root CI command runs the full Analysis API suite after the normal acceptance when given `--analysis-api-dir`. Its `--preflight-only` mode verifies the JAR digests before any editor launches.
