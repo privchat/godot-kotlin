@@ -274,6 +274,8 @@ Godot 从 Kotlin 脚本公开的方法、参数、导出属性和信号名称以
 
 手写 Node.getChild、Node.getChild2D 和 MeshLibrary.getItemShapes 在调用引擎前按原生 Int32 检查索引或条目 ID。合法负索引、内部子节点、形状坐标和独立引用照常工作。Animation 的手写采样入口按真实轨道及键数量拒绝越界。[手写绑定与 C# 对照](../logs/development/beta3-p0-handwritten-integer-widths/result.json)
 
+MeshLibrary.replaceItemShapePlacements 在主线程一次替换现有条目的碰撞形状，参数为最多 4,096 条带有限变换的 Shape3D 放置。空列表清空，无效行整批拒绝。官方 beta3 普通版、.NET 与 Kotlin 验证 GridMap 真实射线命中、替换、清空、兄弟格保全、资源重载及引用释放。旧型化读快照与相邻门禁均通过。 [实跑证据](../logs/development/beta3-p0-gridmap-shape-write/manifest.json)
+
 生成的公开 API 对声明为 int 的窄标量统一按锁定元数据校验。覆盖 Int／UInt 的 8、16、32 位及原生 char32 位宽，共 3,558 个方法入参和 492 个属性写入。Kotlin 继续接收 Long，64 位 signed／unsigned 保留位型。官方 beta3 实跑核对 StreamPeerBuffer 字节、InputEventKey、Node 属性、拒绝后状态和对象释放。[生成清单与 C# 对照](../logs/development/beta3-p0-native-integer-width-census/result.json)
 
 RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132 个 Int32 入参、23 个 UInt32 入参和 16 个属性写入按固定元数据校验位宽。无头实跑核对无符号掩码、带符号值、越界拒绝和对象释放。[官方 C# 对照](../logs/development/beta3-p0-rendering-integer-widths/result.json)

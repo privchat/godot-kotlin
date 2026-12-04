@@ -10646,6 +10646,23 @@ def verify_render_texture_clear():
     print("Render texture slots: material and Decal clearing, persistence and release")
 
 
+GRIDMAP_SHAPE_WRITE_WORKFLOW = (
+    "GRIDMAP_SHAPE_WRITE written=true positioned=true replaced=true cleared=true saved=true "
+    "preserved=true signaled=true released=true"
+)
+
+
+def verify_gridmap_shape_write():
+    name = "gridmap-shape-write"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gridmap-shape-write/probe.gd")], name, timeout=45)
+    if ("GRIDMAP_SHAPE_WRITE_RESULT failures=0" not in output or GRIDMAP_SHAPE_WRITE_WORKFLOW not in output
+            or "GRIDMAP_SHAPE_WRITE_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Render texture slots failed; see logs/development/{name}.log")
+    print("GridMap shapes: typed collision placement, replacement, persistence and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14621,6 +14638,7 @@ def main():
         verify_tile_resource_slots()
         verify_stream_slot_clear()
         verify_render_texture_clear()
+        verify_gridmap_shape_write()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

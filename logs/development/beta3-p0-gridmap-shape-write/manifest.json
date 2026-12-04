@@ -1,0 +1,166 @@
+{
+  "base": "f956e0391ef49f277cfc99ef8fb061eb04159db2",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "873239231d3671ca7200e226b81e83d0a1c97588b3cbfa561f59738aa96382ec",
+  "native_product_unchanged": true,
+  "gridmap_shape_write": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "GRIDMAP_SHAPE_WRITE written=true positioned=true replaced=true cleared=true saved=true preserved=true signaled=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-gridmap-shape-write-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.3,
+      "workflow": [
+        "GRIDMAP_SHAPE_WRITE written=true positioned=true replaced=true cleared=true saved=true preserved=true signaled=true released=true"
+      ],
+      "native": [
+        "GRIDMAP_SHAPE_WRITE_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-gridmap-shape-write-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.4,
+    "passed": true
+  },
+  "gates": {
+    "gridmap-shape-write": {
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "formal-gridmap-shape-write.log",
+      "engine_log": "formal-gridmap-shape-write.engine.log"
+    },
+    "physics-ray-snapshots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-physics-ray-snapshots.log",
+      "engine_log": "formal-physics-ray-snapshots.engine.log"
+    },
+    "meshlibrary-null-slots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-meshlibrary-null-slots.log",
+      "engine_log": "formal-meshlibrary-null-slots.engine.log"
+    },
+    "gridmap-resource-rows": {
+      "exit": 0,
+      "seconds": 1.1,
+      "log": "formal-gridmap-resource-rows.log",
+      "engine_log": "gridmap-resource-rows.log",
+      "library_matches": true
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "gridmap-shape-write.patch",
+    "sha256": "1461dad72cea84d907b4818e2d6b5b1654c15e04c24f67a61f827f0d7b3224ae"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. A typed MeshLibrary writer stages existing-item Shape3D/Transform3D rows, reuses stock array dispatch, and rejects the entire write before calling the engine on invalid input. Actual GridMap physics ray targets, persistence and reference release are covered.",
+  "native_gate": "verifyNativeOnly: 2959 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp_disposed_temporary_variants": 0,
+    "old_kotlin_consumer": 1,
+    "stock_native_partial_write_control": 0
+  },
+  "csharp_lifetime": "The C# fixture explicitly disposes each array and temporary Variant. Two preliminary runs relying on GC or array disposal alone retained references and exited 1. The final fixture drains managed finalizers before checking native object IDs.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "ea054a0ef3138c0998a8b7076a251dc7242c7332b4908b12048187fa8f1f0aaf",
+    "members": {
+      "source-sha": "6bd97819cf0049ab6235ff7cedb72ca14c7024a489425b5127ec34921fbeed62",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "gridmap-shape-write.patch": "1461dad72cea84d907b4818e2d6b5b1654c15e04c24f67a61f827f0d7b3224ae",
+      "clear.kt": "0d0aca9ce051414abac87cf55b63934934df6174f5b49f1972873d9c1c7fcedc",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "98f31defffa7bb89c0520a5970980bfe159e743856ba7df3b7d55912b1205a80",
+      "stock-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-final.log": "07cac1afa8a46d46e507197258a2eb946abbe5e7674e603caa6f4a62cbf5d93d",
+      "stock-invalid.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-invalid.log": "3b54f6df59c58d11fe56c01ab40e78acf4f3d7a9ee9d8c41c48346dc4702a345",
+      "stock/legacy-invalid.gd": "c982fec94d029a2cbbcdbdf7d186ac12f714cc01453451dc01bab6c3a5833a35",
+      "dotnet-control.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "dotnet-control.log": "581b3b38f7e7dd0c4c46286d31297a69f9fc31c3cd7c4043a8156fc37faff5d3",
+      "dotnet-control-v2.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "dotnet-control-v2.log": "581b3b38f7e7dd0c4c46286d31297a69f9fc31c3cd7c4043a8156fc37faff5d3",
+      "dotnet-control-v3.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control-v3.log": "adc77e111169dd8e887cdc601f8ce2371a893af5a35b03191e99cd9a9d25ccc0",
+      "dotnet-control-v3/logs/dotnet-build.log": "0d0ba23bed76b5eb4dcfb16c97a12bc73076b4e12e0d3021cea7ac0cec85a4b9",
+      "dotnet-control-v3/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "ed8bdc66f381944fdcabefee9e6d3bdf9cdbbf8b3b4e982f97d12ea6385a9f39",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "be6e3bd8e1a96e93c5ab952703304f63d88f123f794bad213944d1fdad456033",
+      "package.py": "cf5d0ab45ece595b95b5084872f0ee940b5f6156049fcdfaed8d1056a6507d94",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "c8fa35e5e6e6b9f712514a8028747e0f1aafd1579e4ced760438c68e07ebd94b",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "8421e9f8af807e75f288233c1bc7baeedcb7ccee90ab77e1eb6e345aa10ba4ac",
+      "acceptance/candidate-consumer.log": "50736c76f5fd7e5bc45e1dc429f2f92c0bb5463ef15c7dbe8921b88f73f5a4d0",
+      "acceptance/csharp-reference-gridmap-shape-write-csharp.log": "ebc430466234f2b74dd189fe136eec28af6b1cf57ccc71e003cddbb0f7444f00",
+      "acceptance/csharp-reference-gridmap-shape-write-kotlin.log": "3741cfa00bd5ff1903b7f88c15c2d4b1d85fb7977290108d91873c62618773d0",
+      "acceptance/formal-gridmap-resource-rows.log": "b8eddfb417975f42e9e673d565243adf0ea879ebca3bc8611426de6eecf14daf",
+      "acceptance/formal-gridmap-shape-write.engine.log": "48ad654a5f28c76ed864159817326938c60298c241e8e0b4cb7fc8734d51e376",
+      "acceptance/formal-gridmap-shape-write.log": "c3ec448dd91461865a8535f25593841860f44d9cee9adf2e36d86107a351f793",
+      "acceptance/formal-meshlibrary-null-slots.engine.log": "374796555d14950aa486b42bfa7dda6d4bf73f9b267317df13e5611285acacb7",
+      "acceptance/formal-meshlibrary-null-slots.log": "12ce2a65e499016f673ea185590b73744c70cfde7af525fbc71b368b41058f21",
+      "acceptance/formal-physics-ray-snapshots.engine.log": "c1234e3962052456f9c849dc48f94e25f94919e8bc5d04cdec284e84121d0581",
+      "acceptance/formal-physics-ray-snapshots.log": "b85f5c572ab79e4f7b8df0c99c70e4b50ac5bd38d7426d44a63fdc57ae1db519",
+      "acceptance/gridmap-resource-rows.json": "317f9e5a824310742e53f16fae849db2e250a296c53235ed247fca6deab6e8b3",
+      "acceptance/gridmap-resource-rows.log": "b76e74149402bca6f11e98b16d1b69613ece1ccc2a6209ca9da80a719c4da274",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "1e1d473969576dd284d803c64bb1d61edda466c0c0256f18ed1dcb3104828a99",
+      "acceptance/standard-engine-codesign.log": "03fbebb12aed81c84966709693eaf67b84e4bcf280906b77d1b76cabf939ca47"
+    }
+  }
+}
