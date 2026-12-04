@@ -5087,6 +5087,68 @@ def private_member_binary_negative(source):
     }, [([STORE, resumed, function], {"continuationTrace": "I", "delta value": None, "subtotal": None})]
 
 
+def private_member_arithmetic_frames(source):
+    function = "kotlin_private_member_arithmetic_frames"
+    marked = {text.split("// arithmetic frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// arithmetic frame " in text}
+    operators = ("minus", "times", "div", "rem")
+    formals = ("gap count", "factor", "denominator", "modulus")
+    snapshots, stacks = [], []
+    for throwing in (False, True):
+        division_tail = "e" if throwing else "c"
+        descriptions = (
+            ("minus", "gap count", 4, 21, "", "m", "M", "resume"),
+            ("times", "factor", 3, 75, "mMa", "t", "T", "resume"),
+            ("div", "denominator", 0 if throwing else 5, 25, "mMatTb", "d", "D", "caught" if throwing else "resume"),
+            ("rem", "modulus", 4, 25, "mMatTbdD" + division_tail, "q", "Q", "resume"),
+        )
+        for operator, formal, argument, prepared, before, rhs, effect, finish in descriptions:
+            invoked = marked[f"{operator} call"]
+            for stage, author, trace, result in (
+                    ("call", function, before, None),
+                    ("declaration", operator, before + rhs, None),
+                    ("local", operator, before + rhs, None),
+                    ("snapshot", operator, before + rhs, prepared),
+                    (finish, function, before + rhs + effect, None)):
+                line = marked[f"{operator} {stage}"]
+                own = author == operator
+                stack = [6, STORE, line, author, STORE, invoked, function] if own else [3, STORE, line, author]
+                values = dict.fromkeys(formals)
+                if own:
+                    values[formal] = argument
+                divided = None
+                if not own and operator in ("div", "rem"):
+                    divided = 0 if throwing or (operator == "div" and stage == "call") else 5
+                values.update(callerCode=None if own else 25, prepared=result,
+                              divided=divided, continuationTrace=trace)
+                stacks.append(stack)
+                snapshots.append(([STORE, line, author], values))
+    return {
+        "anchors": [marked[f"{operator} call"] for operator in operators],
+        "step_after": [marked[f"{operator} {stage}"] for operator in operators
+                       for stage in ("call", "declaration", "local")],
+        "out_after": [marked[f"{operator} snapshot"] for operator in operators],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": [*formals, "callerCode", "prepared"],
+        "results": ["21:75:5:1:false:mMatTbdDcqQ", "21:75:0:1:true:mMatTbdDeqQ"],
+    }, snapshots
+
+
+def private_member_arithmetic_negative(source):
+    function = "kotlin_private_member_arithmetic_negative"
+    marked = {text.split("// arithmetic frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// arithmetic frame " in text}
+    resumed = marked["negatives"]
+    anchors = [marked[f"{operator} {stage}"] for operator in ("minus", "times", "div", "rem")
+               for stage in ("declaration", "local", "snapshot", "result")]
+    return {
+        "anchors": [*anchors, marked["inline declaration"], marked["inline body"], resumed],
+        "calls": [[function]], "results": ["21:75:5:1:2:I:MTDQ"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"continuationTrace": "I", "prepared": None, "modulus": None})]
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7422,6 +7484,8 @@ CASES = {
     "private-member-binary-narrow": lambda source: private_member_binary_frame(source, shape="narrow"),
     "private-member-binary-exception": lambda source: private_member_binary_frame(source, shape="exception"),
     "private-member-binary-negative": private_member_binary_negative,
+    "private-member-arithmetic-frames": private_member_arithmetic_frames,
+    "private-member-arithmetic-negative": private_member_arithmetic_negative,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,

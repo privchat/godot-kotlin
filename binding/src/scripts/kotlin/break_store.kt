@@ -7096,6 +7096,67 @@ class BreakStore : GodotScript() {
         return "$different:$inlined:$continuationTrace:${foreign.continuationTrace}" // binary frame negatives
     }
 
+    private operator fun MemberArithmeticFrameValue.minus(`gap count`: Long): Long { // arithmetic frame minus declaration
+        val prepared = value - `gap count` // arithmetic frame minus local
+        continuationTrace += "M" // arithmetic frame minus snapshot
+        return prepared // arithmetic frame minus result
+    }
+
+    private operator fun MemberArithmeticFrameValue.times(factor: Int): Long { // arithmetic frame times declaration
+        val prepared = value * factor // arithmetic frame times local
+        continuationTrace += "T" // arithmetic frame times snapshot
+        return prepared // arithmetic frame times result
+    }
+
+    private operator fun MemberArithmeticFrameValue.div(denominator: Long): Long { // arithmetic frame div declaration
+        val prepared = value // arithmetic frame div local
+        continuationTrace += "D" // arithmetic frame div snapshot
+        return prepared / denominator // arithmetic frame div result
+    }
+
+    private operator fun MemberArithmeticFrameValue.rem(modulus: Int): Long { // arithmetic frame rem declaration
+        val prepared = value // arithmetic frame rem local
+        continuationTrace += "Q" // arithmetic frame rem snapshot
+        return prepared % modulus // arithmetic frame rem result
+    }
+
+    private inline operator fun InlineMemberArithmeticFrameValue.rem(modulus: Int): Long { // arithmetic frame inline declaration
+        continuationTrace += "I" // arithmetic frame inline body
+        return value % modulus
+    }
+
+    fun kotlin_private_member_arithmetic_frames(throwing: Boolean): String {
+        continuationTrace = ""
+        val callerCode = 25L
+        val operand = MemberArithmeticFrameValue(callerCode)
+        val reduced = operand - 4L.also { continuationTrace += "m" } // arithmetic frame minus call
+        continuationTrace += "a" // arithmetic frame minus resume
+        val scaled = operand * 3.also { continuationTrace += "t" } // arithmetic frame times call
+        continuationTrace += "b" // arithmetic frame times resume
+        var divided = 0L
+        val caught = try {
+            divided = operand / (if (throwing) 0L else 5L).also { continuationTrace += "d" } // arithmetic frame div call
+            continuationTrace += "c" // arithmetic frame div resume
+            false
+        } catch (_: ArithmeticException) {
+            continuationTrace += "e" // arithmetic frame div caught
+            true
+        }
+        val limited = operand % 4.also { continuationTrace += "q" } // arithmetic frame rem call
+        return "$reduced:$scaled:$divided:$limited:$caught:$continuationTrace" // arithmetic frame rem resume
+    }
+
+    fun kotlin_private_member_arithmetic_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val reduced = with(foreign) { MemberArithmeticFrameValue(25L) - 4L }
+        val scaled = with(foreign) { MemberArithmeticFrameValue(25L) * 3 }
+        val divided = with(foreign) { MemberArithmeticFrameValue(25L) / 5L }
+        val limited = with(foreign) { MemberArithmeticFrameValue(25L) % 4 }
+        val inlined = InlineMemberArithmeticFrameValue(14L) % 4
+        return "$reduced:$scaled:$divided:$limited:$inlined:$continuationTrace:${foreign.continuationTrace}" // arithmetic frame negatives
+    }
+
     fun kotlin_member_extension_prefix(enabled: Boolean): String {
         continuationTrace = ""
         var count = 1L
@@ -12926,6 +12987,8 @@ private class ContinuationCompareOperand(private val value: Long, private val ef
 
 private class MemberBinaryFrameValue(val value: Long)
 private class InlineMemberBinaryFrameValue(val value: Long)
+private class MemberArithmeticFrameValue(val value: Long)
+private class InlineMemberArithmeticFrameValue(val value: Long)
 private class MemberPrefixValue(val value: Long)
 private class InlineMemberPrefixValue(val value: Long)
 

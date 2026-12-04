@@ -861,11 +861,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = operator.getParameters();
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
-            boolean plus = parameters.size() == 3 && name.equals("plus");
-            if ((!prefix && !plus) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+            boolean arithmetic = parameters.size() == 3 && Set.of("plus", "minus", "times", "div", "rem").contains(name);
+            if ((!prefix && !arithmetic) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript")) return null;
-            if (plus) {
+            if (arithmetic) {
                 var argument = parameters.get(2);
                 // The resolved body receives an already-evaluated scalar. Never inspect an
                 // arbitrary extension receiver, expand varargs, or replay the caller's operand.

@@ -1,0 +1,2127 @@
+{
+  "source_commit": "65c4f03847cd24913918a7062db39b68f0609fc9",
+  "scope": "Same-instance private non-inline scalar-returning Kotlin member extension minus, times, div and rem with one initialized scalar actual. Official remote step and out, escaped actual names, author-local snapshots, exactly-once evaluation order, successful writeback and exception cleanup, foreign-instance and inline refusal.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "remote_protocol_source": "https://github.com/godotengine/godot/blob/c51ff06e8/core/debugger/remote_debugger.cpp#L427-L439",
+  "build_command": "cd binding && ./gradlew --offline deployDebugMacos",
+  "probe_command": "python3 -B -u parity/debugger_authored_conditions.py --case CASE --log PATH",
+  "runs": {
+    "baseline": {
+      "build_exit": 0,
+      "inputs_sha256": {
+        "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "binding/build/compiler-tools/godot-continuation-debug.jar": "c5ec02eb7b6096d4e007edfb734e0a50b33dcfe44955260d34f1ee3247768257",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "e7f393d6a43ded1b9eb9acc75e110ad68c1c83670f6970a83b42d0c245a77bae"
+      },
+      "observations": {
+        "private-member-arithmetic-frames": {
+          "runner_exit": 1,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 26,
+          "results": [
+            "21:75:5:1:false:mMatTbdDcqQ",
+            "21:75:0:1:true:mMatTbdDeqQ"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7132,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7100,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7101,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 21,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7134,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7106,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7107,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 75,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7138,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7112,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7113,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7145,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "mMatTbdDc"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7118,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "mMatTbdDcq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7119,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbdDcq"
+            },
+            {
+              "frame": [
+                "res://game.gd",
+                34,
+                "run_probe"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": null
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7132,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7100,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7101,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 21,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7134,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7106,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7107,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 75,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7138,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7112,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7113,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7145,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbdDe"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7118,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbdDeq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7119,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbdDeq"
+            },
+            {
+              "frame": [
+                "res://game.gd",
+                48,
+                "run_probe"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": null
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7100,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7101,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7106,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7107,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7112,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7113,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7118,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7119,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://game.gd",
+              34,
+              "run_probe"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7100,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7101,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7106,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7107,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7112,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7113,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7118,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7119,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://game.gd",
+              48,
+              "run_probe"
+            ]
+          ]
+        },
+        "private-member-arithmetic-negative": {
+          "runner_exit": 1,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 14,
+          "results": [
+            "21:75:5:1:2:I:MTDQ"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7100,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7101,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 21,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7102,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 21,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7106,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7107,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 75,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7108,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 75,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7112,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7113,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7114,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7118,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7119,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7120,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7124,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7157,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "I"
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7100,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7101,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7102,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7106,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7107,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7112,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7113,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7114,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7118,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7119,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7120,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7124,
+              "kotlin_private_member_arithmetic_negative"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7157,
+              "kotlin_private_member_arithmetic_negative"
+            ]
+          ]
+        },
+        "private-member-binary-wide": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "11:5:RL"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-binary-narrow": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "35:5:ri"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-binary-exception": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "true:5:RL"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-binary-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "7:5:I:L"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-prefix-frame": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "false:5:N"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-prefix-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "true:14:I:N"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "member-extension-compounds": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "disabled",
+            "15:202:abp",
+            "15:202:cdp",
+            "25:206:ogxps",
+            "13:201:ym",
+            "11:202:uvp",
+            "25:206:rgzps"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "split-prefix-operands": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 13,
+          "results": [
+            "-3:14:false:true:-12:-55:55:mMpPcNn",
+            "-3:14:true:true:-12:-63:63:mMpPbcNn"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        }
+      }
+    },
+    "candidate": {
+      "build_exit": 0,
+      "inputs_sha256": {
+        "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+        "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "binding/build/compiler-tools/godot-continuation-debug.jar": "957c46616d0ae39c04cd823f2ac5d74494778add28ea22b2e93ef6454cef6483",
+        "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "f6353c5051bcb14be1da83d154c0919d3f6a0ea8ada36a89167b496a1944eccf"
+      },
+      "observations": {
+        "private-member-arithmetic-frames": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 40,
+          "results": [
+            "21:75:5:1:false:mMatTbdDcqQ",
+            "21:75:0:1:true:mMatTbdDeqQ"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7132,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7099,
+                "minus"
+              ],
+              "callerCode": null,
+              "gap count": 4,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7100,
+                "minus"
+              ],
+              "callerCode": null,
+              "gap count": 4,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7101,
+                "minus"
+              ],
+              "callerCode": null,
+              "gap count": 4,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 21,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7133,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mM"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7134,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7105,
+                "times"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": 3,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7106,
+                "times"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": 3,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7107,
+                "times"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": 3,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 75,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7135,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatT"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7138,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7111,
+                "div"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": 5,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7112,
+                "div"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": 5,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7113,
+                "div"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": 5,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7139,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "mMatTbdD"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7145,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "mMatTbdDc"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7117,
+                "rem"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": 4,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbdDcq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7118,
+                "rem"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": 4,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbdDcq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7119,
+                "rem"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": 4,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbdDcq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7146,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "mMatTbdDcqQ"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7132,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": ""
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7099,
+                "minus"
+              ],
+              "callerCode": null,
+              "gap count": 4,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7100,
+                "minus"
+              ],
+              "callerCode": null,
+              "gap count": 4,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7101,
+                "minus"
+              ],
+              "callerCode": null,
+              "gap count": 4,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 21,
+              "divided": null,
+              "trace": "m"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7133,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mM"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7134,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMa"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7105,
+                "times"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": 3,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7106,
+                "times"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": 3,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7107,
+                "times"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": 3,
+              "denominator": null,
+              "modulus": null,
+              "prepared": 75,
+              "divided": null,
+              "trace": "mMat"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7135,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatT"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7138,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTb"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7111,
+                "div"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": 0,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7112,
+                "div"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": 0,
+              "modulus": null,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7113,
+                "div"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": 0,
+              "modulus": null,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbd"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7142,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbdD"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7145,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbdDe"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7117,
+                "rem"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": 4,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbdDeq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7118,
+                "rem"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": 4,
+              "prepared": null,
+              "divided": null,
+              "trace": "mMatTbdDeq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7119,
+                "rem"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": 4,
+              "prepared": 25,
+              "divided": null,
+              "trace": "mMatTbdDeq"
+            },
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7146,
+                "kotlin_private_member_arithmetic_frames"
+              ],
+              "callerCode": 25,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 0,
+              "trace": "mMatTbdDeqQ"
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7099,
+              "minus",
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7100,
+              "minus",
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7101,
+              "minus",
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7133,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7105,
+              "times",
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7106,
+              "times",
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7107,
+              "times",
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7135,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7111,
+              "div",
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7112,
+              "div",
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7113,
+              "div",
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7139,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7117,
+              "rem",
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7118,
+              "rem",
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7119,
+              "rem",
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7146,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7099,
+              "minus",
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7100,
+              "minus",
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7101,
+              "minus",
+              "res://scripts/break_store.kt",
+              7132,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7133,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7105,
+              "times",
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7106,
+              "times",
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7107,
+              "times",
+              "res://scripts/break_store.kt",
+              7134,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7135,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7111,
+              "div",
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7112,
+              "div",
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7113,
+              "div",
+              "res://scripts/break_store.kt",
+              7138,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7142,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7117,
+              "rem",
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7118,
+              "rem",
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              6,
+              "res://scripts/break_store.kt",
+              7119,
+              "rem",
+              "res://scripts/break_store.kt",
+              7145,
+              "kotlin_private_member_arithmetic_frames"
+            ],
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7146,
+              "kotlin_private_member_arithmetic_frames"
+            ]
+          ]
+        },
+        "private-member-arithmetic-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "21:75:5:1:2:I:MTDQ"
+          ],
+          "snapshots": [
+            {
+              "frame": [
+                "res://scripts/break_store.kt",
+                7157,
+                "kotlin_private_member_arithmetic_negative"
+              ],
+              "callerCode": null,
+              "gap count": null,
+              "factor": null,
+              "denominator": null,
+              "modulus": null,
+              "prepared": null,
+              "divided": 5,
+              "trace": "I"
+            }
+          ],
+          "full_stacks": [
+            [
+              3,
+              "res://scripts/break_store.kt",
+              7157,
+              "kotlin_private_member_arithmetic_negative"
+            ]
+          ]
+        },
+        "private-member-binary-wide": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "11:5:RL"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-binary-narrow": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "35:5:ri"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-binary-exception": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "true:5:RL"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-binary-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "7:5:I:L"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-prefix-frame": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "false:5:N"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "private-member-prefix-negative": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 1,
+          "results": [
+            "true:14:I:N"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "member-extension-compounds": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 5,
+          "results": [
+            "disabled",
+            "15:202:abp",
+            "15:202:cdp",
+            "25:206:ogxps",
+            "13:201:ym",
+            "11:202:uvp",
+            "25:206:rgzps"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        },
+        "split-prefix-operands": {
+          "runner_exit": 0,
+          "game_exit": 0,
+          "receiver_exit": 0,
+          "stop_count": 13,
+          "results": [
+            "-3:14:false:true:-12:-55:55:mMpPcNn",
+            "-3:14:true:true:-12:-63:63:mMpPbcNn"
+          ],
+          "snapshots": [],
+          "full_stacks": []
+        }
+      }
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "f3816c7e4bc84c72696bf90870ac00aee804be4a9db07fd3fed6438a046067f2",
+  "members_sha256": {
+    "source.patch": "f287cbd9a7f828e82cfd383f83ae328f7fbb0038c63e6a7331eb3992db6f1738",
+    "fixture.patch": "07dd09c4026ad97487e0592e7f5ed7ca6f985958af7911272d7d7da1cf5ce352",
+    "fix.patch": "a75623e604004de1d01e723cf5f3653f271f1d170191b275f706fdcd85eac244",
+    "run.zsh": "b47bd7e659c1932e32a1e83edf0392cae341f73f1e854f316002078513fd4b5c",
+    "run-candidate.zsh": "d5d195f08ea46ee5e3bd9a2ac310d25dadb5f237add96ef36b1c9554719592a2",
+    "probes.zsh": "bcbfa2d529f0984eaa57eff9cc2ba17826374da95326d1f500669f4fe0261cd9",
+    "compile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "compile.log": "d7dd0253ee714f1128523466a5d3df8e13f9a0dab9f64dbece98c772ad8c5675",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "5acacd46d62d64f4434bb8c71a2d1e2d080483ee766057fcf2c683981830bae2",
+    "baseline.inputs.sha256": "9bd454f33d495f7b592f422eb3c2f4850ae517fd08261617008feaa47bdcbc4f",
+    "baseline.private-member-arithmetic-frames.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.private-member-arithmetic-frames.log": "29c4bb3fe6bd4274d101b4306bc68029472a49e8a44c116ab96ae108aba1af87",
+    "baseline.private-member-arithmetic-frames.engine.log": "b6f71be92e508854238312454bcddd31809d29645efcf984737f2a5eebc7fee7",
+    "baseline.private-member-arithmetic-negative.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.private-member-arithmetic-negative.log": "bb2f3599623dd00ce7a85764968343ab3fbc34bebde26662f203862c0b1e646d",
+    "baseline.private-member-arithmetic-negative.engine.log": "73f763526f4c9f674fb7af93e43ad9b183ad9b2b1ecddd477fda15aa1cfa6184",
+    "baseline.private-member-binary-wide.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-binary-wide.log": "09818400f1b67a0ed18d9096b6d2148910f51e95b32ef6110bf1f640a9709d5b",
+    "baseline.private-member-binary-wide.engine.log": "5916cb85babad74c9f57406f497db06f4f7e95eacda96b16b1be6c9cee104771",
+    "baseline.private-member-binary-narrow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-binary-narrow.log": "db2fa44a874f22acb1e1421bdbdff87b7e35ce28d78ff2d10c259220792d59e6",
+    "baseline.private-member-binary-narrow.engine.log": "ba1c6c178bba027cd40d95f73ff365d903b9eccd516097453e29c3f3038988ff",
+    "baseline.private-member-binary-exception.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-binary-exception.log": "8e04340cb0069171fb4a8faa17d364940df6e88de04cff8d6dc6993dd99df6f6",
+    "baseline.private-member-binary-exception.engine.log": "529856f25a3cee052bc309d09124cbdbcb7fa42bd44fdbea821d65d4ce45d6b2",
+    "baseline.private-member-binary-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-binary-negative.log": "530c59e48c326d09ce5a9cc7890841b2439c1a9e0db6e9ec53b44b4148331f7f",
+    "baseline.private-member-binary-negative.engine.log": "ab3a9bbe339fe7debc9ef0f44c875c6e5e3d0e6e40974022f105fb8e286f0f8c",
+    "baseline.private-member-prefix-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-prefix-frame.log": "22d2c2cb30f7b049074e6bcd82fab25d933d80a7f1fdf99da9772e6f1af8d290",
+    "baseline.private-member-prefix-frame.engine.log": "9986c4520858aa7a798d2244c9d5db2d6d9db619bf69ef2a8308525d34e5f491",
+    "baseline.private-member-prefix-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.private-member-prefix-negative.log": "362f3eac657eeacc079c49fb6b730018c89d9e4ee9fddc2f8332fde6688cf113",
+    "baseline.private-member-prefix-negative.engine.log": "5a4777391584a81503bac9aee73936e6d1841139fea2b59007cba01b47ab0a25",
+    "baseline.member-extension-compounds.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.member-extension-compounds.log": "c796f99cf6704ba2667d92721237b7740d21df3f9151053f8f9dd49dc7d1481d",
+    "baseline.member-extension-compounds.engine.log": "383b423f599350ac520223142d1e81dc0838f9773c1f3c8ef51c0d359d0bf993",
+    "baseline.split-prefix-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.split-prefix-operands.log": "577d996c3e42d111a6b0798351ad37ea5c969db9d808fb1b5a9bfac312926267",
+    "baseline.split-prefix-operands.engine.log": "f0130aacf99f781d13f6a14021bf887bb34ba13a326a88c260a42c2e94344e1b",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "a5979bcf30498a2ddb72a4c672ffdb8d6d4fdb488539c88ab4e027099dc3d3e1",
+    "candidate.inputs.sha256": "38e6f842d28a73f5e01ba31ee6a2593937f3946e701669cb5b27a859891a2149",
+    "candidate.private-member-arithmetic-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-arithmetic-frames.log": "cbc2984ae5bc9ae1124784782da52992cb6191b8006a88fde86b1971b00ff9e7",
+    "candidate.private-member-arithmetic-frames.engine.log": "63a320e8144d4b84fa6d1f39e3c96980490845afc03839ae84ae0e99a7920d72",
+    "candidate.private-member-arithmetic-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-arithmetic-negative.log": "bd7f4e5ffb10e51d41e49d62f3d1eea2ec890cd4b2382159437ff4935d48b0c1",
+    "candidate.private-member-arithmetic-negative.engine.log": "1c189dca023f263a318d0cae47e8b1f89dfba72f68ba2c70ba43674d68d7fdb1",
+    "candidate.private-member-binary-wide.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-binary-wide.log": "77d5caba394e3a285fa910ea1c44f7cf8080437aff53c0f6ff85037d5d537124",
+    "candidate.private-member-binary-wide.engine.log": "cddba7f931aafdfc29559ebf0bed06a105eb411c478d1ff893ed4141bd9e8272",
+    "candidate.private-member-binary-narrow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-binary-narrow.log": "f94fe47aae9c450a778552aa5ee4d1d04699fd93979e80cb75ce7d3b00de4f6a",
+    "candidate.private-member-binary-narrow.engine.log": "85e97879923fd3d62da1e96158811e90e820de8769f94a2cc43a172ca59db7a1",
+    "candidate.private-member-binary-exception.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-binary-exception.log": "38ed59be7f6a1f57b000bdede261ea43d6957cad3986f742329413254de06b0b",
+    "candidate.private-member-binary-exception.engine.log": "5a917e73e977b4844cbbbdf0279623b6f746baee1b6ca89096d3594360714c15",
+    "candidate.private-member-binary-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-binary-negative.log": "4d1ccb6a3276e1e0de62eb214bf862722cab66985b026aa4640f68fdb415d549",
+    "candidate.private-member-binary-negative.engine.log": "98096b79317eafc96aa0a66dcb3f6c8d6553b4088299a361ae8f70c796c5a919",
+    "candidate.private-member-prefix-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-prefix-frame.log": "b9ad83f336b4b83428db3049f3d7700b78217b9dbcdc533e4f48758b1f9b1ed8",
+    "candidate.private-member-prefix-frame.engine.log": "6020b68398deb0ad125186b4800b3f1be9d552dcda070c336650837dacb3b9e1",
+    "candidate.private-member-prefix-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-prefix-negative.log": "94b283698b908f295fd5771fae872d4164a3ff1620d6fdf309ec1914de61812f",
+    "candidate.private-member-prefix-negative.engine.log": "5e88114554038ba2744decb27988471664d06e0377365e0a428b72c494f034ca",
+    "candidate.member-extension-compounds.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-extension-compounds.log": "863b7b8b879dfa9f96997427cb60c3341f92ed6f5e69d9676e6eee4d015ac637",
+    "candidate.member-extension-compounds.engine.log": "aed3ae22cea48cc1501ae8968d764b6a0590ff726425d14f12bc0a873282368d",
+    "candidate.split-prefix-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.split-prefix-operands.log": "59a176e332f8628a94949a9859477808a5cc930ab27fc9483e35514d5db9d60e",
+    "candidate.split-prefix-operands.engine.log": "384397713c6a7f94f7cc65adc5c57787ea4310b55c2a8f793097d3fabcf25d2b"
+  }
+}

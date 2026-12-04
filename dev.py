@@ -15638,7 +15638,8 @@ def main():
                                 "split-comparison-inline-guard", "split-prefix-operands", "member-extension-prefix",
                                 "private-member-prefix-frame", "private-member-prefix-exception",
                                 "private-member-prefix-negative", "private-member-binary-wide", "private-member-binary-narrow",
-                                "private-member-binary-exception", "private-member-binary-negative"):
+                                "private-member-binary-exception", "private-member-binary-negative",
+                                "private-member-arithmetic-frames", "private-member-arithmetic-negative"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", comparison_case,
                            "--log", str(LOGS / f"debugger-{comparison_case}-engine.log")],
