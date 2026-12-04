@@ -54,6 +54,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 解构回调参数上的源码导航**。282 文件真 CodeEdit 跳转从 1/5 到 5/5，小工程既有五项结果相同。缺少分量、目标私有或歧义、候选闭包不完整仍拒绝。草稿、光标、磁盘和第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
+
+- [x] **P0-04 · CodeEdit 诊断栏清图标与有主元数据**。增删行后图标、诊断和选区跟随。允许显式清除图标，打包 Int32 与重复 Resource 引用保持类型和所有权。官方 C# 与 Kotlin 七项结果一致，含双格式重读和释放。 [实跑证据](logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
+
+- [x] **P0-03 · 调试器查看不透明 Kotlin 值时保留作者副作用顺序**。官方远程调试核对四个停点和两次 Watch。普通对象及抛异常的自定义格式化均显示稳定类型，作者显式格式化只执行一次。终端 lazy 三个断点、异常作用域和已有集合回归通过。 [实跑证据](logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
+
 - [x] **主线联合复验 · 显式泛型回调、集合变参、GraphNode 端口与 Git 分支**。干净提交 `8dfd799d5` 的官方 beta3 无头复验通过。四项改动、关联 tracker、两项原有调试边界及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。GraphNode 的 C# 和 Kotlin 六项行为一致。 [实跑证据](logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
 
 - [x] **P0-03 · 调试器显示标准 List 和 Map 的变参**。公开 Kotlin 方法接收标准集合变参时，官方无头核对 16 个停点和 9 次 Watch，可查看原生类型及方法体里的实参更新。共享预算下 64 项通过、65 项及超长文本整组拒绝。错型、借用 Callable 与自定义集合保持原有边界。 [实跑证据](logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)

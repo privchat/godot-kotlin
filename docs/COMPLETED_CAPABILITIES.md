@@ -409,6 +409,8 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
+解构回调参数上的源码导航。282 文件真 CodeEdit 跳转从 1/5 到 5/5，小工程既有五项结果相同。缺少分量、目标私有或歧义、候选闭包不完整仍拒绝。草稿、光标、磁盘和第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)
@@ -452,6 +454,8 @@ Godot 调用 Kotlin 时的默认值和标量变参调试。正式无头调试器
 调试器保留 Godot 值类型的变参数组。从引擎调用 Kotlin 时，NodePath、StringName 和 16 种已验数学值变参在声明及方法体中显示为对应的 Godot 类型。官方无头四组核对 26 个停点和 21 次 Watch，Vector2 数组写入后立即显示新值。超限、错型、Callable 和借用对象保持受控拒绝，旧标量变参及固定实参回归通过。 [实跑证据](../logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
 
 调试器显示标准 List 和 Map 的变参。公开 Kotlin 方法接收标准集合变参时，官方无头核对 16 个停点和 9 次 Watch，可查看原生类型及方法体里的实参更新。共享预算下 64 项通过、65 项及超长文本整组拒绝。错型、借用 Callable 与自定义集合保持原有边界。 [实跑证据](../logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
+
+调试器查看不透明 Kotlin 值时保留作者副作用顺序。官方远程调试核对四个停点和两次 Watch。普通对象及抛异常的自定义格式化均显示稳定类型，作者显式格式化只执行一次。终端 lazy 三个断点、异常作用域和已有集合回归通过。 [实跑证据](../logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)
@@ -2177,6 +2181,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](../logs/development/beta3-p0-tab-null-icons/manifest.json)
 
 GraphNode 端口图标与有主元数据。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](../logs/development/beta3-p0-graph-port-resources/manifest.json)
+
+CodeEdit 诊断栏清图标与有主元数据。增删行后图标、诊断和选区跟随。允许显式清除图标，打包 Int32 与重复 Resource 引用保持类型和所有权。官方 C# 与 Kotlin 七项结果一致，含双格式重读和释放。 [实跑证据](../logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
 
 干净提交 `8dfd799d5` 的官方 beta3 无头复验通过。四项改动、关联 tracker、两项原有调试边界及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。GraphNode 的 C# 和 Kotlin 六项行为一致。 [实跑证据](../logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
 
