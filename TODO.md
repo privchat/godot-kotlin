@@ -127,6 +127,8 @@
 
 - [x] **P0-02 · 推断 try 局部变量的成员跳转**。大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
 
+- [x] **P0-02 · 分组局部初始化器重载解析**。超出常规索引预算时，括号包裹的调用和构造器仍由 Kotlin 编译器确定局部变量类型与成员重载。官方 beta3 CodeEdit 保留正确跳转，并拒绝分组内错误实参及缺失精确重载依赖。嵌套遮蔽、缓冲区与磁盘保全通过。 [实跑证据](logs/development/beta3-p0-grouped-local-initializer-navigation/manifest.json)
+
 - [x] **P0-03 · 成员扩展前缀续行断点**。成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 - [x] **P0-03 · 私有前缀运算符独立帧**。同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

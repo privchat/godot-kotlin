@@ -834,8 +834,11 @@ public final class SourceLookupShape {
         }
 
         private boolean inferredLocalInitializer(KtExpression initializer) {
+            // The expression walk already proved the contents of each group.
+            while (initializer instanceof KtParenthesizedExpression group) initializer = group.getExpression();
             if (initializer instanceof KtCallExpression || initializer instanceof KtQualifiedExpression
-                    || initializer instanceof KtWhenExpression || initializer instanceof KtArrayAccessExpression
+                    || initializer instanceof KtWhenExpression || initializer instanceof KtTryExpression
+                    || initializer instanceof KtArrayAccessExpression
                     || initializer instanceof KtBinaryExpressionWithTypeRHS
                     || initializer instanceof KtCallableReferenceExpression || nonNullAssertion(initializer)) return true;
             if (initializer instanceof KtUnaryExpression unary) {
@@ -843,10 +846,6 @@ public final class SourceLookupShape {
                         || (unary instanceof KtPrefixExpression && prefixOperator(unary.getOperationToken()) != null);
             }
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
-            // The expression walk has already checked nested groups and the complete try scope.
-            var ungrouped = initializer;
-            while (ungrouped instanceof KtParenthesizedExpression group) ungrouped = group.getExpression();
-            if (ungrouped instanceof KtTryExpression) return true;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
             if (binaryValueOperator(binary) != null) return true;

@@ -24246,11 +24246,17 @@ func _kotlin_budget_psi_inferred_locals() -> void:
 		"LocalExact.kt", "fun localRank(value: Int)", row + 2, "localRank")
 	var copied := await _budget_lambda_target(editor, base, prefix + named_factory,
 		"LocalExact.kt", "fun localRank(value: Int)", row + 3, "localRank")
+	var grouped_factory := named_factory.replace("chooseLocal(seed, count = 3)", "((chooseLocal(seed, count = 3)))")
+	var grouped_call := await _budget_lambda_target(editor, base, prefix + grouped_factory,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 3, "localRank")
+	var grouped_constructor := constructed.replace("LocalExact()", "(((LocalExact())))")
+	var grouped_new := await _budget_lambda_target(editor, base, prefix + grouped_constructor,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 2, "localRank")
 	var inner := await _budget_lambda_target(editor, base, prefix + shadowing,
 		"LocalBroad.kt", "fun localRank(value: Int)", row + 4, "localRank")
 	var outer := await _budget_lambda_target(editor, base, prefix + shadowing,
 		"LocalExact.kt", "fun localRank(value: Int)", row + 6, "localRank")
-	editor.text = prefix + named_factory.replace("count = 3", "count = \"invalid\"")
+	editor.text = prefix + grouped_factory.replace("count = 3", "count = \"invalid\"")
 	var wrong_argument := await _p5295_lookup_refused(editor, base, "localRank", row + 3,
 		editor.get_line(row + 3).find("localRank") + 1)
 	var omitted_path := "res://scripts/ZLocalExactFactory.kt"
@@ -24260,7 +24266,7 @@ func _kotlin_budget_psi_inferred_locals() -> void:
 	if hidden != null:
 		hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
 		hidden.close()
-	editor.text = prefix + named_factory
+	editor.text = prefix + grouped_factory
 	var omitted := await _p5295_lookup_refused(editor, base, "localRank", row + 3,
 		editor.get_line(row + 3).find("localRank") + 1)
 	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
@@ -24271,9 +24277,11 @@ func _kotlin_budget_psi_inferred_locals() -> void:
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=", control, " constructor=", constructor,
-		" copied_factory=", copied, " inner=", inner, " outer=", outer, " wrong_argument_refused=", wrong_argument,
+		" copied_factory=", copied, " grouped_call=", grouped_call, " grouped_new=", grouped_new,
+		" inner=", inner, " outer=", outer, " wrong_argument_refused=", wrong_argument,
 		" omitted_factory_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
-	_check(control and constructor and copied and inner and outer and wrong_argument and omitted and unchanged and indexed,
+	_check(control and constructor and copied and grouped_call and grouped_new and inner and outer
+		and wrong_argument and omitted and unchanged and indexed,
 		"inferred local scope did not preserve exact members or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()

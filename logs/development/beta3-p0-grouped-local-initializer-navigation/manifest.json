@@ -1,0 +1,43 @@
+{
+  "source_commit": "95f8d76620171585b1291523d658fbbb5d440956",
+  "scope": "Official beta3 CodeEdit/FIR, focused nested grouping under local-initializer index budget.",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredlocals",
+  "native_sha256": "afb4cd78bb627c49e622e351963d556a69315a3697bfb46ad64631b68fefc8d9",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "baseline_editor_jar_sha256": "9def84da50902edfcb0f0aaf6cfd99d1b958de081aae6b1661718c11bf5186aa",
+  "candidate_editor_jar_sha256": "f3bb4be678455e6e0943465847073dc9ee424692a5ffc609ca38f7ef7d3bebe7",
+  "discarded_sandbox_attempt": "The initial run lacked host capabilities and failed all controls. Only baseline-final is compared against candidate.",
+  "observations": {
+    "baseline-final": {
+      "exit": 1,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=true constructor=true copied_factory=true grouped_call=true grouped_new=true inner=true outer=true wrong_argument_refused=false omitted_factory_refused=false disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS_RESULT failures=1"
+      ]
+    },
+    "candidate": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=true constructor=true copied_factory=true grouped_call=true grouped_new=true inner=true outer=true wrong_argument_refused=true omitted_factory_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS_RESULT failures=0"
+      ]
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "5af5238ef99c72de579c8f2a198fff27a1d17af39f0c5831264388f9d3e06d70",
+  "members_sha256": {
+    "baseline-final.engine.log": "668310c9e44cb61c0352a0c07b21face7823af9ee0c370802f0090aba0109a0c",
+    "baseline-final.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline-final.log": "a4801b8f5909d6ad33523f14185e99ed92e5930e5636e2945b45cd1c387551ff",
+    "baseline.engine.log": "d870b0d6558dec74fa4276523080acf188d9cff7b531c42e063a5923128d37c7",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "07b1025aa15c1cb2b23f6bda2a4073fe287a343bedc3e337652761e9954e5cfb",
+    "candidate.engine.log": "ad6af5f29052d304485c58957abd40febaad726e0f36c69b39a8d6bbbaff740f",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "62e195de4bb0aca70980fda7f157b46b8b80f0da7ffcc9679d78824af6a730ae",
+    "inputs.sha256": "87895d22aeea5e7ec7826f73f352038b655f321d3dcdeeaf4b01504a76b4b873",
+    "source.patch": "f9856502b6f0876bbdcfae6604023fb133b8cc7bf2f0f8ea2bf7610725107669"
+  }
+}
