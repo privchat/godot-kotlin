@@ -4168,6 +4168,42 @@ def grouped_infix(source):
     return fixture, expected
 
 
+def member_when_contains_caller_frames(source, step=False):
+    function = "kotlin_member_extension_when_membership"
+    body = method_lines(source, function)
+    declaration = next(i for i, text in enumerate(source, 1)
+                       if "ContinuationExtensionMembership.contains(value: Int)" in text)
+    included = next(i for i, text in body if "member when in" in text)
+    excluded = next(i for i, text in body if "member when not in" in text)
+    explicit = next(i for i, text in body if "val explicit =" in text)
+    returned = next(i for i, text in body if 'return "$match:' in text)
+    stacks, expected = [], []
+
+    def stopped(caller, argument, trace):
+        for line in ((declaration, declaration + 1) if step else (declaration + 1,)):
+            stacks.append([6, STORE, line, "contains", STORE, caller, function])
+            expected.append(([STORE, line, "contains"],
+                             {"value": argument, "mode": None, "observed": None, "continuationTrace": trace}))
+
+    for mode, branch, count in ((2, "A", 20), (8, "B", 23), (5, "C", 23)):
+        stopped(included, mode, "sa")
+        if mode != 2:
+            stopped(excluded, mode, "sazb")
+        prefix = ("saz" if mode == 2 else "sazbz") + branch + "x"
+        stopped(explicit, 2, prefix)
+        stacks.append([3, STORE, returned, function])
+        expected.append(([STORE, returned, function],
+                         {"value": None, "mode": mode, "observed": count, "continuationTrace": prefix + "z"}))
+    return {
+        "anchors": [declaration if step else declaration + 1, returned],
+        "step_after": [declaration] if step else [],
+        "calls": [[function, mode] for mode in (2, 8, 5)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["value", "mode", "observed"],
+        "results": ["1:true:20:sazAxz", "2:true:23:sazbzBxz", "3:true:23:sazbzCxz"],
+    }, expected
+
+
 def member_extension_infix(source):
     function = "kotlin_member_extension_infix"
     body = method_lines(source, function)
@@ -7779,6 +7815,8 @@ CASES = {
     "private-member-long-range-step": lambda source: private_member_long_range_frames(source, step=True),
     "private-member-long-range-negative": private_member_long_range_negative,
     "member-extension-when-membership": member_extension_when_membership,
+    "member-when-contains-caller-frames": member_when_contains_caller_frames,
+    "member-when-contains-caller-step": lambda source: member_when_contains_caller_frames(source, step=True),
     "grouped-index-operands": grouped_index_operands,
     "grouped-index-assignments": grouped_index_assignments,
     "grouped-index-compound": grouped_index_compound,

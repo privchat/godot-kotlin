@@ -45,6 +45,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-03 · when 成员判断的调用方位置**。同实例私有 contains 的 when 内 in、!in 标签和显式调用现在显示各自的作者行。官方 beta3 远程调试通过 11 个普通停点、19 个单步停点及独立复验。返回值、短路、副作用顺序和调用方局部恢复一致。七组相邻回归通过。 [实跑证据](logs/development/beta3-p0-member-when-contains-caller/manifest.json)
+
 - [x] **P0-02 · 上下文扩展函数的接收者导航**。顶层上下文扩展中的显式 this 与未限定调用从已声明的接收者和上下文建立候选闭包，由 K2 选择精确重载。官方 beta3 CodeEdit 在 274 文件从 2/5 恢复到 5/5，区分 Int 与 Any，拒绝缺失、歧义上下文及遗漏候选，保全未保存文本和磁盘。正式专项退出 0。 [实跑证据](logs/development/beta3-p0-context-extension-navigation/manifest.json)
 
 - [x] **P0-06 · 已跟踪文件差异的末尾换行标记**。官方 beta3 原生 Git 面板的暂存和未暂存视图在 Split 与 Unified 中显示缺末尾换行的标记，并在内容完全相同、只有末尾换行变化时标出正确一侧。历史、未跟踪视图和原始差异保持一致，工作区、索引和引用原字节保全。相邻编辑器整组 19 项均退出 0。 [实跑证据](logs/development/beta3-p0-vcs-tracked-eof/manifest.json)

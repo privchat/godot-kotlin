@@ -1,0 +1,1627 @@
+{
+  "source_commit": "57b32c2d12e042047fbbcad44d788dacc6a63073",
+  "scope": "Proven same-instance private scalar contains caller positions for when membership labels and explicit calls. The resolved cached subject and branch ordering are unchanged. Scope restoration is around the evaluated receiver; the hook updates the caller position silently immediately before contains.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "build_command": "cd binding && ./gradlew --offline deployDebugMacos",
+  "probe_command": "python3 -B -u parity/debugger_authored_conditions.py --case CASE --log PATH",
+  "baseline_product": {
+    "source_commit": "4ad55ba1967434275084432a94bfef6445a620ec",
+    "build_overlay": "Previously accepted object comparison debugger patch, now in main.",
+    "inputs_sha256": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "binding/build/compiler-tools/godot-continuation-debug.jar": "88f92f1efd826f395c3e38cd992c0d81d816d3505803ec306de92d6b9fcbd601",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "39456eca3d5295f013c0cc6b70dfafcd1be69e7d0677f63f40efd0fb49b58141"
+    },
+    "direct_observation": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 3,
+      "results": [
+        "2:true:23:sazbzBxz"
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          2985,
+          "contains",
+          "res://scripts/break_store.kt",
+          3160,
+          "kotlin_member_extension_when_membership"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          2985,
+          "contains",
+          "res://scripts/break_store.kt",
+          3160,
+          "kotlin_member_extension_when_membership"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          2985,
+          "contains",
+          "res://scripts/break_store.kt",
+          3160,
+          "kotlin_member_extension_when_membership"
+        ]
+      ],
+      "snapshots": [
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            2985,
+            "contains"
+          ],
+          "mode": null,
+          "observed": null,
+          "value": 8,
+          "continuationTrace": "sa"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            2985,
+            "contains"
+          ],
+          "mode": null,
+          "observed": null,
+          "value": 8,
+          "continuationTrace": "sazb"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            2985,
+            "contains"
+          ],
+          "mode": null,
+          "observed": null,
+          "value": 2,
+          "continuationTrace": "sazbzBx"
+        }
+      ]
+    },
+    "reused_fixture_observation": {
+      "member-when-contains-caller-frames": {
+        "runner_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 11,
+        "results": [
+          "1:true:20:sazAxz",
+          "2:true:23:sazbzBxz",
+          "3:true:23:sazbzCxz"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazAx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 2,
+            "observed": 20,
+            "value": null,
+            "continuationTrace": "sazAxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzBx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 8,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzBxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzCx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 5,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzCxz"
+          }
+        ]
+      },
+      "member-when-contains-caller-step": {
+        "runner_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 19,
+        "results": [
+          "1:true:20:sazAxz",
+          "2:true:23:sazbzBxz",
+          "3:true:23:sazbzCxz"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3160,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazAx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazAx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 2,
+            "observed": 20,
+            "value": null,
+            "continuationTrace": "sazAxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzBx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzBx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 8,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzBxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzCx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzCx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 5,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzCxz"
+          }
+        ]
+      }
+    },
+    "passing_neighbours": {
+      "member-extension-when-membership": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "1:true:20:sazAxz",
+          "2:true:23:sazbzBxz",
+          "3:true:23:sazbzCxz"
+        ]
+      },
+      "grouped-membership": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "true:true:false:true:43:rlcRLCxyz",
+          "true:true:true:true:57:rlcRLCtsuxyz"
+        ]
+      },
+      "private-member-lookup-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 36,
+        "results": [
+          "true:true:54:false:rlCayxWbtiGc",
+          "true:true:-1:true:rlCayxWbtiGe"
+        ]
+      },
+      "private-member-lookup-negative": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 1,
+        "results": [
+          "true:true:54:true:8:IJ:CWG"
+        ]
+      },
+      "private-member-object-comparison-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "true:1:24:lrmxym",
+          "false:1:24:lr!xym",
+          "false:1:24:lrm!xym"
+        ]
+      },
+      "private-member-infix-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "15:13:23:lrmxyn",
+          "8:6:23:lr!xyn",
+          "8:6:23:lrm!xyn"
+        ]
+      },
+      "private-member-long-range-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "true:false:true:25:lrcLRoxyc",
+          "true:false:true:25:lrcLR!xyc"
+        ]
+      }
+    }
+  },
+  "candidate_product": {
+    "build_exit": 0,
+    "inputs_sha256": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "binding/build/compiler-tools/godot-continuation-debug.jar": "d73b69a570d74155a65d5f4287ef710c83e0ba0e8f834031859e425846e1a43d",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "ce7b3a98e4b23f4e1368b52222522746eff4fc87773f27b2264ad637cb1da640"
+    },
+    "observations": {
+      "member-when-contains-caller-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 11,
+        "results": [
+          "1:true:20:sazAxz",
+          "2:true:23:sazbzBxz",
+          "3:true:23:sazbzCxz"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3164,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3164,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazAx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 2,
+            "observed": 20,
+            "value": null,
+            "continuationTrace": "sazAxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzBx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 8,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzBxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzCx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 5,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzCxz"
+          }
+        ]
+      },
+      "member-when-contains-caller-step": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 19,
+        "results": [
+          "1:true:20:sazAxz",
+          "2:true:23:sazbzBxz",
+          "3:true:23:sazbzCxz"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3164,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3164,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3163,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3164,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3164,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2984,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            2985,
+            "contains",
+            "res://scripts/break_store.kt",
+            3167,
+            "kotlin_member_extension_when_membership"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            3170,
+            "kotlin_member_extension_when_membership"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazAx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazAx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 2,
+            "observed": 20,
+            "value": null,
+            "continuationTrace": "sazAxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 8,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzBx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzBx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 8,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzBxz"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sa"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 5,
+            "continuationTrace": "sazb"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2984,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzCx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              2985,
+              "contains"
+            ],
+            "mode": null,
+            "observed": null,
+            "value": 2,
+            "continuationTrace": "sazbzCx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              3170,
+              "kotlin_member_extension_when_membership"
+            ],
+            "mode": 5,
+            "observed": 23,
+            "value": null,
+            "continuationTrace": "sazbzCxz"
+          }
+        ]
+      },
+      "member-extension-when-membership": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "1:true:20:sazAxz",
+          "2:true:23:sazbzBxz",
+          "3:true:23:sazbzCxz"
+        ]
+      },
+      "grouped-membership": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "true:true:false:true:43:rlcRLCxyz",
+          "true:true:true:true:57:rlcRLCtsuxyz"
+        ]
+      },
+      "private-member-lookup-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 36,
+        "results": [
+          "true:true:54:false:rlCayxWbtiGc",
+          "true:true:-1:true:rlCayxWbtiGe"
+        ]
+      },
+      "private-member-lookup-negative": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 1,
+        "results": [
+          "true:true:54:true:8:IJ:CWG"
+        ]
+      },
+      "private-member-object-comparison-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "true:1:24:lrmxym",
+          "false:1:24:lr!xym",
+          "false:1:24:lrm!xym"
+        ]
+      },
+      "private-member-infix-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "15:13:23:lrmxyn",
+          "8:6:23:lr!xyn",
+          "8:6:23:lrm!xyn"
+        ]
+      },
+      "private-member-long-range-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "true:false:true:25:lrcLRoxyc",
+          "true:false:true:25:lrcLR!xyc"
+        ]
+      }
+    },
+    "focused_observation": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 3,
+      "results": [
+        "2:true:23:sazbzBxz"
+      ],
+      "full_stacks": [
+        [
+          6,
+          "res://scripts/break_store.kt",
+          2985,
+          "contains",
+          "res://scripts/break_store.kt",
+          3163,
+          "kotlin_member_extension_when_membership"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          2985,
+          "contains",
+          "res://scripts/break_store.kt",
+          3164,
+          "kotlin_member_extension_when_membership"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          2985,
+          "contains",
+          "res://scripts/break_store.kt",
+          3167,
+          "kotlin_member_extension_when_membership"
+        ]
+      ],
+      "snapshots": [
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            2985,
+            "contains"
+          ],
+          "mode": null,
+          "observed": null,
+          "value": 8,
+          "continuationTrace": "sa"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            2985,
+            "contains"
+          ],
+          "mode": null,
+          "observed": null,
+          "value": 8,
+          "continuationTrace": "sazb"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            2985,
+            "contains"
+          ],
+          "mode": null,
+          "observed": null,
+          "value": 2,
+          "continuationTrace": "sazbzBx"
+        }
+      ]
+    }
+  },
+  "compiler_ir_preflight": "Unlinked compile only. Remote acceptance uses the complete deployed native runtime.",
+  "archive": "raw.zip",
+  "archive_sha256": "1c4379219407dc83521c41a6c383461aa05603347155ebc82d319ecf44f1dda4",
+  "members_sha256": {
+    "source.patch": "1a7ea5d7ebbad2e00f383b2b65e35696de3913570e97730ec4cce2d6efcf3d8e",
+    "run.zsh": "bad37a7f6a1a564c41cd16b7340da67cb102a87223a7231e98b8d4bde2b05ddd",
+    "probes.zsh": "a715c77bf66ba8723e3c573be0774bd0b7ac79012f683163599222f42df3a556",
+    "baseline-controls.zsh": "ea527ed277f111790e092dc9943ebc3fd1383b7ec7801d0a5378e05f4b515224",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "18b0978221bbad57e256b84591064e2831e4ab9f078331a4afdefee3332a37e2",
+    "candidate.engine.version": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+    "candidate.inputs.sha256": "25da5c77a6df17f5c2fa9e692927e7ece81eda3fccfcfecb7d1255d4e01784a2",
+    "inputs.sha256": "83ae50bd9bc90384b1c503c5ecbcbecaaf94d814deac16fbbed8790669466ec6",
+    "repro.py": "d0344527cf4a933e92083053ebf695e8a786470a66d4da0476dc03ce8409da74",
+    "compile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "compile.log": "ca014976d2f323a0422cbdf6550a97604620b7419eb7d213a6d4cca4df2c5b64",
+    "witness.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "witness.ir": "68554a9c983fd53ab34a5cc0b728d442d71e77d6785470c0ad0fd2e21db0f422",
+    "witness.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "MembershipWitness.kt": "f9995ab41d2fbb781663097a9a8ce78e18a540cb68b099793d918c7c068cfd49",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "e8fa1294da39ff09e82fb5eff86e73da6a4cb1b1c05b7d77391bcb5ac1935f6e",
+    "baseline.engine.log": "e47c8354e7aed2db6972f24b288072a1d4a98b887c765287ebe7d63488c71df8",
+    "candidate.member-when-contains-caller-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-when-contains-caller-frames.log": "02a6afecb06137fddaf3caad6d4da8313f2da703363e5d36c8bbfbcca6a518fb",
+    "candidate.member-when-contains-caller-frames.engine.log": "37d74eed0295cd6008a3e0ecfc81b853d68b7e785292ba8089f3f4b5f4717ec2",
+    "candidate.member-when-contains-caller-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-when-contains-caller-step.log": "c7586e2e92fd6ba185666a782c7dc2e565d8cd94ac0108b081329017ebeca433",
+    "candidate.member-when-contains-caller-step.engine.log": "6ee8232f4fb6347e46fcef2e725f92fbf08cd3cb63b15b1ffa11bf6324098956",
+    "candidate.member-extension-when-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-extension-when-membership.log": "69fb1dd37917adc14c836fac57ac5494f02f6d5ee76b6d943e16ea8703b9b787",
+    "candidate.member-extension-when-membership.engine.log": "0bffc452fc076ec38f40c42e3a1946d28e328aa1e870db1299ad2d153e2b405b",
+    "candidate.grouped-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.grouped-membership.log": "a6223fff606206f2e82599af3d7cb6471312e2dd20eac0f31ef7130bc79d01a3",
+    "candidate.grouped-membership.engine.log": "b729ae96b56d9711c6c9576a7e2624245e222910aa1bb93a3e44b0acfc79b4c0",
+    "candidate.private-member-lookup-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-lookup-frames.log": "883ab3e7e7ef810e1eff1f054f3ccdbab6349cf8b6ab170c1583ccd36aa03126",
+    "candidate.private-member-lookup-frames.engine.log": "4c4578a6dae32ddcfb8fecff4c3bd368ac20bb89a9ac4b4e8fb0221bf1e52ca8",
+    "candidate.private-member-lookup-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-lookup-negative.log": "6a45f7a2925c7856df9f00ea4a23f9b1fa067ed8f8403b93405c6b35be5c0708",
+    "candidate.private-member-lookup-negative.engine.log": "dac55858eba2e09e485b11d33c094e0d6ffe7c2528021bd8a0f73ed79f06dd82",
+    "candidate.private-member-object-comparison-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-object-comparison-frames.log": "f91eff0c54f5e9092e0a6c63fb5642b2738da7754ae121c47b746cd72d8888cf",
+    "candidate.private-member-object-comparison-frames.engine.log": "1e0c75a1a6251e9881d9ffe4fd16305ac8c42837f2925ee9a39222711dfd5d2b",
+    "candidate.private-member-infix-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-infix-frames.log": "e4640a2ba75d9888fa41b42ff8874000b15756cd47e7e2f356720803f8e98501",
+    "candidate.private-member-infix-frames.engine.log": "738f48a1a6aaad495a000dc1520529e74e296a94a2f4cd01527be58beb43c32d",
+    "candidate.private-member-long-range-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-long-range-frames.log": "c21ecbea4f8b6cc30f9eafd4f739fb0004ea1b7e393cfb9a8d4fa3517448cb9f",
+    "candidate.private-member-long-range-frames.engine.log": "219055affdafd06e751f19032b6529261594a2af907388f316af88aca5cd2f4b",
+    "candidate.focused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.focused.log": "e3c18b9102300b5340a28546c268caa487960b0bd0f74b7173c11dcab17afb26",
+    "candidate.focused.engine.log": "4bd483f389233695a61549f4d4783ff7d7c0db341d0357f19937afaeaf022439",
+    "reused.member-when-contains-caller-frames.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "reused.member-when-contains-caller-frames.log": "2323ae61682b68bf73fd6b6742f20811b10571cafca5e9e7ca9f2328a8d3b1d5",
+    "reused.member-when-contains-caller-frames.engine.log": "f0607d8d18c33b3a662eed597f805d358e0d38803bde3b397b242807471445ee",
+    "reused.member-when-contains-caller-step.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "reused.member-when-contains-caller-step.log": "9c23bcece715938ce8706e64b6c98beef9cd4cdb0d44bd09ec5a3513405764a9",
+    "reused.member-when-contains-caller-step.engine.log": "1958a639027a36b3aa8f491df11a2a55f3ef5d4ba4cdf0aa34944f289e7359a7",
+    "reused.member-extension-when-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.member-extension-when-membership.log": "03421ca7946d7d0683d0e7def0854217f73941223d4ec6efbb883c4112036b1e",
+    "reused.member-extension-when-membership.engine.log": "749c7cc9f4b872239160453c74579cdf5977a325d0ed6ea1d0395004f855a4fc",
+    "reused.grouped-membership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.grouped-membership.log": "5f789eba26b560ce88847c1658e773c0aa52429478fc46a5f7440aec5025ea91",
+    "reused.grouped-membership.engine.log": "0c288aeee8d83e4ee6fa6c704e66391704f5dd7c766f44cec9654e1b20d1ccd4",
+    "reused.private-member-lookup-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-lookup-frames.log": "ebf217acc7c99d951a4be34ce6b669ccf21de87604f4486b5264427e8bc0583b",
+    "reused.private-member-lookup-frames.engine.log": "894de7131155adad7cbb2018d20384c52183a54bd6934a23256764102c66903a",
+    "reused.private-member-lookup-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-lookup-negative.log": "c4a7189914e29fc42d8f5e4ca23b635dd6bd6ec4049a0926a46734fd1d75e286",
+    "reused.private-member-lookup-negative.engine.log": "0a12041f2cb5750278932c79a3172c5cfcb3f78beca41b425ed7e2c1d92c3f0d",
+    "reused.private-member-object-comparison-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-object-comparison-frames.log": "b35e49df8d281b607f8e35b19fd03b79b62ad1a451e0de72cfd5386fe158f30f",
+    "reused.private-member-object-comparison-frames.engine.log": "5373e2edaabaa89db36efc47ccb61eae96c60cd9d64c8a24a16ad0a31c0872e4",
+    "reused.private-member-infix-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-infix-frames.log": "7c94dc33ce7083f4379fa108fef15cc74ff8f0ae74b34c6813d9d733973797d8",
+    "reused.private-member-infix-frames.engine.log": "bdc28d92ddf71dc26757ca07394491a14dc46a909ef0490c1180a965edb98ea0",
+    "reused.private-member-long-range-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-long-range-frames.log": "15f886bf21c525a6f690a472e77b4a9807623ee8555ef821ad02b5225d6e95c9",
+    "reused.private-member-long-range-frames.engine.log": "4eb3ff2388bec9df9c6a8c717f562174d6fa91aeed41b2d7f8094a37276e12ea"
+  }
+}

@@ -15317,7 +15317,8 @@ def main():
                      "private-member-plusassign-negative",
                      "member-extension-ranges", "private-member-long-range-frames",
                      "private-member-long-range-step", "private-member-long-range-negative",
-                     "member-extension-when-membership",
+                     "member-extension-when-membership", "member-when-contains-caller-frames",
+                     "member-when-contains-caller-step",
                      "member-extension-infix", "member-extension-ordering"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],

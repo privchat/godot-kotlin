@@ -2100,7 +2100,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean valuePlus = isScriptValuePlus(callee);
             boolean infix = isLongInfixMember(callee);
             boolean valueCompare = isScriptValueCompare(callee);
-            if ((!range && !assignment && !valuePlus && !infix && !valueCompare) || privateMemberOperator(callee) == null ||
+            boolean explicitMembership = call.getOrigin() == null && isScalarMemberContains(callee);
+            if ((!range && !assignment && !valuePlus && !infix && !valueCompare && !explicitMembership) ||
+                privateMemberOperator(callee) == null ||
                 callee.isInline() || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
@@ -2126,6 +2128,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             if (origin != null) return null;
             return authoredCallName(callSite, callee.getName().asString(), infix) ? callSite : null;
+        }
+
+        private boolean isScalarMemberContains(IrSimpleFunction callee) {
+            return callee.getName().asString().equals("contains") && callee.getParameters().size() == 3 &&
+                callee.getReturnType().equals(context.getIrBuiltIns().getBooleanType()) &&
+                isDebuggerScalar(callee.getParameters().get(2).getType());
         }
 
         private IrExpression preserveMemberArgument(IrExpression value, Site owner, Site invocation) {
@@ -5295,7 +5303,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var value = operatorOperandStart(inner == null ? operand : inner);
             if (value == null || location.offset() > value.offset()) return;
             if (inner == null) {
-                arguments.set(labelIndex, instrument(original, location));
+                var label = instrument(original, location);
+                var callee = call.getSymbol().getOwner();
+                if (isMembershipCall(call) && labelIndex == 1 && isScalarMemberContains(callee) &&
+                    privateMemberOperator(callee) != null && !callee.isInline() && !callee.isSuspend() &&
+                    callee.getTypeParameters().isEmpty() && !insidePropertyAccessor && !insideMemberOperator &&
+                    scope.getScopeOwnerSymbol().getOwner() == frameFunction) {
+                    var declaration = site(frameFunction.getStartOffset());
+                    // The tested value is already the compiler's cached when subject. Restore
+                    // caller locals after the label receiver, then keep that label as the caller line.
+                    if (declaration != null) label = preserveMemberArgument(label, declaration, location);
+                }
+                arguments.set(labelIndex, label);
             } else if (original == operand) {
                 arguments.set(labelIndex, instrument(inner, location));
             } else {

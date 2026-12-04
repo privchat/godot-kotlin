@@ -102,6 +102,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 
 私有对象比较的独立调试帧。同实例、同源且同型的私有非内联成员扩展 compareTo 支持独立帧。官方 beta3 无头调试覆盖四种比较、显式调用、20 个单步停点、右值和正文异常、跨实例及内联拒绝。对象实参只显示占位，作者显式读取的标量保持可见。12 套专项和相邻复验退出 0。 [实跑证据](../logs/development/beta3-p0-private-member-object-comparison-frames/manifest.json)
 
+when 成员判断的调用方位置。同实例私有 contains 的 when 内 in、!in 标签和显式调用现在显示各自的作者行。官方 beta3 远程调试通过 11 个普通停点、19 个单步停点及独立复验。返回值、短路、副作用顺序和调用方局部恢复一致。七组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-member-when-contains-caller/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
