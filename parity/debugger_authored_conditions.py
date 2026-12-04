@@ -69,6 +69,8 @@ func run_probe() -> void:
             arguments.append(translation.get_instance_id())
         if fixture.get("engine_callbacks", {}).has(invocation[0]):
             arguments.append(Callable(store, fixture.engine_callbacks[invocation[0]]))
+        if fixture.get("engine_list_callbacks", {}).has(invocation[0]):
+            arguments.append([Callable(store, fixture.engine_list_callbacks[invocation[0]])])
         var receiver: Object = alternate if values.size() in alternate_calls else store
         if alternate != null:
             print("AUTHORED_CONDITIONS_RECEIVER ", values.size(), " ", receiver.get_instance_id())
@@ -83,6 +85,14 @@ func run_probe() -> void:
         var borrow_count := state.get_slice("cb_borrow_live=", 1).get_slice("]", 0)
         print("AUTHORED_CONDITIONS_REST_BORROWS borrowed=", borrowed, " live=", borrow_count)
         if borrowed != "1" or borrow_count != "0":
+            quit(1)
+            return
+    if fixture.get("verify_rest_element_cleanup", false):
+        var copies := state.get_slice("cb_elem_copies=", 1).get_slice(" ", 0)
+        var drops := state.get_slice("cb_elem_drops=", 1).get_slice(" ", 0)
+        var active := state.get_slice("cb_elem_live=", 1).get_slice(" ", 0)
+        print("AUTHORED_CONDITIONS_REST_ELEMENTS copies=", copies, " drops=", drops, " live=", active)
+        if copies != "1" or drops != "1" or active != "0":
             quit(1)
             return
     EngineDebugger.send_message("authored_conditions_probe:done", [values, DisplayServer.get_name(), live])
@@ -8430,7 +8440,102 @@ def engine_call_value_rest_refusals(source):
     }, expected
 
 
+def engine_call_collection_rest_lists(source):
+    name = "kotlin_list_sums"
+    script = "res://scripts/callable_store.kt"
+    declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+    frame = [script, declaration, name]
+    expression = "lists[1][0]"
+    return {
+        "anchors": [declaration], "calls": [[name, "[1, 2, 3]", "[7, 9]"]],
+        "results": ["6,16"], "variant_literal_arguments": {"0": [0, 1]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame]],
+        "variant_frame_prefix": name, "variant_values": {"lists": ["[[1, 2, 3], [7, 9]]"]},
+        "expected_variants": [[declaration, "lists", "Array"]],
+        "evaluation_queries": {declaration: expression}, "expected_evaluations": [[declaration, expression, 7]],
+        "present_locals": {declaration: ["lists"]},
+    }, [(frame, {})]
+
+
+def engine_call_collection_rest_shapes(source):
+    cases = [
+        ("longs", "PackedInt64Array(7, 9)", "[[7, 9]]", 16, "xs[0][1]", 9),
+        ("maps", '{"a": 3, "b": null}', '[{"a": 3, "b": null}]', 2, 'xs[0]["a"]', 3),
+        ("vectors", "[Vector2(2, 4)]", "[[Vector2(2, 4)]]", 1, "xs[0][0].y", 4),
+        ("colors", '{"tint": Color(0.25, 0.5, 0.75, 1)}',
+         '[{"tint": Color(0.25, 0.5, 0.75, 1)}]', 1, 'xs[0]["tint"].g', 0.5),
+        ("names", '["ordinary", &"Ω"]', '[[&"ordinary", &"Ω"]]', 2, "typeof(xs[0][0])", 21),
+    ]
+    names = [f"arity_debug_rest_collection_{suffix}" for suffix, *_ in cases]
+    lines = [next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text) for name in names]
+    frames = [[ARITY_STORE, line, name] for line, name in zip(lines, names, strict=True)]
+    return {
+        "anchors": lines, "calls": [[name, case[1]] for name, case in zip(names, cases, strict=True)],
+        "results": [case[3] for case in cases], "integer_results": True,
+        "variant_literal_arguments": {str(index): [0] for index in range(len(cases))},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame in frames],
+        "variant_frame_prefix": "arity_debug_rest_collection_", "variant_values": {"xs": [case[2] for case in cases]},
+        "expected_variants": [[line, "xs", "Array"] for line in lines],
+        "evaluation_queries": {line: case[4] for line, case in zip(lines, cases, strict=True)},
+        "expected_evaluations": [[line, case[4], case[5]] for line, case in zip(lines, cases, strict=True)],
+        "unique_locals": ["xs"],
+    }, [(frame, {}) for frame in frames]
+
+
+def engine_call_collection_rest_body(source):
+    ordinary, custom = "arity_debug_rest_collection_body", "arity_debug_rest_collection_custom"
+    body = method_lines(source, ordinary)
+    entry, before, after = [next(line for line, text in body if marker in text)
+                             for marker in (f"fun {ordinary}(", "rest nested before", "rest nested after")]
+    custom_return = next(line for line, text in enumerate(source, 1) if "rest custom storage" in text)
+    lines = (entry, before, after, custom_return)
+    frames = [[ARITY_STORE, line, ordinary] for line in lines[:-1]] + [[ARITY_STORE, custom_return, custom]]
+    expression = "groups[0][0]"
+    return {
+        "anchors": list(lines), "step_after": [entry],
+        "calls": [[ordinary, "[2, 5]"], [custom, "[2, 5]"]], "results": ["7:36", 0],
+        "integer_result_indices": [1], "variant_literal_arguments": {"0": [0], "1": [0]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame in frames],
+        "variant_frame_prefix": "arity_debug_rest_collection_",
+        "variant_values": {"groups": ["[[2, 5]]", "[[2, 5]]", "[[17, 19]]", '"<collection unavailable>"']},
+        "expected_variants": [[line, "groups", "Array" if line != custom_return else "String"] for line in lines],
+        "evaluation_queries": dict.fromkeys(lines[:-1], expression),
+        "expected_evaluations": [[line, expression, value] for line, value in zip(lines[:-1], (2, 2, 17), strict=True)],
+        "per_stop_locals": True, "unique_locals": ["groups", "before", "touches"],
+    }, list(zip(frames, [{"before": None}, {"before": None}, {"before": 7}, {"touches": 0}], strict=True))
+
+
+def engine_call_collection_rest_limits(source):
+    longs, maps, borrow = (f"arity_debug_rest_collection_{name}" for name in ("longs", "maps", "borrows"))
+    row = "[" + ", ".join(["1"] * 31) + "]"
+    larger = "[1, " + row[1:]
+    cases = [
+        ([longs, row, row], 62, {"xs": [[1] * 31, [1] * 31]}),
+        ([longs, larger, row], 63, {"xs": "<collection exceeds debug limit>"}),
+        ([maps, json.dumps({"x" * 4097: 1})], 1, {"xs": "<collection exceeds debug limit>"}),
+        ([longs, "[1, true]"], None, {"xs": "<collection unavailable>"}),
+        ([maps, False], None, {"xs": "<collection unavailable>"}),
+        ([borrow], 1, {"xs": None}),
+    ]
+    frames = [[ARITY_STORE, next(line for line, text in enumerate(source, 1) if f"fun {args[0]}(" in text), args[0]]
+              for args, _, _ in cases]
+    return {
+        "anchors": sorted({frame[1] for frame in frames}), "calls": [args for args, _, _ in cases],
+        "results": [result for _, result, _ in cases], "integer_result_indices": [0, 1, 2, 5],
+        "variant_literal_arguments": {"0": [0, 1], "1": [0, 1], "2": [0], "3": [0]},
+        "engine_list_callbacks": {borrow: "arity_plain"}, "expected_call_errors": [longs, maps],
+        "verify_rest_element_cleanup": True,
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame in frames],
+        "present_locals": {frames[0][1]: ["xs"]}, "absent_locals": {frames[-1][1]: ["xs"]},
+        "per_stop_locals": True, "unique_locals": ["xs"],
+    }, [(frame, case[2]) for frame, case in zip(frames, cases, strict=True)]
+
+
 DIRECT_METHOD_CASES = {
+    "engine-call-collection-rest-lists": engine_call_collection_rest_lists,
+    "engine-call-collection-rest-shapes": engine_call_collection_rest_shapes,
+    "engine-call-collection-rest-body": engine_call_collection_rest_body,
+    "engine-call-collection-rest-limits": engine_call_collection_rest_limits,
     "engine-call-value-rest-paths": engine_call_value_rest_paths,
     "engine-call-value-rest-shapes": engine_call_value_rest_shapes,
     "engine-call-value-rest-body": engine_call_value_rest_body,
@@ -8748,6 +8853,8 @@ CASES = {
 def verify(root, engine, log, case):
     if case in {"engine-call-default-vector", "engine-call-fixed-float", "engine-call-fixed-controls"}:
         file_name = "loadout.kt"
+    elif case == "engine-call-collection-rest-lists":
+        file_name = "callable_store.kt"
     else:
         file_name = "arity_store.kt" if case in DIRECT_METHOD_CASES else "break_store.kt"
     file_path = "scripts/" + file_name

@@ -237,4 +237,33 @@ class ArityStore : GodotScript() {
         return "$first:${xs[0].x}" // engine typed rest authored after
     }
 
+    fun arity_debug_rest_collection_longs(vararg xs: List<Long>): Long = xs.sumOf { it.sum() }
+    fun arity_debug_rest_collection_maps(vararg xs: Map<String, Long?>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_vectors(vararg xs: List<Vector2>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_colors(vararg xs: Map<String, Color>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_names(vararg xs: List<StringName>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_borrows(vararg xs: List<Callable>): Long = xs.sumOf { it.size }.toLong()
+
+    fun arity_debug_rest_collection_body(vararg groups: List<Long>): String {
+        val before = groups[0].sum() // debugger rest nested before
+        (groups as Array<List<Long>>)[0] = arrayListOf(17L, 19L)
+        return "$before:${groups[0].sum()}" // debugger rest nested after
+    }
+
+    fun arity_debug_rest_collection_custom(vararg groups: List<Long>): Long {
+        var touches = 0L
+        (groups as Array<List<Long>>)[0] = object : AbstractList<Long>() {
+            override val size: Int get() {
+                touches++
+                return 0
+            }
+
+            override fun get(index: Int): Long {
+                touches++
+                return index.toLong()
+            }
+        }
+        return touches // debugger rest custom storage
+    }
+
 }

@@ -126,7 +126,10 @@ internal class ScriptStackFrame(
         authoredRest?.let { return snapshotDebugArray(it) }
         pendingRest?.let { return it }
         val count = (call.argumentCount - method.argumentCount).coerceAtLeast(0L)
-        return snapshotDebugRest(count) { index -> rest.read(call, method.argumentCount + index) }
+        val elementSize = rest.containerType?.let { type ->
+            { index: Int -> call.debugRestContainerSize(method.argumentCount + index, type) }
+        }
+        return snapshotDebugRest(count, elementSize) { index -> rest.read(call, method.argumentCount + index) }
             .also { pendingRest = it }
     }
 

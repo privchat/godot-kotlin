@@ -84,6 +84,7 @@ private fun methodValueUsage(enumClass: String, bitfield: Boolean, isVariant: Bo
 
 internal class ScriptDebugRest(
     val name: String,
+    val containerType: GDExtensionVariantType? = null,
     val read: (ScriptCallFrame, Int) -> Any?,
 )
 
@@ -995,6 +996,24 @@ internal class ScriptCallFrame(
         val walked = memScoped { walkIndexed(this, value) } ?: return null
         KotlinScriptType.count("arg_reads")
         return walked
+    }
+
+    /** Inspect only verified collection Variants with a built-in size, before walking debugger arguments. */
+    fun debugRestContainerSize(index: Int, declared: GDExtensionVariantType): Long? {
+        val arguments = args ?: return null
+        if (!hasArgument(index)) return null
+        val value = arguments[index.toLong()] ?: return null
+        val type = variantTypeOf(value)
+        val sized = when (declared) {
+            GDEXTENSION_VARIANT_TYPE_ARRAY -> type == declared || type in packedTypes
+            GDEXTENSION_VARIANT_TYPE_DICTIONARY -> type == declared
+            else -> false
+        }
+        if (!sized) return null
+        return memScoped {
+            val result = callNoArgs(this, value, "size") ?: return@memScoped null
+            try { variantReadInt(result.pointer)?.takeIf { it >= 0L } } finally { result.destroy() }
+        }
     }
 
     /** A DICTIONARY argument as (key, value) pairs; keys are text and values are scalars or the read fails. */

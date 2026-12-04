@@ -971,11 +971,19 @@ val varargElementTypes = mapOf(
 fun varargElementSpelling(type: String): String = when {
     type.startsWith("List<") -> "List<${varargElementSpelling(containerElementType(type))}>"
     type.startsWith("Map<") -> "Map<String, ${varargElementSpelling(containerElementType(type))}>"
-    type in setOf("Long", "Double", "Boolean", "String", "Int", "Short", "Byte", "Float", "UInt", "UShort", "UByte", "ULong") -> type
+    type.removeSuffix("?") in setOf("Long", "Double", "Boolean", "String", "Int", "Short", "Byte", "Float", "UInt", "UShort", "UByte", "ULong") -> type
     isScriptEnum(type) -> scriptEnumIndex.getValue(type).qualified
     type in scriptEngineEnums -> type
     else -> qualifiedObjectType(type)
 }
+
+/** A detached value with a bounded debugger representation and no live engine-object ownership. */
+fun hasDebugRestValue(type: String): Boolean =
+    type in varargElementTypes || type in mathTypes || type == "StringName" || type == "NodePath"
+
+fun hasDebugRestCollection(type: String): Boolean =
+    (type.startsWith("List<") || type.startsWith("Map<String, ")) &&
+        hasDebugRestValue(containerElementType(type).removeSuffix("?"))
 
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
@@ -10468,9 +10476,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             val element = types.getValue(rest.type)
             line("            varargType = ${element.variantEnum},")
-            if (rest.type in varargElementTypes || rest.type in mathTypes || rest.type in setOf("StringName", "NodePath")) {
+            val collection = hasDebugRestCollection(rest.type)
+            if (hasDebugRestValue(rest.type) || collection) {
                 val read = readerCall(element, "index")
-                line("            debugRest = ScriptDebugRest(\"${rest.name}\") { frame, index -> frame.$read },")
+                val container = if (collection) ", ${element.variantEnum}" else ""
+                line("            debugRest = ScriptDebugRest(\"${rest.name}\"$container) { frame, index -> frame.$read },")
             }
         }
         if (method.requiredCount != method.publishedArguments.size) {

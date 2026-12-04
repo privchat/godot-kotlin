@@ -15745,7 +15745,9 @@ def main():
                      "engine-call-rest-invalid", "engine-call-default-vector", "engine-call-fixed-mixed",
                      "engine-call-fixed-float", "engine-call-fixed-step", "engine-call-fixed-controls",
                      "engine-call-value-rest-paths", "engine-call-value-rest-shapes",
-                     "engine-call-value-rest-body", "engine-call-value-rest-refusals"):
+                     "engine-call-value-rest-body", "engine-call-value-rest-refusals",
+                     "engine-call-collection-rest-lists", "engine-call-collection-rest-shapes",
+                     "engine-call-collection-rest-body", "engine-call-collection-rest-limits"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())

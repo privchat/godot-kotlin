@@ -880,13 +880,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (rest == null) return;
             var elementType = rest.getVarargElementType();
             if (!elementType.equals(IrTypesKt.makeNotNull(elementType))) return;
-            var element = IrTypesKt.getClassFqName(elementType);
-            if (element == null || !isAccessorMathType(elementType) && !switch (element.asString()) {
-                case "kotlin.Long", "kotlin.Double", "kotlin.Boolean", "kotlin.String",
-                    "kotlin.Int", "kotlin.Short", "kotlin.Byte", "kotlin.Float",
-                    "godot.scripting.StringName", "godot.scripting.NodePath" -> true;
-                default -> false;
-            }) return;
+            if (!isDebugRestValue(elementType) && !isDebugRestCollection(elementType)) return;
             var declaration = site(function.getStartOffset());
             if (declaration == null) return;
             int offset = declaration.offset();
@@ -898,6 +892,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Kotlin may copy a spread array at dispatch. Track the parameter in the
             // author's frame so an in-body mutation never leaves the debugger stale.
             block.getStatements().add(0, call);
+        }
+
+        private boolean isDebugRestCollection(IrType type) {
+            if (!(type instanceof IrSimpleType simple)) return false;
+            var name = IrTypesKt.getClassFqName(type);
+            if (name == null) return false;
+            var arguments = simple.getArguments();
+            return switch (name.asString()) {
+                case "kotlin.collections.List" -> arguments.size() == 1 &&
+                    arguments.get(0) instanceof IrTypeProjection value && isDebugRestValue(value.getType());
+                case "kotlin.collections.Map" -> arguments.size() == 2 &&
+                    arguments.get(0) instanceof IrTypeProjection key &&
+                    key.getType().equals(context.getIrBuiltIns().getStringType()) &&
+                    arguments.get(1) instanceof IrTypeProjection value && isDebugRestValue(value.getType());
+                default -> false;
+            };
+        }
+
+        private static boolean isDebugRestValue(IrType type) {
+            var name = IrTypesKt.getClassFqName(type);
+            if (name == null) return false;
+            if (isAccessorMathType(type)) return true;
+            return switch (name.asString()) {
+                case "kotlin.Long", "kotlin.Double", "kotlin.Boolean", "kotlin.String",
+                    "kotlin.Int", "kotlin.Short", "kotlin.Byte", "kotlin.Float",
+                    "godot.scripting.StringName", "godot.scripting.NodePath" -> true;
+                default -> false;
+            };
         }
 
         private IrSimpleFunction privateMemberOperator(IrFunction function) {

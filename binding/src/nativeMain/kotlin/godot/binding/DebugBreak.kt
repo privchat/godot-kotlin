@@ -178,10 +178,15 @@ private class AccessorCollectionBudget {
     var exceeded = false
         private set
 
-    fun enter(depth: Int, count: Int): Boolean {
-        itemsLeft -= count
-        if (depth >= MAX_ACCESSOR_COLLECTION_NESTING || itemsLeft < 0) exceeded = true
+    fun canEnter(depth: Int, count: Long): Boolean {
+        if (depth >= MAX_ACCESSOR_COLLECTION_NESTING || count > itemsLeft) exceeded = true
         return !exceeded
+    }
+
+    fun enter(depth: Int, count: Int): Boolean {
+        if (!canEnter(depth, count.toLong())) return false
+        itemsLeft -= count
+        return true
     }
 
     fun text(length: Int): Boolean {
@@ -237,13 +242,17 @@ internal fun snapshotDebugArray(value: Any?): CValue? {
 }
 
 /** The generated reader yields only detached values; a bad engine argument refuses the entire snapshot. */
-internal fun snapshotDebugRest(count: Long, read: (Int) -> Any?): CValue {
+internal fun snapshotDebugRest(count: Long, elementSize: ((Int) -> Long?)?, read: (Int) -> Any?): CValue {
     if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
     return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
         val size = count.toInt()
         if (!budget.enter(0, size)) return@snapshotCollection null
         val values = ArrayList<CValue>(size)
         for (index in 0 until size) {
+            if (elementSize != null) {
+                val cells = elementSize(index) ?: return@snapshotCollection null
+                if (!budget.canEnter(1, cells)) return@snapshotCollection null
+            }
             val value = read(index) ?: return@snapshotCollection null
             values.add(captureAccessorItem(value, 1, budget) ?: return@snapshotCollection null)
         }
