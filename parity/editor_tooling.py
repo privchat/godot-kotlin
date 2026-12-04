@@ -1314,6 +1314,11 @@ class OtherCallbackLabel {
     fun render(value: String): String = value
 }
 """,
+                        "ZCallbackImportedConsumer": """package proof.cbnav.bridge
+import proof.cbnav.model.*
+fun routeCallback(topic: CallbackTopic, policy: CallbackPolicy,
+                  body: (CallbackTopic, CallbackPolicy) -> String): String = body(topic, policy)
+""",
                         "ACallbackBroad": """package proof.cbnav.dispatch
 fun Any.choose(value: Any): String = "broad"
 """,

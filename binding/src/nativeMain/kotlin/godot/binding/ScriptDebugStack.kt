@@ -202,33 +202,50 @@ internal class ScriptStackFrame(
     private fun evaluate(expression: String): String? = memScoped {
         val construct = Gd.constructObject3 ?: return null
         val call = Gd.variantCall ?: return null
+        val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return null
         val pointer = construct.invoke(cachedStringName("Expression").address) ?: return null
         val evaluator = VariantSlot.uninitialized(this)
-        val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return null
         // The Variant takes the evaluator's first reference (a RefCounted's `init_ref`), and destroying it frees it.
         alloc<COpaquePointerVar>().also { it.value = pointer }.let { holder -> toVariant.invoke(evaluator.pointer, holder.ptr) }
         try {
-            val inputs = (locals() + members().filterNot { it.first in maskedLocalNames }).distinctBy { it.first }
+            val localInputs = locals().distinctBy { it.first }
+            val localNames = localInputs.mapTo(HashSet()) { it.first }
+            val members = (scriptClass.properties.map { it.name } + scriptClass.debugFields.map { it.name })
+                .distinct().filterNot { it in localNames || it in maskedLocalNames }
+            val names = localInputs.map { it.first } + members
             fun invoke(method: String, args: List<CValue>): VariantSlot? {
-                val slots = args.map { it.build(this) ?: return null }
-                val argv = allocArray<GDExtensionConstVariantPtrVar>(maxOf(slots.size, 1))
-                slots.forEachIndexed { index, slot -> argv[index] = slot.pointer }
-                val result = VariantSlot.uninitialized(this)
-                val error = alloc<GDExtensionCallError>()
-                error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
-                call.invoke(evaluator.pointer, cachedStringName(method).address, argv, slots.size.toLong(), result.pointer, error.ptr)
-                slots.forEach { it.destroy() }
-                if (error.error != GDEXTENSION_CALL_OK) {
-                    result.destroy()
-                    return null
+                val slots = ArrayList<VariantSlot>(args.size)
+                try {
+                    for (argument in args) slots.add(argument.build(this) ?: return null)
+                    val argv = allocArray<GDExtensionConstVariantPtrVar>(maxOf(slots.size, 1))
+                    slots.forEachIndexed { index, slot -> argv[index] = slot.pointer }
+                    val result = VariantSlot.uninitialized(this)
+                    val error = alloc<GDExtensionCallError>()
+                    error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+                    call.invoke(evaluator.pointer, cachedStringName(method).address, argv, slots.size.toLong(), result.pointer, error.ptr)
+                    if (error.error != GDEXTENSION_CALL_OK) {
+                        result.destroy()
+                        return null
+                    }
+                    return result
+                } finally {
+                    slots.forEach { it.destroy() }
                 }
-                return result
             }
-            val parsed = invoke("parse", listOf(CValue.Text(expression), CValue.Items(inputs.map { CValue.Text(it.first) }))) ?: return null
+            val parsed = invoke("parse", listOf(CValue.Text(expression), CValue.Items(names.map { CValue.Text(it) }))) ?: return null
             val parseError = variantReadInt(parsed.pointer)
             parsed.destroy()
             if (parseError != 0L) return null
-            val value = invoke("execute", listOf(CValue.Items(inputs.map { it.second }), CValue.Instance(state.instanceId),
+            // Expression owns parsing and evaluation. Keep the original slot order for $n and
+            // materialize only possible identifiers or positional slots, once per member.
+            val code = debuggerExpressionCode(expression)
+            val positions = debuggerExpressionPositions.findAll(code).map { it.groupValues[1].toIntOrNull() }.toSet()
+            val inputs = localInputs.map { it.second } + members.mapIndexed { index, name ->
+                if (code.mayReferenceDebuggerName(name) || null in positions || localInputs.size + index in positions)
+                    memberValue(name)?.let { CValue.Prop(it) } ?: CValue.Nil
+                else CValue.Nil
+            }
+            val value = invoke("execute", listOf(CValue.Items(inputs), CValue.Instance(state.instanceId),
                 CValue.Flag(false), CValue.Flag(true))) ?: return null
             val failed = invoke("has_execute_failed", emptyList())
             val didFail = failed?.let { variantReadInt(it.pointer) != 0L } ?: true
@@ -275,8 +292,8 @@ internal class ScriptStackFrame(
             val slot = effective.build(this) ?: return@memScoped null
             try { variantText(slot.pointer) } finally { slot.destroy() }
         }
-        if (method.arguments.none { it.name == name } && memberValue(name) == null) return evaluate(name)
-        val value = memberValue(name) ?: return null
+        val value = memberValue(name)
+            ?: return if (method.arguments.none { it.name == name }) evaluate(name) else null
         return memScoped {
             val slot = VariantSlot.uninitialized(this)
             val written = value.writeInto(slot.pointer)
@@ -285,6 +302,44 @@ internal class ScriptStackFrame(
             text
         }
     }
+}
+
+private val debuggerExpressionPositions = Regex("\\$([0-9]+)")
+
+// Godot's Expression accepts both quote styles and backslash escapes.
+// Mask strings only. Candidate names are a conservative over-approximation;
+// the native parser still owns keywords, identifiers and short-circuit semantics.
+private fun debuggerExpressionCode(expression: String): String = buildString(expression.length) {
+    var quote: Char? = null
+    var escape = false
+    for (character in expression) {
+        if (quote == null) {
+            if (character == '\'' || character == '"') {
+                quote = character
+                append(' ')
+            } else append(character)
+        } else {
+            if (escape) escape = false
+            else if (character == '\\') escape = true
+            else if (character == quote) quote = null
+            append(' ')
+        }
+    }
+}
+
+private fun Char?.isAsciiDebuggerNamePart(): Boolean =
+    this != null && (this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9' || this == '_')
+
+private fun String.mayReferenceDebuggerName(name: String): Boolean {
+    if (name.isEmpty()) return false
+    var start = indexOf(name)
+    while (start >= 0) {
+        val end = start + name.length
+        if (!getOrNull(start - 1).isAsciiDebuggerNamePart() && !getOrNull(end).isAsciiDebuggerNamePart())
+            return true
+        start = indexOf(name, start + 1)
+    }
+    return false
 }
 
 /**

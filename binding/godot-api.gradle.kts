@@ -1348,6 +1348,13 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
 
 // Resource writes that clear a slot or restore a fallback when given an empty native Ref.
 private val nullableResourceSetters = mapOf(
+    "SpringBoneSimulator3D" to mapOf(
+        "set_radius_damping_curve" to (1 to "Curve"),
+        "set_stiffness_damping_curve" to (1 to "Curve"),
+        "set_drag_damping_curve" to (1 to "Curve"),
+        "set_gravity_damping_curve" to (1 to "Curve"),
+    ),
+    "BoneTwistDisperser3D" to mapOf("set_damping_curve" to (1 to "Curve")),
     "MeshLibrary" to mapOf(
         "set_item_mesh" to (1 to "Mesh"),
         "set_item_navigation_mesh" to (1 to "NavigationMesh"),

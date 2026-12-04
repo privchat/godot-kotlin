@@ -20209,6 +20209,9 @@ context(ticket: CallbackTicket)
 fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPolicy): String =
     renderer.visitPair(input, policy) { (label, _): CallbackInput -> label.choose(7) }
 """
+	var imported := extension.replace("import proof.cbnav.dispatch.*",
+		"import proof.cbnav.dispatch.*\nimport proof.cbnav.bridge.routeCallback as importedCallback").replace(
+		"renderer.visit(input, policy)", "importedCallback(input, policy)")
 	var property := source.replace("selected.render(7)", "topic.label.caption")
 	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
 		"selected.render(7)", "captured.caption")
@@ -20219,6 +20222,7 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		[extension, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[generic, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[destructured, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "label.choose(7)", "choose"],
+		[imported, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
 		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
 	]:

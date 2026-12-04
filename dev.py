@@ -10763,6 +10763,23 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+SKELETON_DAMPING_CURVES_WORKFLOW = (
+    "SKELETON_DAMPING_CURVES sampled=true defaults=true preserved=true detached=true "
+    "text=true binary=true released=true"
+)
+
+
+def verify_skeleton_damping_curves():
+    name = "skeleton-damping-curves"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/skeleton-damping-curves/probe.gd")], name, timeout=45)
+    if ("SKELETON_DAMPING_CURVES_RESULT failures=0" not in output or SKELETON_DAMPING_CURVES_WORKFLOW not in output
+            or "SKELETON_DAMPING_CURVES_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Skeleton damping curve clearing failed; see logs/development/{name}.log")
+    print("Skeleton modifiers: cleared damping curves, rebuilt joints and released curve references")
+
+
 OPTION_BUTTON_RESOURCES_WORKFLOW = (
     "OPTION_BUTTON_RESOURCES inserted=true cleared=true snapshot=true activated=true "
     "text=true binary=true released=true"
@@ -14849,6 +14866,7 @@ def main():
         verify_graph_port_resources()
         verify_codeedit_gutter_resources()
         verify_option_button_resources()
+        verify_skeleton_damping_curves()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
@@ -15688,6 +15706,9 @@ def main():
                        "--case", "property-public-accessor-independent-frame",
                        "--log", str(LOGS / "debugger-property-public-accessor-independent-frame-engine.log")],
                       "debugger-property-public-accessor-independent-frame", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_member_watches.py"),
+                       "--log", str(LOGS / "debugger-member-watches-engine.log")],
+                      "debugger-member-watches", timeout=60).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-accessor-transfer-continuations",
                        "--log", str(LOGS / "debugger-property-accessor-transfer-continuations-engine.log")],

@@ -294,6 +294,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.setMaterial(material: Material?)` 和 `MeshDataTool.setMaterial(material: Material?)` 接受空值以清除下一次提交的表面材质。已提交网格保留自己的材质引用，工具保留几何与索引。 [官方 C# 对照](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+`SpringBoneSimulator3D` 的半径、刚度、阻力和重力衰减曲线，以及 `BoneTwistDisperser3D.setDampingCurve`，接受空值。清除后 Spring 的关节回到该设置的标量，Twist 可继续使用手工扭转量。原动作为设置级别，其他骨链保留曲线，旧曲线的信号和引用会解除。文本和二进制场景保存空曲线及邻接设置。
+
 `TabBar` 和 `TabContainer` 的 `setTabIcon` 与 `setTabButtonIcon` 接受空值。清空更新原生标签布局，同时保留标签顺序、选择和其他标签的图标。主图标通过文本和二进制场景保存，按钮图标遵循 Godot 的运行时行为。超出原生 Int32 的索引在派发前拒绝。
 
 `AudioStreamRandomizer.addStream(index, null, weight)` 插入带权空槽，`setStream(index, null)` 清除该槽音频并保留权重。原生顺序播放跳过空槽，全空池不播放。资源的槽位、权重和剩余音频可通过文本与二进制资源重载；超出原生 Int32 的索引在派发前拒绝。

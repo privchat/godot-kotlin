@@ -1399,7 +1399,8 @@ public final class SourceLookupShape {
             return true;
         }
 
-        private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
+        private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth,
+                                           boolean importedConsumer) {
             var list = call.getValueArgumentList();
             var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
             var trailing = call.getLambdaArguments();
@@ -1417,6 +1418,7 @@ public final class SourceLookupShape {
             }
             if (lambda == null || lambda.getBodyExpression() == null || !name(callee, true)) return false;
             boolean selectedInBody = containsUse(lambda.getBodyExpression(), use);
+            if (importedConsumer && !selectedInBody) return false;
             // Written types can provide the selected callback's parameter types. Keep every
             // explicit type in the closure and let clean FIR resolve overloads and substitution.
             if (!call.getTypeArguments().isEmpty()
@@ -1552,7 +1554,11 @@ public final class SourceLookupShape {
                 if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)) return false;
                 if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) {
-                    return selector ? authoredLambdaCall(call, callee, nested) : lazyValue(call, callee, nested);
+                    if (selector) return authoredLambdaCall(call, callee, nested, false);
+                    if (delegateValue) return lazyValue(call, callee, nested);
+                    // An unqualified consumer needs a unique explicit source import and no local shadow.
+                    return owner == null && !authoredLambdaBody && binding(callee.getReferencedName()) == null
+                            && importedReceiver(callee) && authoredLambdaCall(call, callee, nested, true);
                 }
                 if (call.getValueArguments().size() > 16) return false;
                 var bound = binding(callee.getReferencedName());
