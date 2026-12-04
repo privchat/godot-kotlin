@@ -220,6 +220,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 正式第 4 步的 240 个作者位置远程调试用例中，游戏进程与接收器均退出 0。无头原生断点表、插件生命周期和 Debug／Release 编辑器导出专项也已通过。第 4 步最终退出 0。[原始证据](logs/development/beta3-formal-stage4-debugger-and-editor-pipeline/manifest.json)
   - 正式第 5 至 7 步的 Debug、Release 导出与无头示例项目均退出 0。两个产物各通过 64 个打包场景，所有权计数归零，已直接核对 PCK、引擎和应用内动态库摘要。[产物清单及原始日志](logs/development/beta3-formal-dual-export-and-demo/manifest.json)
   - 正式第 8 步官方 .NET 对照整组退出 0，记录 210 条通过标记及 Kotlin／C# 原始对照日志。Analysis API 与 Arity 门禁继续验收。[整组证据](logs/development/beta3-formal-csharp-reference-completed/manifest.json)
+  - 正式第 9 步在 115 个 CodeEdit 用例通过后，属性导航外层 100 秒时限耗尽，整轮退出 1，第 10 步尚未运行。保留原冻结提交和原始日志，并用主线已修正的 400 秒时限补跑剩余属性导航和 Arity。[首次整轮原始记录](logs/development/beta3-formal-analysis-stage9-timeout/manifest.json)
   - Analysis API 的四个属性导航串行用例已按原断言实跑。整组复验 117.4 秒退出 0，原 100 秒上限已修正。[超时与复验](logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)
   - 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过。崩溃地址与锁定源码对照后指向 Godot `EditorHelp` 文档再生成线程。触发条件和 Kotlin 扩展影响待核实；macOS 拒绝调试附加，无扩展对照没有取得有效退出码。[地址核对与对照限制](logs/development/beta3-p0-export-shutdown-symbolication/manifest.json)[复验与原始故障](logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
   - 继续核对同一 SHA 的官方 C# 对照、Debug／Release 导出、Kotlin/Native 门禁及产物摘要。[验收规则](docs/SPEC.md#验收与发布) · [历史结果](docs/COMPLETED_CAPABILITIES.md#官方-beta3-无头回归历史)
