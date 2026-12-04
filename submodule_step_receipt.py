@@ -36,7 +36,7 @@ MAX_SHARED_ORDINARY_PARENTS = 4
 MAX_GROUPED_RETAINED_SLOTS = 3
 MAX_MIXED_FILE_EXCHANGES = 32
 MAX_GROUPED_MIXED_FILE_EXCHANGES = 2 * MAX_MIXED_FILE_EXCHANGES
-MAX_THREE_PARENT_FILE_EXCHANGES = 3 * MAX_MIXED_FILE_EXCHANGES
+MAX_EXPANDED_ORDINARY_FILES = 96
 SCHEMA = "godot-kotlin-submodule-step-v1"
 CHAIN_SCHEMA = "godot-kotlin-submodule-step-v2"
 MAX_CHAIN_STEPS = 16
@@ -967,10 +967,10 @@ def outside_retained_slots(paths, retained_slots):
 
 def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=False, grouped=False, structural_files=(),
                            allow_single_loose_parent=False, structural_anchors=(), allow_shared_ordinary_parents=False,
-                           allow_three_whole_ordinary_roots=False):
+                           allow_expanded_ordinary_roots=False):
     limit = MAX_GROUPED_MISSING_FILES if grouped else MAX_MISSING_FILES
-    if grouped and allow_three_whole_ordinary_roots:
-        limit = 3 * MAX_MISSING_FILES
+    if grouped and allow_expanded_ordinary_roots:
+        limit = MAX_EXPANDED_ORDINARY_FILES
     need(1 <= len(missing) <= limit, f"directory recovery requires between 1 and {limit} missing files")
     roots = {}
     loose = []
@@ -987,8 +987,9 @@ def missing_directory_plan(checkout, missing, paths, *, allow_no_directories=Fal
         # Every expanded publication is one whole subtree. Other plans keep
         # their earlier limits, including loose leaves and structural slots.
         parents = {name.rpartition("/")[0] for name in roots}
-        need(not loose and len(roots) == len(parents) == 3 and independent_recovery_entries(roots),
-             "expanded recovery requires three complete ordinary subtrees under independent existing parents")
+        need(not loose and len(roots) == len(parents) and 3 <= len(parents) <= MAX_SHARED_ORDINARY_PARENTS and
+             independent_recovery_entries(roots) and (len(parents) == 3 or not nested_parents(parents)),
+             "expanded recovery requires three or four complete ordinary subtrees under independent existing parents")
     if len(missing) > MAX_MISSING_FILES:
         ordinary_loose = tuple(name for name in loose if name.encode() not in structural_files)
         loose_groups = Counter(name.rpartition("/")[0] for name in ordinary_loose)
@@ -1021,8 +1022,12 @@ def verify_absent_directory_roots(checkout, roots, parents):
             need(absent(parent, leaf), "a planned missing directory now exists")
 
 
-def grouped_mixed_exchange_witnesses(opposite, captured, source, destination, *, allow_three_parents=False):
-    limit = MAX_THREE_PARENT_FILE_EXCHANGES if allow_three_parents else MAX_GROUPED_MIXED_FILE_EXCHANGES
+def nested_parents(parents):
+    return any(parent.startswith(other + "/") for parent in parents for other in parents if parent != other)
+
+
+def grouped_mixed_exchange_witnesses(opposite, captured, source, destination, *, allow_expanded_ordinary_parents=False):
+    limit = MAX_EXPANDED_ORDINARY_FILES if allow_expanded_ordinary_parents else MAX_GROUPED_MIXED_FILE_EXCHANGES
     if not MAX_MIXED_FILE_EXCHANGES < len(opposite) <= limit:
         return ()
     # A source-only path can be retained like an exchange when the exact
@@ -1034,10 +1039,10 @@ def grouped_mixed_exchange_witnesses(opposite, captured, source, destination, *,
         return ()
     if len(opposite) > MAX_GROUPED_MIXED_FILE_EXCHANGES:
         # The expanded batch exchanges only tracked leaves shared by both
-        # trees, under three disjoint existing parents. Source-only paths
+        # trees, under three or four disjoint existing parents. Source-only paths
         # continue to use the previous bounds.
-        if (len(groups) != 3 or any(path.encode() not in destination for path in opposite) or
-                any(parent.startswith(other + "/") for parent in groups for other in groups if parent != other)):
+        if (not 3 <= len(groups) <= MAX_SHARED_ORDINARY_PARENTS or
+                any(path.encode() not in destination for path in opposite) or nested_parents(groups)):
             return ()
     witnesses = {}
     for path, (side, content, _) in captured.items():
@@ -2026,7 +2031,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                 counterpart = "target" if recover_original else "original"
                 desired_side = "original" if recover_original else "target"
                 exchange_witnesses = grouped_mixed_exchange_witnesses(unchanged, captured, other_tree, files,
-                                                                      allow_three_parents=not structural_roots)
+                                                                      allow_expanded_ordinary_parents=not structural_roots)
                 need((1 <= len(unchanged) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses) and
                      (source_only or any(side == "target" for side, _, _ in captured.values())),
                      f"between 1 and {MAX_MIXED_FILE_EXCHANGES} {counterpart} files and at least one {desired_side} file must be present")
@@ -2044,7 +2049,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                     structural_files=structural_paths if structural_directory_choices else structural_roots,
                     allow_single_loose_parent=bool(structural_directory_choices),
                     structural_anchors=structural_directory_choices, allow_shared_ordinary_parents=grouped_recovery,
-                    allow_three_whole_ordinary_roots=not structural_roots)
+                    allow_expanded_ordinary_roots=not structural_roots)
                 # Independent paths can only resume after structural recovery. Do not
                 # let an earlier-sorting ordinary subtree hide an actionable prerequisite.
                 structural_directories = [path for path in roots if any(
@@ -2167,7 +2172,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                             grouped=True, allow_single_loose_parent=single_loose_parent,
                             structural_anchors=grouped_anchors,
                             allow_shared_ordinary_parents=recover_shared_parents and verified_interiors,
-                            allow_three_whole_ordinary_roots=recover_directory and not structural_roots)
+                            allow_expanded_ordinary_roots=recover_directory and not structural_roots)
                         prefixes = tuple(root.encode() + b"/" for root in directories)
                         need(not any(path.startswith(prefixes) for path in exclusive),
                              "a grouped missing directory contains a recorded addition or retirement")
@@ -2297,7 +2302,7 @@ def recover_partial(root, name, expected=None, *, operation, output=None, shared
                 pending_exchange = [path for path, (side, _, _) in captured.items() if side == "original" and
                                     not (opposite_roots and path.encode() in structural_paths)]
                 exchange_witnesses = grouped_mixed_exchange_witnesses(pending_exchange, captured, other_tree, files,
-                                                                      allow_three_parents=not structural_roots)
+                                                                      allow_expanded_ordinary_parents=not structural_roots)
                 need(len(pending_exchange) <= MAX_MIXED_FILE_EXCHANGES or exchange_witnesses,
                      "the remaining files do not match the verified missing-path recovery shape")
                 for path in pending_exchange:

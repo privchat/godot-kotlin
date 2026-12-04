@@ -50,6 +50,8 @@ CodeEdit 继承成员导航会核验父类构造实参及其依赖。无效实�
 
 三个完整独立的普通缺失子树可恢复最多 96 个文件。迟到占位、缺少见证或超过上限时拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-ordinary-directories/manifest.json)
 
+在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。 [无头实跑](../logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
+
 三个异侧槽都能完整核验时，Git 子模块可恢复缺失路径。第三槽迟到变更和超出范围的第四槽会被拒绝。 [专项验收](../logs/development/beta3-p0-submodule-three-retained-layouts/manifest.json)
 
 2D 与检查器菜单可用有作用域的类型化动作。已验收原生触发、过期目标、属性撤销和重做以及插件释放。 [专项验收](../logs/development/beta3-p0-editor-object-menus/result.json)

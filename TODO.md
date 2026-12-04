@@ -75,6 +75,8 @@
 
 - [x] **setter 后备字段的跨行断点**。官方 beta3 远程调试验收 setter 中跨行前置 `++field` 与 `--field`。单步与显式断点均停在作者的操作数行。栈帧、局部值和前置后置结果正确，三项既有复合写入回归通过。[远程调试实跑](logs/development/beta3-p0-round217-debug-backing-field-updates/manifest.json)
 
+- [x] **Git 子模块四父目录恢复与交换**。在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。[15 项无头实跑](logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

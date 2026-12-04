@@ -1,5 +1,7 @@
 # Godot Kotlin 集成规格
 
+在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。 [无头实跑](../logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
+
 生效基线为 2026-11-09 的 macOS 开发预览。本文定义架构和验收规则。逐项状态、交付证据和计划分别维护在 [C# 对等矩阵](CSHARP_PARITY_MATRIX.md)、[已验收能力](COMPLETED_CAPABILITIES.md) 与 [TODO](../TODO.md)。
 
 ## 范围与版本
