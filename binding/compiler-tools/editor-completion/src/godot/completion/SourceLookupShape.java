@@ -269,6 +269,7 @@ public final class SourceLookupShape {
         private boolean boundValueReceiver;
         private boolean referenceArgument;
         private boolean authoredLambdaBody;
+        private String authoredLambdaLabel;
         private boolean namedLocalScope;
         private boolean destructuredScope;
         private boolean inferredLocalScope;
@@ -1432,8 +1433,10 @@ public final class SourceLookupShape {
             // A surrounding `it` can also be the winning binding in a zero-argument callback.
             if (inferredIt && binding("it") != null) return false;
             var wasLambdaBody = authoredLambdaBody;
+            var previousLambdaLabel = authoredLambdaLabel;
             frames.push(new TreeMap<>());
             authoredLambdaBody = true;
+            authoredLambdaLabel = callee.getReferencedName();
             try {
                 if (inferredIt) frames.peek().put("it", new Binding(0, false, false, false));
                 for (var parameter : parameters) {
@@ -1456,6 +1459,7 @@ public final class SourceLookupShape {
                 return true;
             } finally {
                 authoredLambdaBody = wasLambdaBody;
+                authoredLambdaLabel = previousLambdaLabel;
                 frames.pop();
             }
         }
@@ -1492,8 +1496,8 @@ public final class SourceLookupShape {
 
         private boolean expression(KtExpression value, boolean selector, int depth) {
             if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
-            if (authoredLambdaBody && (value instanceof KtLoopExpression || value instanceof KtReturnExpression
-                    || value instanceof KtUnaryExpression)) return false;
+            if (authoredLambdaBody && (value instanceof KtLoopExpression || value instanceof KtUnaryExpression))
+                return false;
             int nested = depth + 1;
             if (value instanceof KtNameReferenceExpression reference) return name(reference, selector);
             if (value instanceof KtConstantExpression) return true;
@@ -1508,6 +1512,10 @@ public final class SourceLookupShape {
             }
             if (!selector && value instanceof KtReturnExpression returned) {
                 var result = returned.getReturnedExpression();
+                // The authored callback's implicit label keeps the return local to the current lambda.
+                if (authoredLambdaBody)
+                    return authoredLambdaLabel.equals(returned.getLabelName())
+                            && (result == null || expression(result, false, nested));
                 return returned.getTargetLabel() == null
                         && (result == null ? elvisFallback(returned) : expression(result, false, nested));
             }

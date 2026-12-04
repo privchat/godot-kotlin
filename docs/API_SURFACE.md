@@ -294,6 +294,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.setMaterial(material: Material?)` 和 `MeshDataTool.setMaterial(material: Material?)` 接受空值以清除下一次提交的表面材质。已提交网格保留自己的材质引用，工具保留几何与索引。 [官方 C# 对照](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+`MeshDataTool.getOwnedVertexMeta`、`getOwnedEdgeMeta` 与 `getOwnedFaceMeta` 先按原生拓扑边界校验索引，再读取保留打包值和资源引用的快照。清空工具后快照仍可使用，引用由调用方显式释放或由拥有方销毁时清理。Godot 提交和保存网格几何及索引，工具编辑期间的拓扑元数据保持为运行时状态。
+
 `SpringBoneSimulator3D` 的半径、刚度、阻力和重力衰减曲线，以及 `BoneTwistDisperser3D.setDampingCurve`，接受空值。清除后 Spring 的关节回到该设置的标量，Twist 可继续使用手工扭转量。原动作为设置级别，其他骨链保留曲线，旧曲线的信号和引用会解除。文本和二进制场景保存空曲线及邻接设置。
 
 `TabBar` 和 `TabContainer` 的 `setTabIcon` 与 `setTabButtonIcon` 接受空值。清空更新原生标签布局，同时保留标签顺序、选择和其他标签的图标。主图标通过文本和二进制场景保存，按钮图标遵循 Godot 的运行时行为。超出原生 Int32 的索引在派发前拒绝。

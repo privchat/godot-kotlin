@@ -10763,6 +10763,22 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+MESHDATA_METADATA_WORKFLOW = (
+    "MESHDATA_METADATA input=true edited=true geometry=true text=true binary=true released=true"
+)
+
+
+def verify_meshdata_metadata():
+    name = "meshdata-metadata"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/meshdata-metadata/probe.gd")], name, timeout=45)
+    if ("MESHDATA_METADATA_RESULT failures=0" not in output or MESHDATA_METADATA_WORKFLOW not in output
+            or "MESHDATA_METADATA_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"MeshDataTool metadata failed; see logs/development/{name}.log")
+    print("MeshDataTool: vertex, edge and face snapshots retain packed values and release resources")
+
+
 SKELETON_DAMPING_CURVES_WORKFLOW = (
     "SKELETON_DAMPING_CURVES sampled=true defaults=true preserved=true detached=true "
     "text=true binary=true released=true"
@@ -14867,6 +14883,7 @@ def main():
         verify_codeedit_gutter_resources()
         verify_option_button_resources()
         verify_skeleton_damping_curves()
+        verify_meshdata_metadata()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()

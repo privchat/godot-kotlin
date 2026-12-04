@@ -20212,6 +20212,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	var imported := extension.replace("import proof.cbnav.dispatch.*",
 		"import proof.cbnav.dispatch.*\nimport proof.cbnav.bridge.routeCallback as importedCallback").replace(
 		"renderer.visit(input, policy)", "importedCallback(input, policy)")
+	var local_return := extension.replace("selected.choose(7)", "return@visit selected.choose(7)")
+	var following_return := extension.replace("        if (flags.enabled)", '        if (flags.enabled == false) return@visit "disabled"\n        if (flags.enabled)')
 	var property := source.replace("selected.render(7)", "topic.label.caption")
 	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
 		"selected.render(7)", "captured.caption")
@@ -20223,6 +20225,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		[generic, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[destructured, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "label.choose(7)", "choose"],
 		[imported, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
+		[local_return, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
+		[following_return, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
 		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
 	]:

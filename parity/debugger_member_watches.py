@@ -31,21 +31,32 @@ GROUPS = [
         ("p transferAccessor", "33"),
         ("p transferAccessorTrace", "agag"),
         ("p 1 + 2", "3"),
+        ('p {"transferAccessor": 4}.transferAccessor', "4"),
+        ('p {"transferAccessor": 4}. transferAccessor', "4"),
+        ('p {"outer": {"transferAccessor": 4}}.outer.transferAccessor', "4"),
+        ('p {"transferAccessor": 4}["transferAccessor"]', "4"),
+        ("p transferAccessor ()", ""),
+        ("p transferAccessorTrace", "agag"),
         ("p \"transferAccessor\"", "transferAccessor"),
         ("p 'a\\'transferAccessor$0'", "a'transferAccessor$0"),
         ("p transferAccessor + (", ""),
         ("p transferAccessorTrace + \"\"", "agag"),
         ("p transferAccessor + transferAccessor", "66"),
         ("p transferAccessorTrace", "agagag"),
-        ("p false && transferAccessor > 0", "false"),
+        ('p str(transferAccessor).length()', "2"),
         ("p transferAccessorTrace", "agagagag"),
+        ('p {"transferAccessor": 4}.transferAccessor + transferAccessor', "37"),
+        ("p transferAccessorTrace", "agagagagag"),
+        ("p false && transferAccessor > 0", "false"),
+        ("p transferAccessorTrace", "agagagagagag"),
         ("p $0", "false"),
         ("p callerLocal + 1", "8"),
-        ("p transferAccessorTrace", "agagagag"),
+        ("p transferAccessorTrace", "agagagagagag"),
     ],
     [
         ("p transferAccessor", "<IllegalStateException>"),
         ("p transferAccessorTrace", "atat"),
+        ('p {"transferAccessor": 4}.transferAccessor', "4"),
         ("p 1 + 2", "3"),
         ("p transferAccessorTrace", "atat"),
     ],
@@ -88,7 +99,7 @@ def verify(workspace, log):
     log.write_text(output + f"\n[exit {result.returncode}]\n")
     lock = json.loads((workspace / "tools.lock.json").read_text())
     observed = output.split("Debugger Break, Reason: 'Breakpoint'")[1:]
-    expected_result = "AUTHOR_WATCH_READ_DONE 33:7:33:agagagagr | -1:7:33:atatr | fired=true note=local-note times=4"
+    expected_result = "AUTHOR_WATCH_READ_DONE 33:7:33:agagagagagagr | -1:7:33:atatr | fired=true note=local-note times=4"
     rows = [[value.rstrip() for value in re.findall(r"^debug> (.*)$", stop, re.M)] for stop in observed]
     expected = [[value for _, value in group] for group in GROUPS]
     if (result.returncode or "ERROR:" in output or lock["engine_commit"][:9] not in output

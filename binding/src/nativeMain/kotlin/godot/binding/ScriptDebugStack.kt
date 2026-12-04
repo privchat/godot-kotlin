@@ -263,10 +263,7 @@ internal class ScriptStackFrame(
             ?: debugRead { scriptClass.debugFields.firstOrNull { it.name == name }?.read(state) }
 
     /**
-     * `_debug_parse_stack_level_expression` for the one expression shape this binding can answer honestly: a bare
-     * parameter or property name. Anything else — a call, an index, an operator — answers null, because
-     * evaluating it would mean running Kotlin source this binding never parsed.
-     *
+     * Resolve bare parameters and properties directly. Composite watches use Godot's Expression semantics.
      * The consumer is the terminal debugger
      * ([core/debugger/local_debugger.cpp:222](file:///Users/brian/projects/MMORPG/godot/core/debugger/local_debugger.cpp#L222));
      * the remote path builds its own `Expression` out of the locals and members above instead
@@ -307,8 +304,8 @@ internal class ScriptStackFrame(
 private val debuggerExpressionPositions = Regex("\\$([0-9]+)")
 
 // Godot's Expression accepts both quote styles and backslash escapes.
-// Mask strings only. Candidate names are a conservative over-approximation;
-// the native parser still owns keywords, identifiers and short-circuit semantics.
+// Keep string delimiters so skipping lexical whitespace cannot join tokens across a literal.
+// The native parser still owns keywords, identifiers and short-circuit semantics.
 private fun debuggerExpressionCode(expression: String): String = buildString(expression.length) {
     var quote: Char? = null
     var escape = false
@@ -316,12 +313,16 @@ private fun debuggerExpressionCode(expression: String): String = buildString(exp
         if (quote == null) {
             if (character == '\'' || character == '"') {
                 quote = character
-                append(' ')
-            } else append(character)
+            }
+            append(character)
         } else {
             if (escape) escape = false
             else if (character == '\\') escape = true
-            else if (character == quote) quote = null
+            else if (character == quote) {
+                quote = null
+                append(character)
+                continue
+            }
             append(' ')
         }
     }
@@ -335,8 +336,15 @@ private fun String.mayReferenceDebuggerName(name: String): Boolean {
     var start = indexOf(name)
     while (start >= 0) {
         val end = start + name.length
-        if (!getOrNull(start - 1).isAsciiDebuggerNamePart() && !getOrNull(end).isAsciiDebuggerNamePart())
-            return true
+        if (!getOrNull(start - 1).isAsciiDebuggerNamePart() && !getOrNull(end).isAsciiDebuggerNamePart()) {
+            var previous = start - 1
+            while (previous >= 0 && this[previous] <= ' ') previous--
+            var next = end
+            while (next < length && this[next] <= ' ') next++
+            // A selector after '.' reads the explicit base. An identifier followed by '(' names a call.
+            // Neither shape binds that identifier to a named Expression input.
+            if (getOrNull(previous) != '.' && getOrNull(next) != '(') return true
+        }
         start = indexOf(name, start + 1)
     }
     return false
