@@ -218,7 +218,7 @@ public final class SourceLookupShape {
             if (lexical.delegated) out.append("DELEGATED\n");
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
             if (lexical.receiverChain) out.append("RECEIVER_CHAIN\n");
-            if (lexical.boundValueReceiver) out.append("BOUND_VALUE_RECEIVER\n");
+            if (lexical.boundValueReceiver && useKind.equals("call")) out.append("BOUND_VALUE_RECEIVER\n");
             if (authoredCallback) {
                 out.append("AUTHORED_CALLBACK\n");
                 if (containingLambda != null && lexical.authoredLambdas.contains(containingLambda))
