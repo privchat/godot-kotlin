@@ -10763,6 +10763,23 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+OPTION_BUTTON_RESOURCES_WORKFLOW = (
+    "OPTION_BUTTON_RESOURCES inserted=true cleared=true snapshot=true activated=true "
+    "text=true binary=true released=true"
+)
+
+
+def verify_option_button_resources():
+    name = "option-button-resources"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/option-button-resources/probe.gd")], name, timeout=45)
+    if ("OPTION_BUTTON_RESOURCES_RESULT failures=0" not in output or OPTION_BUTTON_RESOURCES_WORKFLOW not in output
+            or "OPTION_BUTTON_RESOURCES_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"OptionButton resources failed; see logs/development/{name}.log")
+    print("OptionButton: native empty icons and owned metadata preserve item selection and shortcuts")
+
+
 CODEEDIT_GUTTER_RESOURCES_WORKFLOW = (
     "CODEEDIT_GUTTER_RESOURCES shifted=true snapshot=true cleared=true preserved=true "
     "text=true binary=true released=true"
@@ -14831,6 +14848,7 @@ def main():
         verify_tab_null_icons()
         verify_graph_port_resources()
         verify_codeedit_gutter_resources()
+        verify_option_button_resources()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
@@ -15783,7 +15801,8 @@ def main():
                      "engine-call-value-rest-body", "engine-call-value-rest-refusals",
                      "engine-call-collection-rest-lists", "engine-call-collection-rest-shapes",
                      "engine-call-collection-rest-body", "engine-call-collection-rest-limits",
-                     "engine-call-opaque-preview"):
+                     "engine-call-opaque-preview", "engine-call-fixed-list-values",
+                     "engine-call-fixed-container-body", "engine-call-fixed-container-limits"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())

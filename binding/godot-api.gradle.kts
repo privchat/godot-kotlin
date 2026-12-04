@@ -1360,6 +1360,10 @@ private val nullableResourceSetters = mapOf(
     "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
     "BaseMaterial3D" to mapOf("set_texture" to (1 to "Texture2D")),
     "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
+    "OptionButton" to mapOf(
+        "add_icon_item" to (0 to "Texture2D"),
+        "set_item_icon" to (1 to "Texture2D"),
+    ),
     "ItemList" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "PopupMenu" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "TextEdit" to mapOf("set_line_gutter_icon" to (2 to "Texture2D")),

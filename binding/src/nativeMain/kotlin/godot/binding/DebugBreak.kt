@@ -241,6 +241,11 @@ internal fun snapshotDebugArray(value: Any?): CValue? {
     }
 }
 
+internal fun snapshotDebugCollection(value: Any): CValue =
+    snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
+        accessorCollection(value, 0, budget)
+    }
+
 /** The generated reader yields only detached values; a bad engine argument refuses the entire snapshot. */
 internal fun snapshotDebugRest(count: Long, elementSize: ((Int) -> Long?)?, read: (Int) -> Any?): CValue {
     if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)

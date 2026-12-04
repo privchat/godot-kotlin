@@ -25705,6 +25705,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var indexed_get := true
 	var indexed_set := true
 	var infix_lookup := true
+	var binary_plus := true
+	var binary_range := true
 	if mode == "bound":
 		var int_reference := "fun ExtensionReceiver.referencePick(value: Int)"
 		var consumer_row := header.count("\n")
@@ -25716,6 +25718,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		indexed_set = await _budget_lambda_target(editor, base, indexed_set_source, "ZInt.kt", int_reference, consumer_row + 1, "referencePick")
 		var infix_source := header + "fun inspectReference(subject: ExtensionReceiver, registry: IndexedReferenceRegistry): Int = registry onEvent (subject::referencePick)\n"
 		infix_lookup = await _budget_lambda_target(editor, base, infix_source, "ZInt.kt", int_reference, consumer_row, "referencePick")
+		var binary_source := infix_source.replace(" onEvent ", " + ")
+		binary_plus = await _budget_lambda_target(editor, base, binary_source, "ZInt.kt", int_reference, consumer_row, "referencePick")
+		binary_range = await _budget_lambda_target(editor, base, binary_source.replace(" + ", " ..< "), "ZInt.kt", int_reference, consumer_row, "referencePick")
 	var refusals: Array[bool] = []
 	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
 	var first_choice := "val chosen: PrivateInt<Int> = " if package_hops else "val chosen = "
@@ -25813,6 +25818,9 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		_check(indexed_get and indexed_set, "indexed bound callback reference lost its operator's expected type")
 		print("KOTLIN_BUDGET_INFIX_CALLBACK_REFERENCE exact=", infix_lookup, " disk=", unchanged, " over_budget=", over_budget)
 		_check(infix_lookup, "infix bound callback reference lost its consumer's expected type")
+		print("KOTLIN_BUDGET_BINARY_CALLBACK_REFERENCE plus=", binary_plus, " range_until=", binary_range,
+			" disk=", unchanged, " over_budget=", over_budget)
+		_check(binary_plus and binary_range, "binary bound callback reference lost its operator's expected type")
 	var boundary := " extension_scope_refused=" if local else " incompatible_refused="
 	if alias:
 		boundary = " external_alias_refused="

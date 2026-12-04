@@ -1246,6 +1246,8 @@ public final class SourceLookupShape {
                         && list.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == list;
             }
             if (referenceIndexWrite(value) != null || referenceInfix(value) != null) return true;
+            if (value.getParent() instanceof KtBinaryExpression call && call.getRight() == value
+                    && symbolicBinaryValueOperator(call.getOperationToken()) != null) return true;
             var access = PsiTreeUtil.getParentOfType(value, KtArrayAccessExpression.class, true, KtFile.class);
             return access != null && access.getIndexExpressions().contains(value);
         }
@@ -1321,8 +1323,7 @@ public final class SourceLookupShape {
             }
         }
 
-        private String binaryValueOperator(KtBinaryExpression expression) {
-            var token = expression.getOperationToken();
+        private static String symbolicBinaryValueOperator(IElementType token) {
             if (token == KtTokens.PLUS) return "plus";
             if (token == KtTokens.MINUS) return "minus";
             if (token == KtTokens.MUL) return "times";
@@ -1330,6 +1331,13 @@ public final class SourceLookupShape {
             if (token == KtTokens.PERC) return "rem";
             if (token == KtTokens.RANGE) return "rangeTo";
             if (token == KtTokens.RANGE_UNTIL) return "rangeUntil";
+            return null;
+        }
+
+        private String binaryValueOperator(KtBinaryExpression expression) {
+            var token = expression.getOperationToken();
+            var symbolic = symbolicBinaryValueOperator(token);
+            if (symbolic != null) return symbolic;
             if (token == KtTokens.IDENTIFIER && !authoredLambdaBody) {
                 String name = expression.getOperationReference().getText();
                 if (SIMPLE_NAME.matcher(name).matches()) return name;

@@ -641,6 +641,23 @@ internal class ScriptCallFrame(
      * [godot.binding.CallableBridge.endCall].
      */
     private val borrowIds = mutableListOf<Long>()
+    private var debugCollections: MutableMap<Int, Any>? = null
+
+    /** Use the value already converted for this body. These generated entries admit detached collections only. */
+    fun bindDebugCollection(index: Int, value: Any?) {
+        if (value == null) return
+        val resolved = debugCollections ?: HashMap<Int, Any>().also { debugCollections = it }
+        resolved[index] = value
+    }
+
+    fun debugCollectionArgument(index: Int, type: GDExtensionVariantType, read: () -> Any?): CValue {
+        debugCollections?.get(index)?.let { return snapshotDebugCollection(it) }
+        if (isNilArg(index)) return CValue.Nil
+        val size = debugCollectionSize(index, type) ?: return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+        if (size > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
+        val value = read() ?: return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+        return snapshotDebugCollection(value)
+    }
 
     /**
      * Whether the caller supplied argument [index], as opposed to leaving it to the declaration's default.
@@ -999,7 +1016,7 @@ internal class ScriptCallFrame(
     }
 
     /** Inspect only verified collection Variants with a built-in size, before walking debugger arguments. */
-    fun debugRestContainerSize(index: Int, declared: GDExtensionVariantType): Long? {
+    fun debugCollectionSize(index: Int, declared: GDExtensionVariantType): Long? {
         val arguments = args ?: return null
         if (!hasArgument(index)) return null
         val value = arguments[index.toLong()] ?: return null

@@ -74,7 +74,14 @@ func run_probe() -> void:
         var receiver: Object = alternate if values.size() in alternate_calls else store
         if alternate != null:
             print("AUTHORED_CONDITIONS_RECEIVER ", values.size(), " ", receiver.get_instance_id())
+        var original: Variant = null
+        if fixture.get("verify_containers_unchanged", false):
+            original = arguments.duplicate(true)
         values.append(receiver.callv(StringName(invocation[0]), arguments))
+        if original != null and arguments != original:
+            print("AUTHORED_CONDITIONS_INPUT_MUTATED ", invocation[0])
+            quit(1)
+            return
     store.free()
     if alternate != null:
         alternate.free()
@@ -8559,7 +8566,81 @@ def engine_call_opaque_preview(source):
     }, list(zip(frames, snapshots, strict=True))
 
 
+def engine_call_fixed_list_values(source):
+    name = "kotlin_maybe_rows"
+    path = "res://scripts/loadout.kt"
+    declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+    frame = [path, declaration, name]
+    expression = "typeof(rows)"
+    values = [[2, 7], [2, 7], None]
+    return {
+        "anchors": [declaration], "calls": [[name, "PackedInt64Array(2, 7)"], [name, "[2, 7]"], [name, None]],
+        "results": [9, 9, -1], "integer_results": True, "variant_literal_arguments": {"0": [0], "1": [0]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame]] * len(values),
+        "variant_frame_prefix": name, "variant_values": {"rows": ["[2, 7]", "[2, 7]", "null"]},
+        "expected_variants": [[declaration, "rows", kind] for kind in ("Array", "Array", "Nil")],
+        "evaluation_queries": {declaration: expression},
+        "expected_evaluations": [[declaration, expression, kind] for kind in (28, 28, 0)],
+        "unique_locals": ["rows"],
+    }, [(frame, {"rows": value}) for value in values]
+
+
+def engine_call_fixed_container_body(source):
+    name_list, name_map, name_text = (f"arity_debug_fixed_{name}" for name in ("list_body", "map_body", "name_list"))
+    list_body, map_body = method_lines(source, name_list), method_lines(source, name_map)
+    def positions(body, kind):
+        return [body[0][0], *(next(line for line, text in body if f"{when} {kind} update" in text)
+                              for when in ("before", "after"))]
+    list_lines, map_lines = positions(list_body, "list"), positions(map_body, "map")
+    text_line = next(line for line, text in enumerate(source, 1) if f"fun {name_text}(" in text)
+    lines = list_lines + map_lines + [text_line]
+    frames = [[ARITY_STORE, line, name] for line, name in zip(lines, [name_list] * 3 + [name_map] * 3 + [name_text], strict=True)]
+    watches = (["rows[0]"] * 3) + (['rows["a"]', 'typeof(rows["b"])', 'rows["b"]']) + ["typeof(rows[0])"]
+    snapshots = ["[2, 5]", "[2, 5]", "[17, 5]", '{"a": 2, "b": null}', '{"a": 2, "b": null}',
+                 '{"a": 2, "b": 12}', '[&"ordinary", &"Ω"]']
+    return {
+        "anchors": [list_lines[0], list_lines[-1], map_lines[0], map_lines[-1], text_line],
+        "step_after": [list_lines[0], map_lines[0]],
+        "calls": [[name_list, "[2, 5]"], [name_map, '{"a": 2, "b": null}'], [name_text, '["ordinary", &"Ω"]']],
+        "results": ["7:22", "2:12", "ordinary/Ω"], "variant_literal_arguments": {str(i): [0] for i in range(3)},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame in frames],
+        "verify_containers_unchanged": True, "variant_frame_prefix": "arity_debug_fixed_",
+        "variant_values": {"rows": snapshots},
+        "expected_variants": [[line, "rows", kind] for line, kind in zip(
+            lines, ["Array"] * 3 + ["Dictionary"] * 3 + ["Array"], strict=True)],
+        "evaluation_queries": dict(zip(lines, watches, strict=True)),
+        "expected_evaluations": [[line, query, seen] for line, query, seen in zip(
+            lines, watches, [2, 2, 17, 2, 0, 12, 21], strict=True)],
+        "per_stop_locals": True, "unique_locals": ["rows", "before"],
+    }, list(zip(frames, [{"before": None}, {"before": None}, {"before": 7},
+                         {"before": None}, {"before": None}, {"before": 2}, {}], strict=True))
+
+
+def engine_call_fixed_container_limits(source):
+    name = "kotlin_maybe_rows"
+    dynamic = "kotlin_variant_kind"
+    lines = [next(line for line, text in enumerate(source, 1) if f"fun {method}(" in text)
+             for method in (name, dynamic)]
+    variants = [
+        ([name, "[" + ", ".join(["1"] * 64) + "]"], 64, {"rows": [1] * 64}),
+        ([name, "[" + ", ".join(["1"] * 65) + "]"], 65, {"rows": "<collection exceeds debug limit>"}),
+        ([name, "[1, true]"], None, {"rows": "<collection unavailable>"}),
+        ([dynamic, "[1, 2]"], "List:2", {"value": [1, 2]}),
+    ]
+    frames = [["res://scripts/loadout.kt", lines[0] if invocation[0] == name else lines[1], invocation[0]]
+              for invocation, _, _ in variants]
+    return {
+        "anchors": lines, "calls": [args for args, _, _ in variants], "results": [result for _, result, _ in variants],
+        "integer_result_indices": [0, 1], "variant_literal_arguments": {str(i): [0] for i in range(len(variants))},
+        "expected_call_errors": [name], "per_stop_locals": True, "unique_locals": ["rows", "value"],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame in frames],
+    }, [(frame, values) for frame, (_, _, values) in zip(frames, variants, strict=True)]
+
+
 DIRECT_METHOD_CASES = {
+    "engine-call-fixed-list-values": engine_call_fixed_list_values,
+    "engine-call-fixed-container-body": engine_call_fixed_container_body,
+    "engine-call-fixed-container-limits": engine_call_fixed_container_limits,
     "engine-call-opaque-preview": engine_call_opaque_preview,
     "engine-call-collection-rest-lists": engine_call_collection_rest_lists,
     "engine-call-collection-rest-shapes": engine_call_collection_rest_shapes,
@@ -8880,7 +8961,8 @@ CASES = {
 
 
 def verify(root, engine, log, case):
-    if case in {"engine-call-default-vector", "engine-call-fixed-float", "engine-call-fixed-controls"}:
+    if case in {"engine-call-default-vector", "engine-call-fixed-float", "engine-call-fixed-controls",
+                "engine-call-fixed-list-values", "engine-call-fixed-container-limits"}:
         file_name = "loadout.kt"
     elif case == "engine-call-collection-rest-lists":
         file_name = "callable_store.kt"

@@ -981,9 +981,12 @@ fun varargElementSpelling(type: String): String = when {
 fun hasDebugRestValue(type: String): Boolean =
     type in varargElementTypes || type in mathTypes || type == "StringName" || type == "NodePath"
 
-fun hasDebugRestCollection(type: String): Boolean =
+fun hasDetachedDebugCollection(type: String): Boolean =
     (type.startsWith("List<") || type.startsWith("Map<String, ")) &&
         hasDebugRestValue(containerElementType(type).removeSuffix("?"))
+
+fun hasDebugFixedCollection(baseType: String, method: String, index: Int, type: String): Boolean =
+    hasDetachedDebugCollection(type.removeSuffix("?")) && !(index < 2 && isVisualShaderCodeVirtual(baseType, method))
 
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
@@ -9883,6 +9886,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
             line("    }")
         }
+        for ((index, argument) in method.publishedArguments.withIndex()) {
+            if (hasDebugFixedCollection(script.baseType, method.name, index, argument.type)) {
+                line("    frame.bindDebugCollection($index, kotlinArg_${argument.name})")
+            }
+        }
         val argList = method.arguments.joinToString(", ") { if (it.vararg) "*kotlinArg_${it.name}" else "kotlinArg_${it.name}" }
         val call = "state.user.${method.name}($argList)"
         // The C++ virtual stores the answer in TypedArray<Vector2i>. Its assignment
@@ -10437,7 +10445,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("            arguments = emptyList(),")
         } else {
             line("            arguments = listOf(")
-            for (argument in method.publishedArguments) {
+            for ((index, argument) in method.publishedArguments.withIndex()) {
                 val type = argument.type.removeSuffix("?")
                 val engine = types.getValue(type)
                 val published = if (isNullableValue(argument.type)) "GDEXTENSION_VARIANT_TYPE_NIL" else engine.variantEnum
@@ -10450,9 +10458,13 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                     type == "StringName" -> "CValue.Name(it.text)"
                     else -> null
                 }
-                val debugger = debugValue?.let {
-                    ", debugRead = { frame, index -> frame.${readerCall(engine, "index")}?.let { $it } }"
-                }.orEmpty()
+                val read = readerCall(engine, "index")
+                val debugger = when {
+                    hasDebugFixedCollection(script.baseType, method.name, index, argument.type) ->
+                        ", debugRead = { frame, index -> frame.debugCollectionArgument(index, ${engine.variantEnum}) { frame.$read } }"
+                    debugValue != null -> ", debugRead = { frame, index -> frame.$read?.let { $debugValue } }"
+                    else -> ""
+                }
                 line("                ScriptArg(\"${argument.name}\", $published${enumClassArgument(argument.type)}$debugger),")
             }
             line("            ),")
@@ -10476,7 +10488,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             val element = types.getValue(rest.type)
             line("            varargType = ${element.variantEnum},")
-            val collection = hasDebugRestCollection(rest.type)
+            val collection = hasDetachedDebugCollection(rest.type)
             if (hasDebugRestValue(rest.type) || collection) {
                 val read = readerCall(element, "index")
                 val container = if (collection) ", ${element.variantEnum}" else ""

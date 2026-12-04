@@ -280,6 +280,20 @@ class ArityStore : GodotScript() {
         return "$formatCalls:$rendered:${tuple.first}:${callback()}" // inspect opaque after explicit author formatting
     }
 
+    fun arity_debug_fixed_list_body(rows: List<Long>): String {
+        val before = rows.sum() // fixed collection before list update
+        (rows as MutableList<Long>)[0] = 17L
+        return "$before:${rows.sum()}" // fixed collection after list update
+    }
+
+    fun arity_debug_fixed_map_body(rows: Map<String, Long?>): String {
+        val before = rows["a"] ?: 0L // fixed collection before map update
+        (rows as MutableMap<String, Long?>)["b"] = before + 10L
+        return "$before:${rows["b"]}" // fixed collection after map update
+    }
+
+    fun arity_debug_fixed_name_list(rows: List<StringName>): String = rows.joinToString("/") { it.text }
+
 }
 
 
