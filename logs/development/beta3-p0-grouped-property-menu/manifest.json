@@ -1,0 +1,122 @@
+{
+  "scope": "Official Godot 4.8.beta3 Standard macOS arm64 headless CodeEdit. A fixed nonempty prefix on a lexical value tolerates up to six layers of grouping or named property reads, including safe access. Top-level receiverless prefix matches do not claim menu slots. Rules for incomplete real property and extension declarations, package or function roots and unsupported receiver computations are unchanged.",
+  "base_commit": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "native_product_commit": "13183d1aa4d19df9267021ee7defb14edf4cae04",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "source_patch_sha256": "9a9e12809198ede2d7738fbfed6be18bf10b3be57c5f4ddc7fb7bf3e0bbf42e7",
+  "native_rebuild": false,
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "4ba8ad3dcd6e52e23ca5662a4b51f60dbd6b8c8a22d49377e5aaff7e18e0dd49",
+        "disk_preserved": true,
+        "source_count": 6,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=direct_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_local actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=typed_property actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_safe_property actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=4 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "4ba8ad3dcd6e52e23ca5662a4b51f60dbd6b8c8a22d49377e5aaff7e18e0dd49",
+        "disk_preserved": true,
+        "source_count": 806,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=direct_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_local actual=[] exact=false intact=true",
+          "PREFIX_MENU_OPTIONS case=typed_property actual=[] exact=false intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_safe_property actual=[] exact=false intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZZExactCurrent.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=1 omitted_extension=true omitted_property=true closed=true disk=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "373aeb37aeb90bc2237189f942df0b67c25bf2fa64b1c1b1357ca9e1f1cffcca",
+        "disk_preserved": true,
+        "source_count": 6,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=direct_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_local actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=typed_property actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_safe_property actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=4 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+        "compiler_jar_sha256": "373aeb37aeb90bc2237189f942df0b67c25bf2fa64b1c1b1357ca9e1f1cffcca",
+        "disk_preserved": true,
+        "source_count": 806,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=direct_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_local actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=typed_property actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=grouped_safe_property actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZZExactCurrent.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=4 omitted_extension=true omitted_property=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal_context_budget": {
+    "exit": 0,
+    "command": "python3 parity/editor_tooling_context_budget_repro.py --compiler --compiler-context --only kcompilercompletion",
+    "runner_difference": "Only selects the existing budget group. Candidates, fixtures, deadlines and output checks are the normal runner's.",
+    "markers": [
+      "KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=true grouped=true property_chain=true",
+      "KOTLIN_COMPILER_LATE_BUFFER_REFERENCE receiver_dependency=true exact_lookup=true",
+      "KOTLIN_COMPILER_PROJECTED_CONTEXT_ARGUMENTS mixed_variance=true wrong_out_refusal=true wrong_in_refusal=true exact_lookup=true nullable_anchor_candidate=true",
+      "KOTLIN_COMPILER_NESTED_PROJECTION_ARGUMENTS nested_invariant=true star_refusal=true wrong_consumer_refusal=true exact_lookup=true",
+      "KOTLIN_COMPILER_MIRROR_DEPENDENCY_BUDGET string_overload=true fixture_restored=true mirrors=800 file_budget=768 dependency_form=qualified inherited_layers=90",
+      "KOTLIN_COMPILER_CARET_INDEX_BUDGET exact_lookup=true private_refusal=true absent_refusal=true named_calls=1084 file_budget=768 caret_file_sorts_last=true package_files=1116",
+      "KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT failures=0",
+      "[session KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT: 161.6s]"
+    ]
+  },
+  "shape_controls": [
+    "GROUP_CHAIN_SHAPE bare=true",
+    "GROUP_CHAIN_SHAPE grouped=true",
+    "GROUP_CHAIN_SHAPE property=true",
+    "GROUP_CHAIN_SHAPE safe_property=true",
+    "GROUP_CHAIN_SHAPE package=false",
+    "GROUP_CHAIN_SHAPE local_function=false",
+    "GROUP_CHAIN_SHAPE method=false",
+    "GROUP_CHAIN_SHAPE unclosed_receiver=false",
+    "GROUP_CHAIN_SHAPE too_deep=false"
+  ],
+  "raw_zip_sha256": "8d2b4fe406c7599518d5ea74fb8dd43cd427a912aa97d016ab0bb02ef7d40668"
+}

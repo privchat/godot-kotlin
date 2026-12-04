@@ -1137,6 +1137,21 @@ public final class SourceLookupShape {
             return false;
         }
 
+        private boolean boundReceiverRoot(KtExpression value, int depth) {
+            if (depth > 6) return false;
+            if (value instanceof KtNameReferenceExpression local) {
+                var localBinding = binding(local.getReferencedName());
+                return localBinding != null && !localBinding.namedFunction();
+            }
+            if (value instanceof KtParenthesizedExpression group)
+                return boundReceiverRoot(group.getExpression(), depth + 1);
+            // Grouping and property reads preserve the distinction between a value and a
+            // package qualifier. The expression walk still verifies each property dependency.
+            return value instanceof KtQualifiedExpression qualified
+                    && qualified.getSelectorExpression() instanceof KtNameReferenceExpression
+                    && boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
+        }
+
         private boolean currentOwnerReceiver(KtExpressionWithLabel receiver) {
             if (authoredLambdaBody || !instanceReceiver) return false;
             if (receiver.getTargetLabel() == null) return true;
@@ -1411,10 +1426,8 @@ public final class SourceLookupShape {
             if (value instanceof KtQualifiedExpression qualified) {
                 var qualifier = qualified.getReceiverExpression();
                 var selected = qualified.getSelectorExpression();
-                if (selected instanceof KtCallExpression call && call.getCalleeExpression() == use
-                        && qualifier instanceof KtNameReferenceExpression local) {
-                    var localBinding = binding(local.getReferencedName());
-                    boundValueReceiver = localBinding != null && !localBinding.namedFunction();
+                if (selected instanceof KtCallExpression call && call.getCalleeExpression() == use) {
+                    boundValueReceiver = boundReceiverRoot(qualifier, 0);
                 }
                 return receiver(qualifier) && expression(selected, true, nested);
             }

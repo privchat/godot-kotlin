@@ -19053,8 +19053,16 @@ fun inspectP5260() {
 }
 """
 	var completed := await _await_compiler_options(editor, source, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
-	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed)
-	return completed
+	var grouped := source.replace("chosen.p5260Pick", "((chosen)).p5260Pick")
+	var grouped_ok := await _await_compiler_options(editor, grouped, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var chained := """package p5234.budget
+fun inspectP5260Chain(panel: P5260Panel?) {
+    ((panel?.current))?.p5260Pick
+}
+"""
+	var chained_ok := await _await_compiler_options(editor, chained, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok)
+	return completed and grouped_ok and chained_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()
