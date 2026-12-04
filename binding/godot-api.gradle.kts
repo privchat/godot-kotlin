@@ -1346,8 +1346,8 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
     return "godot.binding.checkedIntegerSArg($name, ${minimum}L, ${maximum}L, \"$declaring $name\", \"${argument.meta}\")"
 }
 
-// Indexed resource writes that clear or restore a fallback when given an empty native Ref.
-private val nullableIndexedResourceSlots = mapOf(
+// Resource writes that clear a slot or restore a fallback when given an empty native Ref.
+private val nullableResourceSetters = mapOf(
     "MeshLibrary" to mapOf(
         "set_item_mesh" to (1 to "Mesh"),
         "set_item_navigation_mesh" to (1 to "NavigationMesh"),
@@ -1355,6 +1355,8 @@ private val nullableIndexedResourceSlots = mapOf(
     ),
     "Mesh" to mapOf("surface_set_material" to (1 to "Material")),
     "MeshInstance3D" to mapOf("set_surface_override_material" to (1 to "Material")),
+    "SurfaceTool" to mapOf("set_material" to (0 to "Material")),
+    "MeshDataTool" to mapOf("set_material" to (0 to "Material")),
     "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
     "BaseMaterial3D" to mapOf("set_texture" to (1 to "Texture2D")),
     "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
@@ -1387,7 +1389,7 @@ fun generatedMethod(
         val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
             (declaring == "GLTFState" && method.name == "append_gltf_node" &&
                 index == 1 && argument.name == "godot_scene_node" && argument.type == "Node") ||
-            (nullableIndexedResourceSlots[declaring]?.get(method.name) == (index to argument.type)) ||
+            (nullableResourceSetters[declaring]?.get(method.name) == (index to argument.type)) ||
             (declaring == "EditorPlugin" && method.name == "add_custom_type" &&
                 index == 3 && argument.name == "icon" && argument.type == "Texture2D") ||
             (index == 0 && argument.name == "object" && argument.type == "Object" &&

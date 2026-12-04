@@ -509,6 +509,8 @@ Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官�
 
 BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版、.NET 与 Kotlin 无头核对替换、其他槽及 Decal 范围保全、属性通知、资源保存重载和引用释放。Kotlin 拒绝两个超出 Int32 的槽枚举并保全原值，网格材质和 CPU 纹理交接回归通过。 [实跑证据](../logs/development/beta3-p0-render-texture-clear/manifest.json)
 
+程序化建模工具的空材质。SurfaceTool 与 MeshDataTool 的 setMaterial 支持传空清除待提交表面的材质。官方普通版、.NET 和 Kotlin 验证重复提交、几何保全、旧网格持有与释放、双格式回读及工具复用。Material 错型继续在编译期拒绝。三项正式门禁通过。 [实跑证据](../logs/development/beta3-p0-builder-material-clear/manifest.json)
+
 TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](../logs/development/beta3-p0-tile-resource-slots/manifest.json)
 
 AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](../logs/development/beta3-p0-stream-slot-clear/manifest.json)

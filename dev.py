@@ -10713,6 +10713,22 @@ def verify_nav_indexed_source():
     print("Indexed navigation source: staged append, bake, path, persistence and release")
 
 
+BUILDER_MATERIAL_CLEAR_WORKFLOW = (
+    "BUILDER_MATERIAL_CLEAR surface=true imported=true edited=true mesh_data=true previous=true "
+    "saved=true retained=true released=true reusable=true"
+)
+
+
+def verify_builder_material_clear():
+    name = "builder-material-clear"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/builder-material-clear/probe.gd")], name, timeout=45)
+    if ("BUILDER_MATERIAL_CLEAR_RESULT failures=0" not in output or BUILDER_MATERIAL_CLEAR_WORKFLOW not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Procedural mesh material clearing failed; see logs/development/{name}.log")
+    print("Procedural mesh materials: preserved geometry, cleared slots and released references")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14692,6 +14708,7 @@ def main():
         verify_animation_method_keys()
         verify_csg_mesh_ownership()
         verify_nav_indexed_source()
+        verify_builder_material_clear()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

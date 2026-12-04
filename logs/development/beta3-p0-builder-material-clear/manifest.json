@@ -1,0 +1,155 @@
+{
+  "base": "15d39e52f985e558005fcd7bc91285d3f9317121",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "aa5cbcd0a47b12802c58fde6860c21bc82d67c5f56b10b56bb135705c200468f",
+  "native_product_unchanged": true,
+  "builder_material_clear": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "BUILDER_MATERIAL_CLEAR surface=true imported=true edited=true mesh_data=true previous=true saved=true retained=true released=true reusable=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-builder-material-clear-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.2,
+      "workflow": [
+        "BUILDER_MATERIAL_CLEAR surface=true imported=true edited=true mesh_data=true previous=true saved=true retained=true released=true reusable=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-builder-material-clear-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.3,
+    "passed": true
+  },
+  "gates": {
+    "builder-material-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-builder-material-clear.log",
+      "engine_log": "formal-builder-material-clear.engine.log"
+    },
+    "mesh-blend-shapes": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-mesh-blend-shapes.log",
+      "engine_log": "formal-mesh-blend-shapes.engine.log"
+    },
+    "surface-material-slots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-surface-material-slots.log",
+      "engine_log": "formal-surface-material-slots.engine.log"
+    }
+  },
+  "wrong_consumer": {
+    "exit": 1,
+    "seconds": 1.1,
+    "passed": true
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "builder-material-clear.patch",
+    "sha256": "1cb6f1d25caf65051c699b165295b21a4bba1e55458104ecdeac6bd9d5444b5f"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Clear material state in SurfaceTool and MeshDataTool while retaining authored geometry and prior committed surfaces. Reuse the tools, save and reload both native resource formats, and verify when refs retained by prior outputs are freed.",
+  "native_gate": "verifyNativeOnly: 2977 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp": 0,
+    "old_kotlin_consumer": 1,
+    "generator_only": 0
+  },
+  "csharp_lifetime": "The C# fixture drains managed finalizers before checking that materials are held by the preceding mesh products and are freed after those products are released.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "ee074196af00ded14c04780c0dadd47cd8a78a92a9c7cc35809f9dfb23462685",
+    "members": {
+      "source-sha": "535274bbecd2194c6646a365ecf431c690282aab0a2d1e77e455312908797978",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "builder-material-clear.patch": "1cb6f1d25caf65051c699b165295b21a4bba1e55458104ecdeac6bd9d5444b5f",
+      "clear.kt": "8e58a45915d5cacee0e6f22010e20c1309506c066ebf57e449a4468e398512ef",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "5f34d0917ffaed61a2b2adba478e49256b37f293ddb064cb033f09bb6c34716c",
+      "wrong.kt": "3e6fd41b3c08e7a051df34f0e600348a62c33a9a3e3dda3505e2b670a0d725a5",
+      "generator-only.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "generator-only.log": "d1da8c68e5f53277d5069c0fa1e1b02f5b619f67843f0cb046bab3ffaee138fd",
+      "generated-signatures.log": "e3d4de2061e3320956f590d16e100683df892d04128ff1803d7707606c1ace2d",
+      "stock.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock.log": "281af676d02246ba7b005176d395338550c031a40aaacf328f3140a58864a1e2",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "dd09b58b8c37708e54c593715a69360cf48f1c6d81b98c3efa7b63322d10b2b1",
+      "dotnet-control/logs/dotnet-build.log": "5594c3804e84cde5bc046b65c3298f095af0b0ed1fda51792851b890bccd666e",
+      "dotnet-control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "c72603689b570099f6bd592fe751865f22f34bc6726fad2eced75011b7072f34",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "2dc4ac678f16c434a974bb99e1e7400982f06b933b775d5074b5713e69603570",
+      "package.py": "376ddc5d4cd7f57fc79eacba968adadb2a14b00a462edc638ce92c4800437a3f",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "ead017cecad9edb649a2b3547f4d0be110965f0389e859f22a0496298b42cf8d",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "2d1dc2191b4d3d98a0957de3f2376c0bfc49f719ac0e851c9e6e25e84fe35e93",
+      "acceptance/candidate-consumer.log": "e55cab9306b8f475313800af97032f3f230f7f238546d1137b923acd5314b645",
+      "acceptance/csharp-reference-builder-material-clear-csharp.log": "6884cb149334ebb02c0744ff4c72899a8dc3fa58100a92644fd1c88bb04a333f",
+      "acceptance/csharp-reference-builder-material-clear-kotlin.log": "5e235b21beb316c4d2bb9910c4c7618811d3d10921f1bed0364a25347d3f4a71",
+      "acceptance/formal-builder-material-clear.engine.log": "26bde2a59880244561fc13cfcd83f5b9680cdf38d1f74f549210611eee21b77b",
+      "acceptance/formal-builder-material-clear.log": "880f17f7b970db519ff92902123ecc90624390a701479bf1b6a519aa074f0942",
+      "acceptance/formal-mesh-blend-shapes.engine.log": "456772f3fdd116a5287fc8549d6027a507bfad3fcbe152db78b32aafc81dd0b4",
+      "acceptance/formal-mesh-blend-shapes.log": "1e2d2381d6177cdc31807e0b86d2ac9ec54eb28fb183724da40fe6ff69cd94dc",
+      "acceptance/formal-surface-material-slots.engine.log": "66e71daef6090f7fa2d2b0419836682e5d96b099242894880bc2cf27cafbc285",
+      "acceptance/formal-surface-material-slots.log": "f317a64a1a0d0eb1128f01d9d7f419381ae00c95fffa15f05276cd1f1dbed14f",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "23a9abe8ab5cf94f4c70385a7a3af33fa32291b8217cc88c200c5d9602b35add",
+      "acceptance/standard-engine-codesign.log": "2288648a8e5ef9a0037d217e85bc5069c7b54ce56f6baea46edca4e3e87c42cd",
+      "acceptance/wrong-consumer.log": "38691a2d679e6800d7d3ef87c620f8baaeeaa7a6d3526e1da0465c73129357aa"
+    }
+  }
+}

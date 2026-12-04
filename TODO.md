@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-04 · 程序化建模工具的空材质**。SurfaceTool 与 MeshDataTool 的 setMaterial 支持传空清除待提交表面的材质。官方普通版、.NET 和 Kotlin 验证重复提交、几何保全、旧网格持有与释放、双格式回读及工具复用。Material 错型继续在编译期拒绝。三项正式门禁通过。 [实跑证据](logs/development/beta3-p0-builder-material-clear/manifest.json)
+
 - [x] **P0-03 · 私有自定义值的 Boolean not 调试帧**。同源私有最终值的 Boolean not 支持多行作者前缀与显式调用的独立栈帧。官方 beta3 实测 10 个普通和 15 个单步停点，确认短路、求值一次和异常步出。值对象留在正常 Kotlin 调用中，调试器只持有活跃脚本所有者。十项专项和邻接复验通过。 [实跑证据](logs/development/beta3-p0-script-value-not-frames/manifest.json)
 
 - [x] **P0-06 · 原生 Git 冲突的工作区差异预览**。非空的未合并工作区差异按实际索引阶段比较，优先选共同祖先，无祖先时选择现有一侧。官方 beta3 原生面板实跑双方修改、双方新增和两种修改／删除的 Split 与 Unified，引擎从折叠为标题或空内容恢复到八个有效视图。工作区、索引、合并状态和引用保全，空白及相邻 19 项检查均退出 0。 [实跑证据](logs/development/beta3-p0-vcs-native-conflict-preview/manifest.json)
