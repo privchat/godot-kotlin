@@ -24,8 +24,8 @@ fun EditorPlugin.prepareMainScreenIcon(
     prepareEditorResource("Texture2D", className) { configure(it.asTexture2D()) }?.let(::EditorIconResult)
 
 /**
- * Prepare a concrete [Texture2D] for this platform's `_get_run_icon()` or `_get_option_icon(device)`.
- * The configuration receives a borrowed view. Return the result to give the Remote Deploy menu its own reference.
+ * Prepare a concrete [Texture2D] for this platform's `_get_logo()`, `_get_run_icon()`, or `_get_option_icon(device)`.
+ * The configuration receives a borrowed view. Return the result to give the native editor its own reference.
  */
 fun EditorExportPlatformExtension.prepareDeployIcon(
     className: String,

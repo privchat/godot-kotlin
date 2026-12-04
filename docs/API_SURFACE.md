@@ -466,6 +466,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 自定义导出平台的本地设备运行回调校验 Error 返回值。真实 Remote Deploy 菜单中，正负 2³²、48 和 −1 均报告失败，可以恢复到正常成功。有效成功和失败与官方 C# 对照一致，注销后菜单、图标及脚本实例均释放。测试设备只返回状态。 [实跑证据](../logs/development/beta3-p0-local-device-export-status/manifest.json)
 
+自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](../logs/development/beta3-p0-export-platform-logo-handoff/manifest.json)
+
 `@Tool EditorResourceConversionPlugin._convert(resource: Resource)` 可返回 `EditorResourceConversionResult?`。`prepareConvertedResource` 在本次主线程回调中创建并配置一个原生 Resource。拒绝、未选和旧回调的资源不会交给 Inspector。Godot 收下有效返回后，Kotlin 归还自身持有。实际 Inspector 资源选择器验证场景副本可保存和重载、原始转换对象和临时资源在插件仍启用时已释放，拒绝转换保留原资源。[官方对照](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
 `@Tool EditorScenePostImport._post_import(scene: Node)` 可返回 `PostImportSceneCopy?`。编辑器为本次回调复制一个脱离场景树的根，资源引用沿用 Godot 默认复制规则。接受时把新根交给导入器并释放旧根，拒绝时释放副本并保留原根。返回空计划直接保留原根。实际 .escn 导入验证产物、子节点归属和每个临时根的释放。[官方对照](../logs/development/beta3-p0-postimport-scene-replace/result.json)

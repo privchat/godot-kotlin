@@ -8358,7 +8358,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             method.name == "_get_plugin_icon" && method.arguments.isEmpty()
                         engineDerives(chain.baseType, "EditorExportPlatformExtension") ->
                             when (method.name) {
-                                "_get_run_icon" -> method.arguments.isEmpty()
+                                "_get_logo", "_get_run_icon" -> method.arguments.isEmpty()
                                 "_get_option_icon" -> method.arguments.singleOrNull()?.let {
                                     it.type in setOf("Int", "Long") && it.default == null && !it.vararg
                                 } == true
@@ -8371,7 +8371,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     ) {
                         body.failAt(parsed.nameToken,
                             "EditorIconResult is the return of @Tool EditorPlugin._get_plugin_icon or " +
-                                "@Tool EditorExportPlatformExtension._get_run_icon / _get_option_icon")
+                                "@Tool EditorExportPlatformExtension._get_logo / _get_run_icon / _get_option_icon")
                         return null
                     }
                 }
