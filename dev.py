@@ -15779,6 +15779,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_member_watches.py"),
                        "--log", str(LOGS / "debugger-member-watches-engine.log")],
                       "debugger-member-watches", timeout=60).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_engine_accessors.py"),
+                       "--log", str(LOGS / "debugger-engine-accessors-engine.log")],
+                      "debugger-engine-accessors", timeout=60).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "property-accessor-transfer-continuations",
                        "--log", str(LOGS / "debugger-property-accessor-transfer-continuations-engine.log")],

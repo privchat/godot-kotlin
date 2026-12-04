@@ -187,9 +187,13 @@ internal class ScriptStackFrame(
      * The instance's `@Export` values, read through the property channel's own readers, then its plain public
      * scalar fields (matrix 5.5) through the generated read-only readers.
      */
+    private fun debugProperty(property: ScriptProperty): PropValue? =
+        if (isEngineDebugGetterActive(state, property)) DynamicDebugValue(ACTIVE_ENGINE_GETTER)
+        else debugRead { property.read(state) }
+
     fun members(): List<Pair<String, CValue>> =
         scriptClass.properties.map { property ->
-            property.name to (debugRead { property.read(state) }?.let { CValue.Prop(it) } ?: CValue.Nil)
+            property.name to (debugProperty(property)?.let { CValue.Prop(it) } ?: CValue.Nil)
         } + scriptClass.debugFields.map { field ->
             field.name to (debugRead { field.read(state) }?.let { CValue.Prop(it) } ?: CValue.Nil)
         }
@@ -247,8 +251,10 @@ internal class ScriptStackFrame(
                     memberValue(name)?.let { CValue.Prop(it) } ?: CValue.Nil
                 else CValue.Nil
             }
-            val value = invoke("execute", listOf(CValue.Items(inputs), CValue.Instance(state.instanceId),
-                CValue.Flag(false), CValue.Flag(true))) ?: return null
+            val value = ScriptDebugStack.inspect {
+                invoke("execute", listOf(CValue.Items(inputs), CValue.Instance(state.instanceId),
+                    CValue.Flag(false), CValue.Flag(true)))
+            } ?: return null
             val failed = invoke("has_execute_failed", emptyList())
             val didFail = failed?.let { variantReadInt(it.pointer) != 0L } ?: true
             failed?.destroy()
@@ -261,7 +267,7 @@ internal class ScriptStackFrame(
     }
 
     private fun memberValue(name: String): PropValue? =
-        debugRead { scriptClass.properties.firstOrNull { it.name == name }?.read(state) }
+        scriptClass.properties.firstOrNull { it.name == name }?.let(::debugProperty)
             ?: debugRead { scriptClass.debugFields.firstOrNull { it.name == name }?.read(state) }
 
     /**

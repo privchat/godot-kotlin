@@ -8482,17 +8482,23 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     method.returnType?.removeSuffix("?") == "EditorImportSchema"
                 ) {
                     val parameters = method.arguments.map { it.type }
-                    val regularImport = engineDerives(chain.baseType, "EditorImportPlugin") &&
+                    val regularImport = method.name == "_get_import_options" && engineDerives(chain.baseType, "EditorImportPlugin") &&
                         parameters in listOf(listOf("String", "Long"), listOf("String", "Int"))
-                    val sceneImport = parameters == listOf("String") &&
-                        (engineDerives(chain.baseType, "EditorSceneFormatImporter") ||
-                            engineDerives(chain.baseType, "EditorScenePostImportPlugin"))
-                    if ((!regularImport && !sceneImport) || !shape.tool || method.name != "_get_import_options" ||
+                    val postImport = engineDerives(chain.baseType, "EditorScenePostImportPlugin")
+                    val sceneImport = when (method.name) {
+                        "_get_import_options" -> parameters == listOf("String") &&
+                            (postImport || engineDerives(chain.baseType, "EditorSceneFormatImporter"))
+                        "_get_internal_import_options" -> postImport && parameters.singleOrNull() in setOf(
+                            "Int", "Long", "godot.api.EditorScenePostImportPlugin.InternalImportCategory",
+                        )
+                        else -> false
+                    }
+                    if ((!regularImport && !sceneImport) || !shape.tool ||
                         method.returnType != "EditorImportSchema" || method.arguments.any { it.vararg || it.default != null } ||
                         signaled || rpcAnnotation != null
                     ) {
                         body.failAt(parsed.nameToken,
-                            "EditorImportSchema requires @Tool _get_import_options on EditorImportPlugin, EditorSceneFormatImporter or EditorScenePostImportPlugin")
+                            "EditorImportSchema requires a supported @Tool import-options callback")
                         return null
                     }
                 }

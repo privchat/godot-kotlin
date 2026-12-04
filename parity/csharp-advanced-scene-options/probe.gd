@@ -74,6 +74,23 @@ func _has(object: Object, property: String) -> bool:
 	return false
 
 
+func _range_hint(object: Object) -> bool:
+	for row: Dictionary in object.get_property_list():
+		if row.name == SCORE:
+			return row.type == TYPE_INT and row.hint == PROPERTY_HINT_RANGE and row.hint_string == "0,100,1"
+	return false
+
+
+func _options_absent() -> bool:
+	var dialog := await _open()
+	if dialog == null:
+		return false
+	var data: Object = await _target(dialog)
+	var absent := data != null and not _has(data, ENABLED) and not _has(data, SCORE)
+	dialog.hide()
+	return absent
+
+
 func _probe() -> void:
 	var extension := EditorScenePostImportPlugin.new()
 	extension.set_script(load("@SCRIPT@"))
@@ -90,7 +107,7 @@ func _probe() -> void:
 		if hidden:
 			data.set(ENABLED, true)
 			await get_tree().process_frame
-			shown = _has(data, SCORE) and data.get(SCORE) == 13
+			shown = _range_hint(data) and data.get(SCORE) == 13
 			refresh = extension.call("kotlin_refresh_seen") == true
 		if shown:
 			data.set(SCORE, 27)
@@ -107,6 +124,17 @@ func _probe() -> void:
 				sibling_untouched = sibling != null and not sibling.has_meta("author_advanced_score")
 				scene.free()
 		dialog.hide()
+	extension.call("set_schema_mode", 1)
+	var duplicate := await _options_absent()
+	extension.call("set_schema_mode", 2)
+	var wide := await _options_absent()
+	extension.call("set_schema_mode", 0)
+	var recovered := false
+	var recovered_dialog := await _open()
+	if recovered_dialog != null:
+		var data: Object = await _target(recovered_dialog)
+		recovered = data != null and _has(data, ENABLED) and _range_hint(data) and data.get(SCORE) == 27
+		recovered_dialog.hide()
 	remove_scene_post_import_plugin(extension)
 	extension.set_script(null)
 	extension = null
@@ -125,5 +153,6 @@ func _probe() -> void:
 		removed = data != null and not _has(data, ENABLED) and not _has(data, SCORE)
 		reopened.hide()
 	print("CSHARP_ADVANCED_SCENE_OPTIONS open=", dialog != null, " hidden=", hidden, " shown=", shown,
-		" refresh=", refresh, " saved=", saved, " sibling_untouched=", sibling_untouched, " removed=", removed)
-	get_tree().quit(0 if hidden and shown and refresh and saved and sibling_untouched and removed else 1)
+		" refresh=", refresh, " saved=", saved, " sibling_untouched=", sibling_untouched,
+		" duplicate=", duplicate, " wide=", wide, " recovered=", recovered, " removed=", removed)
+	get_tree().quit(0 if hidden and shown and refresh and saved and sibling_untouched and duplicate and wide and recovered and removed else 1)

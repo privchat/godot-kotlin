@@ -1583,8 +1583,12 @@ public final class SourceLookupShape {
                 if (receiverFunction) names.add(callee.getReferencedName());
                 if (!name(callee, selector && !receiverFunction)) return false;
                 for (var argument : call.getValueArguments()) {
+                    var valueArgument = argument.getArgumentExpression();
+                    // FIR applies the original spread to the overloads. Prove its lexical value root
+                    // and walk the entire expression before using a qualified call's dependency closure.
                     if (argument.getSpreadElement() != null
-                            || !expression(argument.getArgumentExpression(), false, nested)) return false;
+                            && (!selector || authoredLambdaBody || !boundReceiverRoot(valueArgument, 0))) return false;
+                    if (!expression(valueArgument, false, nested)) return false;
                 }
                 return true;
             }

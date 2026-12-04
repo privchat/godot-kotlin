@@ -49,8 +49,12 @@ class AccessorMetaStore : Node2D() {
         set(value) { field = value.trim().replace('-', '_') }
 
     /** A read-only export whose getter derives from the stored default. */
+    var doubledReads: Long = 0
     @Export val doubled: Long = 4
-        get() = field * 2
+        get() {
+            doubledReads += 1L
+            return field * 2 // accessor debugger return
+        }
 
     /** A non-exported accessor deriving from another property: ordinary Kotlin, not a Godot property here. */
     val derived: Long get() = hp * 2

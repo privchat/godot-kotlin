@@ -25,6 +25,53 @@ internal fun debugContinuationLine(line: Int, source: String) {
 
 internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
 
+internal const val ACTIVE_ENGINE_GETTER = "<active getter>"
+
+private class EngineDebugProperty(
+    val instance: ScriptInstanceData,
+    val property: ScriptProperty,
+    val getter: Boolean,
+    val previous: EngineDebugProperty?,
+) {
+    fun matches(receiver: Any, source: String, name: String): Boolean =
+        receiver === instance.state.scriptUser && source == property.ownerPath &&
+            name == if (getter) "get ${property.name}" else "set ${property.name}"
+}
+
+@kotlin.native.concurrent.ThreadLocal
+private var engineDebugProperty: EngineDebugProperty? = null
+
+internal fun <T> withEngineDebugProperty(
+    instance: ScriptInstanceData,
+    property: ScriptProperty,
+    getter: Boolean,
+    run: () -> T,
+): T {
+    if (property.ownerPath.isEmpty() || property.type !in scalarEngineDebugProperties ||
+        !ScriptBreaks.on || ScriptDebugStack.inspecting()) return run()
+    val previous = engineDebugProperty
+    engineDebugProperty = EngineDebugProperty(instance, property, getter, previous)
+    try {
+        return run()
+    } finally {
+        engineDebugProperty = previous
+    }
+}
+
+private val scalarEngineDebugProperties = setOf(
+    GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_FLOAT,
+    GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+)
+
+internal fun isEngineDebugGetterActive(state: ScriptObject, property: ScriptProperty): Boolean {
+    var active = engineDebugProperty
+    while (active != null) {
+        if (active.getter && active.instance.state === state && active.property === property) return true
+        active = active.previous
+    }
+    return false
+}
+
 internal fun beginDebugAccessor(
     receiver: Any?,
     source: String,
@@ -38,12 +85,16 @@ internal fun beginDebugAccessor(
 ): ScriptStackFrame? {
     if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
         withBindingLock { ScriptBreaks.reason != null }) return null
-    val caller = ScriptDebugStack.frameAt(0) ?: return null
-    if (caller.continuationLinesBlocked || receiver !== caller.state.scriptUser) return null
+    val caller = ScriptDebugStack.frameAt(0)
+    val external = engineDebugProperty?.takeIf { it.matches(receiver, source, name) }?.instance
+    if (external == null && (caller == null || caller.continuationLinesBlocked || receiver !== caller.state.scriptUser))
+        return null
     if (mainThreadOnly && !godot.api.Thread.isMainThread()) return null
+    val state = external?.state ?: caller?.state ?: return null
+    val scriptClass = external?.scriptClass ?: caller?.scriptClass ?: return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
     val frame = ScriptStackFrame(
-        method, caller.state, caller.scriptClass, null, 0,
+        method, state, scriptClass, null, 0,
         accessorInvocation = true,
         authoredArguments = buildList {
             if (hasValueReceiver) {

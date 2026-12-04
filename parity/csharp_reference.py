@@ -4077,19 +4077,23 @@ def run_editor_asset_workflow(
     return result
 
 
-def compare_advanced_scene_options(binary, project, env, dev):
+def compare_advanced_scene_options(binary, project, env, dev, languages=("csharp", "kotlin")):
     scripts = {"kotlin": "kotlin_advanced_scene_options.kt", "csharp": "AdvancedSceneOptionsReference.cs"}
 
     def prepare(workspace):
         shutil.copy2(ROOT / "parity/csharp-scene-subresources/scene.gltf", workspace / "scene.gltf")
 
-    result = run_editor_asset_workflow(binary, project, env, dev, "advanced-scene-options", scripts, prepare,
-                                       editor_flags=("--disable-crash-handler",))
+    name = "advanced-scene-options"
+    result = run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare,
+                                       editor_flags=("--disable-crash-handler",), languages=languages)
+    record_editor_artifacts(result, name, ".godot/imported/scene.gltf-*.scn")
     expected = ["CSHARP_ADVANCED_SCENE_OPTIONS open=true hidden=true shown=true refresh=true "
-                "saved=true sibling_untouched=true removed=true"]
+                "saved=true sibling_untouched=true duplicate=true wide=true recovered=true removed=true"]
     result["passed"] = all(result.get(lang, {}).get("exit") == 0 and result[lang]["trace"] == expected
-                           and not result[lang]["diagnostics"] for lang in scripts
-                           ) and result["kotlin"].get("cleanup") == EXPECTED_KOTLIN_CLEANUP
+                           and not result[lang]["diagnostics"] and len(result[lang]["artifacts"]) == 1
+                           for lang in languages)
+    if "kotlin" in languages:
+        result["passed"] = result["passed"] and result["kotlin"].get("cleanup") == EXPECTED_KOTLIN_CLEANUP
     return result
 
 

@@ -20875,6 +20875,8 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 	var computed := "fun inspect(remote: ComputedState): String = remote.projection.cell.item.caption\n"
 	var extended := qualified_return.replace("surface()", "surface().specialize(3)")
 	var rendered := qualified_return.replace("caption", "render(3)")
+	var spread := rendered.replace("remote: RemoteState<ExactLeaf>", "remote: RemoteState<ExactLeaf>, slots: IntArray").replace(
+		"surface()", "surfaceWith(*slots)")
 	var exact_file := "ForwardExactLeaf.kt"
 	var signature := "val caption: String"
 	var matches: Array[bool] = []
@@ -20890,6 +20892,7 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 		[computed, exact_file, signature, row, "caption"],
 		[extended, exact_file, signature, row, "caption"],
 		[rendered, exact_file, "fun render(value: Int)", row, "render"],
+		[spread, exact_file, "fun render(value: Int)", row, "render"],
 		[plain, "ForwardGenericOwner.kt", "val retained by lazy", row, "retained"],
 	]:
 		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),

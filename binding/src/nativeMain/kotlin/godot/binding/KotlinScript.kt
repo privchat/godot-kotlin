@@ -2022,7 +2022,9 @@ private fun siSet(
     // throws is reported by name and refused (`false`), never unwound across this C callback.
     val written = try {
         userBoundary("${instance.scriptClass.name}.${property.name}.set", false, property.ownerPath, property.line) {
-            ScriptOwner.withOwner(instance.state.scriptUser) { property.write(instance.state, incoming) }
+            ScriptOwner.withOwner(instance.state.scriptUser) {
+                withEngineDebugProperty(instance, property, getter = false) { property.write(instance.state, incoming) }
+            }
         }
     } finally {
         // P5-96 — the borrowed copies of a `List<Callable>` value's elements end here, kept or refused.
@@ -2064,10 +2066,15 @@ private fun siGet(
         // "not handled", as GDScript's `_get` returning null is.
         return if (userPropertyFallback(data, instance, "_get", name, null, rRet)) 1.toUByte() else 0.toUByte()
     }
+    // A qualified Watch can come through the engine property channel as well as the frame's Members list.
+    if (ScriptDebugStack.inspecting() && isEngineDebugGetterActive(instance.state, property))
+        return if (variantWriteString(rRet, ACTIVE_ENGINE_GETTER)) 1.toUByte() else 0.toUByte()
     // P5-301 — an author's own `get()` is user code, so the read runs inside [userBoundary]: a getter that throws
     // is reported by name and answers nothing (`null` → `prop_get_fail`), never unwound across this C callback.
     val current = userBoundary("${instance.scriptClass.name}.${property.name}.get", null, property.ownerPath, property.line) {
-        ScriptOwner.withOwner(instance.state.scriptUser) { property.read(instance.state) }
+        ScriptOwner.withOwner(instance.state.scriptUser) {
+            withEngineDebugProperty(instance, property, getter = true) { property.read(instance.state) }
+        }
     }
     if (current == null || !current.writeInto(rRet)) {
         KotlinScriptType.count("prop_get_fail")

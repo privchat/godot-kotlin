@@ -2351,6 +2351,7 @@ class RemoteState<T>(private val initial: T) {
     val retained by lazy { Surface(Cell(initial)) }
     private val secret by lazy { Surface(Cell(initial)) }
     fun surface(): proof.chainframe.Surface<T> = retained
+    fun surfaceWith(vararg slots: Int): proof.chainframe.Surface<T> = retained
 }
 """)
                         (sources / "ForwardPublicValue.kt").write_text("""package proof.chainfacade
