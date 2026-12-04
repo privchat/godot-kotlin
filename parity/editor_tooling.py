@@ -1290,6 +1290,8 @@ class CallbackTicket
 class CallbackRenderer {
     fun visit(topic: CallbackTopic, policy: CallbackPolicy, body: (CallbackTopic, CallbackPolicy) -> String): String =
         body(topic, policy)
+    fun <T> visitTyped(input: T, policy: CallbackPolicy, body: (T, CallbackPolicy) -> String): String =
+        body(input, policy)
     fun inspect(topic: CallbackTopic, body: (CallbackTopic) -> String): String = body(topic)
     fun withLabel(topic: CallbackTopic, body: CallbackTopic.() -> String): String = topic.body()
 }

@@ -1,0 +1,113 @@
+{
+  "scope": "Official Godot 4.8.beta3 Standard macOS arm64 headless CodeEdit. Qualified callback sites with written type arguments can navigate a symbol inside a supported lambda body. The proof retains explicit and nested project type arguments; pinned Kotlin resolves inferred IntegerEvent or TextEvent receivers. Trailing and named callback forms both work. Missing type, invisible method, ambiguous overload, omitted exact handler and omitted narrower callback declaration refuse navigation. The draft, caret and disk source state were preserved.",
+  "base_commit": "d00056a7fb05a4a47583d18223041d2d8c3b83a2",
+  "native_product_commit": "5b9d923d77a8a67dd47cd9ef3d317fec2928a9f5",
+  "jvm_editor_tool_baseline_revision": "5b9d923d77a8a67dd47cd9ef3d317fec2928a9f5",
+  "unchanged_host_sha256": "1eddffc35d11b335d717885382b04d44cb1c0666bb2a0a6a689162687c1c6205",
+  "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "patch_sha256": "bd17b0abd7d9ab3045062ff0898cd9194d6e18a127af44ecc7fbe207a5579b5c",
+  "native_rebuild": false,
+  "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=1 editorCompletionPluginJar",
+  "product_scope": "The same deployed and built Kotlin Native debug dylib, KLIB and cinterop inputs were reused. The editor JVM proof was rebuilt. This is a scoped product comparison rather than a native integration run.",
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2f2dd2d3708ede0cf49e66395b71c1a1fa744be22c2a9d09c2636dfa4ccc3072",
+        "compiler_jar_sha256": "833ff4be0503845e7ec03a9419a7d89c9529edaca7a8494980bd5581a891423d",
+        "disk_preserved": true,
+        "source_count": 13,
+        "trace": [
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_text exact=true refused=false buffer=true target=res://scripts/YEventText.kt line=fun TextEvent.pick(value: String): String = value",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_named_text exact=true refused=false buffer=true target=res://scripts/YEventText.kt line=fun TextEvent.pick(value: String): String = value",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_integer exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_nested_integer exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_RESULT exact=5 over_budget=false private_refused=true invalid_type_refused=true ambiguous_refused=true omitted_handler=false omitted_consumer=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2f2dd2d3708ede0cf49e66395b71c1a1fa744be22c2a9d09c2636dfa4ccc3072",
+        "compiler_jar_sha256": "833ff4be0503845e7ec03a9419a7d89c9529edaca7a8494980bd5581a891423d",
+        "disk_preserved": true,
+        "source_count": 283,
+        "trace": [
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_text exact=false refused=true buffer=true target= line=",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_named_text exact=false refused=true buffer=true target= line=",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_integer exact=false refused=true buffer=true target= line=",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_nested_integer exact=false refused=true buffer=true target= line=",
+          "GENERIC_REFERENCE_NAVIGATION_OMITTED file=ZEventInteger.kt refused=true buffer=true",
+          "GENERIC_REFERENCE_NAVIGATION_OMITTED file=ZDispatcherGeneric.kt refused=true buffer=true",
+          "GENERIC_REFERENCE_NAVIGATION_RESULT exact=1 over_budget=true private_refused=true invalid_type_refused=true ambiguous_refused=true omitted_handler=true omitted_consumer=true buffer=true closed=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2f2dd2d3708ede0cf49e66395b71c1a1fa744be22c2a9d09c2636dfa4ccc3072",
+        "compiler_jar_sha256": "77018c81a13951b591570a81253a4b38d187e81493e90493049fc0e78406f5f6",
+        "disk_preserved": true,
+        "source_count": 13,
+        "trace": [
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_text exact=true refused=false buffer=true target=res://scripts/YEventText.kt line=fun TextEvent.pick(value: String): String = value",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_named_text exact=true refused=false buffer=true target=res://scripts/YEventText.kt line=fun TextEvent.pick(value: String): String = value",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_integer exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_nested_integer exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_RESULT exact=5 over_budget=false private_refused=true invalid_type_refused=true ambiguous_refused=true omitted_handler=false omitted_consumer=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2f2dd2d3708ede0cf49e66395b71c1a1fa744be22c2a9d09c2636dfa4ccc3072",
+        "compiler_jar_sha256": "77018c81a13951b591570a81253a4b38d187e81493e90493049fc0e78406f5f6",
+        "disk_preserved": true,
+        "source_count": 283,
+        "trace": [
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=ordinary_control exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_text exact=true refused=false buffer=true target=res://scripts/YEventText.kt line=fun TextEvent.pick(value: String): String = value",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_named_text exact=true refused=false buffer=true target=res://scripts/YEventText.kt line=fun TextEvent.pick(value: String): String = value",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_integer exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_CASE case=generic_nested_integer exact=true refused=false buffer=true target=res://scripts/ZEventInteger.kt line=fun IntegerEvent.pick(value: Int): String = value.toString()",
+          "GENERIC_REFERENCE_NAVIGATION_OMITTED file=ZEventInteger.kt refused=true buffer=true",
+          "GENERIC_REFERENCE_NAVIGATION_OMITTED file=ZDispatcherGeneric.kt refused=true buffer=true",
+          "GENERIC_REFERENCE_NAVIGATION_RESULT exact=5 over_budget=true private_refused=true invalid_type_refused=true ambiguous_refused=true omitted_handler=true omitted_consumer=true buffer=true closed=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetauthoredcallbacknavigation",
+    "exit": 0,
+    "markers": [
+      "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true] invisible=true omitted=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0",
+      "[session KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT: 63.7s]"
+    ]
+  },
+  "raw_zip_sha256": "086d588dccdc9920d19e25f428735314178b9b12f1494c34adc4889749eb30ff"
+}

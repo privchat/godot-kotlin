@@ -92,6 +92,8 @@ catch 直接重抛时的 try 结果导航。catch 只重抛其异常绑定时，
 
 Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数的绑定方法引用使用消费签名确定重载。281 文件项目从 1/5 恢复为 5/5。普通函数误用、双接口歧义、不可见或遗漏精确声明时继续拒绝，草稿、磁盘和光标保持完好。 [实跑证据](../logs/development/beta3-p0-infix-callback-reference/manifest.json)
 
+显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

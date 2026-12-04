@@ -1380,11 +1380,22 @@ public final class SourceLookupShape {
                     && selected.getCalleeExpression() == use;
         }
 
+        private boolean explicitCallTypes(KtCallExpression call) {
+            var arguments = call.getTypeArguments();
+            if (arguments.size() > 8) return false;
+            for (var argument : arguments) {
+                if (argument.getProjectionKind() != KtProjectionKind.NONE
+                        || !argument.getAnnotationEntries().isEmpty()
+                        || !type(argument.getTypeReference())) return false;
+            }
+            return true;
+        }
+
         private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
             var list = call.getValueArgumentList();
             var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
             var trailing = call.getLambdaArguments();
-            if (trailing.size() > 1 || !call.getTypeArguments().isEmpty() || arguments.size() > 16) return false;
+            if (trailing.size() > 1 || arguments.size() > 16) return false;
             KtLambdaExpression lambda = trailing.isEmpty() ? null : trailing.get(0).getLambdaExpression();
             for (var argument : arguments) {
                 var expression = argument.getArgumentExpression();
@@ -1397,8 +1408,13 @@ public final class SourceLookupShape {
                 }
             }
             if (lambda == null || lambda.getBodyExpression() == null || !name(callee, true)) return false;
+            boolean selectedInBody = containsUse(lambda.getBodyExpression(), use);
+            // Written types can provide the selected callback's parameter types. Keep every
+            // explicit type in the closure and let clean FIR resolve overloads and substitution.
+            if (!call.getTypeArguments().isEmpty()
+                    && (authoredLambdaBody || !selectedInBody || !explicitCallTypes(call))) return false;
             // Only prove an untouched callback when its result feeds an inferred local or the selected call.
-            if (callee != use && !containsUse(lambda.getBodyExpression(), use)
+            if (callee != use && !selectedInBody
                     && (authoredLambdaBody || !(inferredCallbackInitializer(call) || selectedCallbackReceiver(call)))) return false;
             var parameters = lambda.getValueParameters();
             if (parameters.size() > 8) return false;
@@ -1526,17 +1542,10 @@ public final class SourceLookupShape {
                 }
                 if (call.getValueArguments().size() > 16) return false;
                 var bound = binding(callee.getReferencedName());
-                var typeArguments = call.getTypeArguments();
-                if (!typeArguments.isEmpty()) {
-                    if (authoredLambdaBody || typeArguments.size() > 8 || (!selector && bound != null)) return false;
-                    // A written type can determine the result receiver. Include its full source dependencies
-                    // and leave applicability, overloads and substitution to the clean FIR check.
-                    for (var argument : typeArguments) {
-                        if (argument.getProjectionKind() != KtProjectionKind.NONE
-                                || !argument.getAnnotationEntries().isEmpty()
-                                || !type(argument.getTypeReference())) return false;
-                    }
-                }
+                // A written type can determine the result receiver. Include its source dependencies
+                // and leave applicability, overloads and substitution to the clean FIR check.
+                if (!call.getTypeArguments().isEmpty()
+                        && (authoredLambdaBody || (!selector && bound != null) || !explicitCallTypes(call))) return false;
                 boolean receiverFunction = selector && bound != null && bound.receiverFunction();
                 if (receiverFunction) names.add(callee.getReferencedName());
                 if (!name(callee, selector && !receiverFunction)) return false;

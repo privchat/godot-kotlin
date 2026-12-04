@@ -20200,6 +20200,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 }
 """
 	var extension := source.replace("selected.render(7)", "selected.choose(7)")
+	var generic := extension.replace("renderer.visit(input, policy)", "renderer.visitTyped<CallbackTopic>(input, policy)").replace(
+		"topic: CallbackTopic, flags: CallbackPolicy ->", "topic, flags ->")
 	var property := source.replace("selected.render(7)", "topic.label.caption")
 	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
 		"selected.render(7)", "captured.caption")
@@ -20208,6 +20210,7 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		[source, "CallbackLabel.kt", "fun render(value: Int)", "selected.render(7)", "render"],
 		[source, "CallbackLabel.kt", "fun render(value: String)", 'captured.render("word")', "render"],
 		[extension, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
+		[generic, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
 		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
 	]:
