@@ -429,6 +429,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 带局部 val 的分支结果补全。真实 CodeEdit 在 806 文件的工程中验证 if、when 主体绑定与 try/catch 的块结果接收者。成员、继承成员、扩展函数与扩展属性均按候选闭包补全，遗漏候选时返回空菜单，草稿和磁盘文件保全。 [实跑证据](../logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
 
+带解构和提前退出的接收者补全。真实 CodeEdit 在 806 文件工程验证分支解构结果、Elvis 提前 return 或 throw，以及 catch 直接重抛后的补全。候选闭包不足时返回空菜单，未保存草稿与磁盘内容均保留。 [实跑证据](../logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -450,6 +452,8 @@ Theme 资源条目的空占位。Theme 的字体、图标、样式和音频条�
 清除 Shader 的指定默认纹理槽。`Shader.setDefaultTextureParameter(name, null, index)` 清除指定槽并释放旧引用，保留相邻槽。重新绑定和 Shader 保存重载边界均通过，Kotlin 与官方 C# 的九项结果一致。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
 
 选择性清除 2D 与 3D CPU 粒子曲线。`CPUParticles2D` 与 `CPUParticles3D` 的 `setParamCurve(parameter, null)` 只清除指定参数的曲线，释放旧引用并保留其他曲线。保存重载、重新绑定及释放通过，Kotlin 与官方 C# 的 16 项检查一致。 [实跑证据](../logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
+
+AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2D、AStar3D 与 AStarGrid2D。有限 Double 若窄化为无穷，回调退回引擎的原有距离或预设启发函数。可表示值和显式非有限值沿用官方 C# 行为，三类脚本卸载后原生路径恢复。 [实跑证据](../logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -486,6 +490,8 @@ API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有
 调试器保留嵌套打包数组的类型。真实 Ogg 导入断点的 Watch 可以读取预算内的原生打包字节数组，超过共享预算时拒绝展开，导入状态和原有打包数组 setter 快照保持正常。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
 
 调试器保留 StringName 与 NodePath 字典键。真实作者断点的 Watch 保留命名资源组和路径资源组字典键的原生类型。键归一化碰撞、String 与 StringName 同名及超过预览预算时拒绝整份快照。正常资源读写及原有打包数组局部值仍通过。 [实跑证据](../logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
+
+调试器保留混合标量字典键。真实 Mesh LOD 断点验证有限浮点键与整数、布尔和空键各自保留类型。探针覆盖两个作者断点与 23 项 Watch，浮点别名与非有限键使整份快照拒绝展开，运行时网格不变。 [实跑证据](../logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

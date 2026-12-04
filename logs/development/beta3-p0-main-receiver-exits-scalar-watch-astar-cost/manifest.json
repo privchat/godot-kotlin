@@ -1,0 +1,242 @@
+{
+  "source_commit": "88ea52d9d572d11143320a71b190a1f1ba8da83e",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "exits": {
+    "candidate.build": 0,
+    "scalar-key-locals": 0,
+    "typed-key-control": 0,
+    "packed-locals-control": 0,
+    "receiver-exits": 0,
+    "overlay-control": 0,
+    "astar-costs": 0,
+    "sequence": 0
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "a126c3898ad0a666cb09c7828488b9cae6dcaebf83c7ed8c4d1219341194bd0f",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "a126c3898ad0a666cb09c7828488b9cae6dcaebf83c7ed8c4d1219341194bd0f",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "11fc7f4c9174886e8da23f5a58556da2eadf667b644c682ce929d3148ad208d2",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "4868ea1306d9f59628f06f0479d87633c85c67c33fd1d1ad77b8854b99e7f300"
+  },
+  "codeedit": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "a126c3898ad0a666cb09c7828488b9cae6dcaebf83c7ed8c4d1219341194bd0f",
+        "compiler_jar_sha256": "11fc7f4c9174886e8da23f5a58556da2eadf667b644c682ce929d3148ad208d2",
+        "disk_preserved": true,
+        "source_count": 6,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=if_destructured_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=elvis_return actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=elvis_throw actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=try_destructured_result_and_rethrow actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=5 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "a126c3898ad0a666cb09c7828488b9cae6dcaebf83c7ed8c4d1219341194bd0f",
+        "compiler_jar_sha256": "11fc7f4c9174886e8da23f5a58556da2eadf667b644c682ce929d3148ad208d2",
+        "disk_preserved": true,
+        "source_count": 806,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=if_destructured_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=elvis_return actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=elvis_throw actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=try_destructured_result_and_rethrow actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZProperty.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=5 omitted_extension=true omitted_property=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "astar_kotlin": {
+    "source_commit": "88ea52d9d572d11143320a71b190a1f1ba8da83e",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "passed": true,
+    "standard_editor": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "signature_exit": 0
+    },
+    "native_library_sha256": "a126c3898ad0a666cb09c7828488b9cae6dcaebf83c7ed8c4d1219341194bd0f",
+    "kotlin": {
+      "passed": true,
+      "warmup_exit": 0,
+      "warmup_seconds": 3.8,
+      "warmup_log": "kotlin-warmup.log",
+      "warmup_diagnostics": [],
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "ASTAR_COST kind=2d stock=direct weighted=alternate posinf=alternate negative=alternate nan=alternate wide_edge=direct wide_estimate=direct wide_negative=direct inf_estimate=alternate finite_max=alternate recovered=alternate detached=true",
+        "ASTAR_COST kind=3d stock=direct weighted=alternate posinf=alternate negative=alternate nan=alternate wide_edge=direct wide_estimate=direct wide_negative=direct inf_estimate=alternate finite_max=alternate recovered=alternate detached=true",
+        "ASTAR_COST kind=grid2d stock=direct weighted=alternate posinf=alternate negative=alternate nan=direct wide_edge=direct wide_estimate=direct wide_negative=direct inf_estimate=alternate finite_max=alternate recovered=alternate detached=true"
+      ],
+      "diagnostics": [],
+      "result": [
+        "ASTAR_COST_RESULT failures=0"
+      ],
+      "log": "kotlin-runtime.log",
+      "cleanup": {
+        "instance_create": "3",
+        "instance_free": "3",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "astar_reference": {
+    "provenance": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "dotnet_build_exit": 0,
+    "dotnet_build_seconds": 1.1,
+    "dotnet": "10.0.403",
+    "native": {
+      "exit": 0,
+      "seconds": 0.2,
+      "warmup_exit": 0,
+      "trace": [
+        "ASTAR_COST kind=2d stock=direct weighted=alternate posinf=alternate negative=alternate nan=alternate wide_edge=alternate wide_estimate=alternate wide_negative=alternate inf_estimate=alternate finite_max=alternate recovered=alternate detached=true",
+        "ASTAR_COST kind=3d stock=direct weighted=alternate posinf=alternate negative=alternate nan=alternate wide_edge=alternate wide_estimate=alternate wide_negative=alternate inf_estimate=alternate finite_max=alternate recovered=alternate detached=true",
+        "ASTAR_COST kind=grid2d stock=direct weighted=alternate posinf=alternate negative=alternate nan=direct wide_edge=alternate wide_estimate=alternate wide_negative=alternate inf_estimate=alternate finite_max=alternate recovered=alternate detached=true"
+      ],
+      "result": [
+        "ASTAR_COST_RESULT failures=0"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "warmup_exit": 0,
+      "trace": [
+        "ASTAR_COST kind=2d stock=direct weighted=alternate posinf=alternate negative=alternate nan=alternate wide_edge=alternate wide_estimate=alternate wide_negative=alternate inf_estimate=alternate finite_max=alternate recovered=alternate detached=true",
+        "ASTAR_COST kind=3d stock=direct weighted=alternate posinf=alternate negative=alternate nan=alternate wide_edge=alternate wide_estimate=alternate wide_negative=alternate inf_estimate=alternate finite_max=alternate recovered=alternate detached=true",
+        "ASTAR_COST kind=grid2d stock=direct weighted=alternate posinf=alternate negative=alternate nan=direct wide_edge=alternate wide_estimate=alternate wide_negative=alternate inf_estimate=alternate finite_max=alternate recovered=alternate detached=true"
+      ],
+      "result": [
+        "ASTAR_COST_RESULT failures=0"
+      ],
+      "diagnostics": []
+    },
+    "standard_codesign_exit": 0,
+    "standard_binary_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "passed": true
+  },
+  "astar_overflow_cases": [
+    "wide_edge",
+    "wide_estimate",
+    "wide_negative"
+  ],
+  "members": {
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "f31b16b6d741ade33d49ba25ef09e1122c8b5e945b568c1b7d8846ff3f0c6727",
+    "scalar-key-locals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "scalar-key-locals.log": "6ed15244623e319a449c427c88f7fbbebcdc005129acfe0acc5f9c2cb7941517",
+    "typed-key-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "typed-key-control.log": "1a5349083512aaff32913ef7e3ed0eb5584818b7d60c93dd6f281dcae854d4ed",
+    "packed-locals-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "packed-locals-control.log": "436cf07dbab03c8066dd9e253d1743a140b5f5578bf16ad1468c3de995e8fae5",
+    "receiver-exits.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "receiver-exits.log": "6ab32d2d1d80131899009741386f36810138dc13f1ea16d887364586d2e9f3db",
+    "overlay-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-control.log": "400fe4d9c26bfdd42ad5683f27bbc6a2e5ce3c20b33e6281bc63298dd51ea4c7",
+    "astar-costs.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "astar-costs.log": "e1b3a1c06f3cec7a826cf5c41fb5228891a63978bb5fbac7af700314faa311ad",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source-sha": "fb0b4d3206291ddaf36dc78e6525e0e557fe8a0e05c9370db3400ccdbfe56b36",
+    "before.sha256": "a55de2600e897bf169b483c67b92178282999073772c2b39cd965ed0072f5c0c",
+    "after.sha256": "a55de2600e897bf169b483c67b92178282999073772c2b39cd965ed0072f5c0c",
+    "scalar-key-locals.engine.log": "05e3e4b6cc1c84e321e38fdfd4cee21c5c1474ad259c11378c375faeeee98eec",
+    "scalar-key-locals.engine.sha256": "90997dcb1f349d3582a7d158255d83327a3e2ee355589cb7cc8c8f4640ee83e5",
+    "typed-key-control.engine.log": "76686807ffa2d2fa55bb701dc55d09710edd6b40983aabc6cc249f68c9d6b4af",
+    "packed-locals-control.engine.log": "2b6a7112afe6a90766826f0987b97fa40be5bb5bcd1d4a268d467a3e75f24282",
+    "overlay-control.engine.log": "97a133b8594ac26e56d73d613671b73efbc60b238f29fa6186656529bd1d141e",
+    "codeedit/preflight/manifest.json": "e7b70554d84552c2d6a9bc4dabec9c8cf7dfef0341a59c09b71a563f1c3e50d9",
+    "codeedit/preflight/raw.zip": "4cb9b3664d3fcdf9186610c0abb7559bfacb01be43449092dbffc17fd90e5622",
+    "codeedit/fixture/run-menu.py": "c38619268346031f883874f49ece41d146e91fa1eefab3119da73f4c14dc1b6a",
+    "codeedit/fixture/menu-probe.gd": "120b5a61e0d7779619ef6841896e8e4a4d3c5f83039725620ba7278a96eebea4",
+    "codeedit/main/small.engine.log": "46e716cf9eb28df1e465f11324812ac4e1227c3c0ccbafc2dd7aff3b020d7095",
+    "codeedit/main/result.json": "c4fcab85546f17d5411bae1dac250711011ac79c17c0d8cd3abb4d9f174f749b",
+    "codeedit/main/large.engine.log": "3c12e24ea05e86e5be6b3377a59e2bc4c21ea02110b99c7fd5c1361b4a243e80",
+    "debug/preflight-manifest.json": "e46828c4d88b27ff1320f04c7de80ec941752b715134e71c6870a3c0918dcfb6",
+    "debug/preflight-raw.zip": "b18a9bbae48e3cf5814ff2a6e8bdf067147c48c4cef6ecab88f08e9b62542bf6",
+    "astar/preflight-manifest.json": "1aadffc1b848f93ebfe0f01a50b6f2ae16df1d71a91cd64b02ceb0a3d617ab17",
+    "astar/first-sequence.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "astar/all-generated-astar-costs.txt": "8712a120327018c3ed411a2e8ec1c7ff44fdc1cfc541b39d99d39522c0abf967",
+    "astar/generated-recheck.log": "153ab0f33d245d185dcf7bc47980770b80a586257443fdd9c3b297e5f4b67666",
+    "astar/generated-callbacks.txt": "7d5d208f2cf3ba8c2ce04ea8192edfa77e165034b96b4da559b9500beca0b325",
+    "astar/preflight/staged/binding/src/scripts/kotlin/kotlin_astar_cost_grid2d.kt": "c0097acd772ef8338882ab4bdd3c1eaf330aff3a4c97e676c2f362f7a7e33ca7",
+    "astar/preflight/staged/binding/src/scripts/kotlin/kotlin_astar_cost_3d.kt": "68d89e8524d54f023c328902bcac255dc2298a23874262f9dbcb67170b9e19a2",
+    "astar/preflight/staged/binding/src/scripts/kotlin/kotlin_astar_cost_2d.kt": "8dfe2431090f24a063c2d6ac16262ba9860c78095b7d4ee8682b4afea7e80d09",
+    "astar/preflight/staged/parity/astar-cost-domain/probe.gd": "8813be1eacd0cc4790f96a15c5238729db9740d55150843d12f56fb840e63908",
+    "astar/preflight/staged/parity/astar-cost-domain/astar_cost_2d.gd": "1effc7eb8d31ca892cb233e9b9ca9121a8a6896700064108b7853fbbf42ced9d",
+    "astar/preflight/staged/parity/astar-cost-domain/run.py": "1bbe11392799cf9361af1a7713bec2e526862bdee309b79761ce3f43c39a00bb",
+    "astar/preflight/staged/parity/astar-cost-domain/astar_cost_3d.gd": "d78aa6a8e3613ceb3c2dc95c2ce86051a4e5920bc95a1e49c8f709f3da3a9e39",
+    "astar/preflight/staged/parity/astar-cost-domain/astar_cost_grid2d.gd": "7066171e42b3b6b070d67ff118090d3e7adf486df9c6b844e5894d2322e7eba1",
+    "astar/preflight/staged/parity/csharp-reference/scripts/AStarCostGrid2D.cs": "8962484d95de6b2e0282c4ffe91068fffeec5b8ceb1106e2ea67a483ca774f32",
+    "astar/preflight/staged/parity/csharp-reference/scripts/AStarCost3D.cs": "f216f43ba1c3dd44dac4ac8d936a893aa9f7fc79b5f2172f6a0f40197b9b4d0c",
+    "astar/preflight/staged/parity/csharp-reference/scripts/AStarCost2D.cs": "6499c416f03da66db793812b09dae69e2c005198bdd191978e69d8c8a7a36457",
+    "astar/preflight/weighted/proof/csharp-reference-codesign.log": "e48e3860b0bd00367aaf389520b5f296304dc429fa7e13d1349a863af99c29c2",
+    "astar/preflight/weighted/proof/native-warmup.log": "7ed064fff1f7237fd0d6e4e3200d16e9d96754507390b00d5eb40df9dfe8514f",
+    "astar/preflight/weighted/proof/csharp-engine.log": "4b1630477e449194081ec68c27406e128c2d3d05034e7d8b9ac2c9938fc0a76f",
+    "astar/preflight/weighted/proof/csharp-warmup-engine.log": "4e8975f9a785d9272c1853222ab26ab646df337cb30778de7c9656d165264abe",
+    "astar/preflight/weighted/proof/native-warmup-engine.log": "ab05d16c86ced989080f5f5096bcb8c02909c89e723113e644fdedb37e7d3a94",
+    "astar/preflight/weighted/proof/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+    "astar/preflight/weighted/proof/csharp-stdout.log": "3340b417418e3fa663c70ac53fdbb1709c3b2a0c0e47e59f8426d9f88debe286",
+    "astar/preflight/weighted/proof/csharp-warmup.log": "6e9b6ba43f011a253514e06426c68e0fdc40f3f2658a565579a4eed43aadb4ce",
+    "astar/preflight/weighted/proof/dotnet-build.log": "3c1bf1773d033e60de863fb0e32e0887d2f70c5a1a00358fd098b045e8a754b1",
+    "astar/preflight/weighted/proof/native-engine.log": "87b8dce01888eb26866c2b9c250e9ca143ee40608c17bdfb0b413db430528b23",
+    "astar/preflight/weighted/proof/native-stdout.log": "08428acdecc53828ffe7e12448aebb6f68092fb48455015cf64d09214531fbe7",
+    "astar/preflight/astar-cost.patch": "62657c43c6226f42c62aa5382ca35964691fbc6e1a0fef2037721e687f9082f1",
+    "astar/preflight/api-docs.patch": "5906b53a5ad6a5329c900d83124fd087441d9bb036148c1d2cc58cce74701947",
+    "astar/preflight/weighted/preflight-result.json": "4f90ae6e972b99ef7d3d89816d9d3df04c89e674fec00cdc089cbefd6e0b5932",
+    "astar/kotlin/result.json": "dec1400827a4ad3d88859b58d67d64c13b43fb27349c041a18ff364886a92e30",
+    "astar/kotlin/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+    "astar/kotlin/logs/kotlin-runtime-engine.log": "7b99c59d5a96320778729cc1a5077946ced9003d9ab95edd501a9d2766b80567",
+    "astar/kotlin/logs/kotlin-runtime.log": "264b639c8c671b615fc9a44adebb21dedafdfe9c94be7ec65dc005a8ce4912a1",
+    "astar/kotlin/logs/kotlin-warmup-engine.log": "ab05d16c86ced989080f5f5096bcb8c02909c89e723113e644fdedb37e7d3a94",
+    "astar/kotlin/logs/kotlin-warmup.log": "295339ae69770091847dc616682c51ef556b6c1ad6f25abb159d64045e8978af"
+  },
+  "raw_zip_sha256": "b06c7d1919e555887b185baff2b5da201ce0624d06ebb134b61b54163d9b3a14"
+}

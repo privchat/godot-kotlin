@@ -77,6 +77,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 带解构和提前退出的接收者补全**。真实 CodeEdit 在 806 文件工程验证分支解构结果、Elvis 提前 return 或 throw，以及 catch 直接重抛后的补全。候选闭包不足时返回空菜单，未保存草稿与磁盘内容均保留。 [实跑证据](logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
+
+- [x] **P0-03 · 调试器保留混合标量字典键**。真实 Mesh LOD 断点验证有限浮点键与整数、布尔和空键各自保留类型。探针覆盖两个作者断点与 23 项 Watch，浮点别名与非有限键使整份快照拒绝展开，运行时网格不变。 [实跑证据](logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
+
+- [x] **P0-05／07 · AStar 代价回调遵守原生 Float32 位宽**。官方 beta3 无头实测 AStar2D、AStar3D 与 AStarGrid2D。有限 Double 若窄化为无穷，回调退回引擎的原有距离或预设启发函数。可表示值和显式非有限值沿用官方 C# 行为，三类脚本卸载后原生路径恢复。 [实跑证据](logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
+
 - [x] **P0-04／05 · API 覆盖率门禁核对可空签名**。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
   同一候选的脚本生成器整组复验退出 0。288 个拒绝用例、28 个正向或重写用例通过；错误声明未覆盖上次正常部署，恢复构建后的原生库摘要一致。 [原始证据](logs/development/beta3-p0-main-generator-regression-complete/manifest.json)
