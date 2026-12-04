@@ -1,12 +1,18 @@
 @tool
 extends EditorPlugin
 
-const ARRAY_ROWS := "@PROFILE@" == "native-resource-rows"
-const DETAIL := "NATIVE_RESOURCE_ROWS_INSPECTOR" if ARRAY_ROWS else "NATIVE_RESOURCE_GROUPS_INSPECTOR"
+const INDEXED_ROWS := "@PROFILE@" == "indexed-resource-rows"
+const ARRAY_ROWS := INDEXED_ROWS or "@PROFILE@" == "native-resource-rows"
+const DETAIL := "INDEXED_RESOURCE_ROWS_INSPECTOR" if INDEXED_ROWS else ("NATIVE_RESOURCE_ROWS_INSPECTOR" if ARRAY_ROWS else "NATIVE_RESOURCE_GROUPS_INSPECTOR")
 const TRACE := "CSHARP_" + DETAIL
 
 
 func _rows() -> Array:
+	if INDEXED_ROWS:
+		return [
+			[&"inspectorMeshes", -2147483648, 0, &"Mesh", BoxMesh.new(), SphereMesh.new(), true],
+			[&"inspectorRequired", 2147483647, 0, &"Mesh", SphereMesh.new(), BoxMesh.new(), false],
+		]
 	if ARRAY_ROWS:
 		return [
 			[&"playlists", ^"Sound", 0, &"AudioStream", AudioStreamWAV.new(), AudioStreamWAV.new(), true],
@@ -140,8 +146,13 @@ func _probe() -> void:
 		metadata = _hint(resource, row) and metadata
 	EditorInterface.inspect_object(resource)
 	await _frames(8)
+	var guarded := true
+	if INDEXED_ROWS and script.resource_path.get_extension() == "kt":
+		var inspector := EditorInterface.get_inspector()
+		guarded = _widget(inspector, &"alternatives") == null and _widget(inspector, &"requiredMeshes") == null
+		print(DETAIL + "_LONG_KEYS_STORAGE_ONLY ", guarded)
 	var ids: Array[int] = []
-	var edited := true
+	var edited := guarded
 	for row in rows:
 		var outer := _widget(EditorInterface.get_inspector(), row[0])
 		if outer == null:

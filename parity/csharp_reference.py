@@ -4267,6 +4267,14 @@ def compare_shape_cast_snapshots(binary, project, env, dev):
     return result
 
 
+def compare_indexed_resource_rows(binary, project, env, dev):
+    return compare_flat_packed_maps(
+        binary, project, env, dev, "indexed-resource-rows", "IndexedResourceRowsReference.cs", "3",
+        "methods=true detached=true applied=true text=true binary=true cleared=true retained=true released=true",
+        inspector_probe=ROOT / "parity/native-resource-groups-inspector/probe.gd",
+    )
+
+
 def compare_native_resource_rows(binary, project, env, dev):
     return compare_flat_packed_maps(
         binary, project, env, dev, "native-resource-rows", "NativeResourceRowsReference.cs", "4",
@@ -5695,6 +5703,9 @@ def main():
     ogg_packet_pages_report = compare_ogg_packet_pages(binary, project, env, dev)
     report["ogg_packet_pages"] = ogg_packet_pages_report
     print(f"ogg_packet_pages: {'passed' if ogg_packet_pages_report['passed'] else 'FAILED'}")
+    indexed_resource_rows_report = compare_indexed_resource_rows(binary, project, env, dev)
+    report["indexed_resource_rows"] = indexed_resource_rows_report
+    print(f"indexed_resource_rows: {'passed' if indexed_resource_rows_report['passed'] else 'FAILED'}")
     native_resource_rows_report = compare_native_resource_rows(binary, project, env, dev)
     report["native_resource_rows"] = native_resource_rows_report
     print(f"native_resource_rows: {'passed' if native_resource_rows_report['passed'] else 'FAILED'}")
@@ -5753,6 +5764,7 @@ def main():
         all(s["exit"] == 0 for s in steps)
     report["passed"] = report["passed"] and native_resource_groups_report["passed"]
     report["passed"] = report["passed"] and native_resource_rows_report["passed"]
+    report["passed"] = report["passed"] and indexed_resource_rows_report["passed"]
     report["passed"] = report["passed"] and ogg_packet_pages_report["passed"]
     report["passed"] = report["passed"] and astar_grid_snapshots_report["passed"]
     report["passed"] = report["passed"] and graph_connection_snapshots_report["passed"]

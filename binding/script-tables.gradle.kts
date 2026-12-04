@@ -2222,13 +2222,15 @@ data class ResourceGroupShape(val outer: String, val inner: String?, val classNa
     val valueClass: String get() = "${collectionName}Value"
     val reader: String get() = (if (nullable) "nullable" else "required") + collectionName
     val keyTypes: String get() = listOfNotNull(outer, inner).joinToString(", ") { key ->
-        if (key == "String") key else "godot.scripting.$key"
+        if (key in setOf("String", "Int", "Long")) key else "godot.scripting.$key"
     }
 
     private fun keyConstant(key: String): String = "godot.binding." + when (key) {
         "String" -> "RESOURCE_TEXT_KEY"
         "NodePath" -> "RESOURCE_PATH_KEY"
         "StringName" -> "RESOURCE_NAME_KEY"
+        "Int" -> "RESOURCE_INT_KEY"
+        "Long" -> "RESOURCE_LONG_KEY"
         else -> error("Unsupported resource key: $key")
     }
 
@@ -2236,6 +2238,7 @@ data class ResourceGroupShape(val outer: String, val inner: String?, val classNa
         "String" -> 4
         "NodePath" -> 22
         "StringName" -> 21
+        "Int", "Long" -> 2
         else -> error("Unsupported resource key: $key")
     }
 
@@ -2254,7 +2257,7 @@ data class ResourceGroupShape(val outer: String, val inner: String?, val classNa
 }
 
 val resourceGroupPattern = Regex("""Map<(String|NodePath|StringName), Map<(String|NodePath|StringName), ([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
-val resourceRowPattern = Regex("""Map<(String|NodePath|StringName), List<([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
+val resourceRowPattern = Regex("""Map<(String|NodePath|StringName|Int|Long), List<([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
 
 fun resourceGroupShape(type: String): ResourceGroupShape? {
     resourceRowPattern.matchEntire(type)?.destructured?.let { (outer, className, nullable) ->

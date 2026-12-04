@@ -316,6 +316,8 @@ Font.findVariationWithCoordinates 支持数字 OpenType 轴标签和文本轴名
 
 TriangleMesh 的 intersectRaySnapshot 和 intersectSegmentSnapshot 返回包含交点、法线及面编号的独立快照，未命中或输入无效时返回 null。官方 beta3 Kotlin 与 C# 在真实 BVH 上命中两个不同的面，并验证重建、释放后快照保留及原字典入口。 [实跑证据](../logs/development/beta3-p0-triangle-mesh-hits/manifest.json)
 
+资源列表支持 Int 和 Long 键。Int 键在真实 Inspector 中通过上下界、网格替换和撤销重做。Long 键保留完整 64 位精度，沿用仅存储策略。官方 beta3 Kotlin 与 C# 验证 MeshLibrary／GridMap 应用、文本和二进制资源重载、快照与释放，Kotlin 对错型整次拒绝。 [实跑证据](../logs/development/beta3-p0-indexed-resource-rows/manifest.json)
+
 自定义导出平台在实际 `--export-pack` 请求中分别接收 `_export_pack` 和 `_export_zip`。Kotlin Pack 按预设检查 `kotlin_pack` 能力，再用引擎保存 PCK 或 ZIP。[官方 C# 对照](../logs/development/beta3-p0-portable-data-export/result.json)
 
 自定义导出平台也接收 `--export-patch` 的 `_export_pack_patch` 和 `_export_zip_patch`。显式基包由引擎加载，Kotlin Pack 调用原生补丁保存路径。两个格式均验证从基包加载未变资源，并从补丁加载新场景内容。缺失基包由引擎拒绝，无效预设由平台拒绝。[官方 C# 对照](../logs/development/beta3-p0-portable-patch-export/result.json)

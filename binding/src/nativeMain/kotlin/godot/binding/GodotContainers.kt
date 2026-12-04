@@ -1594,6 +1594,15 @@ internal val RESOURCE_PATH_KEY = ResourceGroupKey(
     GDEXTENSION_VARIANT_TYPE_NODE_PATH, NodePath::path, { CValue.Prop(NodePathValue(it)) }, ::readPathGroupKey,
 )
 
+internal val RESOURCE_INT_KEY = ResourceGroupKey(
+    GDEXTENSION_VARIANT_TYPE_INT, Int::toString, { CValue.Number(it.toLong()) },
+    { key -> readIntGroupKey(key)?.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt() },
+)
+
+internal val RESOURCE_LONG_KEY = ResourceGroupKey(
+    GDEXTENSION_VARIANT_TYPE_INT, Long::toString, { CValue.Number(it) }, ::readIntGroupKey,
+)
+
 internal class ResourceGroupShape<K : Any, L : Any>(
     val outer: ResourceGroupKey<K>, val inner: ResourceGroupKey<L>, val className: String, val nullable: Boolean,
 ) {
