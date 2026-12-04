@@ -1,6 +1,8 @@
 @tool
 extends EditorPlugin
 
+const CARRIAGE_RETURN_LEGEND := "Carriage returns are shown as \\r. Literal backslashes are doubled."
+
 const MENU_LABEL := "Compare Script Buffer with Git Index"
 const BRANCH_MENU_LABEL := "Compare Local Git Branch"
 const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
@@ -377,7 +379,7 @@ func _compare_current_buffer() -> void:
 	# TextEdit drops carriage returns, which would hide CRLF-only changes.
 	var escape_rows := _diff_contains_carriage_returns(hunks)
 	if escape_rows:
-		rows.append("Carriage returns are shown as \\r. Literal backslashes are doubled.")
+		rows.append(CARRIAGE_RETURN_LEGEND)
 	var old_unterminated: int = diff.get("old_unterminated_line", 0)
 	var new_unterminated: int = diff.get("new_unterminated_line", 0)
 	for hunk: Dictionary in hunks:
@@ -385,11 +387,15 @@ func _compare_current_buffer() -> void:
 		for line: Dictionary in hunk["diff_lines"]:
 			var content := str(line["content"])
 			if escape_rows:
-				content = content.replace("\\", "\\\\").replace("\r", "\\r")
+				content = _escape_diff_text(content)
 			rows.append(str(line["status"]) + content)
 			if line["old_line_no"] == old_unterminated or line["new_line_no"] == new_unterminated:
 				rows.append("\\ No newline at end of file")
 	_show_result("\n".join(rows))
+
+
+func _escape_diff_text(text: String) -> String:
+	return text.replace("\\", "\\\\").replace("\r", "\\r")
 
 
 func _diff_contains_carriage_returns(hunks: Array) -> bool:
@@ -468,6 +474,9 @@ func _compare_branch() -> void:
 		elif comparison["relation"] == "fast-forward":
 			_file_snapshot = snapshot
 	var patch: String = comparison["patch"]
+	if "\r" in patch:
+		heading += "\n" + CARRIAGE_RETURN_LEGEND
+		patch = _escape_diff_text(patch)
 	if comparison.get("patch_omitted", false):
 		_show_result(heading + "\nThe patch is unavailable within the preview limits. The Apply menu verifies the exact file set separately.")
 	else:

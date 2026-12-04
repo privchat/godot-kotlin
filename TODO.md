@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-06 · 分支和 tracker 的 CRLF 差异显示**。本地分支比较和关联工作树 tracker 预览可区分 CRLF、LF 和字面反斜杠。官方 beta3 两个真实 Tools 菜单均由退出 1 转为 0，比对提交期间保全索引、引用和工作区。未保存缓冲区、差异上限、过滤及适配器释放回归通过。 [实跑证据](logs/development/beta3-p0-vcs-branch-tracker-crlf/manifest.json)
+
 - [x] **瓦片与导航主线组合复验**。干净提交 `0d071830c` 组合已经核验的原生库和编辑器组件。瓦片、Inspector 和两种索引规模的 when 导航均退出 0。首轮导航夹具缺少编译库，补齐后通过，夹具现在会提前报告缺件。[原始证据](logs/development/beta3-p0-main-tile-when-navigation/manifest.json)
 
 - [x] **P0-02 · when 接收者的 Elvis 导航**。when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直接回退调用推断。官方 beta3 CodeEdit 在 6 和 786 个源码文件中各验证四处精确跳转。更精确的回退超出单文件预算时，拒绝误跳到宽类型重载，保留未保存文本和磁盘。已登记无头常规门禁。 [实跑证据](logs/development/beta3-p0-when-elvis-subject-navigation/manifest.json)

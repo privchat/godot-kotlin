@@ -62,6 +62,14 @@ func _run() -> void:
 	changed = changed and "-base content" in panel.text and "+incoming content" in panel.text
 	changed = changed and "Staged draft" not in panel.text and "Unsaved disk" not in panel.text
 	var visible := changed and panel.is_visible_in_tree() and not panel.editable
+	var slash := String.chr(92)
+	var patch_rows := panel.text.split("\n") if panel != null else PackedStringArray()
+	var crlf := "Carriage returns are shown as " + slash + "r. Literal backslashes are doubled." in patch_rows
+	crlf = crlf and "-identical tracker text" + slash + "r" in patch_rows and "+identical tracker text" in patch_rows
+	crlf = crlf and "-tracker literal " + slash + slash + "r" + slash + "r" in patch_rows
+	crlf = crlf and "+tracker literal " + slash + slash + "r" in patch_rows
+	if panel != null and not crlf:
+		print("VCS_LINKED_CRLF_RENDERED ", panel.text.c_escape())
 	var matches := _has("refs/remotes/origin/same", "already matches the checked-out commit")
 	var aligned := _has("refs/remotes/origin/empty", "the committed trees match")
 	var divergent := _has("refs/remotes/origin/diverged", "cannot fast-forward")
@@ -80,10 +88,10 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
 	await get_tree().process_frame
 	var repeated := was_visible and not is_instance_valid(again) and _action().is_empty()
-	var ok := (changed and visible and matches and aligned and divergent and unknown
+	var ok := (changed and visible and crlf and matches and aligned and divergent and unknown
 		and symbolic and revision and local and budget and freed and repeated)
 	print("VCS_LINKED_PREVIEW changed=", changed, " visible=", visible, " matches=", matches, " same_tree=", aligned,
-		" divergent=", divergent, " refusal=", unknown and symbolic and revision and local and budget,
+		" divergent=", divergent, " crlf=", crlf, " refusal=", unknown and symbolic and revision and local and budget,
 		" cleaned=", freed and repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
@@ -95,8 +103,11 @@ def fixture(root, extension_dir):
     git(primary, "init", "-qb", "main")
     author = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
     tracked = primary / "level with spaces.txt"
+    endings = primary / "line endings.txt"
+    git(primary, "config", "core.autocrlf", "false")
     tracked.write_text("first common content\n")
-    git(primary, "add", "--", tracked.name)
+    endings.write_bytes(b"identical tracker text\r\ntracker literal \\r\r\n")
+    git(primary, "add", "--", tracked.name, endings.name)
     git(primary, *author, "commit", "-qm", "common")
     common = git(primary, "rev-parse", "HEAD").strip()
     tracked.write_text("base content\n")
@@ -104,6 +115,7 @@ def fixture(root, extension_dir):
     current = git(primary, "rev-parse", "HEAD").strip()
     git(primary, "switch", "-qc", "incoming")
     tracked.write_text("incoming content\n")
+    endings.write_bytes(b"identical tracker text\ntracker literal \\r\n")
     git(primary, *author, "commit", "-qam", "incoming")
     target = git(primary, "rev-parse", "HEAD").strip()
     git(primary, "branch", "large", target)
@@ -145,11 +157,11 @@ def main():
         (root / "home").mkdir()
         primary, linked, live, facts = fixture(root, args.extension_dir)
         admin = Path(git(linked, "rev-parse", "--absolute-git-dir").strip())
-        paths = (live, admin / "HEAD", admin / "index", primary / ".git/index")
+        paths = (live, linked / "line endings.txt", admin / "HEAD", admin / "index", primary / ".git/index")
         before = {path: path.read_bytes() for path in paths}
         refs = git(primary, "show-ref")
         result = run(args.engine, linked, "--editor")
-        assert "VCS_LINKED_PREVIEW changed=true visible=true matches=true same_tree=true divergent=true refusal=true cleaned=true ok=true" in result["output"]
+        assert "VCS_LINKED_PREVIEW changed=true visible=true matches=true same_tree=true divergent=true crlf=true refusal=true cleaned=true ok=true" in result["output"]
         assert "KotlinGitStatus factory: allocated=10 freed=10 live=0" in result["output"]
         refused = run(args.engine, primary, "--editor")["output"]
         git(primary, "config", "filter.probe.clean", "/usr/bin/false")

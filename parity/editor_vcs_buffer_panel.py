@@ -247,12 +247,21 @@ func _run() -> void:
 		return
 	var changed := false
 	var visible := false
+	var crlf := false
 	if panel != null:
 		var commits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://commits.json"))
 		changed = panel.text.begins_with(commits.current + " → feature/map-content (" + commits.target + ")")
 		changed = changed and "-Current commit content" in panel.text and "+Target branch content" in panel.text
 		changed = changed and "Binary files" in panel.text and "Staged draft" not in panel.text and "Unsaved disk" not in panel.text
 		visible = panel.is_visible_in_tree() and not panel.editable
+		var slash := String.chr(92)
+		var rows := panel.text.split("\n")
+		crlf = "Carriage returns are shown as " + slash + "r. Literal backslashes are doubled." in rows
+		crlf = crlf and "-identical text" + slash + "r" in rows and "+identical text" in rows
+		crlf = crlf and "-literal " + slash + slash + "r" + slash + "r" in rows
+		crlf = crlf and "+literal " + slash + slash + "r" in rows
+		if not crlf:
+			print("VCS_BRANCH_CRLF_RENDERED ", panel.text.c_escape())
 		if not changed:
 			print("VCS_BRANCH_RENDERED ", panel.text)
 	var same := _compare("same-tree")
@@ -273,9 +282,9 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and not is_instance_valid(reopened) and _menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and changed and visible and identical and invalid and budget and removed and repeated
+	var ok := DisplayServer.get_name() == "headless" and changed and visible and crlf and identical and invalid and budget and removed and repeated
 	print("VCS_BRANCH_PANEL changed=", changed, " visible=", visible, " identical=", identical, " invalid=", invalid,
-		" budget=", budget, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" crlf=", crlf, " budget=", budget, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -289,15 +298,19 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=probe@example.invalid")
     level = project / "level with spaces.txt"
     binary = project / "opaque.bin"
+    endings = project / "line endings.txt"
+    git(project, "config", "core.autocrlf", "false")
     level.write_text("Current commit content\n")
     binary.write_bytes(b"base\0binary")
-    git(project, "add", "--", level.name, binary.name)
+    endings.write_bytes(b"identical text\r\nliteral \\r\r\n")
+    git(project, "add", "--", level.name, binary.name, endings.name)
     git(project, *author, "commit", "-qm", "Current snapshot")
     current = git(project, "rev-parse", "HEAD").strip()
     git(project, "checkout", "-qb", "feature/map-content")
     level.write_text("Target branch content\n")
     binary.write_bytes(b"target\0binary")
-    git(project, "add", "--", level.name, binary.name)
+    endings.write_bytes(b"identical text\nliteral \\r\n")
+    git(project, "add", "--", level.name, binary.name, endings.name)
     git(project, *author, "commit", "-qm", "Compared snapshot")
     target = git(project, "rev-parse", "HEAD").strip()
     git(project, "checkout", "-qb", "oversize", current)
@@ -313,12 +326,12 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     git(project, "add", "--", level.name)
     level.write_text("Unsaved disk\n")
     git_dir = project / ".git"
-    observed = [level, binary, git_dir / "HEAD", git_dir / "index", *sorted((git_dir / "refs").rglob("*"))]
+    observed = [level, binary, endings, git_dir / "HEAD", git_dir / "index", *sorted((git_dir / "refs").rglob("*"))]
     before = {path: path.read_bytes() for path in observed if path.is_file()}
     result = run(engine, project, "--editor")
     assert all(path.read_bytes() == data for path, data in before.items())
     assert not large.exists() and not list(git_dir.rglob("*.lock"))
-    assert "VCS_BRANCH_PANEL changed=true visible=true identical=true invalid=true budget=true removed=true repeated=true ok=true" in result["output"]
+    assert "VCS_BRANCH_PANEL changed=true visible=true identical=true invalid=true crlf=true budget=true removed=true repeated=true ok=true" in result["output"], result["output"]
     assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=6 freed=6 live=0" in result["output"]
     git(project, "config", "filter.probe.clean", "/usr/bin/false")
     (project / "filtered-comparison").touch()
