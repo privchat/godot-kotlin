@@ -157,6 +157,8 @@
 
 - [x] **音频、图像、资源、调试与编辑器联合复验**。从干净提交 36e34de30 构建同一原生库和编辑器组件，16 条命令全部退出 0。覆盖两个交接门禁、整数键资源与真实 Inspector、私有算术帧、138 个场景 UID、第二标签四次未保存修改和限定 when 导航。[同构建产物与日志](logs/development/beta3-p0-audio-texture-resource-arithmetic-codeedit-integrated/manifest.json)
 
+- [x] **比较调试与资源加载联合复验**。从干净提交 48b35859e 构建同一原生库和编辑器组件。真实远程调试核对 44 个停点、24 个独立帧及负控。同步资源交接、线程加载、原有错误域和 139 个场景 UID 均通过，11 条命令全部退出 0。[同构建证据](logs/development/beta3-p0-resource-compare-integrated/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

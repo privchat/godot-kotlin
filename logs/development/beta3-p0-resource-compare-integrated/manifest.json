@@ -1,0 +1,941 @@
+{
+  "tested_commit": "48b35859e0a9512689c0ea438fa5b1513f767f36",
+  "scope": "Official Standard Godot 4.8-beta3 macOS arm64, exact clean Kotlin/Native and editor build, focused serial headless tests. No .NET repeat, full suite, platform/GUI or network device test.",
+  "build_command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_library_sha256": "6e777c924c33b081af8e51fbaceab654b0103fdd4da7e222af3e0c212380d778",
+  "editor_jar_sha256": "4229c87f40c830f252ab8b118acaa0a3e9a1b94e5acae83a33e225ea530cd51a",
+  "continuation_jar_sha256": "a679d38823e76ac7721459077ea6306fad2c519639c8cbc68ac3e68ee84902a9",
+  "native_only_gate": [
+    "verifyNativeOnly: 2927 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM"
+  ],
+  "command_exits": {
+    "candidate.build": 0,
+    "codesign": 0,
+    "scene-uids": 0,
+    "private-member-ordering-frames": 0,
+    "private-member-ordering-negative": 0,
+    "split-comparisons": 0,
+    "member-extension-ordering": 0,
+    "resource-handoff": 0,
+    "threaded-load": 0,
+    "resource-error-domain": 0,
+    "sequence": 0
+  },
+  "scene_uids": {
+    "exit": 0,
+    "marker": [
+      "verify-scene-uids: 139 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)"
+    ],
+    "passed": true
+  },
+  "debugger": {
+    "private-member-ordering-frames": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "results": [
+        [
+          [
+            "true:true:true:false:false:lWagIbmWcrI",
+            "true:true:false:false:true:lWagIbmWerI"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stop_count": 44,
+      "independent_frame_count": 24,
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7182,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7184,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7185,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7187,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7191,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7198,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7182,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7184,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7185,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7187,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7194,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo",
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7198,
+          "kotlin_private_member_ordering_frames"
+        ]
+      ],
+      "positions": [
+        [
+          "res://scripts/break_store.kt",
+          7182,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7184,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7185,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7187,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7191,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7198,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7182,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7183,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7184,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7185,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7186,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7187,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7190,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7160,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7161,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7162,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7194,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7197,
+          "kotlin_private_member_ordering_frames"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7167,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7168,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7169,
+          "compareTo"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          7198,
+          "kotlin_private_member_ordering_frames"
+        ]
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "private-member-ordering-negative": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "results": [
+        [
+          [
+            "true:true:true:N:WI"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stop_count": 1,
+      "independent_frame_count": 0,
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7207,
+          "kotlin_private_member_ordering_negative"
+        ]
+      ],
+      "positions": [
+        [
+          "res://scripts/break_store.kt",
+          7207,
+          "kotlin_private_member_ordering_negative"
+        ]
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "split-comparisons": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "results": [
+        [
+          [
+            "true:false:true:127:lrstuv",
+            "true:true:true:127:lrstuv",
+            "false:false:true:127:lrstuv",
+            "false:true:true:31:abci",
+            "false:true:true:31:abclei",
+            "true:true:true:31:abcldei"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stop_count": 21,
+      "independent_frame_count": 0,
+      "stacks": [],
+      "positions": [
+        [
+          "res://scripts/break_store.kt",
+          6866,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6868,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6870,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6871,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6866,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6868,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6870,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6871,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6866,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6868,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6870,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6871,
+          "kotlin_split_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6882,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6886,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6888,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6882,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6886,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6888,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6882,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6886,
+          "kotlin_split_custom_comparisons"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6888,
+          "kotlin_split_custom_comparisons"
+        ]
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "member-extension-ordering": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "results": [
+        [
+          [
+            "disabled:",
+            "true:true:true:false:1:1023:abmcdmefmghmxym"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stop_count": 4,
+      "independent_frame_count": 0,
+      "stacks": [],
+      "positions": [
+        [
+          "res://scripts/break_store.kt",
+          6907,
+          "kotlin_member_extension_ordering"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6909,
+          "kotlin_member_extension_ordering"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6911,
+          "kotlin_member_extension_ordering"
+        ],
+        [
+          "res://scripts/break_store.kt",
+          6913,
+          "kotlin_member_extension_ordering"
+        ]
+      ],
+      "diagnostics": [],
+      "passed": true
+    }
+  },
+  "resource_handoff": {
+    "exit": 0,
+    "markers": [
+      "RESOURCE_LOAD_SCOPE error_fallback=true",
+      "RESOURCE_LOAD_SCOPE invalid_released=true worker_lease_retained=true",
+      "RESOURCE_LOAD_SCOPE worker_unmount_released=true",
+      "RESOURCE_LOAD_HANDOFF contents=true count=7 live=0 loader_held=true cache_reused=true cache_released=true unregistered=true after_dispose=0",
+      "RESOURCE_LOAD_HANDOFF_RESULT failures=0"
+    ],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_open": "9",
+      "owned_released": "8",
+      "owned_dropped_on_free": "1",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": true
+  },
+  "threaded_load": {
+    "exit": 0,
+    "markers": [
+      "THREADED_BEGIN",
+      "THREADED_LOADER_STATE=created=2 freed=0 recognize_path=13 handles_type=1 get_resource_type=1 load=10 load_scripts=10 load_fails=0 load_unbound=0 unbound_paths= load_defer=10 exists=0 exists_registered=0 exists_missing=0 string_reads=34 type_empty=12 type_named=1 load_main=0 load_off=10 last_main=0 thread_recorded=1 sub_threads=0 cache_mode=0 path=res://scripts/enemy.kt refcount[ref_take=10 ref_take_fail=0 ref_release=20 ref_destroy=8 pending_release=0 ref_bind_fail=0]",
+      "THREADED_TAIL_STATE=created=11 freed=10 recreated=0 instance_create=10 instance_create_fail=0 base_refused=0 instance_free=10 notification=120 ready=10 user_notification=0 user_notification_fail=0 last_notification=3 has_method=70 call=70 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=45 table_miss=90 hits=_enter_tree:10,_exit_tree:10,_ready:10,kotlin_attack:5,kotlin_ping:5,kotlin_state:5 miss_names=call:15,has_method:10 arg_reads=0 dispatch_error=25 instances_alive=0 err_invalid_method=25 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=10 ref_take_fail=0 ref_release=20 ref_destroy=8 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0 cb_borrow_live=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=1 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=1 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=0 new_fail=0 api_owned_return=0 defaults_applied=0 variant_longs=3 slot_alloc=30 slot_destroyed=30 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=3 slot_return_unconstructed=0 props=health:1 method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_nested_rollback=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 api_call_arity_refused=0 api_editor_refused=0 bind_ok=10 bind_miss=0 bind_miss_names=",
+      "THREADED_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "passed": true
+  },
+  "resource_error_domain": {
+    "exit": 0,
+    "cases": [
+      "RESOURCE_LOADER_ERROR_CASE mode=success thread=[0, 3, \"authored resource\"] subthread=[0, 3, \"authored resource\"] direct=unchecked passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=legal thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=30 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=typed thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=unchecked passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=unsigned thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=wide thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=negative thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=invalid thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=numericzero thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=text thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=float thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=wrongobject thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true",
+      "RESOURCE_LOADER_ERROR_CASE mode=nil thread=[0, 2, \"\"] subthread=[0, 2, \"\"] direct=1 passed=true"
+    ],
+    "marker": [
+      "RESOURCE_LOADER_ERROR_RESULT failures=0 held=true fallback=true unregistered=true unaffected=true released=true"
+    ],
+    "diagnostics": [
+      "ERROR: Failed loading resource: res://legal-false.kerror.",
+      "ERROR: Failed loading resource: res://legal-true.kerror.",
+      "ERROR: Failed loading resource: res://typed-false.kerror.",
+      "ERROR: Failed loading resource: res://typed-true.kerror.",
+      "ERROR: Failed loading resource: res://unsigned-false.kerror.",
+      "ERROR: Failed loading resource: res://unsigned-true.kerror.",
+      "ERROR: Failed loading resource: res://wide-false.kerror.",
+      "ERROR: Failed loading resource: res://wide-true.kerror.",
+      "ERROR: Failed loading resource: res://negative-false.kerror.",
+      "ERROR: Failed loading resource: res://negative-true.kerror.",
+      "ERROR: Failed loading resource: res://invalid-false.kerror.",
+      "ERROR: Failed loading resource: res://invalid-true.kerror.",
+      "ERROR: Failed loading resource: res://numericzero-false.kerror.",
+      "ERROR: Failed loading resource: res://numericzero-true.kerror.",
+      "ERROR: Failed loading resource: res://text-false.kerror.",
+      "ERROR: Failed loading resource: res://text-true.kerror.",
+      "ERROR: Failed loading resource: res://float-false.kerror.",
+      "ERROR: Failed loading resource: res://float-true.kerror.",
+      "ERROR: Failed loading resource: res://wrongobject-false.kerror.",
+      "ERROR: Failed loading resource: res://wrongobject-true.kerror.",
+      "ERROR: Failed loading resource: res://nil-false.kerror.",
+      "ERROR: Failed loading resource: res://nil-true.kerror."
+    ],
+    "passed": true
+  },
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "4e15189fdb117b02e8155432c9b8f31585849e08ecdb521f01b954522872cd82",
+    "members": {
+      "source-sha": "3336be129993f5c6caef2b5f63a3b9ca316b871f162feb9a33828a15726cb97d",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prepare.zsh": "4fa4fb2b6ee6350706f176780d5b3e975e27ec40e5cb557019a2730c0172f4f2",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "serial.zsh": "8127461bf4f200abdc71127b953823fc7ae303afbe47c5641b2611be07ec1fd4",
+      "report.py": "7ca86698905319850d4db9728b327dc617fbaae9dc5333c626df0b8f7bf6a038",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "61551c39ff1a00814ef73bc2478c6f270fcd5200dc136ecb2e932ce94c8e90ff",
+      "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "codesign.log": "de16894ddb84fa9b34c9af03400034f577fadca8d77e75fd8f5fb66d664d5b33",
+      "product-before.sha256": "c90be73e3de1def8b3f53308f2a26122a09e8ca355fbddeb028c8e414aea25a4",
+      "product-after.sha256": "c90be73e3de1def8b3f53308f2a26122a09e8ca355fbddeb028c8e414aea25a4",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "scene-uids.log": "17fbaf3e201a2b9a1866d452ce090e37f4483d704f4ba3b8f4a9cdbc3573bffa",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-ordering-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-ordering-frames.log": "22c685bcd082ab1a7d0891f1eb4725fcbdaeb733409a3a29ef854fafdd3d7b4f",
+      "private-member-ordering-frames.engine.log": "8d4cff8e3b672df96e70bd09b066acd16e892665f9f6f88b7bd4de1a365d4359",
+      "private-member-ordering-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-ordering-negative.log": "70ceda6a89e6e8f25d7f0a0b7b2a812f535141b673241ab0ed33906c408641a5",
+      "private-member-ordering-negative.engine.log": "62e68170b07f36f9665b91e7b38b8f50819fddefef4611d5d30027d4cb3e7f4f",
+      "split-comparisons.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "split-comparisons.log": "6fac1b86834e015b94548be8d397139d702e9c6ca7348e26e293aa9a8ca70a33",
+      "split-comparisons.engine.log": "f97456b1112057b1351b3b6ffce801365347796ecc612b80cef743fbc10aac4b",
+      "member-extension-ordering.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "member-extension-ordering.log": "4cb2e26f97a1a21bdcb0839cf8384441d33e9587ac8fc5f53e9108d7470ce687",
+      "member-extension-ordering.engine.log": "6e368b06cecdd2a1af4c72644d1d4bcd4e551771fe9eedf05a604f74769760d7",
+      "resource-handoff.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "resource-handoff.log": "7d2f52532f9bc63697f5500fa0e30dbb7fe56cdb3ea1b4eaa5d109cb6a0b5161",
+      "resource-handoff.engine.log": "88a6cd53b8badcbd73add87d4e65b24c1db2262799c15ffc61bc3f13d6290f8e",
+      "threaded-load.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "threaded-load.log": "cd3a003a46b6d2b3789afcae1d8038997643c7151cd69c6ed8d4ef350404905b",
+      "threaded-load.engine.log": "74e7bd3ddcb97a7d62e661741d414bbe23b7bab3f3a358d8cad9e63e28039222",
+      "resource-error-domain.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "resource-error-domain.log": "37d29c9ee93d792f039dcffea4ba3fa65eb46061211c0b2b5c8a1c8777b7bb63",
+      "resource-error-domain.engine.log": "b785cf2afb6f7b3d9fb6aae1f6ffa370c8be96d5db7ae3d486279e55463028ca"
+    }
+  },
+  "passed": true
+}
