@@ -1,0 +1,160 @@
+{
+  "source_commit": "06748e997b22086801250c2be9fd14c134a4d66d",
+  "scope": "One fresh pinned Godot 4.8-beta3 macOS arm64 Standard and Kotlin/Native/Java build. Serial headless focused probes.",
+  "native_gate": "verifyNativeOnly: 2931 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "build_exit": 0,
+  "engine_signature_exit": 0,
+  "engine_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "built_and_deployed_native_sha256": "12fe97cb37ec9d191091faea6cc4762ee7a9f7792b007348eacf4c3a44a10a06",
+  "editor_jar_sha256": "43c0631e457415ef8c943ea1226bb38756f5b2be19feeb66c00182305aa245f1",
+  "continuation_jar_sha256": "a9e9a719656f3e3ec29ea41980ccde8fad5f4b1fefd44f1ee32cd38ca89c074a",
+  "products_unchanged_across_probes": true,
+  "scene_uids": {
+    "exit": 0,
+    "marker": "verify-scene-uids: 139 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)",
+    "passed": true
+  },
+  "meshlibrary": {
+    "exit": 0,
+    "markers": [
+      "MESHLIBRARY_NULL_SLOTS_NATIVE refused=true intact=true",
+      "MESHLIBRARY_NULL_SLOTS_SHARED set=true replaced=true cleared=true signaled=true preserved=true text=true binary=true old_released=true released=true",
+      "MESHLIBRARY_NULL_SLOTS_RESULT failures=0"
+    ],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": true
+  },
+  "debugger": {
+    "private-member-lookup-frames": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "distinct_member_frames": 18,
+      "stop_count": 36,
+      "results": [
+        [
+          [
+            "true:true:54:false:rlCayxWbtiGc",
+            "true:true:-1:true:rlCayxWbtiGe"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "private-member-lookup-negative": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "distinct_member_frames": 0,
+      "stop_count": 1,
+      "results": [
+        [
+          [
+            "true:true:54:true:8:IJ:CWG"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "diagnostics": [],
+      "passed": true
+    }
+  },
+  "codeedit": {
+    "kbudgetoverlayisolation": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_OVERLAY_ISOLATION control=true disjoint_error_isolated=true participating_draft=true dependent_error_refused=true restored=true buffers_and_disk=true dirty=true active=true over_budget=true",
+        "KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=0"
+      ],
+      "passed": true
+    },
+    "kbudgetpsiinferredtrysmall": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true try_subject=true if_subject=true subject_condition_refused=true subject_catch_refused=true subject_cleanup_refused=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=false",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0"
+      ],
+      "passed": true
+    },
+    "kbudgetpsiinferredtry": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true try_subject=true if_subject=true subject_condition_refused=true subject_catch_refused=true subject_cleanup_refused=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0"
+      ],
+      "passed": true
+    },
+    "kbudgetpsidelegatemenu": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_DELEGATE_MENU control=true inferred_local=true typed_local=true lazy_local=true top=true confirm=true incompatible_refused=true omitted_get_value_refused=true factory_menu=true copied_menu=true invalid_factory_refused=true omitted_factory_refused=true disk=true over_large_budget=true",
+        "KOTLIN_BUDGET_PSI_DELEGATE_MENU_RESULT failures=0"
+      ],
+      "passed": true
+    }
+  },
+  "passed": true,
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "09f03a36e3230c4849a39472151cf70cae0a2e55be1be64548221cc501ce3c71",
+    "members": {
+      "prepare.zsh": "4fa4fb2b6ee6350706f176780d5b3e975e27ec40e5cb557019a2730c0172f4f2",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "serial.zsh": "1974cebbaaf47ae4ba99556cae1a73d6361eb16308b58fcfe43ba1349862dc22",
+      "launch.zsh": "ee7a3b4a44816280e80221e242d0d8586eca40fea084c2a69283c1d12128dabd",
+      "report.py": "606d4a0b503f022708d4642ecfa7b3ba857042be35d6b03f96e56d9ecfd2f310",
+      "source-sha": "c07760f7519c572174504e32734fb75a13cf72b4b77c709b84b32deffd311db9",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "product-before.sha256": "b3cea035f1f3e536df697ade53efa3c0b02b9d8b18de46688a2fa8adedb5efd8",
+      "product-after.sha256": "b3cea035f1f3e536df697ade53efa3c0b02b9d8b18de46688a2fa8adedb5efd8",
+      "editor-modes": "3dd8351431cf8434218140dae96186e4263dd632c0cb74c6c2023dcb76e3dbb8",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "c6e7c4307c5f571e19dc8323fd8e97ebcb579b65876912640cf61423990643b4",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "codesign.log": "3cfdf14d830cb7bf0b586a9be85b1f263b5ff71904fc6774596504cdb933452c",
+      "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "scene-uids.log": "cebc5ca0722cb6d5333b6254809252d215ff9c827459ad623e47152ad368497c",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "meshlibrary.log": "20a82f1923cf6c8e2befd7d71297b63d30994c9e26e5ba5975a7496d826edc7a",
+      "meshlibrary.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-lookup-frames.log": "9455928b717884391761d07260ce92fd05e63b18c155d8fcfc7f73ff16d01f11",
+      "private-member-lookup-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-lookup-negative.log": "5d853fe7f8854d316eb4d821dc2246b2d84abcb5b82d920d1b79ac598654704a",
+      "private-member-lookup-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetoverlayisolation.log": "4c4356cf4a4962b31ff1256dab58855a8f4488ccc16cfee1d3b67ae0c909ad93",
+      "kbudgetoverlayisolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsiinferredtrysmall.log": "f3120049e0a088f375123433de98840d811da67c9c96cd45795ea5050d52d39a",
+      "kbudgetpsiinferredtrysmall.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsiinferredtry.log": "400352c6ccaed0663282f972b20f99f25c40043f179413426ddfa79dfb5e50a5",
+      "kbudgetpsiinferredtry.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsidelegatemenu.log": "06f7904fa042598d36e15578e364d29724fd18be7bab2a2f44928682454692e2",
+      "kbudgetpsidelegatemenu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "meshlibrary.engine.log": "374796555d14950aa486b42bfa7dda6d4bf73f9b267317df13e5611285acacb7",
+      "private-member-lookup-frames.engine.log": "9dd2c2d141b73659a42469095786610014a474011f198e225287ccc3d5285d39",
+      "private-member-lookup-negative.engine.log": "587e3ae4c8152bca494b2ce55281cce6581bda2adcfbbf622196a6e80f92c70d",
+      "kbudgetoverlayisolation.engine.log": "a5238cf75df27251fb2cc41e3d4ff26911f5ce792f47a3329bc9769edd58cba9",
+      "kbudgetpsiinferredtrysmall.engine.log": "ec6cf08fec57f61e4331b921cc11ea0fce43485a49f0482cb17321a1414653cb",
+      "kbudgetpsiinferredtry.engine.log": "938f530d1cbf1eaaf2735066a79b91a26b37aeebc5d8c364495b11d761144273",
+      "kbudgetpsidelegatemenu.engine.log": "24457d8a22cf8c820337eb5eeef5a201eaa1784fa6fd5390f916be35ae7ab2b5"
+    }
+  }
+}

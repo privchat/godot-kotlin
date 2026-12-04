@@ -169,6 +169,8 @@
 
 - [x] **比较调试与资源加载联合复验**。从干净提交 48b35859e 构建同一原生库和编辑器组件。真实远程调试核对 44 个停点、24 个独立帧及负控。同步资源交接、线程加载、原有错误域和 139 个场景 UID 均通过，11 条命令全部退出 0。[同构建证据](logs/development/beta3-p0-resource-compare-integrated/manifest.json)
 
+- [x] **MeshLibrary、索引调试与编辑器联合复验**。从干净提交 06748e997 构建原生库和编辑器组件。资源槽清空、139 个场景 UID、contains/get 两组、第二标签、预算内外 if/try 导航及局部变量补全均通过，11 条命令退出 0。[同构建证据](logs/development/beta3-p0-meshlibrary-lookup-codeedit-integrated/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
