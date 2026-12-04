@@ -1,0 +1,53 @@
+{
+  "source_commit": "ddcdd4aca83122e06eb6c3b4f051e741854e62a4",
+  "native_source": "37d478f11d4e5bfdc78e200019c63568401b867c",
+  "scope": "Official beta3 Standard CodeEdit with pinned Kotlin compiler; budgeted factory-call when subjects and existing branch scope.",
+  "commands": [
+    "parity/editor_tooling.py --only kbudgetpsiinferredlocals",
+    "parity/editor_tooling.py --only kbudgetpsiwhenscope"
+  ],
+  "native_sha256": "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "baseline_editor_jar_sha256": "f3bb4be678455e6e0943465847073dc9ee424692a5ffc609ca38f7ef7d3bebe7",
+  "candidate_editor_jar_sha256": "5f6084e9024f5e1c4d5ae34419fd1779775e3fd12a7e23cb30711acb2a09d3fa",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=true constructor=true copied_factory=true grouped_call=true grouped_new=true when_call=true when_wrong_refused=false when_omitted_refused=false inner=true outer=true wrong_argument_refused=true omitted_factory_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS_RESULT failures=1"
+      ]
+    },
+    "candidate": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=true constructor=true copied_factory=true grouped_call=true grouped_new=true when_call=true when_wrong_refused=true when_omitted_refused=true inner=true outer=true wrong_argument_refused=true omitted_factory_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_INFERRED_LOCALS_RESULT failures=0"
+      ]
+    },
+    "when-control": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_PSI_WHEN_SCOPE type_test=true negated_else=true null_else=true subject_inferred=true subject_typed=true subjectless=true inner_local=true sibling_outer=true renamed_no_params=true wrong_branch_refused=true incompatible_refused=true invisible_refused=true ambiguous_refused=true omitted_overload_refused=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_PSI_WHEN_SCOPE_RESULT failures=0"
+      ]
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "f036fab08d6595d87052abd58f7366381bee00b48641091176d921f6a9689629",
+  "members_sha256": {
+    "baseline.engine.log": "949dc1fcf71d8656e63b7a241c54fd40a61174bf1b61955e6654663f23b8ff66",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "8077c2f0d82766d0bbd1ac2c33e8e9b2d2f606552cffa54eb376ef7df876f83c",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "7c9a3b7e7bfad36d5088851c324a2ab39ab0c9852d457cfa29b4163a4b986b60",
+    "candidate.engine.log": "d225e7a5e0a5210380491f7089a75d180ce1e0a375801507178243e16cb2abf8",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "62e195de4bb0aca70980fda7f157b46b8b80f0da7ffcc9679d78824af6a730ae",
+    "source.patch": "0afc86016efb90b4515a26980e01e6b93cc669a2cfdb407bbcec7d24e66107a5",
+    "when-control.engine.log": "d95fc314c65ba4b64a38a6a378430971afa9829393fc67be7411c887abeb549b",
+    "when-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "when-control.log": "35223e7f4e8d6565e51867f19f6407ce316f32e57fb538ef9eeb970920ab758e"
+  }
+}

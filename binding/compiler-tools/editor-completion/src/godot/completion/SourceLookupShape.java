@@ -824,8 +824,12 @@ public final class SourceLookupShape {
             if (declared != null) return bind(property.getNameIdentifier(), declared);
             boolean copiesBinding = initializer instanceof KtNameReferenceExpression reference
                     && binding(reference.getReferencedName()) != null;
-            // Keep the existing narrower proof for an inferred when subject.
-            if (subject) return copiesBinding && bindName(property.getNameIdentifier());
+            if (subject) {
+                if (copiesBinding) return bindName(property.getNameIdentifier());
+                // The expression walk proved the complete factory invocation before the subject was bound.
+                while (initializer instanceof KtParenthesizedExpression group) initializer = group.getExpression();
+                if (!(initializer instanceof KtCallExpression)) return false;
+            }
             if (property.getModifierList() != null || (!copiesBinding && !inferredLocalInitializer(initializer)))
                 return false;
             // The initializer's candidates are part of the witness. FIR decides the resulting type.

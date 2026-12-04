@@ -24252,6 +24252,15 @@ func _kotlin_budget_psi_inferred_locals() -> void:
 	var grouped_constructor := constructed.replace("LocalExact()", "(((LocalExact())))")
 	var grouped_new := await _budget_lambda_target(editor, base, prefix + grouped_constructor,
 		"LocalExact.kt", "fun localRank(value: Int)", row + 2, "localRank")
+	var when_subject := """fun inspect(seed: LocalSeed): Int = when (val current = ((chooseLocal(seed, count = 3)))) {
+    else -> current.localRank(3)
+}
+"""
+	var when_call := await _budget_lambda_target(editor, base, prefix + when_subject,
+		"LocalExact.kt", "fun localRank(value: Int)", row + 1, "localRank")
+	editor.text = prefix + when_subject.replace("count = 3", "count = \"invalid\"")
+	var when_wrong := await _p5295_lookup_refused(editor, base, "localRank", row + 1,
+		editor.get_line(row + 1).find("localRank") + 1)
 	var inner := await _budget_lambda_target(editor, base, prefix + shadowing,
 		"LocalBroad.kt", "fun localRank(value: Int)", row + 4, "localRank")
 	var outer := await _budget_lambda_target(editor, base, prefix + shadowing,
@@ -24269,6 +24278,9 @@ func _kotlin_budget_psi_inferred_locals() -> void:
 	editor.text = prefix + grouped_factory
 	var omitted := await _p5295_lookup_refused(editor, base, "localRank", row + 3,
 		editor.get_line(row + 3).find("localRank") + 1)
+	editor.text = prefix + when_subject
+	var when_omitted := await _p5295_lookup_refused(editor, base, "localRank", row + 1,
+		editor.get_line(row + 1).find("localRank") + 1)
 	var fixed := FileAccess.open(omitted_path, FileAccess.WRITE)
 	_check(fixed != null, "could not restore inferred local factory witness")
 	if fixed != null:
@@ -24278,10 +24290,11 @@ func _kotlin_budget_psi_inferred_locals() -> void:
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_INFERRED_LOCALS control=", control, " constructor=", constructor,
 		" copied_factory=", copied, " grouped_call=", grouped_call, " grouped_new=", grouped_new,
+		" when_call=", when_call, " when_wrong_refused=", when_wrong, " when_omitted_refused=", when_omitted,
 		" inner=", inner, " outer=", outer, " wrong_argument_refused=", wrong_argument,
 		" omitted_factory_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
 	_check(control and constructor and copied and grouped_call and grouped_new and inner and outer
-		and wrong_argument and omitted and unchanged and indexed,
+		and when_call and when_wrong and when_omitted and wrong_argument and omitted and unchanged and indexed,
 		"inferred local scope did not preserve exact members or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()
