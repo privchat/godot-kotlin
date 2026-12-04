@@ -75,6 +75,8 @@ GraphEdit 的 `getConnectionSnapshots`、`getConnectionSnapshotsFromNode`、`get
 
 `GraphNode.setSlotCustomIconLeft` 和 `setSlotCustomIconRight` 可清除已有端口的自定义图标，同时保留端口类型、颜色和现有连线。用 `getOwnedSlotMetadataLeft/Right(owner, index)` 读取运行时端口元数据，可获得保留 packed 类型的独立快照，并为 RefCounted 值持有引用。显式释放取得的引用，或由拥有方销毁时清理。场景保存原生端口外观和连接；GraphNode 的端口元数据由 Godot 保存在运行时。
 
+`TextEdit.setLineGutterIcon(line, gutter, null)` 清除一行的边栏图标，`getOwnedLineGutterMetadata(owner, line, gutter)` 在编辑器线程读取保留 packed 类型和 RefCounted 引用的快照。该入口先校验行和边栏编号，读取的对象由调用方显式释放或由拥有方销毁时归还。两者适用于 CodeEdit 的诊断标记。插入和删除文本行遵循原生 gutter 的移动行为，场景保存文档文本，诊断槽为运行时状态。
+
 用 `AStarGrid2D.getPointSnapshotsInRegion(Rect2i)` 可读取类型化寻路格点。每条快照包含 `Vector2i` 格点 ID、`Vector2` 世界位置、阻挡状态和 `Double` 权重。返回值按行排列且独立于源网格。选区会裁剪到已更新的网格，每次最多读取 4,096 格，大网格可分区读取。负尺寸、坐标端点溢出、尚待 `update()` 的网格或含非有限坐标／权重的引擎数据会拒绝整份结果。通用的 `getPointDataInRegion(...)` 仍按原签名使用。[官方双引擎对照](../logs/development/beta3-p0-astar-grid-snapshots/result.json)
 
 用 `OggPacketSequence.getPacketPages()` 和 `setPacketPages(...)` 可按 `List<List<PackedByteArray>>` 读取和写入包页。原有 `getPacketData()` 和 `setPacketData(...)` 继续使用通用 Variant 行。脚本方法和 Inspector 也支持这份包页形状。保留空页、包顺序和无符号字节，最多 256 页、每页 256 包、整份 4096 包与 65536 字节。写包页时，采样率和 granule position 仍由 OggPacketSequence 的原生入口单独设置。[官方 beta3 音频与 Inspector 验收](../logs/development/beta3-p0-ogg-packet-pages/result.json)

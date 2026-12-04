@@ -8531,7 +8531,36 @@ def engine_call_collection_rest_limits(source):
     }, [(frame, case[2]) for frame, case in zip(frames, cases, strict=True)]
 
 
+def engine_call_opaque_preview(source):
+    name = "arity_debug_inspect_opaque"
+    body = method_lines(source, name)
+    entry, first, before, after = [
+        next(line for line, text in body if part in text)
+        for part in (f"fun {name}(", "var formatCalls", "before explicit author formatting", "after explicit author formatting")
+    ]
+    frames = [[ARITY_STORE, line, name] for line in (entry, first, before, after)]
+    preview = {
+        "label": "<DebugOpaqueLabel>", "throwing": "<DebugThrowingOpaque>", "choice": "READY",
+        "anonymous": "<Kotlin value>", "tuple": [7, "typed"], "callback": "<Kotlin function>",
+    }
+    snapshots = [{"formatCalls": None}, {"formatCalls": None},
+                 {**preview, "formatCalls": 0, "rendered": None},
+                 {**preview, "formatCalls": 1, "rendered": "explicit label"}]
+    watched = {before: "label", after: "throwing"}
+    names = ["formatCalls", "rendered", *preview]
+    return {
+        "anchors": [entry, before, after], "step_after": [entry],
+        "calls": [[name]], "results": ["1:explicit label:7:1"], "unique_locals": names,
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame in frames],
+        "evaluation_queries": watched,
+        "expected_evaluations": [[before, "label", preview["label"]], [after, "throwing", preview["throwing"]]],
+        "absent_locals": {entry: names, first: names},
+        "per_stop_locals": True,
+    }, list(zip(frames, snapshots, strict=True))
+
+
 DIRECT_METHOD_CASES = {
+    "engine-call-opaque-preview": engine_call_opaque_preview,
     "engine-call-collection-rest-lists": engine_call_collection_rest_lists,
     "engine-call-collection-rest-shapes": engine_call_collection_rest_shapes,
     "engine-call-collection-rest-body": engine_call_collection_rest_body,

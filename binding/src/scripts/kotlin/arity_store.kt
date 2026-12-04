@@ -266,4 +266,36 @@ class ArityStore : GodotScript() {
         return touches // debugger rest custom storage
     }
 
+    fun arity_debug_inspect_opaque(): String {
+        var formatCalls = 0L
+        val label = DebugOpaqueLabel { formatCalls++ }
+        val throwing = DebugThrowingOpaque()
+        val choice = DebugOpaqueChoice.READY
+        val anonymous = object {
+            override fun toString(): String = error("debugger formatted an anonymous value")
+        }
+        val tuple = Pair(7L, "typed")
+        val callback = { formatCalls }
+        val rendered = label.toString() // inspect opaque before explicit author formatting
+        return "$formatCalls:$rendered:${tuple.first}:${callback()}" // inspect opaque after explicit author formatting
+    }
+
+}
+
+
+private class DebugOpaqueLabel(private val format: () -> Unit) {
+    override fun toString(): String {
+        format()
+        return "explicit label"
+    }
+}
+
+private class DebugThrowingOpaque {
+    override fun toString(): String = error("debugger formatted an opaque value")
+}
+
+private enum class DebugOpaqueChoice {
+    READY;
+
+    override fun toString(): String = error("debugger formatted an enum")
 }

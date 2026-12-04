@@ -338,16 +338,24 @@ private fun debugCollection(value: Any, nesting: Int): CValue? {
 }
 
 private fun debugValueFallback(value: Any?): String? = when (value) {
+    null -> null
     is List<*>, is Map<*, *> -> DEBUG_COLLECTION_UNAVAILABLE
     is Pair<*, *>, is Triple<*, *, *> -> "<tuple unavailable>"
-    else -> value?.toString()
+    is Throwable -> value::class.simpleName ?: "Throwable"
+    is Enum<*> -> value.name
+    is Function<*> -> "<Kotlin function>"
+    is Boolean, is Char, is Byte, is Short, is Int, is Long, is Float, is Double,
+    is UInt, is UShort, is UByte, is ULong, is String -> value.toString()
+    else -> {
+        val name = value::class.simpleName
+        if (name.isNullOrEmpty() || name.startsWith("<")) "<Kotlin value>" else "<$name>"
+    }
 }
 
 /**
- * Matrix 5.4 (P5-112) — a Kotlin local as the debugger shows it: the Variant the signal-argument mapping writes for it
- * (scalars, text, names, math structs, objects, containers, Callables, Signals), or its `toString()` for a Kotlin value
- * with no Variant form (a data class, a lambda), as GDScript shows an object it cannot expand. Show the type of a
- * Throwable so inspecting a catch parameter does not invoke its overridable toString.
+ * Matrix 5.4 (P5-112) — present the Variant for a supported value or a stable label for an opaque Kotlin value.
+ * Stack inspection crosses a native debugger callback. It must not call an overridable formatter, even when
+ * the value lacks an engine representation.
  */
 internal fun debugValue(value: Any?): CValue {
     if (value is CValue) return value
@@ -371,7 +379,7 @@ internal fun debugValue(value: Any?): CValue {
         return captured ?: CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
     }
     return when (val arg = signalArgument(value)) {
-        null -> CValue.Text(if (value is Throwable) value::class.simpleName ?: "Throwable" else value.toString())
+        null -> CValue.Text(debugValueFallback(value) ?: "null")
         is SArg.Nil -> CValue.Nil
         is SArg.Number -> CValue.Number(arg.value)
         is SArg.Decimal -> CValue.Decimal(arg.value)
@@ -388,7 +396,7 @@ internal fun debugValue(value: Any?): CValue {
         is SArg.Rid -> CValue.Prop(RidPropValue(arg.id))
         is SArg.CallableArg -> CValue.Prop(CallableValue(arg.value))
         is SArg.SignalValue -> CValue.Prop(SignalValue(arg.value))
-        else -> CValue.Text(value.toString())
+        else -> CValue.Text(debugValueFallback(value) ?: "null")
     }
 }
 

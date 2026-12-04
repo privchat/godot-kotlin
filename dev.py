@@ -7234,7 +7234,7 @@ def verify_debugger_lazy():
         raise RuntimeError(f"lazy-debug-break: exit {result.returncode}; see {log}")
     validate_scene_output("lazy_debug_probe", "lazy-debug-break", result.stdout,
                           expected="LAZY_DEBUG_RESULT failures=0", error_lines=1)
-    needed = ["captured: <lazy: not initialized>", "captured: captured-lazy-value",
+    needed = ["captured: <lazy: not initialized>", "captured: <LazyDebugValue>",
               "cold: <lazy: not initialized>"]
     if (result.stdout.count("Debugger Break, Reason: 'Breakpoint'") != 3 or
             any(value not in result.stdout for value in needed)):
@@ -10761,6 +10761,23 @@ def verify_sprite_blank_frames():
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Sprite blank frames failed; see logs/development/{name}.log")
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
+
+
+CODEEDIT_GUTTER_RESOURCES_WORKFLOW = (
+    "CODEEDIT_GUTTER_RESOURCES shifted=true snapshot=true cleared=true preserved=true "
+    "text=true binary=true released=true"
+)
+
+
+def verify_codeedit_gutter_resources():
+    name = "codeedit-gutter-resources"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/codeedit-gutter-resources/probe.gd")], name, timeout=45)
+    if ("CODEEDIT_GUTTER_RESOURCES_RESULT failures=0" not in output or CODEEDIT_GUTTER_RESOURCES_WORKFLOW not in output
+            or "CODEEDIT_GUTTER_RESOURCES_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"CodeEdit gutter resources failed; see logs/development/{name}.log")
+    print("CodeEdit gutters: diagnostics follow document edits and release their icon and metadata references")
 
 
 GRAPH_PORT_RESOURCES_WORKFLOW = (
@@ -14813,6 +14830,7 @@ def main():
         verify_ui_item_icon_clear()
         verify_tab_null_icons()
         verify_graph_port_resources()
+        verify_codeedit_gutter_resources()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
@@ -15764,7 +15782,8 @@ def main():
                      "engine-call-value-rest-paths", "engine-call-value-rest-shapes",
                      "engine-call-value-rest-body", "engine-call-value-rest-refusals",
                      "engine-call-collection-rest-lists", "engine-call-collection-rest-shapes",
-                     "engine-call-collection-rest-body", "engine-call-collection-rest-limits"):
+                     "engine-call-collection-rest-body", "engine-call-collection-rest-limits",
+                     "engine-call-opaque-preview"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())

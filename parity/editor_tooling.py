@@ -1287,7 +1287,10 @@ class CallbackPolicy(val enabled: Boolean, val other: OtherCallbackLabel) {
     val menuItemWrong: String = "wrong"
 }
 class CallbackTicket
+data class CallbackInput(val label: CallbackLabel, val policy: CallbackPolicy)
 class CallbackRenderer {
+    fun visitPair(topic: CallbackTopic, policy: CallbackPolicy, body: (CallbackInput) -> String): String =
+        body(CallbackInput(topic.label, policy))
     fun visit(topic: CallbackTopic, policy: CallbackPolicy, body: (CallbackTopic, CallbackPolicy) -> String): String =
         body(topic, policy)
     fun <T> visitTyped(input: T, policy: CallbackPolicy, body: (T, CallbackPolicy) -> String): String =

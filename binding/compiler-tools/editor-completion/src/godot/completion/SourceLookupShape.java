@@ -1427,13 +1427,19 @@ public final class SourceLookupShape {
             try {
                 if (inferredIt) frames.peek().put("it", new Binding(0, false, false, false));
                 for (var parameter : parameters) {
-                    var id = parameter.getNameIdentifier();
+                    if (parameter.isVarArg() || parameter.hasDefaultValue() || parameter.hasValOrVar()
+                            || !parameter.getAnnotationEntries().isEmpty()) return false;
                     var declared = parameter.getTypeReference();
-                    if (id == null || parameter.isVarArg() || parameter.hasDefaultValue()
-                            || parameter.hasValOrVar() || !parameter.getAnnotationEntries().isEmpty()) return false;
+                    var destructuring = parameter.getDestructuringDeclaration();
+                    if (destructuring != null) {
+                        // The selected callback uses the expected parameter type and its component operators.
+                        if (!selectedInBody || (declared != null && !type(declared)) || !destructure(destructuring)) return false;
+                        continue;
+                    }
+                    var id = parameter.getNameIdentifier();
                     // Keep explicit names even without annotations. FIR resolves their expected types
                     // from the enclosing call, whose overloads and aliases are in the source closure.
-                    if (declared == null ? !bindName(id) : !bind(id, declared)) return false;
+                    if (id == null || (declared == null ? !bindName(id) : !bind(id, declared))) return false;
                 }
                 if (!expression(lambda.getBodyExpression(), false, depth)) return false;
                 authoredLambdas.add(lambda);

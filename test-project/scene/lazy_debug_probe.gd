@@ -28,7 +28,7 @@ func _ready() -> void:
 	print("LAZY_DEBUG_COLD captured=", observed.get("captured"), " cold=", observed.get("cold"))
 	_check(store.call("debug_initialize") == 1, "initializer did not run exactly once")
 	_check(store.call("debug_capture", _capture) == 1, "member capture changed initializer count")
-	_check(observed.get("captured") == "captured-lazy-value" and observed.get("cold") == "<lazy: not initialized>",
+	_check(observed.get("captured") == "<LazyDebugValue>" and observed.get("cold") == "<lazy: not initialized>",
 		"initialized value or untouched private delegate was wrong")
 	print("LAZY_DEBUG_WARM captured=", observed.get("captured"), " cold=", observed.get("cold"))
 	_check(store.call("debug_initialize") == 1, "cached lazy value was recomputed")

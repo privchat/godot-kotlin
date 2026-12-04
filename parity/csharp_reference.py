@@ -1638,6 +1638,35 @@ def compare_sprite_blank_frames(binary, project, env, dev):
     return result
 
 
+def compare_codeedit_gutter_resources(binary, project, env, dev):
+    driver = ROOT / "parity/codeedit-gutter-resources/probe.gd"
+    reference = project / "codeedit_gutter_resources_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_codeedit_gutter_resources.kt", "CodeEditGutterResourcesReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-codeedit-gutter-resources-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        workflow = prefixed(output, "CODEEDIT_GUTTER_RESOURCES ")
+        completed = prefixed(output, "CODEEDIT_GUTTER_RESOURCES_RESULT ")
+        native = prefixed(output, "CODEEDIT_GUTTER_RESOURCES_NATIVE ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        passed = (code == 0 and workflow == [dev.CODEEDIT_GUTTER_RESOURCES_WORKFLOW]
+                  and completed == ["CODEEDIT_GUTTER_RESOURCES_RESULT failures=0"] and not diagnostics
+                  and not re.search(r"Leaked instance|leaked at exit", output)
+                  and native == (["CODEEDIT_GUTTER_RESOURCES_NATIVE rejected=true"] if lang == "kotlin" else []))
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "native": native,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_graph_port_resources(binary, project, env, dev):
     driver = ROOT / "parity/graph-port-resources/probe.gd"
     reference = project / "graph_port_resources_probe.gd"
@@ -5777,6 +5806,9 @@ def main():
     sprite_blank_frames_report = compare_sprite_blank_frames(binary, project, env, dev)
     report["sprite_blank_frames"] = sprite_blank_frames_report
     print(f"sprite_blank_frames: {'passed' if sprite_blank_frames_report['passed'] else 'FAILED'}")
+    codeedit_gutter_resources_report = compare_codeedit_gutter_resources(binary, project, env, dev)
+    report["codeedit_gutter_resources"] = codeedit_gutter_resources_report
+    print(f"codeedit_gutter_resources: {'passed' if codeedit_gutter_resources_report['passed'] else 'FAILED'}")
     graph_port_resources_report = compare_graph_port_resources(binary, project, env, dev)
     report["graph_port_resources"] = graph_port_resources_report
     print(f"graph_port_resources: {'passed' if graph_port_resources_report['passed'] else 'FAILED'}")
@@ -6298,7 +6330,7 @@ def main():
     report["passed"] = report["passed"] and gltf_index_dictionaries_report["passed"]
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
-    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"] and sprite_blank_frames_report["passed"] and packed_mesh_surfaces_report["passed"] and randomizer_null_streams_report["passed"] and tab_null_icons_report["passed"] and graph_port_resources_report["passed"]
+    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"] and sprite_blank_frames_report["passed"] and packed_mesh_surfaces_report["passed"] and randomizer_null_streams_report["passed"] and tab_null_icons_report["passed"] and graph_port_resources_report["passed"] and codeedit_gutter_resources_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
