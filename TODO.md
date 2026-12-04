@@ -48,6 +48,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-03 · 私有自定义值的一元加减调试帧**。同文件私有最终值的一元加减在返回原类型时支持独立调试帧。官方 beta3 实测括号多行前缀、显式调用、22 个普通停点和 33 个单步停点，确认异常步出和调用方恢复。值对象仍由 Kotlin 持有。13 项专项及相邻复验退出 0。 [实跑证据](logs/development/beta3-p0-script-value-sign-frames/manifest.json)
+
 - [x] **P0-06 · 已编辑未暂存的 Git 冲突预览**。工作区已手工解冲突且内容等于共同祖先或己方时，原生面板改用仍有真实差异的另一索引阶段。官方 beta3 实跑六个文件、12 个 Split 与 Unified 视图，四个曾为空的预览准确显示手工编辑结果，不复写冲突标记。工作区、索引、合并状态和引用保全，空白与 19 项相邻编辑器检查通过。 [实跑证据](logs/development/beta3-p0-vcs-edited-conflict-preview/manifest.json)
 
 - [x] **P0-01 · Elvis、if 和 when 结果的成员补全**。选项可从每个分支均具备词法值证明的复合接收者产生。806 文件 CodeEdit 用例从 1/5 恢复为 5/5，覆盖窄型和公共父类型，以及完整 if 与 when。遗漏精确属性或扩展时拒绝，未保存文本和磁盘保全。正式预算组与长缓冲跳转均通过。 [实跑证据](logs/development/beta3-p0-conditional-result-menu/manifest.json)

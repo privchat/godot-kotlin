@@ -5389,6 +5389,81 @@ def member_extension_prefix(source):
     return fixture, expected
 
 
+def script_value_sign_declarations(source):
+    owner = next(i for i, text in enumerate(source, 1) if "private class ContinuationPrefixOperand(" in text)
+    return {name: next(i for i, text in enumerate(source, 1)
+                       if i > owner and f"operator fun {name}(): ContinuationPrefixOperand" in text)
+            for name in ("unaryMinus", "unaryPlus")}
+
+
+def script_value_sign_frames(source, step=False):
+    function = "kotlin_script_value_sign_frames"
+    source_body = method_lines(source, function)
+    declarations = script_value_sign_declarations(source)
+
+    def locate(marker):
+        return next(i for i, text in source_body if marker in text)
+
+    negative, positive = locate("value negative actual operand"), locate("value positive actual operand")
+    plus_line = locate("val plus =")
+    caught = locate("check(failure.message ==")
+    explicit_minus, explicit_plus = locate("val explicitMinus ="), locate("val explicitPlus =")
+    returned = locate('return "$minus:')
+    stacks, expected = [], []
+
+    def operator(name, caller, trace):
+        declaration = declarations[name]
+        for line in ((declaration, declaration + 1) if step else (declaration + 1,)):
+            stacks.append([6, STORE, line, name, STORE, caller, function])
+            expected.append(([STORE, line, name],
+                             {"mode": None, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "observed": observed, "continuationTrace": trace}))
+
+    for mode, prefix in ((1, "rM"), (2, "r!"), (3, "rM!")):
+        if mode != 2:
+            operator("unaryMinus", negative, "r")
+            resumed(caught if mode == 3 else plus_line, mode, 22, "rM")
+        operator("unaryPlus", positive, prefix + "p")
+        resumed(explicit_minus, mode, 24, prefix + "pP")
+        operator("unaryMinus", explicit_minus, prefix + "pPx")
+        resumed(explicit_plus, mode, 26, prefix + "pPxM")
+        operator("unaryPlus", explicit_plus, prefix + "pPxMy")
+        resumed(returned, mode, 28, prefix + "pPxMyP")
+    lines = list(declarations.values())
+    return {
+        "anchors": lines if step else [line + 1 for line in lines],
+        "step_after": lines if step else [], "out_after": [line + 1 for line in lines],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "observed"],
+        "results": ["-4:13:-2:11:28:rMpPxMyP", "8:13:-2:11:28:r!pPxMyP", "8:13:-2:11:28:rM!pPxMyP"],
+    }, expected
+
+
+def script_value_sign_reused(source):
+    function = "kotlin_split_prefix_operands"
+    body = method_lines(source, function)
+    declarations = script_value_sign_declarations(source)
+    rows = (("unaryMinus", "minus group", "m"), ("unaryPlus", "plus right", "mMp"))
+    stacks, expected = [], []
+    for _ in (False, True):
+        for name, marker, trace in rows:
+            operator = declarations[name] + 1
+            caller = next(i for i, text in body if marker in text)
+            stacks.append([6, STORE, operator, name, STORE, caller, function])
+            expected.append(([STORE, operator, name], {"count": None, "continuationTrace": trace}))
+    return {
+        "anchors": [line + 1 for line in declarations.values()],
+        "calls": [[function, False], [function, True]], "record_full_stack": True,
+        "expected_full_stacks": stacks,
+        "results": ["-3:14:false:true:-12:-55:55:mMpPcNn", "-3:14:true:true:-12:-63:63:mMpPbcNn"],
+    }, expected
+
+
 def script_value_not_declaration(source):
     owner = next(i for i, text in enumerate(source, 1) if "private class ContinuationPrefixOperand(" in text)
     return next(i for i, text in enumerate(source, 1) if i > owner and "operator fun not(): Boolean" in text)
@@ -8161,6 +8236,9 @@ CASES = {
     "split-comparison-inline-guard": split_comparison_inline_guard,
     "split-prefix-operands": split_prefix_operands,
     "member-extension-prefix": member_extension_prefix,
+    "script-value-sign-frames": script_value_sign_frames,
+    "script-value-sign-step": lambda source: script_value_sign_frames(source, step=True),
+    "script-value-sign-reused": script_value_sign_reused,
     "script-value-not-frames": script_value_not_frames,
     "script-value-not-step": lambda source: script_value_not_frames(source, step=True),
     "script-value-not-reused": script_value_not_reused,

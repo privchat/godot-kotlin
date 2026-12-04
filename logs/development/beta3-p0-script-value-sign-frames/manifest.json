@@ -1,0 +1,1629 @@
+{
+  "source_commit": "c5a743dccc22076ce215e976578a0768cc11912d",
+  "scope": "Proven prefix plus and minus returning exactly the same source-private final value type as the receiver. The real authored grouped operation or explicit call receives an independent remote frame owned by the active script. Input/output value objects stay in Kotlin. Verified steps and visibility include one receiver evaluation, receiver rejection, body exception cleanup, and unchanged adjacent built-in or member extension controls.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "build_command": "cd binding && ./gradlew --offline deployDebugMacos",
+  "probe_command": "python3 -B -u parity/debugger_authored_conditions.py --case CASE --log PATH",
+  "baseline_product": {
+    "source_commit": "15d39e52f985e558005fcd7bc91285d3f9317121",
+    "build_overlay": "Previously accepted script-value not debugger patch, now in main.",
+    "inputs_sha256": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "binding/build/compiler-tools/godot-continuation-debug.jar": "43914c19f190117f8ef2cf36f8552602c9f16dcc3f464cdc0144a3057232130f",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "c7eb8bc075c83428fd8af45604efcfc58a7ca244c560c3228ff8e33c1632ba8b"
+    },
+    "direct_observation": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 2,
+      "results": [
+        "-3:14:true:true:-12:-63:63:mMpPbcNn"
+      ],
+      "full_stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          13366,
+          "kotlin_split_prefix_operands"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          13371,
+          "kotlin_split_prefix_operands"
+        ]
+      ],
+      "snapshots": [
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            13366,
+            "kotlin_split_prefix_operands"
+          ],
+          "mode": null,
+          "observed": null,
+          "count": 1,
+          "continuationTrace": "m"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            13371,
+            "kotlin_split_prefix_operands"
+          ],
+          "mode": null,
+          "observed": null,
+          "count": 3,
+          "continuationTrace": "mMp"
+        }
+      ]
+    },
+    "reused_fixture_observation": {
+      "runner_exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stop_count": 4,
+      "results": [
+        "-3:14:false:true:-12:-55:55:mMpPcNn",
+        "-3:14:true:true:-12:-63:63:mMpPbcNn"
+      ],
+      "full_stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          13366,
+          "kotlin_split_prefix_operands"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          13371,
+          "kotlin_split_prefix_operands"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          13366,
+          "kotlin_split_prefix_operands"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          13371,
+          "kotlin_split_prefix_operands"
+        ]
+      ],
+      "snapshots": [
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            13366,
+            "kotlin_split_prefix_operands"
+          ],
+          "mode": null,
+          "observed": null,
+          "count": 1,
+          "continuationTrace": "m"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            13371,
+            "kotlin_split_prefix_operands"
+          ],
+          "mode": null,
+          "observed": null,
+          "count": 3,
+          "continuationTrace": "mMp"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            13366,
+            "kotlin_split_prefix_operands"
+          ],
+          "mode": null,
+          "observed": null,
+          "count": 1,
+          "continuationTrace": "m"
+        },
+        {
+          "frame": [
+            "res://scripts/break_store.kt",
+            13371,
+            "kotlin_split_prefix_operands"
+          ],
+          "mode": null,
+          "observed": null,
+          "count": 3,
+          "continuationTrace": "mMp"
+        }
+      ]
+    },
+    "passing_neighbours": {
+      "script-value-not-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "true:false:false:24:rNxN",
+          "false:false:false:24:r!xN",
+          "false:false:false:24:rN!xN"
+        ]
+      },
+      "script-value-not-step": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 15,
+        "results": [
+          "true:false:false:24:rNxN",
+          "false:false:false:24:r!xN",
+          "false:false:false:24:rN!xN"
+        ]
+      },
+      "script-value-not-reused": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 2,
+        "results": [
+          "-3:14:false:true:-12:-55:55:mMpPcNn",
+          "-3:14:true:true:-12:-63:63:mMpPbcNn"
+        ]
+      },
+      "split-prefix-operands": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 13,
+        "results": [
+          "-3:14:false:true:-12:-55:55:mMpPcNn",
+          "-3:14:true:true:-12:-63:63:mMpPbcNn"
+        ]
+      },
+      "structured-prefix": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 3,
+        "results": [
+          "260",
+          "",
+          "-3",
+          "am",
+          "14",
+          "bcp",
+          "true",
+          "den",
+          "false",
+          "",
+          "-6",
+          "fm"
+        ]
+      },
+      "member-extension-prefix": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 11,
+        "results": [
+          "-3:14:false:true:-5:23:mMpPnNM",
+          "-3:14:true:true:-5:31:mMpPcNnNM"
+        ]
+      },
+      "private-member-prefix-frame": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "false:5:N"
+        ]
+      },
+      "private-member-prefix-exception": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "true:-1:N"
+        ]
+      },
+      "private-member-prefix-negative": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 1,
+        "results": [
+          "true:14:I:N"
+        ]
+      },
+      "direct-method-literal-defaults": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 6,
+        "results": [
+          "12:scale=1.5 label=x flag=true:hi?:6:true:ca"
+        ]
+      }
+    }
+  },
+  "candidate_product": {
+    "build_exit": 0,
+    "inputs_sha256": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "binding/build/compiler-tools/godot-continuation-debug.jar": "7912b36fd2282592ac225d5067a66197c38542c7bcfb246ccb1dc2e644d048ef",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "4f904eea613c83a90ef6ec9babed15005d619c74b23cc7d2092c38c9f3c554da"
+    },
+    "observations": {
+      "script-value-sign-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 22,
+        "results": [
+          "-4:13:-2:11:28:rMpPxMyP",
+          "8:13:-2:11:28:r!pPxMyP",
+          "8:13:-2:11:28:rM!pPxMyP"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7100,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7106,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7110,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7110,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7100,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7102,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7110,
+            "kotlin_script_value_sign_frames"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7106,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 22,
+            "count": null,
+            "continuationTrace": "rM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMp"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 24,
+            "count": null,
+            "continuationTrace": "rMpP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMpPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7109,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 26,
+            "count": null,
+            "continuationTrace": "rMpPxM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMpPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7110,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 28,
+            "count": null,
+            "continuationTrace": "rMpPxMyP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!p"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 2,
+            "observed": 24,
+            "count": null,
+            "continuationTrace": "r!pP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!pPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7109,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 2,
+            "observed": 26,
+            "count": null,
+            "continuationTrace": "r!pPxM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!pPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7110,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 2,
+            "observed": 28,
+            "count": null,
+            "continuationTrace": "r!pPxMyP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7102,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 22,
+            "count": null,
+            "continuationTrace": "rM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!p"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 24,
+            "count": null,
+            "continuationTrace": "rM!pP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!pPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7109,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 26,
+            "count": null,
+            "continuationTrace": "rM!pPxM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!pPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7110,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 28,
+            "count": null,
+            "continuationTrace": "rM!pPxMyP"
+          }
+        ]
+      },
+      "script-value-sign-step": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 33,
+        "results": [
+          "-4:13:-2:11:28:rMpPxMyP",
+          "8:13:-2:11:28:r!pPxMyP",
+          "8:13:-2:11:28:rM!pPxMyP"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13392,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7100,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7100,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7106,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13397,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13392,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13397,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7110,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13397,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13392,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13397,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7110,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13392,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7100,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7100,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7102,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13397,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7107,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13392,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7108,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13397,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7109,
+            "kotlin_script_value_sign_frames"
+          ],
+          [
+            3,
+            "res://scripts/break_store.kt",
+            7110,
+            "kotlin_script_value_sign_frames"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13392,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7106,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 22,
+            "count": null,
+            "continuationTrace": "rM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13397,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMp"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMp"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 24,
+            "count": null,
+            "continuationTrace": "rMpP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13392,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMpPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMpPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7109,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 26,
+            "count": null,
+            "continuationTrace": "rMpPxM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13397,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMpPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rMpPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7110,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 1,
+            "observed": 28,
+            "count": null,
+            "continuationTrace": "rMpPxMyP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13397,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!p"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!p"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 2,
+            "observed": 24,
+            "count": null,
+            "continuationTrace": "r!pP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13392,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!pPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!pPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7109,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 2,
+            "observed": 26,
+            "count": null,
+            "continuationTrace": "r!pPxM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13397,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!pPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r!pPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7110,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 2,
+            "observed": 28,
+            "count": null,
+            "continuationTrace": "r!pPxMyP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13392,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "r"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7102,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 22,
+            "count": null,
+            "continuationTrace": "rM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13397,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!p"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!p"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7108,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 24,
+            "count": null,
+            "continuationTrace": "rM!pP"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13392,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!pPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!pPx"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7109,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 26,
+            "count": null,
+            "continuationTrace": "rM!pPxM"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13397,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!pPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "rM!pPxMy"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              7110,
+              "kotlin_script_value_sign_frames"
+            ],
+            "mode": 3,
+            "observed": 28,
+            "count": null,
+            "continuationTrace": "rM!pPxMyP"
+          }
+        ]
+      },
+      "script-value-sign-reused": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 4,
+        "results": [
+          "-3:14:false:true:-12:-55:55:mMpPcNn",
+          "-3:14:true:true:-12:-63:63:mMpPbcNn"
+        ],
+        "full_stacks": [
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7070,
+            "kotlin_split_prefix_operands"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7074,
+            "kotlin_split_prefix_operands"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13393,
+            "unaryMinus",
+            "res://scripts/break_store.kt",
+            7070,
+            "kotlin_split_prefix_operands"
+          ],
+          [
+            6,
+            "res://scripts/break_store.kt",
+            13398,
+            "unaryPlus",
+            "res://scripts/break_store.kt",
+            7074,
+            "kotlin_split_prefix_operands"
+          ]
+        ],
+        "snapshots": [
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "m"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "mMp"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13393,
+              "unaryMinus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "m"
+          },
+          {
+            "frame": [
+              "res://scripts/break_store.kt",
+              13398,
+              "unaryPlus"
+            ],
+            "mode": null,
+            "observed": null,
+            "count": null,
+            "continuationTrace": "mMp"
+          }
+        ]
+      },
+      "script-value-not-frames": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 10,
+        "results": [
+          "true:false:false:24:rNxN",
+          "false:false:false:24:r!xN",
+          "false:false:false:24:rN!xN"
+        ]
+      },
+      "script-value-not-step": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 15,
+        "results": [
+          "true:false:false:24:rNxN",
+          "false:false:false:24:r!xN",
+          "false:false:false:24:rN!xN"
+        ]
+      },
+      "script-value-not-reused": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 2,
+        "results": [
+          "-3:14:false:true:-12:-55:55:mMpPcNn",
+          "-3:14:true:true:-12:-63:63:mMpPbcNn"
+        ]
+      },
+      "split-prefix-operands": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 13,
+        "results": [
+          "-3:14:false:true:-12:-55:55:mMpPcNn",
+          "-3:14:true:true:-12:-63:63:mMpPbcNn"
+        ]
+      },
+      "structured-prefix": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 3,
+        "results": [
+          "260",
+          "",
+          "-3",
+          "am",
+          "14",
+          "bcp",
+          "true",
+          "den",
+          "false",
+          "",
+          "-6",
+          "fm"
+        ]
+      },
+      "member-extension-prefix": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 11,
+        "results": [
+          "-3:14:false:true:-5:23:mMpPnNM",
+          "-3:14:true:true:-5:31:mMpPcNnNM"
+        ]
+      },
+      "private-member-prefix-frame": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "false:5:N"
+        ]
+      },
+      "private-member-prefix-exception": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 5,
+        "results": [
+          "true:-1:N"
+        ]
+      },
+      "private-member-prefix-negative": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 1,
+        "results": [
+          "true:14:I:N"
+        ]
+      },
+      "direct-method-literal-defaults": {
+        "runner_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "stop_count": 6,
+        "results": [
+          "12:scale=1.5 label=x flag=true:hi?:6:true:ca"
+        ]
+      }
+    }
+  },
+  "compiler_ir_preflight": "Unlinked compile only. Remote acceptance uses the complete deployed native runtime.",
+  "archive": "raw.zip",
+  "archive_sha256": "b707a465811d545a514c735777deb083e6d54806acc0cb24f645dd02439a7439",
+  "members_sha256": {
+    "source.patch": "1817b787b89ae33b3dc3a2a50fb5538097971f26a8d5cc5553975baad37e429e",
+    "run.zsh": "bad37a7f6a1a564c41cd16b7340da67cb102a87223a7231e98b8d4bde2b05ddd",
+    "probes.zsh": "517eed001318745a7ecf5b01e37b840eda885ba067c3c647262ec2b51f6d978e",
+    "baseline-controls.zsh": "7ce4b3d0b48dd94b1222484308ce47b282b495dbf946772783f398eec24055d1",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "2ae2b700af3d5f69078ecf5d6b69559cdbb64e5550c30ccca466e6bb3323002d",
+    "candidate.engine.version": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+    "candidate.inputs.sha256": "3eef5cd5f8616c466f87426c87f0155d2278e66562f19a5db6e84529ca889922",
+    "inputs.sha256": "a9855d3e9b2cbac9a81d49dcd4c98ae18ed99d41dd7aecdd7a8d3e269d9fb6d0",
+    "repro.py": "502a73f5b7e8d2700ab6d48d784adf3a90160ae5a36bb5a8f7f79b128c280001",
+    "compile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "compile.log": "ca014976d2f323a0422cbdf6550a97604620b7419eb7d213a6d4cca4df2c5b64",
+    "witness.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "witness.ir": "9f373d5683f3eb0c6c0142712bb3bf7b22f2d4e75ea73362932b4a351f527595",
+    "witness.log": "d542eddb48e7c10474a541e68c8414efcf2acbe16a877c0a7af69f4d20aed08d",
+    "ValueSignWitness.kt": "8611dffa834f4b40c01cc27cefd1093625543871c7d88cf5835f7d15d5596761",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "5f46491e852c87eb7974b1cf6a02ee43c39bb80b0876e53dbe313f1788646d10",
+    "baseline.engine.log": "5d684f8438c7656022dda0588f5709e68670d87ad71c07fc7733008d9acea518",
+    "candidate.script-value-sign-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.script-value-sign-frames.log": "1146e19ebeea13abdd7c3c72fab2078a74438d8d8af173f4ee3e1208223b869b",
+    "candidate.script-value-sign-frames.engine.log": "4c4ad85c7ab668f7d39bd2a2cf1014115f96cc56f4b0e3d1d5e90035be7382b9",
+    "candidate.script-value-sign-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.script-value-sign-step.log": "e4cdaffb5d6c271fdcfd3cc91c9ba591f4647af95e1f8e9a9ba45ddf35cda367",
+    "candidate.script-value-sign-step.engine.log": "f3f8f76585b55d7b5b812a0825f5c0ffd33b185de3afbd85775ca0dc89d444f9",
+    "candidate.script-value-sign-reused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.script-value-sign-reused.log": "2b1c482f431caff42d4143d139fe2244cc847865cc153b1107d2b05f549d154c",
+    "candidate.script-value-sign-reused.engine.log": "24dcba438110925e60ae8e4b5ad0dec8e74d092068c92799cf3a5ae8549f3ea5",
+    "candidate.script-value-not-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.script-value-not-frames.log": "b429ccd199288f153f198170cba900a00282ed627043e74860db9276b34e2c1a",
+    "candidate.script-value-not-frames.engine.log": "3cbc9ca7b6a0ca5b737e3e1b84e36e90e7aa20058e85f2a7637b58928e388b71",
+    "candidate.script-value-not-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.script-value-not-step.log": "6b59bc98a0f694f3c6df5eb75be0943e897b680a4586f8353503a45d1374bbd6",
+    "candidate.script-value-not-step.engine.log": "00f1260e98468395b50d47e12b7d3fb8b2076c795f786679d63f8156fec250eb",
+    "candidate.script-value-not-reused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.script-value-not-reused.log": "4e76b241acc7cfcbfeb632f08389e7d5569a7ca34cc838ff0694e6b4d0fdbe7f",
+    "candidate.script-value-not-reused.engine.log": "83a179c9a2a851ad42e8380f289e75807d38b0fd3f96b6a7528c6622ef5adde3",
+    "candidate.split-prefix-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.split-prefix-operands.log": "8e002e8623c5305e8e830075001535f42160808a63a579a62040d0fa35f30398",
+    "candidate.split-prefix-operands.engine.log": "d6fa29f9ad41c0986ae19e782922c0a6ef695d1a85855083d052903f2033ef90",
+    "candidate.structured-prefix.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.structured-prefix.log": "c009c6bb34861e09841d0662fcd8991e328e297b7de320f67371b3d0cc7a4c16",
+    "candidate.structured-prefix.engine.log": "7704e5536f85ccd5c40b28c3888a66544a3d23e576611b7a7d2dfdd7d75db48d",
+    "candidate.member-extension-prefix.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.member-extension-prefix.log": "5cf3d16da5960dc8039633d5d12c95d58b04e4559c8e8d2878196331fc7b2f53",
+    "candidate.member-extension-prefix.engine.log": "ea1a9a297e9d961e24f59e8f86c97c25c129d234323c961322500cb277513651",
+    "candidate.private-member-prefix-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-prefix-frame.log": "559757ce6464131b5ed8d807b586384bff1700bfef4b5ab053fcdd01fb42aa3f",
+    "candidate.private-member-prefix-frame.engine.log": "08c6462d0f13e888df86c42dd7279ef1b025aaef56a359d577413a41e10a271c",
+    "candidate.private-member-prefix-exception.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-prefix-exception.log": "c32be9168aa9c5505e1e500d28150edd395ff935b766cc44c007d8608862fca7",
+    "candidate.private-member-prefix-exception.engine.log": "e6dad1fbf70a447db6dfd5402c1200d2b993692199c918cfa52ac6f8e92a0f4c",
+    "candidate.private-member-prefix-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.private-member-prefix-negative.log": "cd93a8944d47373cff519325bc182534e1b749b4db2acf369247ce2ea040950a",
+    "candidate.private-member-prefix-negative.engine.log": "3238942b11865df8abd7089031f91b0b12e152eb8c39ebcd3b3c6959d98e056d",
+    "candidate.direct-method-literal-defaults.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.direct-method-literal-defaults.log": "abe76b0259f0f74267cd2b410add3a8d21fa97f56384a52a25e8feeb1ed4a502",
+    "candidate.direct-method-literal-defaults.engine.log": "3a6425833659fefa2940bc68b791b30289e0c52d95e7ae9f5e1e54dff2eea5b5",
+    "reused.script-value-sign-reused.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "reused.script-value-sign-reused.log": "56e1745ec149e6f5fe474d4484b8701796a0a70c582e6d34f84b0e9593bd8e35",
+    "reused.script-value-sign-reused.engine.log": "e81196afedaabceb16799ca0a3101852d71433af7bea367961be16ef151bb057",
+    "reused.script-value-not-frames.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.script-value-not-frames.log": "b942734c8fe62291af9f87cd66aa78b2ac8400d0c0ec8b333872ed76b241c456",
+    "reused.script-value-not-frames.engine.log": "bca1ba672a35a394d15d016bafd087919ca1c58906c22ad3910df95c490ad65c",
+    "reused.script-value-not-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.script-value-not-step.log": "e55a79de028e5aadb3f208f7c1c5f0fd86255fad7e1d4b202b1a8a0b4893396b",
+    "reused.script-value-not-step.engine.log": "e8b3191f220b66f793ed9499de2a67c5e2abe3b1bba9f7a39236982363a8a1fa",
+    "reused.script-value-not-reused.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.script-value-not-reused.log": "43d1bee00ad1557b1bd4ba239b279b04d15249c6343cf257ffcadcd6f589d00c",
+    "reused.script-value-not-reused.engine.log": "c92d1e46abb295092e126b192805a620c7b2509a1d3f447eb2029db806b3154e",
+    "reused.split-prefix-operands.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.split-prefix-operands.log": "abee94f6bd4255f00237da1d2dc01ca1896da148c37e7ac3c623162067345a25",
+    "reused.split-prefix-operands.engine.log": "ef34071c237baa9c003d047da67933846fe0f3bc34fb3214f55bbbe51600d80a",
+    "reused.structured-prefix.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.structured-prefix.log": "644fa0d5a534d7762388309f1813876f3e24cd3ce89893f8929577acc39743ed",
+    "reused.structured-prefix.engine.log": "07381b382999655996bf325d3808026fef00e5dd24b17467fc77ce7ee7cf6f25",
+    "reused.member-extension-prefix.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.member-extension-prefix.log": "6190b41326cba5efd24744aec6d08a076a68f578bdf955e071c549cdc4382a9a",
+    "reused.member-extension-prefix.engine.log": "f8245a6ad3b634343d2dc8565daf10cefd1dba07a05ed9aa824bd6ab78b39dd1",
+    "reused.private-member-prefix-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-prefix-frame.log": "3841b242e96b516b74cf60e703e41755fe6f46bcea0998ed4608d1fe1c1f287b",
+    "reused.private-member-prefix-frame.engine.log": "3975f44a29d116071f604a45743b8c599cba4aa65758f0356e5e466c419d71fc",
+    "reused.private-member-prefix-exception.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-prefix-exception.log": "348177721c787b0f4ecf1d3ef60e0fe16fb1a7a9bc6574d766c30c2a97f32719",
+    "reused.private-member-prefix-exception.engine.log": "76869016a5b35252c0ea69a81691256aad0296c1dcd0f69b4e4eca10401512d2",
+    "reused.private-member-prefix-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.private-member-prefix-negative.log": "67b948fb34496c7e29a42f958e9623da9285d3bce34d0699d1bea8494d8a673c",
+    "reused.private-member-prefix-negative.engine.log": "5040ab62b4fb14db5a4016cd0f7855011414cdd500fce23bcdeab84a12d56e22",
+    "reused.direct-method-literal-defaults.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.direct-method-literal-defaults.log": "dbf35e2aca7454d7ee811c14a19c4f152e23d13c52e36f5289618ac9382760a6",
+    "reused.direct-method-literal-defaults.engine.log": "3a6425833659fefa2940bc68b791b30289e0c52d95e7ae9f5e1e54dff2eea5b5"
+  }
+}

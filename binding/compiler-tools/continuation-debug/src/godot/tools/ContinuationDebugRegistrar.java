@@ -2002,7 +2002,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var operand = args.get(0);
                     var updated = instrumentPrefixBackingFieldUpdate(call, operand);
                     args.set(0, updated == operand ? instrumentPrefixOperand(call, operand, site) : updated);
-                    var authored = instrumentScriptValueNot(call, operand, site);
+                    var authored = instrumentScriptValuePrefix(call, operand, site);
                     if (authored != call) return authored;
                 } else if (args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.DispatchReceiver &&
                            parameters.get(1).getKind() == IrParameterKind.ExtensionReceiver) {
@@ -2194,19 +2194,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return wrapDirectMethod(call, declaration, caller, invoke, parameters, null);
         }
 
-        private IrExpression instrumentScriptValueNot(IrCall call, IrExpression operand, Site callSite) {
+        private IrExpression instrumentScriptValuePrefix(IrCall call, IrExpression operand, Site callSite) {
             if (frameFunction == null || frameFunction.isInline() || insidePropertyAccessor || insideMemberOperator ||
                 scope.getScopeOwnerSymbol().getOwner() != frameFunction || call.getOrigin() != null ||
                 call.getSuperQualifierSymbol() != null || operand == null) return call;
             var function = call.getSymbol().getOwner();
             var parameters = function.getParameters();
-            if (!function.isOperator() || !function.getName().asString().equals("not") ||
-                function.getModality() != Modality.FINAL || function.isInline() || function.isSuspend() ||
+            if (!function.isOperator() || function.getModality() != Modality.FINAL ||
+                function.isInline() || function.isSuspend() ||
                 !function.getTypeParameters().isEmpty() || parameters.size() != 1 ||
-                parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
-                function.getParent() != IrTypesKt.getClass(parameters.get(0).getType()) ||
-                !function.getReturnType().equals(context.getIrBuiltIns().getBooleanType()) ||
-                !isPrivateScriptValue(parameters.get(0).getType(), function)) return call;
+                parameters.get(0).getKind() != IrParameterKind.DispatchReceiver) return call;
+            var receiver = parameters.get(0).getType();
+            var name = function.getName().asString();
+            var expected = switch (name) {
+                case "not" -> context.getIrBuiltIns().getBooleanType();
+                case "unaryMinus", "unaryPlus" -> receiver;
+                default -> null;
+            };
+            if (!function.getReturnType().equals(expected) || function.getParent() != IrTypesKt.getClass(receiver) ||
+                !isPrivateScriptValue(receiver, function)) return call;
             var ownerParameters = frameFunction.getParameters();
             if (ownerParameters.isEmpty()) return call;
             var owner = ownerParameters.get(0);
@@ -2214,7 +2220,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !isClassOrDerivedFrom(owner.getType(), "godot.scripting.GodotScript") ||
                 IrUtilsKt.getFileOrNull(frameFunction) != IrUtilsKt.getFileOrNull(function)) return call;
             var invocation = prefixOperandLocation(call, operand, callSite);
-            if (invocation == null && authoredCallName(callSite, "not")) invocation = callSite;
+            if (invocation == null && authoredCallName(callSite, name)) invocation = callSite;
             var declaration = site(function.getStartOffset());
             var caller = site(frameFunction.getStartOffset());
             if (invocation == null || declaration == null || caller == null) return call;

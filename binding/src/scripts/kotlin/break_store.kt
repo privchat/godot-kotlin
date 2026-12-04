@@ -7083,6 +7083,33 @@ class BreakStore : GodotScript() {
         return "${negative.value}:${positive.value}:$conditional:$customNot:$literal:$builtinMinus:$count:$continuationTrace"
     }
 
+    fun kotlin_script_value_sign_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun operand(tag: String, number: Long): ContinuationPrefixOperand {
+            continuationTrace += tag
+            observed += 2L
+            if (mode == 2L && tag == "r") error("value sign receiver")
+            return ContinuationPrefixOperand(number) {
+                continuationTrace += it
+                if (mode == 3L && tag == "r") error("value sign body")
+            }
+        }
+        val minus = try {
+            (-
+                /* value negative actual operand */ (run { operand("r", 4L) })).value
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "value sign receiver" else "value sign body")
+            continuationTrace += "!"
+            8L
+        }
+        val plus = (+
+            /* value positive actual operand */ (run { operand("p", 3L) })).value
+        val explicitMinus = operand("x", 2L).unaryMinus().value
+        val explicitPlus = operand("y", 1L).unaryPlus().value
+        return "$minus:$plus:$explicitMinus:$explicitPlus:$observed:$continuationTrace"
+    }
+
     fun kotlin_script_value_not_frames(mode: Long): String {
         continuationTrace = ""
         var observed = 20L
