@@ -1,0 +1,97 @@
+{
+  "source_commit": "9d61cfb7bb17ff7189cdba1a92786d7c2d650025",
+  "scope": "Try/catch/finally receiver member lookup via official headless Godot CodeEdit and Kotlin FIR",
+  "editor": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_product_source": "50286711588841cc6e1ad242787f711a40a1f1b9",
+  "native_debug_sha256": "5bb3a1c50b89e790bab88924669ab4e359a5e701b2853a81fd8008b343e0a01c",
+  "baseline_editor_jar_sha256": "8f0e7b11e327648f41bde85e222a5226020e95a8a0fe6c09a4adb758e50f65a2",
+  "candidate_editor_jar_sha256": "7a82b200110c150b8207e055c8e55381e1cf6dee9c421fcc47e3810d5ed1f0aa",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsitryreceiver",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "marker": "KOTLIN_BUDGET_PSI_TRY_RECEIVER control=true narrow=false broad=false wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "narrow": "false",
+        "broad": "false",
+        "wrong_type_refused": "true",
+        "omitted_catch_refused": "true",
+        "omitted_cleanup_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "candidate": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_TRY_RECEIVER control=true narrow=true broad=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "narrow": "true",
+        "broad": "true",
+        "wrong_type_refused": "true",
+        "omitted_catch_refused": "true",
+        "omitted_cleanup_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "catch-control": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_CATCH_SCOPE control=true caught=true finally_outer=true restored=true non_throwable_refused=true omitted_catch_overload_refused=true disk=true over_budget=true",
+      "cases": {
+        "control": "true",
+        "caught": "true",
+        "finally_outer": "true",
+        "restored": "true",
+        "non_throwable_refused": "true",
+        "omitted_catch_overload_refused": "true",
+        "disk": "true",
+        "over_budget": "true"
+      }
+    },
+    "conditional-control": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_CONDITIONAL_RECEIVER control=true narrow=true broad=true when_factory=true when_broad=true no_else_refused=true wrong_type_refused=true omitted_branch_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "narrow": "true",
+        "broad": "true",
+        "when_factory": "true",
+        "when_broad": "true",
+        "no_else_refused": "true",
+        "wrong_type_refused": "true",
+        "omitted_branch_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "8f8550c8b8440df3f1a56be1f023c79a16deb463c10960eeb6ba1e31dc63b7d9",
+  "members_sha256": {
+    "candidate.javac.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.javac.log": "0288ef6be7dec762a7d6da1895e9f62d95d688daf3e569fa5c7170c7d03decd2",
+    "source.patch": "98383d8c52b080e32626d6c4a0b809142b23889681a13ed6823caa01b7c6f5e7",
+    "fixture.patch": "6ab5972f1fc4a68d31563691d25191740b2a0f217f9c314bd82e9afeb99047c0",
+    "replay-candidate.zsh": "31ce855d042fe6622d1aecdacfee1dce75777ea8e9e7744e863baa92bb1cb1a7",
+    "TryReceiver.kt": "2b749ecadcfa1818c44b997bb3e23e74e3483656e03b4fa0c5265ddd49fc8c43",
+    "baseline.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.shape": "83329657ff3147a5d9c14027a6e41716e8bab5285e6b868a38f0b11a0e3722b1",
+    "inputs.sha256": "f26bd76b2678eb4d8d49e184e5d53d05a12f8c987f1a97a653011453fdb2386b",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine.log": "250a7a069c3642de323441089aa7cb4d3e6abb3c11d8fe2ecec6ef325657ac83",
+    "baseline.log": "3e4b277aa8a4e2847b3d098cd8e47bc393e6b3331aac9c1e7158edc664740ebe",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine.log": "f9ba6885ca8444cb5474dc65f9e462eb07a28d9589afa6f1c0f5273439f04819",
+    "candidate.log": "5ec1b130a8843ba9b70817f9d7297995d10a2e13cee2a28578dcc63988e20844",
+    "catch-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "catch-control.engine.log": "52115f4c63d8a4a3d5cf7b8ee46e628566b3e49e306c32a7d35db44be4aee127",
+    "catch-control.log": "b581a578d11fdcc30173e52409bb408ff9d046c2fd1c50e149863ea820deb9ea",
+    "conditional-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "conditional-control.engine.log": "474255689782036cb1b4184e0d437dc995ea4c0a971b0672747305c5e93dde95",
+    "conditional-control.log": "eb3b322fde1ea74498cdb5750b646192ebf45153bbcdb0942328e57c1bb17d65"
+  }
+}

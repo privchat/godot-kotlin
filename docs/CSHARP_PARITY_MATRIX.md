@@ -354,6 +354,8 @@ Kotlin 方法参数与返回值支持 `Map<String, R?>`，保留原生字典的 
 
 超预算项目中，直接用 `if` 或 `when` 表达式作为成员调用接收者时，CodeEdit 可按 Kotlin 的共同静态类型跳到正确声明。实测覆盖窄类型、公共基类和分支工厂。没有回退分支、类型不兼容或所需候选缺失时拒绝，保留缓冲区与磁盘内容。原分支作用域回归通过。 [无头实跑](../logs/development/beta3-p0-conditional-receiver-navigation/manifest.json)
 
+官方 beta3 CodeEdit 可在超预算项目中导航 `try`/`catch` 结果的成员。加载结果和回退结果按 Kotlin 共同类型定位。返回类型冲突、缺少 catch 重载或 finally 清理依赖时拒绝。原异常作用域、条件接收者和缓冲区保全回归通过。 [无头实跑](../logs/development/beta3-p0-try-receiver-navigation/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)

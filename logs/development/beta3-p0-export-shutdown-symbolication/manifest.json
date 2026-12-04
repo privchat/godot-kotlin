@@ -1,0 +1,48 @@
+{
+  "review_base": "9d61cfb7bb17ff7189cdba1a92786d7c2d650025",
+  "observed_native_sha": "0e099884bab0395df788d13dbc49f418b3b55b45",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_binding_sha256": "8b77499843149609adea857e76d29359b200836e786dce9b3c09aaa66aea5e0b",
+  "observed_changed_export_exit": -6,
+  "observed_serial_retry_exit": 0,
+  "analysis": {
+    "image_offset_0x2564568": "Within EditorHelp::_regen_script_doc_thread, corroborated by the exact EditorHelp/Generate Script Documentation string calls and pinned thread body.",
+    "image_offset_0x2564720": "Return address just after a call to 0x1027af7b4 inside the recursive EditorHelp::_reload_scripts_documentation. The callee starts with a load from x0+0x150; the adjacent getter has explicit get_subdir / editor/file_system/editor_file_system.cpp strings. Source order agrees with get_subdir_count followed by get_subdir and get_file_count.",
+    "fault_address": "0x150, consistent with the directory pointer being null. No proof of which action nulled or invalidated the pointer.",
+    "original_egl_names": "Original stack annotations are preserved verbatim. atos resolves these addresses only to unnamed Godot offsets. Static symbolication and source patterns give the more specific EditorHelp path.",
+    "causality": "The implicated worker is native Godot editor documentation code. The available capture does not establish whether an extension can influence scheduling or whether the race is reproducible with no extension loaded."
+  },
+  "extension_free_control": {
+    "status": "pending",
+    "attempts": 3,
+    "engine_exits_observed": 0,
+    "completed_exports": 0,
+    "debugger_block": "macOS denied debugserver attachment; no permissions or signature were changed.",
+    "standalone": "The byte-identical executable preserved the hash but did not pass code signature verification outside its app bundle. No export was launched with that copy.",
+    "next_condition": "A host where an official engine subprocess crash is safely intercepted, or a dedicated test machine where no popup can interrupt the user."
+  },
+  "raw_sha256": "1cd1e00b7be751bad9044d3594062bfc93b995b6b1a37918633c61cb0124915a",
+  "members_sha256": {
+    "report.py": "e8fd2ce19f8ac6a097f9949b2c472a6b09a5a9e54ce5c059d1c6f0bfeb747a0f",
+    "control.py": "214729767d312f8032bdff351cf4b4743e966d9114f7766269a8014f79d2edc7",
+    "control.log": "036a637ae4e369808525e15a7ffc5855a79d76792ab8671ca4d074b9b02a6a60",
+    "control.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "extension-free-exporter.gd": "b36c86c2021e3c9e6e6bdef441c6885fe2356cf52639e3e5c951df92af81d9ee",
+    "extension-free-host.gd": "404353c129f709c17418a0cb7b3a336901ee1460bc9997d25e909a30cc9682d1",
+    "observed-changed-export.log": "2d69f02c3cf6d4672b2ff947ffa0af7c1717fd2224619c69f87d897956c60b8e",
+    "sanitized-crash-frames.json": "b1215b61f081ea71636e17843c578b7b00e76cda0fc449b6298d5843982123df",
+    "symbolication.log": "7ab49f905a74a7a5f50a03e8d6fd867b61a354d0ddd19a2d439b9fa5308f36a2",
+    "official-engine.sha256": "4de4f01a13c42a406343dcae61eeb2a21ba9674badcda462ec53a2f05e3d6c4c",
+    "executable-uuid.log": "68c89b72047f4c05f13b4f0c6eb51d1375d312b2a097ab5ef2ed6b4f42f5ee0f",
+    "official-editor-help-source.txt": "fcfaabb28db44645ec9d6545b6fcb51e322cf835ed5f19a7691660d127ef6c33",
+    "official-filesystem-source.txt": "1d36d77e0597c7102f533f0d87d72ca00f5776cc98649faeae056814914d27e9",
+    "official-editor-source.txt": "dbae483713b79fcbb0da663600460d8680cc8746a5530f27ed468c78293dcb9f",
+    "standalone-provenance.log": "e9648d2372172b0f48e9e4d8e21898bed08ae9814935017f16eb545212fbdfc6",
+    "project-sha": "6824ba1a8dbb3704b9051c8dfc9405bb4afc8d62dcad79fe21a0314bda8b1e21",
+    "controls/result.json": "f441f8f6f241095b9ef1a757c1e647150479be79070941e9ca06d8a5c867eb31",
+    "controls/paired-a/prepare.log": "095b158802e6448f3a9b305d01be5ad576d3849ed5e6918337a6700b942aec9d",
+    "controls/paired-b/prepare.log": "6453baf461dbfddd0dd8b909f94aa766a10d909e5ad4d4fcd3af553dd25e3ff0",
+    "controls/serial/prepare.log": "9ef2834127bbfc907a507b49e4f38750c0c41013c7e6d71eaaccce5b79341016"
+  }
+}

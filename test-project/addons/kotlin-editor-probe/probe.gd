@@ -242,6 +242,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_elvis_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiconditionalreceiver":
 		call_deferred("_kotlin_budget_psi_conditional_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsitryreceiver":
+		call_deferred("_kotlin_budget_psi_try_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetoverlayisolation":
 		call_deferred("_kotlin_budget_overlay_isolation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
@@ -23014,6 +23016,71 @@ func _kotlin_budget_psi_conditional_receiver() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close Conditional receiver probe")
 	print("KOTLIN_BUDGET_PSI_CONDITIONAL_RECEIVER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_try_receiver() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Try receiver requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.tryreceiver.*\n"
+	var row := prefix.count("\n") + 1
+	var control_source := """fun inspect(target: PreferredTarget): Int {
+    return target.aimPoint(3)
+}
+"""
+	var narrow_source := """fun inspect(preferred: PreferredTarget, seed: CleanupSeed): Int {
+    return (try { preferred } catch (failure: LoadingFailure) { fallbackTarget(failure) } finally { cleanup(seed) }).aimPoint(3)
+}
+"""
+	var broad_source := narrow_source.replace("preferred: PreferredTarget", "preferred: FallbackBase")
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var narrow := await _budget_lambda_target(editor, base, prefix + narrow_source,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var broad := await _budget_lambda_target(editor, base, prefix + broad_source,
+		"ATryBroadAim.kt", "fun FallbackBase.aimPoint(value: Int)", row, "aimPoint")
+	editor.text = prefix + narrow_source.replace("preferred: PreferredTarget", "preferred: String")
+	var wrong_type := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	var refused := []
+	for omitted_file in ["ZTryNarrowFallback.kt", "ZTryNarrowCleanup.kt"]:
+		var omitted_path: String = "res://scripts/" + omitted_file
+		var exact := FileAccess.get_file_as_string(omitted_path)
+		var hidden := FileAccess.open(omitted_path, FileAccess.WRITE)
+		_check(hidden != null and not exact.is_empty(), "Try receiver dependency witness unavailable")
+		if hidden != null:
+			hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+			hidden.close()
+		editor.text = prefix + narrow_source
+		var omitted := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+		var restored := FileAccess.open(omitted_path, FileAccess.WRITE)
+		_check(restored != null, "could not restore try receiver dependency witness")
+		if restored != null:
+			restored.store_string(exact)
+			restored.close()
+		refused.append(omitted and FileAccess.get_file_as_string(omitted_path) == exact)
+	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
+	print("KOTLIN_BUDGET_PSI_TRY_RECEIVER control=", control, " narrow=", narrow, " broad=", broad,
+		" wrong_type_refused=", wrong_type, " omitted_catch_refused=", refused[0],
+		" omitted_cleanup_refused=", refused[1], " disk=", disk_unchanged, " over_large_budget=", indexed)
+	_check(control and narrow and broad and wrong_type and refused[0] and refused[1] and disk_unchanged and indexed,
+		"Try receiver did not preserve exact common-type resolution or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close try receiver probe")
+	print("KOTLIN_BUDGET_PSI_TRY_RECEIVER_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_overlay_isolation() -> void:

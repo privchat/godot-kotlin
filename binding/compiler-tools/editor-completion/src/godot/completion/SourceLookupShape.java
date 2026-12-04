@@ -1018,8 +1018,8 @@ public final class SourceLookupShape {
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
             if (receiver instanceof KtIfExpression conditional && conditional.getElse() == null) return false;
-            if (receiver instanceof KtIfExpression || receiver instanceof KtWhenExpression) {
-                // Conditions and every result branch participate in the same bounded proof.
+            if (receiver instanceof KtIfExpression || receiver instanceof KtWhenExpression || receiver instanceof KtTryExpression) {
+                // Include every branch and any finally block in the same bounded proof.
                 // FIR decides the common receiver type and checks the selected member.
                 receiverChain = true;
                 return expression(receiver, false, depth + 1);
