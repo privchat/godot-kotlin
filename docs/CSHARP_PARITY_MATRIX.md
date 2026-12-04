@@ -422,6 +422,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 
 when 成员判断的调用方位置。同实例私有 contains 的 when 内 in、!in 标签和显式调用现在显示各自的作者行。官方 beta3 远程调试通过 11 个普通停点、19 个单步停点及独立复验。返回值、短路、副作用顺序和调用方局部恢复一致。七组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-member-when-contains-caller/manifest.json)
 
+表达式函数的标量字面默认实参调试。同实例调用省略了编译器已证明的标量字面默认值时，独立栈帧显示实际默认值，原调用仍由 Kotlin 处理缺省参数。官方 beta3 实测声明断点、重排命名实参的求值顺序、混合值、步出和异常清理，八组检查全部退出 0。计算型缺省未获得新增帧。 [实跑证据](../logs/development/beta3-p0-direct-literal-defaults/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)

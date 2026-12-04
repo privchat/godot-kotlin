@@ -132,6 +132,26 @@ class ArityStore : GodotScript() {
         return amount
     }
 
+    fun arity_debug_default_guard(value: Long = 1L): Long =
+        if (value == 1L) throw IllegalStateException("direct debugger literal default") else value
+
+    fun arity_debug_literal_defaults(): String {
+        directTrace = ""
+        val sum = arity_let_sum(c = traceDirectArgument("c", 6L),
+            a = traceDirectArgument("a", 1L))
+        val mixed = arity_mixed(scale = 1.5)
+        val greet = arity_greet(suffix = "?")
+        val foreign = ArityStore().arity_default_sum(1L)
+        val caught = try {
+            arity_debug_default_guard()
+            false
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "direct debugger literal default")
+            true
+        }
+        return "$sum:$mixed:$greet:$foreign:$caught:$directTrace" // direct debug default resumed
+    }
+
     fun arity_debug_direct(): String {
         directTrace = ""
         val elsewhere = ArityStore().arity_debug_named(9L, 8L)

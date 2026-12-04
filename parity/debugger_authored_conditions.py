@@ -7764,6 +7764,7 @@ def direct_method_nested(source):
         next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
         for name in ("arity_debug_named", "arity_debug_nested", "arity_debug_throwing", "arity_default_sum")
     ]
+    default_line = next(line for line, text in enumerate(source, 1) if "val defaulted = arity_default_sum(" in text)
     order_line = next(line for line, text in enumerate(source, 1) if "val ordered = arity_debug_named(" in text)
     markers = ("nested call", "throwing call", "last call", "resumes")
     nested_call, throw_call, last_call, caller = [
@@ -7771,6 +7772,7 @@ def direct_method_nested(source):
         for part in markers
     ]
     frames = [
+        [6, ARITY_STORE, omitted, "arity_default_sum", ARITY_STORE, default_line, function],
         [6, ARITY_STORE, named, "arity_debug_named", ARITY_STORE, order_line, function],
         [6, ARITY_STORE, nested, "arity_debug_nested", ARITY_STORE, nested_call, function],
         [9, ARITY_STORE, named, "arity_debug_named", ARITY_STORE, nested, "arity_debug_nested",
@@ -7780,12 +7782,13 @@ def direct_method_nested(source):
         [3, ARITY_STORE, caller, function],
     ]
     snapshots = [
-        {"first": 1, "second": 2}, {"first": 5}, {"first": 5, "second": 4},
+        {"a": 3, "b": 5}, {"first": 1, "second": 2}, {"first": 5}, {"first": 5, "second": 4},
         {"value": -1}, {"first": 8, "second": 7},
         {"ordered": 12, "nested": 54, "elsewhere": 98, "defaulted": 8, "caught": True, "final": 87},
     ]
     for values in snapshots:
         values["directTrace"] = "ba"
+    snapshots[0]["directTrace"] = ""
     variables = sorted({name for values in snapshots for name in values})
     return {
         "anchors": [named, nested, throwing, omitted, caller],
@@ -7798,10 +7801,51 @@ def direct_method_nested(source):
         for frame, values in zip(frames, snapshots, strict=True)]
 
 
+def direct_method_literal_defaults(source):
+    function = "arity_debug_literal_defaults"
+    lines = list(enumerate(source, 1))
+    body = method_lines(source, function)
+
+    def declaration(name):
+        return next(line for line, text in lines if f"fun {name}(" in text)
+
+    def authored(marker):
+        return next(line for line, text in body if marker in text)
+
+    names = ("arity_let_sum", "arity_mixed", "arity_greet", "arity_debug_default_guard")
+    positions = dict((name, declaration(name)) for name in names)
+    returned = authored("direct debug default resumed")
+    after_sum = authored("val mixed =")
+    stacks, expected = [], []
+
+    def paused(line, name, values, invoke=None):
+        stack = [3, ARITY_STORE, line, name] if invoke is None else [
+            6, ARITY_STORE, line, name, ARITY_STORE, invoke, function,
+        ]
+        stacks.append(stack)
+        expected.append(([ARITY_STORE, line, name], {**values, "directTrace": "ca"}))
+
+    paused(positions[names[0]], names[0], {"a": 1, "b": 5, "c": 6}, authored("val sum ="))
+    paused(after_sum, function, {"sum": 12, "a": None, "b": None, "c": None})
+    paused(positions[names[1]], names[1], {"scale": 1.5, "label": "x", "flag": True}, after_sum)
+    paused(positions[names[2]], names[2], {"prefix": "hi", "suffix": "?"}, authored("val greet ="))
+    paused(positions[names[3]], names[3], {"value": 1}, authored("arity_debug_default_guard()"))
+    paused(returned, function, {"sum": 12, "foreign": 6, "caught": True, "value": None, "flag": None})
+    return {
+        "anchors": [*positions.values(), declaration("arity_default_sum"), returned],
+        "out_after": [positions[names[0]]],
+        "calls": [[function]], "record_full_stack": True, "expected_full_stacks": stacks,
+        "per_stop_locals": True,
+        "unique_locals": ["a", "b", "c", "scale", "label", "flag", "prefix", "suffix", "value"],
+        "results": ["12:scale=1.5 label=x flag=true:hi?:6:true:ca"],
+    }, expected
+
+
 DIRECT_METHOD_CASES = {
     "direct-method-entry": direct_method_entry,
     "direct-method-step": lambda source: direct_method_entry(source, step=True),
     "direct-method-nested": direct_method_nested,
+    "direct-method-literal-defaults": direct_method_literal_defaults,
 }
 
 

@@ -2180,7 +2180,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var parameter = parameters.get(index);
                 if (parameter.getKind() != IrParameterKind.Regular || parameter.getName().isSpecial() ||
                     parameter.getVarargElementType() != null || !isDebuggerScalar(parameter.getType()) ||
-                    arguments.get(index) == null) return call;
+                    (arguments.get(index) == null && literalDirectDefault(parameter) == null)) return call;
             }
 
             var invoke = site(call.getStartOffset());
@@ -2231,6 +2231,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return prefix > 2 && terminal == KtTokens.EQ;
         }
 
+        private static IrConst literalDirectDefault(IrValueParameter parameter) {
+            var defaultValue = parameter.getDefaultValue();
+            return defaultValue != null && defaultValue.getExpression() instanceof IrConst literal &&
+                literal.getValue() != null && literal.getType().equals(parameter.getType()) ? literal : null;
+        }
+
         private IrExpression wrapDirectMethod(IrCall call, Site declaration, Site caller, Site invoke,
                                               List<IrValueParameter> parameters) {
             var types = context.getIrBuiltIns();
@@ -2241,19 +2247,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var arguments = call.getArguments();
             var body = new ArrayList<IrStatement>();
             var fields = new ArrayList<IrVarargElement>();
-            // FIR has already ordered the inputs. Evaluate each original IR argument
-            // once and reuse its value for both the debugger and the unmodified call.
+            // FIR has already ordered the explicit inputs. Copy only proven literal defaults
+            // into the debugger, leaving omitted slots to the original Kotlin call.
             for (int index = 0; index < arguments.size(); index++) {
                 var argument = arguments.get(index);
-                var temporary = scope.createTemporaryVariable(argument, "debugArgument", false,
-                    IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), argument.getType(),
-                    argument.getStartOffset(), argument.getEndOffset(), false);
-                body.add(temporary);
-                var read = BuildersKt.IrGetValueImpl(offset, offset, temporary.getSymbol(), null);
-                arguments.set(index, read);
+                IrExpression value;
+                if (argument == null) {
+                    var literal = literalDirectDefault(parameters.get(index));
+                    value = BuildersKt.IrConstImpl(offset, offset, literal.getType(), literal.getKind(),
+                        literal.getValue());
+                } else {
+                    var temporary = scope.createTemporaryVariable(argument, "debugArgument", false,
+                        IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), argument.getType(),
+                        argument.getStartOffset(), argument.getEndOffset(), false);
+                    body.add(temporary);
+                    arguments.set(index, BuildersKt.IrGetValueImpl(offset, offset, temporary.getSymbol(), null));
+                    value = BuildersKt.IrGetValueImpl(offset, offset, temporary.getSymbol(), null);
+                }
                 var any = types.getAnyNType();
                 var debugValue = BuildersKt.IrTypeOperatorCallImpl(offset, offset, any, IrTypeOperator.IMPLICIT_CAST,
-                    any, BuildersKt.IrGetValueImpl(offset, offset, temporary.getSymbol(), null));
+                    any, value);
                 if (index == 0) {
                     begin.getArguments().set(0, debugValue);
                 } else {

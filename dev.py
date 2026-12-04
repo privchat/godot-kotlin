@@ -15611,7 +15611,8 @@ def main():
                        "--case", "property-backing-field-updates",
                        "--log", str(LOGS / "debugger-property-backing-field-updates-engine.log")],
                       "debugger-property-backing-field-updates", timeout=150).strip())
-        for case in ("split-local-updates", "direct-method-entry", "direct-method-step", "direct-method-nested"):
+        for case in ("split-local-updates", "direct-method-entry", "direct-method-step",
+                     "direct-method-nested", "direct-method-literal-defaults"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())
