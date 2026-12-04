@@ -4185,6 +4185,78 @@ def member_extension_infix(source):
     return fixture, expected
 
 
+def private_member_infix_frames(source, step=False):
+    function = "kotlin_private_member_infix_frames"
+    body = method_lines(source, function)
+    lines = list(enumerate(source, 1))
+    merge = next(i for i, text in lines if "ContinuationInfixValue.mergeMember(right: Long)" in text)
+    shift = next(i for i, text in lines if "ContinuationInfixValue.`shift member`(right: Long)" in text)
+    group = next(i for i, text in body if "private infix grouped" in text)
+    caught = next(i for i, text in body if "check(failure.message ==" in text)
+    explicit = next(i for i, text in body if "val explicit =" in text)
+    returned = next(i for i, text in body if 'return "$first:' in text)
+    stacks, expected = [], []
+
+    def operator(declaration, name, caller, argument, trace):
+        for line in ((declaration, declaration + 1) if step else (declaration + 1,)):
+            stacks.append([6, STORE, line, name, STORE, caller, function])
+            expected.append(([STORE, line, name],
+                             {"mode": None, "right": argument, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "right": None, "observed": observed, "continuationTrace": trace}))
+
+    for mode, prefix in ((1, "lrm"), (2, "lr!"), (3, "lrm!")):
+        if mode != 2:
+            operator(merge, "mergeMember", group, -99 if mode == 3 else 5, "lr")
+            resumed(caught if mode == 3 else explicit, mode, 22, "lrm")
+        operator(shift, "shift member", explicit, 2, prefix + "xy")
+        resumed(returned, mode, 23, prefix + "xyn")
+    return {
+        "anchors": [merge, shift] if step else [merge + 1, shift + 1],
+        "step_after": [merge, shift] if step else [], "out_after": [merge + 1, shift + 1],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "right", "observed"],
+        "results": ["15:13:23:lrmxyn", "8:6:23:lr!xyn", "8:6:23:lrm!xyn"],
+    }, expected
+
+
+def private_member_infix_reused(source):
+    function = "kotlin_member_extension_infix"
+    body = method_lines(source, function)
+    lines = list(enumerate(source, 1))
+    merge = next(i + 1 for i, text in lines if "ContinuationInfixValue.mergeMember(right: Long)" in text)
+    shift = next(i + 1 for i, text in lines if "ContinuationInfixValue.`shift member`(right: Long)" in text)
+    rows = ((merge, "mergeMember", "member extension plain", 3, "alr"),
+            (shift, "shift member", "member extension opener", 5, "alrmLR"),
+            (merge, "mergeMember", "member extension nested", 14, "alrmLRnst"),
+            (merge, "mergeMember", "val explicit =", 14, "alrmLRnstmxy"))
+    stacks, expected = [], []
+    for line, name, marker, argument, trace in rows:
+        caller = next(i for i, text in body if marker in text)
+        stacks.append([6, STORE, line, name, STORE, caller, function])
+        expected.append(([STORE, line, name], {"right": argument, "observed": None, "continuationTrace": trace}))
+    return {
+        "anchors": [merge, shift], "calls": [[function, True]], "record_full_stack": True,
+        "expected_full_stacks": stacks, "results": ["13:15:44:16:14:alrmLRnstmxym"],
+    }, expected
+
+
+def private_member_infix_negative(source):
+    function = "kotlin_private_member_infix_negative"
+    lines = list(enumerate(source, 1))
+    merge = next(i for i, text in lines if "ContinuationInfixValue.mergeMember(right: Long)" in text)
+    inlined = next(i for i, text in lines if "inline infix body" in text)
+    resumed = next(i for i, text in lines if "private infix negative return" in text)
+    return {
+        "anchors": [merge, merge + 1, inlined, resumed], "calls": [[function]], "results": ["12:8:fhi:m"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"right": None, "continuationTrace": "fhi"})]
+
+
 def grouped_operator_receivers(source):
     function = "kotlin_grouped_operator_receivers"
     body = method_lines(source, function)
@@ -7842,6 +7914,10 @@ CASES = {
     "custom-infix": custom_infix,
     "grouped-infix": grouped_infix,
     "member-extension-infix": member_extension_infix,
+    "private-member-infix-frames": private_member_infix_frames,
+    "private-member-infix-step": lambda source: private_member_infix_frames(source, step=True),
+    "private-member-infix-reused": private_member_infix_reused,
+    "private-member-infix-negative": private_member_infix_negative,
     "grouped-operator-receivers": grouped_operator_receivers,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,

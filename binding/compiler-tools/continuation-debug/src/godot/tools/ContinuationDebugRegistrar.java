@@ -864,9 +864,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrSimpleFunction privateMemberOperator(IrFunction function) {
-            if (!(function instanceof IrSimpleFunction operator) || !operator.isOperator() ||
+            if (!(function instanceof IrSimpleFunction operator) ||
                 operator.getVisibility() != DescriptorVisibilities.PRIVATE ||
                 operator.getModality() != Modality.FINAL || operator.getName().isSpecial()) return null;
+            boolean infix = isLongInfixMember(operator);
+            if (!operator.isOperator() && !infix) return null;
             var parameters = operator.getParameters();
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
@@ -881,7 +883,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             boolean indexedSet = parameters.size() == 4 && name.equals("set") &&
                 operator.getReturnType().equals(builtIns.getUnitType());
-            if ((!prefix && !binary && !indexedSet && !isolatedOperand) ||
+            if ((!prefix && !binary && !indexedSet && !isolatedOperand && !infix) ||
                 parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript") ||
@@ -894,6 +896,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     argument.getVarargElementType() != null || !isDebuggerScalar(argument.getType())) return null;
             }
             return operator;
+        }
+
+        private boolean isLongInfixMember(IrSimpleFunction function) {
+            var parameters = function.getParameters();
+            var longType = context.getIrBuiltIns().getLongType();
+            return function.isInfix() && parameters.size() == 3 &&
+                parameters.get(2).getType().equals(longType) && function.getReturnType().equals(longType);
         }
 
         private boolean isLongRangeMemberOperator(IrSimpleFunction function) {
@@ -2073,13 +2082,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean range = isLongRangeMemberOperator(callee);
             boolean assignment = isLongPlusAssign(callee);
             boolean valuePlus = isScriptValuePlus(callee);
-            if ((!range && !assignment && !valuePlus) || privateMemberOperator(callee) == null ||
+            boolean infix = isLongInfixMember(callee);
+            if ((!range && !assignment && !valuePlus && !infix) || privateMemberOperator(callee) == null ||
                 callee.isInline() || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
             var left = arguments.get(1);
             var right = arguments.get(2);
             if (left == null || right == null) return null;
+            if (infix) {
+                var token = matchedInfixOperand(call, site(left.getEndOffset()), right);
+                if (token != null) return splitOperandLocation(token.operand());
+            }
             var kinds = IrStatementOrigin.Companion;
             var origin = call.getOrigin();
             if ((range && (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL())) ||
@@ -2089,7 +2103,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return operand != null ? operand : callSite;
             }
             if (origin != null) return null;
-            return authoredCallName(callSite, callee.getName().asString()) ? callSite : null;
+            return authoredCallName(callSite, callee.getName().asString(), infix) ? callSite : null;
         }
 
         private IrExpression preserveMemberArgument(IrExpression value, Site owner, Site invocation) {
@@ -2149,10 +2163,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean authoredCallName(Site location, String name) {
+            return authoredCallName(location, name, false);
+        }
+
+        private boolean authoredCallName(Site location, String name, boolean escaped) {
             if (location == null) return false;
             var lexer = new KotlinLexer();
             lexer.start(lines.get(location.line()).substring(entry.getColumnNumber(location.offset())));
-            if (lexer.getTokenType() != KtTokens.IDENTIFIER || !name.equals(lexer.getTokenText())) return false;
+            if (lexer.getTokenType() != KtTokens.IDENTIFIER) return false;
+            var raw = lexer.getTokenText();
+            if (!name.equals(escaped ? unquotedIdentifier(raw) : raw)) return false;
             lexer.advance();
             while (lexer.getTokenType() != null &&
                 KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(lexer.getTokenType())) lexer.advance();
@@ -2548,21 +2568,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 variable.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED();
         }
 
-        private IrExpression instrumentInfixOperand(IrCall call, IrExpression left, IrExpression value) {
+        private static String unquotedIdentifier(String spelling) {
+            return spelling.length() > 1 && spelling.startsWith("`") && spelling.endsWith("`")
+                ? spelling.substring(1, spelling.length() - 1) : spelling;
+        }
+
+        private InfixOperandToken matchedInfixOperand(IrCall call, Site leftEnd, IrExpression value) {
             var function = call.getSymbol().getOwner();
-            if (!function.isInfix() || left == null) return value;
+            if (!function.isInfix() || leftEnd == null || value == null) return null;
             var right = operatorOperandStart(value);
-            var leftEnd = site(left.getEndOffset());
-            if (leftEnd == null || right == null) return value;
+            if (right == null) return null;
             var token = splitOperators.infixOperands().get(
                 new SourcePosition(right.line(), entry.getColumnNumber(right.offset())));
-            var receiverEnd = new SourcePosition(leftEnd.line(), entry.getColumnNumber(leftEnd.offset()));
             if (token == null || !matchesGroupedReceiverEnd(leftEnd, token.receiverEnd()) ||
-                value.getEndOffset() > call.getEndOffset()) return value;
-            var spelling = token.spelling();
-            if (spelling.length() > 1 && spelling.startsWith("`") && spelling.endsWith("`"))
-                spelling = spelling.substring(1, spelling.length() - 1);
-            if (!spelling.equals(function.getName().asString())) return value;
+                value.getEndOffset() > call.getEndOffset() ||
+                !unquotedIdentifier(token.spelling()).equals(function.getName().asString())) return null;
+            return token;
+        }
+
+        private IrExpression instrumentInfixOperand(IrCall call, IrExpression left, IrExpression value) {
+            if (left == null) return value;
+            var leftEnd = site(left.getEndOffset());
+            var token = matchedInfixOperand(call, leftEnd, value);
+            if (token == null) return value;
+            var receiverEnd = new SourcePosition(leftEnd.line(), entry.getColumnNumber(leftEnd.offset()));
 
             // Do not extend hooks inside inline helpers that supply the proof
             // for a caller's live callback scope.

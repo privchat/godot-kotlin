@@ -15271,7 +15271,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-custom-ranges", "--log", str(LOGS / "debugger-grouped-custom-ranges-engine.log")],
                       "debugger-grouped-custom-ranges", timeout=150).strip())
-        for case in ("private-member-value-plus-frames", "private-member-value-plus-step",
+        for case in ("private-member-infix-frames", "private-member-infix-step",
+                     "private-member-infix-reused", "private-member-infix-negative",
+                     "private-member-value-plus-frames", "private-member-value-plus-step",
                      "private-member-value-plus-negative", "private-member-value-plus-writebacks",
                      "private-member-plusassign-frames", "private-member-plusassign-step",
                      "private-member-plusassign-negative",

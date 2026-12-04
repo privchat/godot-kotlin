@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-03 · 私有中缀运算的独立帧**。同实例私有非内联的单 Long 入参、Long 返回成员扩展中缀函数支持独立调试帧。官方 beta3 验证普通和反引号中缀、显式调用、右值和正文异常、调用方变量恢复及跨实例和内联拒绝。四组专项与七组相邻回归均退出 0。 [实跑证据](logs/development/beta3-p0-private-member-infix-frames/manifest.json)
+
 - [x] **P0-06 · Git 引号路径与末行标记**。CRLF 内容显示只转义差异行，保留 Git 路径的原引号转义与缺末尾换行标记。官方 beta3 的本地分支和关联工作树预览真实菜单均从退出 1 转为 0，索引与工作区保全、编辑缓冲和原生 Git 空白回归通过。 [实跑证据](logs/development/beta3-p0-vcs-patch-metadata/manifest.json)
 
 - [x] **P0-03 · 索引写回中间停点快照**。编译器已证明的单索引自定义值 `+=` 写回会在进入 setter 前刷新调用方已初始化的标量快照。官方 beta3 远程调试确认中间值由错误的 200 修正为 204，最终值保持 206，八个正式停点和三个独立复验停点、求值顺序与正负门禁均通过。 [实跑证据](logs/development/beta3-p0-indexed-writeback-snapshot/manifest.json)

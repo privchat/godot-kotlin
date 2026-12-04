@@ -406,6 +406,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 同实例私有非内联的成员扩展 `plus(Long)` 可为返回同文件最终私有类型的运算建立独立调试帧。官方 beta3 远程调试验证 10 个普通停点、15 个单步停点、1 个负控和 8 个写回停点，覆盖左右求值、异常和局部／属性／索引写回，七组邻接回归通过。 [实跑证据](../logs/development/beta3-p0-private-script-value-plus-frames/manifest.json)
 
 编译器已证明的单索引自定义值 `+=` 写回会在进入 setter 前刷新调用方已初始化的标量快照。官方 beta3 远程调试确认中间值由错误的 200 修正为 204，最终值保持 206，八个正式停点和三个独立复验停点、求值顺序与正负门禁均通过。 [实跑证据](../logs/development/beta3-p0-indexed-writeback-snapshot/manifest.json)
+
+同实例私有非内联的单 Long 入参、Long 返回成员扩展中缀函数支持独立调试帧。官方 beta3 验证普通和反引号中缀、显式调用、右值和正文异常、调用方变量恢复及跨实例和内联拒绝。四组专项与七组相邻回归均退出 0。 [实跑证据](../logs/development/beta3-p0-private-member-infix-frames/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)

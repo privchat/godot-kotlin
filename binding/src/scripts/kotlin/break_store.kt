@@ -5960,12 +5960,53 @@ class BreakStore : GodotScript() {
 
     private infix fun ContinuationInfixValue.mergeMember(right: Long): Long {
         continuationTrace += "m"
+        if (right == -99L) error("private infix body")
         return value + right
     }
 
     private infix fun ContinuationInfixValue.`shift member`(right: Long): Long {
         continuationTrace += "n"
         return value - right
+    }
+
+    private inline infix fun ContinuationInfixValue.inlineMerge(right: Long): Long {
+        continuationTrace += "i" // inline infix body
+        return value + right
+    }
+
+    fun kotlin_private_member_infix_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun left(): ContinuationInfixValue {
+            observed += 1L
+            return continuationInfixValue("l", 10L)
+        }
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private infix right")
+            return value
+        }
+        val first = try {
+            left() mergeMember
+                (/* private infix grouped */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private infix right" else "private infix body")
+            continuationTrace += "!"
+            8L
+        }
+        val explicit = continuationInfixValue("x", first).`shift member`(
+            right("y", 2L) // private escaped explicit right
+        )
+        return "$first:$explicit:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_infix_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val sum = with(foreign) { this@BreakStore.continuationInfixValue("f", 8L) mergeMember 4L }
+        val inlined = continuationInfixValue("h", 3L) inlineMerge 5L
+        return "$sum:$inlined:$continuationTrace:${foreign.continuationTrace}" // private infix negative return
     }
 
     fun kotlin_member_extension_infix(enabled: Boolean): String {
