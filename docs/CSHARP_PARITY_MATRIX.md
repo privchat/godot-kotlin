@@ -974,6 +974,8 @@ MeshLibrary 的网格、导航网格及预览资源可原位替换或清空。�
 
 Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](../logs/development/beta3-p0-surface-material-slots/manifest.json)
 
+TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](../logs/development/beta3-p0-tile-resource-slots/manifest.json)
+
 `GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
 
 官方 beta3 编辑器工作流合并验收含 CodeEdit、实际远程断点、Inspector、精确字节合并和 C# 对照。 [实跑证据](../logs/development/beta3-editor-workflows-consolidated/README.md)

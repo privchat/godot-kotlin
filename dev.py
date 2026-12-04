@@ -10593,6 +10593,23 @@ def verify_surface_material_slots():
     print("Surface material slots: fallback, clearing, importer rebuild, persistence and release")
 
 
+TILE_RESOURCE_SLOTS_WORKFLOW = (
+    "TILE_RESOURCE_SLOTS set=true transformed=true active=true cleared=true cache_cleared=true "
+    "preserved=true refreshed=true saved=true released=true"
+)
+
+
+def verify_tile_resource_slots():
+    name = "tile-resource-slots"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/tile-resource-slots/probe.gd")], name, timeout=45)
+    if ("TILE_RESOURCE_SLOTS_RESULT failures=0" not in output or TILE_RESOURCE_SLOTS_WORKFLOW not in output
+            or "TILE_RESOURCE_SLOTS_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Tile resource slots failed; see logs/development/{name}.log")
+    print("Tile resource slots: navigation and physics updates, persistence and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14565,6 +14582,7 @@ def main():
         verify_triangle_mesh_hits()
         verify_meshlibrary_null_slots()
         verify_surface_material_slots()
+        verify_tile_resource_slots()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

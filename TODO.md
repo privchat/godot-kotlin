@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-04 · 瓦片导航、遮挡和物理材质清空**。TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](logs/development/beta3-p0-tile-resource-slots/manifest.json)
+
 - [x] **P0-06 · Git 缓冲区 CRLF 差异显示**。Godot Script Editor 的 Git 缓冲区比较可区分 CRLF、LF 和字面反斜杠。真实 Tools 菜单复验确认未保存文本、光标及撤销重做保持原样，索引、引用和磁盘字节一致。纯 LF 显示、末尾缺换行、大缓冲区和分支比较回归通过。 [实跑证据](logs/development/beta3-p0-vcs-buffer-crlf/manifest.json)
 
 - [x] **P0-03 · 私有区间运算独立帧**。同实例私有、非内联的成员扩展 `rangeTo` 和 `rangeUntil` 在接收 Long 上界并返回标准 LongRange 时支持独立调试帧。官方 beta3 无头验证普通断点 10 停、声明单步 15 停及负控 1 停，覆盖分组、显式调用、操作数异常、调用方局部恢复，跨实例及内联无伪停。六组邻接回归通过。 [实跑证据](logs/development/beta3-p0-private-long-range-frames/manifest.json)

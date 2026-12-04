@@ -1349,13 +1349,19 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
 // Indexed resource writes that clear or restore a fallback when given an empty native Ref.
 private val nullableIndexedResourceSlots = mapOf(
     "MeshLibrary" to mapOf(
-        "set_item_mesh" to "Mesh",
-        "set_item_navigation_mesh" to "NavigationMesh",
-        "set_item_preview" to "Texture2D",
+        "set_item_mesh" to (1 to "Mesh"),
+        "set_item_navigation_mesh" to (1 to "NavigationMesh"),
+        "set_item_preview" to (1 to "Texture2D"),
     ),
-    "Mesh" to mapOf("surface_set_material" to "Material"),
-    "MeshInstance3D" to mapOf("set_surface_override_material" to "Material"),
-    "ImporterMesh" to mapOf("set_surface_material" to "Material"),
+    "Mesh" to mapOf("surface_set_material" to (1 to "Material")),
+    "MeshInstance3D" to mapOf("set_surface_override_material" to (1 to "Material")),
+    "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
+    "TileSet" to mapOf("set_physics_layer_physics_material" to (1 to "PhysicsMaterial")),
+    "TileData" to mapOf(
+        "set_navigation_polygon" to (1 to "NavigationPolygon"),
+        "set_occluder" to (1 to "OccluderPolygon2D"),
+        "set_occluder_polygon" to (2 to "OccluderPolygon2D"),
+    ),
 )
 
 fun generatedMethod(
@@ -1377,7 +1383,7 @@ fun generatedMethod(
         val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
             (declaring == "GLTFState" && method.name == "append_gltf_node" &&
                 index == 1 && argument.name == "godot_scene_node" && argument.type == "Node") ||
-            (index == 1 && nullableIndexedResourceSlots[declaring]?.get(method.name) == argument.type) ||
+            (nullableIndexedResourceSlots[declaring]?.get(method.name) == (index to argument.type)) ||
             (declaring == "EditorPlugin" && method.name == "add_custom_type" &&
                 index == 3 && argument.name == "icon" && argument.type == "Texture2D") ||
             (index == 0 && argument.name == "object" && argument.type == "Object" &&
