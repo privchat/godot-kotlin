@@ -36,6 +36,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `d31c05758` 第 4 步退出 1。上下文派发、作用域、实参三组通过，预算组的 800 前缀干扰项场景中首个 p5260Pick 补全为空，后续带未保存草稿的同接收者补全与准确跳转通过。保留原断言并重放该预算组。[失败原始证据](logs/development/beta3-formal-stage4-prefix-budget-failure/manifest.json)
   - 第 4 步预算专项修复后用原断言无头复验通过。短缓冲此前在候选闭包阶段提前拒绝，未进入 Kotlin 编译；修复后真实成员、扩展和属性均保留。整轮仍需在新冻结提交验证。[追踪](logs/development/beta3-p0-bound-prefix-menu-budget/diagnosis.json) · [专项复验](logs/development/beta3-p0-bound-prefix-menu-budget/manifest.json)
   - 新冻结 `87a9d1236` 的前三步均退出 0。第 4 步的全局类缓存、编译器大型项目及第二标签初次补全和未保存修订通过，磁盘不变。大型项目套件单独退出 0，整步仍在运行。[官方原始记录](logs/development/beta3-formal-87a9-codeedit-graph/manifest.json)
+  - 同一冻结提交的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
   - 同一冻结候选第 4 步的 Git 子模块恢复整组 178 项均退出 0。其余门禁仍按正式整轮核验。[Git 恢复整组证据](logs/development/beta3-formal-stage4-vcs-recovery-group/manifest.json)
   - 正式第 4 步的 Git 高级操作、传输协议和四个关联工作树文件分片已通过。四分片共 138 项。[退出码与原始日志](logs/development/beta3-formal-stage4-linked-file-shards/manifest.json)

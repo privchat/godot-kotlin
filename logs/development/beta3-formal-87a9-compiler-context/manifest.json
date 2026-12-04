@@ -1,0 +1,41 @@
+{
+  "source_commit": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "headless": true,
+  "stage": 4,
+  "suite": "editor-compiler-context",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "scope": "Compiler-context sessions of frozen official headless check.",
+  "sessions": {
+    "dispatch": {
+      "exit": 0,
+      "seconds": 242.8
+    },
+    "scope": {
+      "exit": 0,
+      "seconds": 363.4
+    },
+    "arguments": {
+      "exit": 0,
+      "seconds": 218.2
+    },
+    "budget": {
+      "exit": 0,
+      "seconds": 171.5
+    }
+  },
+  "products_sha256": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "80181c57b23e7f38de60879b49e13721da411307c5db834daea531dade9b13fc",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "4ba8ad3dcd6e52e23ca5662a4b51f60dbd6b8c8a22d49377e5aaff7e18e0dd49"
+  },
+  "archive": {
+    "sha256": "d88fdc2c4fc85d8f2a2b1070f3e92c044dc7cd6ef2d7d862ce834a430076aea0",
+    "members": {
+      "kcompilercompletion-context.log": "b83577c2b2fe2e6c047b335462570e335321f5923ca05ccf93c9ed6b4ba9152b",
+      "editor-compiler-context.log": "93bef80acf009db85f992a208747ba1332c3dabf09b149aa7539ca98030a46f5",
+      "ci-dev-check.log": "b26a4d3817cd3f3e8a5a9d7a04defcfac0ff6b4e581f3450c14401bc26658864",
+      "unified.snapshot.log": "18c9423c6166402daf5e5c28bef91e7450dd25941b2b254d0f9411a3ab5be4b4"
+    }
+  }
+}
