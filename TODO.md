@@ -36,7 +36,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `87a9d1236` 的整轮在第 4 步结束，最终退出 1，第 5 至 10 步未启动。两处失败导航已专项复验通过。已从推送过的 `dbe69d0ef` 干净副本启动新一轮十步验收。 [正式退出码与后续启动证据](logs/development/beta3-formal-87a9-final/manifest.json)
   - 新冻结 `dbe69d0ef` 的第 4 步已通过初期十组 Git 工作树核销，覆盖 138 个恢复、目录、路径和文件测试。整步继续运行。 [原始退出记录](logs/development/beta3-formal-dbe-linked-files/manifest.json)。同一冻结提交随后通过另外 28 组，合计 38 组。第 4 步仍待整组退出。[后 28 组原始结果](logs/development/beta3-formal-dbe-linked-pull-complete/manifest.json)
   - 同一冻结提交的编译器大图和 CodeEdit 补全两组均退出 0。大图含 1116 个文件，草稿重编译及磁盘保全通过。补全组 46 个模式通过。[原始退出码与产物摘要](logs/development/beta3-formal-dbe-codeedit-completion/manifest.json)
-  - 同一冻结提交的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
+  - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
   - 同一冻结候选第 4 步的 Git 子模块恢复整组 178 项均退出 0。其余门禁仍按正式整轮核验。[Git 恢复整组证据](logs/development/beta3-formal-stage4-vcs-recovery-group/manifest.json)
@@ -54,6 +54,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-02 · 操作符表达式中的处理器导航**。保留加号和区间操作符右侧绑定成员引用的准确消费签名。281 文件真实 CodeEdit 跳转由 1/5 提升到 5/5，超预算时仍跳到确切重载，私有、歧义和精确候选遗漏继续拒绝。第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
+
+- [x] **P0-04 · OptionButton 清图标并保留选项资源**。插入空图标和清除当前选项图标会同步原生菜单与按钮。有主读回保留 packed 格式和资源引用。Kotlin 与官方 C# 七项结果一致，覆盖真实快捷键选中、双格式重载和引用释放。 [实跑证据](logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
+
+- [x] **P0-03 · 调试器显示固定集合形参的实际 Kotlin 值**。Godot PackedInt64Array 转为 Kotlin List 后，Watch 与局部变量显示 List。正文中的 List 和 Map 更新可见，调用者的 Variant 保持原样。远程核对 14 个停点、10 次 Watch，覆盖 StringName、64 项上限、错型和动态 Variant。 [实跑证据](logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
 
 - [x] **P0-02 · 解构回调参数上的源码导航**。282 文件真 CodeEdit 跳转从 1/5 到 5/5，小工程既有五项结果相同。缺少分量、目标私有或歧义、候选闭包不完整仍拒绝。草稿、光标、磁盘和第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
 

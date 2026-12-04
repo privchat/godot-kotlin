@@ -409,7 +409,11 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
+操作符表达式中的处理器导航。保留加号和区间操作符右侧绑定成员引用的准确消费签名。281 文件真实 CodeEdit 跳转由 1/5 提升到 5/5，超预算时仍跳到确切重载，私有、歧义和精确候选遗漏继续拒绝。第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
+
 解构回调参数上的源码导航。282 文件真 CodeEdit 跳转从 1/5 到 5/5，小工程既有五项结果相同。缺少分量、目标私有或歧义、候选闭包不完整仍拒绝。草稿、光标、磁盘和第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
+
+调试器显示固定集合形参的实际 Kotlin 值。Godot PackedInt64Array 转为 Kotlin List 后，Watch 与局部变量显示 List。正文中的 List 和 Map 更新可见，调用者的 Variant 保持原样。远程核对 14 个停点、10 次 Watch，覆盖 StringName、64 项上限、错型和动态 Variant。 [实跑证据](../logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
 
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
@@ -2182,6 +2186,8 @@ TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生�
 
 GraphNode 端口图标与有主元数据。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](../logs/development/beta3-p0-graph-port-resources/manifest.json)
 
+OptionButton 清图标并保留选项资源。插入空图标和清除当前选项图标会同步原生菜单与按钮。有主读回保留 packed 格式和资源引用。Kotlin 与官方 C# 七项结果一致，覆盖真实快捷键选中、双格式重载和引用释放。 [实跑证据](../logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
+
 CodeEdit 诊断栏清图标与有主元数据。增删行后图标、诊断和选区跟随。允许显式清除图标，打包 Int32 与重复 Resource 引用保持类型和所有权。官方 C# 与 Kotlin 七项结果一致，含双格式重读和释放。 [实跑证据](../logs/development/beta3-p0-main-destructure-opaque-gutter/manifest.json)
 
 干净提交 `8dfd799d5` 的官方 beta3 无头复验通过。四项改动、关联 tracker、两项原有调试边界及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。GraphNode 的 C# 和 Kotlin 六项行为一致。 [实跑证据](../logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
@@ -2874,7 +2880,7 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 同一冻结提交的编译器大图和 CodeEdit 补全两组均退出 0。大图含 1116 个文件，草稿重编译及磁盘保全通过。补全组 46 个模式通过。[原始退出码与产物摘要](../logs/development/beta3-formal-dbe-codeedit-completion/manifest.json)
 
-同一冻结提交的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
+冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)
 
