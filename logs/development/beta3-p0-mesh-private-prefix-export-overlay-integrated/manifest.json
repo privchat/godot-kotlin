@@ -1,0 +1,448 @@
+{
+  "tested_commit": "37d478f11d4e5bfdc78e200019c63568401b867c",
+  "scope": "Official Godot 4.8-beta3 Standard macOS arm64 and one clean Kotlin/Native + JVM build from the exact SHA. Serial focused headless tests without full CI, GUI, GPU, remote device, export, or C# repeat.",
+  "build_command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "built_and_deployed_library_sha256": "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+  "editor_jar_sha256": "9def84da50902edfcb0f0aaf6cfd99d1b958de081aae6b1661718c11bf5186aa",
+  "continuation_jar_sha256": "86ffde2ba68dabc233eeb4b53474acce1035213695c8230a3c9038c0cc5485ce",
+  "command_exits": {
+    "candidate.build": 0,
+    "codesign": 0,
+    "triangle-mesh": 0,
+    "private-member-prefix-frame": 0,
+    "private-member-prefix-exception": 0,
+    "private-member-prefix-negative": 0,
+    "device-runner": 0,
+    "second-tab": 0,
+    "logo-runner": 0,
+    "sequence": 0
+  },
+  "native": {
+    "build_exit": 0,
+    "native_only": [
+      "verifyNativeOnly: 2916 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM"
+    ],
+    "compiled": true,
+    "linked": true,
+    "java": [
+      "> Task :compileCompletionTool FROM-CACHE"
+    ],
+    "passed": true
+  },
+  "triangle_mesh": {
+    "exit": 0,
+    "markers": [
+      "TRIANGLE_MESH_HITS_NATIVE invalid=true",
+      "TRIANGLE_MESH_HITS_SHARED empty=true built=true hits=true legacy=true rebuilt=true missed=true retained=true freed=true detached=true",
+      "TRIANGLE_MESH_HITS_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "passed": true,
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    }
+  },
+  "private_prefix_debugger": {
+    "private-member-prefix-frame": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "completion": [
+        [
+          [
+            "false:5:N"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7019,
+          "kotlin_private_member_prefix_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7003,
+          "not",
+          "res://scripts/break_store.kt",
+          7019,
+          "kotlin_private_member_prefix_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7004,
+          "not",
+          "res://scripts/break_store.kt",
+          7019,
+          "kotlin_private_member_prefix_frame"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7005,
+          "not",
+          "res://scripts/break_store.kt",
+          7019,
+          "kotlin_private_member_prefix_frame"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7020,
+          "kotlin_private_member_prefix_frame"
+        ]
+      ],
+      "snapshots": [
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7019,
+            "kotlin_private_member_prefix_frame"
+          ],
+          "callerCode": 5,
+          "prefixCode": null,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7003,
+            "not"
+          ],
+          "callerCode": null,
+          "prefixCode": null,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7004,
+            "not"
+          ],
+          "callerCode": null,
+          "prefixCode": null,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7005,
+            "not"
+          ],
+          "callerCode": null,
+          "prefixCode": 5,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7020,
+            "kotlin_private_member_prefix_frame"
+          ],
+          "callerCode": 5,
+          "prefixCode": null,
+          "continuationTrace": "N"
+        }
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "private-member-prefix-exception": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "completion": [
+        [
+          [
+            "true:-1:N"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7036,
+          "kotlin_private_member_prefix_exception"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7003,
+          "not",
+          "res://scripts/break_store.kt",
+          7036,
+          "kotlin_private_member_prefix_exception"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7004,
+          "not",
+          "res://scripts/break_store.kt",
+          7036,
+          "kotlin_private_member_prefix_exception"
+        ],
+        [
+          6,
+          "res://scripts/break_store.kt",
+          7005,
+          "not",
+          "res://scripts/break_store.kt",
+          7036,
+          "kotlin_private_member_prefix_exception"
+        ],
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7039,
+          "kotlin_private_member_prefix_exception"
+        ]
+      ],
+      "snapshots": [
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7036,
+            "kotlin_private_member_prefix_exception"
+          ],
+          "callerCode": -1,
+          "prefixCode": null,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7003,
+            "not"
+          ],
+          "callerCode": null,
+          "prefixCode": null,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7004,
+            "not"
+          ],
+          "callerCode": null,
+          "prefixCode": null,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7005,
+            "not"
+          ],
+          "callerCode": null,
+          "prefixCode": -1,
+          "continuationTrace": ""
+        },
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7039,
+            "kotlin_private_member_prefix_exception"
+          ],
+          "callerCode": -1,
+          "prefixCode": null,
+          "continuationTrace": "N"
+        }
+      ],
+      "diagnostics": [],
+      "passed": true
+    },
+    "private-member-prefix-negative": {
+      "runner_exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "completion": [
+        [
+          [
+            "true:14:I:N"
+          ],
+          "headless",
+          0
+        ]
+      ],
+      "stacks": [
+        [
+          3,
+          "res://scripts/break_store.kt",
+          7028,
+          "kotlin_private_member_prefix_negative"
+        ]
+      ],
+      "snapshots": [
+        {
+          "position": [
+            "res://scripts/break_store.kt",
+            7028,
+            "kotlin_private_member_prefix_negative"
+          ],
+          "callerCode": null,
+          "prefixCode": null,
+          "continuationTrace": "I"
+        }
+      ],
+      "diagnostics": [],
+      "passed": true
+    }
+  },
+  "device_status": {
+    "passed": true,
+    "exit": 0,
+    "seconds": 3.9,
+    "command": [
+      "/private/tmp/godot-mesh-prefix-device-overlay-integrated.dffxHyzH/repo/tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--disable-crash-handler",
+      "--editor",
+      "--path",
+      "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-local-device-status-20_vs3xw",
+      "--max-fps",
+      "60",
+      "--quit-after",
+      "1200"
+    ],
+    "trace": [
+      "LOCAL_DEVICE case=0 result=0 success=true failed=false state=1:local_preview_fixture:0:0",
+      "LOCAL_DEVICE case=1 result=31 success=false failed=true state=2:local_preview_fixture:0:0",
+      "LOCAL_DEVICE case=2 result=4294967296 success=false failed=true state=3:local_preview_fixture:0:0",
+      "LOCAL_DEVICE case=3 result=-4294967296 success=false failed=true state=4:local_preview_fixture:0:0",
+      "LOCAL_DEVICE case=4 result=48 success=false failed=true state=5:local_preview_fixture:0:0",
+      "LOCAL_DEVICE case=5 result=-1 success=false failed=true state=6:local_preview_fixture:0:0",
+      "LOCAL_DEVICE case=6 result=0 success=true failed=false state=7:local_preview_fixture:0:0",
+      "LOCAL_DEVICE_CLEANUP removed=true released=true",
+      "LOCAL_DEVICE_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "engine_log": "engine.log",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+    "runner_exit": 0
+  },
+  "second_tab": {
+    "exit": 0,
+    "markers": [
+      "KOTLIN_BUDGET_OVERLAY_ISOLATION control=true disjoint_error_isolated=true participating_draft=true dependent_error_refused=true restored=true buffers_and_disk=true dirty=true active=true over_budget=true",
+      "KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "passed": true
+  },
+  "logo_handoff": {
+    "base_commit": "37d478f11d4e5bfdc78e200019c63568401b867c",
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "driver_template_sha256": "6c44c934fe3e882e318a919ca77769fa46652c3743fd48e3bbd8dc3dbd5d6994",
+    "native_built_deployed_and_staged_sha256": [
+      "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+      "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+      "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e"
+    ],
+    "fixture_source_and_deployed_sha256": [
+      "43e2d70d1f95c8c088ede67c150d7f2f2a10af9dbd0c06eb964e6fcead946681",
+      "43e2d70d1f95c8c088ede67c150d7f2f2a10af9dbd0c06eb964e6fcead946681"
+    ],
+    "command": [
+      "/private/tmp/godot-mesh-prefix-device-overlay-integrated.dffxHyzH/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--disable-crash-handler",
+      "--single-window",
+      "--editor",
+      "--path",
+      "/private/tmp/godot-mesh-prefix-device-overlay-integrated.dffxHyzH/kotlin",
+      "--max-fps",
+      "60",
+      "--quit-after",
+      "1200"
+    ],
+    "engine_rc": 0,
+    "diagnostics": [],
+    "trace": [
+      "EXPORT_PLATFORM_LOGO first=true second=true replaced=true rejected=true recovered=true removed=true released=true cleanup=true",
+      "EXPORT_PLATFORM_LOGO_RESULT failures=0"
+    ],
+    "scope": [
+      "EXPORT_LOGO_SCOPE unreturned_and_canceled_freed=true"
+    ],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": true,
+    "runner_exit": 0
+  },
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "c3685383b8449fcd3b10e38840990b9e393153750ec692ca8b90cd7690f21b65",
+    "members": {
+      "source-sha": "0c5a697fd0cdc9436c4c0ac2951a93001d2eb1a9d51937e447d26f186bba546f",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "bc6e1a099247933b1da795d7de50ccb884df15c0bce9d9d7fe0bfd391ad58687",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "serial.zsh": "224b52314de939c16487917898b34806bbf8826d04665eca696f0fc81182c496",
+      "report.py": "fada9b3ad15a4cac187272b1549aea34e164a6fb7725e00447e1e523f9045014",
+      "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "codesign.log": "58ac675db65b73b77619117f8f789863874b75a345ad5ca9c10808671aa89005",
+      "product-before.sha256": "e00cbac0b18ebf4e800a0e54804bb713729e5fb4b3a493b8eb89e56c44c51b55",
+      "product-after.sha256": "e00cbac0b18ebf4e800a0e54804bb713729e5fb4b3a493b8eb89e56c44c51b55",
+      "triangle-mesh.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "triangle-mesh.log": "9f9f7adb0ef0a57200996ed3478781d90346f9a84d8cf5eacd4d386053e268b0",
+      "device-runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "device-runner.log": "216507a2eaab5ad7ca9b00acf75450ef2d622e8da482a1cfbd8495bf57789c48",
+      "local-device/result.json": "203370bf266eec61222dad733e70dcd505e2c1a7505893b759f0487e183adf5e",
+      "local-device/engine.log": "aee7e7b7bbf9110ffc931c854cac3d1dd22afe9bd6abcbf596ed87e40c20b0ff",
+      "second-tab.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "second-tab.log": "5495aa0af0fb40a20fa796c48bc3d911c3c4a5b5dc70b360d5d45eab5a94ce41",
+      "second-tab.engine.log": "67191c186f1fe5c9a052143ba8086c147c54fef2525bc966b6e812a25c3ad931",
+      "logo-runner.py": "ae0858f9dbb1e9188d25dc8a8caf196b6428ebca825f8259204fc90edbd81a10",
+      "logo-runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "logo-runner.log": "1ac8deef5f31045669ac1b8495b3b4945c86f04a5d0d9da75698cb9ea30674c9",
+      "candidate.json": "6959486edcd01982d9608b00836a8491e077ab2ff24ec0e9a6ef62069518da2c",
+      "candidate.log": "c94eff47a9542b203b8720f80daa7d3afb6a98005e1b940e43915047d8795c8e",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-prefix-frame.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-prefix-frame.log": "44b3ef0fff1920e4dd6a0a051657b4a21ab4262a2c9d111ccc291a72a20ae1ce",
+      "private-member-prefix-frame.engine.log": "e7121a50ad33cf2759d148348bfb2d707b81cc1f231278972a96afdf219fe9b9",
+      "private-member-prefix-exception.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-prefix-exception.log": "19594451826255963fd59a4aec593d5605aa15536ec2a559f3d8716778ad38e7",
+      "private-member-prefix-exception.engine.log": "46a33c9e6a27a24dace4175b0c24b0e32a00a33543744be3219dd46a6e9be601",
+      "private-member-prefix-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-member-prefix-negative.log": "499bd901f14fdc9d562d34759c555a8f2f6d1945e06a477a6527f95c6666f436",
+      "private-member-prefix-negative.engine.log": "e2965e3f4df4785a846e0d0db5d4cd85300bc785505553b4317b3e10fa1e1d46"
+    }
+  },
+  "passed": true
+}

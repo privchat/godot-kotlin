@@ -135,6 +135,8 @@
 
 - [x] **合入后专项复验**。从干净提交 95f8d766 一次构建 Kotlin/Native 和编辑器组件。使用同一构建，官方 beta3 验证设备状态与清理、11 个成员扩展调试停点、第二标签四次未保存修改和字体缓存。八个命令均退出 0。[统一产物与日志](logs/development/beta3-p0-device-debugger-overlay-font-integrated/manifest.json)
 
+- [x] **TriangleMesh、独立调试帧和导出编辑器联合复验**。从干净提交 37d478f11 构建同一原生库和编辑器组件，运行 TriangleMesh、私有前缀三组调试、本地设备状态、第二标签及图标交接。十条命令均退出 0，实跑前后产物摘要一致。[统一证据](logs/development/beta3-p0-mesh-private-prefix-export-overlay-integrated/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
