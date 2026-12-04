@@ -1,0 +1,425 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "stage": 4,
+  "frozen_ci_state_at_capture": "running",
+  "previous_checkpoint": "../beta3-formal-dbe-submodule-checkpoint/manifest.json",
+  "additional_groups": {
+    "editor-vcs-submodule-finish-whole-complete.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-finish-whole-foreign.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-finish-whole-interrupted.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-finish-whole-late-file.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-finish-whole-relock.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-finish-whole-tampered.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-cancel.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-capacity.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-complete.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-foreign-log.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-interrupted.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-late-tip.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-late.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-mid.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-apply-batch-pending.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-rollback-batch-cancel.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-rollback-batch-complete.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-rollback-batch-foreign-log.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-rollback-batch-interrupted.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-rollback-batch-late.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-group-rollback-batch-mid.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-forward.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-four-missing-reverse.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-four-no-witness.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-missing-reverse.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-retirement-edited.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-retirement-forward.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-retirement-missing-reverse.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-retirement-no-witness.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-exchange-grouped-retirement-parent-replaced.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-file-single-structure-retained-interior-double-shared-parent-wide-nested-foreign.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-file-single-structure-retained-interior-double-shared-parent-wide-nested-original.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-mixed-absent-ancestor.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-absent-and-partial-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-absent-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-combined-cap-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-complete.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-completed-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-late.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-grouped-mixed-multiple-absent-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-only-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-partial-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-partial-structures.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-path-set.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-pending-structure.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-small-ancestor-partial-finished.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-small-ancestor-partial.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-small-partial-ordinary-retired.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-grouped-mixed-small-partial-ordinary.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-bad-hash.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-foreign.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-late.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-mixed.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-original.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-symlink.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-backup-wrong-shard.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-foreign.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-menu-occupied.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-menu-primary.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-original.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-refusals.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-stats.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-missing-shared-index-target.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-partial-whole-directory-refusals.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-partial-whole-directory.log": {
+      "exit": 0,
+      "cases": 2
+    },
+    "editor-vcs-submodule-restore-whole-complete.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-restore-whole-foreign-head.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-restore-whole-interrupted.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-restore-whole-late-archive.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-restore-whole-late-file.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-restore-whole-no-archive.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-restore-whole-stage-only.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-forward.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-late-proof.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-late-user.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-moved.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-no-archive.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-proof.log": {
+      "exit": 0,
+      "cases": 1
+    },
+    "editor-vcs-submodule-structure-custody-reverse.log": {
+      "exit": 0,
+      "cases": 1
+    }
+  },
+  "additional_cases": 97,
+  "adjacent_vcs_wrappers": {
+    "editor-vcs-file-transport": 0,
+    "editor-vcs-linked-preview": 0,
+    "editor-vcs-linked-apply": 0,
+    "editor-vcs-linked-file-1": 0,
+    "editor-vcs-linked-file-2": 0,
+    "editor-vcs-editor": 0
+  },
+  "archive": {
+    "sha256": "6667800a34133fb72308c5dcca2e912b7581ea1f1525053de9e0670c49593ce3",
+    "members": {
+      "ci-results-snapshot.json": "954076080fa38d17969347e218a6d7e00740d1bc0cc87a31df4f8d7f88e7ac11",
+      "editor-vcs-editor.log": "690c50b0d3c2b8d8c07b2c6dae36f1eb87464d40b489be1dea634ab774b32e1e",
+      "editor-vcs-file-transport.log": "6846476b50106a8e9b924705ddc9e1d38e31531736077f1c35811bcb38a92df9",
+      "editor-vcs-linked-apply.log": "8e784a6bf7a6aed4e616837f98234c15b7d04734271b046a43907ddeb0612053",
+      "editor-vcs-linked-file-1.log": "1211e3784a0bf7fb678c1a32e6105a625646244a116bbbab1f0b6190c1aca96b",
+      "editor-vcs-linked-file-2.log": "ff871d2217a21466c63781e185933a9c7543502ada8924a4e66d53de393c407c",
+      "editor-vcs-linked-preview.log": "633ebc4410306d50e71b17dfe0d43a9abf23913d8d68961a727b17df7351a509",
+      "editor-vcs-submodule-finish-whole-complete.log": "a52ad87d6e3841f7fda42c57a37b0de2fb750f03fb8512776b1f9c269a1b494d",
+      "editor-vcs-submodule-finish-whole-foreign.log": "9d4363a793b53d694b0d4da98085217649687dbec2f85a3c256b204cf619f128",
+      "editor-vcs-submodule-finish-whole-interrupted.log": "7f8065936eda7e2b337b7803b575af6a67cf2c9de8cedca21af9e7c5d94571ce",
+      "editor-vcs-submodule-finish-whole-late-file.log": "bb1606111957ad9a84e43d2904dcb3f636a648a25686d9669c048106d8e11e1d",
+      "editor-vcs-submodule-finish-whole-relock.log": "b4316b64f6f0f0727e13622053153d9264f8f9a622233a21c2bcb6f69c7e82cf",
+      "editor-vcs-submodule-finish-whole-tampered.log": "f50512db1dd7516b4fcec05faff53a43d01f4257e4f1fae25c1f8e2171065cc2",
+      "editor-vcs-submodule-group-apply-batch-cancel.log": "01e205f5d96264541e376b5d28cf1eb02f4d242d326f1a02e5a44de00b7d63e1",
+      "editor-vcs-submodule-group-apply-batch-capacity.log": "92f4e96d28ebbf855578ad2bbb7abf3d0365a7524b0f6cd036e99a40ddf2297e",
+      "editor-vcs-submodule-group-apply-batch-complete.log": "cdb696616f7a3805e5164e37608571232262834620eaa66b21c0fb66021b7690",
+      "editor-vcs-submodule-group-apply-batch-foreign-log.log": "f2eefa07274df42e776a063c4af269b0ff7810664007305cdbf1a8b4855d6f46",
+      "editor-vcs-submodule-group-apply-batch-interrupted.log": "ad2b77c6561bfaf31dc0ea51dd0433be426da873571e5bd936f748b6f795dbb9",
+      "editor-vcs-submodule-group-apply-batch-late-tip.log": "8038c84729b16707c3d9ca04b82ed75061f990334e9261f98c32524e43e09af3",
+      "editor-vcs-submodule-group-apply-batch-late.log": "e45103cd65a178d10af3489e6f33357f4d11be556da437e7de5e445847728546",
+      "editor-vcs-submodule-group-apply-batch-mid.log": "45cd1435644dfcf04237b16bfb5fc845074ad6e9838ae6792f95155353af2d16",
+      "editor-vcs-submodule-group-apply-batch-pending.log": "eb1488ef2eb5e528bc0b508a478e92a6b2e5128449ba480f995435f81b073ad5",
+      "editor-vcs-submodule-group-rollback-batch-cancel.log": "2c039c6013dd08f85abbbef35f29015fd274e62caa1b4d3bdc43e78c484c8df9",
+      "editor-vcs-submodule-group-rollback-batch-complete.log": "86c7c39369e6731a4c1eb2953aeb3740e5d390c0871cec658b9ed330a49039c6",
+      "editor-vcs-submodule-group-rollback-batch-foreign-log.log": "205609a77a682cf964f92f621c4db5c035db44bce62f2faabaf94e9a85412149",
+      "editor-vcs-submodule-group-rollback-batch-interrupted.log": "e25a66534754cae01d030e756ae70f91c37ddc55fd35f951bcd015090392c821",
+      "editor-vcs-submodule-group-rollback-batch-late.log": "251fb80754860eff9db917d084771f51f398d98b743faab6a049a6de5a7ade31",
+      "editor-vcs-submodule-group-rollback-batch-mid.log": "3bd48e5019070827ff951d9337b78f08500cef40a9b7f020d9cba6431cfa4c2d",
+      "editor-vcs-submodule-grouped-exchange-grouped-forward.log": "f6a03b5b42a3d43fa5cd3f1ce4b46c0b8b8ea04975ef01b850f14e145be63d8b",
+      "editor-vcs-submodule-grouped-exchange-grouped-four-missing-reverse.log": "c4d2dfb4163c88a79c75c31c9099f640dce1e358855602ba3f8f08f981632463",
+      "editor-vcs-submodule-grouped-exchange-grouped-four-no-witness.log": "25e64421a4df5814546c2ebbd49cf7ec94c9d72423eca5377599f13b26b0dc6b",
+      "editor-vcs-submodule-grouped-exchange-grouped-missing-reverse.log": "6645c2a57926b643f9c2a8ffe2581c2a77cb4fdae05141f7773dda8842e54127",
+      "editor-vcs-submodule-grouped-exchange-grouped-retirement-edited.log": "c6ad9dc109b7775d565ceed4b17863bb2735917c507d16aa3a7d85051f701df4",
+      "editor-vcs-submodule-grouped-exchange-grouped-retirement-forward.log": "57414ba7bc0f9a45fd0edc5d8bb163398cbdebfec0b8d5b45da21010cf2791d7",
+      "editor-vcs-submodule-grouped-exchange-grouped-retirement-missing-reverse.log": "0ead2e9f4acfa4f6a0dcba7b32252aafcd6765d69eb05bb3251db555e4415150",
+      "editor-vcs-submodule-grouped-exchange-grouped-retirement-no-witness.log": "e8ed805c3d87b1ef4367a7c73a774df9606e4f07f3b424fbfee4ec5c41c63e05",
+      "editor-vcs-submodule-grouped-exchange-grouped-retirement-parent-replaced.log": "ab6c650ed8097b0010076e35f9418745f6db75912b65b181bb6d6613f237a223",
+      "editor-vcs-submodule-grouped-file-single-structure-retained-interior-double-shared-parent-wide-nested-foreign.log": "faff5bdfdaf9973b62c5f5b86fe3fb35d6782574f960e6a94ef773bc7b3c2dc3",
+      "editor-vcs-submodule-grouped-file-single-structure-retained-interior-double-shared-parent-wide-nested-original.log": "9d1545a0e4bf7c39e67bd9a241452185e2b2b4bfa34f0a8cc20f99cadf5d2876",
+      "editor-vcs-submodule-grouped-mixed-absent-ancestor.log": "89d1882cc6cfd5e1fdaa71e81eabfa3e74f1412476c75c800b723c5deaebe55f",
+      "editor-vcs-submodule-grouped-mixed-absent-and-partial-structure.log": "bde7fc427449a3209cdbf1aad31dfe7c0029ee72426f90cdaa09bfa5590a7bf0",
+      "editor-vcs-submodule-grouped-mixed-absent-structure.log": "ccaaeb2319d1335fd3a8a3a3e71d0fa4dbabe563b2ce2d6ff97a62b325b9e0de",
+      "editor-vcs-submodule-grouped-mixed-combined-cap-structure.log": "253e03fabccffcd9ae5e6780fcd996f643847f78ff4397f82bce7de065006539",
+      "editor-vcs-submodule-grouped-mixed-complete.log": "3a36fb6054e187839de758da7e7400cedc0d3f529cf6abea64b2b9e77ef1a649",
+      "editor-vcs-submodule-grouped-mixed-completed-structure.log": "30b6f87c258cc34c9624b6e42dffb02029558ad7b28dab2bc765305430c09a66",
+      "editor-vcs-submodule-grouped-mixed-late.log": "35dce4ab31973ea8a30bcaa457b3fde8ca78578fa64797add3efd5dde81ebe82",
+      "editor-vcs-submodule-grouped-mixed-multiple-absent-structure.log": "7e244b217e771228860bcc212c716352daad10432fd50372d1a611af27d3efb4",
+      "editor-vcs-submodule-grouped-mixed-only-structure.log": "1c100b6aa1ccba994ccf2a6ea4b40f1fcc84b176be62c7477f78f96a5c9a26d2",
+      "editor-vcs-submodule-grouped-mixed-partial-structure.log": "6743a40e2769c9f171d3ecfd5203c88f90fb46dc124b6d250d1e3b6a83917b9c",
+      "editor-vcs-submodule-grouped-mixed-partial-structures.log": "87294f897d1c71846783307a9570a73627d04cb02d254b667c5a113927194702",
+      "editor-vcs-submodule-grouped-mixed-path-set.log": "9b726ab341d368940b0ad21cf10ccc1b0a1aa1566bedefad96d963d4992d0581",
+      "editor-vcs-submodule-grouped-mixed-pending-structure.log": "6a0c04701c107f261608ff1b4493e1dbe5f0eed1264af69c6ee266a47166fa7f",
+      "editor-vcs-submodule-grouped-mixed-small-ancestor-partial-finished.log": "d34245e096706a2ab2249b4d87afdca47f546961452b7335e2132208ea16a078",
+      "editor-vcs-submodule-grouped-mixed-small-ancestor-partial.log": "f452e7a17e622f306a594f4949f097c51b838ab93784c936d93e92d7ac2684ad",
+      "editor-vcs-submodule-grouped-mixed-small-partial-ordinary-retired.log": "6391156e52323d0d95098672260cff48b53df2d7ae391f6afb42c6e9eb26da54",
+      "editor-vcs-submodule-grouped-mixed-small-partial-ordinary.log": "afb3ad22ad2ef8f21d5213ac3bc778054c67bf3b34db846b2e57fdc661f586f5",
+      "editor-vcs-submodule-missing-shared-index-backup-bad-hash.log": "76128e1a59a0c5c0d7e5f792c6f4a68339b61ab8a978c5c6f12c469ba659cacc",
+      "editor-vcs-submodule-missing-shared-index-backup-foreign.log": "6029ab8066411864b75fb988c34e1cfa8f733c759c809e18cae8d5bac4ab5f35",
+      "editor-vcs-submodule-missing-shared-index-backup-late.log": "2039638704c35b7a6ca3d04b33699808cd8c25cb749460bc77c9cbce770ea014",
+      "editor-vcs-submodule-missing-shared-index-backup-mixed.log": "47c4ebceb28cbd862e778aec5189e1be825856917bbaa1a5cbf33148e91ad6b2",
+      "editor-vcs-submodule-missing-shared-index-backup-original.log": "21609a0685baabf93417204ffdde18d87051158234468541cdd97ceabb7c9abb",
+      "editor-vcs-submodule-missing-shared-index-backup-symlink.log": "ca6ed260a1274263ef7b73c3a293759ac27cabf027cc37b5419983ee40dc8d58",
+      "editor-vcs-submodule-missing-shared-index-backup-wrong-shard.log": "f325c9a98e60f18b6b0863fd6562826bde2a1b3bf8ab90a66a65f9b4e77c124a",
+      "editor-vcs-submodule-missing-shared-index-foreign.log": "c3faaf65b58fbea204eee7c7a8fbdfbf8933a6f711c41d49f41607d3c05a07dc",
+      "editor-vcs-submodule-missing-shared-index-menu-occupied.log": "7c71ae1e18989a2730602e60a9f58e907943b6690bb83a94b8b5db1ccd4917ee",
+      "editor-vcs-submodule-missing-shared-index-menu-primary.log": "1faf37f5f4c93c623cb48dcd4d1c48e3fa0ea2fbf0279540e03bbaf618d31ddf",
+      "editor-vcs-submodule-missing-shared-index-original.log": "ca1ea99ed58db093bbd3747b481186812033c9151593a685be922c15f7eaa844",
+      "editor-vcs-submodule-missing-shared-index-refusals.log": "c7b14af3fbef35a148730d699f1929034109e41b93f79cfa972de945828a10b7",
+      "editor-vcs-submodule-missing-shared-index-stats.log": "72277e0762b4271d55982fa0f6bf05df61f395c5be5c454f72fe80ecb0c31954",
+      "editor-vcs-submodule-missing-shared-index-target.log": "a03ab108b6d9d140b9f0438b7b0824bf8abf3c07d2c4798699d67f25afa75551",
+      "editor-vcs-submodule-partial-whole-directory-refusals.log": "b3f53ad58f67396491d07198381ed9b835941732a2888318b2e5d89a904806ce",
+      "editor-vcs-submodule-partial-whole-directory.log": "0e71757262c79c4f804a80154ef2fb1cd11880e313891c2d9cb1eb783a5f07f1",
+      "editor-vcs-submodule-restore-whole-complete.log": "bfd2c6e9dcc26b4e4e1bd422600455fff98e990b1a28cad581f9c3588ff08e9a",
+      "editor-vcs-submodule-restore-whole-foreign-head.log": "b519d7af956194633c52cc21734f6b8d4eda97ab47bac89206108814e3c71713",
+      "editor-vcs-submodule-restore-whole-interrupted.log": "cd0307fe323f31d0fb1fe84589643d35e7a2f0d15dee5776e26b22fe0f9b5005",
+      "editor-vcs-submodule-restore-whole-late-archive.log": "f085d3c142533770cbb672350082d0b7f33cda60bfa4e59bf3ca0783f128f2c3",
+      "editor-vcs-submodule-restore-whole-late-file.log": "b852c0d2c5b4fcc29a3078eee09e3c1932e583bf4576c08db302317851fb097e",
+      "editor-vcs-submodule-restore-whole-no-archive.log": "15924cefe241b9247f938856291a1874625ba1ed9fa4a829acea96281e992f35",
+      "editor-vcs-submodule-restore-whole-stage-only.log": "acb8a4bb654f2abb20fd11d60943a3d7a944d951536860b2892312102cefbe80",
+      "editor-vcs-submodule-structure-custody-forward.log": "e41e7cb22670efd032d8befc236d0ef55c2eea0dc567a80fb57ff0d933762b06",
+      "editor-vcs-submodule-structure-custody-late-proof.log": "bf77adc5d36f6e3e269ea994d430c075db893f9c28dd3d9a7267b109ebeb8c2b",
+      "editor-vcs-submodule-structure-custody-late-user.log": "b75e38822f3377391565bfdea90cafe1e11cad1ff2f42bb22d194a49c016158c",
+      "editor-vcs-submodule-structure-custody-moved.log": "005ef4bb7cc76cd7c9d0cb745856d8e8b5ec9385305b4d5ff6432c32c9b5c63c",
+      "editor-vcs-submodule-structure-custody-no-archive.log": "8a0cb0a52b87a0e8fd69baa5c1ed0a21e8e327ddfb8fd309d1622ea9b48df93c",
+      "editor-vcs-submodule-structure-custody-proof.log": "469d16c925ce8ec89fd8d1a4c44b2cc9b5ead90d3c23b2e4d51bbfaaafa9f427",
+      "editor-vcs-submodule-structure-custody-reverse.log": "745a6abda3eb5f2c558177575fd24b5b6dd7b5309b9b419c068ef0e633bbc48e"
+    }
+  }
+}
