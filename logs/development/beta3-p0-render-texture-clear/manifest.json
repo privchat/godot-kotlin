@@ -1,0 +1,156 @@
+{
+  "base": "d31c057580541d0db63f0a730c9df54a30d470c7",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "5862561ec59010eea88638c6fb61c9c717c4e645843c6ee76e5cf196bbdee2d0",
+  "native_product_unchanged": true,
+  "render_texture_clear": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-render-texture-clear-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.5,
+      "workflow": [
+        "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true"
+      ],
+      "native": [
+        "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-texture-clear-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.4,
+    "passed": true
+  },
+  "gates": {
+    "render-texture-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-render-texture-clear.log",
+      "engine_log": "formal-render-texture-clear.engine.log"
+    },
+    "surface-material-slots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-surface-material-slots.log",
+      "engine_log": "formal-surface-material-slots.engine.log"
+    },
+    "cpu-texture-handoff": {
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "formal-cpu-texture-handoff.log",
+      "engine_log": "formal-cpu-texture-handoff.engine.log"
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "render-texture-clear.patch",
+    "sha256": "714593bfc15259dde9ef2a8885119f6b3d9234530287e174699d3a719691022e"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Clear material and Decal albedo textures via the native enums. Verify named property updates, unaffected normal texture and volume, material property notifications, material and scene persistence, and actual reference release. No GPU pixel claim.",
+  "native_gate": "verifyNativeOnly: 2955 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp_with_managed_gc": 0,
+    "old_kotlin_consumer": 1,
+    "stock_enum_width": 0,
+    "generator_only": 0
+  },
+  "csharp_lifetime": "The fixture drains managed finalizers before checking native resource instance IDs.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "cc5011c0a30806dba48770ff88af9e806cc4e3a89addea786598e5acf596f1a8",
+    "members": {
+      "source-sha": "7b2c737c46db9f02a72ae17186256f6bf8f68a37bbe6d843f7f7f05ee305d816",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "render-texture-clear.patch": "714593bfc15259dde9ef2a8885119f6b3d9234530287e174699d3a719691022e",
+      "clear.kt": "34eb5d899479e294da345160b91c6edb098a225b26ccf2c9e1c9dc04430a5e94",
+      "generated-signatures.log": "294333dc08e4fa1b44868d62ad0fec1b5c37113e1b6349fcea51245f24c4e330",
+      "generator-only.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "generator-only.log": "fae828a52dbb77266f4e7c0fedc4dfa7c8ff465d6278690773ff5a4b79519aaa",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "e3481f3c344f7d96cdcfcd7a19195e9f3133e71922bcdcdb285953ee8e3543be",
+      "stock-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-final.log": "5b7b6d174261060628dde9c4638ac0183e6901dd1566e0a9e3ba3c595d37da77",
+      "stock-width.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-width.log": "a0f2a7ec2ef09962f3ef4183cba78208eaa353d4947d5f95e19cc834e49f384d",
+      "stock/enum-width.gd": "cb1bf4285f0822003ca87e2e2d092fe02f6d151f0a44ba9248131f3cc63bc97c",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "f1c0c6fe322783b33dbd7fdc1c9130d9e3fe61263a90e7570acf01438e60f07b",
+      "dotnet-control/logs/dotnet-build.log": "9f581c0f8e431b12c11ade2898067415df730f5970c8c34cbdf6ed214ce03f7c",
+      "dotnet-control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "931dcb9370717264deada8cf59e148c4c0f511b9419d5480f0988cb4a60a0dea",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "d1f886d3b93ea1d0cbffb876548e01377a73602eacd4a8c98b494fc83b69f8d7",
+      "package.py": "c346acc0bb74aefefbc945278f58a147398c958087f63f9cd24650a232509a09",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "4361fcf17dd27d1db7b0664ef62aa84f39e6d3a277495eff4179319ad1d2e197",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "a49606bed8e5de8879ffaf25b81b9f1fdd8e4e200e51c6ee74438726fc482984",
+      "acceptance/candidate-consumer.log": "1b1e1cc11a806128975e0aca737a14c02433cf85d3baa2cb2d617bb6872f49ee",
+      "acceptance/csharp-reference-render-texture-clear-csharp.log": "18293f17dcea2148e792634c60434ddf242e9ad2dfdc30ddf2b61b8c91f96b01",
+      "acceptance/csharp-reference-render-texture-clear-kotlin.log": "4dc1256afbfc64c398c31fa5a5ca3cc81d253e7fa5af1cf1bc2df66ed049cb0a",
+      "acceptance/formal-cpu-texture-handoff.engine.log": "5431452c9c57650a449a145a809db6b90c99dffdbf4710cce5250cb0f12848f7",
+      "acceptance/formal-cpu-texture-handoff.log": "e835ca2ee0387d9f470bdc5d1c8ddd95f69c880db02e6092bc6b16d025049232",
+      "acceptance/formal-render-texture-clear.engine.log": "16ee0527028e7e4e501c3f0347ddd8335068add628bffd13c12ecf1ef24e43e9",
+      "acceptance/formal-render-texture-clear.log": "f1ceb5c99e1f9da24dfb13663ee84752d66975d5961629edd9ab99466b94e2fc",
+      "acceptance/formal-surface-material-slots.engine.log": "66e71daef6090f7fa2d2b0419836682e5d96b099242894880bc2cf27cafbc285",
+      "acceptance/formal-surface-material-slots.log": "f317a64a1a0d0eb1128f01d9d7f419381ae00c95fffa15f05276cd1f1dbed14f",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "de1e2336322e10e3126a363040ce78098e652ecc2c603dc40aeec83f9d61f11f",
+      "acceptance/standard-engine-codesign.log": "2eb2f0dc49897714fd2e41f728df72466141c17f2d507cc18a9674ae291e8167"
+    }
+  }
+}

@@ -1356,6 +1356,8 @@ private val nullableIndexedResourceSlots = mapOf(
     "Mesh" to mapOf("surface_set_material" to (1 to "Material")),
     "MeshInstance3D" to mapOf("set_surface_override_material" to (1 to "Material")),
     "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
+    "BaseMaterial3D" to mapOf("set_texture" to (1 to "Texture2D")),
+    "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
     "AudioStreamPlaylist" to mapOf("set_list_stream" to (1 to "AudioStream")),
     "AudioStreamSynchronized" to mapOf("set_sync_stream" to (1 to "AudioStream")),
     "TileSet" to mapOf("set_physics_layer_physics_material" to (1 to "PhysicsMaterial")),
@@ -1400,6 +1402,11 @@ fun generatedMethod(
                 (declaring == "ImporterMesh" && method.name == "add_surface") ||
                 (declaring == "RenderingServer" && method.name == "mesh_add_surface_from_arrays"))
         val openTypeDictionary = argument.type == "Dictionary" && writesOpenTypeDictionary(declaring, method.name)
+        // Both texture-slot methods accept a native enum backed by int32; a wide Variant value can alias slot zero.
+        val checkedTextureSlot = index == 0 && method.name == "set_texture" &&
+            ((declaring == "BaseMaterial3D" && argument.type == "enum::BaseMaterial3D.TextureParam") ||
+                (declaring == "Decal" && argument.type == "enum::Decal.DecalTexture"))
+
         val kotlinType = when {
             nullableObject -> "${wrapperName(argument.type)}?"
             meshLods || openTypeDictionary -> "Map<out Any, Any?>"
@@ -1410,6 +1417,9 @@ fun generatedMethod(
         writers.add(when {
             meshLods -> "godot.binding.meshLodsSArg($name)"
             openTypeDictionary -> "godot.binding.fontOpenTypeSArg($name)"
+            checkedTextureSlot ->
+                "godot.binding.checkedIntegerSArg($name.value, -2147483648L, 2147483647L, \"$declaring $name\", \"int32\")"
+
             index == 0 && argument.type == "Variant" &&
                 ((declaring == "FileAccess" && method.name == "store_var") ||
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->
