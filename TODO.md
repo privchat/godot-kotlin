@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **主线联合复验 · 属性链补全、默认值调试、三维导航与原生 Git 差异**。干净提交 `64607e775` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-receiver-default-navigation-metadata/manifest.json)
+
 - [x] **P0-04 · 三维导航源的类型化索引三角形**。Kotlin 可一次追加经核验的顶点与局部三角形索引。官方普通版、.NET 和 Kotlin 的工序结果一致，验证两批索引偏移、真实烘焙及跨接缝寻路、两格式重载和资源释放。Kotlin 八类无效输入整批拒绝，原几何保持，三项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-nav-indexed-source/manifest.json)
 
 - [x] **P0-03 · 表达式函数的标量字面默认实参调试**。同实例调用省略了编译器已证明的标量字面默认值时，独立栈帧显示实际默认值，原调用仍由 Kotlin 处理缺省参数。官方 beta3 实测声明断点、重排命名实参的求值顺序、混合值、步出和异常清理，八组检查全部退出 0。计算型缺省未获得新增帧。 [实跑证据](logs/development/beta3-p0-direct-literal-defaults/manifest.json)
