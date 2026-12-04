@@ -1,0 +1,89 @@
+{
+  "tested_commit": "2529fc0e69a97aebf49a6dada6fc70700cf0aac8",
+  "scope": "Clean checkout and one offline Kotlin/Native build on official Standard Godot 4.8-beta3 macOS arm64. Three serial headless focused workflows use the same native output. No .NET rerun, full suite, export, GUI or GPU.",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_library_sha256": "b220e6c4540c1e2c7bb459c6e082f2e89e32df185a29e72c29dad41d8e8ad277",
+  "built_library_sha256": "b220e6c4540c1e2c7bb459c6e082f2e89e32df185a29e72c29dad41d8e8ad277",
+  "command_exits": {
+    "candidate.build": 0,
+    "codesign": 0,
+    "text-span": 0,
+    "animation-tree": 0,
+    "codeedit": 0,
+    "sequence": 0
+  },
+  "native_only": {
+    "passed": true,
+    "marker": [
+      "verifyNativeOnly: 2903 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM"
+    ]
+  },
+  "text_span": {
+    "passed": true,
+    "markers": [
+      "TEXT_SPAN_FEATURES_NATIVE refused=true unchanged=true",
+      "TEXT_SPAN_FEATURES_SHARED added=true glyphs_before=12 glyphs_after=8 names=true legacy=true metadata=true freed=true",
+      "TEXT_SPAN_FEATURES_RESULT failures=0"
+    ],
+    "cleanup": {
+      "instance_create": 1,
+      "instance_free": 1,
+      "instances_alive": 0,
+      "pending_release": 0,
+      "owned_live": 0,
+      "script_refs_held": 0
+    }
+  },
+  "animation_tree": {
+    "passed": true,
+    "markers": [
+      "ANIMATION_NODE_VIRTUALS_RESULT failures=0 answered=listed=gain,step,label,missing,observer,current_length,current_position,current_delta types=3,2,4,2,24,3,3,3 classes=,,,,AnimationNodeObserver,,, hints=1:0:1:0.05,0:,0:,0:,0:,0:,0:,0: defaults=f0.25;n7;sok;-;-;f0.0;f0.0;f0.0 written=f0.75;n7;slater;n5;-;f0.0 filter=1_1 unbound=listed=current_length,current_position,current_delta types=3,3,3 classes=,, hints=0:,0:,0: defaults=f0.0;f0.0;f0.0 written=-;-;-;-;-;f0.0 filter=0_0 refused=m2=current_length,current_position,current_delta m3=current_length,current_position,current_delta m4=current_length,current_position,current_delta m6=current_length,current_position,current_delta m7=current_length,current_position,current_delta m8=current_length,current_position,current_delta m5=current_length,current_position,current_delta asked=list=2 def=4 ro=8 hf=7 defs=gain;step;label;missing ros=gain;step;label;missing;observer;current_length;current_position;current_delta",
+      "PROBE_CLEANUP scene=animation_node_virtuals_probe failures=0"
+    ],
+    "cleanup": {
+      "instances_alive": 0,
+      "pending_release": 0,
+      "owned_live": 0,
+      "script_refs_held": 0,
+      "cb_held_live": 0,
+      "conn_handout_live": 0,
+      "conn_live": 0
+    }
+  },
+  "direct_callback_codeedit": {
+    "passed": true,
+    "markers": [
+      "KOTLIN_BUDGET_PSI_DIRECT_CALLBACK control=true direct=true broad=true grouped=true safe_call=true wrong_type_refused=true ambiguous_refused=true omitted_factory_refused=true omitted_projection_refused=true disk=true over_large_budget=true",
+      "KOTLIN_BUDGET_PSI_DIRECT_CALLBACK_RESULT failures=0"
+    ],
+    "elapsed": [
+      "[session KOTLIN_BUDGET_PSI_DIRECT_CALLBACK_RESULT: 141.3s]"
+    ],
+    "engine_diagnostics": []
+  },
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "b9d05ca38aadc0c621a74f25579dafb85a3292887c16855da49bb1fc6d539f6a",
+    "members": {
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "serial.zsh": "2795a7f83edd54abc93e72243400b974e467dcc6cf2a42467d8873431dd03049",
+      "report.py": "36bf46dd487da7601f45834db348de6bb4deb75775a836d24f3b339ae315b742",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "d77fbdd35e3c363a5c3d73f3e012713a89a869c4bf0d1e3e962b54dee3f99b37",
+      "codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "codesign.log": "71dc251a8bf2616c2fec02516734a7e470ef73b8fd109921c5b50858184bd601",
+      "product-before.sha256": "438d292f787fb1d9de2634809da7d0237100aa42e10683aa51d008c53901dce6",
+      "product-after.sha256": "438d292f787fb1d9de2634809da7d0237100aa42e10683aa51d008c53901dce6",
+      "text-span.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text-span.log": "effcf464f54ac5f26498ba3c6cc6723c989c3827549c3ce866827b5022b59d4b",
+      "animation-tree.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "animation-tree.log": "86d42251d180273a12c39acdb286dee925e8f1f661380302488786f0bea85cc8",
+      "codeedit.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "codeedit.log": "341c03f2efe9080e896ea2ffa984b8f6bd6b5e476bb74d30dfc0c32c2b9340e5",
+      "codeedit.engine.log": "5915b79fdd6f503baf25cffa4c3acf91564a22afac1eb7aa698782ce30df878d",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "passed": true
+}
