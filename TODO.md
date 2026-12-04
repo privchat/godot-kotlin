@@ -67,6 +67,8 @@
 
 - [x] **String 键的 Resource 行**。导出属性、方法传递、Inspector 选择及保存重载通过，实测 `LabelSettings`、可空槽和整次拒绝。[双引擎实跑](logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)
 
+- [x] **3D Gizmo 优先级边界**。官方 beta3 无头 3D 编辑器验收 Gizmo 插件优先级。Int32 上下限保持排序，越界值按引擎默认优先级 0 排序。注销并关闭场景后 12 个实例全部释放，原有工厂回归通过。[无头实跑](logs/development/beta3-p0-round214-gizmo-priority/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

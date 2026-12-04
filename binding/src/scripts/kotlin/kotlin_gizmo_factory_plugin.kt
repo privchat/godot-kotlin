@@ -22,13 +22,21 @@ class KotlinGizmoFactoryPlugin : EditorNode3DGizmoPlugin() {
     private var returnedCanceled = false
     private var replayed = false
 
-    fun _get_gizmo_name(): String = "Factory witness"
-    fun _get_priority(): Long = -100L
+    private var pluginName = "Factory witness"
+    private var priority = -100L
+
+    fun _get_gizmo_name(): String = pluginName
+    fun _get_priority(): Long = priority
+
+    fun set_test_priority(name: String, value: Long) {
+        pluginName = name
+        priority = value
+    }
 
     fun _create_gizmo(node: Node3D): EditorGizmoFactoryResult? {
         calls++
         return when (node.name) {
-            "ValidA", "ValidB" -> prepare(scriptPath) {
+            "ValidA", "ValidB", "PriorityTarget" -> prepare(scriptPath) {
                 preparedBeforeAttach = preparedBeforeAttach && it.getNode3d() == null
                 true
             }

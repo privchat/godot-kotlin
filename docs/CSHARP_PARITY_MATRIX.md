@@ -110,6 +110,8 @@ Git 编辑器可一次确认并按回执倒序撤回已完成的子模块操作�
 
 原生场景编辑器可派发 Kotlin Gizmo 工厂。已覆盖接收、拒绝、重绘、场景关闭重开及显式注销，与官方 C# 回调对照。 [专项证据](../logs/development/beta3-p0-editor-gizmo-factory/result.json)
 
+官方 beta3 无头 3D 编辑器验收 Gizmo 插件优先级。Int32 上下限保持排序，越界值按引擎默认优先级 0 排序。注销并关闭场景后 12 个实例全部释放，原有工厂回归通过。 [无头实跑](../logs/development/beta3-p0-round214-gizmo-priority/manifest.json)
+
 Kotlin 泛型上下文实参跳转和带尾随 lambda 的重载补全可在核对源码依赖闭包后通过真实 CodeEdit。保留不可用签名、不可见声明、缺失候选及无法证明闭包时的拒绝。 [专项证据](../logs/development/beta3-p0-compiler-context-closure/result.json)
 
 目标工作树文件可完整核验时，一次确认可完成子模块目标索引和 detached HEAD。索引发布中断后复验归档与完整目标，再只推进 HEAD。 [专项证据](../logs/development/beta3-p0-submodule-finish-whole/manifest.json)

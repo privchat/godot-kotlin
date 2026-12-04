@@ -1,0 +1,131 @@
+{
+  "tested_base_sha": "876905b47693b4769052d43ff86e3281506a9184",
+  "scope": "P0-05 native signed 32-bit EditorNode3DGizmoPlugin priority, real 3D editor order and cleanup",
+  "engine_native_default": 0,
+  "engine_sources": [
+    "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/scene/3d/node_3d_editor_gizmos.cpp:1055",
+    "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/scene/3d/node_3d_editor_plugin.cpp:2821",
+    "c51ff06e8836a70ea905701c081bf94124dcd6ce:editor/scene/3d/node_3d_editor_plugin.cpp:4387"
+  ],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "locked_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "engine_codesign_exit": 0,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "both_builds": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "baseline": "python3 parity/editor-gizmo-priority/run.py ../baseline",
+    "candidate": "python3 parity/editor-gizmo-priority/run.py ../candidate",
+    "factory_control": "python3 parity/editor-gizmo-factory/run.py ../factory-control --language kotlin"
+  },
+  "exit_codes": {
+    "baseline": 1,
+    "candidate": 0,
+    "factory-control": 0,
+    "baseline.build": 0,
+    "candidate.build": 0
+  },
+  "probes": {
+    "baseline": {
+      "passed": false,
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.2,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-gizmo-priority-kotlin-warmup.log",
+        "exit": 1,
+        "seconds": 2.1,
+        "trace": [
+          "EDITOR_GIZMO_PRIORITY order=Maximum|Upper overflow|High|Low|Lower overflow|Minimum cleanup=true",
+          "EDITOR_GIZMO_PRIORITY_RESULT failures=1"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-gizmo-priority-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "12",
+          "instance_free": "12",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "engine_version": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "library_sha256": "a976e98f12f75e0b6e13eb0dd17f22835499b2db41ab6f96a51da4a5f12c41ff",
+      "built_deploy_match": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    },
+    "candidate": {
+      "passed": true,
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 4.2,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-gizmo-priority-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.9,
+        "trace": [
+          "EDITOR_GIZMO_PRIORITY order=Maximum|High|Lower overflow|Upper overflow|Low|Minimum cleanup=true",
+          "EDITOR_GIZMO_PRIORITY_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-gizmo-priority-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "12",
+          "instance_free": "12",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "engine_version": "4.8.beta3.official.c51ff06e8",
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "library_sha256": "63f781563a08b10f6949e3be774920f0da8c386e2a0064511c7d5b8e6f6b6a91",
+      "built_deploy_match": true,
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    },
+    "factory-control": {
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "passed": true,
+      "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+      "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "kotlin_library_sha256": "63f781563a08b10f6949e3be774920f0da8c386e2a0064511c7d5b8e6f6b6a91",
+      "kotlin_built_deploy_match": true,
+      "kotlin_engine_codesign_exit": 0,
+      "cases": {
+        "passed": true,
+        "kotlin": {
+          "warmup_exit": 0,
+          "warmup_seconds": 3.0,
+          "warmup_diagnostics": [],
+          "warmup_log": "csharp-reference-editor-gizmo-factory-kotlin-warmup.log",
+          "exit": 0,
+          "seconds": 2.1,
+          "trace": [
+            "CSHARP_EDITOR_GIZMO_FACTORY_SHARED scoped=true setup=true attached=true refused=true redraw=true scene_closed=true reopened=true cleanup=true",
+            "CSHARP_EDITOR_GIZMO_FACTORY_RESULT failures=0"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-editor-gizmo-factory-kotlin.log",
+          "callbacks": "",
+          "cleanup": {
+            "instance_create": "6",
+            "instance_free": "6",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          },
+          "passed": true
+        }
+      }
+    }
+  },
+  "raw_zip_sha256": "f6075e2a416ee7b625d334cd7a77b3ca36727f429cf2bf43aa2a039347c2b16d",
+  "source_patch_sha256": "0631573891c8d45c069ae7c5917895824cea8ba0a9e95f273e307ced681b302e",
+  "passed": true
+}

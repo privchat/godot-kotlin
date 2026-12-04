@@ -432,6 +432,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 在 `@Tool EditorNode3DGizmoPlugin._create_gizmo(node: Node3D)` 中可通过 `prepareScriptedGizmo` 创建和配置新的 Gizmo，再返回 `EditorGizmoFactoryResult?`。编辑器接收结果后负责将 Gizmo 挂到节点。配置拒绝、调用 `cancel()` 或回调结束时未返回的 Gizmo 都会释放临时引用。关闭场景或注销插件时，Godot 从节点移除已挂载的 Gizmo。官方 .NET 对照在编辑器主线程注销并释放插件，保留了由托管终结器清理时触发线程错误的原始记录。[官方无头对照](../logs/development/beta3-p0-editor-gizmo-factory/result.json)
 
+`EditorNode3DGizmoPlugin._get_priority()` 返回 Int32 范围内的优先级。越界时采用官方引擎默认值 0。 [无头实跑](../logs/development/beta3-p0-round214-gizmo-priority/manifest.json)
+
 `@Tool EditorPlugin` 可在 `_get_state` 和 `_set_state` 使用 `EditorWorkspaceState` 读写每个场景的编辑状态。类型化 StringName 字典可包含嵌套表、数组、标量、NodePath 和有限 Vector2。构造时分离并校验整个值树，拒绝循环和超限；不受支持的已保存状态不会进入作者恢复回调。[官方无头编辑器对照](../logs/development/beta3-p0-editor-workspace-state/result.json)
 
 `@Tool EditorDock` 的 `_save_layout_to_config(draft: EditorDockLayoutDraft, section: String)` 可通过 `draft.replaceState(values)` 写入此 Dock 自己的布局。写入暂存在回调内，整个值树通过校验且回调正常返回后才提交。回调结束后暂存对象失效，无效值会取消此前暂存的写入。`_load_layout_from_config(snapshot: EditorDockLayoutSnapshot, section: String)` 收到已校验的分离副本，新 Dock 的 `snapshot.state` 为 `null`。引擎通过 Dock 的 `layout_key` 在编辑器重启后找回它的状态。可透过原有 `ConfigFile` 签名存取自定义布局格式。[官方无头编辑器对照](../logs/development/beta3-p0-editor-dock-layout/result.json)
