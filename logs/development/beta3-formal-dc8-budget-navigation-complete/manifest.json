@@ -1,0 +1,201 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "formal_stage_at_capture": 4,
+  "formal_stage_completed": false,
+  "budget_navigation_group_completed": true,
+  "total_budget_wrappers": 98,
+  "previously_archived_wrappers": 72,
+  "additional_budget_wrappers": [
+    {
+      "wrapper": "editor-empty-dot-completion",
+      "mode": "kemptydotcompletion",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-call-lambda-completion",
+      "mode": "kcalllambdacompletion",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-renamed-call-receiver",
+      "mode": "kbudgetrenamedcallreceiver",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-qualified-call-receiver",
+      "mode": "kbudgetqualifiedcallreceiver",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-typed-receiver-spine",
+      "mode": "kbudgetreceiverspine",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-inferred-receiver",
+      "mode": "kbudgetinferredreceiver",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-imported-alias-hops",
+      "mode": "kbudgethopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-imported-generic-alias-hops",
+      "mode": "kbudgetgenerichopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-same-package-alias-hops",
+      "mode": "kbudgetpackagehopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-permuted-alias-hops",
+      "mode": "kbudgetpermutedhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-fixed-alias-hops",
+      "mode": "kbudgetfixedhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-wrapped-alias-hops",
+      "mode": "kbudgetwrappedhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-custom-wrapper-alias-hops",
+      "mode": "kbudgetcustomhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-mapped-wrapper-alias-hops",
+      "mode": "kbudgetmappedhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-nested-wrapper-alias-hops",
+      "mode": "kbudgetnestedhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-wrapper-dependency-graph",
+      "mode": "kbudgetgraphhopsreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-qualified-expected-reference",
+      "mode": "kbudgetqualifiedaliasreference",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-renamed-expected-reference",
+      "mode": "kbudgetrenamedexpectedalias",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-qualified-alias-chain",
+      "mode": "kbudgetqualifiedaliaschain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-multiline-alias-chain",
+      "mode": "kbudgetmultilinealiaschain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-default-collection-chain",
+      "mode": "kbudgetdefaultcollectionchain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-imported-collection-chain",
+      "mode": "kbudgetimportedcollectionchain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-renamed-collection-chain",
+      "mode": "kbudgetrenamedcollectionchain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-renamed-function-chain",
+      "mode": "kbudgetrenamedfunctionchain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-combined-renamed-chain",
+      "mode": "kbudgetcombinedrenamedchain",
+      "exit": 0
+    },
+    {
+      "wrapper": "editor-budget-root-function-chain",
+      "mode": "kbudgetrootfunctionchain",
+      "exit": 0
+    }
+  ],
+  "archive": {
+    "sha256": "c31cb1f1729ee98dcb3860d6c419d78d91ccfb99b07b94d46d73fc1ee919227b",
+    "members": {
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "engine/kbudgetcombinedrenamedchain.log": "e988b01cc473ffc38d26f741c91de623c2d7038b2052732c500de73c00006885",
+      "engine/kbudgetcustomhopsreference.log": "b660c694088d86e43bfc7328b51530ea0b30de44612c74d9372b26b4b7e167bf",
+      "engine/kbudgetdefaultcollectionchain.log": "1caa2b8e8dfdf479bcb71b15777d2069783dd28892d5575eb7e51a3b175f938a",
+      "engine/kbudgetfixedhopsreference.log": "0339938b334c08f6cfe41a303f93b469daa1e1a19b033f933f9c6479294e4758",
+      "engine/kbudgetgenerichopsreference.log": "5c62e945f5026fdc907a774c0b92d856530c0a4014ee061ac202f77839ea17bc",
+      "engine/kbudgetgraphhopsreference.log": "c6896cb9cb279fdfc7a5e9f448fe99c3a830bb78e88b6c5e28a21d3de7ed73b8",
+      "engine/kbudgethopsreference.log": "2d3a637a20ac0bbc1ff7775d2f6e53991605667fbf791207f5070046768191a2",
+      "engine/kbudgetimportedcollectionchain.log": "bd54bd2e4b8e7f43140775bacf7a6805d18907b8a895bd4f1b4a0e375b7401a6",
+      "engine/kbudgetinferredreceiver.log": "055c27c83c66eaa93e8006d90fb91d96cc260c009b34ded43e50e2fdb5e40ff8",
+      "engine/kbudgetmappedhopsreference.log": "40b4e4ae3479a3a44de818808e4d856d2ad8ad38b485eabb11b7adf713027372",
+      "engine/kbudgetmultilinealiaschain.log": "e7c1c24c2b41cc7d19d145e2543bbb1a3e72adb670cdb67c4783ed9543c2ef49",
+      "engine/kbudgetnestedhopsreference.log": "4fae82d5a5f7c8ec101fe2923d0d9e117a9c2b4a4178985f30f5005c344f3b30",
+      "engine/kbudgetpackagehopsreference.log": "f9edbe07a4353b53a1ffe76cfce41645fe7fd1195a24787799c1989206c292a5",
+      "engine/kbudgetpermutedhopsreference.log": "e43dae4b71915a6dc53fbbcdeca2fb014b04706e677e229e2195cc15c237fbd9",
+      "engine/kbudgetqualifiedaliaschain.log": "4dac874dd586221c1121f4c239d466cf6247d5d73080ced89e3de072492e2258",
+      "engine/kbudgetqualifiedaliasreference.log": "5ce36348fafd8b1b787a5bfe0c0b0e140cdcf12d5447322dfd235e59b554b55b",
+      "engine/kbudgetqualifiedcallreceiver.log": "bef96a2c7c5ae9520c38d014f8142b47626d5a20ef5ef3e801aabb55e2bf95ac",
+      "engine/kbudgetreceiverspine.log": "62266fb381d7e8e0b1e97488b31ab7fe29e22d81dd818127cd87315d3061a55b",
+      "engine/kbudgetrenamedcallreceiver.log": "16df58a9f980cc27a7a60627db8d6c447b900a4923e7249abdbe945bbb98cd8e",
+      "engine/kbudgetrenamedcollectionchain.log": "7033a83ed028720345e8c3191ce0675a4d9b12b7eaa3adc522183e408f55be72",
+      "engine/kbudgetrenamedexpectedalias.log": "c31186c766a09d7ee55c96c45497e50e6bbb72e07c86d2c54459923d7139273c",
+      "engine/kbudgetrenamedfunctionchain.log": "cf2c34a3c28bce212e70a5ff5f11c1e957455521c8e85c8e774752efa2476047",
+      "engine/kbudgetrootfunctionchain.log": "6916a4ed57bdbb2ec5ab677db796cd526f4260dfd92b813bf88d317f2eae99f2",
+      "engine/kbudgetwrappedhopsreference.log": "c775c4ef8866ea29a7f782995d66b64d427659ed72ba55863b322455555233a1",
+      "engine/kcalllambdacompletion.log": "d24ddc39092802bf99ec6e41548007eaa72ac55f03e394d899229809ccb58c9c",
+      "engine/kemptydotcompletion.log": "0ddb3b0de7650ebb1b531effd5cd9e4f205b5288cf0ae071ffd253819c985811",
+      "formal-stage4.tail.log": "3df2024413274913d4f09adc4d130ae82eefc37589c509253c13e2ced8a22fb8",
+      "wrappers/editor-budget-combined-renamed-chain.log": "e5ba5fe8310c3ee1aa0da14710e3180a8cdc84cd419ee26688abbf16d3da4f15",
+      "wrappers/editor-budget-custom-wrapper-alias-hops.log": "1be250de265e5c1ae21c4babb987d93cc5fe30c637e1b00ccf69c122eab0ba59",
+      "wrappers/editor-budget-default-collection-chain.log": "e38cc56048974913c58e9c418f614dcf05368af2f9bde89c48ace3331f6f2f2a",
+      "wrappers/editor-budget-fixed-alias-hops.log": "494e4011ef6994650bfc275f2524d42bdccd37567885e96d1d496b9adbc53626",
+      "wrappers/editor-budget-imported-alias-hops.log": "a8816ead4d74b29f06b0e8b6a17d2c28b2323c0d1af916fb42082ab02c99ed0a",
+      "wrappers/editor-budget-imported-collection-chain.log": "bc4c115a74434e473ed8bc4d5e618344d9e5dcd91e45b6ade998edb85113fca9",
+      "wrappers/editor-budget-imported-generic-alias-hops.log": "af9dc171330d44501ff8627cfcb990549805e339c9ae572eeb3db1480f301c01",
+      "wrappers/editor-budget-inferred-receiver.log": "e1bb9ce27a2a06b732156b8447a507d1a8a9441991b6d356db85acdc876a97fb",
+      "wrappers/editor-budget-mapped-wrapper-alias-hops.log": "07b3c9cd0bdb316b7a55f4e7518d30c60300889f3b6bc09b98dba7facde5c398",
+      "wrappers/editor-budget-multiline-alias-chain.log": "6bb8603b508eccd632856b2067bd98e4a2d3e3ff1b9b2fb47ba48d2eb19d98e2",
+      "wrappers/editor-budget-nested-wrapper-alias-hops.log": "146c24eeb99ae3bb39c6fe8ea5e30f363da93a2f96c621d786ab77018a763350",
+      "wrappers/editor-budget-permuted-alias-hops.log": "e0646805ef7c4ec0624bef4c35325ba0b3c4464868d90f146fbe9479a744fdcb",
+      "wrappers/editor-budget-qualified-alias-chain.log": "2a857a4468c4e4e901b66e5b9074f091c15a44739aec11021bf510957a7008f3",
+      "wrappers/editor-budget-qualified-call-receiver.log": "741f7d03530ec3e1f4477a7e2f2983f8c6422fb592da9fbdf9a73f8c2c3571bc",
+      "wrappers/editor-budget-qualified-expected-reference.log": "46eec11d8848e78af88ffb1e40d9d7fbe9b6e416a2fae213c68fb714021b515b",
+      "wrappers/editor-budget-renamed-call-receiver.log": "8a8a31154939127f83991beab404646774023ee237c794ae9a87b163e1983bbe",
+      "wrappers/editor-budget-renamed-collection-chain.log": "90206f2b640f64846a752101a3e37a4b53f1c5b62710f821b27cd9ab2f788cef",
+      "wrappers/editor-budget-renamed-expected-reference.log": "23a21fde1483b5cc641fe03b09be3977e9224487d950dfaa506e25f5b7152f18",
+      "wrappers/editor-budget-renamed-function-chain.log": "94a8cd007b7ba16de963a4978f9d6733141da41a485f14bd48f748b2edf33fca",
+      "wrappers/editor-budget-root-function-chain.log": "62974fe6d087405bae682c8b633e34318fa6d0a70929ba4b39636f2a1922840b",
+      "wrappers/editor-budget-same-package-alias-hops.log": "c618635ff942bde893bfc0b3cb862e3a70edb8ecbb3dd5aad8aae2aadd74c1cf",
+      "wrappers/editor-budget-typed-receiver-spine.log": "524bc40ce08d3c7fe67096e4ded4f96951f9783c378171261560fb31cd869d31",
+      "wrappers/editor-budget-wrapped-alias-hops.log": "6cf2148c0790555c83cebf211a3ef7210a4eecd73c856c68c9a133bbcee77762",
+      "wrappers/editor-budget-wrapper-dependency-graph.log": "458083492145ffffa4fd888bb2fe00618a732f6ef43a2078d34b001a3739efc2",
+      "wrappers/editor-call-lambda-completion.log": "f60d4096d86560950191165902ac521a247381435606b06eac019001aee417bc",
+      "wrappers/editor-empty-dot-completion.log": "d6afa26b75e9e1bec59c899f26af7e2c94594db35c941f7720864406aab78cb2"
+    }
+  }
+}

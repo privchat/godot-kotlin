@@ -48,6 +48,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `dc8bb92e0` 的 CodeEdit 普通补全与导航包装器退出 0，46 个模式全部通过，覆盖源码附件、补全上下文、参数标签和限定名导航。第 4 步已进入编译器上下文组。[原始退出码与日志](logs/development/beta3-formal-dc8-codeedit-completion/manifest.json)
   - 冻结 `dc8bb92e0` 的编译器上下文组退出 0，核对了 Gradle 离线直接、传递和项目依赖，以及 main／test 编译关联和源码根授权。随后预算导航已通过 23 组包装器，第 4 步仍在执行。[原始退出码与日志](logs/development/beta3-formal-dc8-compiler-context-budget/manifest.json)
   - 冻结 `dc8bb92e0` 的第 4 步又通过 49 组预算导航，累计 72 组。真实 CodeEdit 的调用 lambda 补全也单独退出 0。其余正式用例仍在运行。[原始退出码与日志](logs/development/beta3-formal-dc8-budget-navigation-tail/manifest.json)
+  - 冻结 `dc8bb92e0` 的 98 组预算导航全部退出 0，补齐最后 26 组的原始日志。正式第 4 步随后进入 Git 子模块用例。[整组原始退出码](logs/development/beta3-formal-dc8-budget-navigation-complete/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
@@ -66,6 +67,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-02 · 全限定工厂接收者导航**。超预算源码中的包全限定普通工厂按显式返回类型和完整候选闭包跳转。20 个真实 CodeEdit 目标及第二标签隔离通过，遗漏重载、推断返回类型和根遮蔽仍拒绝。 [实跑证据](logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
+
+- [x] **P0-03 · 复合 Watch 的 Unicode 标识符边界**。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
+
+- [x] **P0-05／07 · 清空当前检查的场景节点**。EditorInterface.editNode(null) 清空实际 Inspector 并解除旧节点的属性列表通知，原节点继续存活且可检查另一节点。清空相关六项、原有十四项及回调序列在官方 C# 与 Kotlin 一致。 [实跑证据](logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
 - [x] **P0-02 · 同包跨文件工厂导航**。源码超预算时，真实 CodeEdit 通过完整同包候选和显式返回类型匹配 Int／Any 重载。18 个目标与第二标签隔离通过，候选缺失及推断返回类型继续拒绝。 [实跑证据](logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
 

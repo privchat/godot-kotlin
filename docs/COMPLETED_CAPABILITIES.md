@@ -417,6 +417,8 @@ Gradle 源集的别名工厂导航。Gradle 源集间经 `as` 导入的工厂调
 
 同包跨文件工厂导航。源码超预算时，真实 CodeEdit 通过完整同包候选和显式返回类型匹配 Int／Any 重载。18 个目标与第二标签隔离通过，候选缺失及推断返回类型继续拒绝。 [实跑证据](../logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
 
+全限定工厂接收者导航。超预算源码中的包全限定普通工厂按显式返回类型和完整候选闭包跳转。20 个真实 CodeEdit 目标及第二标签隔离通过，遗漏重载、推断返回类型和根遮蔽仍拒绝。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -426,6 +428,8 @@ Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 
 自定义 Inspector 属性行解绑和重绑。Kotlin 公开绑定允许清除 EditorProperty 的对象、底部编辑控件和标签引用。真实属性行的解绑、旧对象和控件释放、布局展开与回退及重新绑定，共六项与官方 C# 一致。 [实跑证据](../logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
 
 旧 Dock 标签图标可清除。Kotlin 的 EditorPlugin 可为已注册的旧 Dock 标签清除图标。实际标签的安装、清除、纹理释放、重绑、解绑和移除共六项与官方 C# 一致。 [实跑证据](../logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
+
+清空当前检查的场景节点。EditorInterface.editNode(null) 清空实际 Inspector 并解除旧节点的属性列表通知，原节点继续存活且可检查另一节点。清空相关六项、原有十四项及回调序列在官方 C# 与 Kotlin 一致。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
@@ -448,6 +452,8 @@ Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 
 暂停中的 Kotlin getter 避免重复执行。从 Kotlin 内部进入 getter 断点时，裸 Watch、self 限定 Watch、Members 及调用者帧均不再重新执行该 getter。5 个停点通过，验证外部入口、不同实例和同名扩展负控。 [实跑证据](../logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
 
 调试器预览 ULong 容器实参。方法入口的嵌套列表和字符串键字典按 ULong 解释值，超出 Godot 有符号整型范围的值以精确十进制文本显示。通过实际终端 Watch 核对空值、预览预算和底层传输。复合 Watch 的临时 Expression 构造引用随求值释放，同一回归的泄漏从 17 个降为 0。 [实跑证据](../logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
+
+复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
 场景后导入插件注册结构化选项。真实 glTF 导入回调发布经过验证的默认值。重导入使用导入配置的覆盖值，重复键和超宽用法整批拒绝，注销释放通过。Kotlin 与官方 C# 七项结果一致，各生成三个场景产物。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
@@ -2961,6 +2967,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 冻结 `dc8bb92e0` 的编译器上下文组退出 0，核对了 Gradle 离线直接、传递和项目依赖，以及 main／test 编译关联和源码根授权。随后预算导航已通过 23 组包装器，第 4 步仍在执行。[原始退出码与日志](../logs/development/beta3-formal-dc8-compiler-context-budget/manifest.json)
 
 冻结 `dc8bb92e0` 的第 4 步又通过 49 组预算导航，累计 72 组。真实 CodeEdit 的调用 lambda 补全也单独退出 0。其余正式用例仍在运行。[原始退出码与日志](../logs/development/beta3-formal-dc8-budget-navigation-tail/manifest.json)
+
+冻结 `dc8bb92e0` 的 98 组预算导航全部退出 0，补齐最后 26 组的原始日志。正式第 4 步随后进入 Git 子模块用例。[整组原始退出码](../logs/development/beta3-formal-dc8-budget-navigation-complete/manifest.json)
 
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
