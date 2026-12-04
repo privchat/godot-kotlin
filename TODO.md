@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **主线联合复验 · 方法结果补全、自定义值调试、建模材质与 Git 冲突**。干净提交 `40815d330` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-method-not-material-conflict/manifest.json)
+
 - [x] **P0-04 · 程序化建模工具的空材质**。SurfaceTool 与 MeshDataTool 的 setMaterial 支持传空清除待提交表面的材质。官方普通版、.NET 和 Kotlin 验证重复提交、几何保全、旧网格持有与释放、双格式回读及工具复用。Material 错型继续在编译期拒绝。三项正式门禁通过。 [实跑证据](logs/development/beta3-p0-builder-material-clear/manifest.json)
 
 - [x] **P0-03 · 私有自定义值的 Boolean not 调试帧**。同源私有最终值的 Boolean not 支持多行作者前缀与显式调用的独立栈帧。官方 beta3 实测 10 个普通和 15 个单步停点，确认短路、求值一次和异常步出。值对象留在正常 Kotlin 调用中，调试器只持有活跃脚本所有者。十项专项和邻接复验通过。 [实跑证据](logs/development/beta3-p0-script-value-not-frames/manifest.json)
