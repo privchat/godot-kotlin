@@ -1,0 +1,87 @@
+{
+  "source_commit": "d124b61c74ad1b83f3a86bac3d1831268393ab89",
+  "scope": "Bounded Kotlin ordering comparison branch member lookup via official headless Godot CodeEdit and Kotlin FIR",
+  "editor": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_product_source": "edc76e09f094251cfc9fc695f43cf7d3b7ae2815",
+  "native_debug_sha256": "1fefc51593879c5ff4e3728c5dc726e53f276dfa293d2efe99c11b0f10489653",
+  "baseline_editor_jar_sha256": "457ee29acfa893f58c3c99d756318e77288bba2676f2236b16b36109fa3cfc6e",
+  "candidate_editor_jar_sha256": "4481852ddfe95da36a820e600f8ffd6169b538dd2295bbb2e2b5a347a72a9fcd",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsicomparison",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "marker": "KOTLIN_BUDGET_PSI_COMPARISON control=true direct=false inclusive=false subject_when=false inferred=false wrong_type_refused=true omitted_operator_refused=true omitted_inferred_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "direct": "false",
+        "inclusive": "false",
+        "subject_when": "false",
+        "inferred": "false",
+        "wrong_type_refused": "true",
+        "omitted_operator_refused": "true",
+        "omitted_inferred_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "candidate": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_COMPARISON control=true direct=true inclusive=true subject_when=true inferred=true wrong_type_refused=true omitted_operator_refused=true omitted_inferred_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "direct": "true",
+        "inclusive": "true",
+        "subject_when": "true",
+        "inferred": "true",
+        "wrong_type_refused": "true",
+        "omitted_operator_refused": "true",
+        "omitted_inferred_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "membership-control": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_MEMBERSHIP control=true direct=true negated=true subject_when=true inferred=true wrong_type_refused=true omitted_operator_refused=true omitted_range_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "direct": "true",
+        "negated": "true",
+        "subject_when": "true",
+        "inferred": "true",
+        "wrong_type_refused": "true",
+        "omitted_operator_refused": "true",
+        "omitted_range_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "e93784a046dc143170250cd269b4b625c83a0775970ae80d83d0049bb44b7230",
+  "members_sha256": {
+    "candidate.javac.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.javac.log": "0288ef6be7dec762a7d6da1895e9f62d95d688daf3e569fa5c7170c7d03decd2",
+    "source.patch": "67b01f80e4dfc65598121cac4b7485034169fcf4d6f8a741c9d9efbeb41c8769",
+    "fixture.patch": "7f37bde55d77dcda0a9a926e7e3dbbc4f8caa796dbe65b353284266a2ab5aa76",
+    "replay-candidate.zsh": "ec20f54510002992cd28de62cfae75f3076fc069b196051779fb4c40e064d6bb",
+    "Direct.kt": "4f4de83ca26b267241c194816caf26b1a498c58cd908b25ee5833864141acd17",
+    "Local.kt": "90257d3d65b535b2d39ba827e6c5fb4f28cbb3e62d7f42b9ba111a2d5bd78714",
+    "baseline.Direct.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.Direct.shape": "b11187da956d19cc914e204e5580bb05bd89a3b37276eea0b847fb665d29f26f",
+    "baseline.Local.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.Local.shape": "ffaa53c0d1f5490cb02b728e1a91e86ad94ded8630b92446676b24f55668e5da",
+    "inputs.sha256": "df3fe6196f29ea05dac610fd60a7cac1a0c7faaf04f7983c05336eed2154ac24",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine.log": "cd4d27120f2731038dfed9372e3a2b9a8943b166932e7c58a4c42cdff1a20a4b",
+    "baseline.log": "2a22c539b0356f57e7897af83bf78c06afca2c57a95758ab5949989a0ffabbfe",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine.log": "b118380a30759a60caa2ff0c02134e5313b177fef64242324697f86a94f92c85",
+    "candidate.log": "f6c0ad28241bfa56902ddad9d9485be48ded4e8b03153a78f36ca14c2a158e8b",
+    "membership-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "membership-control.engine.log": "f8e512de4f0cb945d2bcd16dfcdbe99a4364803f6fa6b865bacf92858b6c854a",
+    "membership-control.log": "1244f238d64ce53f210bb8f0a9958b154fec82eddd932715d05a27a538d05258"
+  }
+}

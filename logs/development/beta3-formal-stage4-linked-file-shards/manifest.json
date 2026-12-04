@@ -1,0 +1,53 @@
+{
+  "frozen_sha": "bc505487ca9bf9cb3ff2bf5329391dad9bba047f",
+  "headless": true,
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "stage": "dev.py check --headless",
+  "stage_completion_attested": false,
+  "linked_file_shards": [
+    35,
+    35,
+    34,
+    34
+  ],
+  "linked_file_passed_cases": 138,
+  "reports": {
+    "editor-vcs-advanced": {
+      "wrapper_exit": 0,
+      "terminal_marker": "VCS_ADVANCED_RESULT checkout=9 linked_checkout=11 linked_remote_add=16 linked_index=6 linked_discard=7 gitlink_checkout=10 prealigned_gitlink_checkout=30 https=80 https_ipv6=37 https_scoped_ipv6=6 failures=0"
+    },
+    "editor-vcs-protocols": {
+      "wrapper_exit": 0,
+      "terminal_marker": "VCS_PROTOCOLS_RESULT ssh=5 ssh_ipv6=7 ssh_scoped_ipv6=9 git_daemon_scoped_ipv6=8 worktree_pull=8 git_daemon=10 divergent_merge=16 conflict_resolution=16 merge_line_endings=11 structural_conflicts=13 overlapping_conflicts=60 merge_panel=1 crisscross=31 failures=0"
+    },
+    "editor-vcs-linked-file-1": {
+      "wrapper_exit": 0,
+      "terminal_marker": "VCS_LINKED_FILE_RESULT cases=35 failures=0"
+    },
+    "editor-vcs-linked-file-2": {
+      "wrapper_exit": 0,
+      "terminal_marker": "VCS_LINKED_FILE_RESULT cases=35 failures=0"
+    },
+    "editor-vcs-linked-file-3": {
+      "wrapper_exit": 0,
+      "terminal_marker": "VCS_LINKED_FILE_RESULT cases=34 failures=0"
+    },
+    "editor-vcs-linked-file-4": {
+      "wrapper_exit": 0,
+      "terminal_marker": "VCS_LINKED_FILE_RESULT cases=34 failures=0"
+    }
+  },
+  "archive_sha256": "65940d96a4bf8d99b91cca9a4181b429eb672625015c9b47703c6e18beb5c1f6",
+  "members_sha256": {
+    "editor-vcs-advanced.log": "71bdcc1429119e279f3909849f9c87916c47e1b86899320f1b46da855bbac147",
+    "editor-vcs-protocols.log": "40f17465c69ed327c57326e7a8bbb1970bc62091a5b71ac650bbd237c5c03e63",
+    "editor-vcs-linked-file-1.log": "71b528d4cbf7b19c5cf0c6ea0fcb8d9989a2eb80cdb0950cc5b1e762cbfcb63c",
+    "editor-vcs-linked-file-2.log": "19dfe02c7b1373f0a3a7aa9a5fa53e039758c79b96ac426a82b95a1aa8f93106",
+    "editor-vcs-linked-file-3.log": "043f45c7e0db3156a9a30d86820fbd12d32e8390cbc4b9933938c0cb26f2f706",
+    "editor-vcs-linked-file-4.log": "1c18072db661da57ac58359975e13940dc7b3d30c4c38cc7d3368cde6d244c66",
+    "editor-vcs-advanced.json": "291e3bafee10c15284d661a0b47e9cd3724a831bb55561995de951859b240de8",
+    "editor-vcs-protocols.json": "8d76348f736c4bbc1e6dc6427a437d1a9d0a3953b19ea8dc81f05b1d5b717998",
+    "ci-results.snapshot.json": "48c7b0e75373dff28614cef31414bdadf1c465de10b0bd2ab3135250538c933b",
+    "formal-step-progress.log": "05a26d4d8c379cef4dd6dfcf797eb8f7763247b0693ab7277fe4b1bbc9e1c69d"
+  }
+}

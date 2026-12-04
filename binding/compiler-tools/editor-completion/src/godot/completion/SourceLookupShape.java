@@ -1382,6 +1382,10 @@ public final class SourceLookupShape {
                 } else if (token == KtTokens.IN_KEYWORD || token == KtTokens.NOT_IN) {
                     names.add("contains");
                     receiverChain = true;
+                } else if (token == KtTokens.LT || token == KtTokens.LTEQ
+                        || token == KtTokens.GT || token == KtTokens.GTEQ) {
+                    names.add("compareTo");
+                    receiverChain = true;
                 } else if (token == KtTokens.EQEQ || token == KtTokens.EXCLEQ) names.add("equals");
                 else if (token != KtTokens.ELVIS && token != KtTokens.ANDAND && token != KtTokens.OROR
                         && token != KtTokens.EQEQEQ && token != KtTokens.EXCLEQEQEQ) return false;

@@ -42,6 +42,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 官方 beta3 CodeEdit 在超预算项目中核对 `in`／`!in` 的 `contains` 和自定义区间构建候选。直接调用、带主语的 when 和推断局部变量跳转正确；操作数错型或关键候选遗漏时拒绝，保持缓冲区和磁盘内容。 [无头实跑](../logs/development/beta3-p0-membership-branch-navigation/manifest.json)
 
+官方 beta3 CodeEdit 在超预算项目核对 `<`、`<=`、`>`、`>=` 的 `compareTo` 闭包。直接条件、无主语 when 和推断局部变量定位到准确成员；错误操作数或缺少更具体候选时拒绝，原成员条件回归通过。 [无头实跑](../logs/development/beta3-p0-comparison-branch-navigation/manifest.json)
+
 官方 beta3 CodeEdit 可在超预算项目中导航 `try`/`catch` 结果的成员。加载结果和回退结果按 Kotlin 共同类型定位。返回类型冲突、缺少 catch 重载或 finally 清理依赖时拒绝。原异常作用域、条件接收者和缓冲区保全回归通过。 [无头实跑](../logs/development/beta3-p0-try-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
