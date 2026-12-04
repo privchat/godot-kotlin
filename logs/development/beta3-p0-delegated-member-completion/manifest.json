@@ -1,0 +1,85 @@
+{
+  "source_commit": "2529fc0e69a97aebf49a6dada6fc70700cf0aac8",
+  "scope": "Bounded prefixed CodeEdit completion from a single delegated property via official headless Godot CodeEdit and Kotlin FIR",
+  "editor": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_product_source": "5bdcee31063e4e0ae53d0d8a97f90a0293154a8d",
+  "native_debug_sha256": "0500098bb40f6ee61ab5536e9c92fb3c61e254501a08efde09a5588163b8795e",
+  "baseline_editor_jar_sha256": "d44a5cd79ff640434a9b689bde188de2e761d9397b5fcc0c735f48bfbf60ccb2",
+  "candidate_editor_jar_sha256": "4accff03b689acd060abe185d6d410fdbec86453aa08759702a09274553018ee",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsidelegatemenu",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "marker": "KOTLIN_BUDGET_PSI_DELEGATE_MENU control=true inferred_local=false typed_local=true lazy_local=false top=false confirm=false incompatible_refused=false omitted_get_value_refused=false disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "inferred_local": "false",
+        "typed_local": "true",
+        "lazy_local": "false",
+        "top": "false",
+        "confirm": "false",
+        "incompatible_refused": "false",
+        "omitted_get_value_refused": "false",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "candidate": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_DELEGATE_MENU control=true inferred_local=true typed_local=true lazy_local=true top=true confirm=true incompatible_refused=true omitted_get_value_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "inferred_local": "true",
+        "typed_local": "true",
+        "lazy_local": "true",
+        "top": "true",
+        "confirm": "true",
+        "incompatible_refused": "true",
+        "omitted_get_value_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "receiver-control": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_RECEIVER_COMPLETION menus=[true, true, true, true] confirm=true invisible=true omitted=[true, true] disk=true over_budget=true",
+      "cases": {
+        "confirm": "true",
+        "invisible": "true",
+        "disk": "true",
+        "over_budget": "true"
+      }
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "cddfd8309ddefdb2d0c69788492251526a74f1a6d4fb8a442368e7d6b7266e26",
+  "members_sha256": {
+    "candidate.javac.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.javac.log": "0288ef6be7dec762a7d6da1895e9f62d95d688daf3e569fa5c7170c7d03decd2",
+    "source.patch": "d619441938cd7388e07987f4125da8d6092e1047c80194ee92ae68b4225144ac",
+    "fixture.patch": "9400718b9c88ae854e8444cf9728de719827c3e26a804d020753d3d64fc6a661",
+    "replay-candidate.zsh": "98c539eff641b6a8aa40536ed6b5a229c23050fe0481176af92e1830584dfcee",
+    "Local.kt": "f7a6f4d2d7ceda2fdb377c5ff2e1c3cebfe006a6849ecb2ef77eb79f9fd138e7",
+    "Top.kt": "16dfd7cfc97c1e742b2d93fd1da820efcedae755c6ea476f2a296ed8a4ece963",
+    "Unrelated.kt": "2661100955b2a6f878e5e0347b74269a2434edab4954bf1825f7bca9b05cdeae",
+    "baseline.Local.shape": "42fdd74cd63b0b7170fc7ac34ca727eba8ea0bbfaaa5b49038e4f5a61bd13605",
+    "candidate.Local.shape": "d91c7ecf8b899434cde2887aee8eadd734e15d5c2158f531ec1427a8adae20ab",
+    "baseline.Top.shape": "80b60244490dafab8a0cea3f93b3b0275edd36ad2d0eeeb7c0d2996e5b5e1f49",
+    "candidate.Top.shape": "f9b8df7c303554f8fa6d06431e44837af64b0a3268093ce43aa141fec25972c4",
+    "baseline.Unrelated.shape": "614d168f2b1372f5a5ac388e5354ddebc3b5136c1ed0c415a35ce82b3627ba95",
+    "candidate.Unrelated.shape": "614d168f2b1372f5a5ac388e5354ddebc3b5136c1ed0c415a35ce82b3627ba95",
+    "inputs.sha256": "d8a7c07de03dec8af5a63f165666bd2473e8475a11cbd18433abcfb896c430f8",
+    "parse.log": "84546025945f82ee84398df781f68e26f754ce8cbdd7d057c789092312a610bf",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine.log": "60f83f792b76bb289056d8e1797703ae4f8985aa8ccfe32bb9eff4ff6eb2d7a3",
+    "baseline.log": "2a268d6a9f162e0d0f86309deb400cf4453327de8a7612eb47b33d25158be6c5",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine.log": "a8bec884c93c1455613cf62273a237543dc5a5bb670e976504e9eeecd56af4b0",
+    "candidate.log": "347a0d1bcc87ed5b02897febec5f6dff7ad0369b0198e6d6ac81ff04e191787d",
+    "receiver-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "receiver-control.engine.log": "c427a0e30b01038a281f50b3f4ef00aaee51755c6934c90665ebf76309fafac0",
+    "receiver-control.log": "e2890f7341bf2f82ee3f93b6e07107aa7bbfe70c117f0af31bb3e6caf6810b07"
+  }
+}

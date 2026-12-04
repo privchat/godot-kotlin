@@ -235,7 +235,7 @@ public final class SourceLookupShape {
         return reference.getParent() instanceof KtUserType type && type.getReferenceExpression() == reference;
     }
 
-    private record Binding(int line, boolean receiverFunction, boolean namedFunction) {}
+    private record Binding(int line, boolean receiverFunction, boolean namedFunction, boolean delegated) {}
 
     /** PSI nodes supply the lexical environment; this witness never resolves a symbol. */
     private static final class FunctionScope {
@@ -489,7 +489,7 @@ public final class SourceLookupShape {
                 var name = parameter.getNameIdentifier();
                 if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()
                         || !parameter.getAnnotationEntries().isEmpty() || parameter.hasModifier(KtTokens.REIFIED_KEYWORD)
-                        || ownerTypes.putIfAbsent(name.getText(), new Binding(lineOf(name), false, false)) != null) return false;
+                        || ownerTypes.putIfAbsent(name.getText(), new Binding(lineOf(name), false, false, false)) != null) return false;
             }
             for (var parameter : parameters) {
                 var bound = parameter.getExtendsBound();
@@ -615,7 +615,9 @@ public final class SourceLookupShape {
 
         private boolean bindName(PsiElement name, boolean receiverFunction, boolean namedFunction) {
             if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
-            return frames.peek().putIfAbsent(name.getText(), new Binding(lineOf(name), receiverFunction, namedFunction)) == null;
+            boolean delegated = name.getParent() instanceof KtProperty property && property.getDelegateExpression() != null;
+            return frames.peek().putIfAbsent(name.getText(),
+                    new Binding(lineOf(name), receiverFunction, namedFunction, delegated)) == null;
         }
 
         private int lineOf(PsiElement declaration) {
@@ -1060,11 +1062,17 @@ public final class SourceLookupShape {
             }
             if (receiver instanceof KtNameReferenceExpression reference) {
                 String name = reference.getReferencedName();
-                if (binding(name) != null) return name(reference, false);
+                var bound = binding(name);
+                if (bound != null) {
+                    // The delegate's operator families already belong to this binding's witness.
+                    receiverChain |= bound.delegated();
+                    return name(reference, false);
+                }
                 if (authoredLambdaBody || owner != null || delegateValue) return false;
                 var property = declaredDelegate(file, name);
                 if (property != null) {
                     delegateOperators(property);
+                    receiverChain = true;
                     return delegatedExpression(property.getDelegateExpression(), 0) && name(reference, false);
                 }
                 return importedReceiver(reference);
@@ -1228,7 +1236,7 @@ public final class SourceLookupShape {
             frames.push(new TreeMap<>());
             authoredLambdaBody = true;
             try {
-                if (inferredIt) frames.peek().put("it", new Binding(0, false, false));
+                if (inferredIt) frames.peek().put("it", new Binding(0, false, false, false));
                 for (var parameter : parameters) {
                     var id = parameter.getNameIdentifier();
                     var declared = parameter.getTypeReference();

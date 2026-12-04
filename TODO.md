@@ -115,6 +115,8 @@
 
 - [x] **同一候选的排版、动画属性和回调导航**。干净提交 2529fc0e 通过原生构建及 Kotlin/Native 门禁。同一库串行完成三个官方 beta3 无头专项，均退出 0。[联合验收](logs/development/beta3-p0-round230-span-animation-codeedit-integrated/manifest.json)
 
+- [x] **P0-01 · 委托值成员补全**。官方 beta3 CodeEdit 验证局部显式、局部推断、标准 lazy 和当前缓冲区顶层委托的成员补全，确认保留行尾注释。拒绝不兼容类型、私有成员和缺失的超预算 getValue，既有深链接收者补全通过。[实跑证据](logs/development/beta3-p0-delegated-member-completion/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

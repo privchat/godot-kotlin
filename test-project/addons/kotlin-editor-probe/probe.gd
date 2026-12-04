@@ -250,6 +250,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_comparison")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidirectcallback":
 		call_deferred("_kotlin_budget_psi_direct_callback")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidelegatemenu":
+		call_deferred("_kotlin_budget_psi_delegate_menu")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetoverlayisolation":
 		call_deferred("_kotlin_budget_overlay_isolation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
@@ -23296,6 +23298,77 @@ func _kotlin_budget_psi_direct_callback() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close direct callback probe")
 	print("KOTLIN_BUDGET_PSI_DIRECT_CALLBACK_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_delegate_menu() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Delegate completion requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var imports := "package test.project\nimport proof.delegatemenu.*\n"
+	var row := imports.count("\n")
+	var direct := """fun inspect(): Any {
+    val current by acquire(3)
+    return current.menuItem // keep
+}
+"""
+	var typed := direct.replace("val current by", "val current: MenuLeaf by")
+	var lazy_source := direct.replace("acquire(3)", "lazy { MenuLeaf() }")
+	var top := "val current by acquire(3)\nfun inspect(): Any = current.menuItem\n"
+	var control_source := "fun inspect(owner: Holder): Any = owner.current.menuItem\n"
+	var expected := ["menuItemCaption", "menuItemExtension", "menuItemRender"]
+	var control := await _await_compiler_options(editor, imports + control_source, row,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var untyped_local := await _await_compiler_options(editor, imports + direct, row + 2,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var typed_local := await _await_compiler_options(editor, imports + typed, row + 2,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var lazy_local := await _await_compiler_options(editor, imports + lazy_source, row + 2,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var shared := await _await_compiler_options(editor, imports + top, row + 1,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var confirmation := direct.replace("menuItem", "menuItemCap")
+	var applied := await _await_compiler_options(editor, imports + confirmation, row + 2,
+		"menuItemCap", ["menuItemCaption"], COMPILER_CONTEXT_OBSERVE_MS)
+	if applied:
+		editor.confirm_code_completion(false)
+		applied = editor.text == imports + direct.replace("menuItem", "menuItemCaption")
+	var incompatible := await _budget_receiver_menu_empty(editor, imports + typed.replace("current: MenuLeaf", "current: FallbackLeaf"), row + 2)
+	var candidate := "res://scripts/ZMenuExactRead.kt"
+	var content := FileAccess.get_file_as_string(candidate)
+	var hidden := FileAccess.open(candidate, FileAccess.WRITE)
+	_check(hidden != null and not content.is_empty(), "could not displace exact getValue")
+	if hidden != null:
+		hidden.store_string("// " + "x".repeat(16384) + "\n" + content)
+		hidden.close()
+	var omitted := await _budget_receiver_menu_empty(editor, imports + direct, row + 2)
+	var restore := FileAccess.open(candidate, FileAccess.WRITE)
+	_check(restore != null, "could not restore exact getValue")
+	if restore != null:
+		restore.store_string(content)
+		restore.close()
+	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(candidate) == content
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
+	print("KOTLIN_BUDGET_PSI_DELEGATE_MENU control=", control, " inferred_local=", untyped_local,
+		" typed_local=", typed_local, " lazy_local=", lazy_local, " top=", shared, " confirm=", applied,
+		" incompatible_refused=", incompatible, " omitted_get_value_refused=", omitted,
+		" disk=", unchanged, " over_large_budget=", indexed)
+	_check(control and untyped_local and typed_local and lazy_local and shared and applied and incompatible and omitted and unchanged and indexed,
+		"Delegate completion failed to prove exact members or safe rejection")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close delegate completion probe")
+	print("KOTLIN_BUDGET_PSI_DELEGATE_MENU_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_overlay_isolation() -> void:
