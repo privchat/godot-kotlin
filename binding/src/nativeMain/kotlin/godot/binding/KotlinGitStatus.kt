@@ -1158,7 +1158,7 @@ private fun untrackedFileDiff(project: String, path: String): List<CValue> {
     if (!previewableUntrackedFile(project, path)) return emptyList()
     if (!isUntrackedFile(project, path)) return emptyList()
     val text = readCanonicalLocalText("$project/$path", maxUntrackedPreviewBytes) ?: return emptyList()
-    val hunks = gitBufferDiff("", text) ?: return emptyList()
+    val hunks = gitUntrackedPreview(text) ?: return emptyList()
     return listOf(CValue.Entries(listOf(
         "old_file" to CValue.Text("/dev/null"), "new_file" to CValue.Text(path), "diff_hunks" to vcsRows(hunks),
     )))

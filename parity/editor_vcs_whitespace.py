@@ -22,12 +22,7 @@ func _diff(label: String, tree: Tree, item: TreeItem, view: OptionButton) -> boo
 	for mode in [0, 1]:
 		view.select(mode)
 		view.item_selected.emit(mode)
-		var parsed := ""
-		for child in EditorInterface.get_base_control().find_children("*", "RichTextLabel", true, false):
-			var text: String = child.get_parsed_text()
-			if text.begins_with("File: whitespace.txt") or (text.begins_with("Commit:") and "File: whitespace.txt" in text):
-				parsed = text
-				break
+		var parsed := _diff_text("whitespace.txt")
 		var slash := String.chr(92)
 		var literal := "literal " + slash + slash + "r"
 		var matched := (parsed.count("CR-only") == 2 and parsed.count("CR-only" + slash + "r") == 1
@@ -39,11 +34,48 @@ func _diff(label: String, tree: Tree, item: TreeItem, view: OptionButton) -> boo
 		ok = ok and matched
 	return ok
 
+func _diff_text(path: String) -> String:
+	var heading := "File: " + path
+	for child in EditorInterface.get_base_control().find_children("*", "RichTextLabel", true, false):
+		var text: String = child.get_parsed_text()
+		if text.begins_with(heading) or (text.begins_with("Commit:") and heading in text):
+			return text
+	return ""
+
+func _untracked(path: String, tree: Tree, item: TreeItem, view: OptionButton, unterminated: bool) -> bool:
+	var wanted := not OS.get_environment("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT").is_empty()
+	var visible := tree != null and item != null
+	var valid := visible == wanted
+	var shown := true
+	if wanted and visible and view != null:
+		item.select(0)
+		tree.item_selected.emit()
+		for mode in [0, 1]:
+			view.select(mode)
+			view.item_selected.emit(mode)
+			var text := _diff_text(path)
+			var slash := String.chr(92)
+			var marker := slash + " No newline at end of file"
+			var matched := "Terminated line" in text and marker not in text
+			if unterminated:
+				matched = ("Untracked CR" + slash + "r" in text and "Untracked tail" + slash + "x20" + slash + "t" in text
+					and "literal untracked " + slash + slash + "r" + slash + "r" in text
+					and text.count(marker) == 1)
+			print("VCS_NATIVE_UNTRACKED_WHITESPACE_VIEW path=", path, " mode=", mode, " rendered=", matched)
+			if not matched:
+				print("VCS_NATIVE_UNTRACKED_WHITESPACE_RENDERED ", text.c_escape())
+			shown = shown and matched
+	elif wanted:
+		shown = false
+	var ok := shown and valid
+	print("VCS_NATIVE_UNTRACKED_WHITESPACE grant=", wanted, " visible=", visible, " ok=", ok, " path=", path)
+	return ok
+
 func _run() -> void:
 	for frame in 12:
 		await get_tree().process_frame
-	var trees: Array[Tree] = [null, null, null]
-	var items: Array[TreeItem] = [null, null, null]
+	var trees: Array[Tree] = [null, null, null, null, null]
+	var items: Array[TreeItem] = [null, null, null, null, null]
 	var view: OptionButton
 	for candidate in EditorInterface.get_base_control().find_children("*", "Tree", true, false):
 		if candidate.get_root() == null:
@@ -53,8 +85,14 @@ func _run() -> void:
 			var index := -1
 			if data is Dictionary and data.get(&"commit_title") == "Remove trailing whitespace":
 				index = 0
-			elif item.has_meta(&"file_path") and item.get_meta(&"file_path") == "whitespace.txt":
-				index = 2 if item.get_button_count(0) == 2 else 1
+			elif item.has_meta(&"file_path"):
+				match item.get_meta(&"file_path"):
+					"whitespace.txt":
+						index = 2 if item.get_button_count(0) == 2 else 1
+					"untracked whitespace.txt":
+						index = 3
+					"untracked terminated.txt":
+						index = 4
 			if index >= 0:
 				trees[index] = candidate
 				items[index] = item
@@ -70,7 +108,9 @@ func _run() -> void:
 	adapter.free()
 	var raw: bool = indexed.ok and committed.ok and _has_raw_whitespace(indexed.hunks)
 	raw = raw and committed.files.size() == 1 and _has_raw_whitespace(committed.files[0].diff_hunks)
-	var ok := staged and unstaged and history and raw and DisplayServer.get_name() == "headless"
+	var untracked_ok := _untracked("untracked whitespace.txt", trees[3], items[3], view, true)
+	var terminated_ok := _untracked("untracked terminated.txt", trees[4], items[4], view, false)
+	var ok := staged and unstaged and history and raw and untracked_ok and terminated_ok and DisplayServer.get_name() == "headless"
 	print("VCS_NATIVE_WHITESPACE staged=", staged, " unstaged=", unstaged, " history=", history, " raw=", raw, " ok=", ok)
 	get_tree().quit(int(not ok))
 
@@ -110,17 +150,28 @@ def main():
         file.write_bytes(original)
         git(project, "add", "--", file.name)
         file.write_bytes(normalized)
+        untracked = project / "untracked whitespace.txt"
+        untracked.write_bytes(b"Untracked CR\r\nUntracked tail \t\nliteral untracked \\r\r")
+        terminated = project / "untracked terminated.txt"
+        terminated.write_bytes(b"Terminated line\n")
         git_dir = project / ".git"
-        paths = (file, git_dir / "index", git_dir / "refs/heads/main", git_dir / "HEAD")
+        paths = (file, untracked, terminated, git_dir / "index", git_dir / "refs/heads/main", git_dir / "HEAD")
         snapshot = {path: path.read_bytes() for path in paths}
-        try:
-            result = run(args.engine, project, "--editor", "--disable-crash-handler", "--dap-port", "0", "--lsp-port", "0")
-        finally:
-            assert all(path.read_bytes() == data for path, data in snapshot.items())
-            assert not list(git_dir.rglob("*.lock"))
-        assert "VCS_NATIVE_WHITESPACE staged=true unstaged=true history=true raw=true ok=true" in result["output"]
-        assert "ERROR:" not in result["output"]
-        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in result["output"]
+        for grant in (False, True):
+            options = {"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(project)} if grant else {}
+            try:
+                result = run(args.engine, project, "--editor", "--disable-crash-handler",
+                             "--dap-port", "0", "--lsp-port", "0", launch_options=options)
+            finally:
+                assert all(path.read_bytes() == data for path, data in snapshot.items())
+                assert not list(git_dir.rglob("*.lock"))
+            expected = str(grant).lower()
+            assert "VCS_NATIVE_WHITESPACE staged=true unstaged=true history=true raw=true ok=true" in result["output"]
+            for path in (untracked, terminated):
+                assert (f"VCS_NATIVE_UNTRACKED_WHITESPACE grant={expected} visible={expected} ok=true "
+                        f"path={path.name}") in result["output"]
+            assert "ERROR:" not in result["output"]
+            assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in result["output"]
 
 
 if __name__ == "__main__":

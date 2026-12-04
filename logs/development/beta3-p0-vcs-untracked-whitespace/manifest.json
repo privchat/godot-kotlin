@@ -1,0 +1,35 @@
+{
+  "source_commit": "4ad55ba1967434275084432a94bfef6445a620ec",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "36ea98d34b47ac2cbcf118f95596d5362c54cfcf5b0f63d7a50311b64807bae2",
+  "products_unchanged": true,
+  "scope": "Native Git preview for granted untracked files, Split and Unified. Trailing whitespace escapes, literal backslashes, one missing-final-newline marker, and the terminated-file control.",
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "worktree": 0
+  },
+  "raw_queries_preserved": true,
+  "git_state_preserved": true,
+  "archive": {
+    "sha256": "a38d01ed5349e38863eb956d1a8385ca75d666d408a31dffee6c6c3088b2d2fc",
+    "members": {
+      "baseline.log": "54561dcc0ebc7ae9f65c5b9eb503f5618355c5c681559fc977dbabfa97705f12",
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "candidate.build.log": "b74c26bc44e2f69e2a532999310db7a7af9e0a0eac0746443e39e529827709c0",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.log": "a43d946546b0fd2e7f110453fce079e7969845725bc8e6dff54f1634d49d0bd3",
+      "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "worktree.log": "4c26506b33caae1af0de0d1a0e2ef6fb8a01f131a0c322d22322f96cee36bcb2",
+      "worktree.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "ea2ccf5d3779c7a486e78aeac049727fe02e5f562ac050ae32324056172bb00c",
+      "source.patch": "31d0e2c1f4602893e01c45529550da4ce8de868935f773a776da153ef1e24858",
+      "products.before.sha256": "4e1c410ba319f061ce40527d56d83b19f8e2edf8af1e14cbce4edc8636f54438",
+      "products.after.sha256": "4e1c410ba319f061ce40527d56d83b19f8e2edf8af1e14cbce4edc8636f54438",
+      "worktree.json": "cd2594ab02fdaa5978a19db7470f6d2e94637097fb5c07a1b4ce73ec8927f873"
+    }
+  }
+}

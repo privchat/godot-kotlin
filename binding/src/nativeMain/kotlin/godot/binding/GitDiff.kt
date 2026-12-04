@@ -157,22 +157,44 @@ private fun patchPath(raw: String, prefix: String): String? {
     return path.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)
 }
 
+private const val maxDiffTextLength = 256_000
+private const val maxDiffChangedRows = 8192
+
+private fun diffTextLines(text: String): List<String> {
+    if (text.isEmpty()) return emptyList()
+    val lines = text.split('\n')
+    return if (text.endsWith('\n')) lines.dropLast(1) else lines
+}
+
+/** Render a granted untracked text file in the native Git panel. */
+internal fun gitUntrackedPreview(text: String): List<CValue>? {
+    if (text.length > maxDiffTextLength || '\u0000' in text) return null
+    val lines = diffTextLines(text)
+    if (lines.isEmpty()) return emptyList()
+    if (lines.size > maxDiffChangedRows) return null
+    val escape = lines.any { it.lastOrNull() in trailingEditorWhitespace }
+    val rows = lines.mapIndexed { index, line ->
+        val content = if (escape) editorDiffText(line) else line
+        val display = if (index == lines.lastIndex && !text.endsWith('\n')) {
+            "$content\n$noFinalNewline\n"
+        } else content
+        gitLine(-1, index + 1, display, '+')
+    }
+    return listOf(GitHunk(0, 1, 0, rows.size, rows).value())
+}
+
 /** Compare the indexed file to the unsaved editor buffer, with bounded allocation and no worktree writes. */
 internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     if (before == after) return emptyList()
-    if (before.length > 256_000 || after.length > 256_000 || '\u0000' in before || '\u0000' in after) return null
-    fun lines(text: String): List<String> = if (text.isEmpty()) emptyList() else text.split('\n').let {
-        if (text.endsWith('\n')) it.dropLast(1) else it
-    }
-    val indexed = lines(before)
-    val buffer = lines(after)
+    if (before.length > maxDiffTextLength || after.length > maxDiffTextLength || '\u0000' in before || '\u0000' in after) return null
+    val indexed = diffTextLines(before)
+    val buffer = diffTextLines(after)
     val changedFinalNewline = before.endsWith('\n') != after.endsWith('\n')
     val indexedUnterminated = if (before.endsWith('\n')) -1 else indexed.lastIndex
     val bufferUnterminated = if (after.endsWith('\n')) -1 else buffer.lastIndex
     fun terminatorDiffers(oldLine: Int, newLine: Int): Boolean =
         (oldLine == indexedUnterminated) != (newLine == bufferUnterminated)
     val maxCells = 1_000_000L
-    val maxChangedRows = 8192
     var leading = 0
     var oldEnd = indexed.size
     var newEnd = buffer.size
@@ -193,7 +215,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     val old = indexed.subList(leading, oldEnd)
     val new = buffer.subList(leading, newEnd)
     // Each unmatched line on the longer side requires at least one changed row.
-    if (kotlin.math.abs(old.size - new.size) > maxChangedRows) return null
+    if (kotlin.math.abs(old.size - new.size) > maxDiffChangedRows) return null
     val stride = new.size + 1
     val cells = (old.size + 1L) * stride
     val lengths = if (cells <= maxCells) IntArray(cells.toInt()) else null
@@ -202,7 +224,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
         // The editor can still display an exact replacement of the unmatched window. Cap its
         // number of rows independently of the text-size limit to bound Godot Variant allocations.
         val rowCount = old.size + new.size
-        if (rowCount > maxChangedRows) return null
+        if (rowCount > maxDiffChangedRows) return null
         val replacement = ArrayList<CValue>(rowCount)
         old.forEachIndexed { index, line -> replacement.add(gitLine(leading + index + 1, -1, line, '-')) }
         new.forEachIndexed { index, line -> replacement.add(gitLine(-1, leading + index + 1, line, '+')) }
@@ -240,7 +262,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
             // The same text can move between a final and interior line when other lines are added or removed.
             if (terminatorDiffers(leading + i, leading + j)) {
                 changedRows += 2
-                if (changedRows > maxChangedRows) return null
+                if (changedRows > maxDiffChangedRows) return null
                 changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
                 changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             }
@@ -252,12 +274,12 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
         } else if (i < old.size && (j == new.size ||
                 (matches?.let { it[i] < 0 } ?: (lengths!![(i + 1) * stride + j] >= lengths[i * stride + j + 1])))) {
             changedRows += 1
-            if (changedRows > maxChangedRows) return null
+            if (changedRows > maxDiffChangedRows) return null
             changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
             i++
         } else {
             changedRows += 1
-            if (changedRows > maxChangedRows) return null
+            if (changedRows > maxDiffChangedRows) return null
             changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             j++
         }
