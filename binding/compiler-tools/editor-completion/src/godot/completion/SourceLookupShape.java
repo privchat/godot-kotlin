@@ -214,6 +214,7 @@ public final class SourceLookupShape {
             if (lexical.delegated) out.append("DELEGATED\n");
             if (lexical.delegatedOwner) out.append("DELEGATED_OWNER\n");
             if (lexical.receiverChain) out.append("RECEIVER_CHAIN\n");
+            if (lexical.boundValueReceiver) out.append("BOUND_VALUE_RECEIVER\n");
             if (authoredCallback) {
                 out.append("AUTHORED_CALLBACK\n");
                 if (containingLambda != null && lexical.authoredLambdas.contains(containingLambda))
@@ -261,6 +262,7 @@ public final class SourceLookupShape {
         private boolean delegatedOwner;
         private boolean delegateValue;
         private boolean receiverChain;
+        private boolean boundValueReceiver;
         private boolean authoredLambdaBody;
         private boolean namedLocalScope;
         private boolean destructuredScope;
@@ -1407,8 +1409,14 @@ public final class SourceLookupShape {
                 return receiver(access.getArrayExpression()) && readIndex(access, nested);
             }
             if (value instanceof KtQualifiedExpression qualified) {
-                return receiver(qualified.getReceiverExpression())
-                        && expression(qualified.getSelectorExpression(), true, nested);
+                var qualifier = qualified.getReceiverExpression();
+                var selected = qualified.getSelectorExpression();
+                if (selected instanceof KtCallExpression call && call.getCalleeExpression() == use
+                        && qualifier instanceof KtNameReferenceExpression local) {
+                    var localBinding = binding(local.getReferencedName());
+                    boundValueReceiver = localBinding != null && !localBinding.namedFunction();
+                }
+                return receiver(qualifier) && expression(selected, true, nested);
             }
             if (value instanceof KtCallExpression call) {
                 names.add("invoke");

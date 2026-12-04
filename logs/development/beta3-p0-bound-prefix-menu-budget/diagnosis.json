@@ -1,0 +1,41 @@
+{
+  "source_commit": "13183d1aa4d19df9267021ee7defb14edf4cae04",
+  "scope": "Official headless CodeEdit budget replay on the integrated P0 product, and diagnostic trace restricted to original short and long active buffers.",
+  "budget_replay_exit": 1,
+  "prefix_trace_exit": 1,
+  "short_proof": {
+    "kind": "psi_jump_scope_proven",
+    "pid": 32665,
+    "ms": 1025,
+    "source_bytes": 164,
+    "elapsed_ms": 197,
+    "proved": false,
+    "indexed_count": 1814,
+    "selected_count": 768,
+    "prefix_proof": "p5260Pick",
+    "closure_files": 767
+  },
+  "long_compiler_run": {
+    "kind": "infer",
+    "pid": 37285,
+    "ms": 2476,
+    "source_bytes": 31571,
+    "elapsed_ms": 1687,
+    "result_lines": 13,
+    "scoped_receiver_menu": false
+  },
+  "archive": "diagnosis.zip",
+  "sha256": "6ad5ac0a9273733352ba0891ffc56e423183c6b047814408ad4567edef8cea5c",
+  "members": {
+    "repro.log": "504f114481dee7f2c8d4061e4ea115fe486df6be04496dd5dfe0e3b4adb7cb86",
+    "repro.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "repro.engine.log": "a6763918500a6141f6b7d46cc040e355323c2ef2e389682205f3964241ac493b",
+    "prefix.trace.log": "8d58f8e74e501b01ca23060ae9531da2acab0dbe449eb9e1941913319c4002c0",
+    "prefix.trace.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "prefix.trace.engine.log": "cf0d109f80bbc9125e608f72674f7d38352afc2593c7d61ffed016cfe14c7b13",
+    "events.jsonl": "24d74cd8622f8d217990c8e28f19934ff9df2915e8cc1cb6a2ec9031833fc943",
+    "trace-host": "bddb0498c478310351a3e098c8b43352b9532f5595574346cce1ba1071a17944",
+    "editor_tooling_context_budget_repro.py": "435b427ddc4daf412ae4622c67da75e29b419b577f12786d262e3ea6188b0f5a",
+    "editor_tooling_context_prefix_trace.py": "db43ebaed6ece98df557aff2d3846c14095597a60442233eac4b8115f14b4d06"
+  }
+}

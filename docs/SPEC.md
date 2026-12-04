@@ -76,6 +76,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 
 上下文扩展函数的接收者导航。顶层上下文扩展中的显式 this 与未限定调用从已声明的接收者和上下文建立候选闭包，由 K2 选择精确重载。官方 beta3 CodeEdit 在 274 文件从 2/5 恢复到 5/5，区分 Int 与 Any，拒绝缺失、歧义上下文及遗漏候选，保全未保存文本和磁盘。正式专项退出 0。 [实跑证据](../logs/development/beta3-p0-context-extension-navigation/manifest.json)
 
+大项目实例成员补全的前缀闭包。有确定局部值接收者时，补全闭包排除无法作为成员调用的无接收者顶层函数，保留成员、扩展、属性、实际依赖及无法证明的声明。官方 beta3 预算组从空菜单退出 1 修复为退出 0。804 文件复验准确列出成员、扩展函数及扩展属性，缺少真正扩展时拒绝，保全未保存文本和磁盘。 [实跑证据](../logs/development/beta3-p0-bound-prefix-menu-budget/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

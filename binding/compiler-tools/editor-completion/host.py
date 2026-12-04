@@ -2400,10 +2400,15 @@ def declaration_scan(text):
             property_name, _ = callable_declaration_name(text, match.end())
             if property_name:
                 events.append((match.start(), ("name", property_name)))
+            else:
+                events.append((match.start(), ("unknown_property", None)))
     # A keyword within a supported quoted identifier is part of its name.
+    plain_function = re.compile(r"\s*" + IDENTIFIER.pattern + r"\s*\(")
     for match in FUN_KEYWORD.finditer(mask_index_quoted_names(text)):
         declared, paren = function_name(text, match.end())
-        events.append((match.start(), ("fun", declared, paren)))
+        plain = plain_function.match(text, match.end())
+        no_receiver = plain is not None and paren is not None and plain.end() == paren + 1
+        events.append((match.start(), ("fun", declared, paren, no_receiver)))
     events.sort(key=lambda event: event[0])
     return [event for _, event in events]
 
@@ -2415,6 +2420,7 @@ class SourceHeader:
     names: set[str]
     references: set[str]
     qualified: set[tuple[str, ...]]
+    plain_functions: set[str]
     escaped: bool = False
     unparsed_fun: bool = False
     unparsed_package: bool = False
@@ -2426,8 +2432,11 @@ def source_header(content, *, complete_references=False, complete_names=False):
     header, nested_comment, complete_literal = kotlin_source_mask(
         content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
     names = set()
+    plain_functions = set()
+    other_declarations = set()
     depth = 0
     unparsed_fun = False
+    unparsed_property = False
     declarations = header
     references = header
     if len(content) > SOURCE_HEADER_BYTES and (complete_names or complete_references):
@@ -2450,8 +2459,13 @@ def source_header(content, *, complete_references=False, complete_names=False):
                 unparsed_fun = True
             elif depth == 0:
                 names.add(event[1])
+                (plain_functions if event[3] else other_declarations).add(event[1])
         elif depth == 0:
-            names.add(event[1])
+            if event[0] == "unknown_property":
+                unparsed_property = True
+            else:
+                names.add(event[1])
+                other_declarations.add(event[1])
     # Imports and the package declaration already have their own lexical rules.
     qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
                  for name in INDEX_QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
@@ -2462,8 +2476,10 @@ def source_header(content, *, complete_references=False, complete_names=False):
     package_name = package[1] if package else ""
     unparsed_package = (REFERENCE_PACKAGE_HEAD.search(declarations) is not None
                         and reference_package(declarations) != package_name)
+    known_plain = set() if unparsed_property else plain_functions - other_declarations
     return SourceHeader(package_name, imports, names, set(INDEX_IDENTIFIER.findall(references)),
-                        qualified, escaped, unparsed_fun, unparsed_package, nested_comment, not complete_literal)
+                        qualified, known_plain, escaped, unparsed_fun, unparsed_package,
+                        nested_comment, not complete_literal)
 
 
 @dataclass
@@ -4770,6 +4786,7 @@ class LookupShape(NamedTuple):
     destructured_scope: bool = False
     inferred_local_scope: bool = False
     catch_scope: bool = False
+    bound_value_receiver: bool = False
 
 
 def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False):
@@ -4845,6 +4862,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     destructured_scope = False
     inferred_local_scope = False
     catch_scope = False
+    bound_value_receiver = False
     chain_imports = set()
     for row in rows:
         item = re.fullmatch(import_pattern, row)
@@ -4879,6 +4897,9 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
             continue
         if lexical is not None and row == "RECEIVER_CHAIN" and not receiver_chain:
             receiver_chain = True
+            continue
+        if lexical is not None and shape[5] == "call" and row == "BOUND_VALUE_RECEIVER" and not bound_value_receiver:
+            bound_value_receiver = True
             continue
         if lexical is not None and row == "AUTHORED_CALLBACK" and not authored_callback:
             authored_callback = True
@@ -4958,7 +4979,8 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
     return LookupShape(shape[5], symbol, target, tuple(aliases.items()), dependencies, qualifiers, owner, local_line,
                        ordinary_lexical, effects, inheritance, initialization, generic_owner, delegated, delegated_owner,
                        tuple(sorted(lazy_calls)), receiver_chain, tuple(sorted(chain_imports)), authored_callback,
-                       named_local_scope, callback_body, destructured_scope, inferred_local_scope, catch_scope)
+                       named_local_scope, callback_body, destructured_scope, inferred_local_scope, catch_scope,
+                       bound_value_receiver)
 
 
 DELEGATE_OPERATOR_NAMES = frozenset(("provideDelegate", "getValue", "setValue"))
@@ -5070,8 +5092,14 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
         # are already traced by name and do not open every declaration in their package.
         open_packages = {active.package, *(entry[:-2] for entry in active.imports if entry.endswith(".*"))}
         for package, name in sorted(declarations):
-            if package in open_packages and name.startswith(receiver_menu_prefix):
-                add(name, package, 0)
+            if package not in open_packages or not name.startswith(receiver_menu_prefix):
+                continue
+            # A lexical value cannot qualify a top-level function without an extension
+            # receiver. Explicit references still pull such functions into the closure.
+            if (receiver_menu_prefix and shape.bound_value_receiver
+                    and all(name in entries[index][0].plain_functions for index in declarations[package, name])):
+                continue
+            add(name, package, 0)
     for name in sorted(names):
         for package in sorted(call_scope):
             add(name, package, 0)
@@ -5113,7 +5141,9 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
     return True
 
 
-def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, lookup_dependencies=(), lookup_qualified=(), receiver_chain=False, drops=None):
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *,
+                       lookup_dependencies=(), lookup_qualified=(), receiver_chain=False,
+                       bound_value_menu=False, drops=None):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -5199,9 +5229,13 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
                 for index in packages[package]:
                     if len(priorities) >= file_limit:
                         break
-                    if any(name.startswith(prefix) for name in indexed[index].header.names):
+                    source = indexed[index]
+                    header = source.header
+                    ordinary = (header.plain_functions if bound_value_menu and not header.unparsed_fun
+                                and not header.incomplete_literal and source.metadata.st_size <= SOURCE_HEADER_BYTES else ())
+                    if any(name.startswith(prefix) and name not in ordinary for name in source.header.names):
                         priorities.setdefault(index, depth_limit)
-                        queue.append((indexed[index].header, 1))
+                        queue.append((header, 1))
         expand(queue, depth_limit)
         # Unrelated dirty tabs still reach the compiler, but their disk dependency
         # closure cannot consume the active tab's budget before it has been explored.
@@ -5461,7 +5495,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                                                                            or lookup_shape.destructured_scope
                                                                            or lookup_shape.inferred_local_scope
                                                                            or lookup_shape.catch_scope
-                                                                           or receiver_menu)), drops=drops))
+                                                                           or receiver_menu)),
+                                      bound_value_menu=bool(receiver_menu and lookup_shape and lookup_shape.bound_value_receiver),
+                                      drops=drops))
     # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
     # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
     if drops:
