@@ -153,11 +153,18 @@ internal class ScriptStackFrame(
         if (rest != null && !isEngineArgumentShadowed(rest.name)) engineRest()?.let { add(rest.name to it) }
     }
 
+    private fun suppliedArgument(index: Int, argument: ScriptArg): CValue {
+        val call = engineCall
+        val read = argument.debugRead
+        if (call != null && read != null) return read(call, index) ?: CValue.Nil
+        val slot = arguments?.get(index.toLong())
+        return if (slot == null) CValue.Nil else CValue.Copy(slot)
+    }
+
     fun locals(): List<Pair<String, CValue>> =
         method.arguments.take(supplied).mapIndexedNotNull { index, argument ->
-            if (argument.name in maskedLocalNames) return@mapIndexedNotNull null
-            val slot = arguments?.get(index.toLong())
-            argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
+            if (isEngineArgumentShadowed(argument.name)) return@mapIndexedNotNull null
+            argument.name to suppliedArgument(index, argument)
         } + additionalEngineArguments() + authoredArguments.mapNotNull { (name, value) ->
             if (name in maskedLocalNames || bodyLocals.any { it.first == name }) null else name to debugValue(value)
         } + bodyLocals.map { (name, value) -> name to debugValue(value) }
@@ -263,9 +270,12 @@ internal class ScriptStackFrame(
             return bodyLocals.lastOrNull { it.first == name }?.let { debugText(it.second) }
         // Matrix 5.4 (P5-113) — anything but a bare name goes to the engine's own Expression evaluator.
         if (name.any { !it.isLetterOrDigit() && it != '_' }) return evaluate(name)
-        val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
-        if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
         bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
+        val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
+        if (localIndex >= 0) return when (val value = suppliedArgument(localIndex, method.arguments[localIndex])) {
+            is CValue.Copy -> variantText(value.source)
+            else -> debugText(value)
+        }
         authoredArguments.firstOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
         val effective = if (name == method.debugRest?.name) engineRest()
             else defaultArgument(method.arguments.indexOfFirst { it.name == name })

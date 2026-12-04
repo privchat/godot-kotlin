@@ -15724,7 +15724,8 @@ def main():
         for case in ("split-local-updates", "direct-method-entry", "direct-method-step",
                      "direct-method-nested", "direct-method-literal-defaults",
                      "engine-call-formals", "engine-call-rest-body", "engine-call-rest-limits",
-                     "engine-call-rest-invalid", "engine-call-default-vector"):
+                     "engine-call-rest-invalid", "engine-call-default-vector", "engine-call-fixed-mixed",
+                     "engine-call-fixed-float", "engine-call-fixed-step", "engine-call-fixed-controls"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())

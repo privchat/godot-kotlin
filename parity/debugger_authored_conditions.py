@@ -52,13 +52,15 @@ func run_probe() -> void:
             # JSON numbers arrive as floats. These fixture arguments are Kotlin Longs.
             for index in arguments.size():
                 arguments[index] = int(arguments[index])
-        if fixture.get("typed_integer_arguments", false):
+        if fixture.get("typed_integer_arguments", false) and str(values.size()) not in fixture.get("float_argument_calls", []):
             for index in arguments.size():
                 if arguments[index] is float:
                     arguments[index] = int(arguments[index])
         for index in fixture.get("vector2_arguments", {}).get(str(values.size()), []):
             var pair: Array = arguments[int(index)]
             arguments[int(index)] = Vector2(float(pair[0]), float(pair[1]))
+        for index in fixture.get("string_name_arguments", {}).get(str(values.size()), []):
+            arguments[int(index)] = StringName(arguments[int(index)])
         if translation != null:
             arguments.append(translation.get_instance_id())
         if fixture.get("engine_callbacks", {}).has(invocation[0]):
@@ -8204,7 +8206,125 @@ def engine_call_default_vector(source):
     }, [(frame, {}), (frame, {})]
 
 
+def engine_call_fixed_mixed(source):
+    name = "arity_mixed"
+    declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+    frame = [ARITY_STORE, declaration, name]
+    expression = "typeof(scale) * 100 + typeof(label)"
+    return {
+        "anchors": [declaration], "calls": [[name, 7, "Ω", False], [name, 8, "regular", True]],
+        "results": ["scale=7.0 label=Ω flag=false", "scale=8.0 label=regular flag=true"],
+        "typed_integer_arguments": True, "string_name_arguments": {"0": [1]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame], [3, *frame]],
+        "variant_frame_prefix": name,
+        "variant_values": {"scale": ["7.0", "8.0"], "label": ['"Ω"', '"regular"']},
+        "expected_variants": [[declaration, "scale", "float"], [declaration, "label", "String"]] * 2,
+        "evaluation_queries": {declaration: expression},
+        "expected_evaluations": [[declaration, expression, 304], [declaration, expression, 304]],
+        "unique_locals": ["scale", "label", "flag"],
+    }, [(frame, {"scale": 7.0, "label": "Ω", "flag": False}),
+        (frame, {"scale": 8.0, "label": "regular", "flag": True})]
+
+
+def engine_call_fixed_float(source):
+    name = "kotlin_float_half"
+    declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+    frame = ["res://scripts/loadout.kt", declaration, name]
+    expression = "x - 16777216"
+    return {
+        "anchors": [declaration], "calls": [[name, 16777217], [name, 16777219], [name, 16777217.5]],
+        "results": [8388608.0, 8388610.0, 8388609.0], "typed_integer_arguments": True,
+        "float_argument_calls": ["2"],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame]] * 3,
+        "variant_frame_prefix": name, "variant_values": {"x": ["16777216.0", "16777220.0", "16777218.0"]},
+        "expected_variants": [[declaration, "x", "float"]] * 3,
+        "evaluation_queries": {declaration: expression},
+        "expected_evaluations": [[declaration, expression, 0], [declaration, expression, 4],
+                                 [declaration, expression, 2]],
+        "unique_locals": ["x"],
+    }, [(frame, {"x": expected}) for expected in (16777216.0, 16777220.0, 16777218.0)]
+
+
+def engine_call_fixed_step(source):
+    function = "arity_debug_fixed_live"
+    name_function = "arity_debug_fixed_name"
+    body = method_lines(source, function)
+    entry, before, returned = (next(line for line, text in body if mark in text) for mark in
+                               (f"fun {function}(", "// engine fixed stabilized", "// engine fixed returns"))
+    named = next(line for line, text in enumerate(source, 1) if f"fun {name_function}(" in text)
+    locations = [(entry, function), (before, function), (returned, function), (named, name_function), (named, name_function)]
+    expected = [([ARITY_STORE, line, name], values) for (line, name), values in zip(locations, [
+        {"weight": 16777216.0, "label": "Ω", "amount": None},
+        {"weight": 16777216.0, "label": "Ω", "amount": None},
+        {"weight": 16777216.0, "label": "Ω", "amount": 16777216},
+        {}, {},
+    ], strict=True)]
+    expression = "typeof(weight) * 100 + typeof(label)"
+    name_expression = "typeof(name)"
+    return {
+        "anchors": [entry, before, returned, named], "step_after": [entry],
+        "calls": [[function, 16777217, "Ω"], [name_function, "text"], [name_function, "interned"]],
+        "results": ["16777216:Ω", "text", "interned"],
+        "typed_integer_arguments": True, "string_name_arguments": {"0": [1], "2": [0]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "per_stop_locals": True, "unique_locals": ["weight", "label", "amount", "name"],
+        "variant_frame_prefix": "arity_debug_fixed_", "variant_values": {"name": ['&"text"', '&"interned"']},
+        "expected_variants": [[named, "name", "StringName"]] * 2,
+        "evaluation_queries": {entry: expression, before: expression, returned: expression, named: name_expression},
+        "expected_evaluations": [[line, expression, 304] for line in (entry, before, returned)]
+        + [[named, name_expression, 21]] * 2,
+    }, expected
+
+
+def engine_call_fixed_controls(source):
+    names = ("kotlin_short_sum", "kotlin_byte_negate", "kotlin_ubyte_next", "kotlin_uint_add",
+             "kotlin_variant_kind", "kotlin_maybe_float", "kotlin_maybe_name")
+    declarations = {name: next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text) for name in names}
+    cases = [
+        ([names[0], -32768, 0], -32768, {"a": -32768, "b": 0}),
+        ([names[0], 32768, 0], None, {"a": None, "b": 0}),
+        ([names[1], 128], None, {"b": None}),
+        ([names[2], -1], None, {"b": None}),
+        ([names[3], -1, 0], None, {"a": None, "b": 0}),
+        ([names[4], "keep"], "StringName:keep", {}),
+        ([names[4], 7], "Long:7", {}),
+        ([names[4], None], "null", {}),
+        ([names[5]], "none", {"x": None}),
+        ([names[5], None], "none", {"x": None}),
+        ([names[5], 0.1], "0.1", {}),
+        ([names[6], None], "anonymous", {"name": None}),
+        ([names[6], "nullable"], "nullable", {"name": "nullable"}),
+    ]
+    expected = [(["res://scripts/loadout.kt", declarations[args[0]], args[0]], values)
+                for args, _, values in cases]
+    dynamic, maybe_float, maybe_name = (declarations[name] for name in names[4:])
+    expression = "typeof(value)"
+    return {
+        "anchors": list(declarations.values()), "calls": [args for args, _, _ in cases],
+        "results": [result for _, result, _ in cases], "integer_result_indices": [0],
+        "typed_integer_arguments": True, "string_name_arguments": {"5": [0], "12": [0]},
+        "float_argument_calls": ["10"],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "per_stop_locals": True, "unique_locals": ["a", "b", "value", "x", "name"],
+        "expected_call_errors": list(names[:4]),
+        "variant_frame_prefix": "kotlin_",
+        "variant_values": {"value": ['&"keep"', "7", "null"], "x": ["null", "null", "0.10000000149011612"],
+                           "name": ["null", '"nullable"']},
+        "expected_variants": [[dynamic, "value", value_type] for value_type in ("StringName", "int", "Nil")]
+        + [[maybe_float, "x", value_type] for value_type in ("Nil", "Nil", "float")]
+        + [[maybe_name, "name", value_type] for value_type in ("Nil", "String")],
+        "evaluation_queries": {dynamic: expression, maybe_float: "typeof(x)", maybe_name: "typeof(name)"},
+        "expected_evaluations": [[dynamic, expression, variant_type] for variant_type in (21, 2, 0)]
+        + [[maybe_float, "typeof(x)", value_type] for value_type in (0, 0, 3)]
+        + [[maybe_name, "typeof(name)", value_type] for value_type in (0, 4)],
+    }, expected
+
+
 DIRECT_METHOD_CASES = {
+    "engine-call-fixed-mixed": engine_call_fixed_mixed,
+    "engine-call-fixed-float": engine_call_fixed_float,
+    "engine-call-fixed-step": engine_call_fixed_step,
+    "engine-call-fixed-controls": engine_call_fixed_controls,
     "engine-call-formals": engine_call_formals,
     "engine-call-rest-body": engine_call_rest_body,
     "engine-call-rest-limits": engine_call_rest_limits,
@@ -8512,7 +8632,7 @@ CASES = {
 
 
 def verify(root, engine, log, case):
-    if case == "engine-call-default-vector":
+    if case in {"engine-call-default-vector", "engine-call-fixed-float", "engine-call-fixed-controls"}:
         file_name = "loadout.kt"
     else:
         file_name = "arity_store.kt" if case in DIRECT_METHOD_CASES else "break_store.kt"

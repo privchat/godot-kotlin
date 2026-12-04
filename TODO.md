@@ -51,6 +51,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-03 · 调试器显示 Kotlin 固定参数的实际执行值**。Godot 传入的数值和字符串按 Kotlin 方法实际使用的精度与类型显示。官方无头验证 23 个停点、18 次 Watch 和七项相邻回归。超宽数值仍被引擎拒绝，动态 Variant 类型保全。 [实跑证据](logs/development/beta3-p0-engine-call-fixed-formals/manifest.json)
+
 - [x] **P0-04 · 随机音频带权空槽和顺序试听**。AudioStreamRandomizer 支持插入和清空带权空槽，保留其他音轨和既有权重。官方普通版、C# 和 Kotlin 的八项结果一致，覆盖顺序播放跳空、全空不播放、两种资源存读和旧引用释放。超宽索引在调用引擎前拒绝，三项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-randomizer-null-streams/manifest.json)
 
 - [x] **主线联合复验 · 信号回调跳转、引擎调用参数调试与网格表面往返**。干净提交 `c47c238fb` 的官方 beta3 无头复验通过。信号回调跳转、五组调试参数、网格表面与第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。网格复验覆盖超宽骨号及有限浮点溢出，错值在替换前拒绝。C# 与 Kotlin 的六项网格工作流结果一致。 [实跑证据](logs/development/beta3-p0-main-direct-callback-bindings-mesh/manifest.json)

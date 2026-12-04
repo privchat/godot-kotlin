@@ -69,6 +69,8 @@ internal class ScriptArg(
     val enumClass: String = "",
     enumIsBitfield: Boolean = false,
     isVariant: Boolean = false,
+    /** Uses the method's exact reader for an effective scalar representation in the debugger. */
+    val debugRead: ((ScriptCallFrame, Int) -> CValue?)? = null,
 ) {
     val usage: UInt = methodValueUsage(enumClass, enumIsBitfield, isVariant)
 }

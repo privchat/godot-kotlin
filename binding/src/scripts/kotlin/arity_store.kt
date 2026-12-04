@@ -35,6 +35,7 @@ import godot.scripting.GodotScript
 import godot.scripting.Node
 import godot.scripting.NodePath
 import godot.scripting.RefCounted
+import godot.scripting.StringName
 
 class ArityStore : GodotScript() {
     @Export var marks: Long = 0
@@ -185,5 +186,12 @@ class ArityStore : GodotScript() {
     fun arity_debug_zero_defaults(number: Long = 0L, flag: Boolean = false, text: String = ""): String =
         "$number/$flag/$text"
     fun arity_debug_nullable_default(node: Node? = null): Boolean = node == null
+
+    fun arity_debug_fixed_live(weight: Float, label: String): String {
+        val amount = weight.toLong() // engine fixed stabilized
+        return "$amount:$label" // engine fixed returns
+    }
+
+    fun arity_debug_fixed_name(name: StringName): String = name.text
 
 }

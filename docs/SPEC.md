@@ -126,6 +126,8 @@ when 成员判断的调用方位置。同实例私有 contains 的 when 内 in�
 
 Godot 调用 Kotlin 时的默认值和标量变参调试。正式无头调试器验证省略标量和 Vector2 默认值、显式零值与 NIL，以及受支持的标量变参。变参在方法体中修改后，远程局部变量和 Watch 显示新值。错型及超限保持拒绝，五组正式探针核对 34 个停点和 8 次 Watch 求值，覆盖声明、主体单步及调用者恢复。 [实跑证据](../logs/development/beta3-p0-main-direct-callback-bindings-mesh/manifest.json)
 
+调试器显示 Kotlin 固定参数的实际执行值。Godot 传入的数值和字符串按 Kotlin 方法实际使用的精度与类型显示。官方无头验证 23 个停点、18 次 Watch 和七项相邻回归。超宽数值仍被引擎拒绝，动态 Variant 类型保全。 [实跑证据](../logs/development/beta3-p0-engine-call-fixed-formals/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)

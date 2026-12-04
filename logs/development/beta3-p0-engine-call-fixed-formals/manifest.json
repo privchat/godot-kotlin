@@ -1,0 +1,1417 @@
+{
+  "base_commit": "1a7749607a0a1a4fb9bd2900f32edc9b78e05d22",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "build_command": "cd binding && ./gradlew --offline deployDebugMacos",
+  "probe_command": "python3 -B -u parity/debugger_authored_conditions.py --workspace REPO --case CASE --log PATH",
+  "scope": "Fixed Godot-to-Kotlin parameters with exact signed/unsigned widths, float coercions, and String or StringName conversions. Remote variables and expression use the same accepted representations as the executing Kotlin entry. Dynamic Variant keeps its runtime type.",
+  "baseline": {
+    "base_commit": "c47c238fba9c36760546752ee83623885f0f4b92",
+    "inputs_sha256": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "1da873f7028f2503b6d6f9db3dfafa9b8c75538fa78f054a62f0bc51a190034f"
+    },
+    "observations": {
+      "engine-call-fixed-mixed": {
+        "probe_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "scale=7.0 label=Ω flag=false",
+          "scale=8.0 label=regular flag=true"
+        ],
+        "stops": 2,
+        "stacks": [
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            56,
+            "arity_mixed"
+          ],
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            56,
+            "arity_mixed"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/arity_store.kt",
+              56,
+              "arity_mixed"
+            ],
+            {
+              "scale": 7,
+              "label": "Ω",
+              "flag": false
+            }
+          ],
+          [
+            [
+              "res://scripts/arity_store.kt",
+              56,
+              "arity_mixed"
+            ],
+            {
+              "scale": 8,
+              "label": "regular",
+              "flag": true
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            56,
+            "typeof(scale) * 100 + typeof(label)",
+            221
+          ],
+          [
+            56,
+            "typeof(scale) * 100 + typeof(label)",
+            204
+          ]
+        ],
+        "variants": [
+          [
+            56,
+            "scale",
+            "int",
+            "7",
+            false
+          ],
+          [
+            56,
+            "label",
+            "StringName",
+            "&\"Ω\"",
+            false
+          ],
+          [
+            56,
+            "scale",
+            "int",
+            "8",
+            false
+          ],
+          [
+            56,
+            "label",
+            "String",
+            "\"regular\"",
+            true
+          ]
+        ],
+        "expected_call_errors": []
+      },
+      "engine-call-fixed-float": {
+        "probe_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          8388608.0,
+          8388610.0,
+          8388609.0
+        ],
+        "stops": 3,
+        "stacks": [
+          [
+            3,
+            "res://scripts/loadout.kt",
+            152,
+            "kotlin_float_half"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            152,
+            "kotlin_float_half"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            152,
+            "kotlin_float_half"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/loadout.kt",
+              152,
+              "kotlin_float_half"
+            ],
+            {
+              "x": 16777217
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              152,
+              "kotlin_float_half"
+            ],
+            {
+              "x": 16777219
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              152,
+              "kotlin_float_half"
+            ],
+            {
+              "x": 16777217.5
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            152,
+            "x - 16777216",
+            1
+          ],
+          [
+            152,
+            "x - 16777216",
+            3
+          ],
+          [
+            152,
+            "x - 16777216",
+            1.5
+          ]
+        ],
+        "variants": [
+          [
+            152,
+            "x",
+            "int",
+            "16777217",
+            false
+          ],
+          [
+            152,
+            "x",
+            "int",
+            "16777219",
+            false
+          ],
+          [
+            152,
+            "x",
+            "float",
+            "16777217.5",
+            false
+          ]
+        ],
+        "expected_call_errors": []
+      },
+      "engine-call-fixed-controls": {
+        "probe_exit": 1,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          -32768,
+          null,
+          null,
+          null,
+          null,
+          "StringName:keep",
+          "Long:7",
+          "null",
+          "none",
+          "none",
+          "0.1",
+          "anonymous",
+          "nullable"
+        ],
+        "stops": 13,
+        "stacks": [
+          [
+            3,
+            "res://scripts/loadout.kt",
+            160,
+            "kotlin_short_sum"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            160,
+            "kotlin_short_sum"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            162,
+            "kotlin_byte_negate"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            170,
+            "kotlin_ubyte_next"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            168,
+            "kotlin_uint_add"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            226,
+            "kotlin_variant_kind"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            226,
+            "kotlin_variant_kind"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            226,
+            "kotlin_variant_kind"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            208,
+            "kotlin_maybe_float"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            208,
+            "kotlin_maybe_float"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            208,
+            "kotlin_maybe_float"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            105,
+            "kotlin_maybe_name"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            105,
+            "kotlin_maybe_name"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/loadout.kt",
+              160,
+              "kotlin_short_sum"
+            ],
+            {
+              "a": -32768,
+              "b": 0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              160,
+              "kotlin_short_sum"
+            ],
+            {
+              "a": 32768,
+              "b": 0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              162,
+              "kotlin_byte_negate"
+            ],
+            {
+              "b": 128
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              170,
+              "kotlin_ubyte_next"
+            ],
+            {
+              "b": -1
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              168,
+              "kotlin_uint_add"
+            ],
+            {
+              "a": -1,
+              "b": 0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              226,
+              "kotlin_variant_kind"
+            ],
+            {
+              "value": "keep"
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              226,
+              "kotlin_variant_kind"
+            ],
+            {
+              "value": 7
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              226,
+              "kotlin_variant_kind"
+            ],
+            {
+              "value": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              208,
+              "kotlin_maybe_float"
+            ],
+            {
+              "x": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              208,
+              "kotlin_maybe_float"
+            ],
+            {
+              "x": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              208,
+              "kotlin_maybe_float"
+            ],
+            {
+              "x": 0.1
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              105,
+              "kotlin_maybe_name"
+            ],
+            {
+              "name": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              105,
+              "kotlin_maybe_name"
+            ],
+            {
+              "name": "nullable"
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            226,
+            "typeof(value)",
+            21
+          ],
+          [
+            226,
+            "typeof(value)",
+            2
+          ],
+          [
+            226,
+            "typeof(value)",
+            0
+          ],
+          [
+            208,
+            "typeof(x)",
+            0
+          ],
+          [
+            208,
+            "typeof(x)",
+            0
+          ],
+          [
+            208,
+            "typeof(x)",
+            3
+          ],
+          [
+            105,
+            "typeof(name)",
+            0
+          ],
+          [
+            105,
+            "typeof(name)",
+            21
+          ]
+        ],
+        "variants": [
+          [
+            226,
+            "value",
+            "StringName",
+            "&\"keep\"",
+            true
+          ],
+          [
+            226,
+            "value",
+            "int",
+            "7",
+            true
+          ],
+          [
+            226,
+            "value",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            208,
+            "x",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            208,
+            "x",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            208,
+            "x",
+            "float",
+            "0.1",
+            false
+          ],
+          [
+            105,
+            "name",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            105,
+            "name",
+            "StringName",
+            "&\"nullable\"",
+            false
+          ]
+        ],
+        "expected_call_errors": [
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_short_sum': Cannot convert argument 1 from int to int.",
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_byte_negate': Cannot convert argument 1 from int to int.",
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_ubyte_next': Cannot convert argument 1 from int to int.",
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_uint_add': Cannot convert argument 1 from int to int."
+        ]
+      }
+    }
+  },
+  "candidate": {
+    "build_exit": 0,
+    "native_gate": "verifyNativeOnly: 2990 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "inputs_sha256": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "883baff94689d071967c4f6a655eb199a7afbf8455b51999e4ac6e048574854b"
+    },
+    "observations": {
+      "engine-call-fixed-mixed": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "scale=7.0 label=Ω flag=false",
+          "scale=8.0 label=regular flag=true"
+        ],
+        "stops": 2,
+        "stacks": [
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            57,
+            "arity_mixed"
+          ],
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            57,
+            "arity_mixed"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/arity_store.kt",
+              57,
+              "arity_mixed"
+            ],
+            {
+              "scale": 7.0,
+              "label": "Ω",
+              "flag": false
+            }
+          ],
+          [
+            [
+              "res://scripts/arity_store.kt",
+              57,
+              "arity_mixed"
+            ],
+            {
+              "scale": 8.0,
+              "label": "regular",
+              "flag": true
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            57,
+            "typeof(scale) * 100 + typeof(label)",
+            304
+          ],
+          [
+            57,
+            "typeof(scale) * 100 + typeof(label)",
+            304
+          ]
+        ],
+        "variants": [
+          [
+            57,
+            "scale",
+            "float",
+            "7.0",
+            true
+          ],
+          [
+            57,
+            "label",
+            "String",
+            "\"Ω\"",
+            true
+          ],
+          [
+            57,
+            "scale",
+            "float",
+            "8.0",
+            true
+          ],
+          [
+            57,
+            "label",
+            "String",
+            "\"regular\"",
+            true
+          ]
+        ],
+        "expected_call_errors": []
+      },
+      "engine-call-fixed-float": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          8388608.0,
+          8388610.0,
+          8388609.0
+        ],
+        "stops": 3,
+        "stacks": [
+          [
+            3,
+            "res://scripts/loadout.kt",
+            152,
+            "kotlin_float_half"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            152,
+            "kotlin_float_half"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            152,
+            "kotlin_float_half"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/loadout.kt",
+              152,
+              "kotlin_float_half"
+            ],
+            {
+              "x": 16777216.0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              152,
+              "kotlin_float_half"
+            ],
+            {
+              "x": 16777220.0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              152,
+              "kotlin_float_half"
+            ],
+            {
+              "x": 16777218.0
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            152,
+            "x - 16777216",
+            0.0
+          ],
+          [
+            152,
+            "x - 16777216",
+            4.0
+          ],
+          [
+            152,
+            "x - 16777216",
+            2.0
+          ]
+        ],
+        "variants": [
+          [
+            152,
+            "x",
+            "float",
+            "16777216.0",
+            true
+          ],
+          [
+            152,
+            "x",
+            "float",
+            "16777220.0",
+            true
+          ],
+          [
+            152,
+            "x",
+            "float",
+            "16777218.0",
+            true
+          ]
+        ],
+        "expected_call_errors": []
+      },
+      "engine-call-fixed-step": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "16777216:Ω",
+          "text",
+          "interned"
+        ],
+        "stops": 5,
+        "stacks": [
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            190,
+            "arity_debug_fixed_live"
+          ],
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            191,
+            "arity_debug_fixed_live"
+          ],
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            192,
+            "arity_debug_fixed_live"
+          ],
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            195,
+            "arity_debug_fixed_name"
+          ],
+          [
+            3,
+            "res://scripts/arity_store.kt",
+            195,
+            "arity_debug_fixed_name"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/arity_store.kt",
+              190,
+              "arity_debug_fixed_live"
+            ],
+            {
+              "label": "Ω",
+              "weight": 16777216.0
+            }
+          ],
+          [
+            [
+              "res://scripts/arity_store.kt",
+              191,
+              "arity_debug_fixed_live"
+            ],
+            {
+              "label": "Ω",
+              "weight": 16777216.0
+            }
+          ],
+          [
+            [
+              "res://scripts/arity_store.kt",
+              192,
+              "arity_debug_fixed_live"
+            ],
+            {
+              "label": "Ω",
+              "weight": 16777216.0,
+              "amount": 16777216
+            }
+          ],
+          [
+            [
+              "res://scripts/arity_store.kt",
+              195,
+              "arity_debug_fixed_name"
+            ],
+            {
+              "name": "text"
+            }
+          ],
+          [
+            [
+              "res://scripts/arity_store.kt",
+              195,
+              "arity_debug_fixed_name"
+            ],
+            {
+              "name": "interned"
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            190,
+            "typeof(weight) * 100 + typeof(label)",
+            304
+          ],
+          [
+            191,
+            "typeof(weight) * 100 + typeof(label)",
+            304
+          ],
+          [
+            192,
+            "typeof(weight) * 100 + typeof(label)",
+            304
+          ],
+          [
+            195,
+            "typeof(name)",
+            21
+          ],
+          [
+            195,
+            "typeof(name)",
+            21
+          ]
+        ],
+        "variants": [
+          [
+            195,
+            "name",
+            "StringName",
+            "&\"text\"",
+            true
+          ],
+          [
+            195,
+            "name",
+            "StringName",
+            "&\"interned\"",
+            true
+          ]
+        ],
+        "expected_call_errors": []
+      },
+      "engine-call-fixed-controls": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          -32768,
+          null,
+          null,
+          null,
+          null,
+          "StringName:keep",
+          "Long:7",
+          "null",
+          "none",
+          "none",
+          "0.1",
+          "anonymous",
+          "nullable"
+        ],
+        "stops": 13,
+        "stacks": [
+          [
+            3,
+            "res://scripts/loadout.kt",
+            160,
+            "kotlin_short_sum"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            160,
+            "kotlin_short_sum"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            162,
+            "kotlin_byte_negate"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            170,
+            "kotlin_ubyte_next"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            168,
+            "kotlin_uint_add"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            226,
+            "kotlin_variant_kind"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            226,
+            "kotlin_variant_kind"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            226,
+            "kotlin_variant_kind"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            208,
+            "kotlin_maybe_float"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            208,
+            "kotlin_maybe_float"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            208,
+            "kotlin_maybe_float"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            105,
+            "kotlin_maybe_name"
+          ],
+          [
+            3,
+            "res://scripts/loadout.kt",
+            105,
+            "kotlin_maybe_name"
+          ]
+        ],
+        "snapshots": [
+          [
+            [
+              "res://scripts/loadout.kt",
+              160,
+              "kotlin_short_sum"
+            ],
+            {
+              "a": -32768,
+              "b": 0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              160,
+              "kotlin_short_sum"
+            ],
+            {
+              "a": null,
+              "b": 0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              162,
+              "kotlin_byte_negate"
+            ],
+            {
+              "b": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              170,
+              "kotlin_ubyte_next"
+            ],
+            {
+              "b": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              168,
+              "kotlin_uint_add"
+            ],
+            {
+              "a": null,
+              "b": 0
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              226,
+              "kotlin_variant_kind"
+            ],
+            {
+              "value": "keep"
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              226,
+              "kotlin_variant_kind"
+            ],
+            {
+              "value": 7
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              226,
+              "kotlin_variant_kind"
+            ],
+            {
+              "value": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              208,
+              "kotlin_maybe_float"
+            ],
+            {
+              "x": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              208,
+              "kotlin_maybe_float"
+            ],
+            {
+              "x": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              208,
+              "kotlin_maybe_float"
+            ],
+            {
+              "x": 0.100000001490116
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              105,
+              "kotlin_maybe_name"
+            ],
+            {
+              "name": null
+            }
+          ],
+          [
+            [
+              "res://scripts/loadout.kt",
+              105,
+              "kotlin_maybe_name"
+            ],
+            {
+              "name": "nullable"
+            }
+          ]
+        ],
+        "evaluations": [
+          [
+            226,
+            "typeof(value)",
+            21
+          ],
+          [
+            226,
+            "typeof(value)",
+            2
+          ],
+          [
+            226,
+            "typeof(value)",
+            0
+          ],
+          [
+            208,
+            "typeof(x)",
+            0
+          ],
+          [
+            208,
+            "typeof(x)",
+            0
+          ],
+          [
+            208,
+            "typeof(x)",
+            3
+          ],
+          [
+            105,
+            "typeof(name)",
+            0
+          ],
+          [
+            105,
+            "typeof(name)",
+            4
+          ]
+        ],
+        "variants": [
+          [
+            226,
+            "value",
+            "StringName",
+            "&\"keep\"",
+            true
+          ],
+          [
+            226,
+            "value",
+            "int",
+            "7",
+            true
+          ],
+          [
+            226,
+            "value",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            208,
+            "x",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            208,
+            "x",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            208,
+            "x",
+            "float",
+            "0.1",
+            true
+          ],
+          [
+            105,
+            "name",
+            "Nil",
+            "null",
+            true
+          ],
+          [
+            105,
+            "name",
+            "String",
+            "\"nullable\"",
+            true
+          ]
+        ],
+        "expected_call_errors": [
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_short_sum': Cannot convert argument 1 from int to int.",
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_byte_negate': Cannot convert argument 1 from int to int.",
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_ubyte_next': Cannot convert argument 1 from int to int.",
+          "ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_uint_add': Cannot convert argument 1 from int to int."
+        ]
+      }
+    },
+    "adjacent_regression": {
+      "engine-call-formals": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          8,
+          3,
+          "hi!",
+          "step=-2 marker=- on=false",
+          0,
+          13,
+          "a:b,Ω",
+          "false,true",
+          5.0,
+          "rest/none",
+          "rest/4/9/",
+          "rest/4/0/12",
+          18
+        ],
+        "stops": 13
+      },
+      "engine-call-rest-body": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "0/0",
+          "7/17"
+        ],
+        "stops": 6
+      },
+      "engine-call-rest-limits": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "-32768/32767",
+          "1.0/2.0",
+          "-2147483648/2147483647",
+          "-128/127",
+          64,
+          65,
+          "a:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          0,
+          "0/false/",
+          true,
+          true
+        ],
+        "stops": 11
+      },
+      "engine-call-rest-invalid": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          null,
+          null
+        ],
+        "stops": 2
+      },
+      "engine-call-default-vector": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "1.5,-2.0",
+          "-3.0,4.25"
+        ],
+        "stops": 2
+      },
+      "direct-method-literal-defaults": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "12:scale=1.5 label=x flag=true:hi?:6:true:ca"
+        ],
+        "stops": 6
+      },
+      "inline-parameter-shadow": {
+        "probe_exit": 0,
+        "game_exit": 0,
+        "receiver_exit": 0,
+        "results": [
+          "[16, 6]:i0=13;o0=3;i1=-1;o1=5;",
+          "[16, 22]:i0=13;o0=3;i1=15;o1=5;",
+          "[]:"
+        ],
+        "stops": 11
+      }
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "a8b36b6342f6af22e9427b85d9e20a7dd6d6b36ba99e4d4cba52f94129ac0bf7",
+  "members_sha256": {
+    "source.patch": "6b21f8c9a7001d8f2b95df74720dc459edf5962b0ee44cef8d4bd6d98d984364",
+    "run.zsh": "0348b37983bac3abbcc3b1e5ebba0486bb7e7d63d18c46de3790822311db2b1c",
+    "probes.zsh": "b08a8873d5e69bce37b8413226f12adf64bb5f72d598007275e0d9e149d5089d",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "5f0c082bb257613b7e7d92f03e44f1225b935ae87751b291e054e2ca0f7064df",
+    "candidate.engine.version": "fa82a745ca07355773995ced5a69250d09db89898c6985ced979f47cac45116b",
+    "candidate.inputs.sha256": "442e4beb6989133bf264be28ce0188f24cd84d05aefa306bda4731a296bbbfc8",
+    "baseline.inputs.sha256": "6414b77fbae85e5376753364d611365cb8b8c82de11b82fbc7acbd85b46b3961",
+    "generated-readers.log": "abd859d539aa0c00728501778f2d5097b8c2c76a649cd72aad693e7c65f64b27",
+    "baseline.engine-call-fixed-mixed.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine-call-fixed-mixed.log": "e9a57c1d3840ea0024a5516755d3c7f0dc5a2901f5e6648f782cf9dbea84a4e5",
+    "baseline.engine-call-fixed-mixed.engine.log": "36e8525bc96b4b74a7d25839a9e868ad96aaff8d73d1a881d24b37e0e692ebb2",
+    "baseline.engine-call-fixed-float.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine-call-fixed-float.log": "d1495989124e23addd0ea5bd4a42335bf1c4a5c38cdbedd1839f9f5af0735bc2",
+    "baseline.engine-call-fixed-float.engine.log": "d78d56ee198ab51078d8a6a14302730c686c29c29fcb2778c35e3e350ef60cb6",
+    "baseline.engine-call-fixed-controls.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine-call-fixed-controls.log": "f0991b57d65aad9b9b67e54e13dfddc942474f815bb672f8d7ae309e4912c7e1",
+    "baseline.engine-call-fixed-controls.engine.log": "e2a59267b79eb27ed29873d49f084ac43225e2f38139c242b6906b6b99406ddc",
+    "candidate.engine-call-fixed-mixed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-fixed-mixed.log": "1c258326901aeb424350bd53ec41eb1aa0d8456b32f441f4b97bc3e391671d7b",
+    "candidate.engine-call-fixed-mixed.engine.log": "4ba841b450bd49ac22e2986e537e68999959e4de130afe6cef8968367f29792d",
+    "candidate.engine-call-fixed-float.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-fixed-float.log": "b73627bd6c336e8410e25759ef746b4e7f8de37b3e57cd4c58802ae98599ca4c",
+    "candidate.engine-call-fixed-float.engine.log": "7b4b57229e12cf10169ff20f0f1cf11f006aa43655e1ffc6d0af0af4f2dca07a",
+    "candidate.engine-call-fixed-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-fixed-step.log": "5c70aed7f7c58c107090fa9b01d0612afc2a15bf19d3fe5545a4e4921190391d",
+    "candidate.engine-call-fixed-step.engine.log": "acceed3a4f68e4d2d2c7a03755849707a316fd29c2263931a6d96675d64ded3a",
+    "candidate.engine-call-fixed-controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-fixed-controls.log": "a5f26556a67d3b15ba043b2fe937581b760317dc7d77907f86f4b2188e722a9b",
+    "candidate.engine-call-fixed-controls.engine.log": "8ce68c26c96cb18b8c0129c2ba6fa52c609b423385ab6dab104dcb25355a36fb",
+    "candidate.engine-call-formals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-formals.log": "b407b7540c5c0200fb1a245c511f8f89546459a87aa6f84d71d0742e0887d4c0",
+    "candidate.engine-call-formals.engine.log": "9055d3bbd699edfb72f38baa506e8dc0c61dcf40f3d585caa199d473b400e378",
+    "candidate.engine-call-rest-body.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-rest-body.log": "46ceea2537996a8e69ec9c80b1c7b6b9bd38d98f620a8ad49d50e8445d00b78e",
+    "candidate.engine-call-rest-body.engine.log": "53a1bb1c0342f1b3480960eda23c727ea0a0206a29a0169cff18934a1595a281",
+    "candidate.engine-call-rest-limits.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-rest-limits.log": "1e1bd5a2c697c9336a418b42b97e1bb77bc15ca2967c2aee90f3a7bf7dfbf194",
+    "candidate.engine-call-rest-limits.engine.log": "c1c2c8fe0e5616d6f5ac729b931276b319cac4d836e144eca74bed9b0b2d283a",
+    "candidate.engine-call-rest-invalid.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-rest-invalid.log": "6ef88aef1e3135900f312cc7b32185ea6fa9da1646c8b2cf8f0ab2db181f6404",
+    "candidate.engine-call-rest-invalid.engine.log": "36e9df9b367e981f601612c5d971178ee1ab29fb239b769de5da4d1ab1f675cd",
+    "candidate.engine-call-default-vector.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine-call-default-vector.log": "7ff7701e41edb38ed0512c7354d3cb6b254c3dda9f2968d5a38ff6c1156b7424",
+    "candidate.engine-call-default-vector.engine.log": "88690c374e7b5459f12d8d5cd8f0c3eec8186fcfe8bad853b107dd72464c8a31",
+    "candidate.direct-method-literal-defaults.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.direct-method-literal-defaults.log": "2104e50725debe80e84693edca76b38ed5d913b66d4f8de0cd74439ec5f1e888",
+    "candidate.direct-method-literal-defaults.engine.log": "3bedf2413c3f6d2f151d3e767880f73069cfaab2b23268fab7d6f921fec0bab7",
+    "candidate.inline-parameter-shadow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.inline-parameter-shadow.log": "faf76cce0f4604f3bdcfb7f5cf1cde20c150888e193bc829b226fe2dac49ee65",
+    "candidate.inline-parameter-shadow.engine.log": "c1f94d56e925835179baad6717ba7144a0f4e67b1e6f29e411551c975e0ff962",
+    "reused.engine-call-formals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.engine-call-formals.log": "7acf80fc43e95fdef8cdee1496c918914f28683eda8d8915afcef3b4d5396bc3",
+    "reused.engine-call-formals.engine.log": "2076a493a1a26e0133bf7909c4771740ddfec496f6311010bfc278a7f180ffd9",
+    "reused.engine-call-rest-body.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.engine-call-rest-body.log": "1b1c5d8c37abd200d0d5b71c1fd784a66835959936d8df537fcb9e77fa81a071",
+    "reused.engine-call-rest-body.engine.log": "ce11f5409812550d1262bc5e220f10924c9725134ef059e73572c6c9564ae8ca",
+    "reused.engine-call-rest-limits.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.engine-call-rest-limits.log": "af32e45c22eb7d9d5081ec460d7363d30dc9676855777dbf42795468d992fc3f",
+    "reused.engine-call-rest-limits.engine.log": "eea2ffe8fe2a975a51d1f2c4f625287f7a87b9b5a98f1b8b996891b1bf1663a1",
+    "reused.engine-call-rest-invalid.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.engine-call-rest-invalid.log": "6e946a47fa9d1a1eac89a2c30989289b0725b63944945e79adb260bc8dcf40fb",
+    "reused.engine-call-rest-invalid.engine.log": "f9cde6ca0f50c9a01fda5944185b4ece4084f9a3e0f412aa4252398fbc9824a5",
+    "reused.engine-call-default-vector.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.engine-call-default-vector.log": "9f6036bb2bd7e53c499aab52997cf60f1aae8469b86ad0d90ae5acc3d1c8a1a7",
+    "reused.engine-call-default-vector.engine.log": "6bdebd055eb432384f9ca9d63abcb04a51a100211b6c41b196d2752c648c9368",
+    "reused.direct-method-literal-defaults.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.direct-method-literal-defaults.log": "458720ce6552c75eea257204f8acd1646136516f8b1c6e94e244106127a71f22",
+    "reused.direct-method-literal-defaults.engine.log": "22714bc15eeb388e5bf3e5f74d013e6214d6cb0b86b4d825eea1465d447aa263",
+    "reused.inline-parameter-shadow.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "reused.inline-parameter-shadow.log": "03b8c6d43c0403e0cac270e06631c51b97ad50749caae96f137cfc22048888a2",
+    "reused.inline-parameter-shadow.engine.log": "693cb040d319118a27f21e075628c2d308e8e83329adb754c16db8a81acd1ee8"
+  }
+}

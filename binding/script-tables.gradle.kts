@@ -10430,9 +10430,22 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         } else {
             line("            arguments = listOf(")
             for (argument in method.publishedArguments) {
-                val published = if (isNullableValue(argument.type)) "GDEXTENSION_VARIANT_TYPE_NIL"
-                    else types.getValue(argument.type.removeSuffix("?")).variantEnum
-                line("                ScriptArg(\"${argument.name}\", $published${enumClassArgument(argument.type)}),")
+                val type = argument.type.removeSuffix("?")
+                val engine = types.getValue(type)
+                val published = if (isNullableValue(argument.type)) "GDEXTENSION_VARIANT_TYPE_NIL" else engine.variantEnum
+                // Read only resolved scalar arguments without an engine-object lifetime. The same
+                // reader supplies the generated dispatch body, including its range and coercion rules.
+                val debugValue = when {
+                    narrowInteger(type) -> "CValue.Number(it.toLong())"
+                    type == "Float" || type == "Double" -> "CValue.Decimal(it.toDouble())"
+                    type == "String" -> "CValue.Text(it)"
+                    type == "StringName" -> "CValue.Name(it.text)"
+                    else -> null
+                }
+                val debugger = debugValue?.let {
+                    ", debugRead = { frame, index -> frame.${readerCall(engine, "index")}?.let { $it } }"
+                }.orEmpty()
+                line("                ScriptArg(\"${argument.name}\", $published${enumClassArgument(argument.type)}$debugger),")
             }
             line("            ),")
         }
