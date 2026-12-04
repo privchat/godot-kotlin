@@ -1,0 +1,61 @@
+{
+  "scope": "Official beta3 .NET valid AnimationNode property metadata and ownership control via actual AnimationTree",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signed_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": "10.0.403",
+  "build_rc": 0,
+  "engine_rc": 0,
+  "engine_command": [
+    "/private/tmp/godot-animation-dotnet.MRbzoSbK/tools/editor/Godot_mono.app/Contents/MacOS/Godot",
+    "--headless",
+    "--path",
+    "/private/tmp/godot-animation-dotnet.MRbzoSbK/project",
+    "--quit-after",
+    "900",
+    "res://control.tscn"
+  ],
+  "diagnostics": [],
+  "trace": [
+    "CSHARP_ANIMATION_NODE rows={ \"gain\": [3, false, \"\", 1, \"0:1:0.05\"], \"observer\": [24, false, \"AnimationNodeObserver\", 0, \"\"], \"current_length\": [3, true, \"\", 0, \"\"], \"current_position\": [3, true, \"\", 0, \"\"], \"current_delta\": [3, true, \"\", 0, \"\"] } calls={ \"list\": 2, \"default\": [\"gain\"], \"readonly\": [\"gain\", \"observer\", \"current_length\", \"current_position\", \"current_delta\"] }",
+    "CSHARP_ANIMATION_NODE timing=true gain=true observer=true callbacks=true",
+    "CSHARP_ANIMATION_NODE_CLEANUP tree_freed=true",
+    "CSHARP_ANIMATION_NODE_RESULT failures=0"
+  ],
+  "passed": true,
+  "raw_member_sha256": {
+    "run.py": "2a33935cb9f5e76c1c8278d20ff4b493b034c6c6214a8338f1fd7b44776c8a5c",
+    "csharp-reference-codesign.log": "24a260765bb8a751c7bf8abfa7ab92e639d535ba9f98b1f13965d8e45f10c776",
+    "build.log": "e61f257728ab1fcde868f4998ff8cf9d2b727f877e3e167c6d65d8dcb2046a85",
+    "engine.log": "5b9f74c8d29ba568dca83075747ee985c090a4dfa1cf563f53eabf2c87f5aeb5",
+    "result.json": "16f685b04f5f2f37c2a6f868a4356749a1fcbed9ad32475b0893c1654246d044",
+    "project/CSharpReference.csproj": "c202b6afbf26e4b4365eb57548fa263584e4bea1da7377df2040dcd27beef3ad",
+    "project/AnimationControl.cs": "4ce03e48bcec92e3eaedfcd6f1af849ade1adb8d797bc5ae57c26013bde20f26",
+    "project/control.gd": "bc6b70a811f77808254cb4a257d5e9e512970ab1a6056c6e2e160b433a20c34b",
+    "project/control.tscn": "e71d8e940f1d6d006480a23a7999cce7e086704f348650ca1c4ba8ff901eb602",
+    "project/project.godot": "5453be59aaf3c1fa7bf7c221e7a5bce64d1b06c5a39c7e9145567a4490e74b9a",
+    "project/nuget.config": "8eb0b42445eccc240bf041f7fc6da3686e757abd927c8469d1e04dd76da208fc"
+  },
+  "raw_zip_sha256": "ccb050c7940986d35f9ba96c5fb6824d0d27b876519385429d55767c829ff2a7"
+}
