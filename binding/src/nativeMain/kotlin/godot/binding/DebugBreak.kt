@@ -330,6 +330,18 @@ internal fun snapshotDebugCollection(value: Any): CValue =
         accessorCollection(value, 0, budget)
     }
 
+/** Only for an engine argument with a generated Map<ULong, List<ULong[?]>> reader. */
+internal fun snapshotDebugUnsignedKeyRows(value: Any): CValue =
+    snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
+        accessorCollection(value, 0, budget, unsignedKeys = true)
+    }
+
+internal fun debugUnsignedInteger(value: ULong, budget: DebugCollectionBudget): CValue? {
+    if (value <= Long.MAX_VALUE.toULong()) return CValue.Number(value.toLong())
+    val text = value.toString()
+    return if (budget.text(text.length)) CValue.Text(text) else null
+}
+
 /** The generated reader yields only detached values; a bad engine argument refuses the entire snapshot. */
 internal fun snapshotDebugRest(count: Long, elementSize: ((Int) -> Long?)?, read: (Int) -> Any?): CValue {
     if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
@@ -381,7 +393,9 @@ private val singletonAccessorListClass = listOf(Unit)::class
 private val arrayAccessorListClass = arrayOf(Unit, Unit).asList()::class
 private val singletonAccessorMapClass = mapOf("" to Unit)::class
 
-private fun accessorCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
+private fun accessorCollection(
+    value: Any, depth: Int, budget: DebugCollectionBudget, unsignedKeys: Boolean = false,
+): CValue? {
     return when (value) {
         is List<*> -> {
             // Test storage before reading size or iterating. Author collections can run callbacks.
@@ -396,7 +410,11 @@ private fun accessorCollection(value: Any, depth: Int, budget: DebugCollectionBu
                 value::class != HashMap::class && value::class != singletonAccessorMapClass
             ) return null
             if (!budget.enter(depth, value.size)) return null
-            CValue.Entries(value.entries.map { (key, item) ->
+            if (unsignedKeys) CValue.FileDictionary(value.entries.map { (key, item) ->
+                if (key !is ULong || item !is List<*>) return null
+                val preview = debugUnsignedInteger(key, budget) ?: return null
+                preview to (accessorCollection(item, depth + 1, budget) ?: return null)
+            }) else CValue.Entries(value.entries.map { (key, item) ->
                 if (key !is String || !budget.text(key.length)) return null
                 key to (captureAccessorItem(item, depth + 1, budget) ?: return null)
             })

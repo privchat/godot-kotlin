@@ -664,8 +664,9 @@ internal class ScriptCallFrame(
         type: GDExtensionVariantType,
         nullableCells: Boolean,
         read: (GDExtensionConstVariantPtr?, Boolean) -> CValue,
+        snapshot: (Any) -> CValue = ::snapshotDebugCollection,
     ): CValue {
-        debugCollections?.get(index)?.let { return snapshotDebugCollection(it) }
+        debugCollections?.get(index)?.let { return snapshot(it) }
         if (isNilArg(index)) return CValue.Nil
         return read(containerArgument(index, type), nullableCells)
     }

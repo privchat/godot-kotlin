@@ -16210,6 +16210,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_float32_rows.py"),
                        "--log", str(LOGS / "debugger-float32-rows-engine.log")],
                       "debugger-float32-rows", timeout=60).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_ulong_key_rows.py"),
+                       "--log", str(LOGS / "debugger-ulong-key-rows-engine.log")],
+                      "debugger-ulong-key-rows", timeout=60).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

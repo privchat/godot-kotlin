@@ -990,6 +990,7 @@ fun hasDetachedDebugCollection(type: String, allowUnsigned: Boolean = false): Bo
 fun debugValueRowsReader(type: String): String? = when (type.removeSuffix("?")) {
     "List<List<ULong>>", "List<List<ULong?>>",
     "Map<String, List<ULong>>", "Map<String, List<ULong?>>" -> "readDebugUnsignedRows"
+    "Map<ULong, List<ULong>>", "Map<ULong, List<ULong?>>" -> "readDebugUnsignedKeyRows"
     "List<List<Float>>", "List<List<Float?>>",
     "Map<String, List<Float>>", "Map<String, List<Float?>>" -> "readDebugFloat32Rows"
     else -> null
@@ -10483,7 +10484,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                     hasDebugFixedCollection(script.baseType, method.name, index, argument.type) ->
                         if (valueRowsReader != null) {
                             val nullableCells = "?>" in argument.type
-                            ", debugRead = { frame, index -> frame.debugValueRowsArgument(index, ${engine.variantEnum}, $nullableCells, ::$valueRowsReader) }"
+                            val snapshot = if (valueRowsReader == "readDebugUnsignedKeyRows") ", ::snapshotDebugUnsignedKeyRows" else ""
+                            ", debugRead = { frame, index -> frame.debugValueRowsArgument(index, ${engine.variantEnum}, $nullableCells, ::$valueRowsReader$snapshot) }"
                         } else {
                             ", debugRead = { frame, index -> frame.debugCollectionArgument(index, ${engine.variantEnum}) { frame.$read } }"
                         }

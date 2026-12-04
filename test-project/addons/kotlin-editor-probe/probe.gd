@@ -19073,10 +19073,12 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var conditional_ok := await _await_compiler_options(editor, conditional, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var choice := conditional.replace("if (flag) preferred else panel.current", "when { flag -> preferred; else -> panel.current }")
 	var choice_ok := await _await_compiler_options(editor, choice, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var attempted := branch_prefix + "    (try { panel.current } catch (failure: IllegalStateException) { panel.resolve(input = 3) } finally { 0 })" + branch_suffix
+	var try_ok := await _await_compiler_options(editor, attempted, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
-		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok)
-	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok and conditional_ok and choice_ok
+		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok, " try_result=", try_ok)
+	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok and conditional_ok and choice_ok and try_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

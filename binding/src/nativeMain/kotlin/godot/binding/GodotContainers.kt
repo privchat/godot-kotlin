@@ -2248,15 +2248,15 @@ internal fun <V> narrowUInt16RowKeys(values: Map<Long, V>): Map<UShort, V>? =
     narrowRowKeys(values, 0L..UShort.MAX_VALUE.toLong(), Long::toUShort)
 
 internal fun readDebugUnsignedRows(value: GDExtensionConstVariantPtr?, nullableCells: Boolean): CValue =
-    readDebugRows(value, nullableCells) { cell, budget ->
-        if (variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) return@readDebugRows null
-        variantReadInt(cell)?.let { raw ->
-            if (raw >= 0) CValue.Number(raw)
-            else raw.toULong().toString().let { text ->
-                if (budget.text(text.length)) CValue.Text(text) else null
-            }
-        }
-    }
+    readDebugRows(value, nullableCells, readCell = ::readDebugUnsignedCell)
+
+internal fun readDebugUnsignedKeyRows(value: GDExtensionConstVariantPtr?, nullableCells: Boolean): CValue =
+    readDebugRows(value, nullableCells, unsignedKeys = true, readCell = ::readDebugUnsignedCell)
+
+private fun readDebugUnsignedCell(cell: GDExtensionConstVariantPtr, budget: DebugCollectionBudget): CValue? {
+    if (variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) return null
+    return variantReadInt(cell)?.let { debugUnsignedInteger(it.toULong(), budget) }
+}
 
 internal fun readDebugFloat32Rows(value: GDExtensionConstVariantPtr?, nullableCells: Boolean): CValue =
     readDebugRows(value, nullableCells) { cell, _ ->
@@ -2267,6 +2267,7 @@ internal fun readDebugFloat32Rows(value: GDExtensionConstVariantPtr?, nullableCe
 private fun readDebugRows(
     value: GDExtensionConstVariantPtr?,
     nullableCells: Boolean,
+    unsignedKeys: Boolean = false,
     readCell: (GDExtensionConstVariantPtr, DebugCollectionBudget) -> CValue?,
 ): CValue =
     snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
@@ -2304,6 +2305,16 @@ private fun readDebugRows(
             GDEXTENSION_VARIANT_TYPE_DICTIONARY -> {
                 val count = enter(value, depth = 0) ?: return@snapshotCollection null
                 var scanned = 0
+                if (unsignedKeys) {
+                    val rows = readDictionaryValues(value, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey) { row ->
+                        if (++scanned > count) null else readRow(row)
+                    } ?: return@snapshotCollection null
+                    if (rows.size != count) return@snapshotCollection null
+                    // Index the engine dictionary with its original INT bits; convert only the preview keys.
+                    return@snapshotCollection CValue.FileDictionary(rows.map { (key, row) ->
+                        (debugUnsignedInteger(key.toULong(), budget) ?: return@snapshotCollection null) to row
+                    })
+                }
                 val rows = readDictionaryValues(value, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
                     readKeyText = { key ->
                         if (++scanned > count) null

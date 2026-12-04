@@ -1184,6 +1184,11 @@ public final class SourceLookupShape {
                         && entries.stream().anyMatch(entry -> entry.isElse())
                         && entries.stream().allMatch(entry -> boundReceiverRoot(entry.getExpression(), depth + 1));
             }
+            if (value instanceof KtTryExpression attempt) {
+                var catches = attempt.getCatchClauses();
+                return catches.size() <= 8 && boundBranchResult(attempt.getTryBlock(), depth + 1)
+                        && catches.stream().allMatch(clause -> boundBranchResult(clause.getCatchBody(), depth + 1));
+            }
             if (!(value instanceof KtQualifiedExpression qualified)) return false;
             var selector = qualified.getSelectorExpression();
             // The expression walk still proves each overload and argument dependency.
@@ -1195,6 +1200,14 @@ public final class SourceLookupShape {
                             || argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
             }
             return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
+        }
+
+        private boolean boundBranchResult(KtExpression body, int depth) {
+            // The expression walk checks the catch types and cleanup. Here only a single
+            // value expression can establish a receiver without unmodelled block bindings.
+            if (!(body instanceof KtBlockExpression block)) return false;
+            var statements = block.getStatements();
+            return statements.size() == 1 && boundReceiverRoot(statements.get(0), depth);
         }
 
         private boolean currentOwnerReceiver(KtExpressionWithLabel receiver) {
