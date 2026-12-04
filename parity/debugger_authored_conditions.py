@@ -1309,6 +1309,101 @@ def member_extension_compounds(source):
     return fixture, expected
 
 
+def private_member_value_plus_frames(source, step=False):
+    function = "kotlin_private_member_value_plus_frames"
+    body = method_lines(source, function)
+    declaration = next(i for i, text in enumerate(source, 1)
+                       if "fun ContinuationMemberAmount.plus(value: Long)" in text)
+    statement = declaration + 1
+    group = next(i for i, text in body if "private value addition grouped" in text)
+    caught = next(i for i, text in body if "check(failure.message ==" in text)
+    explicit = next(i for i, text in body if "private explicit value addition" in text)
+    returned = next(i for i, text in body if 'return "${result.number}:' in text)
+    stacks, expected = [], []
+
+    def operator(caller, argument, trace):
+        for line in ((declaration, statement) if step else (statement,)):
+            stacks.append([6, STORE, line, "plus", STORE, caller, function])
+            expected.append(([STORE, line, "plus"],
+                             {"mode": None, "value": argument, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "value": None, "observed": observed, "continuationTrace": trace}))
+
+    for mode, prefix in ((1, "lrp"), (2, "lr!"), (3, "lrp!")):
+        if mode != 2:
+            operator(group, -99 if mode == 3 else 5, "lr")
+            resumed(caught if mode == 3 else explicit, mode, 22, "lrp")
+        operator(explicit, 2, prefix + "x")
+        resumed(returned, mode, 23, prefix + "xp")
+    return {
+        "anchors": [declaration] if step else [statement],
+        "step_after": [declaration] if step else [], "out_after": [statement],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "value", "observed"],
+        "results": ["13:15:23:lrpxp", "8:10:23:lr!xp", "8:10:23:lrp!xp"],
+    }, expected
+
+
+def private_member_value_plus_writebacks(source):
+    function = "kotlin_member_extension_compounds"
+    body = method_lines(source, function)
+    operator = next(i + 1 for i, text in enumerate(source, 1)
+                    if "fun ContinuationMemberAmount.plus(value: Long)" in text)
+    rows = (
+        (2, "local", 'return "${value.number}:', 3, "cd", 202, "cdp"),
+        (3, "property", 'return "${holder.stored.number}:', 5, "ogx", 206, "ogxps"),
+        (6, "indexed", 'return "${board.stored.number}:', 5, "rgz", 206, "rgzps"),
+    )
+    property_effect = next(i + 1 for i, text in body if "ContinuationMemberHolder { mark ->" in text)
+    indexed_setter = next(i + 1 for i, text in enumerate(source, 1)
+                          if "operator fun set(row: Int, value: ContinuationMemberAmount)" in text)
+    writeback_lines = {
+        "property": (property_effect, {"mark": "s", "observed": 204}),
+        "indexed": (indexed_setter, {}),
+    }
+    anchors, stacks, expected = [operator], [], []
+
+    def stop(line, locals_):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function], locals_))
+
+    for mode, kind, return_marker, argument, before, observed, after in rows:
+        group = next(i for i, text in body if f"member extension {kind} group" in text)
+        resumed = next(i for i, text in body if return_marker in text)
+        stacks.append([6, STORE, operator, "plus", STORE, group, function])
+        expected.append(([STORE, operator, "plus"],
+                         {"mode": None, "value": argument, "observed": None, "continuationTrace": before}))
+        if kind in writeback_lines:
+            # Both actual setter paths run before the caller's next statement.
+            writeback, locals_ = writeback_lines[kind]
+            stop(writeback, {"mode": mode, "value": None, "continuationTrace": before + "p", **locals_})
+        anchors.append(resumed)
+        stop(resumed, {"mode": mode, "observed": observed, "continuationTrace": after})
+    return {
+        "anchors": anchors, "out_after": [operator],
+        "calls": [[function, mode] for mode, *_ in rows], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks, "per_stop_locals": True,
+        "results": ["15:202:cdp", "25:206:ogxps", "25:206:rgzps"],
+    }, expected
+
+
+def private_member_value_plus_negative(source):
+    function = "kotlin_private_member_value_plus_negative"
+    lines = list(enumerate(source, 1))
+    declaration = next(i for i, text in lines if "fun ContinuationMemberAmount.plus(value: Long)" in text)
+    inlined = next(i for i, text in lines if "inline value addition body" in text)
+    resumed = next(i for i, text in lines if "value addition negative resume" in text)
+    return {
+        "anchors": [declaration, declaration + 1, inlined, resumed],
+        "calls": [[function]], "results": ["12:8:i:p"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"value": None, "continuationTrace": "i"})]
+
+
 def private_member_plusassign_frames(source, step=False):
     function = "kotlin_private_member_plusassign_frames"
     body = method_lines(source, function)
@@ -7577,6 +7672,10 @@ CASES = {
     "signed-bound-divisors": signed_bound_divisor_continuations,
     "structured-arithmetic": structured_arithmetic,
     "member-extension-compounds": member_extension_compounds,
+    "private-member-value-plus-frames": private_member_value_plus_frames,
+    "private-member-value-plus-step": lambda source: private_member_value_plus_frames(source, step=True),
+    "private-member-value-plus-negative": private_member_value_plus_negative,
+    "private-member-value-plus-writebacks": private_member_value_plus_writebacks,
     "private-member-plusassign-frames": private_member_plusassign_frames,
     "private-member-plusassign-step": lambda source: private_member_plusassign_frames(source, step=True),
     "private-member-plusassign-negative": private_member_plusassign_negative,
@@ -7938,8 +8037,14 @@ def verify(root, engine, log, case):
         leaked = set(excluded_locals.get(frame[1], ())) & variables.keys()
         if leaked:
             raise RuntimeError(f"Unexpected named locals {sorted(leaked)} at {frame}, see {log}")
-    observed_variables = expected[0][1]
-    actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
+    if fixture.get("per_stop_locals"):
+        if len(stops) != len(expected):
+            raise RuntimeError(f"Expected {len(expected)} snapshots, got {len(stops)}, see {log}")
+        actual = [(frame, {name: variables.get(name) for name in local_names})
+                  for (frame, variables), (_, local_names) in zip(stops, expected, strict=True)]
+    else:
+        observed_variables = expected[0][1]
+        actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
     if case in {"collection-required-selection", "collection-lookup-counts", "sequence-terminal-predicates"}:
         outer_line = fixture["anchors"][-1]
         if any({"key", "value"} & variables.keys() for frame, variables in stops if frame[1] == outer_line):

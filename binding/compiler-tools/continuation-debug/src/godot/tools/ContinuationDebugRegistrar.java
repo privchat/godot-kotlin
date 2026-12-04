@@ -26,6 +26,7 @@ import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.descriptors.ClassKind;
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities;
 import org.jetbrains.kotlin.descriptors.Modality;
 import org.jetbrains.kotlin.ir.IrElement;
@@ -866,7 +867,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
             var builtIns = context.getIrBuiltIns();
-            boolean isolatedOperand = isLongRangeMemberOperator(operator) || isLongPlusAssign(operator);
+            boolean valuePlus = isScriptValuePlus(operator);
+            boolean isolatedOperand = isLongRangeMemberOperator(operator) || isLongPlusAssign(operator) || valuePlus;
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
                 case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
@@ -879,7 +881,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript") ||
-                (binary && !isDebuggerScalar(operator.getReturnType()))) return null;
+                (binary && !valuePlus && !isDebuggerScalar(operator.getReturnType()))) return null;
             // The resolved body receives its initialized actual parameters after Kotlin has evaluated
             // the receiver, index and value. Keep that order and skip unproven object payloads.
             for (int index = 2; index < parameters.size(); index++) {
@@ -908,12 +910,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 function.getReturnType().equals(types.getUnitType());
         }
 
+        private boolean isScriptValuePlus(IrSimpleFunction function) {
+            var parameters = function.getParameters();
+            var types = context.getIrBuiltIns();
+            if (parameters.size() != 3 || !function.getName().asString().equals("plus") ||
+                parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
+                !parameters.get(2).getType().equals(types.getLongType())) return false;
+            var returned = function.getReturnType();
+            var result = IrTypesKt.getClass(returned);
+            if (result == null || !returned.equals(parameters.get(1).getType()) ||
+                !returned.equals(IrTypesKt.makeNotNull(returned)) ||
+                result.getKind() != ClassKind.CLASS || result.getVisibility() != DescriptorVisibilities.PRIVATE ||
+                result.getModality() != Modality.FINAL || result.isValue() ||
+                !result.getTypeParameters().isEmpty() ||
+                !result.getSuperTypes().equals(List.of(types.getAnyType()))) return false;
+            // The debugger only snapshots the scalar operand. The private same-file result
+            // stays in the original Kotlin expression and never crosses the debugger boundary.
+            return result.getParent() instanceof IrFile file && scriptFiles.contains(file) &&
+                file == IrUtilsKt.getFileOrNull(function);
+        }
+
         private IrVariable memberOperatorToken(IrSimpleFunction operator, IrBody body) {
             var returnType = operator.getReturnType();
             boolean unitSet = operator.getName().asString().equals("set") &&
                 returnType.equals(context.getIrBuiltIns().getUnitType());
             if (operator.isInline() || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
                 (!unitSet && !isLongRangeMemberOperator(operator) && !isLongPlusAssign(operator) &&
+                 !isScriptValuePlus(operator) &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
@@ -2045,7 +2068,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var callee = call.getSymbol().getOwner();
             boolean range = isLongRangeMemberOperator(callee);
             boolean assignment = isLongPlusAssign(callee);
-            if ((!range && !assignment) || privateMemberOperator(callee) == null ||
+            boolean valuePlus = isScriptValuePlus(callee);
+            if ((!range && !assignment && !valuePlus) || privateMemberOperator(callee) == null ||
                 callee.isInline() || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
@@ -2055,7 +2079,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var kinds = IrStatementOrigin.Companion;
             var origin = call.getOrigin();
             if ((range && (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL())) ||
-                (assignment && origin == kinds.getPLUSEQ())) {
+                (assignment && origin == kinds.getPLUSEQ()) ||
+                (valuePlus && (origin == kinds.getPLUS() || origin == kinds.getPLUSEQ()))) {
                 var operand = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
                 return operand != null ? operand : callSite;
             }

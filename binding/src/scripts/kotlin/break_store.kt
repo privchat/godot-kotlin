@@ -10331,7 +10331,47 @@ class BreakStore : GodotScript() {
 
     private operator fun ContinuationMemberAmount.plus(value: Long): ContinuationMemberAmount {
         continuationTrace += "p"
+        if (value == -99L) error("private value addition body")
         return ContinuationMemberAmount(number + value)
+    }
+
+    private inline operator fun InlineContinuationMemberAmount.plus(value: Long): InlineContinuationMemberAmount {
+        continuationTrace += "i" // inline value addition body
+        return InlineContinuationMemberAmount(number + value)
+    }
+
+    fun kotlin_private_member_value_plus_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun amount(): ContinuationMemberAmount {
+            continuationTrace += "l"
+            observed += 1L
+            return ContinuationMemberAmount(8L)
+        }
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private value addition right")
+            return value
+        }
+        val result = try {
+            amount() +
+                (/* private value addition grouped */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private value addition right" else "private value addition body")
+            continuationTrace += "!"
+            ContinuationMemberAmount(8L)
+        }
+        val explicit = result.plus((right("x", 2L))) // private explicit value addition
+        return "${result.number}:${explicit.number}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_value_plus_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val result = with(foreign) { ContinuationMemberAmount(8L) + 4L }
+        val inlined = InlineContinuationMemberAmount(3L) + 5L
+        return "${result.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // value addition negative resume
     }
 
     private operator fun ContinuationMemberCell.plusAssign(value: Long) {
@@ -12909,6 +12949,7 @@ class BreakStore : GodotScript() {
 }
 
 private class ContinuationMemberAmount(val number: Long)
+private class InlineContinuationMemberAmount(val number: Long)
 
 private class ContinuationMemberCell(var number: Long)
 private class InlineContinuationMemberCell(var number: Long)
