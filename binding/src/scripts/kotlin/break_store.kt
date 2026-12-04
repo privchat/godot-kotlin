@@ -5634,6 +5634,22 @@ class BreakStore : GodotScript() {
         return "$n:$sum:${replacement.value}:${mutable.value}:${scaled.value}:$explicit:$continuationTrace"
     }
 
+    fun kotlin_split_local_updates(): String {
+        continuationTrace = ""
+        var number = 10L
+        val grown = (++ // split local update owner
+            number) // split local update scalar increment
+        val reduced = (--
+            number) // split local update scalar decrement
+        var custom = ContinuationPropertyValue(20) { continuationTrace += it }
+        val customGrown = (++
+            custom) // split local update custom increment
+        val customReduced = (--
+            custom) // split local update custom decrement
+        val explicit = custom.inc()
+        return "$number:$grown:$reduced:${custom.value}:${customGrown.value}:${customReduced.value}:${explicit.value}:$continuationTrace" // split local update result
+    }
+
     private fun continuationOddIntDivisionScalar(value: Long): Long = value
     private fun continuationOddLongRemainderScalar(value: Long): Long = value
     private fun continuationOpaqueOddDivisorScalar(value: Long): Long = value

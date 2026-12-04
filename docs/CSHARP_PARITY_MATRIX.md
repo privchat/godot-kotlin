@@ -396,6 +396,8 @@ Kotlin 方法参数与返回值支持 `Map<String, R?>`，保留原生字典的 
 
 官方 beta3 远程调试验收 setter 中跨行前置 `++field` 与 `--field`。单步与显式断点均停在作者的操作数行。栈帧、局部值和前置后置结果正确，三项既有复合写入回归通过。 [远程调试实跑](../logs/development/beta3-p0-round217-debug-backing-field-updates/manifest.json)
 
+官方 beta3 远程调试可在局部变量前置 `++` 和 `--` 的跨行操作数停住。六个预期停点、写回前的局部值和自定义运算副作用顺序通过。原局部更新、普通一元运算、后备字段、属性和索引回归共五项通过。 [远程调试实跑](../logs/development/beta3-p0-split-local-prefix-debugger/manifest.json)
+
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
 官方 beta3 无头终端调试复验通过方法入口、函数体断点、跨调用单步、原生 Pair 数组及延迟属性快照。 [原始证据](../logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)

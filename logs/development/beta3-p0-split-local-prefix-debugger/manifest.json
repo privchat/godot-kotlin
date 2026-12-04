@@ -1,0 +1,252 @@
+{
+  "source_commit": "59ee8ff1032f797a4d52f5bf2a3528d2e9e78027",
+  "scope": "Native remote breakpoint and step into standalone local Kotlin prefix ++/-- operands on distinct authored lines",
+  "editor": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "build_command": "./gradlew --offline deployDebugMacos",
+  "standalone_result": "10:11:10:20:21:20:21:idi",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        5640,
+        5642,
+        5650
+      ],
+      "result": [
+        [
+          "10:11:10:20:21:20:21:idi"
+        ],
+        "headless",
+        0
+      ],
+      "locals": [
+        {
+          "number": 10,
+          "continuationTrace": ""
+        },
+        {
+          "number": 11,
+          "continuationTrace": "",
+          "grown": 11
+        },
+        {
+          "number": 10,
+          "continuationTrace": "idi",
+          "grown": 11,
+          "reduced": 10
+        }
+      ]
+    },
+    "candidate": {
+      "exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        5640,
+        5641,
+        5643,
+        5646,
+        5648,
+        5650
+      ],
+      "result": [
+        [
+          "10:11:10:20:21:20:21:idi"
+        ],
+        "headless",
+        0
+      ],
+      "locals": [
+        {
+          "number": 10,
+          "continuationTrace": ""
+        },
+        {
+          "number": 10,
+          "continuationTrace": ""
+        },
+        {
+          "number": 11,
+          "continuationTrace": "",
+          "grown": 11
+        },
+        {
+          "number": 10,
+          "continuationTrace": "",
+          "grown": 11,
+          "reduced": 10
+        },
+        {
+          "number": 10,
+          "continuationTrace": "i",
+          "grown": 11,
+          "reduced": 10
+        },
+        {
+          "number": 10,
+          "continuationTrace": "idi",
+          "grown": 11,
+          "reduced": 10
+        }
+      ]
+    },
+    "local-control": {
+      "exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        5618,
+        5620,
+        5622,
+        5625,
+        5628,
+        5630
+      ],
+      "result": [
+        [
+          "24:29:1:5:6:31:ablrmMuAstTe"
+        ],
+        "headless",
+        0
+      ]
+    },
+    "prefix-control": {
+      "exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        6977,
+        6981,
+        6985,
+        6987,
+        6989,
+        6990,
+        6977,
+        6981,
+        6983,
+        6985,
+        6987,
+        6989,
+        6990
+      ],
+      "result": [
+        [
+          "-3:14:false:true:-12:-55:55:mMpPcNn",
+          "-3:14:true:true:-12:-63:63:mMpPbcNn"
+        ],
+        "headless",
+        0
+      ]
+    },
+    "setter-control": {
+      "exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        11144,
+        11145,
+        11148,
+        11150,
+        11158
+      ],
+      "result": [
+        [
+          "11:11:9:9:10:20"
+        ],
+        "headless",
+        0
+      ]
+    },
+    "qualified-control": {
+      "exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        3187,
+        3190,
+        3183,
+        3184,
+        3187,
+        3190
+      ],
+      "result": [
+        [
+          "11:11:10:abgisgcgds",
+          "15:15:14:agrpsbgisgcgds"
+        ],
+        "headless",
+        0
+      ]
+    },
+    "indexed-control": {
+      "exit": 0,
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "lines": [
+        7102,
+        7104,
+        7114,
+        7116
+      ],
+      "result": [
+        [
+          "20:1:",
+          "35:31:oigrs",
+          "55:31:oigra"
+        ],
+        "headless",
+        0
+      ]
+    }
+  },
+  "retry_note": "Two initially mistyped control aliases exited 2 before starting Godot. Their exact logs are included. The canonical property-accessor-invocation and indexed-update-locals cases then exited 0.",
+  "archive": "raw.zip",
+  "archive_sha256": "4a5b228c48f81a63a2850ff5383ef92b87c79b866e5e491e48975d8990f6b94c",
+  "members_sha256": {
+    "Shape.kt": "cb6f854b7f6368d097e142b85a83e2109ca2114a7b83297389ee9188833f1b88",
+    "shape.ir": "98e4c0bfd8520df7a8b6863d65b815401dea12131e3efe32530dc330172ed057",
+    "shape.result": "e15b9eb8ed714c674a7747ebab9168511aa7c4f136cdb3426c8a76fdc9e43075",
+    "shape.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "dump.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.inputs.sha256": "b1822e74239a061bd7f33c9f3453c51aff3f86616552695751dd2dc6d59d833b",
+    "candidate.inputs.sha256": "55dd283b955badceadc41e5861c13a7e043d6cc14a783a94e8b3b5d1127910e0",
+    "baseline.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.build.log": "e85e145332256fed3afe1d2ce75cb89bc00761d0b2a8a0b6fdf2cea22bcae176",
+    "candidate.build.log": "d598ba13bb2cb8b09eb56c40102b065d50c81eaafc10d03c63d3705ce2c95ee1",
+    "source.patch": "d4148147cbedf7f0deee4e2e06cb021586178a3b2190b602164edaaf98cfbb0f",
+    "fixture.patch": "2a61d64066c7927274d4e7398d0305d716225c8a0910dad8388105b57e0cae8b",
+    "run-baseline.zsh": "a204f9022732678278a3d410589a44deabf6a7e75a3f2ff63aebbb9d79ac6521",
+    "run-candidate.zsh": "9b2261b47f4d26f098c9e095fbd275928ead56baea06f1c9b3df81389beb7dbf",
+    "manual-controls.zsh": "7b6f437bbd36af0113398fd86518ddf17a6b5ccc9dc7aae550afddb19082c3e1",
+    "property-control.exit": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+    "property-control.log": "0cabce21b2d771ac7d455c08e62afd6f055bbaab1861f98db361c66e739f6eee",
+    "index-control.exit": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+    "index-control.log": "88ebfe87161062f913877a62c41e5038f241cd6a3626d2da2835f3d0a137efac",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.log": "9ef511280ac498e32726a5f2aed5fbccf2115eb572a52e76e51b543f948e5862",
+    "baseline.engine.log": "f2d3747cef0e2027ba4f6131602f987b05c17ec85e164d143fe0c0121f2a486b",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.log": "1b0141d9caa6dc10a7e88f95b9b0cb4f6eab6c53f66d5c1d26609d31b1a9ab23",
+    "candidate.engine.log": "e6f82eeadb09098366289a4bd0bef960defa99014e8f3df63858a7e3523dc706",
+    "local-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "local-control.log": "6605953272e6e2646026c9d4320bafbdbb3dc83ce380acabd36cba82e5daf2c6",
+    "local-control.engine.log": "3a9ba46cae8befe224a2e124030b40ace160e2de51e421169a3ef0d8b730d5cb",
+    "prefix-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prefix-control.log": "2cc81235a31e07cf2e37ccdbbc8049e8b852eb3a18a1f1f1df47a2e6871a636b",
+    "prefix-control.engine.log": "fbb25cdb180a538cd9eef33369400fabbacc20238da3c5d6f62814b32e94dd63",
+    "setter-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "setter-control.log": "9b693535d52219758581f8b2364430a6ec1c9fe57a2f5e945297e2a89a263111",
+    "setter-control.engine.log": "86e070aad28e710c5b90dcb191fb33856406a645b8268ec1a90aaf4fc5b4e1ff",
+    "qualified-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "qualified-control.log": "16780311921aecac4a21a900a67b8dcfa80660b54cec76ab0a1424d38a1b4833",
+    "qualified-control.engine.log": "2ea04e18a8b1e1111c592446b1d1c46d116076128c262531d548d3fe8d012f22",
+    "indexed-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "indexed-control.log": "00cbefd252f9844fda3ff1cba34ebfebd45dd9a798ddc3019bf8ad198c842de4",
+    "indexed-control.engine.log": "2abc8848ddfea5a48782743722a5ace4d2b04d88147bdef1c53508d82f4dce18"
+  }
+}

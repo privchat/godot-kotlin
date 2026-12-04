@@ -4849,6 +4849,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else if (INDEXED_UPDATES.contains(origin)) {
                 instrumentIndexedUpdate(expression);
                 instrumentSplitPropertyUpdate(expression);
+                instrumentSplitLocalUpdate(expression);
             }
             return expression;
         }
@@ -5226,6 +5227,31 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // source token and instrument only the original initializer.
                 operand.setInitializer(instrument(initializer, location));
             }
+        }
+
+        private void instrumentSplitLocalUpdate(IrBlock expression) {
+            var origin = expression.getOrigin();
+            var kinds = IrStatementOrigin.Companion;
+            if (frameFunction == null || frameFunction.isInline() ||
+                (origin != kinds.getPREFIX_INCR() && origin != kinds.getPREFIX_DECR())) return;
+            var statements = expression.getStatements();
+            if (statements.size() != 2 || !(statements.get(0) instanceof IrSetValue write) ||
+                write.getOrigin() != origin || !(write.getSymbol().getOwner() instanceof IrVariable local) ||
+                !local.isVar() || local.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED() ||
+                !(statements.get(1) instanceof IrGetValue result) || result.getSymbol() != write.getSymbol() ||
+                !(write.getValue() instanceof IrCall operation) || operation.getOrigin() != origin) return;
+
+            var function = operation.getSymbol().getOwner();
+            String name = origin == kinds.getPREFIX_INCR() ? "inc" : "dec";
+            if (!function.isOperator() || !function.getName().asString().equals(name)) return;
+            int index = updateReceiverIndex(operation);
+            if (index < 0 || !(operation.getArguments().get(index) instanceof IrGetValue read) ||
+                read.getSymbol() != write.getSymbol() || read.getOrigin() != origin) return;
+            var proof = splitOperandToken(read);
+            if (proof == null || proof.origin() != origin) return;
+            var location = splitOperandLocation(proof.operand());
+            // Stop before the real operand read; the writeback and synthetic result read stay in place.
+            if (location != null) operation.getArguments().set(index, instrument(read, location));
         }
 
         private void instrumentSplitPropertyUpdate(IrBlock expression) {

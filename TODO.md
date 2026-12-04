@@ -91,6 +91,8 @@
 
 - [x] **自定义相机格式的混合参数**。自定义 `CameraFeed._set_format` 可接收 `CameraFeedFormatParameters`，将文本、数值、布尔、空值及有界嵌套容器作为脱离引擎引用的参数快照。官方 beta3 标准版和 .NET 版通过合成相机的实际 `set_format` 验证参数应用与注册释放。Kotlin 在用户回调前整次拒绝七类无效参数。实体摄像头与 GPU 继续待验。[双引擎实跑](logs/development/beta3-p0-round223-camera-format-parameters/manifest.json)
 
+- [x] **局部变量前置更新的跨行断点**。官方 beta3 远程调试可在局部变量前置 `++` 和 `--` 的跨行操作数停住。六个预期停点、写回前的局部值和自定义运算副作用顺序通过。原局部更新、普通一元运算、后备字段、属性和索引回归共五项通过。[远程调试实跑](logs/development/beta3-p0-split-local-prefix-debugger/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

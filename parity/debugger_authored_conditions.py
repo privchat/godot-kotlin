@@ -3816,6 +3816,27 @@ def local_updates(source):
     return fixture, expected
 
 
+def split_local_updates(source):
+    function = "kotlin_split_local_updates"
+    body = method_lines(source, function)
+    labels = ("owner", "scalar increment", "scalar decrement", "custom increment", "custom decrement", "result")
+    owner, plus, minus, custom_plus, custom_minus, result = (
+        next(line for line, text in body if text.rstrip().endswith("// split local update " + label))
+        for label in labels
+    )
+    fixture = {
+        "anchors": [owner, minus, custom_plus, custom_minus, result],
+        "step_after": [owner],
+        "calls": [[function]],
+        "results": ["10:11:10:20:21:20:21:idi"],
+    }
+    data = ((owner, 10, "", None, None), (plus, 10, "", None, None), (minus, 11, "", 11, None),
+            (custom_plus, 10, "", 11, 10), (custom_minus, 10, "i", 11, 10), (result, 10, "idi", 11, 10))
+    expected = [([STORE, line, function], {"number": number, "continuationTrace": trace, "grown": grown, "reduced": reduced})
+                for line, number, trace, grown, reduced in data]
+    return fixture, expected
+
+
 def odd_divisors(source):
     function = "kotlin_odd_divisor_continuations"
     body = method_lines(source, function)
@@ -7125,6 +7146,7 @@ CASES = {
     "split-class-references": split_class_references,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
+    "split-local-updates": split_local_updates,
     "odd-divisors": odd_divisors,
     "parity-divisors": parity_divisors,
     "forced-bit-divisors": forced_bit_divisors,
