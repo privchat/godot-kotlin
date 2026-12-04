@@ -1,0 +1,128 @@
+{
+  "source_commit": "2af2534264223f14dfe881d487dfe7df40d5c971",
+  "branch": "main",
+  "source": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "base_commit": "54304107c0a7172a1408a066806bf7461acf2c15",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "legacy-dock-icon": 0,
+    "debugger-unsigned-rows": 0,
+    "indexed-map-watch": 0,
+    "engine-accessors": 0,
+    "kbudgetpsireceiverchains": 0,
+    "kbudgetoverlayisolation": 0,
+    "sequence": 0
+  },
+  "codeedit": {
+    "receiver_chain_destinations": 18,
+    "second_buffer_isolation": true
+  },
+  "debugger": {
+    "stops": 8,
+    "watches": 19,
+    "preserved_wire_bits": true,
+    "preview_budget_refusal": true,
+    "expression_objects_leaked": 0,
+    "baseline_expression_objects_leaked": 17
+  },
+  "dock": {
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.6,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-legacy-dock-icon-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.7,
+      "trace": [
+        "CSHARP_LEGACY_DOCK_ICON installed=true cleared=true released=true rebound=true detached=true removal_released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-legacy-dock-icon-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-legacy-dock-icon-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.7,
+      "trace": [
+        "CSHARP_LEGACY_DOCK_ICON installed=true cleared=true released=true rebound=true detached=true removal_released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-legacy-dock-icon-csharp.log",
+      "callbacks": ""
+    }
+  },
+  "archive": {
+    "sha256": "557103d2feb51073884e6bf836f40de0b520b5b940977a3202a9ed874389e7cb",
+    "members": {
+      "after.sha256": "8703bf5f7c88e3f9f4e286cdd99da154bde2a8b59772a7d79c22a017fe8a1744",
+      "archive.py": "491296a428fb2ea1c948240a2a96f6cf8f108ee6138ce4bb3c8b4d69b4716148",
+      "before.sha256": "8703bf5f7c88e3f9f4e286cdd99da154bde2a8b59772a7d79c22a017fe8a1744",
+      "build.zsh": "5324c85714fd1b503164f8b65fb8738ce22dbedbb867e7815daca49f7ad0c5d7",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "031990ab839373491929eb9d2641ce28183fd57b79ed26e1bff4e057892cb060",
+      "csharp/csharp-reference-codesign.log": "f539d2b4086dfc7e948cbd4f88f5ad61e6e34b3d31d4f5d2e19ca342c69a81ee",
+      "csharp/csharp-reference-legacy-dock-icon-csharp-warmup.log": "ddffdd1b8b7e6abe0b5433f4d3bbc1be1a3250cbf3992bb4e86d3182e865b997",
+      "csharp/csharp-reference-legacy-dock-icon-csharp.log": "7436a04370284aa0078757b61a95643e79b8f3ca6318442d15bba35225b701be",
+      "csharp/dotnet-build.log": "6ed95b54e6b8f4e484fa995568ba115102582e6721da56e749cae47850f16840",
+      "csharp/result.json": "7055b0cb240d3c880ac49da294f72f75e5f6c49980d5e0dbf1268e9f3ac8e204",
+      "debugger-unsigned-rows.engine.log": "25fb676452247065ebe31d71a9002250090e7fe39e7150c7dc3369b9bdbdb6ae",
+      "debugger-unsigned-rows.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "debugger-unsigned-rows.log": "fa5b8104524ac5942286bc1bf61b0b450fb7a4822601803e4d6694690f63fe19",
+      "deliver.zsh": "cf60ab0cad776d1a2b58b224c7fb9fa85f63b0329a38584f3f650e6b7242a5fb",
+      "dock-generated-signature.log": "1c3cd26f4b8684f0817f39daf2827dd7d916248b64414ea2dad5fd30fcff2430",
+      "engine-accessors.engine.log": "db26362fc7249445caa69e93258d7971501db45772eea916b71319e411df1bc0",
+      "engine-accessors.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-accessors.log": "ef3c6c8254c647491f630015336bfa44a4679194c0fa32ab43a04a5593423b06",
+      "indexed-map-watch.engine.log": "4c652bb2070e3cc46c930d1865df9876ffb09708ec91b1acda12419bb0c6504f",
+      "indexed-map-watch.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "indexed-map-watch.log": "574f27755cb0a9c141b660aa788a868247dc031b35eb29326adb173e9dea7042",
+      "kbudgetoverlayisolation.engine.log": "9d49dfe1832aa0e2085e8392510a2670a0dbabb0f4e3e2d39ca7cd0c6eb405e7",
+      "kbudgetoverlayisolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetoverlayisolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "kbudgetpsireceiverchains.engine.log": "f870d2e8b945dc5d43bb26487320168341d0f2ab3f8990b26bff7a531aa664ab",
+      "kbudgetpsireceiverchains.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsireceiverchains.log": "fddc443e2e15f3d806469eadb9f266f0e6dc77a43e929cbb75a30d6cb01d93ab",
+      "kotlin/csharp-reference-legacy-dock-icon-kotlin-warmup.log": "23ead16ebf233e3e910d600597f80a55950848fcacc64e70deee5adc75c7808f",
+      "kotlin/csharp-reference-legacy-dock-icon-kotlin.log": "60df8c1f99a27badc4aa67988b566796ec98f1458a7d78a36e7201e7de2ee1d1",
+      "kotlin/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+      "kotlin/result.json": "7523de8d83a10b8120ede5e9fef860c04d0e549426e5960c92e528f2543d785d",
+      "legacy-dock-icon.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "legacy-dock-icon.log": "d8c1a4c02236eb6c372c8f764ab349a329fb750ef441735a4e70852d6bdbc843",
+      "preflight/legacy-dock/manifest.json": "4f16b7643f0ce2e7d8e1e6c9345d480795a0875702cbdd25f374dfec2d449a1e",
+      "preflight/legacy-dock/raw.zip": "bf0f569215aab05ec756ac1160c1edbe793bb8cb8341a4b804f4ae5a18c09415",
+      "preflight/navigation/manifest.json": "c884e4ef7f3022a97a16559179e1e319f836effe272350481f1608f6b1358a50",
+      "preflight/navigation/raw.zip": "b1598c146e47329be383aee86590f6a5ab78b85c4e3e14853cca12e4c72016a9",
+      "preflight/scope-witness/witness.log": "f33e7dad8012666ed954afd739da4ac38c0101f8ddfd1cc1e2c82632b2a028ff",
+      "preflight/scope-witness/witness.py": "b5a88ab9664048188967eff99cb293cc019f12eb7bb3b1d6ea6ef8982c4f61c2",
+      "preflight/unsigned-watch/final-red.engine.log": "8f5d4104bb075a0af97833e178ede66dcc5066dd58ca04353237c733bd21dae3",
+      "preflight/unsigned-watch/final-red.probe.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "preflight/unsigned-watch/final-red.probe.log": "d28429ba8d9c87baa893b16e0be726527d1eae1f80e6533040ac8e12ef5da2f6",
+      "preflight/unsigned-watch/manifest.json": "4065e909407d9fa39d88ba90a546e8e156a730a656abb8ade943ee46e3d2af58",
+      "preflight/unsigned-watch/raw.zip": "a3564139b29a95d253e45c188f0b25d0c419401ac695c6461d7a7937d4d9e5c8",
+      "preflight/unsigned-watch/replay.py": "6530136a227b79e396676ce6b5f7abd337b00dc49498f522d2ac727109bab5df",
+      "preflight/watch-lifetime/interim.engine.log": "04ea72e5eadcb222c80dba585f2b8d2e9932f9e2a1f17979837325eff393dcf6",
+      "preflight/watch-lifetime/leak-controls.tar.gz": "39924307eec671f491586f29dd905e43e4e4975da0c50872e8fe261a4966922a",
+      "retry.zsh": "471ea6f7cdc3a3f6bd07724f58cb8fbd1aaa14cde8e458266aaed207fc92299c",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "c6b9de544200ecab4c7f3e1a5fb725590837925f0095c03d295b80abad4a195f",
+      "update-docs.py": "65342753ded1f573dad495fca4fb77a09be3aed1cff1a6b3535f18824a07115d",
+      "verify.zsh": "13bbb5039f96a862001c44988059e2a3cd72e1bb1fa9840f56788e2a96966695"
+    }
+  }
+}

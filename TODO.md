@@ -66,6 +66,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 同包跨文件工厂导航**。源码超预算时，真实 CodeEdit 通过完整同包候选和显式返回类型匹配 Int／Any 重载。18 个目标与第二标签隔离通过，候选缺失及推断返回类型继续拒绝。 [实跑证据](logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
+
+- [x] **P0-03 · 调试器预览 ULong 容器实参**。方法入口的嵌套列表和字符串键字典按 ULong 解释值，超出 Godot 有符号整型范围的值以精确十进制文本显示。通过实际终端 Watch 核对空值、预览预算和底层传输。复合 Watch 的临时 Expression 构造引用随求值释放，同一回归的泄漏从 17 个降为 0。 [实跑证据](logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
+
+- [x] **P0-05／07 · 旧 Dock 标签图标可清除**。Kotlin 的 EditorPlugin 可为已注册的旧 Dock 标签清除图标。实际标签的安装、清除、纹理释放、重绑、解绑和移除共六项与官方 C# 一致。 [实跑证据](logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
+
 - [x] **P0-02 · 同一编辑缓冲区的顶层工厂导航**。源码超预算时，真实 CodeEdit 对当前草稿中具有显式返回类型的工厂按具名实参选择 Int 或 Any 重载。16 个正式目标、错误实参拒绝、缺精确返回类型拒绝和第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
 
 - [x] **P0-03 · 暂停中的 Kotlin getter 避免重复执行**。从 Kotlin 内部进入 getter 断点时，裸 Watch、self 限定 Watch、Members 及调用者帧均不再重新执行该 getter。5 个停点通过，验证外部入口、不同实例和同名扩展负控。 [实跑证据](logs/development/beta3-p0-main-local-factory-getter-inspector/manifest.json)
