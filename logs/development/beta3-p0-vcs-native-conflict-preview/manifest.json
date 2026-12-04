@@ -1,0 +1,63 @@
+{
+  "source_commit": "15d39e52f985e558005fcd7bc91285d3f9317121",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "531637f10915e5a19a220fb252fb37253610b91ba268481150aefcd8aba64e14",
+  "scope": "Godot native Git Split and Unified views for four real unmerged worktree paths. Use the index ancestor, then ours or theirs when ancestor is absent. Never write the conflict state.",
+  "paths": [
+    "both \u96ea.txt",
+    "add both.txt",
+    "delete ours.txt",
+    "delete theirs.txt"
+  ],
+  "views": 8,
+  "products_unchanged": true,
+  "file_index_refs_and_merge_head_preserved": true,
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "whitespace": 0,
+    "editor": 0
+  },
+  "archive": {
+    "sha256": "454d8bd86b8b41485e2172c9414907cc20ff5da94e0763996c86c77691c9d87f",
+    "members": {
+      "baseline.log": "e27d0cf03cacad1c1dd37e4d5519e072b2b2a3b205a1d828c2a2149cfc8a5058",
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "candidate.build.log": "392c434770549d2eb46301ebd95e3abf34391e2906d879704bed4225000948cc",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.log": "8128477fc53d86c60d46465dad44997d91d86c87e6b7fd343f273751b7657a6a",
+      "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "whitespace.log": "06bedacbc5117c458d29f726b66db057d65c59aab3c1148d052156d7b5e874bf",
+      "whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "editor.log": "4744dab2f8e4141e97256ce3ad91949d49d28230773d62064266950196024177",
+      "editor.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "535274bbecd2194c6646a365ecf431c690282aab0a2d1e77e455312908797978",
+      "source.patch": "3e2774af1c308e402d4f1a19ea1f28fce04b0262ee7a195c9240e3e8ab213235",
+      "products.before.sha256": "23345dae8276ad26e9687dfd032d23b814f3499c18118e9d97adc00431b9df57",
+      "products.after.sha256": "23345dae8276ad26e9687dfd032d23b814f3499c18118e9d97adc00431b9df57",
+      "editor.json": "78bdae39fff149d097a2330f65d4bdd59ca3ae0bef99a77a74fb8af30856d637",
+      "baseline-native.sha256": "ecceb15238072460b1e56b623fc0493a6c5813bd6f43ed2f71128eae1dbf8c77",
+      "baseline-native-source-sha": "4b6ae99ec438ee2fa9d223e11d8366b7401e7bcf46c5503cd687d2216d5ff395",
+      "git-merge-control.log": "d041b7362a1f4e727028a01a107efd2a8ea9ae6478314337b780917b9b998325",
+      "addition.txt.base.patch": "fa0956639ec2e97fe428c4c682741af57cb902c32bada566136e777ad279807e",
+      "addition.txt.combined.patch": "9dd94c68a75bdc9bead217b79509c0e4f64b2470f0c38517f02173796c5cd6bf",
+      "addition.txt.ours.patch": "5a110206571111010894f70dbff6cbd7d33647f10095f8a35fa5f21c56b1b65d",
+      "addition.txt.theirs.patch": "b1d65c121e1bca8a88fe7e5555599a6d903d6b1406229ee53f8790097a396ffe",
+      "both.txt.base.patch": "0dd0e66efd798ac54a8104a561b31424dd220091f5a58b9316e443ef27654d55",
+      "both.txt.combined.patch": "ad5ea89970872079b58b259eb4d3f042a1b03d5e611fb82ba69398016733ec4f",
+      "both.txt.ours.patch": "06b3db67504f17fc14ff0a0cc36f41702faec6a66f94cad89363fec29f84a86c",
+      "both.txt.theirs.patch": "f60277c61d6651d433e215f16f2a9861fbfb545470ebc0378640ebda07f937d3",
+      "delete_ours.txt.base.patch": "d056cdc43a17dddac691f02b8d06f95e243c7a3e162318c5f62f950f90d2eac1",
+      "delete_ours.txt.combined.patch": "3d502d6f9127ae05fe7f9d4bcf5e5499a04da6704bbeb451e14e9b944ba7a1b1",
+      "delete_ours.txt.ours.patch": "3d502d6f9127ae05fe7f9d4bcf5e5499a04da6704bbeb451e14e9b944ba7a1b1",
+      "delete_ours.txt.theirs.patch": "3d502d6f9127ae05fe7f9d4bcf5e5499a04da6704bbeb451e14e9b944ba7a1b1",
+      "delete_theirs.txt.base.patch": "4e4133d9745f8dfb0f8db1501b2e7e56a88682b79f54132c10182a331e8ec154",
+      "delete_theirs.txt.combined.patch": "19290bee9e1a044c5a3d3f42a2c7dce9d8459b9a750ff7f417cbffbfdbebb91f",
+      "delete_theirs.txt.ours.patch": "19290bee9e1a044c5a3d3f42a2c7dce9d8459b9a750ff7f417cbffbfdbebb91f",
+      "delete_theirs.txt.theirs.patch": "19290bee9e1a044c5a3d3f42a2c7dce9d8459b9a750ff7f417cbffbfdbebb91f"
+    }
+  }
+}

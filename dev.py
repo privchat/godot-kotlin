@@ -14992,6 +14992,8 @@ def main():
                       "editor-when-elvis-navigation", env=java_env(), timeout=210).strip())
         print(execute([sys.executable, "parity/editor_vcs_whitespace.py"],
                       "editor-vcs-native-whitespace", timeout=75).strip())
+        print(execute([sys.executable, "parity/editor_vcs_conflict_preview.py"],
+                      "editor-vcs-native-conflict-preview", timeout=75).strip())
         # P5-342: the skipped-virtual denominator split into engine-cited lists, re-derived from the pinned engine tree.
         verify_virtual_census()
         # Selection-only checks: no compiler and no engine, so they run before the expensive probe.

@@ -464,6 +464,8 @@ Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified �
 
 Git 二进制、权限、空文件和删除路径差异。原生暂存和未暂存视图为二进制、权限和空文件变更显示正确路径标题，删除文本显示原路径及实际删行。官方 beta3 在 Split、Unified 实跑 14 个视图，覆盖 Unicode 路径；不为元数据伪造文本差异，工作区、索引和引用保全。相邻编辑器 19 项全部退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-metadata-only/manifest.json)
 
+原生 Git 冲突的工作区差异预览。非空的未合并工作区差异按实际索引阶段比较，优先选共同祖先，无祖先时选择现有一侧。官方 beta3 原生面板实跑双方修改、双方新增和两种修改／删除的 Split 与 Unified，引擎从折叠为标题或空内容恢复到八个有效视图。工作区、索引、合并状态和引用保全，空白及相邻 19 项检查均退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-conflict-preview/manifest.json)
+
 官方 beta3 验收场景树 `_get_configuration_warnings` 的原生 `PackedStringArray` 返回值。适用于 Node 脚本和可挂载于场景节点的 Object 基类 `@Tool` 脚本。Kotlin 反射报告同一返回类型，警告显示和清除两轮行为与官方 .NET 版一致，Kotlin 实例已释放。 [双引擎实跑](../logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
 
 官方 beta3 验收 `ResourceFormatSaver._get_recognized_extensions(Resource)` 的列表返回。Kotlin 反射与原生 PackedStringArray 一致，空列表保持原生类型。公开注册和注销入口核对资源相关的扩展名顺序，保存、UID、十种错误拒绝及释放通过，合法工作流与官方 .NET 对照一致。 [双引擎实跑](../logs/development/beta3-p0-round207-resource-saver-packed-extensions/manifest.json)

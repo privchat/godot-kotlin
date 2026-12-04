@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-06 · 原生 Git 冲突的工作区差异预览**。非空的未合并工作区差异按实际索引阶段比较，优先选共同祖先，无祖先时选择现有一侧。官方 beta3 原生面板实跑双方修改、双方新增和两种修改／删除的 Split 与 Unified，引擎从折叠为标题或空内容恢复到八个有效视图。工作区、索引、合并状态和引用保全，空白及相邻 19 项检查均退出 0。 [实跑证据](logs/development/beta3-p0-vcs-native-conflict-preview/manifest.json)
+
 - [x] **P0-01 · 有界方法调用结果的成员补全**。值接收者经普通或安全方法调用后可按实参重载补全返回类型。809 文件 CodeEdit 从 1/5 恢复为 5/5，覆盖具名、Int 与 String 实参。遗漏精确方法或实际扩展时仍拒绝，未保存文本和磁盘保全。正式预算组和相邻长缓冲用例退出 0。 [实跑证据](logs/development/beta3-p0-method-result-menu/manifest.json)
 
 - [x] **主线联合复验 · 属性链补全、默认值调试、三维导航与原生 Git 差异**。干净提交 `64607e775` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-receiver-default-navigation-metadata/manifest.json)

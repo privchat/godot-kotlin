@@ -721,13 +721,26 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
             if (!isProjectPath(id)) return
             val areaFlags = if (area == 1L) listOf("--cached", "--ignore-submodules=none", "--submodule=short")
                 else listOf("--ignore-submodules=all")
-            val query = (listOf("diff") + areaFlags + patchFlags + listOf("--", id)).toTypedArray()
-            val patch = gitRead(instance, *query) ?: return
+            val query = listOf("diff") + areaFlags + patchFlags
+            val path = listOf("--", id)
+            val patch = gitRead(instance, *(query + path).toTypedArray()) ?: return
             if (area == 2L && patch.isEmpty()) {
                 worktreeGitlinkDiff(project, id)
                     ?: if (hasUntrackedPreviewGrant(project) || linkedUntrackedSelection(project) == id)
                         untrackedFileDiff(project, id) else emptyList()
-            } else gitPatch(patch, commitHistory = false, editorPresentation = true)
+            } else {
+                val preview = if (area == 2L && patch.lineSequence().any {
+                        it.startsWith("diff --cc ") || it.startsWith("diff --combined ") ||
+                            it.startsWith("* Unmerged path ")
+                    }) {
+                    // Godot displays two-way rows. Keep the actual worktree contents and
+                    // use the ancestor when there is one, otherwise the first available side.
+                    val unmerged = gitRead(instance, "ls-files", "--unmerged", *path.toTypedArray()) ?: return
+                    val against = conflictComparisonStage(unmerged, id) ?: return
+                    gitRead(instance, *(query + against + path).toTypedArray()) ?: return
+                } else patch
+                gitPatch(preview, commitHistory = false, editorPresentation = true)
+            }
         }
         else -> return
     }
@@ -736,6 +749,22 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
         return
     }
     fillVirtualArray(result, files)
+}
+
+private fun conflictComparisonStage(unmerged: String, path: String): String? {
+    val stages = mutableSetOf<String>()
+    for (row in unmerged.lineSequence().filter { it.isNotEmpty() }) {
+        val fields = row.substringBefore('\t').split(' ')
+        if (fields.size != 3 || !gitOid.matches(fields[1]) ||
+            decodeGitPath(row.substringAfter('\t', "")) != path ||
+            fields[2] !in setOf("1", "2", "3") || !stages.add(fields[2])) return null
+    }
+    return when {
+        "1" in stages -> "--base"
+        "2" in stages -> "--ours"
+        "3" in stages -> "--theirs"
+        else -> null
+    }
 }
 
 /**
