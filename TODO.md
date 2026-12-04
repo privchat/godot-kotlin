@@ -57,6 +57,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 带局部早退的回调导航**。Kotlin 作者回调允许按当前消费调用的标签局部早退。超预算 CodeEdit 用例从 1/5 提升到 5/5，覆盖早退后的调用、返回表达式内调用和 Unit 裸早退。外层、缺失标签及精确候选缺失仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
+
+- [x] **P0-04 · MeshDataTool 顶点、边与面元数据快照**。编辑并提交网格后保留实际拓扑。工具清空后仍可使用含打包值及 RefCounted 的快照，双格式保存重载核对几何，三类引用均释放。Kotlin 与官方 C# 六项结果一致。 [实跑证据](logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
+
+- [x] **P0-03 · 终端 Watch 区分成员输入和选择器**。官方终端三个停点和 33 次 Watch 通过。嵌套字典、带空格选择器和同名方法标签不会额外读取当前帧属性。裸成员、位置参数、异常和此前短路预读保留。 [实跑证据](logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
+
 - [x] **P0-02 · 显式导入的顶层回调导航**。281 文件的真实 CodeEdit 跳转从 1/5 提升到 5/5，跨包显式导入与重命名导入均按回调参数跳到确切重载。歧义、私有、遮蔽及缺少精确候选时拒绝，第二标签隔离及草稿、光标和磁盘保全通过。 [实跑证据](logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
 
 - [x] **P0-05 · 清空五个骨架衰减曲线入口**。SpringBone 四个有效关节值恢复标量，BoneTwist 断开 Curve 后保留手工权重。官方 C# 与 Kotlin 七项一致，含相邻骨链、双格式重载和释放。 [实跑证据](logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)

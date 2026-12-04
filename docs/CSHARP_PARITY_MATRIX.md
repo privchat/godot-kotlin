@@ -408,7 +408,11 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
+带局部早退的回调导航。Kotlin 作者回调允许按当前消费调用的标签局部早退。超预算 CodeEdit 用例从 1/5 提升到 5/5，覆盖早退后的调用、返回表达式内调用和 Unit 裸早退。外层、缺失标签及精确候选缺失仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
+
 显式导入的顶层回调导航。281 文件的真实 CodeEdit 跳转从 1/5 提升到 5/5，跨包显式导入与重命名导入均按回调参数跳到确切重载。歧义、私有、遮蔽及缺少精确候选时拒绝，第二标签隔离及草稿、光标和磁盘保全通过。 [实跑证据](../logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
+
+终端 Watch 区分成员输入和选择器。官方终端三个停点和 33 次 Watch 通过。嵌套字典、带空格选择器和同名方法标签不会额外读取当前帧属性。裸成员、位置参数、异常和此前短路预读保留。 [实跑证据](../logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
 
 操作符表达式中的处理器导航。保留加号和区间操作符右侧绑定成员引用的准确消费签名。281 文件真实 CodeEdit 跳转由 1/5 提升到 5/5，超预算时仍跳到确切重载，私有、歧义和精确候选遗漏继续拒绝。第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
 
@@ -1089,6 +1093,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](../logs/development/beta3-p0-tab-null-icons/manifest.json)
 
 GraphNode 端口图标与有主元数据。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](../logs/development/beta3-p0-graph-port-resources/manifest.json)
+
+MeshDataTool 顶点、边与面元数据快照。编辑并提交网格后保留实际拓扑。工具清空后仍可使用含打包值及 RefCounted 的快照，双格式保存重载核对几何，三类引用均释放。Kotlin 与官方 C# 六项结果一致。 [实跑证据](../logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
 
 清空五个骨架衰减曲线入口。SpringBone 四个有效关节值恢复标量，BoneTwist 断开 Curve 后保留手工权重。官方 C# 与 Kotlin 七项一致，含相邻骨链、双格式重载和释放。 [实跑证据](../logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
 
