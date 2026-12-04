@@ -2988,6 +2988,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 冻结 `dc8bb92e0` 的关联工作树其余三个文件分片、恢复流程、传输协议、高级操作和索引等八组均退出 0。正式第 4 步继续执行其余门禁。[原始退出码与日志](../logs/development/beta3-formal-dc8-linked-vcs-protocols/manifest.json)
 
+冻结 `dc8bb92e0` 的关联工作树接收流程再通过 HTTPS 21 项、SSH 24 项和 Git daemon 32 项。待应用状态及脚本路径新增两组也退出 0，正式第 4 步继续运行。[本轮原始证据](../logs/development/beta3-formal-dc8-linked-transport-receive/manifest.json)
+
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)

@@ -1,0 +1,40 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "formal_stage_at_capture": 4,
+  "formal_stage_completed": false,
+  "transport_wrappers": {
+    "editor-vcs-linked-https": {
+      "exit": 0,
+      "cases": 21
+    },
+    "editor-vcs-linked-ssh": {
+      "exit": 0,
+      "cases": 24
+    },
+    "editor-vcs-linked-git-daemon": {
+      "exit": 0,
+      "cases": 32
+    }
+  },
+  "transport_cases": 77,
+  "other_wrappers": {
+    "editor-vcs-linked-pending": 0,
+    "path-lifecycle-added": 0
+  },
+  "archive": {
+    "sha256": "7ae0fff64128166046e7631a148c629f81d4c0344e31bf3fec4a68da8ba46cf4",
+    "members": {
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "editor-vcs-linked-git-daemon.json": "144bec2de39584567f4e8eeeb8e21dcf2b5f270545bf72af8386bd4116f2aa61",
+      "editor-vcs-linked-git-daemon.log": "f2b6e3b4207c3ae745a69ab635ae3959120e8dc43964987793317c1892458912",
+      "editor-vcs-linked-https.json": "715ddc47ed35a062574b1d71b82ed977c645f47766d544aa298f90bd1f662a55",
+      "editor-vcs-linked-https.log": "dc23f07af0f0a5f289ec9a0550016ff90cd29000c63f0d0f27fbd907319577a7",
+      "editor-vcs-linked-pending.log": "aa0e1c7833ee354f57a6c43a5339d0e22694a95ce57fec49a086f02833571aab",
+      "editor-vcs-linked-ssh.json": "f0b75ac2e385b0519ac671a00316217f39fb1ce116ceb6e88c4ef66003bb8dd6",
+      "editor-vcs-linked-ssh.log": "a9e2f8e4a9d21256def6d074f1ece347056613f9386df32dac3eedce7e8883fc",
+      "path-lifecycle-added.log": "956e4546dabba7877a21d35255f385620dba577afbeee09887175b397504e9fb"
+    }
+  }
+}

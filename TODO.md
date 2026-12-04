@@ -52,6 +52,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `dc8bb92e0` 的第 4 步已通过 Git 子模块 88 组包装器、93 项用例，覆盖分片续跑、暂存导出和目录恢复。子模块验收仍在继续。[原始退出码与日志](logs/development/beta3-formal-dc8-submodule-checkpoint/manifest.json)
   - 冻结 `dc8bb92e0` 又通过 Git 子模块 98 组、116 项，已归档累计 186 组、209 项。关联工作树预览、应用、首个文件分片和编辑器 VCS 包装器也退出 0。正式第 4 步继续运行。[新增原始退出码与日志](logs/development/beta3-formal-dc8-submodule-tail/manifest.json)
   - 冻结 `dc8bb92e0` 的关联工作树其余三个文件分片、恢复流程、传输协议、高级操作和索引等八组均退出 0。正式第 4 步继续执行其余门禁。[原始退出码与日志](logs/development/beta3-formal-dc8-linked-vcs-protocols/manifest.json)
+  - 冻结 `dc8bb92e0` 的关联工作树接收流程再通过 HTTPS 21 项、SSH 24 项和 Git daemon 32 项。待应用状态及脚本路径新增两组也退出 0，正式第 4 步继续运行。[本轮原始证据](logs/development/beta3-formal-dc8-linked-transport-receive/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
