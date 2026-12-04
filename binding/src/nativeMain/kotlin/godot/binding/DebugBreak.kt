@@ -78,27 +78,28 @@ internal fun beginDebugDirectMethod(
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
     return enterAuthoredDebugFrame(ScriptStackFrame(
         method, caller.state, caller.scriptClass, null, 0,
-        authoredArguments = (formals.indices step 2).map { index -> (formals[index] as String) to formals[index + 1] },
+        authoredArguments = authoredScalarArguments(formals),
     ))
 }
+
+private fun authoredScalarArguments(formals: Array<out Any?>): List<Pair<String, Any?>> =
+    (formals.indices step 2).map { index -> (formals[index] as String) to formals[index + 1] }
 
 internal fun beginDebugMemberOperator(
     receiver: Any?,
     source: String,
     name: String,
     line: Int,
-    argumentName: String?,
-    argumentValue: Any?,
+    vararg formals: Any?,
 ): ScriptStackFrame? {
     if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
         withBindingLock { ScriptBreaks.reason != null }) return null
     val caller = ScriptDebugStack.frameAt(0) ?: return null
     if (caller.continuationLinesBlocked || caller.source != source || receiver !== caller.state.scriptUser) return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
-    // The compiler only provides an initialized scalar actual, without querying the receiver.
-    val arguments = if (argumentName == null) emptyList() else listOf(argumentName to argumentValue)
+    // The compiler only provides initialized scalar actuals, without querying the extension receiver.
     return enterAuthoredDebugFrame(ScriptStackFrame(
-        method, caller.state, caller.scriptClass, null, 0, authoredArguments = arguments,
+        method, caller.state, caller.scriptClass, null, 0, authoredArguments = authoredScalarArguments(formals),
     ))
 }
 

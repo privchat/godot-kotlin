@@ -388,6 +388,8 @@ when 声明的局部接收者可从完整 if 和 try/catch/finally 分支推断�
 同实例、私有、非内联的标量 compareTo 支持独立调试帧。官方 beta3 无头验证四种比较、跨行右操作数和 Long／Int 重载，共 44 个预期停点。局部值、求值顺序、正常及异常单步退出、跨实例和内联拒绝伪停均通过，六组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-scalar-comparison-frames/manifest.json)
 
 同实例私有、非内联的标量 contains 和单标量索引 get 支持独立调试帧。官方 beta3 无头验证 36 个预期停点，包括两种重载、跨行操作数、局部值、求值顺序和异常步出。跨实例与内联无伪停，七组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-membership-index-frames/manifest.json)
+
+同实例私有、非内联的单标量索引 `set` 支持独立调试帧。官方 beta3 无头验证 14 个预期停点，索引和右值各求值一次，帧内可读两个具名实参、旧值及真实写入结果，正常与异常步出均返回调用方。跨实例和内联负例无伪停，八组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-index-set-frames/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)

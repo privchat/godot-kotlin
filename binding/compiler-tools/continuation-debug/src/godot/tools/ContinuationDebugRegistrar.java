@@ -868,23 +868,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "contains" -> operator.getReturnType().equals(builtIns.getBooleanType());
                 default -> false;
             };
-            if ((!prefix && !binary) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+            boolean indexedSet = parameters.size() == 4 && name.equals("set") &&
+                operator.getReturnType().equals(builtIns.getUnitType());
+            if ((!prefix && !binary && !indexedSet) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
-                !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript")) return null;
-            if (binary) {
-                var argument = parameters.get(2);
-                // The resolved body receives an already-evaluated scalar. Never inspect an
-                // arbitrary extension receiver, expand varargs, or replay the caller's operand.
+                !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript") ||
+                (binary && !isDebuggerScalar(operator.getReturnType()))) return null;
+            // The resolved body receives its initialized actual parameters after Kotlin has evaluated
+            // the receiver, index and value. Keep that order and skip unproven object payloads.
+            for (int index = 2; index < parameters.size(); index++) {
+                var argument = parameters.get(index);
                 if (argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
-                    argument.getVarargElementType() != null || !isDebuggerScalar(argument.getType()) ||
-                    !isDebuggerScalar(operator.getReturnType())) return null;
+                    argument.getVarargElementType() != null || !isDebuggerScalar(argument.getType())) return null;
             }
             return operator;
         }
 
         private IrVariable memberOperatorToken(IrSimpleFunction operator, IrBody body) {
+            var returnType = operator.getReturnType();
+            boolean unitSet = operator.getName().asString().equals("set") &&
+                returnType.equals(context.getIrBuiltIns().getUnitType());
             if (operator.isInline() || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                !isDebuggerScalar(operator.getReturnType()) || !(body instanceof IrBlockBody block) ||
+                (!unitSet && !isDebuggerScalar(returnType)) || !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
             var declaration = site(operator.getStartOffset());
             var start = site(body.getStartOffset());
@@ -902,12 +907,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 operator.getName().asString()));
             begin.getArguments().set(3, BuildersKt.IrConstImpl(o, o, types.getIntType(), IrConstKind.Int.INSTANCE,
                 declaration.line() + 1));
-            var argument = operator.getParameters().size() == 3 ? operator.getParameters().get(2) : null;
-            var stringType = beginMemberOperator.getOwner().getParameters().get(4).getType();
-            begin.getArguments().set(4, argument == null ? IrConstImpl.Companion.constNull(o, o, stringType) :
-                IrConstImpl.Companion.string(o, o, types.getStringType(), argument.getName().asString()));
-            begin.getArguments().set(5, boxedAccessorValue(argument, o));
-            return scope.createTemporaryVariable(argument == null ? begin : activeDebugEntry(begin),
+            var formals = new ArrayList<IrVarargElement>();
+            var parameters = operator.getParameters();
+            for (int index = 2; index < parameters.size(); index++) {
+                var argument = parameters.get(index);
+                formals.add(IrConstImpl.Companion.string(o, o, types.getStringType(), argument.getName().asString()));
+                formals.add(boxedAccessorValue(argument, o));
+            }
+            var arrayType = beginMemberOperator.getOwner().getParameters().get(4).getType();
+            begin.getArguments().set(4, BuildersKt.IrVarargImpl(o, o, arrayType, types.getAnyNType(), formals));
+            return scope.createTemporaryVariable(activeDebugEntry(begin),
                 "debugMemberOperatorFrame", false, IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(),
                 begin.getType(), o, o, false);
         }

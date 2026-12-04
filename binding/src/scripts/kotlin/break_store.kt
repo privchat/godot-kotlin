@@ -7270,6 +7270,53 @@ class BreakStore : GodotScript() {
         return "$included:$excluded:$indexed:${1 in local}:${local[3]}:$continuationTrace:${foreign.continuationTrace}" // lookup frame negatives
     }
 
+    private operator fun MemberWriteFrameBoard.set(`slot key`: Int, `assigned value`: Long) { // indexed set frame declaration
+        val previous = stored // indexed set frame local
+        continuationTrace += "S" // indexed set frame snapshot
+        if (`slot key` < 0) throw IndexOutOfBoundsException("negative authored slot")
+        stored = previous + `slot key` + `assigned value` // indexed set frame store
+        continuationTrace += "W"
+    }
+
+    private operator fun MemberWriteFrameBoard.get(slot: Int): Long {
+        continuationTrace += "G"
+        return stored + slot
+    }
+
+    private inline operator fun InlineMemberWriteFrameBoard.set(slot: Int, value: Long) {
+        continuationTrace += "I" // indexed set frame inline
+        stored += slot + value
+    }
+
+    fun kotlin_private_member_index_set(throwing: Boolean): String {
+        continuationTrace = ""
+        val callerBase = 30L
+        val board = MemberWriteFrameBoard(callerBase)
+        val caught = try {
+            board.also { continuationTrace += "r" }[ // indexed set frame call
+                (run { continuationTrace += "i"; if (throwing) -1 else 2 }), // indexed set frame index
+            ] =
+                (run { continuationTrace += "v"; 7L }) // indexed set frame operand
+            continuationTrace += "c" // indexed set frame resume
+            false
+        } catch (_: IndexOutOfBoundsException) {
+            continuationTrace += "e" // indexed set frame caught
+            true
+        }
+        val read = board[1]
+        return "$read:$caught:$continuationTrace"
+    }
+
+    fun kotlin_private_member_index_set_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val foreignBoard = MemberWriteFrameBoard(30L)
+        with(foreign) { foreignBoard[3] = 4L }
+        val inlineBoard = InlineMemberWriteFrameBoard(30L)
+        inlineBoard[2] = 3L
+        return "${foreignBoard.stored}:${inlineBoard.stored}:$continuationTrace:${foreign.continuationTrace}" // indexed set frame negatives
+    }
+
     fun kotlin_member_extension_prefix(enabled: Boolean): String {
         continuationTrace = ""
         var count = 1L
@@ -13106,6 +13153,8 @@ private class MemberScalarOrdering(val value: Long)
 private class InlineMemberScalarOrdering(val value: Long)
 private class MemberReadFrameValue(val limit: Int)
 private class InlineMemberReadFrameValue(val limit: Int)
+private class MemberWriteFrameBoard(var stored: Long)
+private class InlineMemberWriteFrameBoard(var stored: Long)
 private class MemberPrefixValue(val value: Long)
 private class InlineMemberPrefixValue(val value: Long)
 

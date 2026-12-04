@@ -161,6 +161,8 @@
 
 - [x] **P0-03 · 私有包含及索引读取独立帧**。同实例私有、非内联的标量 contains 和单标量索引 get 支持独立调试帧。官方 beta3 无头验证 36 个预期停点，包括两种重载、跨行操作数、局部值、求值顺序和异常步出。跨实例与内联无伪停，七组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-membership-index-frames/manifest.json)
 
+- [x] **P0-03 · 私有单索引写入独立帧**。同实例私有、非内联的单标量索引 `set` 支持独立调试帧。官方 beta3 无头验证 14 个预期停点，索引和右值各求值一次，帧内可读两个具名实参、旧值及真实写入结果，正常与异常步出均返回调用方。跨实例和内联负例无伪停，八组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-index-set-frames/manifest.json)
+
 - [x] **合入后专项复验**。从干净提交 95f8d766 一次构建 Kotlin/Native 和编辑器组件。使用同一构建，官方 beta3 验证设备状态与清理、11 个成员扩展调试停点、第二标签四次未保存修改和字体缓存。八个命令均退出 0。[统一产物与日志](logs/development/beta3-p0-device-debugger-overlay-font-integrated/manifest.json)
 
 - [x] **TriangleMesh、独立调试帧和导出编辑器联合复验**。从干净提交 37d478f11 构建同一原生库和编辑器组件，运行 TriangleMesh、私有前缀三组调试、本地设备状态、第二标签及图标交接。十条命令均退出 0，实跑前后产物摘要一致。[统一证据](logs/development/beta3-p0-mesh-private-prefix-export-overlay-integrated/manifest.json)
@@ -201,7 +203,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 同一冻结候选第 4 步的 Git 子模块恢复整组 178 项均退出 0。其余门禁仍按正式整轮核验。[Git 恢复整组证据](logs/development/beta3-formal-stage4-vcs-recovery-group/manifest.json)
   - 正式第 4 步的 Git 高级操作、传输协议和四个关联工作树文件分片已通过。四分片共 138 项。[退出码与原始日志](logs/development/beta3-formal-stage4-linked-file-shards/manifest.json)
   - 正式关联工作树补过 6 项重型文件操作、21 项 HTTPS、24 项 SSH 和 32 项 Git daemon。异步导航 27 项、模块可见性 9 项及次级构造器 7 项也均通过。[原始退出记录](logs/development/beta3-formal-stage4-linked-transport-and-navigation/manifest.json)
-  - 正式第 4 步的 240 个作者位置远程调试用例中，游戏进程与接收器均退出 0。无头原生断点表、插件生命周期和 Debug／Release 编辑器导出专项也已通过。第 4 步的最终退出码仍待收齐。[原始证据](logs/development/beta3-formal-stage4-debugger-and-editor-pipeline/manifest.json)
+  - 正式第 4 步的 240 个作者位置远程调试用例中，游戏进程与接收器均退出 0。无头原生断点表、插件生命周期和 Debug／Release 编辑器导出专项也已通过。第 4 步最终退出 0。[原始证据](logs/development/beta3-formal-stage4-debugger-and-editor-pipeline/manifest.json)
   - 正式第 5 至 7 步的 Debug、Release 导出与无头示例项目均退出 0。两个产物各通过 64 个打包场景，所有权计数归零，已直接核对 PCK、引擎和应用内动态库摘要。[产物清单及原始日志](logs/development/beta3-formal-dual-export-and-demo/manifest.json)
   - 正式第 8 步官方 .NET 对照整组退出 0，记录 210 条通过标记及 Kotlin／C# 原始对照日志。Analysis API 与 Arity 门禁继续验收。[整组证据](logs/development/beta3-formal-csharp-reference-completed/manifest.json)
   - Analysis API 的四个属性导航串行用例已按原断言实跑。整组复验 117.4 秒退出 0，原 100 秒上限已修正。[超时与复验](logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)

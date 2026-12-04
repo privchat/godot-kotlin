@@ -5278,6 +5278,52 @@ def private_member_lookup_negative(source):
     }, [([STORE, resumed, function], {"continuationTrace": "", "bound": None, "grid index": None})]
 
 
+def private_member_index_set(source):
+    function = "kotlin_private_member_index_set"
+    marked = {text.split("// indexed set frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// indexed set frame " in text}
+    called, index, operand, declaration, local, snapshot = [
+        marked[stage] for stage in ("call", "index", "operand", "declaration", "local", "snapshot")
+    ]
+    snapshots, stacks = [], []
+    for throwing in (False, True):
+        rows = (
+            (called, False, "", None),
+            (index, False, "r", None),
+            (operand, False, "ri", None),
+            (declaration, True, "riv", None),
+            (local, True, "riv", None),
+            (snapshot, True, "riv", 30),
+            (marked["caught" if throwing else "resume"], False, "rivS" if throwing else "rivSW", None),
+        )
+        for line, own, trace, previous in rows:
+            frame = "set" if own else function
+            stack = [6, STORE, line, frame, STORE, operand, function] if own else [3, STORE, line, frame]
+            values = {"callerBase": None if own else 30, "slot key": (-1 if throwing else 2) if own else None,
+                      "assigned value": 7 if own else None, "previous": previous, "continuationTrace": trace}
+            stacks.append(stack)
+            snapshots.append(([STORE, line, frame], values))
+    return {
+        "anchors": [called], "step_after": [called, index, operand, declaration, local], "out_after": [snapshot],
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "calls": [[function, False], [function, True]],
+        "unique_locals": ["slot key", "assigned value", "previous", "callerBase"],
+        "results": ["40:false:rivSWcG", "31:true:rivSeG"],
+    }, snapshots
+
+
+def private_member_index_set_negative(source):
+    function = "kotlin_private_member_index_set_negative"
+    marked = {text.split("// indexed set frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// indexed set frame " in text}
+    resumed = marked["negatives"]
+    return {
+        "anchors": [marked[stage] for stage in ("declaration", "local", "snapshot", "store", "inline", "negatives")],
+        "calls": [[function]], "results": ["37:35:I:SW"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"continuationTrace": "I", "previous": None, "assigned value": None})]
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7619,6 +7665,8 @@ CASES = {
     "private-member-ordering-negative": private_member_ordering_negative,
     "private-member-lookup-frames": private_member_lookup_frames,
     "private-member-lookup-negative": private_member_lookup_negative,
+    "private-member-index-set": private_member_index_set,
+    "private-member-index-set-negative": private_member_index_set_negative,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,
