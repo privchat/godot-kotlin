@@ -1,0 +1,44 @@
+{
+  "headless": true,
+  "tested_source_sha": "c02be5dee1b194605ba25c6af5a0bc0e868bc259",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "official_engine_signature_exit": 0,
+  "official_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "0f61167e3fdd700b6871a4d17a09fe1867dc97052bf175194ff9b41243102a92",
+  "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "original_probe_sha256": "77920925c2075447d83a8018239b70a38c89c3f48674b55525602de3f1dd6769",
+  "focused_probe_sha256": "efae9eacf62741e3b6c47dbe48dd0976ae50445d29876095c559627fd8269260",
+  "production_host_sha256": "57993902980630e81ef8972cfbe8f95391d5469063455c23b90d787ca2bfa408",
+  "traced_host_sha256": "fad4033fc2c528779b5ff336bb920e0c30fbc3f4c94ac94fedbcc6befa7811e7",
+  "command": "python3 -B -u parity/editor_tooling.py --compiler --skip-compiler-context --only kcompilercompletion",
+  "scope": "Original CodeEdit initial dirty second-tab completion, changed-type revision, stdlib plus private/public member and dirty definition checks. Four added overlay-only revisions keep the requesting text and prefix unchanged, alternating two distinct member menus. Blocks after the original tab scope omitted. Host adds observability only.",
+  "original_assertions_passed": true,
+  "overlay_only_revisions_passed": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "overlay_only_elapsed_ms": [
+    12257,
+    12025,
+    11886,
+    12558
+  ],
+  "compiler_observed_dirty_overlay_requests": 5,
+  "exit": 0,
+  "raw_member_sha256": {
+    "engine.log": "059adffad72735d80ba17a188189515cfaa2ba07913f119f933423862d4adf1c",
+    "runner.log": "009e18d4b7a1479d6680e5aac77075647dae502d8cb2689d309f94702946e9db",
+    "repo-host.jsonl": "bacefe287b9d021f8e7fcbbf37971d2bce9ca746d8b46d23b4fd406f0b9c2f3a",
+    "result.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "base.sha": "3d31ea68c9ff5ba83a2ee603d6f151f7020ce79e6cea9bb13c7bf8c98e3909d0",
+    "provenance.sha": "ba6f449dbc9a6aec57a443dac898457c04409fd514a140b63631b8ea98321bc1",
+    "fixture.sha": "a9308858538c814b75622d5b866816de48e38130e594a0e657b3c253f6ca94c1",
+    "codesign.log": "686e8841cf5cc292e052e14603a8b8cb12af19df8cae05d10794a5913fd59e06",
+    "codesign.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "codesign-authorized.log": "4fac51eccf34e97da876a04f5c4a35e8a92fd50462e60fd3209c3902ec221b03",
+    "codesign-authorized.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  "raw_zip_sha256": "192a1201ea0c9fc5dba259795d9637d222fc9ec1c59d097d0f7fe5d74db0f4ca"
+}

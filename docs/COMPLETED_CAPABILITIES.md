@@ -65,6 +65,8 @@
 
 - 超预算 CodeEdit 已验收 Elvis 的 return／throw 提前退出以及后续非空成员导航，包括 Unit 返回。错型退出与遗漏更窄可空工厂时拒绝。 [专项验收](../logs/development/beta3-p0-psi-elvis-exits/result.json)
 
+- 官方 beta3 CodeEdit 已复验第二标签补全。请求文本和前缀固定，连续四次仅修改未保存草稿，候选随类型交替更新。原有磁盘一致性断言通过，进程退出 0。 [重复编辑专项](../logs/development/beta3-second-tab-overlay-repeat/manifest.json)
+
 - 超预算 CodeEdit 已验收第二标签页的无关编译错误隔离。同一草稿加入较窄重载即可改变目的地，相关错误会拒绝跳转，撤回后恢复原准确目标。两个缓冲区与磁盘均保全。 [专项验收](../logs/development/beta3-p0-disjoint-overlay-isolation/result.json)
 
 - 超预算 CodeEdit 已验收绑定函数值调用结果的成员导航。直接局部接收者、属性链接收者、显式函数类型和复制绑定均准确定位。实参错型或遗漏更具体扩展时拒绝。 [专项验收](../logs/development/beta3-p0-psi-bound-reference-results/result.json)

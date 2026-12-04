@@ -4,7 +4,7 @@
 
 ## 最近已验收
 
-- [x] **第二标签补全与缓冲区隔离**。真实 CodeEdit 验证第二标签的首次补全与未保存修订均生效，磁盘内容保持一致。跨标签导航另有专项证据。[补全](logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json) · [隔离](logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json)
+- [x] **第二标签补全与缓冲区隔离**。真实 CodeEdit 验证第二标签的首次补全与未保存修订均生效，磁盘内容保持一致。保持请求文本和前缀相同，仅修改未保存草稿，连续四次交替返回正确候选。[四次修订复验](logs/development/beta3-second-tab-overlay-repeat/manifest.json) · [补全](logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json) · [隔离](logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json)
 - [x] **非空接收者导航**。真实 CodeEdit 通过 `!!` 接收者的补全和跳转探针。[无头实跑](logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
 - [x] **Vector2i 导入选项**。官方标准版与 .NET 版实跑后，三份对应的 Kotlin 与 C# PNG 产物逐字节一致。[实跑及产物校验](logs/development/beta3-p0-round178-null-vector-recovery/import.json)
 - [x] **Git 恢复边界**。四组恢复专项均按预期退出，覆盖超限拒绝及工作区保全。[原命令与退出码](logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
