@@ -9887,6 +9887,12 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             }
         ) {
             line("    frame.returnDouble($call.toDouble().takeIf { it.isFinite() } ?: 0.0)")
+        } else if (method.name == "_get_customization_configuration_hash" && method.arguments.isEmpty() &&
+            method.returnType == "ULong" && engineDerives(script.baseType, "EditorExportPlugin")
+        ) {
+            // GDVIRTUAL converts Variant INT to uint64_t here. Carry the full bit pattern
+            // without changing the signed Variant boundary for ordinary ULong methods.
+            line("    frame.returnLong($call.toLong())")
         } else if (method.name == "_get_priority" && method.arguments.isEmpty() &&
             method.returnType in setOf("Double", "Float") && engineDerives(script.baseType, "EditorImportPlugin")
         ) {

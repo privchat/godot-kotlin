@@ -1,0 +1,370 @@
+{
+  "base_sha": "7969b66f36432f83ad27e1dde84d76bca8a729bd",
+  "scope": "P0-05 / P0-07 native uint64 export customization cache hash",
+  "tested_hashes": [
+    "0x80000000FFFFFFFF",
+    "0xFFFFFFFFFFFFFFFF"
+  ],
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "official_standard_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "commands": {
+    "kotlin": "python3 parity/export-customization/run.py --logs <output>",
+    "csharp": "python3 parity/export-customization/csharp.py --mono-archive <locked-archive> --runtime-engine <official-standard> --logs <output>",
+    "signed_control": "python3 parity/export-copy-handoff/run.py <output> --language kotlin",
+    "unsigned_control": "Godot --headless --path <isolated-project> --script parity/ulong-rows/probe.gd"
+  },
+  "exit_codes": {
+    "baseline.build": 0,
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "csharp": 0,
+    "signed-control": 0,
+    "unsigned-control.import": 0,
+    "unsigned-control": 0,
+    "engine.codesign": 0
+  },
+  "baseline_stale_pack": {
+    "one": {
+      "export_exit": 0,
+      "read_exit": 0,
+      "cache_directories": [
+        "3111468149"
+      ],
+      "pack_sha256": "2791779fec7f2f7ede45c9ce91c74ae188a89af705eb4e471e58680953791665",
+      "callback_errors": 1,
+      "pack_marker": "EXPORT_CUSTOMIZATION_PAYLOAD mode=one direct=true linked=true scene=true",
+      "customized_resource_callbacks": 2,
+      "customized_scene_callbacks": 1
+    },
+    "two": {
+      "export_exit": 0,
+      "read_exit": 1,
+      "cache_directories": [
+        "3111468149"
+      ],
+      "pack_sha256": "2791779fec7f2f7ede45c9ce91c74ae188a89af705eb4e471e58680953791665",
+      "callback_errors": 1,
+      "pack_marker": "EXPORT_CUSTOMIZATION_PAYLOAD mode=two direct=false linked=false scene=false",
+      "customized_resource_callbacks": 0,
+      "customized_scene_callbacks": 0
+    }
+  },
+  "kotlin": {
+    "engine": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "language": "kotlin",
+    "runtime_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "authored": {
+      "payload.tres": "88a4ab79d1fbd14f5c832d91b24b2d767e5abf4268acbd52f261e1f828548c31",
+      "payload.tscn": "eb43b47d8e4d9072a42a62878637943bdecb39676bd89cb46bbb5c466b45d9b4"
+    },
+    "exports": {
+      "first": {
+        "mode": "one",
+        "pack_sha256": "aa6dde5365391a0f1058b2c655270819e426f87cc5f5b5f91a68d93222654595",
+        "callbacks": [
+          "customize:resources:begin:one",
+          "customize:scenes:begin:one",
+          "customize:scene:one:res://customization/payload.tscn",
+          "customize:resource:one:",
+          "customize:resource:one:res://customization/payload.tres",
+          "customize:resources:end:one:made=2",
+          "customize:scenes:end:one",
+          "customize:source_cache:original=true"
+        ],
+        "cache_directories": [
+          "1337554081"
+        ],
+        "shutdown": {
+          "instance_create": 1,
+          "instance_free": 1,
+          "owned_open": 2,
+          "owned_released": 2,
+          "owned_live": 0
+        },
+        "source_unchanged": true
+      },
+      "cached": {
+        "mode": "one",
+        "pack_sha256": "aa6dde5365391a0f1058b2c655270819e426f87cc5f5b5f91a68d93222654595",
+        "callbacks": [
+          "customize:resources:begin:one",
+          "customize:scenes:begin:one",
+          "customize:resources:end:one:made=0",
+          "customize:scenes:end:one",
+          "customize:source_cache:original=true"
+        ],
+        "cache_directories": [
+          "1337554081"
+        ],
+        "shutdown": {
+          "instance_create": 1,
+          "instance_free": 1,
+          "owned_open": 0,
+          "owned_released": 0,
+          "owned_live": 0
+        },
+        "source_unchanged": true
+      },
+      "changed": {
+        "mode": "two",
+        "pack_sha256": "77f6f51583b2acc4a97223d994059786a5d16a6c1c75c77e2f994bb3d011abbc",
+        "callbacks": [
+          "customize:resources:begin:two",
+          "customize:scenes:begin:two",
+          "customize:scene:two:res://customization/payload.tscn",
+          "customize:resource:two:",
+          "customize:resource:two:res://customization/payload.tres",
+          "customize:resources:end:two:made=2",
+          "customize:scenes:end:two",
+          "customize:source_cache:original=true"
+        ],
+        "cache_directories": [
+          "1337554081",
+          "2617571614"
+        ],
+        "shutdown": {
+          "instance_create": 1,
+          "instance_free": 1,
+          "owned_open": 2,
+          "owned_released": 2,
+          "owned_live": 0
+        },
+        "source_unchanged": true
+      },
+      "disabled": {
+        "mode": "off",
+        "pack_sha256": "cf192e72f470f1c4b754d462cbba03eda2fea7c520873b822a4ea2cc05b213f6",
+        "callbacks": [],
+        "cache_directories": [
+          "133200997",
+          "1337554081",
+          "2617571614"
+        ],
+        "shutdown": {},
+        "source_unchanged": true
+      }
+    },
+    "lifecycle_rounds": 2,
+    "headless": true,
+    "binding_sha256": "1759dd2847cc20fde987fad57586840a3533809b58d69594f85b7788a579c8a1"
+  },
+  "csharp": {
+    "engine": "4.8.beta3.mono.official.c51ff06e8",
+    "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "language": "csharp",
+    "runtime_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "authored": {
+      "payload.tres": "88a4ab79d1fbd14f5c832d91b24b2d767e5abf4268acbd52f261e1f828548c31",
+      "payload.tscn": "eb43b47d8e4d9072a42a62878637943bdecb39676bd89cb46bbb5c466b45d9b4"
+    },
+    "exports": {
+      "first": {
+        "mode": "one",
+        "pack_sha256": "c5a23d3c80d46b74babdf2f3bbd4974e7f76d5007ec3b2188c8aed4669783e87",
+        "callbacks": [
+          "customize:factory:constructed:v1",
+          "customize:factory:sentinel:ExportCustomizationFactory:v1",
+          "customize:name",
+          "customize:factory:exporter:KotlinExportCustomization",
+          "customize:name",
+          "customize:name",
+          "customize:name",
+          "customize:name",
+          "customize:resources:begin:one",
+          "customize:name",
+          "customize:scenes:begin:one",
+          "customize:name",
+          "customize:scene:one:res://customization/payload.tscn",
+          "customize:resource:one:",
+          "customize:resource:one:res://customization/payload.tres",
+          "customize:resources:end:one:made=2",
+          "customize:scenes:end:one",
+          "customize:source_cache:original=true"
+        ],
+        "cache_directories": [
+          "1337554081"
+        ],
+        "shutdown": {},
+        "source_unchanged": true
+      },
+      "cached": {
+        "mode": "one",
+        "pack_sha256": "c5a23d3c80d46b74babdf2f3bbd4974e7f76d5007ec3b2188c8aed4669783e87",
+        "callbacks": [
+          "customize:factory:constructed:v1",
+          "customize:factory:sentinel:ExportCustomizationFactory:v1",
+          "customize:name",
+          "customize:factory:exporter:KotlinExportCustomization",
+          "customize:name",
+          "customize:name",
+          "customize:name",
+          "customize:name",
+          "customize:resources:begin:one",
+          "customize:name",
+          "customize:scenes:begin:one",
+          "customize:name",
+          "customize:resources:end:one:made=0",
+          "customize:scenes:end:one",
+          "customize:source_cache:original=true"
+        ],
+        "cache_directories": [
+          "1337554081"
+        ],
+        "shutdown": {},
+        "source_unchanged": true
+      },
+      "changed": {
+        "mode": "two",
+        "pack_sha256": "93746393678da7bdda31ef629a1ea51007ef0bc090c283c71eb8e8cbe2fe94f4",
+        "callbacks": [
+          "customize:factory:constructed:v1",
+          "customize:factory:sentinel:ExportCustomizationFactory:v1",
+          "customize:name",
+          "customize:factory:exporter:KotlinExportCustomization",
+          "customize:name",
+          "customize:name",
+          "customize:name",
+          "customize:name",
+          "customize:resources:begin:two",
+          "customize:name",
+          "customize:scenes:begin:two",
+          "customize:name",
+          "customize:scene:two:res://customization/payload.tscn",
+          "customize:resource:two:",
+          "customize:resource:two:res://customization/payload.tres",
+          "customize:resources:end:two:made=2",
+          "customize:scenes:end:two",
+          "customize:source_cache:original=true"
+        ],
+        "cache_directories": [
+          "1337554081",
+          "2617571614"
+        ],
+        "shutdown": {},
+        "source_unchanged": true
+      },
+      "disabled": {
+        "mode": "off",
+        "pack_sha256": "7d74f443f8c89838e669c4f9b1d76c8f6217c4e81e06880800355dadcba13865",
+        "callbacks": [],
+        "cache_directories": [
+          "133200997",
+          "1337554081",
+          "2617571614"
+        ],
+        "shutdown": {},
+        "source_unchanged": true
+      }
+    },
+    "lifecycle_rounds": 2,
+    "headless": true,
+    "assembly_sha256": "05bdb0a01f5a3e3f6c86d0b1c2b6a592800877a51fa1d168c0878e188ecdcc60",
+    "provenance": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "build": {
+      "exit": 0,
+      "seconds": 1.2,
+      "assembly_sha256": "05bdb0a01f5a3e3f6c86d0b1c2b6a592800877a51fa1d168c0878e188ecdcc60"
+    },
+    "dotnet_sdk": "10.0.403",
+    "scope": "C# editor-only customization of a data-only PCK; no managed runtime publishing."
+  },
+  "signed_control": {
+    "passed": true,
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "cases": {
+      "kotlin": {
+        "passed": true,
+        "authored": {
+          "accepted.tscn": "aa900ab91b9a47e86fc740ef888221c840a2b98aa5d7b0b7c5149fe7e1da96bf",
+          "declined.tres": "5e47e76acfe2ddb16352ae2402a811bca521a37e36e270cf8b81715d136764d3",
+          "declined.tscn": "b9e3f77cd42f5c45c2496bd0a518f03dcea23e44e6847f394905de3db99ae734",
+          "direct.tres": "ddd52df5183d6d77fc177dac42b9eec4a4bbc9c5542bddf9a84a76de41561ab8"
+        },
+        "exports": {
+          "first": {
+            "pack_sha256": "bee05ef3532134e832b8d10ec5c92e6bce8bf01721c124402ba9fae057d52b62",
+            "callbacks": [
+              "handoff:resources=3 declined=true immediate=true",
+              "handoff:scenes=2 retired=true"
+            ],
+            "shutdown": {
+              "instance_create": 1,
+              "instance_free": 1,
+              "owned_open": 3,
+              "owned_released": 3,
+              "owned_live": 0
+            },
+            "passed": true
+          },
+          "cached": {
+            "pack_sha256": "bee05ef3532134e832b8d10ec5c92e6bce8bf01721c124402ba9fae057d52b62",
+            "callbacks": [
+              "handoff:resources=0 declined=true immediate=true",
+              "handoff:scenes=0 retired=true"
+            ],
+            "shutdown": {
+              "instance_create": 1,
+              "instance_free": 1,
+              "owned_open": 0,
+              "owned_released": 0,
+              "owned_live": 0
+            },
+            "passed": true
+          },
+          "disabled": {
+            "pack_sha256": "ca95d94b98c73a138b42e05450ddfba760b230c5a033a97b6edaa18a77caefba",
+            "callbacks": [],
+            "shutdown": {},
+            "passed": true
+          }
+        },
+        "lifecycle_rounds": 2,
+        "dotnet_build": null
+      },
+      "passed": true
+    },
+    "standard": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "codesign_exit": 0,
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+    },
+    "kotlin_binding_sha256": "1759dd2847cc20fde987fad57586840a3533809b58d69594f85b7788a579c8a1"
+  },
+  "native_built_deployed_sha256": {
+    "baseline": [
+      "0dd9956538d145009d385029efa0057ccdb3ec8d24af00c3002985f2dcf13a05",
+      "0dd9956538d145009d385029efa0057ccdb3ec8d24af00c3002985f2dcf13a05"
+    ],
+    "candidate": [
+      "1759dd2847cc20fde987fad57586840a3533809b58d69594f85b7788a579c8a1",
+      "1759dd2847cc20fde987fad57586840a3533809b58d69594f85b7788a579c8a1"
+    ]
+  },
+  "cache_directories_match": true,
+  "source_patch_sha256": "a3cb1ab9cdc1d09125d756e864db8eec1ee0fd56e6fd4e217181972fb420681d",
+  "raw_zip_sha256": "f62943f9774d9bb04039eaba2e2f66d8c8d9e2c05608935f06c834ee70a11b56"
+}

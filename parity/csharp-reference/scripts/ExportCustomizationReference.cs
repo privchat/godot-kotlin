@@ -40,7 +40,8 @@ public partial class ExportCustomizationReference : EditorExportPlugin
         return true;
     }
 
-    public override ulong _GetCustomizationConfigurationHash() => _mode == "two" ? 2UL : 1UL;
+    public override ulong _GetCustomizationConfigurationHash() =>
+        _mode == "two" ? ulong.MaxValue : 0x80000000_FFFFFFFFUL;
 
     public override Resource _CustomizeResource(Resource resource, string path)
     {

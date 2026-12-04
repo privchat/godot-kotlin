@@ -1988,6 +1988,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 真实 CodeEdit 裸类型别名、条件与范围调试、StyleBox、已对齐子模块和导出资源定制已验收。 [整批证据](../logs/development/beta3-sibling-alias-conditions-stylebox-submodules-export/README.md)
 
+导出自定义回调保留完整 UInt64 哈希。官方 beta3 Kotlin 与 .NET 导出均复用同一哈希的缓存，并为低 32 位相同而高位不同的哈希选择不同缓存。PCK 内的资源和场景与当前配置一致，原始资源保持不变，实例与持有引用均释放。 [双引擎导出实跑](../logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
+
 ### 官方 beta3 Kotlin 引用、GLB 与整型容器
 
 真实 CodeEdit、远程调试、GLB 往返、嵌套整数方法和 Git 缓存恢复已验收。 [专项与整批证据](../logs/development/beta3-klib-references-glb-int64-git-cache/README.md)

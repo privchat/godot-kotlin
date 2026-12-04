@@ -37,7 +37,8 @@ class KotlinExportCustomization : EditorExportPlugin() {
         return true
     }
 
-    fun _get_customization_configuration_hash(): Long = if (mode == "two") 2L else 1L
+    fun _get_customization_configuration_hash(): ULong =
+        if (mode == "two") ULong.MAX_VALUE else 0x80000000_FFFFFFFFUL
 
     fun _customize_resource(resource: GodotObject?, path: String): RefCounted? {
         if (resource?.className != "Resource") return null

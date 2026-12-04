@@ -97,6 +97,8 @@ TextServerExtension 的文本方向、推断方向、排列方向和区间主导
 - `EditorExportPlatform.saveProjectArchive` 在实际导出回调中为 PCK、ZIP、嵌入 PCK 和两个补丁入口返回分离的共享库记录。有错误时返回 GodotError，整批元数据必须有效。嵌入范围保留引擎的 64 位起点和长度，底层文件保存在引擎中完成。[官方对照](../logs/development/beta3-p0-editor-export-archives/result.json)
 - `@Tool EditorExportPlugin` 可从资源和场景自定义回调分别返回 `ExportResourceCopy` 和 `ExportSceneCopy`，在同一原生回调中编辑复制品。接受资源复制品时先将引用交给原生返回值，再归还临时 Kotlin 持有。接受场景复制品时交付脱离场景树的新根，并释放旧临时根。拒绝复制品时释放复制品，导出器继续处理原对象。官方普通版和 .NET 对照核对实际 PCK、嵌套资源、场景子节点、缓存、禁用和释放。[官方对照](../logs/development/beta3-p0-export-copy-handoff/result.json)
 
+- `EditorExportPlugin._get_customization_configuration_hash(): ULong` 使用全部 64 位作为原生导出缓存键。同一哈希复用缓存，高位变化会触发重新定制。普通 ULong 方法仍受有符号 Variant 范围约束。 [双引擎导出实跑](../logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
+
 - `MultiplayerPeerExtension._put_packet_script` 的完整 `GodotError` 值在引擎窄化前校验。六个超宽或未定义值由公开 `put_packet` 返回 FAILED。实际 Kotlin 与 C# 核对合法返回、二进制载荷、调用次数、恢复与释放。[验收](../logs/development/beta3-p0-multiplayer-packet-errors/manifest.json)
 
 - `MultiplayerAPIExtension` 的轮询、RPC、对象配置添加和移除在原生错误枚举转换前校验结果。合法结果原样保留，未定义值返回 FAILED。[验收](../logs/development/beta3-p0-multiplayer-command-errors/result.json)

@@ -79,6 +79,8 @@
 
 - [x] **Elvis 回退接收者导航**。超预算项目中的真实 CodeEdit 验证 `(preferredTarget ?: fallbackTarget).aimPoint()` 的成员导航。两侧都参与确定静态接收者类型，窄类型、宽类型与工厂回退分别跳到准确重载。错型或缺少回退候选时拒绝，编辑缓冲区和磁盘均保全。[无头实跑](logs/development/beta3-p0-round218-elvis-fallback-navigation/manifest.json)
 
+- [x] **导出定制缓存的 UInt64 哈希**。导出自定义回调保留完整 UInt64 哈希。官方 beta3 Kotlin 与 .NET 导出均复用同一哈希的缓存，并为低 32 位相同而高位不同的哈希选择不同缓存。PCK 内的资源和场景与当前配置一致，原始资源保持不变，实例与持有引用均释放。[双引擎导出实跑](logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
