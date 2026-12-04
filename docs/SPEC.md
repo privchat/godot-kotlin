@@ -1,7 +1,5 @@
 # Godot Kotlin 集成规格
 
-在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。 [无头实跑](../logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
-
 生效基线为 2026-11-09 的 macOS 开发预览。本文定义架构和验收规则。逐项状态、交付证据和计划分别维护在 [C# 对等矩阵](CSHARP_PARITY_MATRIX.md)、[已验收能力](COMPLETED_CAPABILITIES.md) 与 [TODO](../TODO.md)。
 
 ## 范围与版本
@@ -356,6 +354,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 官方 beta3 追加验收 CodeEdit 注解跳转、Iterable 筛选谓词断点、glTF 类型化二进制缓冲区、游戏 Control 提示框及非回环 IPv6 SOCKS。 [统一验收](../logs/development/beta3-p0-annotation-filters-workflows/README.md)
 
 官方 beta3 补验注解名补全、集合谓词作者断点、glTF 场景节点和关联工作树 SSH。 [统一验收](../logs/development/beta3-p0-collection-prefix-workflows/README.md)
+
+在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。 [无头实跑](../logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
 
 关联工作树的 Git daemon 接收要求同时配置现有的精确授权 URL `GODOT_KOTLIN_VCS_GIT_REMOTE_URL` 和经可信渠道独立核对的完整 commit OID `GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT`。端点必须带显式端口，地址可为规定的数值回环、规范非回环 IPv4、规范的 IPv6 全局单播或唯一本地地址，或带明确接口标识的链路本地 IPv6。此协议的提交信任来自独立核对的 OID。适配器校验下载对象，Fetch 只更新跟踪引用，Pull 只允许同树快进，Push 保持关闭。
 

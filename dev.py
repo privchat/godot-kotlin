@@ -14758,7 +14758,8 @@ def main():
                                "--submodule-staged-files-export-only",
                                "--submodule-staged-files-export-split", mode).strip())
         recovery_cases = []
-        for mode in ("complete", "late", "three-target", "three-original", "three-late", "three-limit", "three-no-witness"):
+        for mode in ("complete", "late", "three-target", "three-original", "three-late", "three-limit",
+                     "three-no-witness", "four-target", "four-parent-limit"):
             recovery_cases.append(("editor-vcs-submodule-grouped-directory-" + mode, 180,
                                    "--grouped-missing-directory-case", mode))
         for mode, timeout in (("complete", 180), ("late", 180), ("single-target", 180),
@@ -14857,7 +14858,8 @@ def main():
         for mode, timeout in (("grouped-forward", 180), ("grouped-missing-reverse", 180),
                               ("grouped-retirement-forward", 240), ("grouped-retirement-missing-reverse", 240),
                               ("grouped-retirement-parent-replaced", 180), ("grouped-retirement-edited", 180),
-                              ("grouped-retirement-no-witness", 180)):
+                              ("grouped-retirement-no-witness", 180),
+                              ("grouped-four-missing-reverse", 240), ("grouped-four-no-witness", 180)):
             recovery_cases.append(("editor-vcs-submodule-grouped-exchange-" + mode, timeout,
                                    "--submodule-step-complete-bounded-mixed-files-only",
                                    "--bounded-mixed-files-case", mode))
