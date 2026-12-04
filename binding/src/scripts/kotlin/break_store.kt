@@ -7000,9 +7000,45 @@ class BreakStore : GodotScript() {
         return value + 10L
     }
 
-    private operator fun MemberPrefixValue.not(): Boolean {
-        continuationTrace += "N"
-        return value == 0L
+    private operator fun MemberPrefixValue.not(): Boolean { // prefix frame declaration
+        val prefixCode = value // prefix frame local
+        continuationTrace += "N" // prefix frame snapshot
+        if (prefixCode < 0L) throw IllegalStateException("operator frame fixture")
+        return prefixCode == 0L // prefix frame result
+    }
+
+    private inline operator fun InlineMemberPrefixValue.unaryPlus(): Long { // prefix frame inline declaration
+        continuationTrace += "I" // prefix frame inline body
+        return value + 10L
+    }
+
+    fun kotlin_private_member_prefix_frame(): String {
+        continuationTrace = ""
+        val callerCode = 5L
+        val operand = MemberPrefixValue(callerCode)
+        val answered = !operand // prefix frame call
+        return "$answered:$callerCode:$continuationTrace" // prefix frame after
+    }
+
+    fun kotlin_private_member_prefix_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val different = with(foreign) { !MemberPrefixValue(0L) }
+        val inlined = +InlineMemberPrefixValue(4L)
+        return "$different:$inlined:$continuationTrace:${foreign.continuationTrace}" // prefix frame negatives
+    }
+
+    fun kotlin_private_member_prefix_exception(): String {
+        continuationTrace = ""
+        val callerCode = -1L
+        val operand = MemberPrefixValue(callerCode)
+        val caught = try {
+            !operand // prefix frame throwing call
+            false
+        } catch (_: IllegalStateException) {
+            true // prefix frame caught
+        }
+        return "$caught:$callerCode:$continuationTrace" // prefix frame after throwing
     }
 
     fun kotlin_member_extension_prefix(enabled: Boolean): String {
@@ -12834,6 +12870,7 @@ private class ContinuationCompareOperand(private val value: Long, private val ef
 }
 
 private class MemberPrefixValue(val value: Long)
+private class InlineMemberPrefixValue(val value: Long)
 
 private class ContinuationPrefixOperand(val value: Long, private val effect: (String) -> Unit) {
     operator fun unaryMinus(): ContinuationPrefixOperand {

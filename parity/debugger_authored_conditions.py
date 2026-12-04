@@ -83,6 +83,7 @@ var frame := []
 var remaining := 0
 var locals := {}
 var step_after: Array[int] = []
+var out_after: Array[int] = []
 var unique_locals: Array = []
 var variant_values: Dictionary = {}
 var variant_frame_prefix := "set "
@@ -133,6 +134,8 @@ func receive() -> void:
                 record_full_stack = fixture.get("record_full_stack", false)
                 for line in fixture.get("step_after", []):
                     step_after.append(int(line))
+                for line in fixture.get("out_after", []):
+                    out_after.append(int(line))
                 for line in fixture.anchors:
                     send("breakpoint", [STORE, int(line), true])
             "debug_enter":
@@ -191,7 +194,9 @@ func receive() -> void:
                 remaining -= 1
                 if remaining == 0:
                     print("AUTHORED_CONDITIONS_REMOTE_STOP ", JSON.stringify([frame, locals]))
-                    send("step" if step_after.has(int(frame[1])) else "continue", [])
+                    var line := int(frame[1])
+                    var action := "step" if step_after.has(line) else ("out" if out_after.has(line) else "continue")
+                    send(action, [])
             "authored_conditions_probe:done":
                 print("AUTHORED_CONDITIONS_REMOTE_DONE ", JSON.stringify(data))
                 quit(0)
@@ -4994,6 +4999,48 @@ def member_extension_prefix(source):
     return fixture, expected
 
 
+def private_member_prefix_frame(source, throwing=False):
+    labels = ("declaration", "local", "snapshot", "throwing call", "caught") if throwing else (
+        "declaration", "local", "snapshot", "call", "after")
+    lines = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// prefix frame " + label))
+             for label in labels]
+    declaration, local, snapshot, invocation, resumed = lines
+    function = "kotlin_private_member_prefix_exception" if throwing else "kotlin_private_member_prefix_frame"
+    caller_code = -1 if throwing else 5
+    rows = [
+        (invocation, function, caller_code, None, ""),
+        (declaration, "not", None, None, ""),
+        (local, "not", None, None, ""),
+        (snapshot, "not", None, caller_code, ""),
+        (resumed, function, caller_code, None, "N"),
+    ]
+    return {
+        "anchors": [invocation],
+        "step_after": [invocation, declaration, local],
+        "out_after": [snapshot],
+        "record_full_stack": True,
+        "expected_full_stacks": [[3, STORE, line, name] if name == function else
+                                 [6, STORE, line, name, STORE, invocation, function]
+                                 for line, name, _, _, _ in rows],
+        "calls": [[function]],
+        "unique_locals": ["callerCode", "prefixCode"],
+        "results": ["true:-1:N" if throwing else "false:5:N"],
+    }, [([STORE, line, name], {"callerCode": caller, "prefixCode": code, "continuationTrace": trace})
+        for line, name, caller, code, trace in rows]
+
+
+def private_member_prefix_negative(source):
+    function = "kotlin_private_member_prefix_negative"
+    labels = ("declaration", "local", "snapshot", "result", "inline declaration", "inline body", "negatives")
+    anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// prefix frame " + label))
+               for label in labels]
+    resumed = anchors[-1]
+    return {
+        "anchors": anchors, "calls": [[function]], "results": ["true:14:I:N"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"continuationTrace": "I", "prefixCode": None})]
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7322,6 +7369,9 @@ CASES = {
     "split-comparison-inline-guard": split_comparison_inline_guard,
     "split-prefix-operands": split_prefix_operands,
     "member-extension-prefix": member_extension_prefix,
+    "private-member-prefix-frame": private_member_prefix_frame,
+    "private-member-prefix-exception": lambda source: private_member_prefix_frame(source, throwing=True),
+    "private-member-prefix-negative": private_member_prefix_negative,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,

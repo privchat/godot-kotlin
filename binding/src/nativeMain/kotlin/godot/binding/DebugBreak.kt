@@ -82,6 +82,24 @@ internal fun beginDebugDirectMethod(
     ))
 }
 
+internal fun beginDebugPrefixOperator(
+    receiver: Any?,
+    source: String,
+    name: String,
+    line: Int,
+): ScriptStackFrame? {
+    if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
+        withBindingLock { ScriptBreaks.reason != null }) return null
+    val caller = ScriptDebugStack.frameAt(0) ?: return null
+    if (caller.continuationLinesBlocked || caller.source != source || receiver !== caller.state.scriptUser) return null
+    val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
+    return enterAuthoredDebugFrame(ScriptStackFrame(method, caller.state, caller.scriptClass, null, 0))
+}
+
+internal fun inDebugPrefixOperator(frame: ScriptStackFrame?): Boolean =
+    frame != null && ScriptDebugStack.frameAt(0) === frame && !ScriptDebugStack.inspecting() &&
+        !withBindingLock { ScriptBreaks.reason != null }
+
 private fun enterAuthoredDebugFrame(frame: ScriptStackFrame): ScriptStackFrame {
     ScriptDebugStack.push(frame)
     try {
@@ -463,6 +481,7 @@ internal fun debugContinuationWithLocals(
     declarationLine: Int,
     vararg values: Any?,
 ) {
+    if (ScriptDebugStack.inspecting()) return
     val frame = ScriptDebugStack.frameAt(0)
     if (frame?.continuationLinesBlocked == true) return
     if (frame == null || frame.source != source || frame.function != function || frame.method.line != declarationLine) {
@@ -634,6 +653,9 @@ internal object ScriptBreaks {
 
     /** P5-112 — [line] with the body's locals in scope, as alternating name/value pairs. */
     fun line(line: Int, source: String, locals: Array<Any?>) {
+        // Reading debugger members can execute authored getters and their ordinary helpers.
+        // Their line hooks must preserve the stopped frame's line and local snapshot.
+        if (ScriptDebugStack.inspecting()) return
         val frame = ScriptDebugStack.frameAt(0)
         if (frame?.continuationLinesBlocked == true) return
         if (frame != null && frame.source == source) {
@@ -643,7 +665,7 @@ internal object ScriptBreaks {
     }
 
     fun line(line: Int, source: String) {
-        if (!isActive()) return
+        if (!isActive() || ScriptDebugStack.inspecting()) return
         val frame = ScriptDebugStack.frameAt(0) ?: return
         if (frame.source != source || frame.continuationLinesBlocked) return
         frame.currentLine = line

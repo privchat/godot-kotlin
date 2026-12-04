@@ -143,12 +143,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var endAuthoredFrame = debugHook(context, "endDebugAuthoredFrame");
             var beginDirectMethod = debugHook(context, "beginDebugDirectMethod");
             var inAccessor = debugHook(context, "inDebugAccessor");
+            var beginPrefixOperator = debugHook(context, "beginDebugPrefixOperator");
+            var inPrefixOperator = debugHook(context, "inDebugPrefixOperator");
             for (IrFile file : files) {
                 var path = Path.of(file.getFileEntry().getName());
                 try {
                     file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope,
                         captureFrame, saveStoredScope, beginStoredCallback, restoreScope, beginAccessor, endAuthoredFrame, inAccessor, beginDirectMethod,
-                        scriptFiles, file.getFileEntry(), Files.readAllLines(path), SourceLambdaSignature.read(path),
+                        beginPrefixOperator, inPrefixOperator, scriptFiles, file.getFileEntry(), Files.readAllLines(path),
+                        SourceLambdaSignature.read(path),
                         "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
                     throw new IllegalStateException("Cannot map debugger lines in " + path, e);
@@ -614,6 +617,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol endAuthoredFrame;
         private final IrSimpleFunctionSymbol inAccessor;
         private final IrSimpleFunctionSymbol beginDirectMethod;
+        private final IrSimpleFunctionSymbol beginPrefixOperator;
+        private final IrSimpleFunctionSymbol inPrefixOperator;
         private final Map<IrFunction, IrVariable> storedCallbackOwners = new IdentityHashMap<>();
         private final Set<IrFile> scriptFiles;
         private final IrFileEntry entry;
@@ -639,6 +644,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                       IrSimpleFunctionSymbol beginStoredCallback, IrSimpleFunctionSymbol restoreScope, IrSimpleFunctionSymbol beginAccessor,
                       IrSimpleFunctionSymbol endAuthoredFrame, IrSimpleFunctionSymbol inAccessor,
                       IrSimpleFunctionSymbol beginDirectMethod,
+                      IrSimpleFunctionSymbol beginPrefixOperator, IrSimpleFunctionSymbol inPrefixOperator,
                       Set<IrFile> scriptFiles, IrFileEntry entry,
                       List<String> lines, Map<SourcePosition, SourceLambdaSignature> sourceLambdaSignatures,
                       String source) {
@@ -655,6 +661,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.endAuthoredFrame = endAuthoredFrame;
             this.inAccessor = inAccessor;
             this.beginDirectMethod = beginDirectMethod;
+            this.beginPrefixOperator = beginPrefixOperator;
+            this.inPrefixOperator = inPrefixOperator;
             this.scriptFiles = scriptFiles;
             this.entry = entry;
             this.lines = lines;
@@ -710,6 +718,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                      IrValueParameter setterArgument, IrValueParameter valueReceiver,
                                      boolean mainThreadOnly) {}
         private AccessorFrame accessorHookFrame;
+        private boolean insidePrefixOperator;
+        private IrVariable prefixOperatorFrameToken;
 
         @Override public IrStatement visitFunction(IrFunction function) {
             var body = function.getBody();
@@ -718,6 +728,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var enclosingFrame = frameFunction;
             var enclosingNamedLocal = namedLocalBody;
             boolean enclosingAccessor = insidePropertyAccessor;
+            boolean enclosingPrefixOperator = insidePrefixOperator;
+            var enclosingPrefixToken = prefixOperatorFrameToken;
             var previousAccessorFrame = accessorHookFrame;
             var ownAccessorFrame = accessorFrame(function, body);
             boolean localToAccessor = enclosingAccessor && enclosingScope != null &&
@@ -737,6 +749,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             collectionComponents = Map.of();
             hiddenInlineBindings = Set.of();
             scope = new Scope(function.getSymbol());
+            var prefixOperator = privatePrefixOperator(function);
+            boolean localToPrefix = enclosingPrefixOperator && enclosingScope != null &&
+                function.getParent() == enclosingScope.getScopeOwnerSymbol().getOwner();
+            insidePrefixOperator = prefixOperator != null || localToPrefix;
+            var ownPrefixToken = prefixOperator == null ? null : prefixFrameToken(prefixOperator, body);
+            prefixOperatorFrameToken = localToPrefix && inlineFrameBodies.contains(function)
+                ? enclosingPrefixToken : ownPrefixToken;
             namedLocalBody = null;
             if (enclosingScope != null && enclosingFrame != null && function instanceof IrSimpleFunction local &&
                 local.getVisibility() == DescriptorVisibilities.LOCAL && !local.getName().isSpecial() &&
@@ -816,6 +835,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (ownAccessorFrame != null && body instanceof IrBlockBody block)
                     wrapAccessor(block, ownAccessorFrame);
+                if (ownPrefixToken != null && body instanceof IrBlockBody block)
+                    wrapOwnedBody(block, ownPrefixToken, ownPrefixToken.getStartOffset(), block.getEndOffset());
             } finally {
                 scopedCallbackBlock = enclosingResult;
                 collectionComponents = enclosingComponents;
@@ -826,9 +847,47 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 namedLocalBody = enclosingNamedLocal;
                 insidePropertyAccessor = enclosingAccessor;
                 accessorHookFrame = previousAccessorFrame;
+                insidePrefixOperator = enclosingPrefixOperator;
+                prefixOperatorFrameToken = enclosingPrefixToken;
                 scope = enclosingScope;
             }
             return function;
+        }
+
+        private IrSimpleFunction privatePrefixOperator(IrFunction function) {
+            if (!(function instanceof IrSimpleFunction operator) || !operator.isOperator() ||
+                operator.getVisibility() != DescriptorVisibilities.PRIVATE ||
+                operator.getModality() != Modality.FINAL || operator.getName().isSpecial() ||
+                !Set.of("unaryMinus", "unaryPlus", "not").contains(operator.getName().asString())) return null;
+            var parameters = operator.getParameters();
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+                parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
+                !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript")) return null;
+            return operator;
+        }
+
+        private IrVariable prefixFrameToken(IrSimpleFunction operator, IrBody body) {
+            if (operator.isInline() || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
+                !isDebuggerScalar(operator.getReturnType()) || !(body instanceof IrBlockBody block) ||
+                !canIsolateStoredBody(operator, block)) return null;
+            var declaration = site(operator.getStartOffset());
+            var start = site(body.getStartOffset());
+            var end = site(body.getEndOffset());
+            if (declaration == null || start == null || end == null || end.offset() <= start.offset()) return null;
+            int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
+            if (firstHook < 0 || firstHook > end.line()) return null;
+            int o = declaration.offset();
+            var types = context.getIrBuiltIns();
+            var begin = BuildersKt.IrCallImpl(o, o, beginPrefixOperator.getOwner().getReturnType(),
+                beginPrefixOperator, 0, null, null);
+            begin.getArguments().set(0, boxedAccessorValue(operator.getParameters().get(0), o));
+            begin.getArguments().set(1, IrConstImpl.Companion.string(o, o, types.getStringType(), source));
+            begin.getArguments().set(2, IrConstImpl.Companion.string(o, o, types.getStringType(),
+                operator.getName().asString()));
+            begin.getArguments().set(3, BuildersKt.IrConstImpl(o, o, types.getIntType(), IrConstKind.Int.INSTANCE,
+                declaration.line() + 1));
+            return scope.createTemporaryVariable(begin, "debugPrefixFrame", false,
+                IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), begin.getType(), o, o, false);
         }
 
         // The runtime verifies the active script receiver and suppresses debugger reads
@@ -1064,6 +1123,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             var token = scope.createTemporaryVariable(entry, "godotAccessorFrame", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), begin.getType(), o, o, false);
+            wrapOwnedBody(body, token, o, end);
+        }
+
+        private void wrapOwnedBody(IrBlockBody body, IrVariable token, int o, int end) {
+            var types = context.getIrBuiltIns();
             var finish = BuildersKt.IrCallImpl(o, o, types.getUnitType(), endAuthoredFrame, 0, null, null);
             finish.getArguments().set(0, BuildersKt.IrGetValueImpl(o, o, token.getSymbol(), null));
             var statements = body.getStatements();
@@ -1776,12 +1840,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
-            if (insidePropertyAccessor && expression instanceof IrCall call) {
+            if ((insidePropertyAccessor || insidePrefixOperator) && expression instanceof IrCall call) {
                 var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
                 // A statement stop belongs to its proven accessor frame.
                 // Called user functions retain their own hooks.
                 if (name != null && name.asString().equals("godot.binding.ScriptBreaks.line")) {
-                    return onlyInAccessor(call);
+                    return onlyInOwnedFrame(call);
                 }
             }
             if (namedLocalBody != null && expression instanceof IrCall statement) {
@@ -6565,16 +6629,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             call.getArguments().set(4, BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), fields));
             var active = BuildersKt.IrCallImpl(offset, offset, types.getBooleanType(), activeHook, 0, null, null);
             return BuildersKt.IrWhenImpl(offset, offset, types.getUnitType(), IrStatementOrigin.Companion.getIF(),
-                List.of(BuildersKt.IrBranchImpl(offset, offset, active, onlyInAccessor(call))));
+                List.of(BuildersKt.IrBranchImpl(offset, offset, active, onlyInOwnedFrame(call))));
         }
 
         // Accessor stops, including computed continuation operands, belong to the
         // active receiver's accessor frame. A foreign or debugger-driven read must
         // leave the caller snapshot alone even on the same source line.
-        private IrExpression onlyInAccessor(IrCall call) {
-            if (!insidePropertyAccessor) return call;
+        private IrExpression onlyInOwnedFrame(IrCall call) {
+            if (!insidePropertyAccessor && !insidePrefixOperator) return call;
             var types = context.getIrBuiltIns();
             int o = call.getStartOffset();
+            if (insidePrefixOperator) {
+                if (prefixOperatorFrameToken == null)
+                    return BuildersKt.IrBlockImpl(o, call.getEndOffset(), types.getUnitType(), null, List.of());
+                var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), inPrefixOperator, 0, null, null);
+                active.getArguments().set(0,
+                    BuildersKt.IrGetValueImpl(o, o, prefixOperatorFrameToken.getSymbol(), null));
+                return BuildersKt.IrWhenImpl(o, call.getEndOffset(), types.getUnitType(),
+                    IrStatementOrigin.Companion.getIF(), List.of(BuildersKt.IrBranchImpl(o, o, active, call)));
+            }
             if (accessorHookFrame == null)
                 return BuildersKt.IrBlockImpl(o, call.getEndOffset(), types.getUnitType(), null, List.of());
             var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), inAccessor, 0, null, null);
@@ -6591,7 +6664,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), hook, 0, null, null);
             setLineArguments(call, site);
-            return onlyInAccessor(call);
+            return onlyInOwnedFrame(call);
         }
 
         private void setLineArguments(IrCall call, Site site) {
