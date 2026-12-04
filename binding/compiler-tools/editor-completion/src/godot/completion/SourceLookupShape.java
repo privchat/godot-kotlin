@@ -1041,15 +1041,11 @@ public final class SourceLookupShape {
         private boolean receiver(KtExpression receiver, int depth) {
             if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
-                // Only the receiver of the already proven author class may be named.
-                var label = explicitThis.getLabelName();
-                return !authoredLambdaBody && instanceReceiver
-                        && (explicitThis.getTargetLabel() == null || (owner != null && label != null && label.equals(owner.getName())));
+                return currentOwnerReceiver(explicitThis);
             }
             if (receiver instanceof KtSuperExpression parent) {
                 var qualifier = parent.getSuperTypeQualifier();
-                return !authoredLambdaBody && instanceReceiver && inheritance && parent.getTargetLabel() == null
-                        && (qualifier == null || type(qualifier));
+                return inheritance && currentOwnerReceiver(parent) && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
             if (receiver instanceof KtIfExpression conditional && conditional.getElse() == null) return false;
@@ -1116,6 +1112,14 @@ public final class SourceLookupShape {
                 return true;
             }
             return false;
+        }
+
+        private boolean currentOwnerReceiver(KtExpressionWithLabel receiver) {
+            if (authoredLambdaBody || !instanceReceiver) return false;
+            if (receiver.getTargetLabel() == null) return true;
+            // An explicit label may name only the already-proven author class.
+            var label = receiver.getLabelName();
+            return owner != null && label != null && label.equals(owner.getName());
         }
 
         private boolean boundReference(KtCallableReferenceExpression reference) {

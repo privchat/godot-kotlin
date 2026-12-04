@@ -68,6 +68,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 
 超预算项目中的 `this@当前类` 可导航到已证明的实例成员和跨文件扩展重载。官方 beta3 CodeEdit 在 4 和 274 个源码文件中验证同文件及跨文件的精确 Int 重载，未知标签与漏掉精确候选时拒绝跳转，未保存文本和磁盘保全。正式函数作用域专项通过。 [实跑证据](../logs/development/beta3-p0-direct-this-label-navigation/manifest.json)
 
+已证明的当前类可在 `super@当前类` 与 `super<直接父接口>@当前类` 中用作导航标签。官方 beta3 CodeEdit 在 5 和 275 个文件验证父类泛型重载与指定接口 Int 重载，未知标签、菱形歧义与候选缺失时拒绝，未保存文本及磁盘内容保全。正式继承专项通过。 [实跑证据](../logs/development/beta3-p0-labelled-super-navigation/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

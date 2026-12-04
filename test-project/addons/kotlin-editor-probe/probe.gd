@@ -21647,6 +21647,8 @@ func _kotlin_budget_psi_inheritance() -> void:
 		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
 	var super_ok := await _budget_lambda_target(editor, base, prefix + inherited.replace("this.select", "super.select"),
 		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
+	var labelled_super_ok := await _budget_lambda_target(editor, base, prefix + inherited.replace("this.select", "super@ActiveChild.select"),
+		"RootModel.kt", "open fun select(value: T)", row + 1, "select")
 	var override_ok := await _analysis_probe_lookup(editor, prefix + overriding, "select", row + 2, row + 1)
 	override_ok = override_ok and editor.text == prefix + overriding and editor.get_line(row + 1).contains("override fun select")
 	var overridden_parent_ok := await _budget_lambda_target(editor, base, prefix + overriding,
@@ -21659,6 +21661,9 @@ func _kotlin_budget_psi_inheritance() -> void:
 		"RootModel.kt", "open val selected", row + 1, "selected")
 	var qualified_super_ok := await _budget_lambda_target(editor, base, prefix + diamond,
 		"LeftBranch.kt", "fun pick(value: Int)", row + 2, "pick")
+	var labelled_diamond := diamond.replace("super<LeftBranch>.", "super<LeftBranch>@ActiveChild.")
+	var labelled_qualified_super_ok := await _budget_lambda_target(editor, base, prefix + labelled_diamond,
+		"LeftBranch.kt", "fun pick(value: Int)", row + 2, "pick")
 	var extension_ok := await _budget_lambda_target(editor, base, prefix + extension,
 		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 1, "decorate")
 	var refusals: Array[bool] = []
@@ -21666,6 +21671,7 @@ func _kotlin_budget_psi_inheritance() -> void:
 		[inherited.replace("select(3)", "select(null)"), "select", row + 1],
 		[ambiguous, "choose", row + 1],
 		[inherited.replace("this.select", "super<RightBranch>.select"), "select", row + 1],
+		[labelled_diamond.replace("super<LeftBranch>@ActiveChild.", "super@ActiveChild."), "pick", row + 2],
 	]:
 		editor.text = prefix + str(fixture[0])
 		var lookup_row: int = fixture[2]
@@ -21689,12 +21695,12 @@ func _kotlin_budget_psi_inheritance() -> void:
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=", this_ok, " implicit_this=", implicit_ok, " super=", super_ok,
-		" current_override=", override_ok, " overridden_parent=", overridden_parent_ok, " local_shadow=", shadow_ok,
+		" labelled_super=", labelled_super_ok, " current_override=", override_ok, " overridden_parent=", overridden_parent_ok, " local_shadow=", shadow_ok,
 		" restored_inherited=", restored_ok, " inherited_property=", property_ok, " qualified_super=", qualified_super_ok,
-		" exact_extension=", extension_ok, " incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1],
-		" invalid_super_refused=", refusals[2], " omitted_extension_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+		" labelled_qualified_super=", labelled_qualified_super_ok, " exact_extension=", extension_ok, " incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1],
+		" invalid_super_refused=", refusals[2], " ambiguous_labelled_super_refused=", refusals[3], " omitted_extension_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
 	_check(this_ok and implicit_ok and super_ok and override_ok and overridden_parent_ok and shadow_ok and restored_ok
-		and property_ok and qualified_super_ok and extension_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		and property_ok and qualified_super_ok and labelled_super_ok and labelled_qualified_super_ok and extension_ok and not refusals.has(false) and omitted and unchanged and indexed,
 		"generic inheritance selected an incorrect declaration or ignored a missing candidate")
 	editor.text = original
 	editor.tag_saved_version()

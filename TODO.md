@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-02 · 带当前类标签的父类型导航**。已证明的当前类可在 `super@当前类` 与 `super<直接父接口>@当前类` 中用作导航标签。官方 beta3 CodeEdit 在 5 和 275 个文件验证父类泛型重载与指定接口 Int 重载，未知标签、菱形歧义与候选缺失时拒绝，未保存文本及磁盘内容保全。正式继承专项通过。 [实跑证据](logs/development/beta3-p0-labelled-super-navigation/manifest.json)
+
 - [x] **P0-03 · 私有加法赋值独立帧**。同实例私有非内联成员扩展 `plusAssign(Long): Unit` 支持独立调试帧。官方 beta3 远程调试验证 `+=` 和显式调用的 10 个普通停点和 15 个单步停点。右值异常不进入运算符，正文异常步出恢复调用方局部，跨实例和内联仅停调用方。六组相邻回归通过。 [实跑证据](logs/development/beta3-p0-private-plusassign-frames/manifest.json)
 
 - [x] **P0-02 · 当前类标签的成员重载导航**。超预算项目中的 `this@当前类` 可导航到已证明的实例成员和跨文件扩展重载。官方 beta3 CodeEdit 在 4 和 274 个源码文件中验证同文件及跨文件的精确 Int 重载，未知标签与漏掉精确候选时拒绝跳转，未保存文本和磁盘保全。正式函数作用域专项通过。 [实跑证据](logs/development/beta3-p0-direct-this-label-navigation/manifest.json)

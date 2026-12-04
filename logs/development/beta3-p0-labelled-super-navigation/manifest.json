@@ -1,0 +1,102 @@
+{
+  "scope": "Official macOS beta3 Standard headless CodeEdit. A labelled super may name its already-proven current top-level author class. Kotlin chooses the parent's generic overload and the named direct interface's Int overload.",
+  "base_commit": "d31c057580541d0db63f0a730c9df54a30d470c7",
+  "native_product_commit": "0d071830cc0d28131ca59880b856eae2599d7b2f",
+  "patch_sha256": "550d3b7d76df1749d915dc1bf23d8c865e09427a0f6736338f2c7056e1c48283",
+  "native_rebuild": false,
+  "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=1 editorCompletionPluginJar",
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "21fcd5fe55404bf44ed67eed75e9652b36aa5ceb7a85b50021a1ed64e00ed2db",
+        "disk_preserved": true,
+        "source_count": 5,
+        "trace": [
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_control exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_label exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_control exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_label exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_RESULT exact=4 over_budget=false unknown_refused=false omitted_refused=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "21fcd5fe55404bf44ed67eed75e9652b36aa5ceb7a85b50021a1ed64e00ed2db",
+        "disk_preserved": true,
+        "source_count": 275,
+        "trace": [
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_control exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_label exact=false refused=true buffer=true target= line=",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_control exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_label exact=false refused=true buffer=true target= line=",
+          "SUPER_LABEL_NAVIGATION_OMITTED refused=true buffer=true",
+          "SUPER_LABEL_NAVIGATION_RESULT exact=2 over_budget=true unknown_refused=true omitted_refused=true buffer=true closed=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 5,
+        "trace": [
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_control exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_label exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_control exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_label exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_RESULT exact=4 over_budget=false unknown_refused=false omitted_refused=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 275,
+        "trace": [
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_control exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=class_super_label exact=true refused=false buffer=true target=res://scripts/RootModel.kt line=    open fun select(value: T): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_control exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_CASE case=interface_super_label exact=true refused=false buffer=true target=res://scripts/LeftBranch.kt line=    fun pick(value: Int): Int = 1",
+          "SUPER_LABEL_NAVIGATION_OMITTED refused=true buffer=true",
+          "SUPER_LABEL_NAVIGATION_RESULT exact=4 over_budget=true unknown_refused=true omitted_refused=true buffer=true closed=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal": {
+    "command": "parity/editor_tooling.py --only kbudgetpsiinheritance",
+    "exit": 0,
+    "dev_check_timeout_seconds": 390,
+    "markers": [
+      "KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=true implicit_this=true super=true labelled_super=true current_override=true overridden_parent=true local_shadow=true restored_inherited=true inherited_property=true qualified_super=true labelled_qualified_super=true exact_extension=true incompatible_refused=true ambiguous_refused=true invalid_super_refused=true ambiguous_labelled_super_refused=true omitted_extension_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_INHERITANCE_RESULT failures=0"
+    ]
+  },
+  "raw_archive_sha256": "935b79261a75ecbd279e45d644ec02eeeb9ede1f10ebd984dc2a75b6a0bcd35c"
+}
