@@ -81,6 +81,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 函数值与 invoke 返回值补全**。真实 CodeEdit 在小型与 807 文件工程分别通过三项补全。扩展函数、扩展属性或参与解析的精确 invoke 重载超出索引预算时拒绝补全，保留未保存草稿和磁盘源文件。 [实跑证据](logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
+
+- [x] **P0-03 · 调试器保留整数几何字典键**。官方 beta3 无头调试在 FileAccess 字节往返的真实 Kotlin 停点通过九项 Watch。Vector2i、Vector3i、Vector4i 和 Rect2i 保留类型及 32 位坐标，包括整数边界和错误键拒绝。 [实跑证据](logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
+
+- [x] **P0-04／05／07 · 类型化导入选项保留数学值**。EditorImportPlugin 可在原生导入面板读取和修改 Vector2、Vector2i、Vector3、Vector3i、Rect2i 与 Color。Kotlin、官方标准版和签名 C# 对照生成的三个 PNG 逐字节一致。无效类型或非有限分量保留上次成功产物，超出 Float32 的声明拒绝发布，验证注销清理及高级场景导入边界。 [实跑证据](logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
+
 - [x] **P0-01／02 · 尾随和命名 lambda 调用结果补全**。真实 CodeEdit 在 807 文件工程中补全限定调用的尾随和具名 lambda 结果。精确变换重载、扩展函数或扩展属性超出预算时返回空菜单，草稿和磁盘内容保留。 [实跑证据](logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)
 
 - [x] **P0-03 · 调试器保留 Translation 文本数组键**。真实 Translation.messages 工作流在两个作者断点通过 15 项 Watch 检查。键和单元内容纳入共享预算，重复、嵌套、不可安全读取的数组或无效文本使整份预览拒绝展开。项目翻译数据保持正常。 [实跑证据](logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)

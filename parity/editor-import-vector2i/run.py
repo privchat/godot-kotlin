@@ -42,14 +42,15 @@ def compare(engine, project, env, languages):
         expected_error = "ERROR: Error importing 'res://tiles.r190crop'."
         before, begin, tail = raw.partition("VECTOR2I_EXPECTED_INVALID_BEGIN")
         interval, end, after = tail.partition("VECTOR2I_EXPECTED_INVALID_END")
-        trial["expected_refusal"] = bool(begin and end) and interval.count(expected_error) == 1
+        trial["expected_refusal"] = bool(begin and end) and interval.count(expected_error) == 2
         trial["diagnostics"] = dev.export_log_errors(before + after)
         trial["expected_refusal_diagnostics"] = dev.export_log_errors(interval)
         trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected and trial["expected_refusal"]
-            and trial["expected_refusal_diagnostics"] == [expected_error]
+            and trial["expected_refusal_diagnostics"] == [expected_error, expected_error]
             and not trial["diagnostics"] and len(trial["artifacts"]) == 3)
         if language == "kotlin":
             trial["metadata"] = reference.prefixed(raw, "KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA")
+            trial["math_refusal"] = reference.prefixed(raw, "KOTLIN_EDITOR_IMPORT_MATH_REFUSAL")
             trial["scene_refusal"] = reference.prefixed(raw, "KOTLIN_SCENE_VECTOR2I_REFUSAL")
             trial["scene_extensions"] = reference.prefixed(raw, "KOTLIN_SCENE_VECTOR2I_EXTENSIONS")
             wanted = dict(reference.EXPECTED_KOTLIN_CLEANUP)
@@ -59,7 +60,8 @@ def compare(engine, project, env, languages):
                     and trial["scene_refusal"] == ["KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=true cleanup=true"]
                     and trial["scene_extensions"] == ["KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=true typed=true"])
             trial["passed"] = (trial["passed"] and trial["cleanup"] == wanted
-                and trial["metadata"] == ["KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=true"])
+                and trial["metadata"] == ["KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=true"]
+                and trial["math_refusal"] == ["KOTLIN_EDITOR_IMPORT_MATH_REFUSAL before_dispatch=true schema_atomic=true"])
     result["passed"] = all(result[language]["passed"] for language in languages)
     if result["passed"] and len(languages) == 2:
         result["artifacts_match"] = result["csharp"]["artifacts"] == result["kotlin"]["artifacts"]

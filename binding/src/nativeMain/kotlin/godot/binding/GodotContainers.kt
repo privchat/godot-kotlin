@@ -3478,13 +3478,16 @@ internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.sc
     val values = readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING_NAME, { key ->
         readNameGroupKey(key)?.takeIf { validImportOptionName(it.text) }
     }) { value ->
-        val decoded = when (variantTypeOf(value)) {
+        val decoded = when (val type = variantTypeOf(value)) {
             GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(value)?.let { CValue.Flag(it) }
             GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { CValue.Number(it) }
             GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(value)?.let { CValue.Decimal(it) }
             GDEXTENSION_VARIANT_TYPE_STRING -> variantText(value)?.let { CValue.Text(it) }
             GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(value)?.let { CValue.Name(it) }
-            GDEXTENSION_VARIANT_TYPE_VECTOR2I -> readMathPropValue(value, MathKind.VECTOR2I)?.let { CValue.Prop(it) }
+            GDEXTENSION_VARIANT_TYPE_VECTOR2, GDEXTENSION_VARIANT_TYPE_VECTOR2I,
+            GDEXTENSION_VARIANT_TYPE_VECTOR3, GDEXTENSION_VARIANT_TYPE_VECTOR3I,
+            GDEXTENSION_VARIANT_TYPE_RECT2I, GDEXTENSION_VARIANT_TYPE_COLOR ->
+                MathKind.of(type)?.let { readMathPropValue(value, it) }?.let { CValue.Prop(it) }
             else -> null
         }
         decoded?.let(::editorImportValue)

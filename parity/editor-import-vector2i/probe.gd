@@ -7,6 +7,14 @@ const SOURCE := "res://tiles.r190crop"
 const SCENE := "res://scene.r190scene"
 const PARK := "res://park.svg"
 const EXTENT := &"crop_extent"
+const DEFAULT_MATH := {
+	"offset": Vector2(0.25, -0.5), "direction": Vector3(-1, 0.5, 0.25),
+	"anchor": Vector3i(-2147483648, 0, 2147483647), "region": Rect2i(1, 2, 3, 4), "tint": Color.RED,
+}
+const EDITED_MATH := {
+	"offset": Vector2(-0.75, 0.5), "direction": Vector3(0.5, -0.25, -1),
+	"anchor": Vector3i(2147483647, 1, -2147483648), "region": Rect2i(-1, 6, 2, 3), "tint": Color.LIME,
+}
 var importer: EditorImportPlugin
 var scene_importer: EditorSceneFormatImporter
 
@@ -46,38 +54,55 @@ func run() -> void:
 		result(false)
 		return
 	var importer_packed := packed_extensions(importer, &"_get_recognized_extensions", "r190crop")
-	var importer_typed := SCRIPT.ends_with(".cs") or packed_metadata(importer.get_script(), &"_get_recognized_extensions")
+	var importer_typed := not SCRIPT.ends_with(".kt") or packed_metadata(importer.get_script(), &"_get_recognized_extensions")
 	print("CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=", importer_packed)
-	if not SCRIPT.ends_with(".cs"):
+	if SCRIPT.ends_with(".kt"):
 		print("KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=", importer_typed)
 	var stored_default: Variant = cfg.get_value("params", EXTENT)
-	var default: bool = stored_default is Vector2i and stored_default == Vector2i(2, 3)
+	var default: bool = stored_default is Vector2i and stored_default == Vector2i(2, 3) and stored_math(cfg, DEFAULT_MATH)
 	var first := artifact(Vector2i(2, 3), "initial")
 	var path: String = cfg.get_value("remap", "path", "")
 	var attempts: int = importer.call(&"import_calls")
-	var changed := reimport(filesystem, cfg, Vector2i(4, 5))
+	var changed := reimport(filesystem, cfg, Vector2i(4, 5), EDITED_MATH)
 	var updated := config_for(SOURCE)
 	var vector: bool = changed and updated != null and updated.get_value("remap", "valid", true) \
 		and updated.get_value("params", EXTENT) == Vector2i(4, 5) and importer.call(&"last_shape") == "4,5" \
-		and importer.call(&"import_calls") == attempts + 1 and artifact(Vector2i(4, 5), "edited")
+		and importer.call(&"import_calls") == attempts + 1 and stored_math(updated, EDITED_MATH) \
+		and artifact(Vector2i(4, 5), "edited", Color.LIME)
 	await select(SOURCE)
-	var inspector := await has_vector_option()
+	var inspector := await has_math_options()
 	await select(PARK)
 
 	var prior := FileAccess.get_file_as_bytes(path)
 	attempts = importer.call(&"import_calls")
 	print("VECTOR2I_EXPECTED_INVALID_BEGIN")
 	var saved := reimport(filesystem, cfg, Vector2(5.0, 6.0))
-	print("VECTOR2I_EXPECTED_INVALID_END")
 	var invalid := config_for(SOURCE)
 	var refused: bool = saved and invalid != null and not invalid.get_value("remap", "valid", true) \
 		and importer.call(&"import_calls") == attempts and not prior.is_empty() and FileAccess.get_file_as_bytes(path) == prior
+	var bad_math := EDITED_MATH.duplicate()
+	bad_math["offset"] = Vector2(INF, 0.5)
+	var kotlin := SCRIPT.ends_with(".kt")
+	var entered: int = importer.call(&"import_entries") if kotlin else -1
+	var saved_nonfinite := reimport(filesystem, cfg, Vector2i(4, 5), bad_math)
+	print("VECTOR2I_EXPECTED_INVALID_END")
+	var nonfinite_cfg := config_for(SOURCE)
+	refused = refused and saved_nonfinite and nonfinite_cfg != null \
+		and not nonfinite_cfg.get_value("remap", "valid", true) and importer.call(&"import_calls") == attempts \
+		and FileAccess.get_file_as_bytes(path) == prior
+	if kotlin:
+		var refused_before_dispatch: bool = importer.call(&"import_entries") == entered
+		var invalid_schema: Array[Dictionary] = importer.call(&"_get_import_options", "res://overflow.r190crop", 0)
+		var atomic := invalid_schema.is_empty()
+		print("KOTLIN_EDITOR_IMPORT_MATH_REFUSAL before_dispatch=", refused_before_dispatch, " schema_atomic=", atomic)
+		refused = refused and refused_before_dispatch and atomic
 
-	var restore := reimport(filesystem, cfg, Vector2i(6, 4))
+	var restore := reimport(filesystem, cfg, Vector2i(6, 4), DEFAULT_MATH)
 	var restored := config_for(SOURCE)
 	var recovered: bool = restore and restored != null and restored.get_value("remap", "valid", true) \
 		and restored.get_value("params", EXTENT) == Vector2i(6, 4) and importer.call(&"last_shape") == "6,4" \
-		and importer.call(&"import_calls") == attempts + 1 and artifact(Vector2i(6, 4), "restored")
+		and importer.call(&"import_calls") == attempts + 1 and stored_math(restored, DEFAULT_MATH) \
+		and artifact(Vector2i(6, 4), "restored")
 	var watched := weakref(importer)
 	var distinct_scope := scene_importer != null
 	var scene_watch := weakref(scene_importer) if distinct_scope else null
@@ -119,16 +144,25 @@ func config_for(path: String) -> ConfigFile:
 	var cfg := ConfigFile.new()
 	return cfg if cfg.load(path + ".import") == OK else null
 
-func reimport(filesystem: EditorFileSystem, cfg: ConfigFile, value: Variant) -> bool:
+func stored_math(cfg: ConfigFile, values: Dictionary) -> bool:
+	for key in values:
+		var actual: Variant = cfg.get_value("params", key, null)
+		if typeof(actual) != typeof(values[key]) or actual != values[key]:
+			return false
+	return true
+
+func reimport(filesystem: EditorFileSystem, cfg: ConfigFile, value: Variant, values: Dictionary = EDITED_MATH) -> bool:
 	cfg.set_value("params", EXTENT, value)
+	for key in values:
+		cfg.set_value("params", key, values[key])
 	if cfg.save(SOURCE + ".import") != OK:
 		return false
 	filesystem.reimport_files(PackedStringArray([SOURCE]))
 	return true
 
-func artifact(size: Vector2i, phase: String) -> bool:
+func artifact(size: Vector2i, phase: String, tint: Color = Color.RED) -> bool:
 	var image := ResourceLoader.load(SOURCE, "Image", ResourceLoader.CACHE_MODE_IGNORE) as Image
-	return image != null and image.get_size() == size and image.get_pixel(0, 0) == Color.RED \
+	return image != null and image.get_size() == size and image.get_pixel(0, 0) == tint \
 		and image.get_pixelv(size - Vector2i.ONE) == Color.MAGENTA \
 		and image.save_png("res://artifact-" + phase + ".png") == OK
 
@@ -140,28 +174,35 @@ func select(path: String) -> void:
 	for frame in range(8):
 		await get_tree().process_frame
 
-func has_vector_option() -> bool:
+func has_math_options() -> bool:
 	for dock in get_tree().root.find_children("*", "ImportDock", true, false):
 		for inspector in dock.find_children("*", "EditorInspector", true, false):
 			var edited: Object = inspector.get_edited_object()
 			if edited == null:
 				continue
-			var typed := false
-			var sibling := false
+			var expected := EDITED_MATH.duplicate()
+			expected["crop_extent"] = Vector2i(4, 5)
+			expected["enabled"] = true
 			for property in edited.get_property_list():
-				typed = typed or property.name == EXTENT and property.type == TYPE_VECTOR2I
-				sibling = sibling or property.name == &"enabled"
-			if typed and sibling and edited.get(EXTENT) == Vector2i(4, 5):
+				var key := String(property.name)
+				if expected.has(key) and property.type == typeof(expected[key]) and edited.get(property.name) == expected[key]:
+					expected.erase(key)
+			if expected.is_empty():
 				var live := EditorInterface.get_inspector()
 				EditorInterface.inspect_object(edited, "", true)
 				for frame in range(8):
 					await get_tree().process_frame
-				var shown := false
+				var rows := {
+					"crop_extent": &"EditorPropertyVector2i", "offset": &"EditorPropertyVector2",
+					"direction": &"EditorPropertyVector3", "anchor": &"EditorPropertyVector3i",
+					"region": &"EditorPropertyRect2i", "tint": &"EditorPropertyColor",
+				}
 				for row in live.find_children("*", "EditorProperty", true, false):
-					if row.get_edited_property() == EXTENT and row.get_class() == &"EditorPropertyVector2i":
-						shown = true
+					var key := String(row.get_edited_property())
+					if rows.get(key) == row.get_class():
+						rows.erase(key)
 				EditorInterface.inspect_object(null, "", true)
-				return shown
+				return rows.is_empty()
 	return false
 
 func released(lease: WeakRef) -> bool:

@@ -5,7 +5,11 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.Color
 import godot.scripting.NodePath
+import godot.scripting.Rect2i
 import godot.scripting.StringName
+import godot.scripting.Vector2i
+import godot.scripting.Vector3i
+import godot.scripting.Vector4i
 import kotlinx.cinterop.*
 import platform.posix.*
 
@@ -493,6 +497,11 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 if (!decimal.isFinite() || !decimals.add(identity)) return null
                 CValue.Decimal(decimal)
             }
+            // These final value types preserve both their Variant tag and every signed 32-bit component.
+            is Vector2i -> CValue.Prop(Vector2iValue(source))
+            is Vector3i -> CValue.Prop(Vector3iValue(source))
+            is Vector4i -> CValue.Prop(Vector4iValue(source))
+            is Rect2i -> CValue.Prop(Rect2iValue(source))
             is Color -> {
                 // The engine stores RGBA as Float32 and considers both signs of zero the same key.
                 val channels = listOf(source.r.toFloat(), source.g.toFloat(), source.b.toFloat(), source.a.toFloat())

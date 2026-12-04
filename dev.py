@@ -16313,6 +16313,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_array_key_locals.py"),
                        "--log", str(LOGS / "debugger-array-key-locals-engine.log")],
                       "debugger-array-key-locals", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_integral_geometry_key_locals.py"),
+                       "--log", str(LOGS / "debugger-integral-geometry-key-locals-engine.log")],
+                      "debugger-integral-geometry-key-locals", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

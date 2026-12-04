@@ -1126,8 +1126,9 @@ public final class SourceLookupShape {
                 if (call.getTypeArguments().isEmpty()
                         && (authoredLambdaBody || owner != null || delegateValue
                             || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
-                            || binding(factory.getReferencedName()) != null
-                            || (!importedReceiver(factory) && !unimportedFactory(factory)))) return false;
+                            || (binding(factory.getReferencedName()) != null
+                                ? !boundCallable(factory)
+                                : !importedReceiver(factory) && !unimportedFactory(factory)))) return false;
                 if (!expression(call, false, depth + 1)) return false;
                 receiverChain = true;
                 return true;
@@ -1169,6 +1170,10 @@ public final class SourceLookupShape {
                 var localBinding = binding(local.getReferencedName());
                 return localBinding != null && !localBinding.namedFunction();
             }
+            // An implicit invoke on a lexical value cannot turn into a package lookup.
+            // The expression proof still visits the arguments and includes invoke overloads.
+            if (value instanceof KtCallExpression call)
+                return call.getCalleeExpression() instanceof KtNameReferenceExpression callee && boundCallable(callee);
             if (value instanceof KtParenthesizedExpression group)
                 return boundReceiverRoot(group.getExpression(), depth + 1);
             if (value instanceof KtBlockExpression block)
@@ -1206,6 +1211,11 @@ public final class SourceLookupShape {
             // The expression walk independently checks callback scopes, arguments and overload dependencies.
             if (!(selector instanceof KtNameReferenceExpression || selector instanceof KtCallExpression)) return false;
             return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
+        }
+
+        private boolean boundCallable(KtNameReferenceExpression callee) {
+            var bound = binding(callee.getReferencedName());
+            return bound != null && !bound.namedFunction();
         }
 
         private boolean boundWhenResult(KtWhenExpression choice, int depth) {

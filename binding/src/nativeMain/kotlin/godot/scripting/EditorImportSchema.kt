@@ -11,6 +11,11 @@ sealed interface EditorImportValue {
     data class Name(val value: StringName) : EditorImportValue
     /** Two native signed Int32 components for EditorImportPlugin options. */
     data class Vector2i(val value: godot.scripting.Vector2i) : EditorImportValue
+    data class Vector2(val value: godot.scripting.Vector2) : EditorImportValue
+    data class Vector3(val value: godot.scripting.Vector3) : EditorImportValue
+    data class Vector3i(val value: godot.scripting.Vector3i) : EditorImportValue
+    data class Rect2i(val value: godot.scripting.Rect2i) : EditorImportValue
+    data class Color(val value: godot.scripting.Color) : EditorImportValue
 }
 
 /** Declarations for `EditorImportPlugin._get_import_options` and `EditorSceneFormatImporter._get_import_options`.
@@ -38,4 +43,9 @@ class EditorImportValues internal constructor(private val values: Map<StringName
     fun string(name: StringName): String? = (values[name] as? EditorImportValue.Text)?.value
     fun name(key: StringName): StringName? = (values[key] as? EditorImportValue.Name)?.value
     fun vector2i(name: StringName): Vector2i? = (values[name] as? EditorImportValue.Vector2i)?.value
+    fun vector2(name: StringName): Vector2? = (values[name] as? EditorImportValue.Vector2)?.value
+    fun vector3(name: StringName): Vector3? = (values[name] as? EditorImportValue.Vector3)?.value
+    fun vector3i(name: StringName): Vector3i? = (values[name] as? EditorImportValue.Vector3i)?.value
+    fun rect2i(name: StringName): Rect2i? = (values[name] as? EditorImportValue.Rect2i)?.value
+    fun color(name: StringName): Color? = (values[name] as? EditorImportValue.Color)?.value
 }

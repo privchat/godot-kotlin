@@ -1,0 +1,362 @@
+{
+  "base_commit": "5c20a9f63d2656b0aa17480174d4dcd9d204f48f",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "845aa5728f53c5158b79a8b6ff451a946a38228c1c32c6f1915d0da7e9d7a29f",
+    "binding/src/nativeMain/kotlin/godot/binding/EditorImportMarshalling.kt": "fdf7a3c14380bb06be94868fa6b48d219b38cdaa5449fba6db70899528880ec1",
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "3aa2bbf31309aa307912c1905b0ecb465fdf5ba9b65fbcd3bce07077b9245385",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "ba7268278a7867a1cb302d680a193c0eb51900fba63b576f41820bea56cc0c88",
+    "binding/src/nativeMain/kotlin/godot/scripting/EditorImportSchema.kt": "04537bc8ce0918bd38d06dbacdef15f1bbdae785edc30433505073276bf4dfeb",
+    "binding/src/scripts/kotlin/kotlin_editor_import_vector.kt": "4685fcf00dc8d038dcf52710bf203ee894dd55e948506681834db16432d8b698",
+    "dev.py": "f8def22f9a12fc9f3cc05c34b6c13380f96ae4fbe607f067ccd33c7fb910490b",
+    "docs/API_SURFACE.md": "b9593a9c980b5e5bc3016f7b7f667489ba93f7dd3ebbde9caee2f2f6b6d466b8",
+    "parity/csharp-reference/scripts/EditorImportVectorReference.cs": "6d6bb49da4a2f8704d37a3489c9e5a6158ea5e792767b8a15fa907b44836a929",
+    "parity/editor-import-vector2i/probe.gd": "caeb6b8cd77032c4e6a3c1ed588c6d4efa7bcd74db847ffe35f61d31e7f9326d",
+    "parity/editor-import-vector2i/run.py": "5cac0516729621286ed26762b8f3375ffdee0a1301a6989d57bd33e80722b562",
+    "parity/debugger_integral_geometry_key_locals.py": "fa7d87545c134e1bdb9952a2f35cdd80616d5a937faa450583b9373732d26bce",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "39d8ebfe6c43fdc334f00a4ce8ccc6415d801e46137a3ab42f37e6ec6e57fcdc",
+    "test-project/scripts/kotlin_editor_import_vector.kt": "4685fcf00dc8d038dcf52710bf203ee894dd55e948506681834db16432d8b698"
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "2ef5a227f17633d0747b3a3e34912dfd3856bce4d21b15a71d0829f244be9d6b",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "2ef5a227f17633d0747b3a3e34912dfd3856bce4d21b15a71d0829f244be9d6b",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "ce5c1b57ef1e5cfe3f6c30be3bc068cc8f91fce98325462e456b126525545f77",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "4868ea1306d9f59628f06f0479d87633c85c67c33fd1d1ad77b8854b99e7f300"
+  },
+  "exits": {
+    "candidate.build": 0,
+    "integral-watch": 0,
+    "array-key-control": 0,
+    "color-key-control": 0,
+    "lexical-invoke": 0,
+    "import-options": 0,
+    "overlay-control": 0,
+    "sequence": 0
+  },
+  "codeedit": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2ef5a227f17633d0747b3a3e34912dfd3856bce4d21b15a71d0829f244be9d6b",
+        "compiler_jar_sha256": "ce5c1b57ef1e5cfe3f6c30be3bc068cc8f91fce98325462e456b126525545f77",
+        "disk_preserved": true,
+        "source_count": 7,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=operator_invoke_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=function_value_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=3 omitted_extension=false omitted_property=false omitted_transform=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2ef5a227f17633d0747b3a3e34912dfd3856bce4d21b15a71d0829f244be9d6b",
+        "compiler_jar_sha256": "ce5c1b57ef1e5cfe3f6c30be3bc068cc8f91fce98325462e456b126525545f77",
+        "disk_preserved": true,
+        "source_count": 807,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=operator_invoke_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=function_value_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZProperty.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZZZExactTransform.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=3 omitted_extension=true omitted_property=true omitted_transform=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "import_options": {
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "passed": true,
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 1.7,
+      "log": "dotnet-build.log"
+    },
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+    "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "kotlin_library_sha256": "2ef5a227f17633d0747b3a3e34912dfd3856bce4d21b15a71d0829f244be9d6b",
+    "kotlin_built_deploy_match": true,
+    "kotlin_engine_codesign_exit": 0,
+    "cases": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-import-vector2i-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 1.9,
+        "trace": [
+          "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+          "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+          "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-import-vector2i-csharp.log",
+        "callbacks": "",
+        "artifacts": [
+          {
+            "name": "artifact-edited.png",
+            "size": 96,
+            "sha256": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746"
+          },
+          {
+            "name": "artifact-initial.png",
+            "size": 94,
+            "sha256": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab"
+          },
+          {
+            "name": "artifact-restored.png",
+            "size": 93,
+            "sha256": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4"
+          }
+        ],
+        "expected_refusal": true,
+        "expected_refusal_diagnostics": [
+          "ERROR: Error importing 'res://tiles.r190crop'.",
+          "ERROR: Error importing 'res://tiles.r190crop'."
+        ],
+        "passed": true
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.2,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-import-vector2i-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+          "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+          "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-import-vector2i-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "2",
+          "instance_free": "2",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "artifacts": [
+          {
+            "name": "artifact-edited.png",
+            "size": 96,
+            "sha256": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746"
+          },
+          {
+            "name": "artifact-initial.png",
+            "size": 94,
+            "sha256": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab"
+          },
+          {
+            "name": "artifact-restored.png",
+            "size": 93,
+            "sha256": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4"
+          }
+        ],
+        "expected_refusal": true,
+        "expected_refusal_diagnostics": [
+          "ERROR: Error importing 'res://tiles.r190crop'.",
+          "ERROR: Error importing 'res://tiles.r190crop'."
+        ],
+        "passed": true,
+        "metadata": [
+          "KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=true"
+        ],
+        "math_refusal": [
+          "KOTLIN_EDITOR_IMPORT_MATH_REFUSAL before_dispatch=true schema_atomic=true"
+        ],
+        "scene_refusal": [
+          "KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=true cleanup=true"
+        ],
+        "scene_extensions": [
+          "KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=true typed=true"
+        ]
+      },
+      "artifacts_match": true
+    }
+  },
+  "official_standard_reference": {
+    "exit": 0,
+    "seconds": 1.7,
+    "version": "4.8.beta3.official.c51ff06e8",
+    "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "codesign_exit": 0,
+    "warmup_exit": 0,
+    "warmup_diagnostics": [],
+    "trace": [
+      "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+      "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+      "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0"
+    ],
+    "expected_refusal": true,
+    "expected_refusal_diagnostics": [
+      "ERROR: Error importing 'res://tiles.r190crop'.",
+      "ERROR: Error importing 'res://tiles.r190crop'."
+    ],
+    "diagnostics": [],
+    "artifacts": [
+      {
+        "name": "artifact-edited.png",
+        "size": 96,
+        "sha256": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746"
+      },
+      {
+        "name": "artifact-initial.png",
+        "size": 94,
+        "sha256": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab"
+      },
+      {
+        "name": "artifact-restored.png",
+        "size": 93,
+        "sha256": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4"
+      }
+    ],
+    "passed": true
+  },
+  "members": {
+    "color-key-control.engine.sha256": "58ba2ea76f7ac91e2d591f3b07bc62284726a70a640f9891e041ff3923624530",
+    "import-options.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "import-options.log": "f3b950135f9a21751ec15707a91fb1546d6f29643b92dee3cc9bf939ddadf963",
+    "array-key-control.engine.log": "4d78209a87bc61e8af1512ca80ebe2805e6adab5ce356fa78e0d8474981fc763",
+    "overlay-control.log": "400fe4d9c26bfdd42ad5683f27bbc6a2e5ce3c20b33e6281bc63298dd51ea4c7",
+    "color-key-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "integral-watch.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "color-key-control.engine.log": "e036de9bf71d616904f1eb32dc04d1e3d7df8df9fce37126f83303b4682cb2a5",
+    "source.patch": "789175c5c561cce9242f5c9b39d09b6934991ace2d0a2e52f2df2474bde7e73f",
+    "lexical-invoke.log": "7bbdfc2a2b43fb376ac841f9c405497bfe665622a138ba2de6e05e2f257deaed",
+    "before.sha256": "5e2e53fdb07c35e906ccc841dcecb249fe3dd2fb9d17e0b1b885ed995666f9e1",
+    "overlay-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-control.engine.log": "530b3cb8fcded799b3540bcb67650c44e3bf4e5145ae5061476bcd36f87e01b5",
+    "integral-watch.engine.log": "6626bcc932a9d9b38017891ba16b69752ec0fd516ba378559ed7f6af120cf19f",
+    "array-key-control.log": "8333544e950c098862e7f3907ada781fe65b5ed572f1fc5f64ed6da2c2d600e4",
+    "integral-watch.engine.sha256": "58ba2ea76f7ac91e2d591f3b07bc62284726a70a640f9891e041ff3923624530",
+    "integral-watch.log": "cce5f7a21d45bb8831dfd297090d363643851662f9c5160f8db23db644da5b5c",
+    "new-source.sha256": "6fe090236bd3abab3cb3afd43a9eb8ae2bdf8eeebfb0791c4e37b69a041b3bfc",
+    "lexical-invoke.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "array-key-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.sha256": "5e2e53fdb07c35e906ccc841dcecb249fe3dd2fb9d17e0b1b885ed995666f9e1",
+    "array-key-control.engine.sha256": "58ba2ea76f7ac91e2d591f3b07bc62284726a70a640f9891e041ff3923624530",
+    "candidate.build.log": "775b33b79676d136ede0033e30896b48d1c4f21fdb4f5c448115b502cc3c21fc",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "color-key-control.log": "13c44964af0a66a04a8a0a9177aab1f914d8d2a3ee98614551c8d243e2df3d82",
+    "codeedit/main/small.engine.log": "8da6417b411fa7948c88a21e02f925126a7995d6b7250fb42c505737735df862",
+    "codeedit/main/result.json": "fab60e86c5486223494bb953db0afa2fbb25058a7a06c1316160a1468ff7d320",
+    "codeedit/main/large.engine.log": "d28a3978527199468e2e2e0c3381ec1953e5d1b15e267634e6a78b726fbffd43",
+    "codeedit/preflight/evidence.json": "07b45c42446c118dd546657b1b4b747ff1e41e863cddb9e15e00263bfae1661b",
+    "codeedit/preflight/run-menu.py": "eb83c31ee87430cceecce8bbf701013f1d3d44b83931b66952f7ec14b55c1ba6",
+    "codeedit/preflight/menu-probe.gd": "2401bbb3bf6338bc7a4686a02973a4b82055aad237b336660596956c3a36ffb7",
+    "codeedit/preflight/javac.log": "54e1ecdbf51e8cc67aa6232946a3fc9575f5ce1034b8c985866d1f1d0ddb1464",
+    "codeedit/preflight/tested/small.engine.log": "df40d5d864a3c3c0df803c04661bff30f3c917d492dc9022671f709dddf90f1a",
+    "codeedit/preflight/tested/result.json": "0c6b2e6221745bebde129e63c142458d77fc73c35ae07f4adcb214550a9245bc",
+    "codeedit/preflight/tested/large.engine.log": "9c02b164d7179eef1496575bb8d10f494d52606cac5e906b93a8624cd9c5032d",
+    "codeedit/preflight/baseline/small.engine.log": "9c7c793fcd318f782ef08ea9d59ec469c0f96439115f34f31f15d2610590e273",
+    "codeedit/preflight/baseline/result.json": "a1fb3162a0bffbdcdc96f515b020f11342d3b75d6721e7e24602b3bfd203444a",
+    "codeedit/preflight/baseline/large.engine.log": "33086c8c3cf7561d94724069695c2a1c78facf203ff271d637cc5e4899c4ea52",
+    "codeedit/preflight/replay-fixture/run-menu.py": "d9c7a7e245470d32686075ae31161213a8e65efdf71f65477614c6737f7540c0",
+    "codeedit/preflight/replay-fixture/menu-probe.gd": "e01eb930a41ad8fa85679987339482a7daf3832d020d44d1b52cd21a62f25fe0",
+    "codeedit/preflight/replay/result.json": "0a6386fafb113b0dde8e6b00c3080c61630f51ad63e35f8038b91d4cecf9cfc4",
+    "codeedit/preflight/replay/large.engine.log": "9592863dac8cf4fb42f19da9000334dbd93b66c349dced63080aa6a9e0efa989",
+    "import/main/result.json": "18d7aa664500f9fdd55b1546f54a102ec836b28739852890ea48e714c02e9c58",
+    "import/main/logs/csharp-reference-codesign.log": "ada4991e00f5e1b2033daa61bf64f7f822f12f2c07f25290c56c5ee213503691",
+    "import/main/logs/csharp-reference-editor-import-vector2i-csharp-warmup.log": "8743c53289b769b4f2b7f198387b826ccf06f915b7859b8e34bd52eb9246577f",
+    "import/main/logs/csharp-reference-editor-import-vector2i-kotlin-warmup.log": "ed2cae0439eeb05a524e00103ce4a1d91f0f2376bbc20b89c44db2ad67fda5ef",
+    "import/main/logs/csharp-reference-editor-import-vector2i-kotlin.log": "a669ad4ba013e6b287fe313ea3dea908839145353467e80fe7400e9746bdcdf3",
+    "import/main/logs/dotnet-build.log": "bba48e76d770de7cbe0d60d40dae7f42e8afa681523907b5e21a5c76b944f3c8",
+    "import/main/logs/csharp-reference-editor-import-vector2i-csharp.log": "5965a05f6fcaba307bff352b668a95db7507bfb1e23f266fca585fb9ab048b66",
+    "import/main/logs/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "import/main/work/editor-import-vector2i-kotlin/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "import/main/work/editor-import-vector2i-kotlin/artifact-edited.png": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746",
+    "import/main/work/editor-import-vector2i-kotlin/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "import/main/work/editor-import-vector2i-csharp/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "import/main/work/editor-import-vector2i-csharp/artifact-edited.png": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746",
+    "import/main/work/editor-import-vector2i-csharp/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "import/main/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Tools/GodotTools.runtimeconfig.json": "eb44ca1507e88c662f243469a2d0a822e0f5f7914bd7ec26cfc7fbdee08192e3",
+    "import/main/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Tools/GodotTools.deps.json": "02d1d3b8ef43be0e71ee117ff70dd0163e4cb290abb187ae36308dd698f7bdde",
+    "import/main/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotPlugins.runtimeconfig.json": "c09ecda9d5c97c9bcd45028dd5d1106f331ee2ddcfe036717fe46e930c40bdce",
+    "import/main/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Debug/GodotPlugins.runtimeconfig.json": "1019a9c613cc8b617153cb6a22dffc2722c2039fddc8cef5b6527320aed903bc",
+    "import/main/work/editor-import-vector2i-csharp/addons/editor-import-vector2i_probe/probe.gd": "1e7c4ee0e44188312ba31fa70df1fd24ff4a3408e02fe98374ce95b78c4d56d5",
+    "import/main/work/editor-import-vector2i-kotlin/addons/editor-import-vector2i_probe/probe.gd": "141159eab0b5ea1046b28b53a7f9a2ed4d435dfaa875c7c3a3ab6ffb88807a8e",
+    "import/reference/reference-manifest.json": "5dddc4e3136193cd38324019790732fecfe48261202eb7ec804518b28bf46277",
+    "import/reference/native/result.json": "134ade151e6090784d946431a1408495a26a488b52ca821c2cf069b7cbc31097",
+    "import/reference/dotnet/result.json": "7c4f526c408d372bc6d8fe05da2eab1eef754f0b8e571d09e143cb2bac2c434c",
+    "import/reference/dotnet/logs/csharp-reference-codesign.log": "b2f5456390c304ac5b481e6a5b9786e0695c7ee9525bf861df8c7ac3cf9665dd",
+    "import/reference/dotnet/logs/csharp-reference-editor-import-vector2i-csharp-warmup.log": "64dd79b6c5918e2b614bfc7b64086597bfb75197153e6ede099aef19b1c11926",
+    "import/reference/dotnet/logs/dotnet-build.log": "677719bf2d30b06d68f72aa7abf30b0ba61c82d558158aee10c12fd3d406111f",
+    "import/reference/dotnet/logs/csharp-reference-editor-import-vector2i-csharp.log": "f737f4c6efb33826e8a05a769b89e62e053e0eda5abc479231ba609a41da00a5",
+    "import/reference/dotnet/work/editor-import-vector2i-csharp/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "import/reference/dotnet/work/editor-import-vector2i-csharp/artifact-edited.png": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746",
+    "import/reference/dotnet/work/editor-import-vector2i-csharp/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "import/reference/dotnet/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Tools/GodotTools.runtimeconfig.json": "eb44ca1507e88c662f243469a2d0a822e0f5f7914bd7ec26cfc7fbdee08192e3",
+    "import/reference/dotnet/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Tools/GodotTools.deps.json": "02d1d3b8ef43be0e71ee117ff70dd0163e4cb290abb187ae36308dd698f7bdde",
+    "import/reference/dotnet/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotPlugins.runtimeconfig.json": "c09ecda9d5c97c9bcd45028dd5d1106f331ee2ddcfe036717fe46e930c40bdce",
+    "import/reference/dotnet/work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Debug/GodotPlugins.runtimeconfig.json": "1019a9c613cc8b617153cb6a22dffc2722c2039fddc8cef5b6527320aed903bc",
+    "import/reference/dotnet/work/editor-import-vector2i-csharp/addons/editor-import-vector2i_probe/probe.gd": "1e7c4ee0e44188312ba31fa70df1fd24ff4a3408e02fe98374ce95b78c4d56d5",
+    "import/reference/native/logs/warmup.log": "3987a0609087d90e9f1ffe5c5ede1ab7a454bb8309d0a31bde4ce12309f01dec",
+    "import/reference/native/logs/version.log": "66481d9d65ae4ab4d451ea047c27232d750de4038d8cb11c42d994f5e39c888d",
+    "import/reference/native/logs/native.log": "a8c1da2dca114a3b1f9ddcee10927d32d09fa7aef4271341582769d21dcf8050",
+    "import/reference/native/logs/codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "import/reference/native/work/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "import/reference/native/work/artifact-edited.png": "7e8e2c2985adf30351e1002846f645b86d7c3ec983ea6f75b6804570f8a34746",
+    "import/reference/native/work/artifact-restored.png": "a767bb61dea1db32a0af2e1a4f4174f7d33b24f48322b0a1d73bd6c3457aa3d4",
+    "import/reference/native/work/scripts/math_importer.gd": "bc1cee2296c9eb5765b45139e51aa6863d8dfa3fe7ae5d9abb5de20b202a1e91",
+    "import/reference/native/work/addons/import_probe/probe.gd": "b0a6ee568813a35be0e1332a586c104166088b3113973030373a1e22e6947f1a",
+    "import/baseline/result.json": "632074dadf2d096638a97926123a77e38b978d3199c56bec407c1158ff5b5169",
+    "import/baseline/logs/csharp-reference-editor-import-vector2i-kotlin-warmup.log": "c8f63a544dac0fb7a40d5cf4c815205172ec6bff49ccd3a3698585d7eefc4ca4",
+    "import/baseline/logs/csharp-reference-editor-import-vector2i-kotlin.log": "8cc2617b82460e5c4a3b19894e604e07d7e05b5c5e05364afb49b5cbd3c49692",
+    "import/baseline/logs/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "import/baseline/work/editor-import-vector2i-kotlin/artifact-initial.png": "6122d292cc58e52691fdfa31e08c590deab626331fd2aec2485b67d1784d56ab",
+    "import/baseline/work/editor-import-vector2i-kotlin/addons/editor-import-vector2i_probe/probe.gd": "a6cdf2de41dae0db58ab7843badef64ff49d00efd0a3e8115a3cfde31bef273e",
+    "integral-watch/preflight/gdscript-control.log": "859d044faf8c2bea8f04e5857c93476a56f634255f511ff748e317c7c2583073",
+    "integral-watch/preflight/before.sha256": "9783bacd6eb4005c4f92da138e09da69664d3e324956db92e418fad78af23f62",
+    "integral-watch/preflight/gdscript-engine.log": "209fd4ca1aaceea88f8f688ee89b9d646130c359f0bfb7c8efb6b32d308f75a6",
+    "integral-watch/preflight/debugger_integral_geometry_key_locals.py": "fa7d87545c134e1bdb9952a2f35cdd80616d5a937faa450583b9373732d26bce",
+    "integral-watch/preflight/before.log": "88dc04506be5c0699694eb156205d587e2cc1f72e7d2112dbb17da996f95a3ec",
+    "integral-watch/preflight/gdscript/main.gd": "890b6a1470443efb6a488774fcdab0e3fd769715e4733c7c7b1e955b05de8d2f"
+  },
+  "raw_zip_sha256": "fb84f26460ec4c4dec7b2262def60ae2cd13d7c325cca9f8bd95d8c2393d5c82"
+}
