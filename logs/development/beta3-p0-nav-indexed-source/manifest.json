@@ -1,0 +1,151 @@
+{
+  "base": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "3bc86748022fff0c51ceb1c98190b7c5a71aeedb41d95592f03811fcc9bf6441",
+  "native_product_unchanged": true,
+  "nav_indexed_source": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-nav-indexed-source-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.3,
+      "workflow": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true"
+      ],
+      "native": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-nav-indexed-source-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.3,
+    "passed": true
+  },
+  "gates": {
+    "nav-indexed-source": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-nav-indexed-source.log",
+      "engine_log": "formal-nav-indexed-source.engine.log"
+    },
+    "navigation-path-snapshots": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-navigation-path-snapshots.log",
+      "engine_log": "formal-navigation-path-snapshots.engine.log"
+    },
+    "projected-obstructions-3d": {
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "formal-projected-obstructions-3d.log",
+      "engine_log": "formal-projected-obstructions-3d.engine.log"
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "nav-indexed-source.patch",
+    "sha256": "28ad945a670f14a5472c280c2c9c9e4a7f03be954743121db352d7f89118200f"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Append typed 3D source coordinates and local triangle indices, bake real navigation geometry and query a path across both batches. Verify source clearing and resource release, exact baked persistence, and absence of mutation for eight rejected Kotlin inputs.",
+  "native_gate": "verifyNativeOnly: 2973 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp": 0,
+    "old_kotlin_consumer": 1,
+    "kotlin_source_preflight": 0
+  },
+  "csharp_lifetime": "The C# fixture drains managed finalizers before checking that the original navigation source was freed while the baked mesh remains usable.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "c17087491797d81743f0bd65116e66f4c0209601a5dade5a2fc8a53be96abbfa",
+    "members": {
+      "source-sha": "e45fb6b7f719ec5bf688f8f4c70fc2adc2ba87d36e8a36fdfdf95d9efaa9ab3e",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "nav-indexed-source.patch": "28ad945a670f14a5472c280c2c9c9e4a7f03be954743121db352d7f89118200f",
+      "clear.kt": "b0e230793526c5b51fc5fcca85a46f74dd85aa9a48fb4cff9cdf3522f2295e6d",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "2112aa242fe0cffb8e9e0bd7dbdc21761b9372cccc4739544d9b39364415b21b",
+      "typed-helper-friend.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "typed-helper-friend.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stock-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-final.log": "ef4f3ddeacdf7cf41bd7ffb23693b461139a4237f1d2f0df00289598abe64684",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "5f9cf82a1491388940d785c131567cf5dcc3c6921d9ec8d314d4a6c0213937f1",
+      "dotnet-control/logs/dotnet-build.log": "56030a6096d4b11a820eba37a43cbb130399e89187863d5f63d2370dabd1809e",
+      "dotnet-control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "e4f8d8d3a7ef96477dcd19581d3957044aa617d71b2f7021a67e1bb38712462f",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "b07649b180fb9b47cdfb0acf422ef589da2b0aa959eebb02a5376e8145a965b2",
+      "package.py": "3cb3d17f531107293b68f2218cc02a0c7b5f2301634f8d978568403465d6bd5e",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "96d3cccd751433ded9ff9f80c5cc9466270a347d2d9a2e48847031da348f3902",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "f9e3fdb28b3525ee8cd842f4fdc460e86e0453ab75355bbf86205cfdfdae459a",
+      "acceptance/candidate-consumer.log": "66dc8300deb784a90d91702c393555fcab2b4670feba60123e48b6c7c3b0b758",
+      "acceptance/csharp-reference-nav-indexed-source-csharp.log": "30abcd922f1d67b40dce309534e18d4bf4e529e906f52f455665f3eea6d8c890",
+      "acceptance/csharp-reference-nav-indexed-source-kotlin.log": "f75efef511f2a8dc3314d58dcbc5686ffc862d351fd634067c52b8efb1ee61a9",
+      "acceptance/formal-nav-indexed-source.engine.log": "ac18922cb197386e2a177f9f8503d939aeff099a5d737d454edb3adf871d118f",
+      "acceptance/formal-nav-indexed-source.log": "67f68e1a5c7450339ac4a6160e8ba7073c84ec5fba9fb265858a0868ff5dc3cb",
+      "acceptance/formal-navigation-path-snapshots.engine.log": "f0bbc92b3790b6ce67a866f51ec24d1dd2ec1b2c2b435ffd8cdd5d0cf5088f8d",
+      "acceptance/formal-navigation-path-snapshots.log": "e98c27ff9ef1e8b7c2da61b43c146f493ec9de09c325c5040e279eb06b9a0e93",
+      "acceptance/formal-projected-obstructions-3d.engine.log": "0f8ceecf035dce988e040a61a2b15289cc84231ec23ea99d0aa65aae3d5bae34",
+      "acceptance/formal-projected-obstructions-3d.log": "d2e152acd043c4104804bf3cbf1826e996bae02d526cc28f73315998369599b8",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "4d826c861a7eb2fa9c81453ce9fc38d3e2d785c8c4b3f788b3e4821cfeec8d5a",
+      "acceptance/standard-engine-codesign.log": "c33964da384adb065d6d724f6ffa802515684694006814fe859c554c9c7121e3"
+    }
+  }
+}

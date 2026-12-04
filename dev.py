@@ -10697,6 +10697,22 @@ def verify_csg_mesh_ownership():
     print("CSG placements: bake, retained rebuilds, independent leases and release")
 
 
+NAV_INDEXED_SOURCE_WORKFLOW = (
+    "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true"
+)
+
+
+def verify_nav_indexed_source():
+    name = "nav-indexed-source"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/nav-indexed-source/probe.gd")], name, timeout=45)
+    if ("NAV_INDEXED_SOURCE_RESULT failures=0" not in output or NAV_INDEXED_SOURCE_WORKFLOW not in output
+            or "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Indexed navigation source failed; see logs/development/{name}.log")
+    print("Indexed navigation source: staged append, bake, path, persistence and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14675,6 +14691,7 @@ def main():
         verify_gridmap_shape_write()
         verify_animation_method_keys()
         verify_csg_mesh_ownership()
+        verify_nav_indexed_source()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()
