@@ -3,7 +3,10 @@ package godot.binding
 import godot.api.Mesh
 import godot.api.Mesh.ArrayType
 import godot.api.VariantType
+import godot.scripting.Color
 import godot.scripting.PackedArray
+import godot.scripting.Vector2
+import godot.scripting.Vector3
 
 /** SurfaceTool clears its previous geometry before parsing. Validate the whole snapshot before dispatch. */
 internal fun surfaceToolArraysSArg(arrays: List<PackedArray?>, primitive: Mesh.PrimitiveType): SArg {
@@ -42,6 +45,9 @@ internal fun surfaceToolArraysSArg(arrays: List<PackedArray?>, primitive: Mesh.P
         val width = bones.size / vertexCount
         require(width == 4 || width == 8) { "SurfaceTool requires four or eight weights per vertex" }
         checkSlot(ArrayType.BONES, VariantType.PACKED_INT32_ARRAY, width)
+        require(bones.all { it is Long && it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }) {
+            "Packed mesh bone indices must fit signed 32-bit storage"
+        }
         checkSlot(ArrayType.WEIGHTS, VariantType.PACKED_FLOAT32_ARRAY, width)
     }
 
@@ -50,5 +56,18 @@ internal fun surfaceToolArraysSArg(arrays: List<PackedArray?>, primitive: Mesh.P
             indices.all { it is Long && it in 0 until vertexCount.toLong() }
         ) { "Invalid packed vertex indices" }
     }
+    require(slots.all { packed -> packed == null || packed.all(::fitsMeshFloatStorage) }) {
+        "Finite mesh components must fit 32-bit floating-point storage"
+    }
     return variantSArg(slots)
 }
+
+private fun fitsMeshFloatStorage(value: Any): Boolean = when (value) {
+    is Double -> fitsMeshFloat(value)
+    is Vector2 -> fitsMeshFloat(value.x) && fitsMeshFloat(value.y)
+    is Vector3 -> fitsMeshFloat(value.x) && fitsMeshFloat(value.y) && fitsMeshFloat(value.z)
+    is Color -> fitsMeshFloat(value.r) && fitsMeshFloat(value.g) && fitsMeshFloat(value.b) && fitsMeshFloat(value.a)
+    else -> true
+}
+
+private fun fitsMeshFloat(value: Double): Boolean = !value.isFinite() || value.toFloat().isFinite()

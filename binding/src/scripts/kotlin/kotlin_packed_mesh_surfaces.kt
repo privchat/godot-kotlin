@@ -7,6 +7,7 @@ import godot.api.SurfaceTool
 import godot.api.VariantType
 import godot.scripting.Node
 import godot.scripting.PackedArray
+import godot.scripting.Vector3
 
 class KotlinPackedMeshSurfaces : Node() {
     private val customSlot = Mesh.ArrayType.CUSTOM0.value.toInt()
@@ -48,8 +49,34 @@ class KotlinPackedMeshSurfaces : Node() {
         val overwideIndex = original.toMutableList().apply {
             this[Mesh.ArrayType.INDEX.value.toInt()] = PackedArray.int32(listOf(0, 1, 1L shl 32))
         }
-        return listOf(wrongType, wrongLength, overwideIndex).all {
-            runCatching { tool.createFromPackedArrays(it) }.exceptionOrNull() is IllegalArgumentException
-        } && customMatches(tool.commitToPackedArrays()) && tool.commitToPackedArrays() == original
+        val bonesSlot = Mesh.ArrayType.BONES.value.toInt()
+        val weightsSlot = Mesh.ArrayType.WEIGHTS.value.toInt()
+        val validBoneIndices = List(12) { index -> (index % 4).toLong() }
+        val skinned = original.toMutableList().apply {
+            this[bonesSlot] = PackedArray.int32(validBoneIndices)
+            this[weightsSlot] = PackedArray.float32(List(12) { 0.25 })
+        }
+        val wideBones = listOf(1L shl 32, -(1L shl 32)).map { wide ->
+            skinned.toMutableList().apply {
+                this[bonesSlot] = PackedArray.int32(listOf(wide) + validBoneIndices.drop(1))
+            }
+        }
+        val overwideFloat = original.toMutableList().apply {
+            this[customSlot] = PackedArray.float32(listOf(Double.MAX_VALUE) + expected.drop(1))
+        }
+        val overwideVector = original.toMutableList().apply {
+            this[Mesh.ArrayType.VERTEX.value.toInt()] = PackedArray.vector3(
+                listOf(Vector3(Double.MAX_VALUE, 0.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
+            )
+        }
+        val rejectedWithoutChange = (listOf(wrongType, wrongLength, overwideIndex, overwideFloat, overwideVector) + wideBones).all {
+            runCatching { tool.createFromPackedArrays(it) }.exceptionOrNull() is IllegalArgumentException &&
+                tool.commitToPackedArrays() == original
+        }
+        if (!rejectedWithoutChange || !customMatches(tool.commitToPackedArrays())) return false
+        tool.createFromPackedArrays(skinned)
+        val transferred = tool.commitToPackedArrays()
+        return transferred[bonesSlot] == skinned[bonesSlot] && transferred[weightsSlot] == skinned[weightsSlot] &&
+            customMatches(transferred)
     }
 }
