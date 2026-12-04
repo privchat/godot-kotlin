@@ -10524,6 +10524,17 @@ def verify_font_metrics_text_server():
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")
     print("Font metrics TextServer: borrowed RID, scalar metrics, typed pairs and cache records, and cleanup passed")
+    name = "text-span-features"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/text-span-features/probe.gd")], name, timeout=45)
+    expected = ("TEXT_SPAN_FEATURES_SHARED added=true glyphs_before=12 glyphs_after=8 "
+                "names=true legacy=true metadata=true freed=true")
+    if ("TEXT_SPAN_FEATURES_RESULT failures=0" not in output or expected not in output
+            or "TEXT_SPAN_FEATURES_NATIVE refused=true unchanged=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Text span features failed; see logs/development/{name}.log")
+    print("Text span features: stock shaping, update, legacy names, invalid values and RID cleanup passed")
+
 
 
 LOCALE_TEXT_SERVER_PROBE_RESULT = (

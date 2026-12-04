@@ -107,6 +107,8 @@
 
 - [x] **立即执行的 onEach 回调调试快照**。官方 beta3 远程调试在立即执行的集合 `onEach`／`onEachIndexed` 回调内刷新局部值。实测 Iterable、对象数组、LongArray 和 Map 的 13 个回调停点，以及两个外层停点。接收者身份、执行顺序、提前返回和惰性 Sequence 行为均通过。[远程调试实跑](logs/development/beta3-p0-eager-on-each-debugger/manifest.json)
 
+- [x] **TextServer 字形 span 的 OpenType 标签**。两个 TextServer 字形排版入口接受数值 OpenType 标签和文本名称，保留原有字典接口。官方 beta3 标准版和 .NET 版使用引擎内置回退字体，更新连字后均从 12 个字形变为 8 个。非法范围或含 NUL 的名称整次拒绝，原排版、元数据及 RID 释放通过。[双引擎实跑](logs/development/beta3-p0-round228-text-span-features/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

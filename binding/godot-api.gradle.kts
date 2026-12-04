@@ -1976,6 +1976,25 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
                 }
             }
         }
+        if (member.declaring == "TextServer" && member.engineName in setOf(
+                "shaped_text_add_string", "shaped_set_span_update_font",
+            )) {
+            check(member.parameters[2].startsWith("fonts: List<godot.scripting.RID>") &&
+                member.parameters[4].startsWith("opentypeFeatures: Map<") && !member.isStatic)
+            val parameters = member.parameters.toMutableList().apply {
+                this[4] = "opentypeFeatures: godot.scripting.FontFeatureOverrides"
+            }
+            val writers = member.writers.toMutableList().apply {
+                this[2] = "godot.binding.fontSpanRidsSArg(fonts)"
+                this[4] = "godot.binding.fontSpanFeaturesSArg(opentypeFeatures)"
+            }
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            append(indent).append("/** Shape with native OpenType tags or names. Explicit RIDs retain their existing ownership. */\n")
+            append(indent).append("fun $target${member.kotlinName}WithFeatures(${parameters.joinToString(", ")})")
+            if (returnType != null) append(": $returnType")
+            append(" =\n").append(indent).append("    ")
+                .append(callExpression(arguments, writers, member.returnType, member.ownedReturn)).append('\n')
+        }
         val accessor = member.engineName.removePrefix("get_").removePrefix("set_")
         gltfIndexDictionaries["${member.declaring}.$accessor"]?.let { shape ->
             val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)

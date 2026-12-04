@@ -3389,9 +3389,7 @@ internal class ScriptCallFrame(
     }
 
     fun returnFontFeatureOverrides(value: FontFeatureOverrides) = returnContainer {
-        val entries = value.tags.map { (tag, setting) -> CValue.Number(tag) to CValue.Number(setting) } +
-            value.names.map { (name, setting) -> CValue.Text(name) to CValue.Number(setting) }
-        buildDictionaryEntries(this, entries, 0L, 0L)
+        buildDictionaryEntries(this, fontFeatureEntries(value), 0L, 0L)
     }
 
     fun returnShapedTextObjectKeys(value: ShapedTextObjectKeys) = returnContainer(

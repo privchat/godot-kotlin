@@ -3,6 +3,8 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.FontFeatureOverrides
+import godot.scripting.RID
 import kotlinx.cinterop.*
 
 /**
@@ -128,6 +130,37 @@ internal fun fontOpenTypeSArg(values: Map<out Any?, Any?>): SArg {
     }
     return SArg.Entries(entries, rejectDuplicateKeys = true)
 }
+
+/** Font span methods take Array[RID], including when the input has no fonts. */
+internal fun fontSpanRidsSArg(fonts: List<RID>): SArg =
+    SArg.Items(fonts.map { CValue.Prop(RidPropValue(it.id)) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_RID.toLong())
+
+internal fun fontFeatureEntries(
+    value: FontFeatureOverrides,
+    checkTag: (Long) -> Unit = {},
+    checkName: (String) -> Unit = {},
+    checkSetting: (Long) -> Unit = {},
+): List<Pair<CValue, CValue>> =
+    value.tags.map { (tag, setting) ->
+        checkTag(tag)
+        checkSetting(setting)
+        CValue.Number(tag) to CValue.Number(setting)
+    } + value.names.map { (name, setting) ->
+        checkName(name)
+        checkSetting(setting)
+        CValue.Text(name) to CValue.Number(setting)
+    }
+
+/** HarfBuzz span keys use uint32 tags. The text server reads feature settings as int32. */
+internal fun fontSpanFeaturesSArg(value: FontFeatureOverrides): SArg = SArg.Entries(
+    fontFeatureEntries(
+        value,
+        checkTag = { require(it in 0L..UInt.MAX_VALUE.toLong()) { "OpenType tag must fit UInt32" } },
+        checkName = { require('\u0000' !in it) { "OpenType name contains NUL" } },
+        checkSetting = { require(it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { "OpenType setting must fit Int32" } },
+    ),
+    rejectDuplicateKeys = true,
+)
 
 private fun packedElements(values: List<Any>): List<CValue> = values.map { value ->
     when (value) {

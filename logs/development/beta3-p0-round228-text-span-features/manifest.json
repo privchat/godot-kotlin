@@ -1,0 +1,133 @@
+{
+  "candidate_base": "14032112ed50eb57adeef06e0a46a480b3409a88",
+  "candidate_source_patch": {
+    "file": "text-span-features.patch",
+    "sha256": "3fc3ce51cc023f4fe48c024fe60c6bf75fe10615ba0dfe729b72d18dc9399c31"
+  },
+  "evidence_scope": "Pinned official Godot 4.8-beta3 macOS arm64, device-free TextServerAdvanced CPU shaping. No full CI, export or GUI/GPU coverage claimed.",
+  "font": "ThemeDB.fallback_font.get_rids()[0], supplied by the official engine with no external font lookup. Shape \"affix office\" at size 24, update numeric OpenType standard ligatures (liga).",
+  "standard_archive": {
+    "archive": "Godot_v4.8-beta3_macos.arm64.zip",
+    "expected_bytes": 61116821,
+    "observed_bytes": 61116821,
+    "expected_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "observed_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+    "archived_executable_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564"
+  },
+  "target_native_sha256": "f310e5cb0a64c889c2ae5c0077a4e16cca66958965052eb5d6a2090c169bb625",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "build": {
+      "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+      "exit": 0,
+      "includes": [
+        "generateEngineApi",
+        "generateScriptTables",
+        "verifyEngineApi",
+        "verifyNativeOnly",
+        "compileKotlinMacosArm64",
+        "linkDebugSharedMacosArm64",
+        "deployDebugMacos"
+      ]
+    },
+    "dotnet_build": {
+      "command": "dotnet build CSharpReference.csproj -c Debug",
+      "exit": 0,
+      "diagnostics": "0 warnings and 0 errors in build summary"
+    },
+    "standard_codesign": {
+      "command": "codesign --verify --deep --strict Godot.app",
+      "exit": 0
+    },
+    "dotnet_codesign": {
+      "command": "codesign --verify --deep --strict Godot_mono.app",
+      "exit": 0
+    },
+    "stock_reference": {
+      "command": "Godot --headless --disable-crash-handler --path control --script res://probe.gd",
+      "exit": 0,
+      "scope": "Initial engine-only result. Read-only invocation emitted macOS sandbox data-dir and trust-store diagnostics. Use final clean comparator for signoff."
+    },
+    "standard_kotlin_text_span": {
+      "command": "Godot --headless --disable-crash-handler --path test-project --script parity/text-span-features/probe.gd",
+      "exit": 0,
+      "seconds": 1.2,
+      "workflow": [
+        "TEXT_SPAN_FEATURES_SHARED added=true glyphs_before=12 glyphs_after=8 names=true legacy=true metadata=true freed=true"
+      ],
+      "native": [
+        "TEXT_SPAN_FEATURES_NATIVE refused=true unchanged=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-text-span-features-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "dotnet_csharp_text_span": {
+      "command": "Godot_mono --headless --disable-crash-handler --path reference --script text_span_features_probe.gd",
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "TEXT_SPAN_FEATURES_SHARED added=true glyphs_before=12 glyphs_after=8 names=true legacy=true metadata=true freed=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-text-span-features-csharp.log",
+      "passed": true
+    },
+    "standard_kotlin_font_metrics_control": {
+      "command": "Godot --headless --disable-crash-handler --path test-project --script parity/font-metrics-text-server/probe.gd",
+      "exit": 0,
+      "seconds": 0.6,
+      "passed": true
+    }
+  },
+  "development_attempts": [
+    {
+      "step": "initial script-table generator",
+      "exit": 1,
+      "diagnostic": "Private companion object in authored script rejected. Constants moved to top-level prior to successful build."
+    },
+    {
+      "step": "initial C# comparator driver",
+      "exit": 0,
+      "valid_marker": false,
+      "diagnostic": "GDScript Bool inference against Variant metadata parse failure. Explicit Bool declarations fixed the final shared driver."
+    }
+  ],
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "18fb60598ffbc47a7e7fc3370647cf803ef42b8982180ca5737f9b1598072da4",
+    "members": {
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "ee527b70212e2a8c1d3458b34ebf696e85a4208de1bc583b0b30b3fa0e3ccb42",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "d92aa9ad23f0bb25fc7c725c4761536eabe3512b4f3d3a66374ac53791a696d0",
+      "acceptance/result.json": "19cdddfbf8a1675abedfe6e6cb09230966eb3a11e19dcae74f42543124614b0b",
+      "acceptance/standard-engine-codesign.log": "c2f85da91a1dabb12daf808f4dc525256e1b86259d932ee418685346c7acf432",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/csharp-reference-text-span-features-csharp.log": "d8e6175d944db729704de7594a17d7cbf2161081b20a154d890f7f05c9009c55",
+      "acceptance/csharp-reference-text-span-features-kotlin.log": "a8af500d2564455feba2e0cb50f88b6d19fb3b0d4ac18040bd505db5c573fce5",
+      "acceptance/font-metrics-text-server-standard.log": "9c485529f884bc65febd4f7f50c7e58383e5a41b6985dfc0f87213f6bfa8ae08",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "dotnet-control-v2.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control-v2/logs/dotnet-build.log": "067633e6a14f1ce25cc91464691a2de9f0fda6ba7fd777896dc36952846f1a3b",
+      "dotnet-control-v2/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control/probe.gd": "dd8306d419b64f4f41b12847b11bb317bd395546b094f028af9c7060174699e2",
+      "control.log": "111415afd67473d3aa2a22304ecbc3d619e80c2ebe2350561fbd58d2ee1b3d49",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "candidate.py": "9150bd2bfb0129c0592078c777f6fd536b948d74b81c09f1400eb7639f79a180",
+      "generated-span-bindings.log": "6a32531c30636ef5c7d0c4e347ddc19eaa4ff4c5c5bb9245dd57f5a1e037f4f0",
+      "text-span-features-script.generated.kt": "bf8a5932b4ef5930b245f0fb95937f852655aeffcd828b8dc2d100e249453a04",
+      "text-span-features.patch": "3fc3ce51cc023f4fe48c024fe60c6bf75fe10615ba0dfe729b72d18dc9399c31"
+    }
+  },
+  "passed": true
+}
