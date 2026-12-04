@@ -279,6 +279,8 @@ Godot Script Editor 的 Git 缓冲区比较可区分 CRLF、LF 和字面反斜�
 
 本地分支比较和关联工作树 tracker 预览可区分 CRLF、LF 和字面反斜杠。官方 beta3 两个真实 Tools 菜单均由退出 1 转为 0，比对提交期间保全索引、引用和工作区。未保存缓冲区、差异上限、过滤及适配器释放回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-branch-tracker-crlf/manifest.json)
 
+CRLF 内容显示只转义差异行，保留 Git 路径的原引号转义与缺末尾换行标记。官方 beta3 的本地分支和关联工作树预览真实菜单均从退出 1 转为 0，索引与工作区保全、编辑缓冲和原生 Git 空白回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-patch-metadata/manifest.json)
+
 Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified 视图可辨别行尾 CR、空格和 Tab。受影响的差异块用转义显示，字面反斜杠可区分。官方 beta3 六项显示验收、原始差异数据与索引／引用／工作区保全、编辑器整组 19 项及脚本缓冲区比较均通过。 [实跑证据](../logs/development/beta3-p0-native-vcs-whitespace/manifest.json)
 
 官方 beta3 验收普通 String 键的有序 Resource 行。`LabelSettings` 可经 Kotlin 方法和 Inspector 选择后用于真实 Label。空槽、顺序和重复项在撤销重做、文本及二进制重载后保留。错型和超过 256 个 Unicode 码点的键拒绝写入，公开行为与官方 .NET 版对照一致。 [双引擎实跑](../logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)

@@ -398,6 +398,20 @@ func _escape_diff_text(text: String) -> String:
 	return text.replace("\\", "\\\\").replace("\r", "\\r")
 
 
+func _escape_patch_content(patch: String) -> String:
+	var rows := patch.split("\n")
+	var in_hunk := false
+	for index in rows.size():
+		var line := rows[index]
+		if line.begins_with("diff --git "):
+			in_hunk = false
+		elif line.begins_with("@@ "):
+			in_hunk = true
+		elif in_hunk and (line.begins_with(" ") or line.begins_with("+") or line.begins_with("-")):
+			rows[index] = _escape_diff_text(line)
+	return "\n".join(rows)
+
+
 func _diff_contains_carriage_returns(hunks: Array) -> bool:
 	for hunk: Dictionary in hunks:
 		for line: Dictionary in hunk["diff_lines"]:
@@ -476,7 +490,7 @@ func _compare_branch() -> void:
 	var patch: String = comparison["patch"]
 	if "\r" in patch:
 		heading += "\n" + CARRIAGE_RETURN_LEGEND
-		patch = _escape_diff_text(patch)
+		patch = _escape_patch_content(patch)
 	if comparison.get("patch_omitted", false):
 		_show_result(heading + "\nThe patch is unavailable within the preview limits. The Apply menu verifies the exact file set separately.")
 	else:

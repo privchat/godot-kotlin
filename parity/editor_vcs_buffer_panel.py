@@ -260,6 +260,11 @@ func _run() -> void:
 		crlf = crlf and "-identical text" + slash + "r" in rows and "+identical text" in rows
 		crlf = crlf and "-literal " + slash + slash + "r" + slash + "r" in rows
 		crlf = crlf and "+literal " + slash + slash + "r" in rows
+		var quote := String.chr(34)
+		var escaped_name := "line " + slash + quote + "endings" + slash + quote + ".txt"
+		var git_header := "diff --git " + quote + "a/" + escaped_name + quote + " " + quote + "b/" + escaped_name + quote
+		crlf = crlf and git_header in rows and slash + " No newline at end of file" in rows
+		crlf = crlf and slash + slash + " No newline at end of file" not in rows
 		if not crlf:
 			print("VCS_BRANCH_CRLF_RENDERED ", panel.text.c_escape())
 		if not changed:
@@ -298,11 +303,11 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=probe@example.invalid")
     level = project / "level with spaces.txt"
     binary = project / "opaque.bin"
-    endings = project / "line endings.txt"
+    endings = project / 'line "endings".txt'
     git(project, "config", "core.autocrlf", "false")
     level.write_text("Current commit content\n")
     binary.write_bytes(b"base\0binary")
-    endings.write_bytes(b"identical text\r\nliteral \\r\r\n")
+    endings.write_bytes(b"identical text\r\nliteral \\r\r")
     git(project, "add", "--", level.name, binary.name, endings.name)
     git(project, *author, "commit", "-qm", "Current snapshot")
     current = git(project, "rev-parse", "HEAD").strip()

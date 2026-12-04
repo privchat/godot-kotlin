@@ -68,6 +68,11 @@ func _run() -> void:
 	crlf = crlf and "-identical tracker text" + slash + "r" in patch_rows and "+identical tracker text" in patch_rows
 	crlf = crlf and "-tracker literal " + slash + slash + "r" + slash + "r" in patch_rows
 	crlf = crlf and "+tracker literal " + slash + slash + "r" in patch_rows
+	var quote := String.chr(34)
+	var escaped_name := "line " + slash + quote + "endings" + slash + quote + ".txt"
+	var git_header := "diff --git " + quote + "a/" + escaped_name + quote + " " + quote + "b/" + escaped_name + quote
+	crlf = crlf and git_header in patch_rows and slash + " No newline at end of file" in patch_rows
+	crlf = crlf and slash + slash + " No newline at end of file" not in patch_rows
 	if panel != null and not crlf:
 		print("VCS_LINKED_CRLF_RENDERED ", panel.text.c_escape())
 	var matches := _has("refs/remotes/origin/same", "already matches the checked-out commit")
@@ -103,10 +108,10 @@ def fixture(root, extension_dir):
     git(primary, "init", "-qb", "main")
     author = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
     tracked = primary / "level with spaces.txt"
-    endings = primary / "line endings.txt"
+    endings = primary / 'line "endings".txt'
     git(primary, "config", "core.autocrlf", "false")
     tracked.write_text("first common content\n")
-    endings.write_bytes(b"identical tracker text\r\ntracker literal \\r\r\n")
+    endings.write_bytes(b"identical tracker text\r\ntracker literal \\r\r")
     git(primary, "add", "--", tracked.name, endings.name)
     git(primary, *author, "commit", "-qm", "common")
     common = git(primary, "rev-parse", "HEAD").strip()
@@ -157,7 +162,7 @@ def main():
         (root / "home").mkdir()
         primary, linked, live, facts = fixture(root, args.extension_dir)
         admin = Path(git(linked, "rev-parse", "--absolute-git-dir").strip())
-        paths = (live, linked / "line endings.txt", admin / "HEAD", admin / "index", primary / ".git/index")
+        paths = (live, linked / 'line "endings".txt', admin / "HEAD", admin / "index", primary / ".git/index")
         before = {path: path.read_bytes() for path in paths}
         refs = git(primary, "show-ref")
         result = run(args.engine, linked, "--editor")
