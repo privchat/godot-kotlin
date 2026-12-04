@@ -1,0 +1,116 @@
+{
+  "base_commit": "1b5e40ce5d2c7a41a629df943cfc0af95908633f",
+  "source_commit": "0d4db30ebb557df3f149f915e280e6653c2de948",
+  "source": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "branch": "main",
+  "official_engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "clipboard": 0,
+    "indexed-map-watch": 0,
+    "integer-map-watch-boundaries": 0,
+    "property-container-accessor-receivers": 0,
+    "kbudgetpsireceiverchains": 0,
+    "kbudgetoverlayisolation": 0,
+    "sequence": 0
+  },
+  "editor": {
+    "receiver_chain_destinations": 14,
+    "second_buffer_isolation": true
+  },
+  "clipboard": {
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.9,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-clipboard-resource-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true nil=true node=true ref=true explicit=true pasted=true held_on_exit=true owner_release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-clipboard-resource-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "legacy_refused": true
+    },
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-clipboard-resource-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true nil=true node=true ref=true explicit=true pasted=true held_on_exit=true owner_release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-clipboard-resource-csharp.log",
+      "callbacks": ""
+    },
+    "editor_keeps_pasted_reference": true
+  },
+  "archive": {
+    "sha256": "336b73d6fff64f9c641f6857ebd1957c54f6d83a7090aafb35c85ca2bc826856",
+    "members": {
+      "after.sha256": "cd66256d72422665023d9564883db9be29eba2522f015d16198e043d5388e11e",
+      "archive.py": "6ddf38240337c2f95fc501686659229bd74abd3b9eac13c37272dd40ff84c4e0",
+      "before.sha256": "cd66256d72422665023d9564883db9be29eba2522f015d16198e043d5388e11e",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "7c2bcb26bb3adf899a784cbd7b89011ada5c7b8d844bd831decf91e626f10993",
+      "clipboard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "clipboard.log": "7ea4da603f5f52c9f778e68b47e829ee68b43725d3f5dc503a3b4ca01292b506",
+      "csharp/csharp-reference-codesign.log": "1a38e337588d2180f2b6e5102c129fe0639b383dcafe7d1c4b1190f44d3f19ce",
+      "csharp/csharp-reference-inspector-clipboard-resource-csharp-warmup.log": "2ec220eea94846ce849a9ba895dacdac1a2f59f77c61ddd587a2abd24bc1a52f",
+      "csharp/csharp-reference-inspector-clipboard-resource-csharp.log": "1823f3a93f0db43b04e8c2b5eb496cb0bdb05450202f8e96864ab87906e43c85",
+      "csharp/dotnet-build.log": "ffb20faba8e66b38615bf16256fb5568dc10d374137bc1bf436459b99b3aefe9",
+      "csharp/result.json": "fb1e2bcac86214f6a93fc3a0eeab7783438d1e5ec9a0cfd6e4ae420d37f9298d",
+      "deliver.zsh": "05d5e3a6bcfb85ac12ff0d4dce0172e809e9ebad53e3bcf2be6d4c61cb535e13",
+      "first-attempt/indexed-map-watch.engine.log": "e5703c631eedcbc13ea33441a33c20055e095b4a57952edbe818c226f2f54cea",
+      "first-attempt/indexed-map-watch.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "first-attempt/indexed-map-watch.log": "b71629bd564e5ac2c47da17c5e547a1118a0df4c192a0ca917b0de124c1f3057",
+      "first-attempt/source-sha": "3ba0a87eaa1eab3a28a68cb0908ec2f0cd66ccaf90d697374549975042851117",
+      "indexed-map-watch.engine.log": "4c652bb2070e3cc46c930d1865df9876ffb09708ec91b1acda12419bb0c6504f",
+      "indexed-map-watch.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "indexed-map-watch.log": "96154659c275ef7f0030d395325ec79e0129f76911b0278fc8cd8ddb63d4b7c5",
+      "integer-map-watch-boundaries.engine.log": "0f21d7a410930e88c79e485d5c3fb6477ee4df0a2350e47c8f7dc16b20fa3f13",
+      "integer-map-watch-boundaries.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "integer-map-watch-boundaries.log": "69eb4d0ca6e3d9ba1e80fff5d2d1b5ba014a904d49943555a13d76a4429a4d64",
+      "kbudgetoverlayisolation.engine.log": "3e63b405b4c958496625131279e472e03c2e29d891d86ea55c1fd129069595c9",
+      "kbudgetoverlayisolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetoverlayisolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "kbudgetpsireceiverchains.engine.log": "3c37ad3fb26986d72073e49b43d6023ce0370ca3dd7ba8865131ab5c948bf0b5",
+      "kbudgetpsireceiverchains.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsireceiverchains.log": "fddc443e2e15f3d806469eadb9f266f0e6dc77a43e929cbb75a30d6cb01d93ab",
+      "kotlin/csharp-reference-inspector-clipboard-resource-kotlin-warmup.log": "2c6a389fe48e7165ec6fd4746c23fd13b5f3516d3fb72807e321a74fe0dfbe89",
+      "kotlin/csharp-reference-inspector-clipboard-resource-kotlin.log": "23f26f5a9e966ca9b3c617d16d1c3b5e5421eb39557fdfd913a258245a18f01a",
+      "kotlin/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+      "kotlin/result.json": "aa9ca3eb044c6ac0f51f9e723898b4e3460febd16c2e50dd2ae5717ac71b8e84",
+      "preflight/debugger/manifest.json": "d5905b9a7c7e5d945d8edcd8d94bb19e2f694caa45b054c43abb7e749d91e084",
+      "preflight/debugger/raw.zip": "e3706b2ccc63403178c531267d7e609b23daa6b3f0817eba6034f14fb94bd603",
+      "preflight/editor/manifest.json": "c640926de0b1c22109fae1756661529f7321edc90570da61021b67b138d6f32f",
+      "preflight/editor/raw.zip": "097a8cbd7699def4c3a287f4c693c2bab60929e0bc2a5505339dac98994e3677",
+      "preflight/inspector/manifest.json": "5e778fe219382d080104734848f0ce0e5943eeb3bb5a2ba4510008cc66e73d42",
+      "preflight/inspector/raw.zip": "f4ce6a2f80e8bcd45e982d97cbd3398cca3bc681077214295bc13811f452b86a",
+      "property-container-accessor-receivers.engine.log": "f5a5f7473044b9b8feacf55479d88770fd5229b3ab3799734de4cd6e40af0065",
+      "property-container-accessor-receivers.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "property-container-accessor-receivers.log": "b71df682dc3df891a48b40945d6317d8576593007847449981cb896ebd83fed5",
+      "retry.zsh": "1a796cfa66da9c27097db27ef65b3dc7d084ddc0734fc68aaa286e254d8929b5",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "5bf4c67183790accbbdda27ab4743d3d7efd444bf0da2a1f04c9702f6a3e464e",
+      "update-docs.py": "51ba304a6314529011dd79523cc44628997b7da34e20dfc82b21ddbd201668aa",
+      "verify.zsh": "9a41cee50330aa76b3de5155f13648a3fc6f5bedf91e76bb0b9d65c777dee8bf"
+    }
+  }
+}

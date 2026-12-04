@@ -64,6 +64,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · Gradle 源集的别名工厂导航**。Gradle 源集间经 `as` 导入的工厂调用在带括号和具名实参时保留精确候选。281 文件真实 CodeEdit 从 4/5 恢复到 5/5，缺少窄工厂或精确成员仍拒绝。正式 14 个目标和第二标签隔离均通过。 [实跑证据](logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
+
+- [x] **P0-03 · 调试器读取整数键 Map**。远程调试 Locals 和 Watch 保留标准 Kotlin Map 的有符号整数键和字符串键，区分 `9` 与 `"9"`。四个读取停点和四个边界停点通过，超界、无符号键和转换后冲突的键继续拒绝，原有属性容器 Watch 回归通过。 [实跑证据](logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
+
+- [x] **P0-04／07 · Inspector 属性剪贴板的资源引用**。官方 Kotlin 与 C# 无头流程的 11 项结果一致。脚本取得独立资源引用，覆盖剪贴板后仍可读取，支持显式释放和退出清理。旧无参读取仍拒绝资源。通过公开接口设置剪贴板并提交实际 Inspector 属性，验证应用后仍由引擎持有的引用。 [实跑证据](logs/development/beta3-p0-main-factory-map-clipboard/manifest.json)
+
 - [x] **P0-02 · Gradle 源集中的展开实参链式导航**。280 文件项目的 CodeEdit 从 1/5 提升到 5/5。四种展开实参都定位到 Gradle 源集中的精确声明。私有、歧义、错误实参与遗漏窄重载仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
 
 - [x] **P0-05 · 高级导入子资源选项使用结构化声明**。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
