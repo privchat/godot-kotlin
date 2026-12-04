@@ -1,0 +1,57 @@
+{
+  "source_commit": "399893e3f367721f28f81010524f20b4b09fb8be",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "initial_clean_checkout": true,
+  "products_unchanged_across_probes": true,
+  "product_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native": "848604aafd3cde4c1e45fdfb12572a4161741f39f78de22c692b3b383489799f",
+    "editor": "e9a86a877f5923b9fa2b6f1d9d6f3d8b5f6181c02ce41c1ec3d39afbd099d5a1",
+    "debugger": "88f92f1efd826f395c3e38cd992c0d81d816d3505803ec306de92d6b9fcbd601"
+  },
+  "exits": {
+    "candidate.build": 0,
+    "scene-uids": 0,
+    "whitespace": 0,
+    "object-comparison": 0,
+    "animation-methods": 0,
+    "predicate-navigation": 0,
+    "overlay-isolation": 0,
+    "sequence": 0
+  },
+  "markers": {
+    "whitespace.log": "VCS_NATIVE_UNTRACKED_WHITESPACE grant=true visible=true ok=true path=untracked whitespace.txt",
+    "animation-methods.engine.log": "ANIMATION_METHOD_KEYS_RESULT failures=0",
+    "predicate-navigation.engine.log": "KOTLIN_BUDGET_PSI_COMPARISON_RESULT failures=0",
+    "overlay-isolation.engine.log": "KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=0"
+  },
+  "archive": {
+    "sha256": "bd265621f9e41cde9c76442f744a20e59413e047c82ac99d01a7091d46678636",
+    "members": {
+      "predicate-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "whitespace.log": "89fdc8f09c2d743909fe093af1ef60dd92919f4d27b898e3cb2da6713ec2c7c1",
+      "object-comparison.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "animation-methods.engine.log": "90050635d429cbf2884246060a72133703dcc670a5c0598a9e02c7f6c9e1fce9",
+      "object-comparison.engine.log": "f50d2abea993f19f1de33d7102f80250df525d49382637c2344bcbc09babc496",
+      "animation-methods.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "object-comparison.log": "0ee6af46d1c13a28a8203580a5c4e1a85b216a91f1f093d9342afc82832a2ce4",
+      "overlay-isolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before.sha256": "4ba92627c578ba1a75905e1080bbe8765aa72618ca2ab9b0b00cf260132203ea",
+      "overlay-isolation.engine.log": "43628a7b550e6beb11515665faaa883670b71f7c18dc51608dd569e1ddaaae0c",
+      "overlay-isolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "predicate-navigation.engine.log": "c5d7ee40311cc2ca698671b82b9ef4c1492f614310c318c9e6deeb329223df99",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "animation-methods.log": "d69fb0dd567741ae8289171c31c664b835c2337e029d140d1a7b5e20f7de3ece",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "after.sha256": "4ba92627c578ba1a75905e1080bbe8765aa72618ca2ab9b0b00cf260132203ea",
+      "source-sha": "d661bf668f45a7fef1266a73c172e362ed4d76d9fe15f179353d49b25692537b",
+      "scene-uids.log": "c62778a53787f8a42b784f5d56f716f0106a21c114b29db156826b0f83ae01d7",
+      "candidate.build.log": "4befa0f7f9d681e5d64bf2211a51b488d09a5a1a82096f6ca61c274a574b4108",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "predicate-navigation.log": "5ea4081e22a2ae138edc3bcdd65aaef346f2ed4c3ad4e8c3cf5b181afd457e35"
+    }
+  }
+}
