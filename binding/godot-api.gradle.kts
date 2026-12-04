@@ -1346,6 +1346,13 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
     return "godot.binding.checkedIntegerSArg($name, ${minimum}L, ${maximum}L, \"$declaring $name\", \"${argument.meta}\")"
 }
 
+// MeshLibrary item slots explicitly accept an empty native Ref to clear the resource in place.
+private val nullableMeshLibrarySlots = mapOf(
+    "set_item_mesh" to "Mesh",
+    "set_item_navigation_mesh" to "NavigationMesh",
+    "set_item_preview" to "Texture2D",
+)
+
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
     clearableObject: Boolean = false,
@@ -1362,7 +1369,8 @@ fun generatedMethod(
         // reference). GLTFState::append_gltf_node explicitly documents a null source scene node during imports.
         val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
             (declaring == "GLTFState" && method.name == "append_gltf_node" &&
-                index == 1 && argument.name == "godot_scene_node" && argument.type == "Node")
+                index == 1 && argument.name == "godot_scene_node" && argument.type == "Node") ||
+            (declaring == "MeshLibrary" && index == 1 && nullableMeshLibrarySlots[method.name] == argument.type)
         val nullableCallable = argument.type == "Callable" && (argument.default == "Callable()" ||
             (declaring == "MultiplayerSpawner" && method.name == "set_spawn_function") ||
             (declaring == "SceneMultiplayer" && method.name == "set_auth_callback"))

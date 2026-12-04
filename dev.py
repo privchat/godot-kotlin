@@ -10576,6 +10576,19 @@ FONT_FEATURE_CALLBACKS_SHARED_RESULT = (
 )
 
 
+def verify_meshlibrary_null_slots():
+    name = "meshlibrary-null-slots"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/meshlibrary-null-slots/probe.gd")], name, timeout=45)
+    expected = ("MESHLIBRARY_NULL_SLOTS_SHARED set=true replaced=true cleared=true signaled=true preserved=true "
+                "text=true binary=true old_released=true released=true")
+    if ("MESHLIBRARY_NULL_SLOTS_RESULT failures=0" not in output or expected not in output
+            or "MESHLIBRARY_NULL_SLOTS_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"MeshLibrary null slots failed; see logs/development/{name}.log")
+    print("MeshLibrary null slots: resources replaced, cleared, persisted and released")
+
+
 def verify_triangle_mesh_hits():
     name = "triangle-mesh-hits"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -14533,6 +14546,7 @@ def main():
         verify_wav_import()
         verify_font_metrics_text_server()
         verify_triangle_mesh_hits()
+        verify_meshlibrary_null_slots()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

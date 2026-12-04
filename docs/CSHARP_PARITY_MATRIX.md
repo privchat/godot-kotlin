@@ -956,6 +956,8 @@ TriangleMesh 的 intersectRaySnapshot 和 intersectSegmentSnapshot 返回包含�
 
 资源列表支持 Int 和 Long 键。Int 键在真实 Inspector 中通过上下界、网格替换和撤销重做。Long 键保留完整 64 位精度，沿用仅存储策略。官方 beta3 Kotlin 与 C# 验证 MeshLibrary／GridMap 应用、文本和二进制资源重载、快照与释放，Kotlin 对错型整次拒绝。 [实跑证据](../logs/development/beta3-p0-indexed-resource-rows/manifest.json)
 
+MeshLibrary 的网格、导航网格及预览资源可原位替换或清空。官方 beta3 Kotlin 与 C# 验证 GridMap 确实移除几何，既有格子及兄弟资源保留，文本和二进制重载保持空槽，被替换及清空资源的引用均释放。Kotlin 越界项目编号整次拒绝。 [实跑证据](../logs/development/beta3-p0-meshlibrary-null-slots/manifest.json)
+
 `GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
 
 官方 beta3 编辑器工作流合并验收含 CodeEdit、实际远程断点、Inspector、精确字节合并和 C# 对照。 [实跑证据](../logs/development/beta3-editor-workflows-consolidated/README.md)
