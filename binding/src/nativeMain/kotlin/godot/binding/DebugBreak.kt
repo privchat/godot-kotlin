@@ -76,10 +76,13 @@ internal fun beginDebugDirectMethod(
     // Arguments have already evaluated, including any authored helper calls.
     caller.currentLine = invocationLine
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
-    return enterAuthoredDebugFrame(ScriptStackFrame(
-        method, caller.state, caller.scriptClass, null, 0,
-        authoredArguments = authoredScalarArguments(formals),
-    ))
+    return enterAuthoredDebugFrame(
+        ScriptStackFrame(
+            method, caller.state, caller.scriptClass, null, 0,
+            authoredArguments = authoredScalarArguments(formals),
+        ),
+        profile = true,
+    )
 }
 
 private fun authoredScalarArguments(formals: Array<out Any?>): List<Pair<String, Any?>> =
@@ -107,10 +110,12 @@ internal fun inDebugMemberOperator(frame: ScriptStackFrame?): Boolean =
     frame != null && ScriptDebugStack.frameAt(0) === frame && !ScriptDebugStack.inspecting() &&
         !withBindingLock { ScriptBreaks.reason != null }
 
-private fun enterAuthoredDebugFrame(frame: ScriptStackFrame): ScriptStackFrame {
+private fun enterAuthoredDebugFrame(frame: ScriptStackFrame, profile: Boolean = false): ScriptStackFrame {
     ScriptDebugStack.push(frame)
     try {
         ScriptBreaks.enter(frame.method)
+        // Only compiler-proven direct calls opt in. Declaration breakpoints wait before sampling.
+        if (profile) frame.authoredProfile = ScriptProfiler.enter(frame.method)
     } catch (failure: Throwable) {
         ScriptDebugStack.pop()
         throw failure
@@ -368,9 +373,13 @@ internal fun snapshotObjectCallbackLocal(value: Any?): Any? = when (value) {
 internal fun endDebugAuthoredFrame(frame: ScriptStackFrame?) {
     if (frame == null || ScriptDebugStack.frameAt(0) !== frame) return
     try {
-        ScriptBreaks.exit()
+        ScriptProfiler.exit(frame.authoredProfile)
     } finally {
-        ScriptDebugStack.pop()
+        try {
+            ScriptBreaks.exit()
+        } finally {
+            ScriptDebugStack.pop()
+        }
     }
 }
 

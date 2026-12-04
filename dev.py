@@ -10763,6 +10763,22 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+METHOD_KEY_SNAPSHOTS_WORKFLOW = (
+    "METHOD_KEY_SNAPSHOTS copied=true detached=true played=true text=true binary=true released=true"
+)
+
+
+def verify_method_key_snapshots():
+    name = "method-key-snapshots"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/method-key-snapshots/probe.gd")], name, timeout=45)
+    if ("METHOD_KEY_SNAPSHOTS_RESULT failures=0" not in output or METHOD_KEY_SNAPSHOTS_WORKFLOW not in output
+            or "METHOD_KEY_SNAPSHOTS_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Animation method key snapshots failed; see logs/development/{name}.log")
+    print("Animation method keys: exact snapshots replay through AnimationPlayer and release after clearing")
+
+
 PHYSICS_SHAPE_DATA_WORKFLOW = (
     "PHYSICS_SHAPE_DATA typed=true polygon=true terrain=true distant=true released=true"
 )
@@ -14918,6 +14934,7 @@ def main():
         verify_meshdata_metadata()
         verify_packed_morph_transfer()
         verify_physics_shape_data()
+        verify_method_key_snapshots()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
@@ -15433,8 +15450,10 @@ def main():
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             binary_punctuation = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-punctuation", 360,
                                                "--spelling", "punctuation", "--log-dir", str(LOGS / "binary-punctuation"))
+            # The serial suite reached 26 passing editors before the aggregate expired.
+            # Leave room for the final 90-second session and shared startup overhead.
             async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
-                                             "editor-async-navigation-run", 360)
+                                             "editor-async-navigation-run", 600)
             template_navigation = suites.submit(
                 editor_suite, "parity/editor_async_navigation.py", "editor-template-navigation", 120,
                 "--case", "template-lookup", "--case", "template-short-lookup",

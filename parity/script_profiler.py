@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from script_profiler_capacity import verify_capacity, verify_inherited
+from script_profiler_direct import verify_direct
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
@@ -144,6 +145,7 @@ def main():
         raise RuntimeError(f"missing engine-consumed frame samples; see {log}")
     verify_capacity(ROOT, ENGINE, lock["engine_commit"])
     verify_inherited(ROOT, ENGINE, lock["engine_commit"], ROOT / "logs/development/script-profiler-inherited.log")
+    verify_direct(ROOT, ENGINE, lock["engine_commit"], ROOT / "logs/development/script-profiler-direct.log")
     print("script profiler: frame samples, exact main/worker counts, in-flight restart, and ABI capacity passed")
 
 

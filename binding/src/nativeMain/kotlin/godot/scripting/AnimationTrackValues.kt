@@ -32,6 +32,31 @@ fun Animation.valueTrackInterpolateOwned(
         SArg.Number(track), SArg.Decimal(time), SArg.Flag(backward), preservePacked = true)
 }
 
+/** One method-track key, independent of the Animation that supplied it. */
+data class AnimationMethodTrackKey(
+    val time: Double,
+    val transition: Double,
+    val method: StringName,
+    val arguments: List<Any?>,
+)
+
+/**
+ * Copy a method key on the main thread for later replay with [insertMethodTrackKey].
+ * RefCounted arguments are retained for [owner], including objects in the argument containers.
+ * Invalid indices or a track of another kind return null without dispatching a key getter.
+ */
+fun Animation.methodTrackGetKeySnapshot(owner: GodotScript, track: Long, key: Long): AnimationMethodTrackKey? {
+    if (!Thread.isMainThread() || !hasMethodTrack(track) || key !in 0 until trackGetKeyCount(track)) return null
+    val time = trackGetKeyTime(track, key)
+    val transition = trackGetKeyTransition(track, key)
+    val fields = checkNotNull(trackGetOwnedKeyValue(owner, track, key) as? Map<*, *>) {
+        "Animation method track did not return its method key"
+    }
+    val method = checkNotNull(fields["method"] as? StringName) { "Animation method key did not contain a StringName" }
+    val arguments = checkNotNull(fields["args"] as? List<*>) { "Animation method key did not contain an argument array" }
+    return AnimationMethodTrackKey(time, transition, method, arguments)
+}
+
 private const val MAX_METHOD_KEY_ARGUMENTS = 64
 private const val MAX_METHOD_KEY_VALUES = 1024
 

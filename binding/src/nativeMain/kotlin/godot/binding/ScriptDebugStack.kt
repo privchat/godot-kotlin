@@ -85,6 +85,8 @@ internal class ScriptStackFrame(
         }
     var maskedLocalNames: Set<String> = emptySet()
 
+    var authoredProfile: ScriptProfiler.Sample? = null
+
     var continuationLinesBlocked: Boolean = false
     var continuationIdentity: DebugContinuationFrameIdentity? = null
         private set

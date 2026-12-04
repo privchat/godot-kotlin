@@ -480,6 +480,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `Animation.trackGetOwnedKeyValue` 和 `valueTrackInterpolateOwned` 经原版引擎读取键值或采样值轨道。顶层资源和回调由调用方脚本持有，打包数据与受支持的类型字典保留快照。无效轨道、键下标或非有限采样时间返回空值。官方 beta3 .NET 对照覆盖离散资源键、移除原键后读取、提前释放及所有者销毁。[无头验证脚本](../parity/animation-track-values/probe.gd)
 
+`Animation.methodTrackGetKeySnapshot(owner, track, key)` 在主线程读取方法轨道的时间、过渡、StringName 和有序实参。实参快照保留打包类型，嵌套资源为拥有方持有引用，移除原键后仍可交给 `insertMethodTrackKey`。错误轨道类型或索引返回空值。可显式释放资源引用，或由拥有方销毁时统一清理。
+
 `EditorImportPlugin._get_import_order` 和 `_get_format_version` 使用原生有符号 Int32。超宽返回按引擎默认值 0 处理。官方 beta3 无头验收核对真实重导入次序、版本边界、资源产物和 Kotlin 实例释放。[官方 C# 对照](../logs/development/beta3-p0-editor-import-metadata-widths/result.json)
 
 在 `@Tool EditorSyntaxHighlighter._create` 返回 `EditorHighlighterFactoryResult?` 可为脚本编辑器的每个标签创建并配置新高亮器。`createTabHighlighter` 验证工具脚本和原生父类，配置失败时归还临时引用。引擎接收结果时归还 Kotlin 票据，各标签依各自生命周期释放。[官方无头编辑器对照](../logs/development/beta3-p0-editor-highlighter-factory/result.json)
