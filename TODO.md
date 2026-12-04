@@ -81,6 +81,8 @@
 
 - [x] **导出定制缓存的 UInt64 哈希**。导出自定义回调保留完整 UInt64 哈希。官方 beta3 Kotlin 与 .NET 导出均复用同一哈希的缓存，并为低 32 位相同而高位不同的哈希选择不同缓存。PCK 内的资源和场景与当前配置一致，原始资源保持不变，实例与持有引用均释放。[双引擎导出实跑](logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
 
+- [x] **条件表达式接收者导航**。超预算项目中，直接用 `if` 或 `when` 表达式作为成员调用接收者时，CodeEdit 可按 Kotlin 的共同静态类型跳到正确声明。实测覆盖窄类型、公共基类和分支工厂。没有回退分支、类型不兼容或所需候选缺失时拒绝，保留缓冲区与磁盘内容。原分支作用域回归通过。[无头实跑](logs/development/beta3-p0-conditional-receiver-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
@@ -107,7 +109,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 ## 第三组 · 待执行的验收与发布
 
 - [ ] **统一回归**。从干净副本固定同一 SHA，完成官方 beta3 十步无头回归并归档退出码。冻结 bc505487 的安装、构建与 Kotlin/Native 门禁已通过，第 4 步在跑。
-  - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的同项也已退出 0。[正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json)第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
+  - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json)[正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json)第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
   - Analysis API 的四个属性导航串行用例已按原断言实跑。整组复验 117.4 秒退出 0，原 100 秒上限已修正。[超时与复验](logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)
   - 继续核对同一 SHA 的官方 C# 对照、Debug／Release 导出、Kotlin/Native 门禁及产物摘要。[验收规则](docs/SPEC.md#验收与发布) · [历史结果](docs/COMPLETED_CAPABILITIES.md#官方-beta3-无头回归历史)
 - [ ] **发布整体验收产物并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。

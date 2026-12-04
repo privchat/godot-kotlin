@@ -1017,6 +1017,13 @@ public final class SourceLookupShape {
                         && (qualifier == null || type(qualifier));
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
+            if (receiver instanceof KtIfExpression conditional && conditional.getElse() == null) return false;
+            if (receiver instanceof KtIfExpression || receiver instanceof KtWhenExpression) {
+                // Conditions and every result branch participate in the same bounded proof.
+                // FIR decides the common receiver type and checks the selected member.
+                receiverChain = true;
+                return expression(receiver, false, depth + 1);
+            }
             if (receiver instanceof KtBinaryExpression binary) {
                 if (binary.getOperationToken() == KtTokens.ELVIS) {
                     // Both operands determine the static receiver type. Keep the entire
