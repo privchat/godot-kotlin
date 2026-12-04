@@ -851,7 +851,8 @@ private fun compareLocalBranch(branch: String?): List<Pair<String, CValue>> {
             ?.trim()?.takeIf(gitOid::matches) ?: return refused
         val patch = boundedBranchPatch(project, current, target) ?: return refused
         listOf("ok" to CValue.Flag(true), "current" to CValue.Text(current),
-            "target" to CValue.Text(target), "patch" to CValue.Text(patch))
+            "target" to CValue.Text(target), "patch" to CValue.Text(patch.text),
+            "patch_omitted" to CValue.Flag(patch.omitted))
     }.getOrDefault(refused)
 }
 
@@ -897,12 +898,13 @@ private fun previewLinkedTracker(tracker: String?): List<Pair<String, CValue>> {
             else -> return refused
         }
         val patch = boundedBranchPatch(project, current, incoming, admin)
+        val omitted = patch == null || patch.omitted
         // The ancestry result remains useful when a divergent comparison exceeds the patch budget.
-        if (patch == null && relation !in listOf("fast-forward", "not-fast-forward")) return refused
+        if (omitted && relation !in listOf("fast-forward", "not-fast-forward")) return refused
         if (linkedGitAdmin(project) != admin || linkedTrackerSnapshot(project, admin, tracker) != observed) return refused
         listOf("ok" to CValue.Flag(true), "branch" to CValue.Text(branch), "tracker" to CValue.Text(tracker),
             "current" to CValue.Text(current), "target" to CValue.Text(incoming), "relation" to CValue.Text(relation),
-            "patch" to CValue.Text(patch.orEmpty()), "patch_omitted" to CValue.Flag(patch == null))
+            "patch" to CValue.Text(patch?.text.orEmpty()), "patch_omitted" to CValue.Flag(omitted))
     }.getOrDefault(refused)
 }
 
@@ -955,10 +957,12 @@ private fun applyLinkedSameTreeWithIndexLock(
     }
 }
 
+private data class BranchPatchPreview(val text: String, val omitted: Boolean = false)
+
 private fun boundedBranchPatch(
     project: String, current: String, target: String, gitDirectory: String = "$project/.git",
-): String? = memScoped {
-    if (current == target) return ""
+): BranchPatchPreview? = memScoped {
+    if (current == target) return BranchPatchPreview("")
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
     val directory = mkdtemp("$canonicalTemp/kotlin-branch-diff-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
@@ -966,10 +970,15 @@ private fun boundedBranchPatch(
     try {
         // Pair renames before reading the bounded patch, so a moved large file does not
         // spend the preview budget twice. Keep the same similarity limit as history.
-        if (runGitResult(project, "diff", "--patch", "--word-diff=none", "--ignore-submodules=none", "--submodule=short",
-                *patchFlags.toTypedArray(), *boundedRenameFlags.toTypedArray(), current, target, "--",
-                captureFile = output, gitDirectory = gitDirectory)?.code != 0L) return null
-        readCanonicalLocalText(output, maxBranchComparisonBytes)
+        val result = runGitResult(project, "diff", "--patch", "--word-diff=none", "--ignore-submodules=none", "--submodule=short",
+            *patchFlags.toTypedArray(), *boundedRenameFlags.toTypedArray(), current, target, "--",
+            captureFile = output, gitDirectory = gitDirectory) ?: return null
+        val info = alloc<stat>()
+        // The temporary-file limit can stop Git after it has written more than the preview can display.
+        if (lstat(output, info.ptr) == 0 && info.st_mode.toInt() and S_IFMT == S_IFREG &&
+            info.st_size > maxBranchComparisonBytes) return BranchPatchPreview("", omitted = true)
+        if (result.code != 0L) return null
+        readCanonicalLocalText(output, maxBranchComparisonBytes)?.let { BranchPatchPreview(it) }
     } finally {
         unlink(output)
         rmdir(directory)

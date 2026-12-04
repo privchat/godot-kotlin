@@ -493,7 +493,7 @@ func _compare_branch() -> void:
 		patch = _escape_patch_content(patch)
 	if comparison.get("patch_omitted", false):
 		heading += "\nThe patch is unavailable within the preview limits."
-		if comparison["relation"] == "fast-forward":
+		if comparison.get("relation", "") == "fast-forward":
 			heading += " The Apply menu verifies the exact file set separately."
 		_show_result(heading)
 	else:

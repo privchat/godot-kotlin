@@ -275,8 +275,19 @@ func _run() -> void:
 	var invalid := absent != null and absent.text.begins_with("Git could not compare")
 	var revision := _compare("feature/map-content^{tree}")
 	invalid = invalid and revision != null and revision.text.begins_with("Git could not compare")
-	var large := _compare("oversize")
-	var budget := large != null and large.text.begins_with("Git could not compare")
+	var summaries := true
+	for candidate in ["oversize", "oversize-capture"]:
+		var large := _compare(candidate)
+		var facts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://commits.json"))
+		summaries = summaries and large != null and not large.editable and large.text.begins_with(
+			facts.current + " → " + candidate + " (" + facts[candidate] + ")")
+		summaries = summaries and "patch is unavailable within the preview limits" in large.text
+		summaries = summaries and "Apply menu" not in large.text and "The committed trees match." not in large.text
+		summaries = summaries and "0123456789" not in large.text
+	var malformed := _compare("invalid-text")
+	var bad_text := malformed != null and malformed.text.begins_with("Git could not compare")
+	var budget := summaries and bad_text
+	print("VCS_LOCAL_BRANCH_BUDGET verified=", summaries, " invalid_text_refused=", bad_text)
 	var dialog := EditorInterface.get_base_control().find_child("KotlinGitBranchComparison", true, false)
 	var rename_panel := _compare("feature/renames")
 	var renamed := rename_panel != null and not rename_panel.editable
@@ -345,10 +356,21 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     large.write_text("0123456789" * 32_000 + "\n")
     git(project, "add", "--", large.name)
     git(project, *author, "commit", "-qm", "Oversized comparison")
+    oversize = git(project, "rev-parse", "HEAD").strip()
+    git(project, "checkout", "-qb", "oversize-capture", current)
+    large.write_text("0123456789\n" * 120_000)
+    git(project, "add", "--", large.name)
+    git(project, *author, "commit", "-qm", "Comparison beyond temporary Git output cap")
+    capture = git(project, "rev-parse", "HEAD").strip()
+    git(project, "checkout", "-qb", "invalid-text", current)
+    level.write_bytes(b"\xff non UTF-8 diff line\n")
+    git(project, "add", "--", level.name)
+    git(project, *author, "commit", "-qm", "Malformed preview text")
     git(project, "checkout", "-qb", "same-tree", current)
     git(project, *author, "commit", "--allow-empty", "-qm", "Same tree different commit")
     git(project, "checkout", "-q", "parity-main")
-    (project / "commits.json").write_text(json.dumps({"current": current, "target": target}))
+    (project / "commits.json").write_text(json.dumps({"current": current, "target": target,
+                                                       "oversize": oversize, "oversize-capture": capture}))
     level.write_text("Staged draft\n")
     git(project, "add", "--", level.name)
     level.write_text("Unsaved disk\n")
@@ -360,7 +382,8 @@ def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, a
     assert not any(path.exists() for path in (large, new_large, new_editable)) and not list(git_dir.rglob("*.lock"))
     assert "VCS_BRANCH_PANEL changed=true visible=true identical=true invalid=true crlf=true budget=true removed=true repeated=true ok=true" in result["output"], result["output"]
     assert "VCS_BRANCH_RENAMES exact=true" in result["output"]
-    assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=7 freed=7 live=0" in result["output"]
+    assert "VCS_LOCAL_BRANCH_BUDGET verified=true invalid_text_refused=true" in result["output"]
+    assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=9 freed=9 live=0" in result["output"]
     git(project, "config", "filter.probe.clean", "/usr/bin/false")
     (project / "filtered-comparison").touch()
     filtered = run(engine, project, "--editor")
