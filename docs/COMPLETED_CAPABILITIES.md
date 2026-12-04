@@ -380,6 +380,8 @@ when 声明变量支持限定工厂、导入链和可空安全调用的重载跳
 同实例私有、最终、非内联的成员扩展 plus 支持独立调试帧和具名标量实参。官方 beta3 远程调试验证 Int／Long 重载、实参与局部值、右侧一次求值、正常与异常单步退出，并确认跨实例和内联调用无伪停。六组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-plus-operator-frames/manifest.json)
 
 同实例、私有、非内联的成员扩展减、乘、除、取余支持独立调试帧。官方 beta3 无头远程调试确认 40 个预期停点、实参与局部值、右侧一次求值、单步退出和除零恢复。跨实例及内联调用无伪停，八组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-arithmetic-operator-frames/manifest.json)
+
+同实例、私有、非内联的标量 compareTo 支持独立调试帧。官方 beta3 无头验证四种比较、跨行右操作数和 Long／Int 重载，共 44 个预期停点。局部值、求值顺序、正常及异常单步退出、跨实例和内联拒绝伪停均通过，六组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-scalar-comparison-frames/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
 - 官方 beta3 CodeEdit 通过超预算 `+`、`-`、`!` 一元运算接收者的精确跳转。直接表达式与局部推断均采集一元重载依赖，错误操作数和不完整重载闭包拒绝。五种既有二元运算和磁盘保全继续通过。 [无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)

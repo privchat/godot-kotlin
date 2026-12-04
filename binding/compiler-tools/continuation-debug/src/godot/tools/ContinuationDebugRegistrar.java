@@ -861,11 +861,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = operator.getParameters();
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
-            boolean arithmetic = parameters.size() == 3 && Set.of("plus", "minus", "times", "div", "rem").contains(name);
-            if ((!prefix && !arithmetic) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+            boolean binary = parameters.size() == 3 &&
+                (Set.of("plus", "minus", "times", "div", "rem").contains(name) ||
+                 name.equals("compareTo") && operator.getReturnType().equals(context.getIrBuiltIns().getIntType()));
+            if ((!prefix && !binary) || parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript")) return null;
-            if (arithmetic) {
+            if (binary) {
                 var argument = parameters.get(2);
                 // The resolved body receives an already-evaluated scalar. Never inspect an
                 // arbitrary extension receiver, expand varargs, or replay the caller's operand.
@@ -2343,6 +2345,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
 
             var location = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
+            if (location == null && !(equality || identity))
+                location = scalarOrderingAlsoOperand(call, left, right);
             if (location == null) return call;
             // Keep the resolved operation and evaluate its RHS once, after the LHS.
             if (!(equality || identity) || !isNullConstant(right)) {
@@ -2359,6 +2363,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 temporary.getSymbol(), null));
             return BuildersKt.IrBlockImpl(call.getStartOffset(), call.getEndOffset(), call.getType(), null,
                 List.of(temporary, continuationCall(location), call));
+        }
+
+        private Site scalarOrderingAlsoOperand(IrCall comparison, IrExpression left, IrExpression right) {
+            var operator = comparison.getSymbol().getOwner();
+            if (!isAuthorOrderingOperator(comparison) || privateMemberOperator(operator) == null ||
+                operator.isInline() || !(right instanceof IrCall also) || also.getDispatchReceiver() != null)
+                return null;
+            var name = IrUtilsKt.getFqNameWhenAvailable(also.getSymbol());
+            if (name == null || !name.asString().equals("kotlin.also")) return null;
+            var parameters = also.getSymbol().getOwner().getParameters();
+            if (parameters.size() != 2 || also.getArguments().size() != 2 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                parameters.get(1).getKind() != IrParameterKind.Regular) return null;
+            var receiver = expressionSite(also.getArguments().get(0));
+            var selector = site(also.getStartOffset());
+            var leftEnd = site(left.getEndOffset());
+            if (receiver == null || selector == null || leftEnd == null ||
+                receiver.line() != selector.line() || receiver.offset() > selector.offset()) return null;
+            var proof = splitOperandToken(receiver);
+            // A qualified standard extension may start at its selector in IR. Use its
+            // receiver only when the lexer ties it to this resolved comparison's operator.
+            if (proof == null || proof.origin() != comparison.getOrigin() || proof.leftEnd() == null ||
+                !matchesGroupedReceiverEnd(leftEnd, proof.leftEnd())) return null;
+            return splitOperandLocation(proof.operand());
         }
 
         private static boolean isAuthorOrderingOperator(IrCall call) {

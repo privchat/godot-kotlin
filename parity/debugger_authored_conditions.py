@@ -5149,6 +5149,72 @@ def private_member_arithmetic_negative(source):
     }, [([STORE, resumed, function], {"continuationTrace": "I", "prepared": None, "modulus": None})]
 
 
+def private_member_ordering_frames(source):
+    function = "kotlin_private_member_ordering_frames"
+    marked = {text.split("// comparison frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// comparison frame " in text}
+    comparisons = ("less", "at least", "at most", "greater")
+    snapshots, stacks = [], []
+    for throwing in (False, True):
+        exception_trace = "e" if throwing else "c"
+        descriptions = (
+            ("less", "wide", "limit value", 29, "", "l", "W", "resume"),
+            ("at least", "narrow", "limit", 25, "lWa", "g", "I", "resume"),
+            ("at most", "wide", "limit value", -1 if throwing else 25, "lWagIb", "m", "W",
+             "caught" if throwing else "resume"),
+            ("greater", "narrow", "limit", 26, "lWagIbmW" + exception_trace, "r", "I", "resume"),
+        )
+        for comparison, overload, formal, argument, before, rhs, effect, finish in descriptions:
+            called = marked[f"{comparison} call"]
+            operand = marked.get(f"{comparison} operand")
+            rows = [(called, False, None, before)]
+            if operand is not None:
+                rows.append((operand, False, None, before))
+            rows.extend([
+                (marked[f"{overload} declaration"], True, None, before + rhs),
+                (marked[f"{overload} local"], True, None, before + rhs),
+                (marked[f"{overload} snapshot"], True, 25, before + rhs),
+                (marked[f"{comparison} {finish}"], False, None, before + rhs + effect),
+            ])
+            for line, own, rank, trace in rows:
+                author = "compareTo" if own else function
+                stack = [6, STORE, line, author, STORE, operand or called, function] if own else [3, STORE, line, author]
+                values = dict.fromkeys(("limit value", "limit"))
+                if own:
+                    values[formal] = argument
+                at_most = None
+                if not own and comparison in ("at most", "greater"):
+                    at_most = not throwing and (comparison == "greater" or line == marked["at most resume"])
+                values.update(callerRank=None if own else 25, rank=rank, atMost=at_most, continuationTrace=trace)
+                stacks.append(stack)
+                snapshots.append(([STORE, line, author], values))
+    return {
+        "anchors": [marked[f"{comparison} call"] for comparison in comparisons],
+        "step_after": [marked[f"{comparison} call"] for comparison in comparisons]
+                      + [marked[f"{comparison} operand"] for comparison in ("less", "at least")]
+                      + [marked[f"{shape} {stage}"] for shape in ("wide", "narrow") for stage in ("declaration", "local")],
+        "out_after": [marked[f"{shape} snapshot"] for shape in ("wide", "narrow")],
+        "calls": [[function, False], [function, True]],
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["limit value", "limit", "callerRank", "rank", "atMost"],
+        "results": ["true:true:true:false:false:lWagIbmWcrI", "true:true:false:false:true:lWagIbmWerI"],
+    }, snapshots
+
+
+def private_member_ordering_negative(source):
+    function = "kotlin_private_member_ordering_negative"
+    marked = {text.split("// comparison frame ", 1)[1]: line for line, text in enumerate(source, 1)
+              if "// comparison frame " in text}
+    resumed = marked["negatives"]
+    anchors = [marked[f"{shape} {stage}"] for shape in ("wide", "narrow")
+               for stage in ("declaration", "local", "snapshot", "result")]
+    return {
+        "anchors": [*anchors, marked["inline declaration"], marked["inline body"], resumed],
+        "calls": [[function]], "results": ["true:true:true:N:WI"],
+        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
+    }, [([STORE, resumed, function], {"continuationTrace": "N", "rank": None, "limit": None})]
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -7486,6 +7552,8 @@ CASES = {
     "private-member-binary-negative": private_member_binary_negative,
     "private-member-arithmetic-frames": private_member_arithmetic_frames,
     "private-member-arithmetic-negative": private_member_arithmetic_negative,
+    "private-member-ordering-frames": private_member_ordering_frames,
+    "private-member-ordering-negative": private_member_ordering_negative,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,

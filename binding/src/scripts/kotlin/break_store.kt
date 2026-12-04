@@ -7157,6 +7157,56 @@ class BreakStore : GodotScript() {
         return "$reduced:$scaled:$divided:$limited:$inlined:$continuationTrace:${foreign.continuationTrace}" // arithmetic frame negatives
     }
 
+    private operator fun MemberScalarOrdering.compareTo(`limit value`: Long): Int { // comparison frame wide declaration
+        val rank = value // comparison frame wide local
+        continuationTrace += "W" // comparison frame wide snapshot
+        if (`limit value` < 0L) throw IllegalStateException("negative ranking limit")
+        return rank.compareTo(`limit value`) // comparison frame wide result
+    }
+
+    private operator fun MemberScalarOrdering.compareTo(limit: Int): Int { // comparison frame narrow declaration
+        val rank = value // comparison frame narrow local
+        continuationTrace += "I" // comparison frame narrow snapshot
+        return rank.compareTo(limit.toLong()) // comparison frame narrow result
+    }
+
+    private inline operator fun InlineMemberScalarOrdering.compareTo(limit: Int): Int { // comparison frame inline declaration
+        continuationTrace += "N" // comparison frame inline body
+        return value.compareTo(limit.toLong())
+    }
+
+    fun kotlin_private_member_ordering_frames(throwing: Boolean): String {
+        continuationTrace = ""
+        val callerRank = 25L
+        val operand = MemberScalarOrdering(callerRank)
+        val lower = operand < // comparison frame less call
+            (29L.also { continuationTrace += "l" }) // comparison frame less operand
+        continuationTrace += "a" // comparison frame less resume
+        val atLeast = operand >= // comparison frame at least call
+            (25.also { continuationTrace += "g" }) // comparison frame at least operand
+        continuationTrace += "b" // comparison frame at least resume
+        var atMost = false
+        val caught = try {
+            atMost = operand <= (if (throwing) -1L else 25L).also { continuationTrace += "m" } // comparison frame at most call
+            continuationTrace += "c" // comparison frame at most resume
+            false
+        } catch (_: IllegalStateException) {
+            continuationTrace += "e" // comparison frame at most caught
+            true
+        }
+        val greater = operand > 26.also { continuationTrace += "r" } // comparison frame greater call
+        return "$lower:$atLeast:$atMost:$greater:$caught:$continuationTrace" // comparison frame greater resume
+    }
+
+    fun kotlin_private_member_ordering_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val lower = with(foreign) { MemberScalarOrdering(25L) < 29L }
+        val atLeast = with(foreign) { MemberScalarOrdering(25L) >= 25 }
+        val inlined = InlineMemberScalarOrdering(25L) > 20
+        return "$lower:$atLeast:$inlined:$continuationTrace:${foreign.continuationTrace}" // comparison frame negatives
+    }
+
     fun kotlin_member_extension_prefix(enabled: Boolean): String {
         continuationTrace = ""
         var count = 1L
@@ -12989,6 +13039,8 @@ private class MemberBinaryFrameValue(val value: Long)
 private class InlineMemberBinaryFrameValue(val value: Long)
 private class MemberArithmeticFrameValue(val value: Long)
 private class InlineMemberArithmeticFrameValue(val value: Long)
+private class MemberScalarOrdering(val value: Long)
+private class InlineMemberScalarOrdering(val value: Long)
 private class MemberPrefixValue(val value: Long)
 private class InlineMemberPrefixValue(val value: Long)
 
