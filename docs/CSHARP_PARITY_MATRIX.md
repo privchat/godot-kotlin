@@ -1080,6 +1080,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 随机音频带权空槽和顺序试听。AudioStreamRandomizer 支持插入和清空带权空槽，保留其他音轨和既有权重。官方普通版、C# 和 Kotlin 的八项结果一致，覆盖顺序播放跳空、全空不播放、两种资源存读和旧引用释放。超宽索引在调用引擎前拒绝，三项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-randomizer-null-streams/manifest.json)
 
+干净提交 `e4b21ac5d` 的官方 beta3 无头复验通过。三组源码导航、四组固定参数探针、随机音频和第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。随机音频的 C# 与 Kotlin 八项行为一致。 [实跑证据](../logs/development/beta3-p0-main-indexed-fixed-randomizer/manifest.json)
+
 `GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
 
 官方 beta3 编辑器工作流合并验收含 CodeEdit、实际远程断点、Inspector、精确字节合并和 C# 对照。 [实跑证据](../logs/development/beta3-editor-workflows-consolidated/README.md)

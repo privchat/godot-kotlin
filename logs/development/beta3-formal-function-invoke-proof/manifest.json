@@ -1,0 +1,46 @@
+{
+  "scope": "Official beta3 macOS arm64. Restore over-budget navigation to a qualified function value by emitting call-only receiver-menu metadata only for call shapes. The full frozen CI result is separate.",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "frozen_commit": "87a9d1236ce0cd4fba27b572c431568c06d1a37a",
+  "reproduction_commit": "c47c238fba9c36760546752ee83623885f0f4b92",
+  "joint_candidate_commit": "e4b21ac5d168c71ae8c97757439cb2fda0069ba4",
+  "exits": {
+    "frozen_function_types": 1,
+    "frozen_context_types": 1,
+    "baseline_current": 1,
+    "candidate_jvm_build": 0,
+    "ordinary_bound_receiver_menu": 0,
+    "joint_candidate_function_types": 0,
+    "joint_candidate_context_types": 0
+  },
+  "archive": {
+    "sha256": "62fa8736c2f4c03970b2ae522c7e0000d4769866ffcdd0b7c5da61140afaf744",
+    "members": {
+      "kbudgetpsifunctiontypes.log": "9dc96d9cb126fb89345c43f590a3b1a2c1052bfff6ca4c852af14638d3df80c6",
+      "editor-budget-psi-function-types.log": "127c09fd85a3fd6ac78d96521c4470fc3844334f055335861dfa693f2ee5152c",
+      "kbudgetpsicontexttypes.log": "a681926719fa28470b3a32d8fe30a618a4374eb7bd9b5d0eb3c9364f1642ce90",
+      "editor-budget-psi-context-types.log": "c5e8ffa88d0ee9a47569e5a877b67971045f767eb617601cd830ca57adad63a6",
+      "frozen-ci-snapshot.json": "bed0e77bcd33bce8a095a55ad187908b96d754193ccef0b4fcdb738666f52a34",
+      "ordinary-call.kt": "962e1156363193dc6fbc70fadf7dab42dd221efc659b98ece7e08d47a516ae04",
+      "ordinary-shape-after.log": "b6d88e14cc0b70046d55a3588344c93df993d0d7553d40db5fa305f56d39ade5",
+      "baseline-current.engine.log": "ad9e6b00050d886756d31015a4c4375dd56fb3aabcaa0e430d9a718c7b6e6742",
+      "baseline-current.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline-source-sha": "fe472dd88dc7caa3c75f50cd2882fdb1932a4bb3e611f3c53d3c8fa0ffc0b219",
+      "source.patch": "6fe33d52b0a5df5ebf5c4e64f56b5edac21f24120611cbfab99c2449ae929af2",
+      "qualified-invoke.kt": "a196bd8daa8e761eddd22035da835577144dbc78616a30b963636ede048cdcf3",
+      "shape-evidence.py": "b4d6fd28fb25a7786b309ff5c22999833d079e65b3e98bf01afc30e442a3fdba",
+      "shape-before.log": "d7116db28e1f6ae5deafe4b8ab5ff8e9289d72be25bd371d4ad7a648790dedb1",
+      "shape-after.log": "dd3d0ed34442707292ca30e0dbbed511581665598b5205676b1fc6e838fbefe2",
+      "candidate.jvm-build.log": "0d8b0298fc7240605fe36e49b29f641531f9e0f513d6de162c227ff0ee3b83a4",
+      "candidate.jvm-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate-complete-bound-menu.engine.log": "c25a112dfef3ca662673e8406e02856565c1b0e142232e0b20a095df8778d1f3",
+      "candidate-complete-bound-menu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.function-types.engine.log": "c4ced555b12635a898851d455f5e4918d7000d11c83130273ff2f70eca11469d",
+      "combined.function-types.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.context-types.engine.log": "2ea0bd7976a22aa95cd0725aa81b64b2cdb917112f6b89d93eac005bc67dea01",
+      "combined.context-types.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.source-sha": "3fc5d1fe402de4283aec4cbd951d87e8df9834ac3a0917eb91023b36108cbdee",
+      "combined.before.sha256": "a3914d40910cd6e1920d7cae1fd86b9c2e4087343e0e4ca0911ea8b12517a478"
+    }
+  }
+}
