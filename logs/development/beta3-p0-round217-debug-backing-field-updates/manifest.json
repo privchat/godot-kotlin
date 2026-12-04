@@ -1,0 +1,156 @@
+{
+  "tested_base_sha": "a24c95d14644599b62087d453206036085ae1fe8",
+  "scope": "P0-03 authored prefix backing-field increment and decrement in Kotlin setters",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "candidate_debug_dylib_sha256": "4bacfb4db9ce7f470b660099b0f79e54d57c78c25daeabc90c6e75be6f2020f0",
+  "exit_codes": {
+    "baseline.build": 0,
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate.property-backing-field-updates": 0,
+    "candidate.property-backing-field-compounds": 0,
+    "candidate.grouped-property-compound": 0,
+    "candidate.grouped-index-compound": 0
+  },
+  "baseline": {
+    "stops": [
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11128,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "updateWriteValue": 10,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11130,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "grown": 11,
+          "updateWriteValue": 11,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11134,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "grown": 11,
+          "prior": 11,
+          "reduced": 9,
+          "old": 9,
+          "updateWriteValue": 10,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11142,
+          "kotlin_debug_backing_field_updates"
+        ],
+        "values": {
+          "updateWriteValue": 10,
+          "foreignValue": 20
+        }
+      }
+    ],
+    "done": [
+      [
+        "11:11:9:9:10:20"
+      ],
+      "headless",
+      0
+    ]
+  },
+  "candidate": {
+    "stops": [
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11128,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "updateWriteValue": 10,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11129,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "updateWriteValue": 10,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11132,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "grown": 11,
+          "prior": 11,
+          "updateWriteValue": 10,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11134,
+          "set updateWriteValue"
+        ],
+        "values": {
+          "grown": 11,
+          "prior": 11,
+          "reduced": 9,
+          "old": 9,
+          "updateWriteValue": 10,
+          "replaced": 10
+        }
+      },
+      {
+        "frame": [
+          "res://scripts/break_store.kt",
+          11142,
+          "kotlin_debug_backing_field_updates"
+        ],
+        "values": {
+          "updateWriteValue": 10,
+          "foreignValue": 20
+        }
+      }
+    ],
+    "done": [
+      [
+        "11:11:9:9:10:20"
+      ],
+      "headless",
+      0
+    ]
+  },
+  "control_results": {
+    "property-backing-field-compounds": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[11067, 11072, 11076, 11079, 11080, 11085, 11094, 11121, 11067, 11072, 11076, 11079, 11080, 11094, 11121] log=/private/tmp/godot-debug-author.adgodS/candidate.property-backing-field-compounds.engine.log case=property-backing-field-compounds",
+    "grouped-property-compound": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[623, 627, 629, 631, 633, 636, 638, 623, 627, 629, 631, 633, 638] log=/private/tmp/godot-debug-author.adgodS/candidate.grouped-property-compound.engine.log case=grouped-property-compound",
+    "grouped-index-compound": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[583, 588, 591, 594, 597, 600] log=/private/tmp/godot-debug-author.adgodS/candidate.grouped-index-compound.engine.log case=grouped-index-compound"
+  },
+  "raw_zip_sha256": "0251b1ce37367a9156dd91d3dad537b00abef7a9ae529d7220d8bfd717d6a4e6",
+  "source_patch_sha256": "e838af6c3878e4a16a20fabc40bcaf8fefea7f223f899f4b2669596b00d52e00"
+}

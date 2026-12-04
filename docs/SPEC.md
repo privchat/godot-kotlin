@@ -207,6 +207,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 官方 beta3 远程调试通过 `ULongArray` 回调的六个停点和八个类型化快照。快照内每个无符号值以十进制文本表示，覆盖 `2^63` 和 `ULong.MAX_VALUE`，并核对入口快照、修改后的参数和 65 项数组的预算提示。原有较窄无符号及有符号数组专项通过。 [无头实跑](../logs/development/beta3-p0-round194-debug-unsigned-long-arrays/manifest.json)
 
+官方 beta3 远程调试验收 setter 中跨行前置 `++field` 与 `--field`。单步与显式断点均停在作者的操作数行。栈帧、局部值和前置后置结果正确，三项既有复合写入回归通过。 [远程调试实跑](../logs/development/beta3-p0-round217-debug-backing-field-updates/manifest.json)
+
 官方 beta3 在已保存的 Kotlin 回调中验证 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数。远程调试命中 6 个停点，12 个快照准确，包括 `4294967295`、参数修改后的值、调用入口接收者和 65 项数组的预算提示。原有有符号数组探针通过。 [无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
 
 官方 beta3 Script Editor 验证 Git 比较在脚本追加或截断时仍显示行尾换行变化。普通追加、截断及 3,000 行追加的换行标记数量与 Git 对照一致，工作树、索引及未保存缓冲区保全，原有分支和大文件预算用例继续通过。 [无头实跑](../logs/development/beta3-p0-round206-git-moved-line-termination/manifest.json)

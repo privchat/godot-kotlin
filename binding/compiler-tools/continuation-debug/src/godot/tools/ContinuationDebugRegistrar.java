@@ -405,6 +405,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map.entry(KtTokens.MUL, IrStatementOrigin.Companion.getMUL()),
             Map.entry(KtTokens.DIV, IrStatementOrigin.Companion.getDIV()),
             Map.entry(KtTokens.EXCL, IrStatementOrigin.Companion.getEXCL()),
+            Map.entry(KtTokens.PLUSPLUS, IrStatementOrigin.Companion.getPREFIX_INCR()),
+            Map.entry(KtTokens.MINUSMINUS, IrStatementOrigin.Companion.getPREFIX_DECR()),
             Map.entry(KtTokens.PERC, IrStatementOrigin.Companion.getPERC()),
             Map.entry(KtTokens.PLUSEQ, IrStatementOrigin.Companion.getPLUSEQ()),
             Map.entry(KtTokens.MINUSEQ, IrStatementOrigin.Companion.getMINUSEQ()),
@@ -1818,7 +1820,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             if (expression instanceof IrCall call) {
                 if (args.size() == 1 && isReceiver(parameters.get(0).getKind())) {
-                    args.set(0, instrumentPrefixOperand(call, args.get(0), site));
+                    var operand = args.get(0);
+                    var updated = instrumentPrefixBackingFieldUpdate(call, operand);
+                    args.set(0, updated == operand ? instrumentPrefixOperand(call, operand, site) : updated);
                 } else if (args.size() == 2 || (args.size() == 3 && singleOperandReceiver(parameters) == 1 &&
                                                 isAuthorOrderingOperator(call))) {
                     var comparison = instrumentComparisonOperand(call, args.size() - 2);
@@ -2183,6 +2187,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             var legacy = continued(value, callLine, true);
             return legacy == value ? instrumentSplitOperand(value, origin, left.getEndOffset()) : legacy;
+        }
+
+        private IrExpression instrumentPrefixBackingFieldUpdate(IrCall call, IrExpression operand) {
+            var origin = call.getOrigin();
+            var function = call.getSymbol().getOwner();
+            if (!(operand instanceof IrGetField field) || !function.isOperator()) return operand;
+            var name = function.getName().asString();
+            if (!(origin == IrStatementOrigin.Companion.getPREFIX_INCR() && name.equals("inc")) &&
+                !(origin == IrStatementOrigin.Companion.getPREFIX_DECR() && name.equals("dec"))) return operand;
+            var read = ownBackingFieldSite(field);
+            if (read == null) return operand;
+            var proof = splitOperandToken(read);
+            if (proof == null || proof.origin() != origin) return operand;
+            var location = splitOperandLocation(proof.operand());
+            // Instrument the input to inc/dec. The write and any synthetic reread
+            // stay in the compiler's original order and cannot stop a second time.
+            return location == null ? operand : instrument(operand, location);
         }
 
         private IrExpression instrumentPrefixOperand(IrCall call, IrExpression operand, Site operator) {
@@ -5534,6 +5555,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private Site backingFieldOperandLocation(IrFieldAccessExpression field, IrStatementOrigin origin,
                                                  IrExpression value) {
+            var owner = ownBackingFieldSite(field);
+            if (owner == null) return null;
+            int column = entry.getColumnNumber(owner.offset());
+            String keyword = "field";
+
+            var start = structuredValueStart(value);
+            if (start == null) start = splitOperandStart(value);
+            var proof = splitOperandToken(start);
+            // Tie the typed field access in its own setter to the exact authored 'field' and operator.
+            if (proof == null || proof.origin() != origin ||
+                !new SourcePosition(owner.line(), column + keyword.length()).equals(proof.leftEnd()))
+                return null;
+            return splitOperandLocation(proof.operand());
+        }
+
+        private Site ownBackingFieldSite(IrFieldAccessExpression field) {
             if (accessorHookFrame == null || scope == null ||
                 !(scope.getScopeOwnerSymbol().getOwner() instanceof IrSimpleFunction accessor) ||
                 !(field.getReceiver() instanceof IrGetValue receiver) ||
@@ -5546,17 +5583,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (owner == null) return null;
             int column = entry.getColumnNumber(owner.offset());
             String keyword = "field";
-            if (!lines.get(owner.line()).startsWith(keyword, column) ||
-                field instanceof IrGetField && field.getEndOffset() != owner.offset() + keyword.length()) return null;
-
-            var start = structuredValueStart(value);
-            if (start == null) start = splitOperandStart(value);
-            var proof = splitOperandToken(start);
-            // Tie the typed field access in its own setter to the exact authored 'field' and operator.
-            if (proof == null || proof.origin() != origin ||
-                !new SourcePosition(owner.line(), column + keyword.length()).equals(proof.leftEnd()))
-                return null;
-            return splitOperandLocation(proof.operand());
+            return lines.get(owner.line()).startsWith(keyword, column) &&
+                (!(field instanceof IrGetField) || field.getEndOffset() == owner.offset() + keyword.length())
+                ? owner : null;
         }
 
         private Site structuredValueStart(IrExpression value) {

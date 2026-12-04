@@ -2304,6 +2304,41 @@ def property_backing_field_compounds(source):
     }, expected
 
 
+def property_backing_field_updates(source):
+    function = "kotlin_debug_backing_field_updates"
+    setter = "set updateWriteValue"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1) if text.rstrip().endswith("// backing update " + label))
+
+    owner, plus, minus, result, invoked, caller = [
+        marked(label) for label in ("prefix increment owner", "prefix increment", "prefix decrement",
+                                    "result", "invoke", "caller")
+    ]
+    values = dict.fromkeys(("grown", "prior", "reduced", "old", "replaced", "foreignValue"))
+    values["updateWriteValue"] = 10
+    before = dict(values, replaced=10)
+    rows = [(owner, before), (plus, before),
+            (minus, dict(before, grown=11, prior=11)),
+            (result, dict(before, grown=11, prior=11, reduced=9, old=9))]
+    expected = [([STORE, line, setter], snapshot) for line, snapshot in rows]
+    expected.append(([STORE, caller, function], dict(values, foreignValue=20)))
+    return {
+        "anchors": [owner, minus, result, caller],
+        "step_after": [owner],
+        "calls": [[function]],
+        "record_full_stack": True,
+        "unique_locals": ["grown", "prior", "foreignValue"],
+        "expected_full_stacks": [[6, STORE, line, setter, STORE, invoked, function] for line, _ in rows]
+        + [[3, STORE, caller, function]],
+        "present_locals": {minus: ["grown", "prior"], result: ["grown", "prior"], caller: ["foreignValue"]},
+        "absent_locals": {owner: ["grown", "prior", "foreignValue"],
+                          plus: ["grown", "prior", "foreignValue"], minus: ["foreignValue"],
+                          caller: ["grown", "prior"]},
+        "results": ["11:11:9:9:10:20"],
+    }, expected
+
+
 def property_declared_inline_math_accessors(source):
     function = "kotlin_debug_inline_math_accessors"
 
@@ -7041,6 +7076,7 @@ CASES = {
     "property-declared-inline-math-accessors": property_declared_inline_math_accessors,
     "property-backing-field-writes": property_backing_field_writes,
     "property-backing-field-compounds": property_backing_field_compounds,
+    "property-backing-field-updates": property_backing_field_updates,
     "property-declared-inline-setter": property_declared_inline_setter,
     "property-declared-inline-block": property_declared_inline_block,
     "property-inline-member-extension-accessors": property_inline_member_extension_accessors,

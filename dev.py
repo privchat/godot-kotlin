@@ -15343,6 +15343,10 @@ def main():
                        "--case", "property-backing-field-compounds",
                        "--log", str(LOGS / "debugger-property-backing-field-compounds-engine.log")],
                       "debugger-property-backing-field-compounds", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-backing-field-updates",
+                       "--log", str(LOGS / "debugger-property-backing-field-updates-engine.log")],
+                      "debugger-property-backing-field-updates", timeout=150).strip())
         for case in ("direct-method-entry", "direct-method-step", "direct-method-nested"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],

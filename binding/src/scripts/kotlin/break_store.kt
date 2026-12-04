@@ -11121,6 +11121,27 @@ class BreakStore : GodotScript() {
         return "$compoundWriteTrace:$compoundWriteValue:$foreignValue:${compoundWriteCounter.value}:$caught" // compound backing caller
     }
 
+    private var updateWriteTrace = ""
+    private var updateWriteValue = 10L
+        set(replaced) {
+            field = replaced
+            val grown = (++ // backing update prefix increment owner
+                field) // backing update prefix increment
+            val prior = field-- // backing update post decrement
+            val reduced = (-- // backing update prefix decrement owner
+                field) // backing update prefix decrement
+            val old = field++ // backing update post increment
+            updateWriteTrace = "$grown:$prior:$reduced:$old" // backing update result
+        }
+
+    fun kotlin_debug_backing_field_updates(): String {
+        val foreign = BreakStore()
+        foreign.updateWriteValue = 20L
+        val foreignValue = foreign.updateWriteValue
+        updateWriteValue = 10L // backing update invoke
+        return "$updateWriteTrace:$updateWriteValue:$foreignValue" // backing update caller
+    }
+
     private var inlineMathOrigin = godot.scripting.Vector2i(1, 2)
     private var inlineMathThrows = false
     private var inlineMathTint: godot.scripting.Color? = null
