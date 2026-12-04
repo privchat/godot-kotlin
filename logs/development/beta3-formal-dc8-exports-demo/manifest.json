@@ -1,0 +1,216 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "mode": "headless",
+  "steps": [
+    {
+      "command": "dev.py export-macos",
+      "log": "logs/development/ci-dev-export-macos.log",
+      "exit": 0,
+      "seconds": 56
+    },
+    {
+      "command": "dev.py export-macos-release",
+      "log": "logs/development/ci-dev-export-macos-release.log",
+      "exit": 0,
+      "seconds": 49
+    },
+    {
+      "command": "demo.py check --headless",
+      "log": "logs/development/ci-demo-check.log",
+      "exit": 0,
+      "seconds": 82
+    }
+  ],
+  "export_products": {
+    "debug": {
+      "passed_pck_probes": [
+        "defect_probe",
+        "callable_probe",
+        "object_list_probe",
+        "signal_args_probe",
+        "boundary_probe",
+        "member_probe",
+        "api_probe",
+        "extension_virtuals_probe",
+        "syntax_probe",
+        "chain_probe",
+        "arity_probe",
+        "sourceless_probe",
+        "export_probe",
+        "debugger_probe",
+        "math_probe",
+        "game_probe",
+        "scene_change_probe",
+        "base_probe",
+        "thread_signal_probe",
+        "reload_limit_probe",
+        "physics_virtuals_probe",
+        "resource_virtuals_probe",
+        "mixer_post_process_probe",
+        "window_minimum_probe",
+        "nullable_ulong_probe",
+        "mesh_texture_virtuals_probe",
+        "gui_callback_virtuals_probe",
+        "code_completion_virtuals_probe",
+        "animation_node_virtuals_probe",
+        "animation_node_children_probe",
+        "skeleton_modifier_probe",
+        "boolean_choice_probe",
+        "animation_node_walk_probe",
+        "logger_virtuals_probe",
+        "video_stream_virtuals_probe",
+        "audio_stream_virtuals_probe",
+        "lifecycle_probe",
+        "container_export_probe",
+        "null_slot_probe",
+        "export_scalar_probe",
+        "export_object_probe",
+        "method_meta_probe",
+        "signal_meta_probe",
+        "member_meta_probe",
+        "container_meta_probe",
+        "enum_meta_probe",
+        "math_meta_probe",
+        "bind_meta_probe",
+        "accessor_meta_probe",
+        "cross_script_probe",
+        "swap_probe",
+        "ref_life_probe",
+        "null_semantics_probe",
+        "signal_ownership_probe",
+        "singleton_probe",
+        "transform_probe",
+        "fileio_probe",
+        "threaded_probe",
+        "input_probe",
+        "animation_probe",
+        "physics_probe",
+        "bind_probe",
+        "query_probe",
+        "stress_probe"
+      ],
+      "files": {
+        "Contents/MacOS/godot-kotlin-phase1": {
+          "bytes": 72845920,
+          "sha256": "42f9035d213a78b0ab16fef40a421896ee2794286619097158f5f3ca44809228"
+        },
+        "Contents/Resources/godot-kotlin-phase1.pck": {
+          "bytes": 1350124,
+          "sha256": "50c187874c8d320b1f73596aef9d122ac6671e273d12f69a6da0d9c696f55270"
+        },
+        "Contents/Frameworks/libgodot_kotlin_binding.dylib": {
+          "bytes": 125138848,
+          "sha256": "2cad31bfcddf02cdb8535e0ba4c3cda6f8caa71261e71451caf85d0d410e65a4"
+        }
+      }
+    },
+    "release": {
+      "passed_pck_probes": [
+        "defect_probe",
+        "callable_probe",
+        "object_list_probe",
+        "signal_args_probe",
+        "boundary_probe",
+        "member_probe",
+        "api_probe",
+        "extension_virtuals_probe",
+        "syntax_probe",
+        "chain_probe",
+        "arity_probe",
+        "sourceless_probe",
+        "export_probe",
+        "debugger_probe",
+        "math_probe",
+        "game_probe",
+        "scene_change_probe",
+        "base_probe",
+        "thread_signal_probe",
+        "reload_limit_probe",
+        "physics_virtuals_probe",
+        "resource_virtuals_probe",
+        "mixer_post_process_probe",
+        "window_minimum_probe",
+        "nullable_ulong_probe",
+        "mesh_texture_virtuals_probe",
+        "gui_callback_virtuals_probe",
+        "code_completion_virtuals_probe",
+        "animation_node_virtuals_probe",
+        "animation_node_children_probe",
+        "skeleton_modifier_probe",
+        "boolean_choice_probe",
+        "animation_node_walk_probe",
+        "logger_virtuals_probe",
+        "video_stream_virtuals_probe",
+        "audio_stream_virtuals_probe",
+        "lifecycle_probe",
+        "container_export_probe",
+        "null_slot_probe",
+        "export_scalar_probe",
+        "export_object_probe",
+        "method_meta_probe",
+        "signal_meta_probe",
+        "member_meta_probe",
+        "container_meta_probe",
+        "enum_meta_probe",
+        "math_meta_probe",
+        "bind_meta_probe",
+        "accessor_meta_probe",
+        "cross_script_probe",
+        "swap_probe",
+        "ref_life_probe",
+        "null_semantics_probe",
+        "signal_ownership_probe",
+        "singleton_probe",
+        "transform_probe",
+        "fileio_probe",
+        "threaded_probe",
+        "input_probe",
+        "animation_probe",
+        "physics_probe",
+        "bind_probe",
+        "query_probe",
+        "stress_probe"
+      ],
+      "files": {
+        "Contents/MacOS/godot-kotlin-phase1": {
+          "bytes": 70478288,
+          "sha256": "4cfb2d70ea66a609bcbc2f9d919307b5d6f7ad9b068ff24b67c0bf87fb500341"
+        },
+        "Contents/Resources/godot-kotlin-phase1.pck": {
+          "bytes": 1350124,
+          "sha256": "50c187874c8d320b1f73596aef9d122ac6671e273d12f69a6da0d9c696f55270"
+        },
+        "Contents/Frameworks/libgodot_kotlin_binding.dylib": {
+          "bytes": 89440112,
+          "sha256": "febb027695e02628bdab12193f53096c7d7791a4d2f887c14fa1bb30c6f692c6"
+        }
+      }
+    }
+  },
+  "demo": {
+    "product": "/private/tmp/godot-beta3-frozen-next.OtdhBo/repo/binding/build-dodge/macos/KotlinDodge.app",
+    "library_uuid": "5638A6A7-3FE8-3E5A-963E-45A8B485D664",
+    "packed_kotlin_sources": [],
+    "pck_bytes": 64768,
+    "result": [
+      "DEMO_BEGIN godot=4.8-beta3 (official)",
+      "DEMO_GAME script=GameRoot score=11 spawned=1 over=false",
+      "DEMO_OVER Score 12  Best 12",
+      "DEMO_HITS 3",
+      "DEMO_RESULT failures=0"
+    ],
+    "window_probe": "skipped (headless)"
+  },
+  "full_suite_state_at_capture": "running",
+  "raw_zip_sha256": "5114e661423fd3a9f57e134d18f8d7e5b393c315ddb5d96eb90acfaff408d1f0",
+  "members": {
+    "ci-results.json": "4b13162c5fc4e1c379b62b527019f1593119789a3c455b64d760a577ed753c70",
+    "ci-dev-export-macos.log": "cc397384e5bd73588bc8c197d270e66ef134f6c5a7c935e67a35943a34705c8f",
+    "ci-dev-export-macos-release.log": "35adf5065c6eb4dfedbe60d6eb876abb7164af21db058a60425b2488907de6ee",
+    "ci-demo-check.log": "11c1ead4c8ea6f60a18970b93da325161a46c80e1f465195a059c1f229b338d9",
+    "macos-export.json": "034508eb75f586f4de7ee57b8a20fee4b978abd1b726d1931decd2c6dd562182",
+    "macos-release-export.json": "262926c2417e4a6c92a338330be5e949e45cdf30a50abcf1ff78efad7e056caa",
+    "demo-product.json": "4cadc7a30478b6d0d499fbf3b7a4bd1023f5a7f2db57ee02d7d6188832364efd"
+  }
+}
