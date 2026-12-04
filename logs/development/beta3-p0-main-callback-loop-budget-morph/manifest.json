@@ -1,0 +1,175 @@
+{
+  "source_commit": "9b2ff3a9d192a708fba6900cdb4e93c9617fdba6",
+  "base_commit": "ffeedc47b944058c966cb7d2405eb1541715c728",
+  "official_engine": "Godot 4.8-beta3 macOS arm64",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "authored-collection-budget": 0,
+    "accessor-collections": 0,
+    "fixed-collections": 0,
+    "detached-rows": 0,
+    "callback-loop-navigation": 0,
+    "overlay-isolation": 0,
+    "morph-controls": 0,
+    "sequence": 0
+  },
+  "packed_morph_csharp_reference_and_regressions": {
+    "base": "9b2ff3a9d192a708fba6900cdb4e93c9617fdba6",
+    "patch": "67f654d03253bb1a22755746cf42c6939d80dcf1133d3651c1b69f27f764c4b4",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "standard_archive": {
+      "size": 61116821,
+      "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+    },
+    "mono_archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "signatures": {
+      "standard": {
+        "exit": 0,
+        "seconds": 0.1
+      },
+      "mono": {
+        "exit": 0,
+        "seconds": 0.4
+      }
+    },
+    "native_sha256": "237f3c76c03ff4756241ea6cac3ee19e2cbd7d3841d38704adec1e500be09353",
+    "native_product_unchanged": true,
+    "packed_morph_transfer": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "workflow": [
+          "PACKED_MORPH_TRANSFER input=true transferred=true geometry=true text=true binary=true released=true"
+        ],
+        "native": [],
+        "diagnostics": [],
+        "log": "csharp-reference-packed-morph-transfer-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 1.0,
+        "workflow": [
+          "PACKED_MORPH_TRANSFER input=true transferred=true geometry=true text=true binary=true released=true"
+        ],
+        "native": [
+          "PACKED_MORPH_TRANSFER_NATIVE rejected=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-packed-morph-transfer-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "passed": true
+    },
+    "gates": {
+      "packed-morph-transfer": {
+        "exit": 0,
+        "seconds": 0.4,
+        "log": "formal-packed-morph-transfer.log",
+        "engine_log": "formal-packed-morph-transfer.engine.log"
+      },
+      "packed-mesh-surfaces": {
+        "exit": 0,
+        "seconds": 0.4,
+        "log": "formal-packed-mesh-surfaces.log",
+        "engine_log": "formal-packed-mesh-surfaces.engine.log"
+      },
+      "mesh-blend-shapes": {
+        "exit": 0,
+        "seconds": 0.4,
+        "log": "formal-mesh-blend-shapes.log",
+        "engine_log": "formal-mesh-blend-shapes.engine.log"
+      }
+    },
+    "consumer": {
+      "exit": 0,
+      "seconds": 1.8,
+      "passed": true
+    },
+    "passed": true
+  },
+  "archive": {
+    "sha256": "1ad1b785cf658392d1ec1e49dd5293f8219bc115b913dbb76d8678600acfaa31",
+    "members": {
+      "accept.py": "9e110ef9d8b98c8c5da6a324a82896557c616c40377ae8c7e7ec920bd06d876d",
+      "acceptance/candidate-consumer.log": "609ddd7ff4a4901aa26a657a263582451e562511ad5874cd8e2d559b4bb8894d",
+      "acceptance/csharp-reference-packed-morph-transfer-csharp.log": "b28aef4ffac3f94738dd5a800483ce9d0d47b4d905e854a4166eead9e59e7e93",
+      "acceptance/csharp-reference-packed-morph-transfer-kotlin.log": "dfae5b83e8ef8e3c62bfb21894390f93b06f14970bbceb71eeeb676cffe14545",
+      "acceptance/formal-mesh-blend-shapes.engine.log": "456772f3fdd116a5287fc8549d6027a507bfad3fcbe152db78b32aafc81dd0b4",
+      "acceptance/formal-mesh-blend-shapes.log": "1e2d2381d6177cdc31807e0b86d2ac9ec54eb28fb183724da40fe6ff69cd94dc",
+      "acceptance/formal-packed-mesh-surfaces.engine.log": "ac2f4396c92359922437c4d0a9445b38cd174e21208009324d4b56d67082d775",
+      "acceptance/formal-packed-mesh-surfaces.log": "d9d93a4e4b761f83a5ebae49371e0d35f7db45e2cac744e39fe327dd5c83a856",
+      "acceptance/formal-packed-morph-transfer.engine.log": "6cea8ad4246b6907ea938df3eb166ae67b29090ed34b27f2cf3065362a3ffd73",
+      "acceptance/formal-packed-morph-transfer.log": "5f01c178b0394f8520d5ae8ef4f5cd764cae6836227299d217947c48ad798566",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "271c62126a17dcfa59fac58f87bed889e48caab9d4d192461516d137eed69ce4",
+      "acceptance/standard-engine-codesign.log": "a9274807688ca53c1a5d582e6becd3076121f577089c2e519cf02c625c849adb",
+      "accessor-collections.engine.log": "0eaa77733951a9ac9f828c7cf98256f62d6bc4ce862e35c93e841752d65419e3",
+      "accessor-collections.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "accessor-collections.log": "9c887e05a96c26228e17056a05f607bc6f4bba53111397d085579ae83e55c469",
+      "after.sha256": "a47855e23c2d39019ec27f7b2ce974492755ff0deae481461dfa08f73d383c4a",
+      "archive.py": "1c23556ca8e09547f8160f0107fdf9c06c0fe06138d23be54578b5c212696cb0",
+      "authored-collection-budget.engine.log": "d2ce85c522f28acb1eeae66b4336d2f05a739e65adcbd6c6341c45ba5f63ef11",
+      "authored-collection-budget.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "authored-collection-budget.log": "aae67140bd516296982fdfb40f01115f5c6179754c9414d45de6e4e79985a462",
+      "before.sha256": "a47855e23c2d39019ec27f7b2ce974492755ff0deae481461dfa08f73d383c4a",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "callback-loop-navigation.engine.log": "a33911e7848e8501dbbfb654439d1f42e831450905202c32e899ce6035139210",
+      "callback-loop-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "callback-loop-navigation.log": "a041882f61edcd75a5d35d2b06205493bb7ccc5d4e2442b0c677b33e07ece8b8",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "670773585b4ae47102bb9ab82cba520c637273229792a48dad0cb93c91c4d5a1",
+      "detached-rows.engine.log": "442e42d470102781a9616594f7fceac8ebba8fe877c19f285f9db6dee55a950f",
+      "detached-rows.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "detached-rows.log": "f9afe2a4f2b680f010469757487fcbc1dd270c24a4f00fc619089e50feee6477",
+      "fixed-collections.engine.log": "273f635600fffa78c27c1f5a0a77de7ad7f9d2ba42d9504b163dc188db9bf6e6",
+      "fixed-collections.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "fixed-collections.log": "99282ca945f2cf135f4b50667aebccc021ebffcf213fd34b24829b8ab869f748",
+      "morph-controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "morph-controls.log": "159e1af0d1d91b11bf3be692fd6f66b48cc710fed50e342b0f463aefc78a24e2",
+      "overlay-isolation.engine.log": "79ee371c71792a260d6a8b5e5a5325df06e87f9482433510dde967245bbef714",
+      "overlay-isolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "overlay-isolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "preflight/api/manifest.json": "c101bd80014fdcc1b6621fc8958c7671d1c04a2c9af58051861299bdf8879894",
+      "preflight/api/raw.zip": "8df51a53bb372e2742812d2729d971c7e9726ff6ccb21ef6c6380822b4238a2b",
+      "preflight/debugger/manifest.json": "7dfe6f52c0a1ff87fc12096ff2449ceac13aa6c44a027fe0715fd6cb7e283ec3",
+      "preflight/debugger/raw.zip": "c3086457d65bb9136ad3877fb929fe49ad6f65e46e6ceed14a2b168dc4ad3b47",
+      "preflight/navigation/manifest.json": "d583db9293aded1910fee2e7945771df739fec1159ff08b7ef6714dab9d0f780",
+      "preflight/navigation/raw.zip": "475cf2e474c60a6d7951ae3f6c3bf1061ac83c44dcc40770b50bab36cfde050e",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "serial.zsh": "6d8a33b71079badbfbddb69c3adbce9ffbe263d1af8d9336f7411cc400b872e0"
+    }
+  },
+  "main_code_commit": "0df447ac274ad9e41b8a8fdc6e4c1bf635a63e85",
+  "main_differences_from_tested_commit": [
+    "TODO.md",
+    "docs/COMPLETED_CAPABILITIES.md",
+    "logs/development/beta3-formal-dbe-submodule-checkpoint/manifest.json",
+    "logs/development/beta3-formal-dbe-submodule-checkpoint/raw.zip"
+  ]
+}
