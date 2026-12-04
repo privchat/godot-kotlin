@@ -48,6 +48,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **主线联合复验 · 复合结果补全、一元运算调试、图标清空与冲突预览**。干净提交 `577ddc261` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-branch-sign-icons-conflict/manifest.json)
+
 - [x] **P0-04 · 列表、菜单和树条目的图标清空**。ItemList、PopupMenu 及 TreeItem 的图标写入支持传空，含 TreeItem 覆盖图标。官方普通版、.NET 和 Kotlin 七项行为一致，保留选择、勾选和兄弟图标，旧贴图引用正确释放。超宽索引在调用前拒绝，三项正式门禁通过。 [实跑证据](logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
 - [x] **P0-03 · 私有自定义值的一元加减调试帧**。同文件私有最终值的一元加减在返回原类型时支持独立调试帧。官方 beta3 实测括号多行前缀、显式调用、22 个普通停点和 33 个单步停点，确认异常步出和调用方恢复。值对象仍由 Kotlin 持有。13 项专项及相邻复验退出 0。 [实跑证据](logs/development/beta3-p0-script-value-sign-frames/manifest.json)

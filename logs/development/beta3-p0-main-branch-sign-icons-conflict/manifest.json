@@ -1,0 +1,64 @@
+{
+  "source_commit": "577ddc2613caeb7e9a65bae700b627f66196c920",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "initial_clean_checkout": true,
+  "products_unchanged_across_probes": true,
+  "product_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native": "c198e54f066b47df20f17a83a9d33719e180be6062949bd4ede804a9f2e72ea8",
+    "editor": "59bfae36c45953bee82c432eb67721791e1474ad03e8939a1ddacbcc5c9847fb",
+    "debugger": "7912b36fd2282592ac225d5067a66197c38542c7bcfb246ccb1dc2e644d048ef"
+  },
+  "exits": {
+    "candidate.build": 0,
+    "scene-uids": 0,
+    "whitespace": 0,
+    "conflict-preview": 0,
+    "source-sign": 0,
+    "icons-clear": 0,
+    "branch-receiver": 0,
+    "overlay-isolation": 0,
+    "sequence": 0
+  },
+  "native_gate": "verifyNativeOnly: 2981 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "markers": {
+    "whitespace.log": "VCS_NATIVE_WHITESPACE staged=true unstaged=true history=true raw=true ok=true",
+    "conflict-preview.log": "VCS_NATIVE_CONFLICT_PREVIEW files=6 ok=true",
+    "source-sign.log": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0",
+    "icons-clear.engine.log": "UI_ITEM_ICON_CLEAR_RESULT failures=0",
+    "branch-receiver.engine.log": "KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=true grouped=true property_chain=true method_exact=true method_fallback=true elvis=true if_result=true when_result=true",
+    "overlay-isolation.engine.log": "KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=0"
+  },
+  "archive": {
+    "sha256": "cd40c6e71d114feb813b0183a43a3a6e5972fad1db66822fc7fb776fcdc0b3d8",
+    "members": {
+      "whitespace.log": "6eaa9f072527c836cfc7b788405eaca637d1062c3b11914551ab7490dbdccce2",
+      "whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "branch-receiver-runner.py": "26edefc1ae68cdf2b8b6d51858679c4e6d5f106b53e84860ee8379b46b7f1870",
+      "icons-clear.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "branch-receiver.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "branch-receiver.log": "fcf4e1bc6ba166f070ac89a4807d4d1c96bfb46b34919e291473dc4dbce6fbd3",
+      "overlay-isolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "conflict-preview.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "before.sha256": "14d5ccabb3a529565fda0419ce537e7bd711e85fb0b835360b6fcd6dfeba0875",
+      "overlay-isolation.engine.log": "48ec2b6f2fbeabf0bfc5f699f5517463eff4a10e136d5efc9e9715bdb5e0ed66",
+      "icons-clear.log": "5d6d46e68ba81a0fdf9e073faf083433ec767be58c43d848bdc7a9105e1d6883",
+      "source-sign.engine.log": "e7ea1941f918120521fc8ad577c32e54fc453c9d29b67221b5575e308aa88d31",
+      "source-sign.log": "0822beac6f955bf10d27b94849c3c76ece75b90cf1880f70d74ae19b53840003",
+      "overlay-isolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "conflict-preview.log": "364d658672f48ca23261c6a701ae728ebc281623c987f3de55f03a669c35b837",
+      "branch-receiver.engine.log": "663a7e09369c3f26f9866a2059df3d037f865072cdee3573862d57e775e7f42a",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "after.sha256": "14d5ccabb3a529565fda0419ce537e7bd711e85fb0b835360b6fcd6dfeba0875",
+      "source-sha": "3fa85a37971ee6aac261cbd18a0cd2245aa45e3a8c6874f5c52b92596df1c9f2",
+      "scene-uids.log": "83e858b82a1379d50488079851975a13e7a7bdb2759b63c7926dc7e8f956c56a",
+      "icons-clear.engine.log": "064ed2f1bfb00ac2a2fa24ad0edc7c31a2368b60983feabf071b9dd315e1cae3",
+      "candidate.build.log": "301daa670fe9a7baa76bc8f538e7b27f683b1bc1e04a1db3dacea5ea60377a99",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}
