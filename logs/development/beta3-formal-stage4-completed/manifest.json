@@ -1,0 +1,43 @@
+{
+  "frozen_sha": "bc505487ca9bf9cb3ff2bf5329391dad9bba047f",
+  "headless": true,
+  "stage_completion_attested": true,
+  "planned_steps": 10,
+  "steps_certified": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 1
+    },
+    {
+      "command": "dev.py build",
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 148
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 104
+    },
+    {
+      "command": "dev.py check --headless",
+      "log": "logs/development/ci-dev-check.log",
+      "exit": 0,
+      "seconds": 16163
+    }
+  ],
+  "archives": {
+    "raw.zip": "0a2031a5916fda7c38392b6285543ed8131b3355140be2f129af96398a179ec9"
+  },
+  "members_sha256": {
+    "ci-dev-build.log": "9b3704a876b515fafe276aef7661756f13af57f6c70f00b3a96d0f606940d2c8",
+    "ci-dev-check.log": "fa084a008e84e9b6e22abd12ce1a76c0bab31f4c66137ceae641ffb607b5a18d",
+    "ci-dev-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "ci-dev-verify-native-only.log": "947be9043275479d48300e58a70626a8a7de2101d7bf183d60177fcc236d4c08",
+    "ci-results-snapshot.json": "e8e1da0dbac1427586e4c0743acd87933d75898b7935031dc55912a6cd72a90b"
+  },
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+}
