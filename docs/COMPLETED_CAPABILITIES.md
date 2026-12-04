@@ -425,6 +425,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 带花括号的 if 和 when 结果补全。在大型项目的真实 CodeEdit 中，单值分支块按 Kotlin 类型推断提供匹配成员。保留原有无花括号对照、候选遗漏拒绝和未保存内容。 [实跑证据](../logs/development/beta3-p0-main-block-menu-watch-position-particle-curve/manifest.json)
 
+带非空断言、下标和类型转换的接收者补全。真实 CodeEdit 在大型项目中按推断类型补全 `!!`、下标、`as` 和 `as?` 的接收者，保留未保存文本，并在候选超出索引预算时拒绝给出未证实的扩展成员。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -442,6 +444,8 @@ Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 
 Theme 资源条目的空占位。Theme 的字体、图标、样式和音频条目可清除资源而保留槽位。验证实际主题回退、旧引用释放和保存重载，Kotlin 与官方 C# 的真实无头行为一致。 [实跑证据](../logs/development/beta3-p0-main-try-menu-ulong-keys-theme-slots/manifest.json)
 
 清除粒子材质参数的曲线。`ParticleProcessMaterial.setParamTexture(parameter, null)` 清除指定参数曲线并更新原生属性状态，释放旧资源。安装、参数隔离、回退、重绑及保存重载等无头编辑器行为与官方 C# 一致。 [实跑证据](../logs/development/beta3-p0-main-block-menu-watch-position-particle-curve/manifest.json)
+
+清除 Shader 的指定默认纹理槽。`Shader.setDefaultTextureParameter(name, null, index)` 清除指定槽并释放旧引用，保留相邻槽。重新绑定和 Shader 保存重载边界均通过，Kotlin 与官方 C# 的九项结果一致。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
 
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
@@ -470,6 +474,8 @@ Theme 资源条目的空占位。Theme 的字体、图标、样式和音频条�
 调试器预览 ULong 键行字典。终端 Watch 读取类型明确的 ULong 键行字典。Godot INT 范围内的键保留整数类型，宽键用精确十进制文本显示，可按相应类型索引。保持真实调用的无符号位和通用 Map 的拒绝契约。 [实跑证据](../logs/development/beta3-p0-main-try-menu-ulong-keys-theme-slots/manifest.json)
 
 无效位置索引的 Watch 避免提前读取 getter。真实终端 Watch 验证应失败的越界位置表达式不执行无关 getter。有效索引、布尔表达式、字符串以及正常成员读取仍按官方表达式规则处理。 [实跑证据](../logs/development/beta3-p0-main-block-menu-watch-position-particle-curve/manifest.json)
+
+调试器保留嵌套打包数组的类型。真实 Ogg 导入断点的 Watch 可以读取预算内的原生打包字节数组，超过共享预算时拒绝展开，导入状态和原有打包数组 setter 快照保持正常。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

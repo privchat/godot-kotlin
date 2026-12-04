@@ -1,0 +1,203 @@
+{
+  "source_commit": "27738193585a8e68f8226f6db81217446a9c0d42",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "exits": {
+    "candidate.build": 0,
+    "nested-packed": 0,
+    "packed-setters": 0,
+    "shader-default-texture": 0,
+    "operator-menus": 0,
+    "overlay-menu": 0,
+    "sequence": 0
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "31e7d8200bd41446ad1d3791fc4622a873520c7045c4ab42305ad0462c7b6c10",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "31e7d8200bd41446ad1d3791fc4622a873520c7045c4ab42305ad0462c7b6c10",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "90d0e4ca59ff6f5de9b27f7e62f18e15bd8b9c293982739a1d9230e5b7f217af",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "4868ea1306d9f59628f06f0479d87633c85c67c33fd1d1ad77b8854b99e7f300"
+  },
+  "codeedit": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "31e7d8200bd41446ad1d3791fc4622a873520c7045c4ab42305ad0462c7b6c10",
+        "compiler_jar_sha256": "90d0e4ca59ff6f5de9b27f7e62f18e15bd8b9c293982739a1d9230e5b7f217af",
+        "disk_preserved": true,
+        "source_count": 6,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=not_null actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=index actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=cast actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=safe_cast actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=5 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "31e7d8200bd41446ad1d3791fc4622a873520c7045c4ab42305ad0462c7b6c10",
+        "compiler_jar_sha256": "90d0e4ca59ff6f5de9b27f7e62f18e15bd8b9c293982739a1d9230e5b7f217af",
+        "disk_preserved": true,
+        "source_count": 806,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=not_null actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=index actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=cast actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=safe_cast actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZProperty.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=5 omitted_extension=true omitted_property=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "kotlin_shader": {
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "passed": true,
+    "kotlin_engine": "4.8.beta3.official.c51ff06e8",
+    "kotlin_engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "kotlin_library_sha256": "31e7d8200bd41446ad1d3791fc4622a873520c7045c4ab42305ad0462c7b6c10",
+    "kotlin_built_deploy_match": true,
+    "kotlin_engine_codesign_exit": 0,
+    "cases": {
+      "passed": true,
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.6,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-shader-default-texture-clear-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 2.3,
+        "trace": [
+          "CSHARP_SHADER_DEFAULT_TEXTURE_CLEAR initial=true installed=true retained=true isolated=true released=true runtime_only=true rebound=true reverse_clear=true disposed=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-shader-default-texture-clear-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    }
+  },
+  "csharp_shader": {
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "passed": true,
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 1.8,
+      "log": "dotnet-build.log"
+    },
+    "dotnet": "10.0.403",
+    "cases": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-shader-default-texture-clear-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.8,
+        "trace": [
+          "CSHARP_SHADER_DEFAULT_TEXTURE_CLEAR initial=true installed=true retained=true isolated=true released=true runtime_only=true rebound=true reverse_clear=true disposed=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-shader-default-texture-clear-csharp.log",
+        "callbacks": ""
+      }
+    }
+  },
+  "shared_shader_trace": "CSHARP_SHADER_DEFAULT_TEXTURE_CLEAR initial=true installed=true retained=true isolated=true released=true runtime_only=true rebound=true reverse_clear=true disposed=true",
+  "members": {
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "f90c7559e1193eec7db3c512a3b49a25f763628ed71240a088ea557a58b4382f",
+    "nested-packed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "nested-packed.log": "79fad2fb5968a291858ac1c176f2dc00cc659800f614e6b87290065f6dd326ea",
+    "packed-setters.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "packed-setters.log": "dbcbffe0b172a8cef5842bc043070bd7d2f9659820a74c3f91db920e4ff07a9d",
+    "shader-default-texture.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "shader-default-texture.log": "b1ce3a02ad3b8a2793bfac0c302c7dcb8478945b7d8fb32eb650dc6c03559928",
+    "operator-menus.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "operator-menus.log": "8a890580f32e2ac0ec6eec1732496a99d32b39378c9186638aa52417a0e792b4",
+    "overlay-menu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-menu.log": "400fe4d9c26bfdd42ad5683f27bbc6a2e5ce3c20b33e6281bc63298dd51ea4c7",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "before.sha256": "5dbc1618615495cf187947632b4ec716ac27f37e0023dc78922eb8c3439c0cfe",
+    "after.sha256": "5dbc1618615495cf187947632b4ec716ac27f37e0023dc78922eb8c3439c0cfe",
+    "source-sha": "fdbec7f2a56ea091e107d97f62cb9d56f08dde88bac6c9219282358bb93a5b16",
+    "nested-packed.engine.log": "2b6a7112afe6a90766826f0987b97fa40be5bb5bcd1d4a268d467a3e75f24282",
+    "packed-setters.engine.log": "cb2b6f2bd0b1fb9a777915fba421e7e7b6a7891688cfd6231f92b7894995eca9",
+    "overlay-menu.engine.log": "d52b6ecde88fb2d8bb6058d04ac1268b9a62c1d87d6d4158bbfe0425884e67f6",
+    "baseline/nested-packed.log": "3af948a94139c977914f63c64e3dc1b27a4c80864d7088fa30c4c5933892000a",
+    "fixtures/run-menu.py": "4003b7f2a03ef8d872a6ffbd364a157a1509e1b0a2ccaa67d8c57a04d63fa245",
+    "fixtures/menu-probe.gd": "a1e3282694d807949b4a147349eec97610dadc35e353637b19402bf8c480fca9",
+    "codeedit/old/result.json": "3cf0fd1efadbdf9b20b5e0ab01776d603f2b188c57b812b4343abf9db66703e4",
+    "codeedit/old/large.engine.log": "05457c52d86065fce034150afb1258c9795869e1ca8a6bedf7c93920ad6165a9",
+    "codeedit/new-index/result.json": "2bd6f519566fe867108ce55cd8a4fd24e26e84e3112e0b515b8d2eeff67a1871",
+    "codeedit/new-index/large.engine.log": "d13081822fd20a479d00cb27eb0ac01d347cbd443a292b5e96b5e75797b911b3",
+    "codeedit/old-small/small.engine.log": "3b5213ea0f39e2371e339bd1ee90278bd1dfdb709d98084b7ae36c291509b5c8",
+    "codeedit/old-small/result.json": "808bee466883923f0948353f78446e4f4af32d2be861aa8feb39e3e87444b9b8",
+    "codeedit/baseline-manifest.json": "1fc39582810767348f6de4dbd1af8f065c248b56ffcd1aec96d4529a1f5be38b",
+    "codeedit/baseline-raw.zip": "9012a722fcf0059d25d67ef0eb247ee12661b798fe337687aaefee911340e51b",
+    "codeedit/actual/small.engine.log": "36ee6fa5856e877ce1b3ba266b47475615f0c0c9908c1e5db6e3c38499590ebd",
+    "codeedit/actual/result.json": "8a25fdbfa51bce48e938f153c860ad027b458aae76bff4a3fcf737942e4f3b65",
+    "codeedit/actual/large.engine.log": "a42501d373679fdedb15f8dd78fd2704e7f06c736d425c546faa37d410c0546c",
+    "kotlin-shader/result.json": "7366efb1022636ebe1df0040b518f9d5620388fbe022a17b19b127c54afe915e",
+    "kotlin-shader/logs/csharp-reference-shader-default-texture-clear-kotlin-warmup.log": "806af5ca55ce154c3096ef70365a6b86f159945c341fc0c7d8751dc50528e8cc",
+    "kotlin-shader/logs/csharp-reference-shader-default-texture-clear-kotlin.log": "5e50f01ec15242c06e5659ffc41311a8cd450aa67e8954d7eb57ec6d6bd5eb87",
+    "kotlin-shader/logs/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "shader-reference/manifest.json": "b463e59c25a1ddb54342a84e1801aa812f0c561163f5497026766daa0c549b26",
+    "shader-reference/native/codesign.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "shader-reference/native/codesign.log": "6d9e310ca3d3f7fc1ddc348aee0ee9b8e1c53eb4ff9337bb60c71c81a93ec4b6",
+    "shader-reference/native/engine.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "shader-reference/native/engine.log": "75006b0e17afe6027b2c52b3a33c39b2c2bef4fc558ef8d02488fe0737d4a6f1",
+    "shader-reference/csharp/result.json": "40234b5453cf00bc9cacf118bc325e11a0a84106ad0861a2c91307e78b5bbb53",
+    "shader-reference/csharp/logs/csharp-reference-codesign.log": "e68696887527d5396b6f8d5fcccbfc62c5ef533c2b19650bdb14f4f95f56309e",
+    "shader-reference/csharp/logs/csharp-reference-shader-default-texture-clear-csharp-warmup.log": "9c78886514993ebd800fb9b0f533f2aa80ccbf03af2e24215d79a6d002ca745c",
+    "shader-reference/csharp/logs/csharp-reference-shader-default-texture-clear-csharp.log": "cdc0cb5ecd3febb4d2af0ade1b50e760caefdb7051ec6d4665ffc81e269a20da",
+    "shader-reference/csharp/logs/dotnet-build.log": "3805b438aebfd33d0e0a9305e6c0bc850d400d05d4902268a0141ed26e1964d2"
+  },
+  "raw_zip_sha256": "77a97d7e324573d41dff449be6792cb1548b9fb742c4689ba0fd4b6079ca1775"
+}
