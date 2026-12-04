@@ -247,6 +247,7 @@ public final class SourceLookupShape {
         private final TreeSet<String> qualifiers = new TreeSet<>();
         private final TreeMap<String, Binding> ownerTypes = new TreeMap<>();
         private final TreeSet<String> chainImports = new TreeSet<>();
+        private final TreeSet<String> activeReceiverFactories = new TreeSet<>();
         private final TreeSet<String> lazyCalls = new TreeSet<>();
         private final ArrayList<KtLambdaExpression> lazyLambdas = new ArrayList<>();
         private final ArrayList<KtLambdaExpression> authoredLambdas = new ArrayList<>();
@@ -1085,13 +1086,16 @@ public final class SourceLookupShape {
                     return name(reference, false);
                 }
                 if (authoredLambdaBody || owner != null || delegateValue) return false;
-                var property = declaredDelegate(file, name);
-                if (property != null) {
+                var property = declaredTopLevelProperty(name);
+                if (property != null && property.getDelegateExpression() != null) {
                     delegateOperators(property);
                     receiverChain = true;
                     return delegatedExpression(property.getDelegateExpression(), 0) && name(reference, false);
                 }
-                return importedReceiver(reference);
+                if (importedReceiver(reference)) return true;
+                if (property == null || !topLevelFactoryReceiver(property, depth)) return false;
+                receiverChain = true;
+                return name(reference, false);
             }
             if (receiver instanceof KtQualifiedExpression access) {
                 var segment = access.getSelectorExpression();
@@ -1159,16 +1163,30 @@ public final class SourceLookupShape {
             return name(reference, false);
         }
 
-        private static KtProperty declaredDelegate(PsiElement container, String name) {
-            var declarations = container instanceof KtFile top ? top.getDeclarations() : ((KtClass) container).getDeclarations();
+        private KtProperty declaredTopLevelProperty(String name) {
             KtProperty match = null;
-            for (var declaration : declarations) {
+            for (var declaration : file.getDeclarations()) {
                 if (!(declaration instanceof KtProperty property) || !name.equals(property.getName())
                         || property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()) continue;
                 if (match != null) return null;
                 match = property;
             }
-            return match != null && match.getDelegateExpression() != null ? match : null;
+            return match;
+        }
+
+        private boolean topLevelFactoryReceiver(KtProperty property, int depth) {
+            if (property.isVar() || property.getModifierList() != null || property.getGetter() != null
+                    || property.getTypeReference() != null) return false;
+            var initializer = property.getInitializer();
+            var call = initializer;
+            while (call instanceof KtParenthesizedExpression group) call = group.getExpression();
+            var name = property.getName();
+            if (!(call instanceof KtCallExpression) || !activeReceiverFactories.add(name)) return false;
+            try {
+                return expression(initializer, false, depth + 1);
+            } finally {
+                activeReceiverFactories.remove(name);
+            }
         }
 
         private String binaryValueOperator(KtBinaryExpression expression) {

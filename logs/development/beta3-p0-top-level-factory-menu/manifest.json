@@ -1,0 +1,80 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_source": "37d478f11",
+  "native_sha256": "dc974a7f73fc57d35b830466ae8e6b2ef2dc5bc005de22cf6c9a2c90da07377e",
+  "editor_source": "e3a7be3e3 plus source.patch",
+  "baseline_jar_source": "06748e997",
+  "baseline_jar_sha256": "43c0631e457415ef8c943ea1226bb38756f5b2be19feeb66c00182305aa245f1",
+  "candidate_jar_sha256": "a6b6a19061b34fe884ac5075fff08956c80367323d80b51c66a735ebb19e7e3b",
+  "build": "Gradle offline editorCompletionPluginJar",
+  "probes": [
+    "python3 -B -u parity/editor_tooling.py --only kbudgetpsidelegatemenu",
+    "python3 -B -u parity/editor_tooling.py --only kbudgetpsiquallocal"
+  ],
+  "exits": {
+    "baseline": 1,
+    "reviewed.build": 0,
+    "kbudgetpsidelegatemenu": 0,
+    "kbudgetpsiquallocal": 0
+  },
+  "menu_checks": {
+    "baseline": {
+      "control": "true",
+      "inferred_local": "true",
+      "typed_local": "true",
+      "lazy_local": "true",
+      "top": "true",
+      "confirm": "true",
+      "incompatible_refused": "true",
+      "omitted_get_value_refused": "true",
+      "factory_menu": "true",
+      "copied_menu": "true",
+      "invalid_factory_refused": "true",
+      "omitted_factory_refused": "true",
+      "top_factory_menu": "true",
+      "top_invalid_refused": "false",
+      "top_omitted_refused": "false",
+      "disk": "true",
+      "over_large_budget": "true"
+    },
+    "candidate": {
+      "control": "true",
+      "inferred_local": "true",
+      "typed_local": "true",
+      "lazy_local": "true",
+      "top": "true",
+      "confirm": "true",
+      "incompatible_refused": "true",
+      "omitted_get_value_refused": "true",
+      "factory_menu": "true",
+      "copied_menu": "true",
+      "invalid_factory_refused": "true",
+      "omitted_factory_refused": "true",
+      "top_factory_menu": "true",
+      "top_invalid_refused": "true",
+      "top_omitted_refused": "true",
+      "disk": "true",
+      "over_large_budget": "true"
+    }
+  },
+  "scope": "Current buffer top-level inferred val initialized with a grouped factory call; preserve exact results and refuse invalid arity or an omitted more-specific factory in over-budget projects.",
+  "passed": true,
+  "raw_zip": {
+    "sha256": "2e3b714c3154f135256b6f804ef9d31ba94328ddd51c1d36f0e835a95ec5e8f8",
+    "members": {
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline.log": "0ae9833311bc432939074f192350a1c3ae0a20ff3f95f48e22889007394a7968",
+      "reviewed.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "reviewed.build.log": "900baedfa1c2bbd5d960424850a135b6526d5cefdd07b1ee8980faf90e38a2dc",
+      "kbudgetpsidelegatemenu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsidelegatemenu.log": "347a0d1bcc87ed5b02897febec5f6dff7ad0369b0198e6d6ac81ff04e191787d",
+      "kbudgetpsiquallocal.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetpsiquallocal.log": "3876f1c2272a3600f66193424ab6c2df68fe6182318fc99dfd59184f273c3e49",
+      "baseline.engine.log": "15564d4202b84492e4c412d6e441fecf92ba28d1ad612fb4a26c59023e9cb8aa",
+      "kbudgetpsidelegatemenu.engine.log": "6539504939280b57bc0d8ede066bbe4e23848f3f9f165a5817f46c17ca1cc6d9",
+      "kbudgetpsiquallocal.engine.log": "7d62b5e90e0b09bda16d66a8eac6386ec1c954648142ca3706636afb2afb0d48",
+      "source.patch": "cbcf74b215c959c5d9ceaf6eb3279120855a8cb23aaf9de862f4f9a10a127731"
+    }
+  }
+}

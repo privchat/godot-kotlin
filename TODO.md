@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-01 · 顶层工厂属性补全**。当前缓冲区顶层不可变属性从括号内的工厂调用推断接收者。官方 beta3 CodeEdit 在超预算项目中保留正确前缀菜单，拒绝实参数量错误和更精确工厂超出索引预算时的错误回退。磁盘内容未改，委托、局部补全及限定局部导航复验通过。 [实跑证据](logs/development/beta3-p0-top-level-factory-menu/manifest.json)
+
 - [x] **P0-04 · 表面材质清空与回落**。Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](logs/development/beta3-p0-surface-material-slots/manifest.json)
 
 - [x] **P0-05 · 原地清空检查器目标**。EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各自的检查器。官方 beta3 普通版、.NET 与 Kotlin 无头实跑的 14 项状态一致。清除会解除旧目标的信号连接，两处检查器互不影响，保留场景节点并可重新选择，关闭场景后编辑器扩展释放。 [实跑证据](logs/development/beta3-p0-editor-inspector-clear/manifest.json)

@@ -52,6 +52,8 @@ CodeEdit 可导航到显式类型 Kotlin 回调正文中的实际成员、属性
 
 超预算项目的前缀补全会核对工厂推断和复制局部变量的接收者类型。官方 beta3 CodeEdit 在保留正确菜单的同时，拒绝参数个数不匹配和精确工厂缺失时的回退候选。现有委托补全与局部重载导航复验通过。 [实跑证据](../logs/development/beta3-p0-inferred-local-menu/manifest.json)
 
+当前缓冲区顶层不可变属性从括号内的工厂调用推断接收者。官方 beta3 CodeEdit 在超预算项目中保留正确前缀菜单，拒绝实参数量错误和更精确工厂超出索引预算时的错误回退。磁盘内容未改，委托、局部补全及限定局部导航复验通过。 [实跑证据](../logs/development/beta3-p0-top-level-factory-menu/manifest.json)
+
 大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](../logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
 
 超出常规索引预算时，括号包裹的调用和构造器仍由 Kotlin 编译器确定局部变量类型与成员重载。官方 beta3 CodeEdit 保留正确跳转，并拒绝分组内错误实参及缺失精确重载依赖。嵌套遮蔽、缓冲区与磁盘保全通过。 [实跑证据](../logs/development/beta3-p0-grouped-local-initializer-navigation/manifest.json)

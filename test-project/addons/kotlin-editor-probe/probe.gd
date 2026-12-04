@@ -23433,6 +23433,11 @@ func _kotlin_budget_psi_delegate_menu() -> void:
 		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
 	var invalid_factory := await _budget_receiver_menu_empty(editor, imports + inferred_factory.replace("pickMenu(3)", "pickMenu(3, 4)"), row + 2)
 	var omitted_factory := await _branch_dependency_menu_refused(editor, imports + inferred_factory, row + 2, "ZMenuExactFactory.kt")
+	var top_factory := "val current = ((pickMenu(3)))\nfun inspect(): Any = current.menuItem\n"
+	var top_menu := await _await_compiler_options(editor, imports + top_factory, row + 1,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var top_invalid := await _budget_receiver_menu_empty(editor, imports + top_factory.replace("pickMenu(3)", "pickMenu(3, 4)"), row + 1)
+	var top_omitted := await _branch_dependency_menu_refused(editor, imports + top_factory, row + 1, "ZMenuExactFactory.kt")
 	var omitted := await _branch_dependency_menu_refused(editor, imports + direct, row + 2, "ZMenuExactRead.kt")
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
@@ -23441,9 +23446,10 @@ func _kotlin_budget_psi_delegate_menu() -> void:
 		" incompatible_refused=", incompatible, " omitted_get_value_refused=", omitted,
 		" factory_menu=", factory_menu, " copied_menu=", copied_menu,
 		" invalid_factory_refused=", invalid_factory, " omitted_factory_refused=", omitted_factory,
+		" top_factory_menu=", top_menu, " top_invalid_refused=", top_invalid, " top_omitted_refused=", top_omitted,
 		" disk=", unchanged, " over_large_budget=", indexed)
 	_check(control and untyped_local and typed_local and lazy_local and shared and applied and incompatible and omitted and factory_menu and copied_menu
-		and invalid_factory and omitted_factory and unchanged and indexed,
+		and invalid_factory and omitted_factory and top_menu and top_invalid and top_omitted and unchanged and indexed,
 		"Delegate completion failed to prove exact members or safe rejection")
 	editor.text = original
 	editor.tag_saved_version()
