@@ -112,11 +112,12 @@ internal object EngineCall {
         hash: Long,
         declaredArgs: Int,
         vararg args: SArg,
+        requiredClass: String? = null,
     ): Pair<Long, Long>? {
         OwnedRefs.requireOwner(owner)
         var taken: Pair<Long, Long>? = null
         val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
-            if (result is SArg.Object) {
+            if (result is SArg.Object && (requiredClass == null || NodeAccess.isClassOf(result.instanceId, requiredClass))) {
                 val pointer = RefCountBridge.pointerOf(result.instanceId)
                     ?: error("${site(type, name)} answered object ${result.instanceId}, which is already gone")
                 check(RefCountBridge.reference(pointer)) { "${site(type, name)}: the answer could not be referenced" }
@@ -130,6 +131,7 @@ internal object EngineCall {
                 KotlinScriptType.count("api_owned_return")
             }
         }
+        if (requiredClass != null) return taken
         return when (answer) {
             is SArg.Object -> taken
             is SArg.Nil -> null

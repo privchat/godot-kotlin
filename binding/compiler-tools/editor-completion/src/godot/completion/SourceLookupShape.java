@@ -1115,10 +1115,14 @@ public final class SourceLookupShape {
             if (receiver instanceof KtArrayAccessExpression access) {
                 return receiver(access.getArrayExpression(), depth + 1) && readIndex(access, depth + 1);
             }
-            if (receiver instanceof KtCallExpression call && !call.getTypeArguments().isEmpty()) {
+            if (receiver instanceof KtCallExpression call) {
                 if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
-                        .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)
-                        || !expression(call, false, depth + 1)) return false;
+                        .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
+                if (call.getTypeArguments().isEmpty()
+                        && (authoredLambdaBody || owner != null || delegateValue
+                            || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
+                            || binding(factory.getReferencedName()) != null || !importedReceiver(factory))) return false;
+                if (!expression(call, false, depth + 1)) return false;
                 receiverChain = true;
                 return true;
             }

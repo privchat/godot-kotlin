@@ -2358,6 +2358,7 @@ class RemoteState<T>(private val initial: T) {
 import proof.chainframe.*
 import proof.chainleaf.ExactLeaf
 val sharedProjection by lazy { Surface(Cell(ExactLeaf())) }
+fun buildSurface(priority: Int): Surface<ExactLeaf> = Surface(Cell(ExactLeaf()))
 """)
                         (sources / "ZOperatorExact.kt").write_text("""package proof.chainoperator
 import proof.chainframe.*

@@ -399,6 +399,30 @@ private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollection
     else -> snapshotNestedDebugArrayOrTuple(value, depth, budget) ?: containerValue(value)
 }
 
+private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectionBudget): CValue? {
+    if (!budget.enter(depth, value.size)) return null
+    // Kotlin can distinguish e.g. Int(1) from Long(1); both are the same Godot INT key.
+    // Validate all key identities before reading values, without invoking a user key.
+    val numbers = HashSet<Long>()
+    val keyed = value.entries.map { entry ->
+        val key = when (val source = entry.key) {
+            is String -> if (budget.text(source.length)) CValue.Text(source) else return null
+            is Byte, is Short, is Int, is Long -> {
+                val number = (source as Number).toLong()
+                if (!numbers.add(number)) return null
+                CValue.Number(number)
+            }
+            else -> return null
+        }
+        key to entry
+    }
+    val entries = keyed.map { (key, entry) ->
+        key to (debugCollectionItem(entry.value, depth + 1, budget) ?: return null)
+    }
+    return if (numbers.isEmpty()) CValue.Entries(entries.map { (key, item) -> (key as CValue.Text).value to item })
+    else CValue.FileDictionary(entries)
+}
+
 private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
         is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
@@ -409,11 +433,7 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
         }
         is Map<*, *> -> {
             if (value::class !in inspectableMapClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
-            if (!budget.enter(depth, value.size)) return null
-            CValue.Entries(value.entries.map { (key, item) ->
-                if (key !is String || !budget.text(key.length)) return null
-                key to (debugCollectionItem(item, depth + 1, budget) ?: return null)
-            })
+            debugDictionary(value, depth, budget)
         }
         else -> null
     }

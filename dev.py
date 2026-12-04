@@ -16200,6 +16200,10 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "sequence-map-destinations", "--log", str(LOGS / "debugger-sequence-map-destinations-engine.log")],
                       "debugger-sequence-map-destinations", timeout=150).strip())
+        for case in ("indexed-map-watch", "integer-map-watch-boundaries"):
+            print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                           "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
+                          f"debugger-{case}", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

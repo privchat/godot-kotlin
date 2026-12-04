@@ -8505,6 +8505,23 @@ class BreakStore : GodotScript() {
         return "$associated:$indexed:$grouped:$control:$identities:$continuationTrace" // after map destinations
     }
 
+    fun kotlin_debug_integer_dictionary(mode: String): String {
+        var keyCalls = 0
+        val custom = object {
+            override fun hashCode(): Int { keyCalls++; return 17 }
+            override fun equals(other: Any?): Boolean { keyCalls++; return this === other }
+            override fun toString(): String { keyCalls++; return "custom" }
+        }
+        val rows: Map<Any, String> = when (mode) {
+            "collision" -> linkedMapOf<Any, String>(1 to "Int", 1L to "Long")
+            "custom" -> linkedMapOf<Any, String>(custom to "custom")
+            "budget" -> LinkedHashMap<Any, String>().apply { repeat(65) { put(it, "value") } }
+            else -> linkedMapOf<Any, String>(Long.MIN_VALUE to "low", Long.MAX_VALUE to "high", "text" to "mixed")
+        }
+        val start = keyCalls
+        return "${rows.size}:${keyCalls - start}" // inspect native integer dictionary
+    }
+
     private fun continuationTextCharacter(letter: Char, expected: Char): Boolean {
         continuationTrace += letter
         return letter == expected

@@ -7033,6 +7033,62 @@ def sequence_map_destinations(source):
     return fixture, expected
 
 
+
+def indexed_map_watch(source):
+    sequence, text = "kotlin_sequence_map_destinations", "kotlin_text_associations"
+    seq_line = next(line for line, code in method_lines(source, sequence) if code.endswith("// after map destinations"))
+    text_line = next(line for line, code in method_lines(source, text) if code.endswith("// after text associations"))
+    expected = [
+        ([STORE, seq_line, sequence], {"associated": {"9": 90, "1": 50, "0": 40},
+                                     "grouped": {"1": [99, 300, None], "0": [400]}}),
+        ([STORE, seq_line, sequence], {"associated": {"9": 90}, "grouped": {"1": [99]}}),
+        ([STORE, text_line, text], {"indexed": {"0": "a", "1": "中"},
+                                  "grouped": {"0": ["seed", "a", None, "a"], "1": ["中"]}}),
+        ([STORE, text_line, text], {"indexed": {}, "grouped": {"0": ["seed"]}}),
+    ]
+    seq_query = "associated[9] + grouped[1][0]"
+    text_query = 'str(grouped[0][0]) + ":" + str(typeof(indexed))'
+    return {
+        "anchors": [seq_line, text_line],
+        "calls": [[sequence, 2], [sequence, 0], [text, 2], [text, 0]], "integer_arguments": True,
+        "results": [
+            "{9=90, 1=50, 0=40}:{9=90, 1=50, 0=40}:{1=[99, 300, null], 0=[400]}:[3]:true:"
+            "A3A4A5K3T3K4T4K5T5G3W3G4W4G5W5L3",
+            "{9=90}:{9=90}:{1=[99]}:[]:true:",
+            "{a=0=a, 中=0=中, b=0=b}:{0=a, 1=中}:{0=[seed, a, null, a], 1=[中]}:9=a:true:"
+            "a中baKaK中KbKaGaVaG中V中GbVbGaVaa",
+            "{}:{}:{0=[seed]}:null:true:",
+        ],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "evaluation_queries": {seq_line: seq_query, text_line: text_query},
+        "expected_evaluations": [[seq_line, seq_query, 189], [seq_line, seq_query, 189],
+                                 [text_line, text_query, "seed:27"], [text_line, text_query, "seed:27"]],
+        "per_stop_locals": True, "unique_locals": ["associated", "indexed", "grouped"],
+    }, expected
+
+
+
+def integer_map_watch_boundaries(source):
+    function = "kotlin_debug_integer_dictionary"
+    line = next(line for line, text in method_lines(source, function)
+                if text.endswith("// inspect native integer dictionary"))
+    frame = [STORE, line, function]
+    unavailable = "<collection unavailable>"
+    values = [
+        {"-9223372036854775808": "low", "9223372036854775807": "high", "text": "mixed"},
+        unavailable, unavailable, "<collection exceeds debug limit>",
+    ]
+    expression = "typeof(rows)"
+    return {
+        "anchors": [line], "calls": [[function, mode] for mode in ("wide", "collision", "custom", "budget")],
+        "results": ["3:0", "2:0", "1:0", "65:0"],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame]] * 4,
+        "evaluation_queries": {line: expression},
+        "expected_evaluations": [[line, expression, kind] for kind in (27, 4, 4, 4)],
+        "per_stop_locals": True, "unique_locals": ["rows"],
+    }, [(frame, {"rows": rows}) for rows in values]
+
+
 def text_predicates(source):
     function = "kotlin_text_predicates"
     body = method_lines(source, function)
@@ -8933,6 +8989,8 @@ CASES = {
     "sequence-materializing-callbacks": sequence_materializing_callbacks,
     "sequence-destination-transforms": sequence_destination_transforms,
     "sequence-map-destinations": sequence_map_destinations,
+    "indexed-map-watch": indexed_map_watch,
+    "integer-map-watch-boundaries": integer_map_watch_boundaries,
     "text-predicates": text_predicates,
     "text-transforms": text_transforms,
     "text-accumulation": text_accumulation,
