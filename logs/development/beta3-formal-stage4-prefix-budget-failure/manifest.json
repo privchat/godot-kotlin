@@ -1,0 +1,32 @@
+{
+  "source_commit": "d31c057580541d0db63f0a730c9df54a30d470c7",
+  "headless": true,
+  "passed": false,
+  "stage4_exit": 1,
+  "failing_case": "KOTLIN_COMPILER_CONTEXT_BUDGET_RESULT",
+  "witness": "KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=p5260Pick row=3 expected=[\"p5260PickExact\"] actual=[]",
+  "passing_context_families": [
+    "dispatch",
+    "scope",
+    "arguments"
+  ],
+  "later_checks_in_same_case": [
+    "late dirty-buffer receiver and exact lookup",
+    "projected arguments",
+    "nested projections",
+    "qualified mirror dependencies",
+    "oversized caret exact lookup and refusals"
+  ],
+  "archive": {
+    "sha256": "26176cf1911734739a9e121fc3c066a6c3bce0c41878171cb45f05e216f18552",
+    "members": {
+      "ci-results.json": "8e22a365779ff672e59a3ded02c65a43e1b3139bb5583abff52ef84bdba2ca82",
+      "ci-dev-check.log": "f0f25e2dfe248854de5877ab50f77db59f2b2fd8cd6b7ef1aa2ddb91a9687e21",
+      "editor-compiler-context.log": "cd3987817ca92877bb20a955d3703ebd9d9ff8ecc880a7cafef3dfe343f7168e",
+      "kcompilercompletion-context.log": "a4ed58ebbe827d068a6fa971a7c32cd2cbf220e59051e0bf3a1d95dea9d40558",
+      "unified.log": "915ce8a8bd58d6203303de8f2adbd2a529844bae1fff41073f3c9aecd2cfc7f1",
+      "unified.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "unified-sha": "7b2c737c46db9f02a72ae17186256f6bf8f68a37bbe6d843f7f7f05ee305d816"
+    }
+  }
+}

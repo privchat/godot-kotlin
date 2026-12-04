@@ -1,0 +1,59 @@
+{
+  "source_commit": "13183d1aa4d19df9267021ee7defb14edf4cae04",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "initial_clean_checkout": true,
+  "products_unchanged_across_probes": true,
+  "product_sha256": {
+    "engine": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native": "7d516835610907e0f97caffd4ffbe88841dfd46a67304e9bc44507d78bb66760",
+    "editor": "c24106e10c5fd02e8106da6c5a8d5fa5b8dbad39ba03d3e955b1c8193824dc99",
+    "debugger": "d73b69a570d74155a65d5f4287ef710c83e0ba0e8f834031859e425846e1a43d"
+  },
+  "exits": {
+    "candidate.build": 0,
+    "scene-uids": 0,
+    "whitespace": 0,
+    "membership-caller": 0,
+    "csg-ownership": 0,
+    "context-extension": 0,
+    "overlay-isolation": 0,
+    "sequence": 0
+  },
+  "native_gate": "verifyNativeOnly: 2968 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "markers": {
+    "whitespace.log": "VCS_NATIVE_EOF_ONLY area=unstaged mode=0 rendered=true",
+    "membership-caller.log": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0",
+    "csg-ownership.engine.log": "CSG_MESH_OWNERSHIP_RESULT failures=0",
+    "context-extension.engine.log": "KOTLIN_BUDGET_PSI_CONTEXT_TYPES_RESULT failures=0",
+    "overlay-isolation.engine.log": "KOTLIN_BUDGET_OVERLAY_ISOLATION_RESULT failures=0"
+  },
+  "archive": {
+    "sha256": "b27860af44ba10a4c27059d2ca3dbcdd1993c809c3b33edc4de71489a5b54e24",
+    "members": {
+      "whitespace.log": "53951aa7cdbbf9ab62184a793d9be4df4467cdaf48a39804224b79c9790840c4",
+      "context-extension.engine.log": "a4ab7368d3cefbb1c4919d9cafce2c04af533fdf7fda9b030fa19b1c3a3cca73",
+      "whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "membership-caller.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "context-extension.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "membership-caller.log": "f9c943942eaaf262b94e121d05cc3f71607cccd2654f41ad61447a8b8048f458",
+      "overlay-isolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before.sha256": "ef2d8becb9b1a8408fdc00cb351b6c739bff28e94a8ac076192dbdbd9ee22875",
+      "context-extension.log": "832b4a544e53b27d98c391ba79702ee8b46f0b53978c881642a3be3561bddc19",
+      "csg-ownership.engine.log": "6e69df4a9c8110ebffcdca33a818e3986903cf61e82757c13652b40f5eee55f4",
+      "overlay-isolation.engine.log": "74c52e2c7be9fc614742b5212b77dcc0def4149f3dc88aa5cce89b9ce09cd63a",
+      "overlay-isolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "after.sha256": "ef2d8becb9b1a8408fdc00cb351b6c739bff28e94a8ac076192dbdbd9ee22875",
+      "source-sha": "21f090bf8fc5942a4d04a933f769ac1185977c0d4d17bf6281beb95dc3e5ec24",
+      "scene-uids.log": "ad4f7bc337fc162edcaafd07f08ac375321a02948c04f5875c5376ac60541d62",
+      "candidate.build.log": "30fa96a2bac2e489ddd1af6ee606127b4576596d85845a1794cc2da5e1c73c79",
+      "membership-caller.engine.log": "eb2f7d4da2663002bac7d9aa598090cde0d9a2cea1ad1d27aedf59bab0d63f89",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "csg-ownership.log": "3a4dbac11d19c81f65116ff49e07e939391f0dd185a9715cffe270f8b0ecf85b",
+      "csg-ownership.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}

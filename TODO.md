@@ -28,6 +28,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **统一回归**。从干净副本固定同一 SHA，完成官方 beta3 十步无头回归并归档退出码。冻结 bc505487 的安装、构建、Kotlin/Native 门禁与第 4 步整组 check 已退出 0。后续对照仍按正式整轮核验。[前四步退出码及日志](logs/development/beta3-formal-stage4-completed/manifest.json)
   - 新冻结 `e866d8d63` 的第 4 步因全局类预期遗漏 VisualShader 测试类退出 1。补齐精确类名、基类与路径后，干净导入验证四个 Kotlin 全局类，VisualShader 默认值专项复验也退出 0。[首次失败与专项复验](logs/development/beta3-formal-stage4-visual-shader-global-class/manifest.json)
   - 冻结 `d31c05758` 已在正式第 4 步通过四个全局类的精确缓存检查。CodeEdit 第二标签首次补全和未保存修订均通过，磁盘文件未改。该轮第 4 步仍在继续。[原始证据](logs/development/beta3-formal-global-class-and-second-tab/manifest.json)
+  - 冻结 `d31c05758` 第 4 步退出 1。上下文派发、作用域、实参三组通过，预算组的 800 前缀干扰项场景中首个 p5260Pick 补全为空，后续带未保存草稿的同接收者补全与准确跳转通过。保留原断言并重放该预算组。[失败原始证据](logs/development/beta3-formal-stage4-prefix-budget-failure/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
   - 同一冻结候选第 4 步的 Git 子模块恢复整组 178 项均退出 0。其余门禁仍按正式整轮核验。[Git 恢复整组证据](logs/development/beta3-formal-stage4-vcs-recovery-group/manifest.json)
   - 正式第 4 步的 Git 高级操作、传输协议和四个关联工作树文件分片已通过。四分片共 138 项。[退出码与原始日志](logs/development/beta3-formal-stage4-linked-file-shards/manifest.json)
@@ -44,6 +45,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **主线联合复验 · 上下文导航、成员判断调试、CSG 网格和 Git 差异**。干净提交 `13183d1aa` 的官方 beta3 无头联合复验通过。上下文扩展导航、when 调用方调试行、CSG 网格资源、暂存和未暂存末尾换行标记、第二标签隔离与场景 UID 六项均退出 0，原生库与编辑器工具摘要不变。 [实跑证据](logs/development/beta3-p0-main-context-membership-csg-eof/manifest.json)
 
 - [x] **P0-04 · CSG 网格位置与独立资源引用**。CSGShape3D.getMeshes(owner) 在主线程返回带变换和独立 ArrayMesh 引用的结果。官方普通版、.NET 与 Kotlin 在真实布尔组合中验证根子节点、尺寸重建、两格式保存重载、源节点销毁后的几何保留和引用归零。新旧调用边界及四项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-csg-mesh-ownership/manifest.json)
 

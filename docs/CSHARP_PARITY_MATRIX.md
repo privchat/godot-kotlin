@@ -1012,6 +1012,8 @@ MeshLibrary.replaceItemShapePlacements 在主线程一次替换现有条目的�
 
 CSG 网格位置与独立资源引用。CSGShape3D.getMeshes(owner) 在主线程返回带变换和独立 ArrayMesh 引用的结果。官方普通版、.NET 与 Kotlin 在真实布尔组合中验证根子节点、尺寸重建、两格式保存重载、源节点销毁后的几何保留和引用归零。新旧调用边界及四项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-csg-mesh-ownership/manifest.json)
 
+干净提交 `13183d1aa` 的官方 beta3 无头联合复验通过。上下文扩展导航、when 调用方调试行、CSG 网格资源、暂存和未暂存末尾换行标记、第二标签隔离与场景 UID 六项均退出 0，原生库与编辑器工具摘要不变。 [实跑证据](../logs/development/beta3-p0-main-context-membership-csg-eof/manifest.json)
+
 主线联合复验 · 布尔谓词导航、私有对象调试、动画方法键与 Git 预览。干净提交 `399893e3f` 的官方 beta3 无头同构建复验通过。四项改动、第二标签未保存依赖隔离与场景 UID 门禁均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要始终一致。 [实跑证据](../logs/development/beta3-p0-main-predicate-compare-animation-git/manifest.json)
 
 Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](../logs/development/beta3-p0-surface-material-slots/manifest.json)
