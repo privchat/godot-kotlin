@@ -26,7 +26,7 @@ extends Node
 #    the same place here — which is why the false twin is a mode of the answered class rather than a fourth twin, and why
 #    the unbound twin carries *decoys* that answer `true` under other names: if routing were by shape instead of by name,
 #    those two properties would stay visible on it.
-# Modes 2-5 are the refusal half, and they are not symmetric across the two channels on purpose. Kotlin answers this
+# Modes 2-8 exercise malformed lists in Kotlin and the supported comparison cases in GDScript. Kotlin answers this
 # virtual with `godot.scripting.AnimationNodeParameters`, whose writer refuses a duplicated name, a name carrying `/`,
 # an empty name and an out-of-range `type` — see godot/binding/AnimationNodeParameterMarshalling.kt for why each of
 # those is the engine's rule and not ours. GDScript answers with a plain `Array`, so on that channel the same answers
@@ -36,6 +36,7 @@ extends Node
 # (core/variant/variant.h:273) and this round has no business provoking undefined behaviour to make a point; its cell is
 # that the refusal happens *before* any Variant is built, counted in the ledger once per ask — so twice per rebuild,
 # which is the same number `list=` carries — with the user's method having run.
+# Modes 6–8 use each engine-owned timing name. The Kotlin writer must refuse these the same way it refuses a duplicate.
 # The tree is never activated and `callback_mode_process` stays MANUAL: the hub's map is built by `_set`/`_get`/
 # `_get_property_list` themselves (:1060-1116), so no mixer processing — and no parameter validation — has to run, which
 # is also why this probe expects no engine error lines. A refused or unknown write prints nothing (`AnimationTree::_set`
@@ -84,7 +85,10 @@ const WRITES := [
 ]
 # Refusal modes 2-4 in one word each: what the *unrefused* answer would have added to the hub. Mode 5 has no entry
 # because it is not run on the GDScript channel (header).
-const REFUSAL_EXTRA := {2: "gain", 3: "a/b", 4: ""}
+const REFUSAL_EXTRA := {
+	2: "gain", 3: "a/b", 4: "",
+	6: "current_length", 7: "current_position", 8: "current_delta",
+}
 
 
 # The GDScript channel: the same four virtuals, answering from the table it is handed.
@@ -115,11 +119,8 @@ class GdCustomNode:
 		match mode:
 			2:
 				answer.push_back(_record(rows[0]))
-			3:
-				answer.push_back(_record({"name": "a/b", "type": TYPE_INT, "class": "", "hint": PROPERTY_HINT_NONE,
-					"hint_string": "", "usage": PROPERTY_USAGE_DEFAULT}))
-			4:
-				answer.push_back(_record({"name": "", "type": TYPE_INT, "class": "", "hint": PROPERTY_HINT_NONE,
+			3, 4, 6, 7, 8:
+				answer.push_back(_record({"name": REFUSAL_EXTRA[mode], "type": TYPE_INT, "class": "", "hint": PROPERTY_HINT_NONE,
 					"hint_string": "", "usage": PROPERTY_USAGE_DEFAULT}))
 		return answer
 
@@ -270,20 +271,22 @@ func _negative_cells() -> String:
 
 
 # ---- the refusal half --------------------------------------------------------------------------------------------------
-# Each refusal mode breaks the answer in one of the four ways the writer refuses. Kotlin: the whole answer is dropped,
+# Each refusal mode exercises a malformed parameter list. Kotlin: the whole answer is dropped,
 # counted twice in the ledger (once per ask, and one rebuild asks twice), answered to the engine as an invalid call, and
 # the hub is left with the engine's own three
 # records — while the user's method *did* run. GDScript has no writer, so its hub carries the bad record; mode 5 is
 # Kotlin-only for the reason in the header.
 func _refusal_cells() -> String:
 	var parts := []
-	for mode in [2, 3, 4]:
+	for mode in [2, 3, 4, 6, 7, 8]:
 		var kt = _kotlin_node(mode)
 		var gd = _gd_node(mode)
 		var before := _probe()
-		var observed_kt := _observe(_rig(kt, true), kt, true)
+		var kotlin_tree := _rig(kt, true)
+		var observed_kt := _observe(kotlin_tree, kt, true)
 		var after := _probe()
-		var observed_gd := _observe(_rig(gd, true), gd, true)
+		var gd_tree := _rig(gd, true)
+		var observed_gd := _observe(gd_tree, gd, true)
 		var only_timing := _token(observed_kt, "listed=") == ",".join(TIMING)
 		# One rebuild asks a reached node for its list twice — once in the sweep that keys the paths (:840) and once in
 		# `_update_properties`' instance loop that binds the slots (:903) — so the answer is built, and refused, twice.
@@ -306,6 +309,15 @@ func _refusal_cells() -> String:
 		_check(_token(observed_gd, "listed=") == want_gd, "refused_%d_gdscript" % mode,
 			"GDScript has no writer to refuse it, so its hub must carry the bad record: got [%s] want [%s]"
 				% [_token(observed_gd, "listed="), want_gd])
+		if mode >= 6:
+			var timing_path: String = PREFIX + REFUSAL_EXTRA[mode]
+			var kotlin_rows := _parameter_descriptors(kotlin_tree, timing_path)
+			var gd_rows := _parameter_descriptors(gd_tree, timing_path)
+			var default: Variant = kotlin_tree.get(timing_path)
+			_check(kotlin_rows == [[TYPE_FLOAT, true]] and typeof(default) == TYPE_FLOAT and default == 0.0,
+				"refused_%d_timing_fallback" % mode, "expected one read-only Float descriptor and 0.0: %s" % [kotlin_rows])
+			_check(gd_rows == [[TYPE_INT, false], [TYPE_FLOAT, true]],
+				"refused_%d_gdscript_timing_collision" % mode, "stock hub appended conflicting descriptors: %s" % [gd_rows])
 		parts.push_back("m%d=%s" % [mode, _token(observed_kt, "listed=")])
 	# Mode 5: `type` out of range, and the reason the refusal exists at all.
 	var wide = _kotlin_node(5)
@@ -318,6 +330,14 @@ func _refusal_cells() -> String:
 			% [observed_wide, _delta(before_wide, after_wide, "container_fail=")])
 	parts.push_back("m5=%s" % _token(observed_wide, "listed="))
 	return "refused=" + " ".join(parts)
+
+
+func _parameter_descriptors(tree: AnimationTree, property_path: String) -> Array:
+	var results := []
+	for info in tree.get_property_list():
+		if info["name"] == property_path:
+			results.push_back([info["type"], (info["usage"] & PROPERTY_USAGE_READ_ONLY) != 0])
+	return results
 
 
 # ---- the asked-name asymmetry, in both channels ------------------------------------------------------------------------

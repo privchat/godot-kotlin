@@ -1,0 +1,107 @@
+{
+  "scope": "Locked official macOS arm64 Godot 4.8-beta3 headless AnimationTree virtual and adjacent child ownership callback",
+  "base_commit": "14032112ed50eb57adeef06e0a46a480b3409a88",
+  "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "source_patch_sha256": "849d719cc6c99f06bc5018921b942c2580d9b5e7cf4bcb71a3c9f8f2a7bfab79",
+  "fixture_only_patch_sha256": "c67b7285aef62359e96cb3b8a7755746dd5b27553785e6f98320bee650147d1f",
+  "official_stock_rc": 0,
+  "official_stock_observations": {
+    "unbound_current_length": [
+      [
+        3,
+        true
+      ]
+    ],
+    "positive_gain": [
+      [
+        2,
+        false
+      ]
+    ],
+    "authored_current_length_current_position_or_current_delta": [
+      [
+        2,
+        false
+      ],
+      [
+        3,
+        true
+      ]
+    ],
+    "timing_value": 0.0
+  },
+  "build": {
+    "baseline_rc": 0,
+    "candidate_rc": 0,
+    "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos"
+  },
+  "runs": [
+    {
+      "probe": "animation_node_virtuals_probe",
+      "phase": "baseline",
+      "rc": 1,
+      "assertion_failures": 6,
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "native_built_and_deployed_sha256": "a85e85443511c873eececec8011ecb9dc9b65a13b2b6830cc0bc5ac9a9d656f6",
+      "script_source_and_deployed_sha256": "ffaefe726e855b3a6ea6baa1f72f35b50f2d9a38000e3e00deb9c4d18624fabf",
+      "driver_sha256": "1f05cd200497c901fa1f6835aa500902f111aa715bdbc292a9b0cd379eb23721",
+      "expected_engine_diagnostics": [],
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "callables_balanced": true
+    },
+    {
+      "probe": "animation_node_virtuals_probe",
+      "phase": "candidate",
+      "rc": 0,
+      "assertion_failures": 0,
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "native_built_and_deployed_sha256": "93502332ade250d59cf0c01aeb5ddeb542922d36870794544b5e7b9efb36c8aa",
+      "script_source_and_deployed_sha256": "ffaefe726e855b3a6ea6baa1f72f35b50f2d9a38000e3e00deb9c4d18624fabf",
+      "driver_sha256": "1f05cd200497c901fa1f6835aa500902f111aa715bdbc292a9b0cd379eb23721",
+      "expected_engine_diagnostics": [],
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "callables_balanced": true
+    },
+    {
+      "probe": "animation_node_children_probe",
+      "phase": "candidate",
+      "rc": 0,
+      "assertion_failures": 0,
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "native_built_and_deployed_sha256": "93502332ade250d59cf0c01aeb5ddeb542922d36870794544b5e7b9efb36c8aa",
+      "script_source_and_deployed_sha256": "ffaefe726e855b3a6ea6baa1f72f35b50f2d9a38000e3e00deb9c4d18624fabf",
+      "driver_sha256": "39a1fcb461286effda8903bef06bd5f7ed869fd3b60469261ff8a73932600780",
+      "expected_engine_diagnostics": [
+        "ERROR: Condition \"E.name.is_empty()\" is true. Continuing."
+      ],
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "callables_balanced": true
+    }
+  ],
+  "raw_archive": "/tmp/godot-animation-reserved.w9xyX7Y5/raw.zip",
+  "raw_archive_sha256": "84bef73ee4f30d4d1f19095f19c536acce59b24b7c8b76a2eec02bc63cdc04c7"
+}

@@ -29,10 +29,11 @@ import kotlinx.cinterop.*
  * ([scene/animation/animation_tree.cpp:841-853](file:///Users/brian/projects/MMORPG/godot/scene/animation/animation_tree.cpp#L841)),
  * and reads the map back by that same path, so an empty name would key a parameter at its parent's path, a name
  * carrying `/` would become two segments, and a repeated name would insert once while being pushed into `properties`
- * twice — a listed path whose stored default and read-only answer belong to the first record.
+ * twice — a listed path whose stored default and read-only answer belong to the first record. The engine always
+ * appends its three read-only timing descriptors (animation_tree.cpp:54-56), so reserve those names too.
  */
 internal fun animationNodeParameterItems(value: AnimationNodeParameters): List<CValue.Entries>? {
-    val names = HashSet<String>()
+    val names = hashSetOf("current_length", "current_position", "current_delta")
     return value.parameters.map { parameter ->
         val name = parameter.name
         if (name.isEmpty() || name.contains('/') || !names.add(name)) return null

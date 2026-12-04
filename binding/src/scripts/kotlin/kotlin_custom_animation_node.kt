@@ -39,7 +39,8 @@
 // them. Mode 5 is the out-of-range `type`: GDScript is never given it, because `Variant::Type(int(...))` at
 // core/object/property_info.cpp:51 is an unchecked cast into arrays sized by `VARIANT_MAX` (core/variant/variant.h:273)
 // and this round has no business testing that for UB.
-// `kotlin_child_mode` is deliberately a second knob, not a sixth value of `kotlin_mode`: the two writers refuse in
+// Modes 6–8 collide with engine-owned timing descriptors, which Godot appends after the script's rows.
+// `kotlin_child_mode` is a separate knob because the two writers refuse in
 // different shapes (`AnimationNodeChildren` has no `type` field to overflow, and the child refusal modes are the three
 // name rules of animation_tree.cpp:861/866 plus the class rule of ref_counted.h:156-164), and a cell that set one mode
 // and moved two ledgers could not say which answer was unusable.
@@ -108,6 +109,14 @@ class KotlinCustomAnimationNode : AnimationNode() {
                 PropertyUsageFlags.DEFAULT.value)
             5L -> rows + Parameter("widetype", 9999L, "", PropertyHint.NONE.value, "",
                 PropertyUsageFlags.DEFAULT.value)
+            in 6L..8L -> rows + Parameter(
+                when (mode) {
+                    6L -> "current_length"
+                    7L -> "current_position"
+                    else -> "current_delta"
+                },
+                VariantType.INT.value, "", PropertyHint.NONE.value, "", PropertyUsageFlags.DEFAULT.value,
+            )
             else -> rows
         })
     }
