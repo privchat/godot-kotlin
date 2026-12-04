@@ -1,8 +1,13 @@
 package godot.scripting
 
 import godot.api.Animation
+import godot.api.Thread
+import godot.binding.CValue
 import godot.binding.EngineCall
+import godot.binding.MAX_CONTAINER_NESTING
+import godot.binding.NodeAccess
 import godot.binding.SArg
+import godot.binding.containerValue
 
 /**
  * Reads a key while retaining a top-level Resource or Callable for [owner].
@@ -25,4 +30,78 @@ fun Animation.valueTrackInterpolateOwned(
         trackGetType(track) != Animation.TrackType.VALUE) return null
     return EngineCall.ownedVariant(owner, instanceId, "Animation", "value_track_interpolate", 747269075L, 3,
         SArg.Number(track), SArg.Decimal(time), SArg.Flag(backward), preservePacked = true)
+}
+
+private const val MAX_METHOD_KEY_ARGUMENTS = 64
+private const val MAX_METHOD_KEY_VALUES = 1024
+
+/**
+ * Insert a complete method key with the engine's ordered argument array.
+ * Call on the main thread. The staged payload accepts bounded nested text-key dictionaries, arrays,
+ * packed values, math, scalars and live Resource arguments. Returns null before any write on refusal.
+ */
+fun Animation.insertMethodTrackKey(
+    track: Long, time: Double, method: StringName, arguments: List<Any?>, transition: Double = 1.0,
+): Long? {
+    if (!Thread.isMainThread() || !time.isFinite() || !transition.toFloat().isFinite()) return null
+    val payload = methodTrackKeyPayload(method, arguments) ?: return null
+    if (!hasMethodTrack(track)) return null
+    return EngineCall.long(instanceId, "Animation", "track_insert_key", 808952278L, 4,
+        SArg.Number(track), SArg.Decimal(time), payload, SArg.Decimal(transition)).takeIf { it >= 0L }
+}
+
+/** Replace the method and arguments together, leaving the existing key time and transition intact. */
+fun Animation.replaceMethodTrackKey(track: Long, key: Long, method: StringName, arguments: List<Any?>): Boolean {
+    if (!Thread.isMainThread()) return false
+    val payload = methodTrackKeyPayload(method, arguments) ?: return false
+    if (!hasMethodTrack(track) || key !in 0 until trackGetKeyCount(track)) return false
+    EngineCall.void(instanceId, "Animation", "track_set_key_value", 2060538656L, 3,
+        SArg.Number(track), SArg.Number(key), payload)
+    return true
+}
+
+private fun Animation.hasMethodTrack(track: Long): Boolean =
+    NodeAccess.isClassOf(instanceId, "Animation") && track in 0 until getTrackCount() &&
+        trackGetType(track) == Animation.TrackType.METHOD
+
+private fun methodTrackKeyPayload(method: StringName, arguments: List<Any?>): SArg.Entries? {
+    if (method.text.isEmpty() || '\u0000' in method.text || arguments.size > MAX_METHOD_KEY_ARGUMENTS) return null
+    var budget = MAX_METHOD_KEY_VALUES
+    val references = ArrayList<RefCounted>()
+    fun encode(value: Any?, depth: Int): CValue? {
+        if (depth >= MAX_CONTAINER_NESTING || budget-- <= 0) return null
+        when (value) {
+            is PackedArray -> budget -= value.size
+            is PackedStringArray -> budget -= value.values.size
+            is List<*> -> {
+                val items = ArrayList<CValue>()
+                for (item in value) items.add(encode(item, depth + 1) ?: return null)
+                return CValue.Items(items)
+            }
+            is Map<*, *> -> {
+                val entries = LinkedHashMap<String, CValue>()
+                for ((key, item) in value) {
+                    val name = key as? String ?: return null
+                    if ('\u0000' in name || entries.containsKey(name)) return null
+                    entries[name] = encode(item, depth + 1) ?: return null
+                }
+                return CValue.Entries(entries.toList())
+            }
+            is RefCounted -> references.add(value)
+            is GodotScript, is Callable, is GodotSignal, is RID -> return null
+        }
+        if (budget < 0) return null
+        return containerValue(value)
+    }
+    val encoded = ArrayList<CValue>()
+    for (argument in arguments) {
+        if (encoded.size == MAX_METHOD_KEY_ARGUMENTS) return null
+        encoded.add(encode(argument, 0) ?: return null)
+    }
+    if (references.any { !NodeAccess.isClassOf(it.instanceId, "Resource") ||
+            (it.referenceTicket != 0L && !it.ownsReference) }) return null
+    return SArg.Entries(listOf(
+        CValue.Text("method") to CValue.Name(method.text),
+        CValue.Text("args") to CValue.Items(encoded),
+    ))
 }

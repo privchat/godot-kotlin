@@ -1,0 +1,152 @@
+{
+  "base": "4ad55ba1967434275084432a94bfef6445a620ec",
+  "archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.2
+    }
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "native_sha256": "6f0e01ad43ef1a84744c165c7077235f5df704e62c84c918416a3ef5fd06bc5d",
+  "native_product_unchanged": true,
+  "animation_method_keys": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "ANIMATION_METHOD_KEYS inserted=true initial=true replaced=true preserved=true saved=true cleared=true signaled=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-animation-method-keys-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.4,
+      "workflow": [
+        "ANIMATION_METHOD_KEYS inserted=true initial=true replaced=true preserved=true saved=true cleared=true signaled=true released=true"
+      ],
+      "native": [
+        "ANIMATION_METHOD_KEYS_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animation-method-keys-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "candidate_consumer": {
+    "exit": 0,
+    "seconds": 1.4,
+    "passed": true
+  },
+  "gates": {
+    "animation-method-keys": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-animation-method-keys.log",
+      "engine_log": "formal-animation-method-keys.engine.log"
+    },
+    "animation-track-values": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-animation-track-values.log",
+      "engine_log": "formal-animation-track-values.engine.log"
+    },
+    "gridmap-shape-write": {
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "formal-gridmap-shape-write.log",
+      "engine_log": "formal-gridmap-shape-write.engine.log"
+    }
+  },
+  "passed": true,
+  "candidate_patch": {
+    "file": "animation-method-keys.patch",
+    "sha256": "a230edaceb8a6dcd9661c8018117562c682129f3081a1ad331c66862c890d98e"
+  },
+  "official_standard_archive": {
+    "name": "Godot_v4.8-beta3_macos.arm64.zip",
+    "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 headless. Complete Animation method-key insertion and replacement through stock MethodBinds. Real AnimationPlayer dispatch exercises resource arguments, exact Int64 values, nested arrays and dictionaries, .tres/.res roundtrips, and release after removing the key.",
+  "native_gate": "verifyNativeOnly: 2963 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+  "control_exits": {
+    "stock": 0,
+    "csharp_disposed_temporary_variants": 0,
+    "old_kotlin_consumer": 1,
+    "stock_native_partial_write_control": 0
+  },
+  "csharp_lifetime": "The C# fixture explicitly disposes arrays, dictionaries and temporary Variant values, then drains managed finalizers before checking native object IDs.",
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "135efce6b45738fda9083c1ba0e38b535bfd8ee7c74eea111a073d45de7da9f7",
+    "members": {
+      "source-sha": "ea2ccf5d3779c7a486e78aeac049727fe02e5f562ac050ae32324056172bb00c",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "animation-method-keys.patch": "a230edaceb8a6dcd9661c8018117562c682129f3081a1ad331c66862c890d98e",
+      "clear.kt": "3dd9cf9573fbc8f1d78c84f508b0d28c9e53b0d7fc89ac2d1253c9eea115ae76",
+      "old-consumer.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "old-consumer.log": "3dec6b5b187a8e4cf823d2ee159bba4e6569961c6b45a029ccaf79d47fd589a3",
+      "stock-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "stock-final.log": "854aa367619e5ebebc2620b68c677dcd3cdf2a1215b57f96aec75d2342cf02b6",
+      "partial-first.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "partial-first.log": "111bd8e61e4173216f32bc4384e934844211b8ec072cd1153df885ff9f8c8c82",
+      "stock/partial.gd": "923cf5f3811f0afa07c9b660386b1b4e941db69d841c70efeefa31f7416e6409",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control.log": "0043778ab3765fe2912ee331762bc85648523bcd96b310365551d16a82ec0b64",
+      "dotnet-control/logs/dotnet-build.log": "d76512ee2e442eec88d67534c39956b6e42d570ffcaebe488fef10342eca0bc1",
+      "dotnet-control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+      "control.py": "ede86eda8d234415572e681cf4814aaaedd94770f0396beed1e1faeae1b89a1d",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+      "accept.py": "0203c52078b4ad4a5932310f0b6a2f1dd54c7565f2296a9617d278f69176385f",
+      "package.py": "bcef0c71dbad1d5170171fe0509e12cdcbeb28d16da0d6eab76e82b6b3ca6822",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "46cb8bf2f09b3ebd2b288d3bcfe435ed9ee8619bd3d054e96b9f8abb7c2bbd22",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "4f3355f9c86b5f96de6435a1e979dbe645ba9beaa17edeae7d5c8b4a322150ec",
+      "acceptance/candidate-consumer.log": "ad40bdf9e800ab4cb6f483050cf9fef055fe05c47f130527ecd01b6da5d1bfb8",
+      "acceptance/csharp-reference-animation-method-keys-csharp.log": "910676af9efd1370f0c942cf940eeeef2a456a835218e2c3d271e8d7422e36b4",
+      "acceptance/csharp-reference-animation-method-keys-kotlin.log": "51da29992fcc3d47d9799408dc904d842856a628441e15a1619e24623857d228",
+      "acceptance/formal-animation-method-keys.engine.log": "90050635d429cbf2884246060a72133703dcc670a5c0598a9e02c7f6c9e1fce9",
+      "acceptance/formal-animation-method-keys.log": "da2bf20ca7baa1f7fe352dc3de97422912dc3d6701b7c314608099f7de3e22cc",
+      "acceptance/formal-animation-track-values.engine.log": "9789074be2c8365bbdc0d2eee2ec6029b0e476adf322edab6c0cf4fa603e501e",
+      "acceptance/formal-animation-track-values.log": "d35e6b188019bba1b64b890307f16d68474cf59b93025d6b5cd5f7484b1121e3",
+      "acceptance/formal-gridmap-shape-write.engine.log": "a3c66ded0e98d1f2da0d0a43315c55a61ea88a3148e78ce57227e7b10d1ba6a7",
+      "acceptance/formal-gridmap-shape-write.log": "c3ec448dd91461865a8535f25593841860f44d9cee9adf2e36d86107a351f793",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "da9d020ff5478c7bca4b673f24b8718605ebbf8d52c3cc7d452ce2a2315b752b",
+      "acceptance/standard-engine-codesign.log": "9fd878b1ec30556ca0f86f09dcfc768d6c0b0269eafc1dba58f854eda1c609a8"
+    }
+  }
+}

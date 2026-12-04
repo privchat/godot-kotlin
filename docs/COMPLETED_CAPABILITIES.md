@@ -2102,6 +2102,8 @@ MeshLibrary 的网格、导航网格及预览资源可原位替换或清空。�
 
 MeshLibrary.replaceItemShapePlacements 在主线程一次替换现有条目的碰撞形状，参数为最多 4,096 条带有限变换的 Shape3D 放置。空列表清空，无效行整批拒绝。官方 beta3 普通版、.NET 与 Kotlin 验证 GridMap 真实射线命中、替换、清空、兄弟格保全、资源重载及引用释放。旧型化读快照与相邻门禁均通过。 [实跑证据](../logs/development/beta3-p0-gridmap-shape-write/manifest.json)
 
+动画方法关键帧类型化写入。Animation 支持在主线程插入或整次替换方法与参数，原有关键帧时间和过渡值保留。官方普通版、.NET 与 Kotlin 通过真实 AnimationPlayer 方法分派，验证大整数、嵌套参数、两类资源文件重载回放及资源释放。Kotlin 八类无效输入整次拒绝并保留旧值，三项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-animation-method-keys/manifest.json)
+
 Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](../logs/development/beta3-p0-surface-material-slots/manifest.json)
 
 BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版、.NET 与 Kotlin 无头核对替换、其他槽及 Decal 范围保全、属性通知、资源保存重载和引用释放。Kotlin 拒绝两个超出 Int32 的槽枚举并保全原值，网格材质和 CPU 纹理交接回归通过。 [实跑证据](../logs/development/beta3-p0-render-texture-clear/manifest.json)

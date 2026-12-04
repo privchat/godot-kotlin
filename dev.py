@@ -10663,6 +10663,23 @@ def verify_gridmap_shape_write():
     print("GridMap shapes: typed collision placement, replacement, persistence and release")
 
 
+ANIMATION_METHOD_KEYS_WORKFLOW = (
+    "ANIMATION_METHOD_KEYS inserted=true initial=true replaced=true preserved=true "
+    "saved=true cleared=true signaled=true released=true"
+)
+
+
+def verify_animation_method_keys():
+    name = "animation-method-keys"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/animation-method-keys/probe.gd")], name, timeout=45)
+    if ("ANIMATION_METHOD_KEYS_RESULT failures=0" not in output or ANIMATION_METHOD_KEYS_WORKFLOW not in output
+            or "ANIMATION_METHOD_KEYS_NATIVE refused=true intact=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Animation method keys failed; see logs/development/{name}.log")
+    print("Animation methods: typed key playback, replacement, persistence and release")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14639,6 +14656,7 @@ def main():
         verify_stream_slot_clear()
         verify_render_texture_clear()
         verify_gridmap_shape_write()
+        verify_animation_method_keys()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

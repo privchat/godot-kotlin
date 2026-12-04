@@ -45,6 +45,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-04 · 动画方法关键帧类型化写入**。Animation 支持在主线程插入或整次替换方法与参数，原有关键帧时间和过渡值保留。官方普通版、.NET 与 Kotlin 通过真实 AnimationPlayer 方法分派，验证大整数、嵌套参数、两类资源文件重载回放及资源释放。Kotlin 八类无效输入整次拒绝并保留旧值，三项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-animation-method-keys/manifest.json)
+
 - [x] **P0-06 · 未跟踪文件差异的末行与行尾空白**。原生 Git 面板只有收到当前项目根目录授权才显示未跟踪文件。Split 和 Unified 均区分行尾空格、Tab、CR 和字面反斜杠；末行没有换行时显示一条标记，有换行时不误报。索引、分支引用和工作区文件保持原字节，暂存、未暂存及提交历史六种显示和工作树整组六项均通过。 [实跑证据](logs/development/beta3-p0-vcs-untracked-whitespace/manifest.json)
 
 - [x] **P0-03 · 私有对象比较的独立调试帧**。同实例、同源且同型的私有非内联成员扩展 compareTo 支持独立帧。官方 beta3 无头调试覆盖四种比较、显式调用、20 个单步停点、右值和正文异常、跨实例及内联拒绝。对象实参只显示占位，作者显式读取的标量保持可见。12 套专项和相邻复验退出 0。 [实跑证据](logs/development/beta3-p0-private-member-object-comparison-frames/manifest.json)
