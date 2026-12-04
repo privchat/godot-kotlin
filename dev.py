@@ -5090,6 +5090,7 @@ POST_TYPED_ARRAY_NULLABLE_ARGUMENTS = {
     ("PopupMenu", "set_item_icon"): "icon: Texture2D",
     ("SceneTree", "set_multiplayer"): "multiplayer: MultiplayerAPI",
     ("Shader", "set_default_texture_parameter"): "texture: Texture",
+    ("SkeletonProfile", "set_texture"): "texture: Texture2D",
     ("SpringBoneSimulator3D", "set_drag_damping_curve"): "curve: Curve",
     ("SpringBoneSimulator3D", "set_gravity_damping_curve"): "curve: Curve",
     ("SpringBoneSimulator3D", "set_radius_damping_curve"): "curve: Curve",
@@ -16309,6 +16310,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_color_key_locals.py"),
                        "--log", str(LOGS / "debugger-color-key-locals-engine.log")],
                       "debugger-color-key-locals", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_array_key_locals.py"),
+                       "--log", str(LOGS / "debugger-array-key-locals-engine.log")],
+                      "debugger-array-key-locals", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

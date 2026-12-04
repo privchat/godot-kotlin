@@ -2617,6 +2617,20 @@ class ApiStore : Node2D() {
             nanKey.size == 1 && overflowKey.size == 1
     }
 
+    fun api_debug_array_key_preview(): Boolean {
+        val exact = linkedMapOf<Any, Long>(emptyList<String>() to 1L, listOf("📖", "Open") to 2L, "not an array" to 3L)
+        val exactlyFull = mapOf(List(63) { "x" } to 7L)
+        val overItems = mapOf(List(64) { "x" } to 8L)
+        val overText = mapOf(listOf("x".repeat(4097)) to 9L)
+        val changing = mutableListOf("before")
+        val aliased = linkedMapOf(listOf("same") to 1L, changing to 2L)
+        changing[0] = "same"
+        val nestedKey = mapOf(listOf(listOf("nested")) to 3L)
+        val invalidText = mapOf(listOf("\uD800") to 4L)
+        return exact.size == 3 && exactlyFull.size == 1 && overItems.size == 1 && overText.size == 1 &&
+            aliased.size == 2 && nestedKey.size == 1 && invalidText.size == 1
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()

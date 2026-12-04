@@ -1203,12 +1203,8 @@ public final class SourceLookupShape {
             if (!(value instanceof KtQualifiedExpression qualified)) return false;
             var selector = qualified.getSelectorExpression();
             // A call rooted in a bound value cannot become a package qualifier.
-            // The expression walk independently checks type arguments, spreads and overload dependencies.
-            if (!(selector instanceof KtNameReferenceExpression)) {
-                if (!(selector instanceof KtCallExpression call) || !call.getLambdaArguments().isEmpty()
-                        || call.getValueArguments().stream().anyMatch(argument ->
-                            argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
-            }
+            // The expression walk independently checks callback scopes, arguments and overload dependencies.
+            if (!(selector instanceof KtNameReferenceExpression || selector instanceof KtCallExpression)) return false;
             return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
         }
 

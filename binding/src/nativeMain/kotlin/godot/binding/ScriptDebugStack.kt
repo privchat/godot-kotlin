@@ -436,6 +436,23 @@ private fun debugPathKey(path: NodePath): String? = memScoped {
     }
 }
 
+private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollectionBudget): List<String>? {
+    // Translation.messages exposes Array keys as detached text lists. Never walk an author-defined list.
+    if (key::class !in inspectableListClasses || !budget.enter(depth, key.size)) return null
+    return key.map { item ->
+        val text = item as? String ?: return null
+        if (!budget.text(text.length) || '\u0000' in text) return null
+        if (text.any(Char::isSurrogate)) {
+            try {
+                text.encodeToByteArray(throwOnInvalidSequence = true)
+            } catch (_: kotlin.text.CharacterCodingException) {
+                return null
+            }
+        }
+        text
+    }
+}
+
 private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectionBudget): CValue? {
     if (!budget.enter(depth, value.size)) return null
     // Resolve aliases before inspecting values. Godot shares String and StringName
@@ -444,6 +461,7 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     val decimals = HashSet<Double>()
     val names = HashSet<String>()
     val paths = HashSet<String>()
+    val arrays = HashSet<List<String>>()
     val colors = HashSet<List<Float>>()
     val keyed = value.entries.map { entry ->
         val key = when (val source = entry.key) {
@@ -482,6 +500,11 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 val identity = channels.map { if (it == 0f) 0f else it }
                 if (!colors.add(identity)) return null
                 CValue.Prop(ColorValue(source))
+            }
+            is List<*> -> {
+                val items = debugArrayKeyTexts(source, depth + 1, budget) ?: return null
+                if (!arrays.add(items)) return null
+                CValue.Items(items.map { CValue.Text(it) })
             }
             is Boolean -> CValue.Flag(source)
             null -> CValue.Nil

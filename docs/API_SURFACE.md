@@ -411,6 +411,8 @@ Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层�
 
 `SceneTree.setMultiplayer(null, rootPath)` 移除指定非空路径的多人游戏覆盖。该子树恢复继承默认 `MultiplayerAPI`，同级子树的覆盖保持有效。覆盖可再次注册，被替换或移除的对象在最后一个引用释放后销毁。空路径指向场景树的默认多人游戏接口，Godot 仍拒绝将它设为空。
 
+`SkeletonProfile.setTexture(groupIdx, null)` 清除指定骨架分组的纹理。实际 `groups/<index>/texture` 属性随之更新，其他分组保留，`profile_updated` 通知传递给挂载该配置的 `BoneMap`。只读 `SkeletonProfileHumanoid` 继续拒绝此修改。
+
 `@Tool EditorDebuggerPlugin._capture(message: String, data: EditorDebuggerPayload, sessionId: Int)` 从实际调试会话读取分离的消息。快照保留嵌套列表、字符串键字典、标量及打包字节和 Int32 数组，支持在后续消息中读取。数据类型不受支持或超过深度、条目、文本或打包字节预算时，整条消息在进入作者代码前返回 false。原有 Any? 调试回调可继续使用。 [官方无头对照](../logs/development/beta3-p0-editor-debugger-payload/result.json)
 
 `AudioStreamWAV.importWav` 提供带 `WavImportOptions` 的运行时缓冲区与路径导入。支持重采样上限、声道和位深转换、归一化、修剪、音频循环以及 PCM、IMA ADPCM、QOA。自定义循环使用处理后的帧位置，超出输出长度会释放临时采样并返回空结果。正式 .NET 对照从实际 RIFF PCM 输入运行相同的 Godot 加载器，覆盖三类编码、错误选项和文本／二进制资源往返。测试只处理样本数据，无需音频设备。

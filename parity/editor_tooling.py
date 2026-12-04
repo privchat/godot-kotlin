@@ -3,6 +3,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from itertools import groupby
 import hashlib
 import json
@@ -887,6 +888,8 @@ def main():
                         help="run only this Analysis API probe; repeat for a group")
     parser.add_argument("--analysis-jobs", type=int, choices=(1, 2), default=1,
                         help="run at most two isolated Analysis API editors at once")
+    parser.add_argument("--prepare-analysis-helper", action="store_true",
+                        help="compile the Analysis API worker once for this suite")
     parser.add_argument("--analysis-log-dir", type=Path,
                         help="store Analysis API probe logs in a separate directory")
     compiler_sessions = parser.add_mutually_exclusive_group()
@@ -907,8 +910,9 @@ def main():
         parser.error("--skip-compiler-context requires --compiler")
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
         parser.error(f"Analysis API jar directory does not exist: {args.analysis_api_dir}")
-    if args.analysis_api_dir is None and (args.analysis_case or args.analysis_jobs != 1 or args.analysis_log_dir):
-        parser.error("--analysis-case, --analysis-jobs and --analysis-log-dir require --analysis-api-dir")
+    analysis_options = args.analysis_case or args.analysis_jobs != 1 or args.analysis_log_dir or args.prepare_analysis_helper
+    if args.analysis_api_dir is None and analysis_options:
+        parser.error("Analysis API options require --analysis-api-dir")
     if args.analysis_case and (args.only or args.compiler or args.mixed_errors_engine):
         parser.error("--analysis-case selects only an Analysis API group")
     if args.analysis_log_dir:
@@ -1269,7 +1273,7 @@ def main():
     source_modes = ("kbudgetcallbackbodycompletion", "kbudgetinferredcallbacknavigation", "kbudgetnamedlocalscope", "kbudgetauthoredcallbacknavigation", "kbudgetauthoredcallbackcompletion", "kemptydotcompletion", "kbudgetemptydotcompletion", "kbudgetpsireceivercompletion", "kbudgetpsireceiverchains", "kbudgetpsisourcewrites", "kbudgetpsiinferreddelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsidelegates", "kbudgetpsigenericowners", "kbudgetpsiinitialization", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsicontexttypes", "kbudgetpsieffects", "kbudgetpsifunctiontypes", "kbudgetpsigenericscope", "kbudgetpsiloopscope", "kbudgetpsiwhenscope", "kbudgetpsibranchscope", "kbudgetpsiordinaryscope", "kbudgetpsiarithmetic", "kbudgetpsielvisexit", "kbudgetpsielvisreceiver", "kbudgetpsiconditionalreceiver", "kbudgetpsitryreceiver", "kbudgetpsiinferredtry", "kbudgetpsiinferredtrysmall", "kbudgetpsimembership", "kbudgetpsicomparison", "kbudgetpsidirectcallback", "kbudgetpsidelegatemenu", "kbudgetoverlayisolation", "kbudgetpsicallbackresult", "kbudgetpsiboundresult", "kbudgetpsinotnull", "kbudgetpsiexplicittypes", "kbudgetpsicasts", "kbudgetpsiindexedread", "kbudgetpsiindexedupdate", "kbudgetpsibranchlocal", "kbudgetpsiquallocal", "kbudgetpsiinferredlocals", "kbudgetpsidestructuredscope", "kbudgetpsifunctionscope", "kbudgetpsicatchscope", "kbudgetpsitemplatelookup", "kbudgetnestedtemplates", "kbudgetqualifiedtemplates", "kbudgetrawtemplates", "kbudgetstringtemplates", "kbudgetfunctionlambdas", "kbudgetdestructuredlambdas", "kbudgettypedlambdas", "kbudgetnestedlambdas", "kbudgetlambdaexpression", "kbudgetreceiverspine", "kbudgetqualifiedcallreceiver", "kbudgetrenamedcallreceiver", "kbudgetconstructedcallreceiver", "kbudgetcallarguments", "kbudgetgroupedreceiver", "kbudgetdefaultedreceiver", "kbudgetboundedreceiver", "kbudgetgenericreceiver", "kbudgetwherereceiver", "kbudgetinlinebound", "kbudgetinlinefunctionbound", "kbudgetexternalalias", *budget_references, "kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "kbinaryaliaschain", "kbinaryparameterizedalias", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kcalllambdacompletion", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion", "kmembervisibilitycompletion", "kobjectextensioncompletion", "kboundreceivercompletion", "kintersectioncompletion")
-    def run_probe(probe):
+    def run_probe(probe, helper_env):
         mode, source_engine, marker = probe
         started = time.monotonic()
         analysis = mode in ANALYSIS_PROBES
@@ -3300,7 +3304,8 @@ val zoneOutside: String = "different package"
                         del env[key]
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
-                           GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1")
+                           GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1",
+                           **helper_env)
                 if mode == "kanalysisnamedargumentlookup":
                     env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "named_arguments"
             elif mode in source_modes:
@@ -3680,19 +3685,35 @@ val String.p5244ExternalLength get() = length
                 raise RuntimeError(f"{mode} reported errors after navigation: {unexpected[0]}; see {log}")
         return mode
 
-    for analysis, group in groupby(probes, key=lambda probe: probe[0] in ANALYSIS_PROBES):
-        if analysis and args.analysis_jobs > 1:
-            # Projects, opener files and logs are per probe. Sessions within a
-            # probe and the follow-up navigation groups retain their serial order.
-            workers = ThreadPoolExecutor(max_workers=args.analysis_jobs)
-            try:
-                for mode in workers.map(run_probe, group):
-                    print(f"{mode}: passed")
-            finally:
-                workers.shutdown(cancel_futures=True)
-        else:
-            for probe in group:
-                print(f"{run_probe(probe)}: passed")
+    with ExitStack() as resources:
+        helper_env = {}
+        if args.prepare_analysis_helper and any(probe[0] in ANALYSIS_PROBES for probe in probes):
+            prepared = Path(resources.enter_context(tempfile.TemporaryDirectory(prefix="godot-analysis-helper-")))
+            _, environment = compiler_toolchain(os.environ)
+            runner = ROOT / "binding/compiler-tools/analysis-probe/lookup.py"
+            setup = subprocess.run([sys.executable, "-B", runner, "--prepare-helper",
+                                    args.analysis_api_dir.resolve(), environment["JAVA_HOME"], prepared],
+                                   capture_output=True, text=True, env=environment, timeout=45)
+            log = (args.analysis_log_dir or ROOT / "logs/development") / "analysis-helper-prepare.log"
+            log.write_text(setup.stdout + setup.stderr + f"\n[exit {setup.returncode}]\n")
+            sha = setup.stdout.strip()
+            if setup.returncode or not re.fullmatch(r"[0-9a-f]{64}", sha):
+                raise RuntimeError(f"Analysis API helper preparation failed; see {log}")
+            helper_env = {"GODOT_KOTLIN_COMPLETION_ANALYSIS_HELPER": str(prepared / "analysis-helper.jar"),
+                          "GODOT_KOTLIN_COMPLETION_ANALYSIS_HELPER_SHA256": sha}
+        for analysis, group in groupby(probes, key=lambda probe: probe[0] in ANALYSIS_PROBES):
+            if analysis and args.analysis_jobs > 1:
+                # Projects, opener files and logs are per probe. Sessions within a
+                # probe and the follow-up navigation groups retain their serial order.
+                workers = ThreadPoolExecutor(max_workers=args.analysis_jobs)
+                try:
+                    for mode in workers.map(lambda probe: run_probe(probe, helper_env), group):
+                        print(f"{mode}: passed")
+                finally:
+                    workers.shutdown(cancel_futures=True)
+            else:
+                for probe in group:
+                    print(f"{run_probe(probe, helper_env)}: passed")
 
     if args.analysis_api_dir is not None and args.only is None and not args.analysis_case:
         member_property_env = dict(os.environ,

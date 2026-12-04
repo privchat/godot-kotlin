@@ -1349,6 +1349,7 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
 // Methods that clear a slot or restore a fallback when given an empty native Ref.
 private val nullableRefSetters = mapOf(
     "SceneTree" to mapOf("set_multiplayer" to (0 to "MultiplayerAPI")),
+    "SkeletonProfile" to mapOf("set_texture" to (1 to "Texture2D")),
     "SpringBoneSimulator3D" to mapOf(
         "set_radius_damping_curve" to (1 to "Curve"),
         "set_stiffness_damping_curve" to (1 to "Curve"),
