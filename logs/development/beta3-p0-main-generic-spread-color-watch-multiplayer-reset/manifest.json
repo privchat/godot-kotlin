@@ -1,0 +1,358 @@
+{
+  "source_commit": "9a0a43386905dd9c9003cf807ce15f4712af23da",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "exits": {
+    "candidate.build": 0,
+    "color-key-locals": 0,
+    "scalar-key-control": 0,
+    "name-path-control": 0,
+    "receiver-call-arguments": 0,
+    "overlay-control": 0,
+    "multiplayer-reset": 0,
+    "coverage": 0,
+    "sequence": 0
+  },
+  "codeedit": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "5034c33f5a3a09faad669505559da48a626a3258f4c79fed2ba312fade1acab0",
+        "compiler_jar_sha256": "f2b1e309dc8cefdef655edf923af9a85e7a077f8fb4f8dce6b8d9bfa2f95153a",
+        "disk_preserved": true,
+        "source_count": 7,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=explicit_type_receiver actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=spread_receiver actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=3 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "5034c33f5a3a09faad669505559da48a626a3258f4c79fed2ba312fade1acab0",
+        "compiler_jar_sha256": "f2b1e309dc8cefdef655edf923af9a85e7a077f8fb4f8dce6b8d9bfa2f95153a",
+        "disk_preserved": true,
+        "source_count": 807,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=explicit_type_receiver actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=spread_receiver actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZProperty.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=3 omitted_extension=true omitted_property=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "multiplayer_kotlin": {
+    "source_commit": "9a0a43386905dd9c9003cf807ce15f4712af23da",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "passed": true,
+    "standard_editor": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "signature_exit": 0
+    },
+    "native_library_sha256": "5034c33f5a3a09faad669505559da48a626a3258f4c79fed2ba312fade1acab0",
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.6,
+      "warmup_log": "kotlin-warmup.log",
+      "warmup_diagnostics": [],
+      "passed": true,
+      "exit": 0,
+      "seconds": 0.3,
+      "diagnostics": [
+        "ERROR: Condition \"p_multiplayer.is_null()\" is true."
+      ],
+      "trace": [
+        "MULTIPLAYER_SUBTREE_RESET initial=true installed=true replaced=true isolated=true restored=true released=true surviving_sibling=true repeat=true rebound=true root_refused=true disposed=true"
+      ],
+      "log": "kotlin-runtime.log",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "multiplayer_reference": {
+    "baseline_commit": "67940063f2f62356e00ee3f86616af77915661aa",
+    "official_engine": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "signature_exit": 0
+    },
+    "official_mono_editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "headless": true,
+    "exits": {
+      "old_kotlin_compile": 1,
+      "standard_signature": 0,
+      "mono_signature": 0,
+      "dotnet_build": 0,
+      "native": 0,
+      "csharp": 0
+    },
+    "same": [
+      "MULTIPLAYER_SUBTREE_RESET initial=true installed=true replaced=true isolated=true restored=true released=true surviving_sibling=true repeat=true rebound=true root_refused=true disposed=true"
+    ],
+    "expected_native_diagnostics": [
+      "ERROR: Condition \"p_multiplayer.is_null()\" is true."
+    ],
+    "managed_reference_witness": "The .NET bridge collects finalized wrappers before each WeakRef observation after replacement or removal. The first run without that collection is archived.",
+    "inputs": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "binding/godot-api.gradle.kts": "eb0bf9805db98a90244b6675cddac2dc01ce038c95e8cbf20d9e2f70daad1fa8",
+      "binding/src/scripts/kotlin/kotlin_multiplayer_subtree_reset.kt": "eb4e075b8af02bf2ddb5b28339b037f669d08afeb1a45bc1dcbde92aad59f1ee",
+      "parity/csharp-reference/scripts/MultiplayerSubtreeReset.cs": "f78e92d9039a12b3a113bd8f2e4735706eb116f533bd22e921e8b202794f3549",
+      "parity/multiplayer-subtree-reset/run.py": "4c8a7862e6359333d0264510ba798f0bac559fabcae602d1fc0f558aa479318c",
+      "parity/multiplayer-subtree-reset/probe.gd": "a0a2fd59d3ef48cac21399748c895c13303821dd5067539dfcfed4db26abe294",
+      "parity/multiplayer-subtree-reset/native_reset.gd": "badbcb48da628d9ff23f6784ec1bcbac7a347bd72bf1318f01d371a662a8e028"
+    },
+    "members": {
+      "baseline/final-compile.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline/final-compile.log": "76c10f1c162b83537e531dce8571eac261b3bc9cf6787b6fb70cf6e1fac2f7d3",
+      "baseline/scene_tree_before.kt": "7ba4db4826703171ca771451c822e5f8925930a30d1cd2c0d573fe8591362ab0",
+      "csharp-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "csharp-final.runner.log": "56e464db14362dbd15c14fa86e17b8922bb9b9da54a5f6de8e589bf135d2e803",
+      "csharp-final/logs/csharp-reference-codesign.log": "9b0828639bef583933ee92b6ddf56645783859f54c7b74be4331040c8ba410b6",
+      "csharp-final/logs/csharp-runtime-engine.log": "37ade1523eff7f27616af00db6f4aeec2030385947a4850a23edd6553ef1dbf2",
+      "csharp-final/logs/csharp-runtime.log": "d61b5335acac93023c825ed52ae8f9da441fc52bbacb77ed1487647472fa076e",
+      "csharp-final/logs/csharp-warmup-engine.log": "240beb157d199ec17010b676c3357eb0210c407917f68f028ff6d7dc606a63a8",
+      "csharp-final/logs/csharp-warmup.log": "59d8dee94a3842d58b6b8d37ab1df3293ce5a88c7c65f7e5c7c8e0ed6f1b132d",
+      "csharp-final/logs/dotnet-build.log": "9f8168dfe02ec746cf2d3c193b089751f0bd66a7fd5298cec41e527991196e42",
+      "csharp-final/result.json": "9aa4e8edf6a4ce2c13acf72b192fb6d233f87809c5b983c95d69ad817e52c660",
+      "csharp-fixed/logs/csharp-runtime.log": "7f42110309e2f2c5c19b92f8dd6c66fa4117a25b96c5444efd1a93efe941c439",
+      "csharp-fixed/result.json": "952938572d3d6b14730a1166fe6672f7245e91e4d67aeff33266024d7c8b16da",
+      "native-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "native-final.runner.log": "cc7411c4936947cc999992dfdc9e8ba12ba52e4f0ee6e9cde4e9afe51b59fc0b",
+      "native-final/logs/native-runtime-engine.log": "b0696b51623b166847f4646b063249dbc6f328a5866e7eea4dc9e361c7b06297",
+      "native-final/logs/native-runtime.log": "e3857b0698c688c6951d928d6d6a83797723f6fe2aa9ef4d3876f65bd2b4fd81",
+      "native-final/logs/native-warmup-engine.log": "fd903e7343af01fbccda73a8a8b801f18f9930dee818defa5d42592b98c35905",
+      "native-final/logs/native-warmup.log": "7b83bf1560216b541fd690b021035d8768723ffbf951311219a045fbe49218dc",
+      "native-final/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+      "native-final/result.json": "8dce5028345e6b4149cf85b744ffae1e0494bc47d9b5738401286ac3d6723bd7",
+      "source/binding/godot-api.gradle.kts": "eb0bf9805db98a90244b6675cddac2dc01ce038c95e8cbf20d9e2f70daad1fa8",
+      "source/binding/src/scripts/kotlin/kotlin_multiplayer_subtree_reset.kt": "eb4e075b8af02bf2ddb5b28339b037f669d08afeb1a45bc1dcbde92aad59f1ee",
+      "source/parity/csharp-reference/scripts/MultiplayerSubtreeReset.cs": "f78e92d9039a12b3a113bd8f2e4735706eb116f533bd22e921e8b202794f3549",
+      "source/parity/multiplayer-subtree-reset/native_reset.gd": "badbcb48da628d9ff23f6784ec1bcbac7a347bd72bf1318f01d371a662a8e028",
+      "source/parity/multiplayer-subtree-reset/probe.gd": "a0a2fd59d3ef48cac21399748c895c13303821dd5067539dfcfed4db26abe294",
+      "source/parity/multiplayer-subtree-reset/run.py": "4c8a7862e6359333d0264510ba798f0bac559fabcae602d1fc0f558aa479318c",
+      "source/tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    },
+    "archive_sha256": "34838113875822bc8aa5c7fc681029d2a862d1215ba092e24d56b33056a08df0"
+  },
+  "coverage": {
+    "baseline": {
+      "classes": 1058,
+      "membersListed": 21107,
+      "methodsTotal": 16837,
+      "methodsGenerated": 15700,
+      "methodsCoveredByProperty": 0,
+      "methodsSkipped": 1137,
+      "propertiesTotal": 4270,
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6,
+      "input": "fc16f79d930697d570893ba4ca27fb30388b900084d9a6fcadbf5a0dc05c21fb",
+      "generated": "dce7e129671436c00d5f787262cd982284cf2de73ab3db638ad48a5c59fc3b25",
+      "distinctSkipReasons": 9
+    },
+    "accessorType": {
+      "generated": 80,
+      "refused": 0
+    },
+    "accessorMethod": {
+      "emitted": 6856,
+      "methodsGenerated": 15700,
+      "coveredByProperty": 0
+    },
+    "beta3Rename": {
+      "moved": 3,
+      "members": 10
+    },
+    "refcountedProperty": {
+      "unlocked": 372,
+      "reads": {
+        "ownedRef": 344,
+        "ownedRefList": 28
+      },
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6
+    },
+    "callableObjectProperty": {
+      "unlocked": 4,
+      "reads": {
+        "heldCallable": 2,
+        "ownedObject": 2
+      }
+    },
+    "typedArrayElement": {
+      "members": 166,
+      "properties": 31,
+      "reads": {
+        "typedArray": 149,
+        "typedArrayRows": 14,
+        "typedArrayAnyRows": 3
+      }
+    },
+    "ownerMount": {
+      "boundaries": 9,
+      "sites": [
+        "KotlinScript.kt/construct",
+        "KotlinScript.kt/siCall",
+        "KotlinScript.kt/siSet",
+        "KotlinScript.kt/siGet",
+        "KotlinScript.kt/call-reconcile",
+        "KotlinScript.kt/closure-reconcile",
+        "KotlinScript.kt/snapshot",
+        "CallableBridge.kt/closure"
+      ]
+    },
+    "negatives": [
+      {
+        "step": "edited-source",
+        "problem": "the generated sources on disk digest to 3f796c8b6519745ff9bff5a346b87f0fa672fd510468efed70faf80423bab68e but the report recorded dce7e129671436c00d5f787262cd982284cf2de73ab3db638ad48a5c59fc3b25"
+      },
+      {
+        "step": "inflated-total",
+        "problem": "totals.methodsGenerated is 15701 but the per-class summaries add to 15700"
+      },
+      {
+        "step": "dropped-member",
+        "problem": "the classes list 21106 member(s) but totals.membersListed says 21107"
+      },
+      {
+        "step": "malformed",
+        "problem": "verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))"
+      },
+      {
+        "step": "unlisted-member",
+        "problem": "the report lists 15684 generated method(s) but this build emitted 15700; emitted and not listed: fun Timer.getTimeLeft(): Double, fun Timer.getTimerProcessCallback(): Timer.TimerProcessCallback, fun Timer.getWaitTime(): Double, fun Timer.hasAutostart(): Boolean"
+      }
+    ],
+    "recovered": {
+      "input": "fc16f79d930697d570893ba4ca27fb30388b900084d9a6fcadbf5a0dc05c21fb",
+      "generated": "dce7e129671436c00d5f787262cd982284cf2de73ab3db638ad48a5c59fc3b25"
+    },
+    "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=dce7e129671436c0"
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "5034c33f5a3a09faad669505559da48a626a3258f4c79fed2ba312fade1acab0",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "5034c33f5a3a09faad669505559da48a626a3258f4c79fed2ba312fade1acab0",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "f2b1e309dc8cefdef655edf923af9a85e7a077f8fb4f8dce6b8d9bfa2f95153a",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "4868ea1306d9f59628f06f0479d87633c85c67c33fd1d1ad77b8854b99e7f300"
+  },
+  "members": {
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "6f3833095ab0c315931dd1559086d5e6e472d2322907878a2965a5270c547f38",
+    "color-key-locals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "color-key-locals.log": "2bad9581be272787d6298ce885fa1b736f17ee075c41fade6413a0e83275d377",
+    "scalar-key-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "scalar-key-control.log": "10b74af106c18290d5baa0958572f6c39eea7d4649ade18f67509765f4427f7c",
+    "name-path-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "name-path-control.log": "8b4a48a4d46f022ce3e620670d80a5fc672c5c301c2d5d9357001c36b50406a9",
+    "receiver-call-arguments.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "receiver-call-arguments.log": "ac8cf11aaadcb538ee3463526626dec27b4b29d13c709966b7628299dacf9bb1",
+    "overlay-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-control.log": "400fe4d9c26bfdd42ad5683f27bbc6a2e5ce3c20b33e6281bc63298dd51ea4c7",
+    "multiplayer-reset.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "multiplayer-reset.log": "2c507cbdbd05a734043c87de0d85131600ecc83ecaa8a199a7304ccb9867bab7",
+    "coverage.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "coverage.log": "52b4d13e054729b17b268da684d472ac2c6e27e6eee71d041c5df739980270d6",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source-sha": "a9de3a5a4bfa437aae664853eed7ff9a45fed6fcc4564e971794d744d0b172fc",
+    "before.sha256": "c792fd068f079a220e3f38a548939513d82a9330c728c40bd3646119748f4060",
+    "after.sha256": "c792fd068f079a220e3f38a548939513d82a9330c728c40bd3646119748f4060",
+    "color-key-locals.engine.log": "e036de9bf71d616904f1eb32dc04d1e3d7df8df9fce37126f83303b4682cb2a5",
+    "scalar-key-control.engine.log": "05e3e4b6cc1c84e321e38fdfd4cee21c5c1474ad259c11378c375faeeee98eec",
+    "name-path-control.engine.log": "76686807ffa2d2fa55bb701dc55d09710edd6b40983aabc6cc249f68c9d6b4af",
+    "overlay-control.engine.log": "55ba0f5ed570842df1028111b3feabe609b518996e2a8a1ea8876f78b63b3340",
+    "generated-multiplayer.txt": "e8db73104d08f87e70c95bb98bcad9924a2992855b6a6969b369abab51035603",
+    "coverage-evidence.json": "fd67ba287e0a8ef2d1405ee38a8bb8ce7162d03b8e243967b009e303161e4177",
+    "coverage-api-probe.log": "09f78fbf6694abeb51aacf486fad4efe53c356389e76747bf0c9c666c560659c",
+    "codeedit/preflight/manifest.json": "95aca7dd084e37d20d8443815fab95721f173824dc7db84bf70cbc1111465048",
+    "codeedit/preflight/raw.zip": "a9457125e32d6bcbc14972d7dfe3cdd44b3755049cce0a4d262b77379494a2da",
+    "codeedit/fixture/run-menu.py": "340fb4b6e73df16f7aa0c4719282a4617c55d6bcf5d10c6f0955f583d78f3cbf",
+    "codeedit/fixture/menu-probe.gd": "795bb6d55fe9c3f4f9ca6c7a3d6979ff6d794461b452712ec91f8c9742d9fc1a",
+    "codeedit/main/small.engine.log": "7672fb184a8b2dc1f602494de543ad1d0b514eaf9f869fc6d332b61696e1cc3e",
+    "codeedit/main/result.json": "9123b27e6b0ba3e876f4de3f484b0a2d856dc163e5509bb453401f169af3d90f",
+    "codeedit/main/large.engine.log": "1ae77a0c22476ba7611d42654f6340a5005607f9dbdf21c587111caef53943c7",
+    "debug/preflight-manifest.json": "fb1b1fe189f0fa1ebcd8eb1958596ae47551af85ca29c8572117737a7d1c865f",
+    "debug/preflight-raw.zip": "8bfd2e1934188de66b273a71cf679432ba0dde02986bb6af4f59be3870d1edd4",
+    "multiplayer/preflight-manifest.json": "189506a2df719326e1d3a14df2ac4dce5ebe27eb30b998b8af7abec8f2c66402",
+    "multiplayer/preflight/baseline/final-compile.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "multiplayer/preflight/baseline/final-compile.log": "76c10f1c162b83537e531dce8571eac261b3bc9cf6787b6fb70cf6e1fac2f7d3",
+    "multiplayer/preflight/baseline/scene_tree_before.kt": "7ba4db4826703171ca771451c822e5f8925930a30d1cd2c0d573fe8591362ab0",
+    "multiplayer/preflight/csharp-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "multiplayer/preflight/csharp-final.runner.log": "56e464db14362dbd15c14fa86e17b8922bb9b9da54a5f6de8e589bf135d2e803",
+    "multiplayer/preflight/csharp-final/logs/csharp-reference-codesign.log": "9b0828639bef583933ee92b6ddf56645783859f54c7b74be4331040c8ba410b6",
+    "multiplayer/preflight/csharp-final/logs/csharp-runtime-engine.log": "37ade1523eff7f27616af00db6f4aeec2030385947a4850a23edd6553ef1dbf2",
+    "multiplayer/preflight/csharp-final/logs/csharp-runtime.log": "d61b5335acac93023c825ed52ae8f9da441fc52bbacb77ed1487647472fa076e",
+    "multiplayer/preflight/csharp-final/logs/csharp-warmup-engine.log": "240beb157d199ec17010b676c3357eb0210c407917f68f028ff6d7dc606a63a8",
+    "multiplayer/preflight/csharp-final/logs/csharp-warmup.log": "59d8dee94a3842d58b6b8d37ab1df3293ce5a88c7c65f7e5c7c8e0ed6f1b132d",
+    "multiplayer/preflight/csharp-final/logs/dotnet-build.log": "9f8168dfe02ec746cf2d3c193b089751f0bd66a7fd5298cec41e527991196e42",
+    "multiplayer/preflight/csharp-final/result.json": "9aa4e8edf6a4ce2c13acf72b192fb6d233f87809c5b983c95d69ad817e52c660",
+    "multiplayer/preflight/csharp-fixed/logs/csharp-runtime.log": "7f42110309e2f2c5c19b92f8dd6c66fa4117a25b96c5444efd1a93efe941c439",
+    "multiplayer/preflight/csharp-fixed/result.json": "952938572d3d6b14730a1166fe6672f7245e91e4d67aeff33266024d7c8b16da",
+    "multiplayer/preflight/native-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "multiplayer/preflight/native-final.runner.log": "cc7411c4936947cc999992dfdc9e8ba12ba52e4f0ee6e9cde4e9afe51b59fc0b",
+    "multiplayer/preflight/native-final/logs/native-runtime-engine.log": "b0696b51623b166847f4646b063249dbc6f328a5866e7eea4dc9e361c7b06297",
+    "multiplayer/preflight/native-final/logs/native-runtime.log": "e3857b0698c688c6951d928d6d6a83797723f6fe2aa9ef4d3876f65bd2b4fd81",
+    "multiplayer/preflight/native-final/logs/native-warmup-engine.log": "fd903e7343af01fbccda73a8a8b801f18f9930dee818defa5d42592b98c35905",
+    "multiplayer/preflight/native-final/logs/native-warmup.log": "7b83bf1560216b541fd690b021035d8768723ffbf951311219a045fbe49218dc",
+    "multiplayer/preflight/native-final/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+    "multiplayer/preflight/native-final/result.json": "8dce5028345e6b4149cf85b744ffae1e0494bc47d9b5738401286ac3d6723bd7",
+    "multiplayer/preflight/source/binding/godot-api.gradle.kts": "eb0bf9805db98a90244b6675cddac2dc01ce038c95e8cbf20d9e2f70daad1fa8",
+    "multiplayer/preflight/source/binding/src/scripts/kotlin/kotlin_multiplayer_subtree_reset.kt": "eb4e075b8af02bf2ddb5b28339b037f669d08afeb1a45bc1dcbde92aad59f1ee",
+    "multiplayer/preflight/source/parity/csharp-reference/scripts/MultiplayerSubtreeReset.cs": "f78e92d9039a12b3a113bd8f2e4735706eb116f533bd22e921e8b202794f3549",
+    "multiplayer/preflight/source/parity/multiplayer-subtree-reset/native_reset.gd": "badbcb48da628d9ff23f6784ec1bcbac7a347bd72bf1318f01d371a662a8e028",
+    "multiplayer/preflight/source/parity/multiplayer-subtree-reset/probe.gd": "a0a2fd59d3ef48cac21399748c895c13303821dd5067539dfcfed4db26abe294",
+    "multiplayer/preflight/source/parity/multiplayer-subtree-reset/run.py": "4c8a7862e6359333d0264510ba798f0bac559fabcae602d1fc0f558aa479318c",
+    "multiplayer/preflight/source/tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "multiplayer/kotlin/result.json": "81142bb732351b55dfe4ecdbeb6e8dea61cef7891dd68c75ea45a6fee007ebe3",
+    "multiplayer/kotlin/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+    "multiplayer/kotlin/logs/kotlin-runtime-engine.log": "ccc0f8bdf6566140162850385b03b124ad1a35eb2ca2723864e19c0d10206bec",
+    "multiplayer/kotlin/logs/kotlin-runtime.log": "271180c5779e488af778831fee5ba4b4412adbc6e3e8f82bd26394af986484ec",
+    "multiplayer/kotlin/logs/kotlin-warmup-engine.log": "fd903e7343af01fbccda73a8a8b801f18f9930dee818defa5d42592b98c35905",
+    "multiplayer/kotlin/logs/kotlin-warmup.log": "4a8df41ff851b912c5f4ef71bc2022d12e605de8c8f714516c85482f642c5124"
+  },
+  "raw_zip_sha256": "fb5c38fab898386ada9b359d6c0e990f011352a7113fb4d7e6b6b19dd202057a"
+}

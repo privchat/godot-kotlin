@@ -77,6 +77,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 显式泛型和 vararg 展开结果补全**。真实 CodeEdit 在 807 文件工程中补全显式类型实参的调用与展开调用结果。类型别名、精确重载或扩展候选超出预算时返回空菜单，未保存草稿和磁盘文件均保留。 [实跑证据](logs/development/beta3-p0-main-generic-spread-color-watch-multiplayer-reset/manifest.json)
+
+- [x] **P0-03 · 调试器保留原生 Color 字典键**。真实 DPITexture 调色映射断点保留 Color 键类型与 Alpha 区分。两个作者断点和 13 项 Watch 通过，Float32 舍入或正负零导致键重合时拒绝整份预览，原有资源及图像状态保持正常。 [实跑证据](logs/development/beta3-p0-main-generic-spread-color-watch-multiplayer-reset/manifest.json)
+
+- [x] **P0-04／05／07 · 恢复指定子树的默认多人游戏接口**。`SceneTree.setMultiplayer(null, rootPath)` 清除指定子树的覆盖并恢复继承。同级子树的接口、重新绑定和旧引用释放通过；空路径的默认接口清除仍由引擎拒绝。Kotlin 与官方 C# 的 11 项结果一致，覆盖率门禁通过。 [实跑证据](logs/development/beta3-p0-main-generic-spread-color-watch-multiplayer-reset/manifest.json)
+
 - [x] **P0-01／02 · 带解构和提前退出的接收者补全**。真实 CodeEdit 在 806 文件工程验证分支解构结果、Elvis 提前 return 或 throw，以及 catch 直接重抛后的补全。候选闭包不足时返回空菜单，未保存草稿与磁盘内容均保留。 [实跑证据](logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
 
 - [x] **P0-03 · 调试器保留混合标量字典键**。真实 Mesh LOD 断点验证有限浮点键与整数、布尔和空键各自保留类型。探针覆盖两个作者断点与 23 项 Watch，浮点别名与非有限键使整份快照拒绝展开，运行时网格不变。 [实跑证据](logs/development/beta3-p0-main-receiver-exits-scalar-watch-astar-cost/manifest.json)
