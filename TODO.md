@@ -79,6 +79,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 尾随和命名 lambda 调用结果补全**。真实 CodeEdit 在 807 文件工程中补全限定调用的尾随和具名 lambda 结果。精确变换重载、扩展函数或扩展属性超出预算时返回空菜单，草稿和磁盘内容保留。 [实跑证据](logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)
+
+- [x] **P0-03 · 调试器保留 Translation 文本数组键**。真实 Translation.messages 工作流在两个作者断点通过 15 项 Watch 检查。键和单元内容纳入共享预算，重复、嵌套、不可安全读取的数组或无效文本使整份预览拒绝展开。项目翻译数据保持正常。 [实跑证据](logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)
+
+- [x] **P0-04／05／07 · 清除指定骨骼分组的纹理**。`SkeletonProfile.setTexture(groupIdx, null)` 清除一个分组的纹理并释放旧引用，保留相邻分组，向 BoneMap 转发变更。原生 Inspector 属性、只读配置保护和两种资源格式保存重载通过。Kotlin 与官方 C# 的 13 项结果一致。 [实跑证据](logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)
+
 - [x] **P0-01／02 · 显式泛型和 vararg 展开结果补全**。真实 CodeEdit 在 807 文件工程中补全显式类型实参的调用与展开调用结果。类型别名、精确重载或扩展候选超出预算时返回空菜单，未保存草稿和磁盘文件均保留。 [实跑证据](logs/development/beta3-p0-main-generic-spread-color-watch-multiplayer-reset/manifest.json)
 
 - [x] **P0-03 · 调试器保留原生 Color 字典键**。真实 DPITexture 调色映射断点保留 Color 键类型与 Alpha 区分。两个作者断点和 13 项 Watch 通过，Float32 舍入或正负零导致键重合时拒绝整份预览，原有资源及图像状态保持正常。 [实跑证据](logs/development/beta3-p0-main-generic-spread-color-watch-multiplayer-reset/manifest.json)

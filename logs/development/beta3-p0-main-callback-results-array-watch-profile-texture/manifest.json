@@ -1,0 +1,402 @@
+{
+  "source_commit": "090f0828d50738403667cad526f1e4acf8669768",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "exits": {
+    "candidate.build": 0,
+    "array-key-locals": 0,
+    "scalar-key-control": 0,
+    "color-key-control": 0,
+    "callback-result-menus": 0,
+    "overlay-control": 0,
+    "skeleton-profile-clear": 0,
+    "coverage": 0,
+    "sequence": 0
+  },
+  "codeedit": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "049abc70d589d0d2633eb1c1b0113744e50628e943f14fddb9f81244a82c2b4b",
+        "compiler_jar_sha256": "ca8153dcb34445b85216adc3528975372ca0fa43b59a31496b2ebe26ada01988",
+        "disk_preserved": true,
+        "source_count": 7,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=trailing_callback_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=named_callback_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=3 omitted_extension=false omitted_property=false omitted_transform=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "049abc70d589d0d2633eb1c1b0113744e50628e943f14fddb9f81244a82c2b4b",
+        "compiler_jar_sha256": "ca8153dcb34445b85216adc3528975372ca0fa43b59a31496b2ebe26ada01988",
+        "disk_preserved": true,
+        "source_count": 807,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=trailing_callback_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=named_callback_result actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZProperty.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZZZExactTransform.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=3 omitted_extension=true omitted_property=true omitted_transform=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "skeleton_profile_kotlin": {
+    "source_commit": "090f0828d50738403667cad526f1e4acf8669768",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "passed": true,
+    "standard_editor": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "signature_exit": 0
+    },
+    "native_library_sha256": "049abc70d589d0d2633eb1c1b0113744e50628e943f14fddb9f81244a82c2b4b",
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_log": "kotlin-warmup.log",
+      "warmup_diagnostics": [],
+      "passed": true,
+      "exit": 0,
+      "seconds": 0.3,
+      "diagnostics": [
+        "ERROR: Index p_group_idx = 2 is out of bounds (groups.size() = 2)."
+      ],
+      "trace": [
+        "SKELETON_PROFILE_GROUP_CLEAR initial=true installed=true retained=true replaced=true rejected=true cleared=true released=true serialized=true repeat=true rebound=true propagated=true readonly=true disposed=true"
+      ],
+      "log": "kotlin-runtime.log",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "skeleton_profile_reference": {
+    "baseline_commit": "7d40bbb11c2f2c18035bf945724927dabce97937",
+    "official_engine": {
+      "version": "4.8.beta3.official.c51ff06e8",
+      "sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "signature_exit": 0
+    },
+    "official_mono_editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "headless": true,
+    "exits": {
+      "old_kotlin_compile": 1,
+      "standard_signature": 0,
+      "mono_signature": 0,
+      "dotnet_build": 0,
+      "native": 0,
+      "csharp": 0
+    },
+    "same": [
+      "SKELETON_PROFILE_GROUP_CLEAR initial=true installed=true retained=true replaced=true rejected=true cleared=true released=true serialized=true repeat=true rebound=true propagated=true readonly=true disposed=true"
+    ],
+    "expected_native_diagnostics": [
+      "ERROR: Index p_group_idx = 2 is out of bounds (groups.size() = 2)."
+    ],
+    "serialized_assets": {
+      "native": {
+        "tres": {
+          "sha256": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+          "bytes": 616
+        },
+        "res": {
+          "sha256": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+          "bytes": 1075
+        }
+      },
+      "csharp": {
+        "tres": {
+          "sha256": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+          "bytes": 616
+        },
+        "res": {
+          "sha256": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+          "bytes": 1075
+        }
+      }
+    },
+    "archive_sha256": "ce672c64753470bb9448dff327ecca6a0995f0a658a6f819013a08a7d7cd1418",
+    "inputs": {
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "binding/godot-api.gradle.kts": "244779092a6d9d11265144fb8e68e0c15c5fe2d9faac12008c26a7a7713ccf02",
+      "binding/src/scripts/kotlin/kotlin_skeleton_profile_group_clear.kt": "1f2a4ad4d18d97d5c33e7884bca930fd466bf1c1a77844144c3afb2884485c6e",
+      "parity/csharp-reference/scripts/SkeletonProfileGroupClear.cs": "040b1833d8bfda3aaa4633988928148ad8296f74844fdb92b61cf798d872055a",
+      "parity/skeleton-profile-group-clear/run.py": "0378a9e9c104597bc868954a7faa837695a22d661e45f4d3da4fc0d4b09e75c6",
+      "parity/skeleton-profile-group-clear/probe.gd": "6147b4960cbff1da9d9eabd70e733e32ef3700d4548361d8cbebb8df38f5dfed",
+      "parity/skeleton-profile-group-clear/native_texture.gd": "d5b0e28ef71756722f4c7dc1cf1a1c8a45bcd0e629b1af0f6cb4c949c7cc4f0b"
+    },
+    "members": {
+      "baseline/commit": "5cb4f4a69a68f9976da7d8e8700ff45f1c77396329259fd398c0b3703579f249",
+      "baseline/compile.log": "d2777c1fd5be81d16c4c3ded254ee55afaa4a8b821202d700ff36eb1c8aa9ccc",
+      "baseline/compile.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline/generated-api.txt": "07a60aea017cf320dd3e059ddf3355fc0557f4190fb97fde23d707ed5499821c",
+      "baseline/products.sha256": "912c5ba648aae5e367f21a6305a4210276c19bb7752554a33a6d6acc32401b61",
+      "native-final.runner.log": "46bcd261918bcd64e790debd33606f8f2ddec3bdd3547b156d8a6597da275bf2",
+      "native-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "native-final/result.json": "474dea6642a270e4eae203c987f643e63e12dae3c65b0bcb7d21e050bc3ee9e5",
+      "native/logs/native-runtime.log": "dbb4d51e85e23fe9af24612bda9f822fb15498d7d4e37102b6cbff38923b0e7c",
+      "native-fixed/logs/native-runtime.log": "226b84bdf99a3d9a116a6cfb278786f1a066c521de6048f96b63141b09ff7e6a",
+      "native-final/logs/native-runtime-engine.log": "370ea90f00efcf3f3c17caa242d105cdd252f1d7478a5ab172d55514488c1866",
+      "native-final/logs/native-runtime.log": "845f17b57ae61dbb25c477d7174cde1a7d0777c29949eefadc2afcb1360875d8",
+      "native-final/logs/native-warmup-engine.log": "fd903e7343af01fbccda73a8a8b801f18f9930dee818defa5d42592b98c35905",
+      "native-final/logs/native-warmup.log": "3b0a315775742567fad9721e1c9048354502ab354d7fe6b611d62dc8d16f5426",
+      "native-final/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+      "native-final/work/native/skeleton-profile-clear.tres": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+      "relocated-first-run/native/skeleton-profile-clear.tres": "1570cadc2732cd7405167abaf45cefe7f903c6177cddf26e8e82123dd2dbd2e0",
+      "native-final/work/native/skeleton-profile-clear.res": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+      "relocated-first-run/native/skeleton-profile-clear.res": "d2fb9ce5d52eccb47456778e0e3bd311499291a891b6812f249d79c4e934edf8",
+      "csharp-final.runner.log": "d1172ea2482a763bf87ba2bfa909398124897812bee822a809bff8bd8605be2e",
+      "csharp-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "csharp-final/result.json": "16291da5f4f329a8c3b75cfae59273995ed28f71fa1d93e4348f54f2d4de0735",
+      "csharp/logs/csharp-runtime.log": "e13fa446c6ee1bde0381a3f2a0ffb553a2dfc633c9ace8c7061918526bda3556",
+      "csharp-fixed/logs/csharp-runtime.log": "cd4fb10ed09adad16bb53164dddcc852fe906729db639d88f4f6d59f254aa1a8",
+      "csharp-final/logs/csharp-reference-codesign.log": "4b1f72b5a3fc0d10dd7a1b4562b006470bf07b30cfce1dbf65641beb9d5cb342",
+      "csharp-final/logs/csharp-runtime-engine.log": "54c125676ddbd16f5ec36e28c164ff42c40433f4f352f715d04230be0c38e481",
+      "csharp-final/logs/csharp-runtime.log": "bf3b4db8360f12e5010ec407a81e6106f194c4d97333682be778082bbc1a848c",
+      "csharp-final/logs/csharp-warmup-engine.log": "240beb157d199ec17010b676c3357eb0210c407917f68f028ff6d7dc606a63a8",
+      "csharp-final/logs/csharp-warmup.log": "dd4eb019991e8133b92062f35cc81bd1f02df30633f87346cc79470b260595c1",
+      "csharp-final/logs/dotnet-build.log": "6c1f094edf87404a1db6c28b497722b58ef8ce93887e564a477dbd520cd29ed5",
+      "csharp-final/work/csharp/skeleton-profile-clear.tres": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+      "relocated-first-run/csharp/skeleton-profile-clear.tres": "1570cadc2732cd7405167abaf45cefe7f903c6177cddf26e8e82123dd2dbd2e0",
+      "csharp-final/work/csharp/skeleton-profile-clear.res": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+      "relocated-first-run/csharp/skeleton-profile-clear.res": "d2fb9ce5d52eccb47456778e0e3bd311499291a891b6812f249d79c4e934edf8"
+    }
+  },
+  "coverage": {
+    "baseline": {
+      "classes": 1058,
+      "membersListed": 21107,
+      "methodsTotal": 16837,
+      "methodsGenerated": 15700,
+      "methodsCoveredByProperty": 0,
+      "methodsSkipped": 1137,
+      "propertiesTotal": 4270,
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6,
+      "input": "fc16f79d930697d570893ba4ca27fb30388b900084d9a6fcadbf5a0dc05c21fb",
+      "generated": "9dcd208b89795f057dbeda73748cf33e0f247961fbd1a9f16f3317b0e3365e10",
+      "distinctSkipReasons": 9
+    },
+    "accessorType": {
+      "generated": 80,
+      "refused": 0
+    },
+    "accessorMethod": {
+      "emitted": 6856,
+      "methodsGenerated": 15700,
+      "coveredByProperty": 0
+    },
+    "beta3Rename": {
+      "moved": 3,
+      "members": 10
+    },
+    "refcountedProperty": {
+      "unlocked": 372,
+      "reads": {
+        "ownedRef": 344,
+        "ownedRefList": 28
+      },
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6
+    },
+    "callableObjectProperty": {
+      "unlocked": 4,
+      "reads": {
+        "heldCallable": 2,
+        "ownedObject": 2
+      }
+    },
+    "typedArrayElement": {
+      "members": 166,
+      "properties": 31,
+      "reads": {
+        "typedArray": 149,
+        "typedArrayRows": 14,
+        "typedArrayAnyRows": 3
+      }
+    },
+    "ownerMount": {
+      "boundaries": 9,
+      "sites": [
+        "KotlinScript.kt/construct",
+        "KotlinScript.kt/siCall",
+        "KotlinScript.kt/siSet",
+        "KotlinScript.kt/siGet",
+        "KotlinScript.kt/call-reconcile",
+        "KotlinScript.kt/closure-reconcile",
+        "KotlinScript.kt/snapshot",
+        "CallableBridge.kt/closure"
+      ]
+    },
+    "negatives": [
+      {
+        "step": "edited-source",
+        "problem": "the generated sources on disk digest to 9275d712fdfc08a79d8f7da673b49022e75de67fa278d444ed135f592e00161d but the report recorded 9dcd208b89795f057dbeda73748cf33e0f247961fbd1a9f16f3317b0e3365e10"
+      },
+      {
+        "step": "inflated-total",
+        "problem": "totals.methodsGenerated is 15701 but the per-class summaries add to 15700"
+      },
+      {
+        "step": "dropped-member",
+        "problem": "the classes list 21106 member(s) but totals.membersListed says 21107"
+      },
+      {
+        "step": "malformed",
+        "problem": "verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))"
+      },
+      {
+        "step": "unlisted-member",
+        "problem": "the report lists 15684 generated method(s) but this build emitted 15700; emitted and not listed: fun Timer.getTimeLeft(): Double, fun Timer.getTimerProcessCallback(): Timer.TimerProcessCallback, fun Timer.getWaitTime(): Double, fun Timer.hasAutostart(): Boolean"
+      }
+    ],
+    "recovered": {
+      "input": "fc16f79d930697d570893ba4ca27fb30388b900084d9a6fcadbf5a0dc05c21fb",
+      "generated": "9dcd208b89795f057dbeda73748cf33e0f247961fbd1a9f16f3317b0e3365e10"
+    },
+    "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=9dcd208b89795f05"
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "049abc70d589d0d2633eb1c1b0113744e50628e943f14fddb9f81244a82c2b4b",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "049abc70d589d0d2633eb1c1b0113744e50628e943f14fddb9f81244a82c2b4b",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "ca8153dcb34445b85216adc3528975372ca0fa43b59a31496b2ebe26ada01988",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "4868ea1306d9f59628f06f0479d87633c85c67c33fd1d1ad77b8854b99e7f300"
+  },
+  "kotlin_serialized_assets": {
+    "tres": {
+      "sha256": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+      "bytes": 616
+    },
+    "res": {
+      "sha256": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+      "bytes": 1075
+    }
+  },
+  "members": {
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "672e004562b508a86c2754ba1d0dffa0d512b63059708753d5eea4de5429d0c1",
+    "array-key-locals.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "array-key-locals.log": "dcb28913ed0c04fe9ae99df0b1b2df1330ac639306b5218ad08063e5fade12c2",
+    "scalar-key-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "scalar-key-control.log": "65963ab0eac34f41d76537688ff30a886a023b6626cfa7f138550a9ae0c51874",
+    "color-key-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "color-key-control.log": "1c3268de8c4c7fa5b55f3012511b8a16525918a7956130ba4d0398c17dc35097",
+    "callback-result-menus.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "callback-result-menus.log": "ec8e6e2c1e1aea582f00ce95445c075b9c5233d48a26749c7a044bab996c044b",
+    "overlay-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-control.log": "400fe4d9c26bfdd42ad5683f27bbc6a2e5ce3c20b33e6281bc63298dd51ea4c7",
+    "skeleton-profile-clear.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "skeleton-profile-clear.log": "a3d15d292dd8822d535d1f7f09079e6586676a6946a1cee35aa3ea8a4238f15b",
+    "coverage.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "coverage.log": "abddb7d985032d0b079b598b91e41f4e7a0d7f270fd468f654e3284a1e822296",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source-sha": "92644a65e60b50fb499ea8a19afe0c062a6581d6dd8560dcc3687ff8f660f705",
+    "before.sha256": "685ac8ec6582e86e5154b7f2b9bf4941fcfbc1a9a64dca9815c44207575d962c",
+    "after.sha256": "685ac8ec6582e86e5154b7f2b9bf4941fcfbc1a9a64dca9815c44207575d962c",
+    "array-key-locals.engine.log": "4d78209a87bc61e8af1512ca80ebe2805e6adab5ce356fa78e0d8474981fc763",
+    "scalar-key-control.engine.log": "05e3e4b6cc1c84e321e38fdfd4cee21c5c1474ad259c11378c375faeeee98eec",
+    "color-key-control.engine.log": "e036de9bf71d616904f1eb32dc04d1e3d7df8df9fce37126f83303b4682cb2a5",
+    "overlay-control.engine.log": "1660688276ebdb3b82a841adf95c8705e4676108453ee0591c1ff88fb27f98f6",
+    "generated-skeleton.txt": "15ea48c2d0b12eb79776debce17faae5f124dc406499da1a54aaf3136d6996a9",
+    "coverage-evidence.json": "4bb3280b2d5c2188ed74804198f135a25ed5eca918e3ae3795c1ebe15b1879a5",
+    "coverage-api-probe.log": "fb3e9dc6dad0b399028e4304b9a5bc40537c965beda5992e937087e4736fe71e",
+    "codeedit/preflight/manifest.json": "1e674fd6622f2390e3e3bb62c459eae57ec25013c6f47ee25329c2fa002fa240",
+    "codeedit/preflight/raw.zip": "b09f70087515d76f86aada980bbfece4231a52f8b236afe262454c76c318aca8",
+    "codeedit/fixture/run-menu.py": "51deba5d0adca02c89a3e1574072808c21adabcb5fa15768d72878ce339956fc",
+    "codeedit/fixture/menu-probe.gd": "2bb611f18236a3e5fab8383a6e4d581d3b6fe27e59795ae3863a2ed6d8594656",
+    "codeedit/main/small.engine.log": "8c50f65190e17083da4abc0dc495f7d3d2b636b4ae3d648865c4f36855d1f0ae",
+    "codeedit/main/result.json": "55d40e1c01c5ff7c1f7ba715ec7ebec75ef16200d0561d958c55d514ebd64f66",
+    "codeedit/main/large.engine.log": "ec64d42bcf826652194eeb51c06bec448682840341dd360e5399cfa32dfcff94",
+    "debug/preflight-manifest.json": "e69be6a6c7e96d21831fcae6916c5c455ff400cbab97d153d4ca22c55e21593c",
+    "debug/preflight-raw.zip": "72293dd9e8aa529339d25c59ddcff3ffe788dda3be1d6bb58ed3a91a47bc0560",
+    "skeleton-profile/preflight-manifest.json": "53dd18faf48190f49b0b0de7376444f586b72940df9448bd0a901d3d024f093a",
+    "skeleton-profile/preflight/baseline/commit": "5cb4f4a69a68f9976da7d8e8700ff45f1c77396329259fd398c0b3703579f249",
+    "skeleton-profile/preflight/baseline/compile.log": "d2777c1fd5be81d16c4c3ded254ee55afaa4a8b821202d700ff36eb1c8aa9ccc",
+    "skeleton-profile/preflight/baseline/compile.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "skeleton-profile/preflight/baseline/generated-api.txt": "07a60aea017cf320dd3e059ddf3355fc0557f4190fb97fde23d707ed5499821c",
+    "skeleton-profile/preflight/baseline/products.sha256": "912c5ba648aae5e367f21a6305a4210276c19bb7752554a33a6d6acc32401b61",
+    "skeleton-profile/preflight/native-final.runner.log": "46bcd261918bcd64e790debd33606f8f2ddec3bdd3547b156d8a6597da275bf2",
+    "skeleton-profile/preflight/native-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "skeleton-profile/preflight/native-final/result.json": "474dea6642a270e4eae203c987f643e63e12dae3c65b0bcb7d21e050bc3ee9e5",
+    "skeleton-profile/preflight/native/logs/native-runtime.log": "dbb4d51e85e23fe9af24612bda9f822fb15498d7d4e37102b6cbff38923b0e7c",
+    "skeleton-profile/preflight/native-fixed/logs/native-runtime.log": "226b84bdf99a3d9a116a6cfb278786f1a066c521de6048f96b63141b09ff7e6a",
+    "skeleton-profile/preflight/native-final/logs/native-runtime-engine.log": "370ea90f00efcf3f3c17caa242d105cdd252f1d7478a5ab172d55514488c1866",
+    "skeleton-profile/preflight/native-final/logs/native-runtime.log": "845f17b57ae61dbb25c477d7174cde1a7d0777c29949eefadc2afcb1360875d8",
+    "skeleton-profile/preflight/native-final/logs/native-warmup-engine.log": "fd903e7343af01fbccda73a8a8b801f18f9930dee818defa5d42592b98c35905",
+    "skeleton-profile/preflight/native-final/logs/native-warmup.log": "3b0a315775742567fad9721e1c9048354502ab354d7fe6b611d62dc8d16f5426",
+    "skeleton-profile/preflight/native-final/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+    "skeleton-profile/preflight/native-final/work/native/skeleton-profile-clear.tres": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+    "skeleton-profile/preflight/relocated-first-run/native/skeleton-profile-clear.tres": "1570cadc2732cd7405167abaf45cefe7f903c6177cddf26e8e82123dd2dbd2e0",
+    "skeleton-profile/preflight/native-final/work/native/skeleton-profile-clear.res": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+    "skeleton-profile/preflight/relocated-first-run/native/skeleton-profile-clear.res": "d2fb9ce5d52eccb47456778e0e3bd311499291a891b6812f249d79c4e934edf8",
+    "skeleton-profile/preflight/csharp-final.runner.log": "d1172ea2482a763bf87ba2bfa909398124897812bee822a809bff8bd8605be2e",
+    "skeleton-profile/preflight/csharp-final.runner.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "skeleton-profile/preflight/csharp-final/result.json": "16291da5f4f329a8c3b75cfae59273995ed28f71fa1d93e4348f54f2d4de0735",
+    "skeleton-profile/preflight/csharp/logs/csharp-runtime.log": "e13fa446c6ee1bde0381a3f2a0ffb553a2dfc633c9ace8c7061918526bda3556",
+    "skeleton-profile/preflight/csharp-fixed/logs/csharp-runtime.log": "cd4fb10ed09adad16bb53164dddcc852fe906729db639d88f4f6d59f254aa1a8",
+    "skeleton-profile/preflight/csharp-final/logs/csharp-reference-codesign.log": "4b1f72b5a3fc0d10dd7a1b4562b006470bf07b30cfce1dbf65641beb9d5cb342",
+    "skeleton-profile/preflight/csharp-final/logs/csharp-runtime-engine.log": "54c125676ddbd16f5ec36e28c164ff42c40433f4f352f715d04230be0c38e481",
+    "skeleton-profile/preflight/csharp-final/logs/csharp-runtime.log": "bf3b4db8360f12e5010ec407a81e6106f194c4d97333682be778082bbc1a848c",
+    "skeleton-profile/preflight/csharp-final/logs/csharp-warmup-engine.log": "240beb157d199ec17010b676c3357eb0210c407917f68f028ff6d7dc606a63a8",
+    "skeleton-profile/preflight/csharp-final/logs/csharp-warmup.log": "dd4eb019991e8133b92062f35cc81bd1f02df30633f87346cc79470b260595c1",
+    "skeleton-profile/preflight/csharp-final/logs/dotnet-build.log": "6c1f094edf87404a1db6c28b497722b58ef8ce93887e564a477dbd520cd29ed5",
+    "skeleton-profile/preflight/csharp-final/work/csharp/skeleton-profile-clear.tres": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+    "skeleton-profile/preflight/relocated-first-run/csharp/skeleton-profile-clear.tres": "1570cadc2732cd7405167abaf45cefe7f903c6177cddf26e8e82123dd2dbd2e0",
+    "skeleton-profile/preflight/csharp-final/work/csharp/skeleton-profile-clear.res": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946",
+    "skeleton-profile/preflight/relocated-first-run/csharp/skeleton-profile-clear.res": "d2fb9ce5d52eccb47456778e0e3bd311499291a891b6812f249d79c4e934edf8",
+    "skeleton-profile/kotlin/result.json": "505bb01778989956eb1bf7a5ea80f556066a3f9b575ffd347ba504eff3d7293e",
+    "skeleton-profile/kotlin/logs/standard-codesign.log": "9897f6f14e719a94423483d33edf88e280117b5e1819353cda1d9b37f09df2bc",
+    "skeleton-profile/kotlin/logs/kotlin-runtime-engine.log": "0e5cfd9908c853706c1876c14cee0e61640c5a6d0a776c30416054f17cd11617",
+    "skeleton-profile/kotlin/logs/kotlin-runtime.log": "5a96900cc33e6132ac7e2c1e17e68ae8ac3f36067aca6f947cb40cecff274a09",
+    "skeleton-profile/kotlin/logs/kotlin-warmup-engine.log": "fd903e7343af01fbccda73a8a8b801f18f9930dee818defa5d42592b98c35905",
+    "skeleton-profile/kotlin/logs/kotlin-warmup.log": "1b4ac638b993a0791a2e2fe1d3ab3b6936aa8c40af6a85d6e746f48c02d1c8aa",
+    "skeleton-profile/kotlin/assets/skeleton-profile-clear.tres": "b118e3016b87c08e504c9a66fea30a7f4776e5cbd534c5b8dced99da19709b14",
+    "skeleton-profile/kotlin/assets/skeleton-profile-clear.res": "a9d55b67aa7db1ddf16f03c047e49bba8f5a72e21f4ada0c7041fde5992c7946"
+  },
+  "raw_zip_sha256": "9ba45f438dbf5cb64c7e87538ec4fc0ded33e0dfa94919d3dbc27369b63628b2"
+}
