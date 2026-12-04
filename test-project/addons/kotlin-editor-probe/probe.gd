@@ -19845,6 +19845,10 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 			"threshold: Double = 1.25e-2, mask: UInt = 0xAB_CDu")
 		cases.append([literals, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"])
 		cases.append([numbers, "(optional)?.budgetPick(\"one\")", "input: String", "ZGroupedBudgetPick.kt"])
+		var compared := prefix.replace("flag: Boolean = true", "flag: Boolean = (1 < 2)")
+		var signed := prefix.replace("flag: Boolean = true", "flag: Boolean = 3 >= -2")
+		cases.append([compared, "((subject)).budgetPick(1)", "input: Int", "ZGroupedBudgetPick.kt"])
+		cases.append([signed, "(optional)?.budgetPick(\"one\")", "input: String", "ZGroupedBudgetPick.kt"])
 	var ending := "\n    return emptyList()\n}\n" if parameterized_where else "\n}\n"
 	var matches: Array[bool] = []
 	for fixture in cases:
@@ -19878,8 +19882,10 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 			str(fixture[0]).count("\n"), query.find("budgetPick") + 1))
 	if defaulted:
 		var query := "    val result = ((subject)).budgetPick(1)"
-		editor.text = prefix.replace("flag: Boolean = true", "flag: Boolean = (1 < 2)") + query + "\n}\n"
-		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", prefix.count("\n"), query.find("budgetPick") + 1))
+		var dependent := prefix.replace("flag: Boolean = true", "flag: Boolean = countNow() > 0")
+		dependent = dependent.replace("fun inspect", "fun countNow(): Int = 1\nfun inspect")
+		editor.text = dependent + query + "\n}\n"
+		refusals.append(await _p5295_lookup_refused(editor, base, "budgetPick", dependent.count("\n"), query.find("budgetPick") + 1))
 		var template := prefix.replace("flag: Boolean = true, count: Long = -1L",
 			"label: String = \"fixed\", message: String = \"$label\"")
 		editor.text = template + query + "\n}\n"
@@ -19924,8 +19930,9 @@ func _kotlin_budget_grouped_receiver(defaulted: bool = false, bounded: bool = fa
 	if external_alias:
 		print(marker, " used_alias_refused=", refusals[2], " external_read_only=", not matches.has(false))
 	elif defaulted:
-		print(marker, " computed_default_refused=", refusals[2], " interpolated_default_refused=", refusals[3],
-			" quoted_defaults=", matches[3], " numeric_defaults=", matches[4])
+		print(marker, " dependent_default_refused=", refusals[2], " interpolated_default_refused=", refusals[3],
+			" quoted_defaults=", matches[3], " numeric_defaults=", matches[4],
+			" grouped_comparison_default=", matches[5], " signed_comparison_default=", matches[6])
 	elif bounded:
 		print(marker, " where_bound=", matches[3], " where_intersection=", matches[4],
 			" undeclared_bound_refused=", refusals[2])

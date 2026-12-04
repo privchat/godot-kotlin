@@ -1,0 +1,109 @@
+{
+  "scope": "Official Godot 4.8.beta3 Standard macOS arm64 headless CodeEdit. A plain function parameter's default can compare signed decimal integer literals via <, <=, > or >=, optionally enclosed in one pair of parentheses. Native K2 checks the original caller and chooses the overload. Dependent operands, calls, template strings and unknown candidate coverage stay outside the bounded proof.",
+  "base_commit": "f956e0391ef49f277cfc99ef8fb061eb04159db2",
+  "native_product_commit": "0d071830cc0d28131ca59880b856eae2599d7b2f",
+  "jvm_editor_tool_input_revision": "2224b6406352984e92f33077cedc0ad298779988",
+  "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "patch_sha256": "94b55fba60bed1cd8aded3a81f7400016f6200706f22e33f0350a8eb4e3fd251",
+  "baseline_host_sha256": "fb7425466f4de901b3f30e802b22fd65aa3f827e08e4231db0a2b27ae1ad389e",
+  "candidate_host_sha256": "afcfccc607e8c9f786e74a56319ad016225f74dcb0514e24ffbe9589918fa55d",
+  "native_rebuild": false,
+  "jvm_rebuild": false,
+  "product_scope": "The reused editor JAR source and packaged fixture are unchanged across the recorded revisions. The focused proof isolates the Python host change using the same previously built and deployed debug dylib, KLIB, cinterop and editor JAR in both controls.",
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 2,
+        "trace": [
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=literal exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=less_grouped exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=greater_signed exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=inapplicable_int exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Any): Int = 0",
+          "CONSTANT_DEFAULT_NAVIGATION_RESULT exact=4 over_budget=false unsupported_refused=false wrong_refused=true omitted_refused=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 272,
+        "trace": [
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=literal exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=less_grouped exact=false refused=true buffer=true target= line=",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=greater_signed exact=false refused=true buffer=true target= line=",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=inapplicable_int exact=false refused=true buffer=true target= line=",
+          "CONSTANT_DEFAULT_NAVIGATION_OMITTED refused=true buffer=true",
+          "CONSTANT_DEFAULT_NAVIGATION_RESULT exact=1 over_budget=true unsupported_refused=true wrong_refused=true omitted_refused=true buffer=true closed=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 2,
+        "trace": [
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=literal exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=less_grouped exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=greater_signed exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=inapplicable_int exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Any): Int = 0",
+          "CONSTANT_DEFAULT_NAVIGATION_RESULT exact=4 over_budget=false unsupported_refused=false wrong_refused=true omitted_refused=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 272,
+        "trace": [
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=literal exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=less_grouped exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=greater_signed exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Int): Int = 1",
+          "CONSTANT_DEFAULT_NAVIGATION_CASE case=inapplicable_int exact=true refused=false buffer=true target=res://scripts/ZBudgetReceiver.kt line=    fun pick(value: Any): Int = 0",
+          "CONSTANT_DEFAULT_NAVIGATION_OMITTED refused=true buffer=true",
+          "CONSTANT_DEFAULT_NAVIGATION_RESULT exact=4 over_budget=true unsupported_refused=true wrong_refused=true omitted_refused=true buffer=true closed=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetdefaultedreceiver",
+    "exit": 0,
+    "markers": [
+      "KOTLIN_BUDGET_DEFAULTED_RECEIVER dependent_default_refused=true interpolated_default_refused=true quoted_defaults=true numeric_defaults=true grouped_comparison_default=true signed_comparison_default=true",
+      "KOTLIN_BUDGET_DEFAULTED_RECEIVER direct=true grouped=true safe=true wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_DEFAULTED_RECEIVER_RESULT failures=0",
+      "[session KOTLIN_BUDGET_DEFAULTED_RECEIVER_RESULT: 109.8s]"
+    ]
+  },
+  "raw_zip_sha256": "ec1d5edd1bed425856d39c5a32dfb919fcbd2b9a1c137974cd2f4eb05e361fe9"
+}

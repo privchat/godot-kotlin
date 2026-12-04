@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-02 · 整数比较默认参数的精确导航**。函数头的默认参数使用有符号十进制整数的常量大小比较时，已证明的接收者仍可做精确导航。官方 beta3 CodeEdit 在 272 文件中从一项准确跳转恢复到四项，保留缺方法、插值、调用及需要的候选不完整时的拒绝，未保存文本与磁盘保全。正式默认参数专项通过。 [实跑证据](logs/development/beta3-p0-constant-default-navigation/manifest.json)
+
 - [x] **P0-04 · MeshLibrary 型化碰撞形状写入**。MeshLibrary.replaceItemShapePlacements 在主线程一次替换现有条目的碰撞形状，参数为最多 4,096 条带有限变换的 Shape3D 放置。空列表清空，无效行整批拒绝。官方 beta3 普通版、.NET 与 Kotlin 验证 GridMap 真实射线命中、替换、清空、兄弟格保全、资源重载及引用释放。旧型化读快照与相邻门禁均通过。 [实跑证据](logs/development/beta3-p0-gridmap-shape-write/manifest.json)
 
 - [x] **P0-03 · 私有中缀运算的独立帧**。同实例私有非内联的单 Long 入参、Long 返回成员扩展中缀函数支持独立调试帧。官方 beta3 验证普通和反引号中缀、显式调用、右值和正文异常、调用方变量恢复及跨实例和内联拒绝。四组专项与七组相邻回归均退出 0。 [实跑证据](logs/development/beta3-p0-private-member-infix-frames/manifest.json)

@@ -2527,8 +2527,8 @@ FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
 RECEIVER = re.compile(r"([^\W\d]\w*)\s*(\?)?\.\s*$")
 RECEIVER_NAME_AT_END = re.compile(r"(?<!\w)" + IDENTIFIER.pattern + r"\Z")
 PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern + r")*\s*\??"
-# Recognize only literal defaults, so no dependency can enter through a masked
-# initializer. The compiler still validates literal types and numeric ranges.
+# Recognize literals and primitive comparisons without adding declaration
+# dependencies. The compiler still checks the original expression and its type.
 DECIMAL_DIGITS = r"[0-9](?:[0-9_]*[0-9])?"
 HEXADECIMAL_DIGITS = r"[0-9a-fA-F](?:[0-9a-fA-F_]*[0-9a-fA-F])?"
 BINARY_DIGITS = r"[01](?:[01_]*[01])?"
@@ -2734,8 +2734,17 @@ def kotlin_source_mask(text, *, keep_offsets=False):
 
 
 PLAIN_PARAMETER = re.compile(r"(" + IDENTIFIER.pattern + r")\s*:\s*")
-PARAMETER_END = re.compile(r"(?:=\s*" + PLAIN_PARAMETER_DEFAULT + r"\s*)?(?:,\s*|$)")
-PLAIN_FUNCTION_HEADER = re.compile(IDENTIFIER.pattern + r"\s*\((?P<parameters>[^()]*)\)(?P<tail>[^()]*)")
+SIGNED_DECIMAL_DEFAULT = r"[+-]?" + DECIMAL_DIGITS
+DECIMAL_COMPARISON_DEFAULT = SIGNED_DECIMAL_DEFAULT + r"\s*(?:<=|>=|<|>)\s*" + SIGNED_DECIMAL_DEFAULT
+GROUPED_COMPARISON_DEFAULT = r"\(\s*" + DECIMAL_COMPARISON_DEFAULT + r"\s*\)"
+PARAMETER_END = re.compile(
+    r"(?:=\s*(?:" + PLAIN_PARAMETER_DEFAULT + r"|#|" + DECIMAL_COMPARISON_DEFAULT
+    + "|" + GROUPED_COMPARISON_DEFAULT + r")\s*)?(?:,\s*|$)"
+)
+PLAIN_FUNCTION_HEADER = re.compile(
+    IDENTIFIER.pattern + r"\s*\((?P<parameters>(?:[^()]|"
+    + GROUPED_COMPARISON_DEFAULT + r")*)\)(?P<tail>[^()]*)"
+)
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
                              + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
 GUARD_LITERAL = r'(?:null|true|false|-?[0-9]+|"[^"\\$\r\n]*")'
@@ -2758,9 +2767,9 @@ def scope_header(original):
         token = match.group()
         if token.startswith(('"', "'")):
             literal = PLAIN_STRING_LITERAL if token.startswith('"') else PLAIN_CHAR_LITERAL
-            # The placeholder cannot add identifiers or delimiters to the closure.
-            # Unsupported literals must still block the plain-parameter proof.
-            marker = "0" if literal.fullmatch(token) else "!"
+            # Keep quoted literals distinct from numeric operands. Unsupported
+            # literals still block the plain-parameter proof.
+            marker = "#" if literal.fullmatch(token) else "!"
             return marker + " " * (len(token) - 1)
         return " " * len(token)
 
