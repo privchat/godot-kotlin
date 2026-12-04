@@ -2002,6 +2002,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var operand = args.get(0);
                     var updated = instrumentPrefixBackingFieldUpdate(call, operand);
                     args.set(0, updated == operand ? instrumentPrefixOperand(call, operand, site) : updated);
+                    var authored = instrumentScriptValueNot(call, operand, site);
+                    if (authored != call) return authored;
                 } else if (args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.DispatchReceiver &&
                            parameters.get(1).getKind() == IrParameterKind.ExtensionReceiver) {
                     // A member extension still evaluates its dispatch receiver first. The prefix
@@ -2189,7 +2191,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = callee.getName().asString();
             if (caller == null || !authoredCallName(invoke, name) || !authoredExpressionFunction(callee, declaration, name))
                 return call;
-            return wrapDirectMethod(call, declaration, caller, invoke, parameters);
+            return wrapDirectMethod(call, declaration, caller, invoke, parameters, null);
+        }
+
+        private IrExpression instrumentScriptValueNot(IrCall call, IrExpression operand, Site callSite) {
+            if (frameFunction == null || frameFunction.isInline() || insidePropertyAccessor || insideMemberOperator ||
+                scope.getScopeOwnerSymbol().getOwner() != frameFunction || call.getOrigin() != null ||
+                call.getSuperQualifierSymbol() != null || operand == null) return call;
+            var function = call.getSymbol().getOwner();
+            var parameters = function.getParameters();
+            if (!function.isOperator() || !function.getName().asString().equals("not") ||
+                function.getModality() != Modality.FINAL || function.isInline() || function.isSuspend() ||
+                !function.getTypeParameters().isEmpty() || parameters.size() != 1 ||
+                parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
+                function.getParent() != IrTypesKt.getClass(parameters.get(0).getType()) ||
+                !function.getReturnType().equals(context.getIrBuiltIns().getBooleanType()) ||
+                !isPrivateScriptValue(parameters.get(0).getType(), function)) return call;
+            var ownerParameters = frameFunction.getParameters();
+            if (ownerParameters.isEmpty()) return call;
+            var owner = ownerParameters.get(0);
+            if (owner.getKind() != IrParameterKind.DispatchReceiver ||
+                !isClassOrDerivedFrom(owner.getType(), "godot.scripting.GodotScript") ||
+                IrUtilsKt.getFileOrNull(frameFunction) != IrUtilsKt.getFileOrNull(function)) return call;
+            var invocation = prefixOperandLocation(call, operand, callSite);
+            if (invocation == null && authoredCallName(callSite, "not")) invocation = callSite;
+            var declaration = site(function.getStartOffset());
+            var caller = site(frameFunction.getStartOffset());
+            if (invocation == null || declaration == null || caller == null) return call;
+            return wrapDirectMethod(call, declaration, caller, invocation, parameters, owner);
         }
 
         private boolean authoredCallName(Site location, String name) {
@@ -2238,7 +2267,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression wrapDirectMethod(IrCall call, Site declaration, Site caller, Site invoke,
-                                              List<IrValueParameter> parameters) {
+                                              List<IrValueParameter> parameters, IrValueParameter scriptOwner) {
             var types = context.getIrBuiltIns();
             int offset = call.getStartOffset();
             int end = call.getEndOffset();
@@ -2268,7 +2297,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var debugValue = BuildersKt.IrTypeOperatorCallImpl(offset, offset, any, IrTypeOperator.IMPLICIT_CAST,
                     any, value);
                 if (index == 0) {
-                    begin.getArguments().set(0, debugValue);
+                    // A proven value operator uses the active script for frame ownership.
+                    // Its Kotlin receiver is evaluated once and is never passed to the debugger.
+                    begin.getArguments().set(0, scriptOwner == null ? debugValue : boxedAccessorValue(scriptOwner, offset));
                 } else {
                     fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                         parameters.get(index).getName().asString()));
@@ -2483,13 +2514,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrumentPrefixOperand(IrCall call, IrExpression operand, Site operator) {
+            var location = prefixOperandLocation(call, operand, operator);
+            return location == null ? operand : instrument(operand, location);
+        }
+
+        private Site prefixOperandLocation(IrCall call, IrExpression operand, Site operator) {
             // As with split comparisons, preserve inline-helper IR used for
             // proving an exactly-once call into the author's lambda.
             if (frameFunction == null || frameFunction.isInline() || operand == null ||
                 operand.getStartOffset() <= call.getStartOffset() || operand.getEndOffset() > call.getEndOffset())
-                return operand;
+                return null;
             var function = call.getSymbol().getOwner();
-            if (!function.isOperator() || call.getOrigin() != null) return operand;
+            if (!function.isOperator() || call.getOrigin() != null) return null;
             var kinds = IrStatementOrigin.Companion;
             var expected = switch (function.getName().asString()) {
                 case "unaryPlus" -> kinds.getPLUS();
@@ -2497,7 +2533,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "not" -> kinds.getEXCL();
                 default -> null;
             };
-            if (expected == null) return operand;
+            if (expected == null) return null;
 
             // FIR represents prefix notation as a receiver call without an origin.
             // Prove the exact prefix token so explicit .not()/.unaryMinus() calls
@@ -2505,9 +2541,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var proof = splitOperandToken(operatorOperandStart(operand));
             var operatorPosition = new SourcePosition(operator.line(), entry.getColumnNumber(operator.offset()));
             if (proof == null || proof.origin() != expected || !proof.operator().equals(operatorPosition))
-                return operand;
-            var location = splitOperandLocation(proof.operand());
-            return location == null ? operand : instrument(operand, location);
+                return null;
+            return splitOperandLocation(proof.operand());
         }
 
         private IrExpression instrumentComparisonOperand(IrCall call, int leftIndex) {

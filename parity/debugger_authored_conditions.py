@@ -5389,6 +5389,61 @@ def member_extension_prefix(source):
     return fixture, expected
 
 
+def script_value_not_declaration(source):
+    owner = next(i for i, text in enumerate(source, 1) if "private class ContinuationPrefixOperand(" in text)
+    return next(i for i, text in enumerate(source, 1) if i > owner and "operator fun not(): Boolean" in text)
+
+
+def script_value_not_frames(source, step=False):
+    function = "kotlin_script_value_not_frames"
+    body = method_lines(source, function)
+    declaration = script_value_not_declaration(source)
+    statement = declaration + 1
+    group = next(i for i, text in body if "value not actual operand" in text)
+    caught = next(i for i, text in body if "check(failure.message ==" in text)
+    explicit = next(i for i, text in body if "val explicit =" in text)
+    returned = next(i for i, text in body if 'return "$prefix:' in text)
+    stacks, expected = [], []
+
+    def operator(caller, trace):
+        for line in ((declaration, statement) if step else (statement,)):
+            stacks.append([6, STORE, line, "not", STORE, caller, function])
+            expected.append(([STORE, line, "not"],
+                             {"mode": None, "observed": None, "continuationTrace": trace}))
+
+    def resumed(line, mode, observed, trace):
+        stacks.append([3, STORE, line, function])
+        expected.append(([STORE, line, function],
+                         {"mode": mode, "observed": observed, "continuationTrace": trace}))
+
+    for mode, prefix in ((1, "rN"), (2, "r!"), (3, "rN!")):
+        if mode != 2:
+            operator(group, "r")
+            resumed(caught if mode == 3 else explicit, mode, 22, "rN")
+        operator(explicit, prefix + "x")
+        resumed(returned, mode, 24, prefix + "xN")
+    return {
+        "anchors": [declaration] if step else [statement],
+        "step_after": [declaration] if step else [], "out_after": [statement],
+        "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": stacks,
+        "unique_locals": ["mode", "observed"],
+        "results": ["true:false:false:24:rNxN", "false:false:false:24:r!xN", "false:false:false:24:rN!xN"],
+    }, expected
+
+
+def script_value_not_reused(source):
+    function = "kotlin_split_prefix_operands"
+    group = next(i for i, text in method_lines(source, function) if "custom not right" in text)
+    statement = script_value_not_declaration(source) + 1
+    return {
+        "anchors": [statement], "calls": [[function, False], [function, True]], "record_full_stack": True,
+        "expected_full_stacks": [[6, STORE, statement, "not", STORE, group, function]] * 2,
+        "results": ["-3:14:false:true:-12:-55:55:mMpPcNn", "-3:14:true:true:-12:-63:63:mMpPbcNn"],
+    }, [([STORE, statement, "not"], {"count": None, "continuationTrace": trace})
+        for trace in ("mMpPc", "mMpPbc")]
+
+
 def private_member_prefix_frame(source, throwing=False):
     labels = ("declaration", "local", "snapshot", "throwing call", "caught") if throwing else (
         "declaration", "local", "snapshot", "call", "after")
@@ -8106,6 +8161,9 @@ CASES = {
     "split-comparison-inline-guard": split_comparison_inline_guard,
     "split-prefix-operands": split_prefix_operands,
     "member-extension-prefix": member_extension_prefix,
+    "script-value-not-frames": script_value_not_frames,
+    "script-value-not-step": lambda source: script_value_not_frames(source, step=True),
+    "script-value-not-reused": script_value_not_reused,
     "private-member-prefix-frame": private_member_prefix_frame,
     "private-member-prefix-exception": lambda source: private_member_prefix_frame(source, throwing=True),
     "private-member-prefix-negative": private_member_prefix_negative,

@@ -7083,6 +7083,32 @@ class BreakStore : GodotScript() {
         return "${negative.value}:${positive.value}:$conditional:$customNot:$literal:$builtinMinus:$count:$continuationTrace"
     }
 
+    fun kotlin_script_value_not_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun operand(tag: String, number: Long): ContinuationPrefixOperand {
+            continuationTrace += tag
+            observed += 2L
+            if (mode == 2L && tag == "r") error("value not receiver")
+            return ContinuationPrefixOperand(number) {
+                continuationTrace += it
+                if (mode == 3L && tag == "r") error("value not body")
+            }
+        }
+        val skipped = mode == 4L &&
+            ! /* value not short circuit */ operand("n", 0L)
+        val prefix = try {
+            !
+                /* value not actual operand */ (run { operand("r", 0L) })
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "value not receiver" else "value not body")
+            continuationTrace += "!"
+            false
+        }
+        val explicit = operand("x", 1L).not()
+        return "$prefix:$explicit:$skipped:$observed:$continuationTrace"
+    }
+
     private operator fun MemberPrefixValue.unaryMinus(): Long {
         continuationTrace += "M"
         return -value
