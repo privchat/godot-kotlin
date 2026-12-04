@@ -378,6 +378,8 @@ when 声明变量支持限定工厂、导入链和可空安全调用的重载跳
 
 when 声明的局部接收者可从完整 if 和 try/catch/finally 分支推断类型。官方 beta3 CodeEdit 在超预算项目从无法跳转改为到达准确重载，仍拒绝错误条件与缺失 catch／finally 依赖。预算内及原有直接局部变量回归通过。 [实跑证据](../logs/development/beta3-p0-when-branch-subject-navigation/manifest.json)
 
+when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直接回退调用推断。官方 beta3 CodeEdit 在 6 和 786 个源码文件中各验证四处精确跳转。更精确的回退超出单文件预算时，拒绝误跳到宽类型重载，保留未保存文本和磁盘。已登记无头常规门禁。 [实跑证据](../logs/development/beta3-p0-when-elvis-subject-navigation/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

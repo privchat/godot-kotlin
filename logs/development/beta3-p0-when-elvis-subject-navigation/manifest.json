@@ -1,0 +1,75 @@
+{
+  "scope": "Official macOS Godot 4.8-beta3 Standard, actual CodeEdit symbol_lookup on unsaved Kotlin text. A fully proved safe-access Elvis expression with a direct fallback may initialize the immutable when subject.",
+  "base_commit": "512bf00075a38812fb5ccd6f4f178cf5257a9490",
+  "patch_sha256": "4624e707fdfa293ad67fc6b39dd5d2d58e33ebceda90d7a5560205b13f1f8c45",
+  "candidate_jar_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=1 editorCompletionPluginJar",
+  "candidate_jar_build_exit": 0,
+  "native_rebuild": false,
+  "formal_runner": "parity/editor-when-elvis-navigation/run.py",
+  "official_editor_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "dev_check_entry": {
+    "default_parameters_used": true,
+    "exit": 0,
+    "timeout_seconds": 210,
+    "same_results_as_direct_gate": true
+  },
+  "negative_scope": "The exact fallback overload is still present but exceeds the per-file indexing budget. The broad overload may not be substituted.",
+  "baseline": {
+    "profile": "large",
+    "passed": false,
+    "engine_exit": 1,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "dec387340fc9aa9fc43af11a979d9c326440ff8d42295d1920d55eb52898339e",
+    "compiler_jar_sha256": "a6b6a19061b34fe884ac5075fff08956c80367323d80b51c66a735ebb19e7e3b",
+    "disk_preserved": true,
+    "source_count": 786,
+    "trace": [
+      "WHEN_ELVIS_NAVIGATION_CASE case=body exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+      "WHEN_ELVIS_NAVIGATION_CASE case=qualified_body exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+      "WHEN_ELVIS_NAVIGATION_CASE case=declared_when exact=false refused=true preserved=true target= line=",
+      "WHEN_ELVIS_NAVIGATION_CASE case=qualified_wide exact=false refused=true preserved=true target= line=",
+      "WHEN_ELVIS_NAVIGATION_OMITTED refused=true preserved=true",
+      "WHEN_ELVIS_NAVIGATION_RESULT exact=2 fallback_refused=true over_budget=true buffers_preserved=true closed=true failures=1"
+    ],
+    "log": "large.engine.log"
+  },
+  "candidate_budget_in": {
+    "profile": "small",
+    "passed": true,
+    "engine_exit": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "dec387340fc9aa9fc43af11a979d9c326440ff8d42295d1920d55eb52898339e",
+    "compiler_jar_sha256": "642bfebe8e4c44002aee880bc439c590bfa74e1b20d9c1e85a3c368336080324",
+    "disk_preserved": true,
+    "source_count": 6,
+    "trace": [
+      "WHEN_ELVIS_NAVIGATION_CASE case=body exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+      "WHEN_ELVIS_NAVIGATION_CASE case=qualified_body exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+      "WHEN_ELVIS_NAVIGATION_CASE case=declared_when exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+      "WHEN_ELVIS_NAVIGATION_CASE case=qualified_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+      "WHEN_ELVIS_NAVIGATION_RESULT exact=4 fallback_refused=false over_budget=false buffers_preserved=true closed=true failures=0"
+    ],
+    "log": "small.engine.log"
+  },
+  "candidate_over_budget": {
+    "profile": "large",
+    "passed": true,
+    "engine_exit": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "dec387340fc9aa9fc43af11a979d9c326440ff8d42295d1920d55eb52898339e",
+    "compiler_jar_sha256": "642bfebe8e4c44002aee880bc439c590bfa74e1b20d9c1e85a3c368336080324",
+    "disk_preserved": true,
+    "source_count": 786,
+    "trace": [
+      "WHEN_ELVIS_NAVIGATION_CASE case=body exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+      "WHEN_ELVIS_NAVIGATION_CASE case=qualified_body exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+      "WHEN_ELVIS_NAVIGATION_CASE case=declared_when exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+      "WHEN_ELVIS_NAVIGATION_CASE case=qualified_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+      "WHEN_ELVIS_NAVIGATION_OMITTED refused=true preserved=true",
+      "WHEN_ELVIS_NAVIGATION_RESULT exact=4 fallback_refused=true over_budget=true buffers_preserved=true closed=true failures=0"
+    ],
+    "log": "large.engine.log"
+  },
+  "raw_archive_sha256": "70e91e78dd7ed2e3953000df30c2ea21f76a07fbb0021d6857ec49c5a172e05a"
+}

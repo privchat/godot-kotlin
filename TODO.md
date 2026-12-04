@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-02 · when 接收者的 Elvis 导航**。when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直接回退调用推断。官方 beta3 CodeEdit 在 6 和 786 个源码文件中各验证四处精确跳转。更精确的回退超出单文件预算时，拒绝误跳到宽类型重载，保留未保存文本和磁盘。已登记无头常规门禁。 [实跑证据](logs/development/beta3-p0-when-elvis-subject-navigation/manifest.json)
+
 - [x] **本批主线同构建复验**。干净提交 `512bf0007` 通过 15 条命令。私有索引写入和区间调试、网格材质与 Inspector 清空、Git CRLF 差异、第二标签隔离和顶层工厂补全均通过。原生库与编辑器组件的前后摘要一致。[原始记录](logs/development/beta3-p0-main-inspector-material-codeedit/manifest.json)
 
 - [x] **P0-04 · 瓦片导航、遮挡和物理材质清空**。TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](logs/development/beta3-p0-tile-resource-slots/manifest.json)

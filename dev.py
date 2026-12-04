@@ -14878,6 +14878,9 @@ def main():
             print(f"editor-{i + 1}: passed")
         verify_editor()
         verify_editor_source_workflow()
+        print(execute([sys.executable, str(ROOT / "parity/editor-when-elvis-navigation/run.py"),
+                       "--out", str(LOGS / "editor-when-elvis-navigation")],
+                      "editor-when-elvis-navigation", env=java_env(), timeout=210).strip())
         # P5-342: the skipped-virtual denominator split into engine-cited lists, re-derived from the pinned engine tree.
         verify_virtual_census()
         # Selection-only checks: no compiler and no engine, so they run before the expensive probe.

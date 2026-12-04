@@ -836,7 +836,8 @@ public final class SourceLookupShape {
                 // The expression walk proved the complete call or branch before binding its result.
                 while (initializer instanceof KtParenthesizedExpression group) initializer = group.getExpression();
                 if (!(initializer instanceof KtCallExpression || initializer instanceof KtTryExpression
-                      || initializer instanceof KtIfExpression) &&
+                      || initializer instanceof KtIfExpression
+                      || (initializer instanceof KtBinaryExpression elvis && safeAccessElvisInitializer(elvis))) &&
                     !(initializer instanceof KtQualifiedExpression qualified
                         && qualified.getSelectorExpression() instanceof KtCallExpression)) return false;
             }
@@ -867,7 +868,13 @@ public final class SourceLookupShape {
 
             var fallback = binary.getRight();
             return fallback instanceof KtReturnExpression || fallback instanceof KtThrowExpression
-                    || (safeInitializer(binary.getLeft()) && fallback instanceof KtCallExpression);
+                    || safeAccessElvisInitializer(binary);
+        }
+
+        private static boolean safeAccessElvisInitializer(KtBinaryExpression expression) {
+            return expression.getOperationToken() == KtTokens.ELVIS
+                    && safeInitializer(expression.getLeft())
+                    && expression.getRight() instanceof KtCallExpression;
         }
 
         private static boolean elvisFallback(KtExpression value) {
