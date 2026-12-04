@@ -56,6 +56,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 显式导入的顶层回调导航**。281 文件的真实 CodeEdit 跳转从 1/5 提升到 5/5，跨包显式导入与重命名导入均按回调参数跳到确切重载。歧义、私有、遮蔽及缺少精确候选时拒绝，第二标签隔离及草稿、光标和磁盘保全通过。 [实跑证据](logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
+
+- [x] **P0-05 · 清空五个骨架衰减曲线入口**。SpringBone 四个有效关节值恢复标量，BoneTwist 断开 Curve 后保留手工权重。官方 C# 与 Kotlin 七项一致，含相邻骨链、双格式重载和释放。 [实跑证据](logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
+
+- [x] **P0-03 · 终端 Watch 只读取相关 Kotlin 成员**。官方终端三个停点与 22 次 Watch 通过。单个 getter 每次求值只读取一次，常量、字符串、无关局部值和解析失败不会读取无关成员。保留位置输入、异常和遮蔽行为。有效复合表达式仍可能预读所引用成员。 [实跑证据](logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
+
 - [x] **P0-02 · 操作符表达式中的处理器导航**。保留加号和区间操作符右侧绑定成员引用的准确消费签名。281 文件真实 CodeEdit 跳转由 1/5 提升到 5/5，超预算时仍跳到确切重载，私有、歧义和精确候选遗漏继续拒绝。第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
 
 - [x] **P0-04 · OptionButton 清图标并保留选项资源**。插入空图标和清除当前选项图标会同步原生菜单与按钮。有主读回保留 packed 格式和资源引用。Kotlin 与官方 C# 七项结果一致，覆盖真实快捷键选中、双格式重载和引用释放。 [实跑证据](logs/development/beta3-p0-main-operator-fixed-option/manifest.json)

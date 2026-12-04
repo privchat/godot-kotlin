@@ -1,0 +1,171 @@
+{
+  "source_commit": "0814230117d2114848c7f4835e931085bc291c16",
+  "base_commit": "acb8d992dc36c870d1377b5a7093b1ae8e363ccf",
+  "official_engine": "Godot 4.8-beta3 macOS arm64",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "member-watches": 0,
+    "debugger-lazy": 0,
+    "debugger-fixed-collections": 0,
+    "imported-callback": 0,
+    "overlay-isolation": 0,
+    "skeleton-controls": 0,
+    "sequence": 0
+  },
+  "skeleton_damping_curve_csharp_reference_and_regressions": {
+    "base": "0814230117d2114848c7f4835e931085bc291c16",
+    "patch": "edd6a6e09c96ac8690232e7472e5246e429c0b7a2caeb436f68b2b1ce9db624e",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "standard_archive": {
+      "size": 61116821,
+      "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+    },
+    "mono_archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "signatures": {
+      "standard": {
+        "exit": 0,
+        "seconds": 0.1
+      },
+      "mono": {
+        "exit": 0,
+        "seconds": 0.4
+      }
+    },
+    "native_sha256": "dcc8fc71d9cd2240dcc4beedf9793d376fb991e6ddf356211f4848a534f6b1ba",
+    "native_product_unchanged": true,
+    "skeleton_damping_curves": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "workflow": [
+          "SKELETON_DAMPING_CURVES sampled=true defaults=true preserved=true detached=true text=true binary=true released=true"
+        ],
+        "native": [],
+        "diagnostics": [],
+        "log": "csharp-reference-skeleton-damping-curves-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "SKELETON_DAMPING_CURVES sampled=true defaults=true preserved=true detached=true text=true binary=true released=true"
+        ],
+        "native": [
+          "SKELETON_DAMPING_CURVES_NATIVE rejected=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-skeleton-damping-curves-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "passed": true
+    },
+    "gates": {
+      "skeleton-damping-curves": {
+        "exit": 0,
+        "seconds": 0.4,
+        "log": "formal-skeleton-damping-curves.log",
+        "engine_log": "formal-skeleton-damping-curves.engine.log"
+      },
+      "option-button-resources": {
+        "exit": 0,
+        "seconds": 0.4,
+        "log": "formal-option-button-resources.log",
+        "engine_log": "formal-option-button-resources.engine.log"
+      },
+      "tab-null-icons": {
+        "exit": 0,
+        "seconds": 0.4,
+        "log": "formal-tab-null-icons.log",
+        "engine_log": "formal-tab-null-icons.engine.log"
+      }
+    },
+    "consumer": {
+      "exit": 0,
+      "seconds": 1.5,
+      "passed": true
+    },
+    "passed": true
+  },
+  "archive": {
+    "sha256": "7a12d2c34b4cde258f87d7657c8bbd6c5e7a54cb7bb243552623752249544183",
+    "members": {
+      "accept.py": "058b13314cdfb10e4182ed5904dd4d2e62d9979eb7be66aef6828c1f75236eb0",
+      "acceptance/candidate-consumer.log": "2d3f3d95c06f9984a06b10fc30501c45d37d201a914d6d7888751072b0435887",
+      "acceptance/csharp-reference-skeleton-damping-curves-csharp.log": "908842efac80629702b24c0caae97a32207c6f615ff2c6caf8c517dffe1d91b3",
+      "acceptance/csharp-reference-skeleton-damping-curves-kotlin.log": "cd1c5adeea828b245ddfded27ac7b4c79d8c208fedbea462c9b84271aad3eeec",
+      "acceptance/formal-option-button-resources.engine.log": "2c165d50255f71496df2d70f71743969f53bca340dad1dd57827122d905e0cef",
+      "acceptance/formal-option-button-resources.log": "34110fff5e84c4a980473f0749b77b31faaf6934810843364c1fc8a394623005",
+      "acceptance/formal-skeleton-damping-curves.engine.log": "eb4f64e8e0a4ab439aedd4b75e71bb7e01afc41a027f8f33d046c835a8f798c0",
+      "acceptance/formal-skeleton-damping-curves.log": "8f203029ad771220d998243a9f58be26b24ee230f849ad922ebf7e9720811c46",
+      "acceptance/formal-tab-null-icons.engine.log": "4e618a7c8811ffaa0840995a781c45b7c355966314a1dc2b310b3295e43e49b3",
+      "acceptance/formal-tab-null-icons.log": "2ff8af82989415e5d38ae0daf2d5eca4acd69b545f16d8bc6905615dc59a077b",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/result.json": "47fd0f7101901835a2d40b553a8549174b45ec966fd0e2b7e61b27497d8664f2",
+      "acceptance/standard-engine-codesign.log": "a9274807688ca53c1a5d582e6becd3076121f577089c2e519cf02c625c849adb",
+      "after.sha256": "91d627e34ed0ae9f57b20ffc8a1d4bf4d0eb655030c7fb6c2b561afa37833a5d",
+      "archive.py": "8cc021ee79ff1d0415843326f67a591ead1cd7c21efb12ecc9e01b033d05dc29",
+      "before.sha256": "91d627e34ed0ae9f57b20ffc8a1d4bf4d0eb655030c7fb6c2b561afa37833a5d",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "e7bd0e6693c6a4794508ed6275ddba0d8b40e64c1e7528825190d0c601644881",
+      "debugger-fixed-collections.engine.log": "273f635600fffa78c27c1f5a0a77de7ad7f9d2ba42d9504b163dc188db9bf6e6",
+      "debugger-fixed-collections.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "debugger-fixed-collections.log": "a58865c4de11e3070a2c753e1c3a811c30aad0a75bb39d3ba0593e874af05e60",
+      "debugger-lazy.engine.log": "69fcc8e0f157401cb3dda253ecf22a9b7a75e5c1aac23db4db43fedae8b0013d",
+      "debugger-lazy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "debugger-lazy.log": "156ffdaf65714c8050c52044c467f366845ca94a19c4eec02ea9a89d128a9f24",
+      "imported-callback.engine.log": "f2609482a2b3d52830cf66f1f84a4ccbad4a2fdef4a66003665e70e8623f35f7",
+      "imported-callback.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "imported-callback.log": "a041882f61edcd75a5d35d2b06205493bb7ccc5d4e2442b0c677b33e07ece8b8",
+      "member-watches.engine.log": "cc540e8e30d802a32479f9619a9176712f58364f1ea8bb5fd72f5127a808a49a",
+      "member-watches.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "member-watches.log": "58ea8a20b6f43ec96060de0200e7b719af888711d302154a16e3fefcc6c86e57",
+      "overlay-isolation.engine.log": "8fd8b85ae90302cb03aebe08a5ca2533b7389398c6a621e4b56bd7ab87571236",
+      "overlay-isolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "overlay-isolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "preflight/api/manifest.json": "2b2e5c814803cb6fa68fbb2559b4068f96156a2deb510b617a439fc2a2113583",
+      "preflight/api/raw.zip": "c1b815de2f0f34e3a1b809b5344e1f0f9f14db8389ddc722757384e112ad4042",
+      "preflight/debugger/manifest.json": "3388783baed7a29f1ee585fe608056ef19b809086de6abcee7879179589e8118",
+      "preflight/debugger/raw.zip": "42ef9170bfb554e18c39a7e9caeebf02dbf5e7e3fb58792166c6330e1a4c90c7",
+      "preflight/navigation/manifest.json": "cfa075b30b3f3703da9b4bbf1064862226fc2ca193684b7959fa414c313b0d87",
+      "preflight/navigation/raw.zip": "c7e22f6edab02e1b9a8b69fe3f1f4f07b187eebb4d383fdafe50f4866ad4d4e0",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "serial.zsh": "304235d309f5b90eedb19a2ace754e1e849d7c02e57ccb07d3adf3dc36488c3b",
+      "skeleton-controls.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "skeleton-controls.log": "a435da70280aef20a540906930969054a16f7bcd0093e4cc786e9e3a73311b5b"
+    }
+  },
+  "main_code_commit": "64daf905f055fff91a107ace5cc29aee65d4cd51",
+  "main_differences_from_tested_commit": [
+    "TODO.md",
+    "docs/COMPLETED_CAPABILITIES.md",
+    "logs/development/beta3-formal-dbe-context-caret/manifest.json",
+    "logs/development/beta3-formal-dbe-context-caret/raw.zip"
+  ]
+}
