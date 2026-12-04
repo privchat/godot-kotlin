@@ -388,6 +388,8 @@ ShapeCast2D 和 ShapeCast3D 的 `collisionSnapshot()` 读取上次扫掠的安�
 
 `VisualShaderNodeCustom` 的 `_get_input_port_count`、`_get_output_port_count`、`_get_property_count` 及 `_get_default_input_port` 按原生 Int32 校验。超宽返回按 0 处理。官方 beta3 对照通过实际图的 `can_connect_nodes()`、选项枚举和 `get_default_input_port()` 核对。[验收证据](../logs/development/beta3-p0-visual-shader-int32-callbacks/result.json)
 
+可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json)
+
 `VisualShaderNodeCustom` 的 `_get_property_options` 返回 `PackedStringArray`，`_get_global_code` 和 `_get_func_code` 分别接收 `Shader.Mode` 与阶段枚举。官方 beta3 对照用实际 CanvasItem 图触发回调，检查默认及显式选择产生的全局常量、片元函数插入位置、资源保存重载、移除节点后的着色器源码和引用清理。图形界面下拉菜单和 GPU 渲染的验收仍需对应环境。[无头验证脚本](../parity/visual-shader-hooks/probe.gd)
 
 `GLTFDocumentExtension` 的 `_convert_scene_node`、`_export_post_convert` 和 `_export_preserialize` 接收非空的引擎对象及各自的返回类型。官方 beta3 对照按顺序修改转换节点的三个坐标，经 `generate_buffer` 和 `write_to_filesystem` 两条 GLB 路径重新导入。对照检查原场景、相邻节点、注销、重新注册和引用释放。两个导出阶段的 Error 返回值由引擎记录并继续处理。[无头验证脚本](../parity/gltf-export-conversion/probe.gd)

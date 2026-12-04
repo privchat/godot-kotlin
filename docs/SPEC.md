@@ -381,6 +381,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 导出自定义回调保留完整 UInt64 哈希。官方 beta3 Kotlin 与 .NET 导出均复用同一哈希的缓存，并为低 32 位相同而高位不同的哈希选择不同缓存。PCK 内的资源和场景与当前配置一致，原始资源保持不变，实例与持有引用均释放。 [双引擎导出实跑](../logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
 
+可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json)
+
 官方 beta3 补验 Analysis API 扩展属性读取导航、Iterable 双选择器断点、类型化发布预设及关联工作树的 2 至 4 个根目录普通文件异树 Pull。 [统一验收](../logs/development/beta3-p0-properties-paired-publishing-multifile/README.md)
 
 官方 beta3 补验类型明确的尾随 lambda 上下文补全、同步数组远程断点、原生断点面板回调和多文件异树 Pull 发布前原地续跑。 [统一验收](../logs/development/beta3-p0-context-array-breakpoints-resume/README.md)

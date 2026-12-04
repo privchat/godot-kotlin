@@ -896,6 +896,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 导出自定义回调保留完整 UInt64 哈希。官方 beta3 Kotlin 与 .NET 导出均复用同一哈希的缓存，并为低 32 位相同而高位不同的哈希选择不同缓存。PCK 内的资源和场景与当前配置一致，原始资源保持不变，实例与持有引用均释放。 [双引擎导出实跑](../logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
 
+可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json)
+
 官方 beta3 编辑器工作流合并验收含 CodeEdit、实际远程断点、Inspector、精确字节合并和 C# 对照。 [实跑证据](../logs/development/beta3-editor-workflows-consolidated/README.md)
 
 官方 beta3 新验收包括附件嵌套类型定位、动态除数保守断点、原生与 C# 行字典对照和 Git 绝对路径。 [实跑证据](../logs/development/beta3-bounded-container-navigation-git/README.md)

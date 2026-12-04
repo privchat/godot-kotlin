@@ -1,0 +1,108 @@
+{
+  "tested_base_sha": "9d61cfb7bb17ff7189cdba1a92786d7c2d650025",
+  "scope": "P0-05 VisualShaderNodeCustom default choice reaches native INT32 property cache",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "api_snapshot_sha256": "b82d2980d13ea67c251cc853ba6716e28e5fea7a364fb4d51e851d0a88266189",
+  "native_return_signature": {
+    "name": "_get_property_default_index",
+    "is_const": true,
+    "is_static": false,
+    "is_required": false,
+    "is_vararg": false,
+    "is_virtual": true,
+    "hash": 923996154,
+    "return_value": {
+      "type": "int",
+      "meta": "int32"
+    },
+    "arguments": [
+      {
+        "name": "index",
+        "type": "int",
+        "meta": "int32"
+      }
+    ]
+  },
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "checked_native_sources": [
+    "c51ff06e8836a70ea905701c081bf94124dcd6ce:modules/visual_shader/visual_shader.cpp:557",
+    "c51ff06e8836a70ea905701c081bf94124dcd6ce:modules/visual_shader/editor/visual_shader_editor_plugin.cpp:4660",
+    "c51ff06e8836a70ea905701c081bf94124dcd6ce:modules/visual_shader/editor/visual_shader_editor_plugin.cpp:7190"
+  ],
+  "input_indices": [
+    0,
+    1,
+    4294967297,
+    -4294967295,
+    1
+  ],
+  "observation_columns": [
+    "selected",
+    "dispatched_once",
+    "saved_and_loaded_same_index"
+  ],
+  "commands": {
+    "build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "kotlin": "python3 parity/visual-shader-default-width/run.py <output>",
+    "stock": "Godot --headless --editor --single-window --path <native-matrix> --quit-after 600",
+    "controls": "Godot --headless --path <isolated-project> --script parity/<control>/probe.gd"
+  },
+  "exits": {
+    "baseline.build": 0,
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "native-matrix": 1,
+    "control.import": 0,
+    "visual-shader-callback-widths.control": 0,
+    "visual-shader-hooks.control": 0,
+    "engine.codesign": 0
+  },
+  "stock_marker": "VISUAL_SHADER_DEFAULT_WIDTH headless=true observations=[[0,true,true],[1,true,true],[1,true,true],[1,true,true],[1,true,true]]",
+  "baseline": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "library_sha256": "beb6e421bbc2a1ac247ef1cbe4afd64cc454a42d82eae462adefa498370a7500",
+    "deployed_matches_build": true,
+    "warmup_exit": 0,
+    "exit": 1,
+    "trace": [
+      "VISUAL_SHADER_DEFAULT_WIDTH headless=true observations=[[0,true,true],[1,true,true],[1,true,true],[1,true,true],[1,true,true]]",
+      "VISUAL_SHADER_DEFAULT_WIDTH_RESULT failures=1"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "22",
+      "instance_free": "22",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": false
+  },
+  "candidate": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "library_sha256": "ff3cecfd3b91f8dceed69deccc4fe0a47e4c79c3f3ef5cdbcc15cb44dff33e9e",
+    "deployed_matches_build": true,
+    "warmup_exit": 0,
+    "exit": 0,
+    "trace": [
+      "VISUAL_SHADER_DEFAULT_WIDTH headless=true observations=[[0,true,true],[1,true,true],[0,true,true],[0,true,true],[1,true,true]]",
+      "VISUAL_SHADER_DEFAULT_WIDTH_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "22",
+      "instance_free": "22",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": true
+  },
+  "raw_zip_sha256": "145d42ac7b4f10a362a59c57e5b1265ce3f7d38b4a68f8f8f895da7d1d89f6d0",
+  "source_patch_sha256": "43eafcc39f804cb5fc719eb7cb7fee5dd59fd0f5ad37d867bb0c3542a70b2229"
+}

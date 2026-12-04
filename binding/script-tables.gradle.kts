@@ -10208,7 +10208,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 ((method.arguments.isEmpty() &&
                     method.name in setOf("_get_input_port_count", "_get_output_port_count", "_get_property_count")) ||
                     (method.name == "_get_default_input_port" &&
-                        method.arguments.singleOrNull()?.type == "godot.api.VisualShaderNode.PortType"))) ||
+                        method.arguments.singleOrNull()?.type == "godot.api.VisualShaderNode.PortType") ||
+                    (method.name == "_get_property_default_index" &&
+                        method.arguments.singleOrNull()?.type in setOf(
+                            "Long", "Int", "Short", "Byte", "ULong", "UInt", "UShort", "UByte")))) ||
                 (method.name == "_shaped_get_run_font_size" &&
                     method.arguments.map { it.type } in listOf(listOf("RID", "Long"), listOf("RID", "Int")) &&
                     engineDerives(script.baseType, "TextServerExtension")) ||
