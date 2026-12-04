@@ -72,6 +72,8 @@ when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直�
 
 函数头的默认参数使用有符号十进制整数的常量大小比较时，已证明的接收者仍可做精确导航。官方 beta3 CodeEdit 在 272 文件中从一项准确跳转恢复到四项，保留缺方法、插值、调用及需要的候选不完整时的拒绝，未保存文本与磁盘保全。正式默认参数专项通过。 [实跑证据](../logs/development/beta3-p0-constant-default-navigation/manifest.json)
 
+超预算布尔谓词接收者导航。官方 beta3 CodeEdit 在 8 和 278 个文件中均准确定位 5 项，覆盖直接比较、局部成员判断、类型测试和实参重载。缺少精确 `compareTo` 或 `contains` 时拒绝跳转，保全未保存文本及磁盘内容。正式比较门禁退出 0。 [实跑证据](../logs/development/beta3-p0-predicate-navigation/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

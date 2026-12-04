@@ -23317,14 +23317,36 @@ func _kotlin_budget_psi_comparison() -> void:
 	var wrong_type := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
 	var omitted_operator := await _branch_dependency_refused(editor, base, prefix + direct_source, row, "ZComparisonNarrowOrder.kt")
 	var omitted_inferred := await _branch_dependency_refused(editor, base, prefix + local_source, row + 1, "ZComparisonNarrowOrder.kt")
+	var predicate_source := """fun inspect(rank: GameRank, floor: ExactFloor): Int {
+    return (rank < floor).aimPoint(3)
+}
+"""
+	var predicate_local_source := """fun inspect(rank: GameRank, zone: MapZone): Int {
+    val present = rank in zone
+    return present.aimPoint(3)
+}
+"""
+	var predicate := await _budget_lambda_target(editor, base, prefix + predicate_source,
+		"ZComparisonBooleanAim.kt", "fun Boolean.aimPoint(value: Int)", row, "aimPoint")
+	var predicate_local := await _budget_lambda_target(editor, base, prefix + predicate_local_source,
+		"ZComparisonBooleanAim.kt", "fun Boolean.aimPoint(value: Int)", row + 1, "aimPoint")
+	var omitted_predicate_comparison := await _branch_dependency_refused(editor, base,
+		prefix + predicate_source, row, "ZComparisonNarrowOrder.kt")
+	var omitted_predicate_membership := await _branch_dependency_refused(editor, base,
+		prefix + predicate_local_source, row + 1, "ZComparisonNarrowContains.kt")
 	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
 	print("KOTLIN_BUDGET_PSI_COMPARISON control=", control, " direct=", direct, " inclusive=", inclusive,
 		" subject_when=", subject_when, " inferred=", inferred, " wrong_type_refused=", wrong_type,
 		" omitted_operator_refused=", omitted_operator, " omitted_inferred_refused=", omitted_inferred,
 		" disk=", disk_unchanged, " over_large_budget=", indexed)
+	print("KOTLIN_BUDGET_PSI_PREDICATE_RECEIVER direct_comparison=", predicate,
+		" local_membership=", predicate_local, " omitted_comparison_refused=", omitted_predicate_comparison,
+		" omitted_membership_refused=", omitted_predicate_membership, " disk=", disk_unchanged)
 	_check(control and direct and inclusive and subject_when and inferred and wrong_type and omitted_operator and omitted_inferred and disk_unchanged and indexed,
 		"Comparison branch did not preserve exact type resolution or safe refusals")
+	_check(predicate and predicate_local and omitted_predicate_comparison and omitted_predicate_membership,
+		"Boolean predicate receiver did not preserve exact type resolution or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close comparison probe")

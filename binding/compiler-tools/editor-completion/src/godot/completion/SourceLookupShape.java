@@ -855,7 +855,8 @@ public final class SourceLookupShape {
                     || initializer instanceof KtWhenExpression || initializer instanceof KtTryExpression
                     || initializer instanceof KtArrayAccessExpression
                     || initializer instanceof KtBinaryExpressionWithTypeRHS
-                    || initializer instanceof KtCallableReferenceExpression || nonNullAssertion(initializer)) return true;
+                    || initializer instanceof KtCallableReferenceExpression || initializer instanceof KtIsExpression
+                    || nonNullAssertion(initializer)) return true;
             if (initializer instanceof KtUnaryExpression unary) {
                 return updateOperator(unary.getOperationToken())
                         || (unary instanceof KtPrefixExpression && prefixOperator(unary.getOperationToken()) != null);
@@ -863,7 +864,7 @@ public final class SourceLookupShape {
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
-            if (binaryValueOperator(binary) != null) return true;
+            if (binaryValueOperator(binary) != null || predicateOperator(token)) return true;
             if (token != KtTokens.ELVIS) return false;
 
             var fallback = binary.getRight();
@@ -1063,6 +1064,14 @@ public final class SourceLookupShape {
                     return expression(binary, false, depth + 1);
                 }
                 if (binaryValueOperator(binary) != null) return expression(binary, false, depth + 1);
+                if (predicateOperator(binary.getOperationToken())) {
+                    receiverChain = true;
+                    return expression(binary, false, depth + 1);
+                }
+            }
+            if (receiver instanceof KtIsExpression) {
+                receiverChain = true;
+                return expression(receiver, false, depth + 1);
             }
             if (receiver instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null) {
                 return expression(prefix, false, depth + 1);
@@ -1217,6 +1226,13 @@ public final class SourceLookupShape {
                 if (SIMPLE_NAME.matcher(name).matches()) return name;
             }
             return null;
+        }
+
+        private static boolean predicateOperator(IElementType token) {
+            return token == KtTokens.IN_KEYWORD || token == KtTokens.NOT_IN
+                    || token == KtTokens.LT || token == KtTokens.LTEQ
+                    || token == KtTokens.GT || token == KtTokens.GTEQ
+                    || token == KtTokens.ANDAND || token == KtTokens.OROR;
         }
 
         private static String prefixOperator(IElementType token) {

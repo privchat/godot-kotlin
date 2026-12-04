@@ -1737,7 +1737,11 @@ class ReboundNamespace {
                                                "class PreferredTarget : FallbackBase()\n"
                                                "class GameRank\n"
                                                "open class RankFloor\n"
-                                               "class ExactFloor : RankFloor()",
+                                               "class ExactFloor : RankFloor()\n"
+                                               "class MapZone",
+                            "ZComparisonBooleanAim": "fun Boolean.aimPoint(value: Int): Int = value",
+                            "AComparisonBroadContains": "operator fun MapZone.contains(target: Any): Boolean = false",
+                            "ZComparisonNarrowContains": "operator fun MapZone.contains(target: GameRank): Boolean = true",
                             "AComparisonBroadAim": "fun FallbackBase.aimPoint(value: Int): Int = 0",
                             "ZComparisonNarrowAim": "fun PreferredTarget.aimPoint(value: Int): Int = value",
                             "AComparisonBroadOrder": "operator fun GameRank.compareTo(target: RankFloor): Int = -1",

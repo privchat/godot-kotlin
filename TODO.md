@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-02 · 超预算布尔谓词接收者导航**。官方 beta3 CodeEdit 在 8 和 278 个文件中均准确定位 5 项，覆盖直接比较、局部成员判断、类型测试和实参重载。缺少精确 `compareTo` 或 `contains` 时拒绝跳转，保全未保存文本及磁盘内容。正式比较门禁退出 0。 [实跑证据](logs/development/beta3-p0-predicate-navigation/manifest.json)
+
 - [x] **碰撞写入、中缀调试、常量默认值和 Git 主线联合复验**。干净提交 `4af80959e` 构建一次。两个真实 Git 菜单、私有中缀单步、GridMap 写入、CodeEdit 默认值导航和场景 UID 门禁全部退出 0，原生库及编辑器组件前后摘要一致。[原始证据](logs/development/beta3-p0-main-infix-gridmap-default-git/manifest.json)
 
 - [x] **P0-02 · 整数比较默认参数的精确导航**。函数头的默认参数使用有符号十进制整数的常量大小比较时，已证明的接收者仍可做精确导航。官方 beta3 CodeEdit 在 272 文件中从一项准确跳转恢复到四项，保留缺方法、插值、调用及需要的候选不完整时的拒绝，未保存文本与磁盘保全。正式默认参数专项通过。 [实跑证据](logs/development/beta3-p0-constant-default-navigation/manifest.json)

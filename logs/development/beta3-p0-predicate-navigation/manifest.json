@@ -1,0 +1,114 @@
+{
+  "scope": "Official Godot 4.8.beta3 Standard macOS arm64 headless CodeEdit. A direct comparison, membership, short-circuit predicate or type test can act as a receiver under the existing bounded PSI dependency closure. An immutable local can retain a proven predicate result. K2 checks the exact source receiver and overload. Unavailable compareTo or contains candidates leave the proof incomplete.",
+  "base_commit": "4ad55ba1967434275084432a94bfef6445a620ec",
+  "native_product_commit": "0d071830cc0d28131ca59880b856eae2599d7b2f",
+  "jvm_editor_tool_baseline_revision": "2224b6406352984e92f33077cedc0ad298779988",
+  "host_sha256": "afcfccc607e8c9f786e74a56319ad016225f74dcb0514e24ffbe9589918fa55d",
+  "lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "patch_sha256": "02459c838e6ff79d94dcc1589fd203691db5137e0f8df21411a5dff7258c7d3e",
+  "native_rebuild": false,
+  "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=1 editorCompletionPluginJar",
+  "product_scope": "The same deployed and built Kotlin Native debug dylib, KLIB and cinterop inputs were reused in both products. Only the editor JVM tool was rebuilt. The host and native test fixture inputs are identical across the tracked revisions checked.",
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 8,
+        "trace": [
+          "PREDICATE_NAVIGATION_CASE case=typed_control exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=direct_compare exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=local_membership exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=wide_overload exact=true refused=false buffer=true target=res://scripts/APredicateMarker.kt line=fun Boolean.marker(value: Any): Int = 0",
+          "PREDICATE_NAVIGATION_CASE case=type_and_boolean exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_RESULT exact=5 over_budget=false invalid_refused=true omitted_comparison=false omitted_membership=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+        "disk_preserved": true,
+        "source_count": 278,
+        "trace": [
+          "PREDICATE_NAVIGATION_CASE case=typed_control exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=direct_compare exact=false refused=true buffer=true target= line=",
+          "PREDICATE_NAVIGATION_CASE case=local_membership exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=wide_overload exact=false refused=true buffer=true target= line=",
+          "PREDICATE_NAVIGATION_CASE case=type_and_boolean exact=false refused=true buffer=true target= line=",
+          "PREDICATE_NAVIGATION_OMITTED file=ZExactComparison.kt refused=true buffer=true",
+          "PREDICATE_NAVIGATION_OMITTED file=ZExactMembership.kt refused=false buffer=true",
+          "PREDICATE_NAVIGATION_RESULT exact=2 over_budget=true invalid_refused=true omitted_comparison=true omitted_membership=false buffer=true closed=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "e9a86a877f5923b9fa2b6f1d9d6f3d8b5f6181c02ce41c1ec3d39afbd099d5a1",
+        "disk_preserved": true,
+        "source_count": 8,
+        "trace": [
+          "PREDICATE_NAVIGATION_CASE case=typed_control exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=direct_compare exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=local_membership exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=wide_overload exact=true refused=false buffer=true target=res://scripts/APredicateMarker.kt line=fun Boolean.marker(value: Any): Int = 0",
+          "PREDICATE_NAVIGATION_CASE case=type_and_boolean exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_RESULT exact=5 over_budget=false invalid_refused=true omitted_comparison=false omitted_membership=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "e9a86a877f5923b9fa2b6f1d9d6f3d8b5f6181c02ce41c1ec3d39afbd099d5a1",
+        "disk_preserved": true,
+        "source_count": 278,
+        "trace": [
+          "PREDICATE_NAVIGATION_CASE case=typed_control exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=direct_compare exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=local_membership exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_CASE case=wide_overload exact=true refused=false buffer=true target=res://scripts/APredicateMarker.kt line=fun Boolean.marker(value: Any): Int = 0",
+          "PREDICATE_NAVIGATION_CASE case=type_and_boolean exact=true refused=false buffer=true target=res://scripts/ZPredicateMarker.kt line=fun Boolean.marker(value: Int): Int = value",
+          "PREDICATE_NAVIGATION_OMITTED file=ZExactComparison.kt refused=true buffer=true",
+          "PREDICATE_NAVIGATION_OMITTED file=ZExactMembership.kt refused=true buffer=true",
+          "PREDICATE_NAVIGATION_RESULT exact=5 over_budget=true invalid_refused=true omitted_comparison=true omitted_membership=true buffer=true closed=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal": {
+    "command": "python3 parity/editor_tooling.py --only kbudgetpsicomparison",
+    "exit": 0,
+    "markers": [
+      "KOTLIN_BUDGET_PSI_COMPARISON control=true direct=true inclusive=true subject_when=true inferred=true wrong_type_refused=true omitted_operator_refused=true omitted_inferred_refused=true disk=true over_large_budget=true",
+      "KOTLIN_BUDGET_PSI_PREDICATE_RECEIVER direct_comparison=true local_membership=true omitted_comparison_refused=true omitted_membership_refused=true disk=true",
+      "KOTLIN_BUDGET_PSI_COMPARISON_RESULT failures=0",
+      "[session KOTLIN_BUDGET_PSI_COMPARISON_RESULT: 180.6s]"
+    ]
+  },
+  "raw_zip_sha256": "9e031bc5c251a8a8063523828154af324a59d870dd734f557132bf283518ba0d"
+}
