@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3 uid="uid://audiophandoff"]
+[ext_resource type="Script" path="res://scene/audio_playback_handoff_probe.gd" id="1"]
+[node name="AudioPlaybackHandoffProbe" type="Node" unique_id=1755351909]
+script = ExtResource("1")

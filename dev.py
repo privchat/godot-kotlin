@@ -10440,6 +10440,26 @@ def verify_audio_playlist_metadata():
     print("Audio playlist metadata: beat-derived duration, fallback, detachment and release passed")
 
 
+def verify_audio_playback_handoff():
+    name = "audio-playback-handoff"
+    output = execute([str(ENGINE), "--headless", "--audio-driver", "Dummy",
+                      "--path", str(PROJECT), "--quit-after", "900",
+                      "res://scene/audio_playback_handoff_probe.tscn"], name, timeout=40)
+    expected = [
+        "AUDIO_PLAYBACK_SCOPE borrowed=true foreign=true once=true reclaimed=true old_incarnation=true",
+        "AUDIO_PLAYBACK_HANDOFF fresh=true count=5 live=0 owner_alive=true source_alive=true after_dispose=0",
+        "AUDIO_PLAYBACK_HANDOFF_RESULT failures=0",
+    ]
+    trace = [line for line in output.splitlines() if line.startswith(("AUDIO_PLAYBACK_SCOPE ", "AUDIO_PLAYBACK_HANDOFF"))]
+    cleanup = [dict(re.findall(r"\b(\w+)=(\d+)\b", line)) for line in output.splitlines()
+               if line.startswith("[godot-kotlin] script counters: ")]
+    fields = {"instance_create": "3", "instance_free": "3", "instances_alive": "0",
+              "pending_release": "0", "owned_live": "0", "script_refs_held": "0"}
+    if (trace != expected or engine_diagnostic_lines(output) or len(cleanup) != 1
+            or any(cleanup[0].get(key) != value for key, value in fields.items())):
+        raise RuntimeError(f"Audio playback handoff failed; see logs/development/{name}.log")
+    print("Audio playback handoff: native reference, foreign and stale lease rejection, and release passed")
+
 FONT_METRICS_TEXT_SERVER_PROBE_RESULT = (
     "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true "
     "generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true "
@@ -14464,6 +14484,7 @@ def main():
         verify_export_preset_options()
         verify_tile_runtime()
         verify_audio_playlist_metadata()
+        verify_audio_playback_handoff()
         verify_wav_import()
         verify_font_metrics_text_server()
         verify_triangle_mesh_hits()

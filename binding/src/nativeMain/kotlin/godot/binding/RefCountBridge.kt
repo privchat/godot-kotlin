@@ -282,22 +282,41 @@ internal object OwnedRefs {
      */
     fun handleIdOfUnderLock(ticket: Long): Long? = leases[ticket]?.handleId
 
+    /** Remove one lease and account for its release while holding BindingLock. */
+    private fun detachLeaseUnderLock(ticket: Long): Lease? {
+        val lease = leases.remove(ticket) ?: return null
+        byOwner[lease.owner]?.let { peers ->
+            peers.remove(ticket)
+            if (peers.isEmpty()) byOwner.remove(lease.owner)
+        }
+        released++
+        return lease
+    }
+
     /** Claim exactly this lease once, then return its reference outside the lock (engine calls may reenter). */
     fun release(ticket: Long): Boolean {
         val lease = withBindingLock {
-            val found = leases.remove(ticket)
-            if (found == null) {
-                alreadyGone++
-            } else {
-                byOwner[found.owner]?.let { peers ->
-                    peers.remove(ticket)
-                    if (peers.isEmpty()) byOwner.remove(found.owner)
-                }
-                released++
-            }
-            found
+            detachLeaseUnderLock(ticket).also { if (it == null) alreadyGone++ }
         } ?: return false
         return RefCountBridge.pointerOf(lease.handleId)?.let { RefCountBridge.release(it) } ?: false
+    }
+
+    /**
+     * Move the current author's lease out of the ledger without dropping its native reference.
+     * Publish while that reference is still valid, then return it even if the receiver refuses it.
+     */
+    fun handoff(owner: godot.scripting.GodotScript, ticket: Long, handleId: Long, publish: (Long) -> Boolean): Boolean {
+        val lease = withBindingLock {
+            val current = leases[ticket] ?: return@withBindingLock null
+            if (current.owner !== owner.referenceIdentity || current.handleId != handleId ||
+                !KotlinScriptType.isCurrentInstanceUnderLock(owner)) return@withBindingLock null
+            detachLeaseUnderLock(ticket)
+        } ?: return false
+        return try {
+            publish(lease.handleId)
+        } finally {
+            RefCountBridge.pointerOf(lease.handleId)?.let { RefCountBridge.release(it) }
+        }
     }
 
     /** Claim this incarnation's remaining leases; concurrent explicit release cannot claim them again. */

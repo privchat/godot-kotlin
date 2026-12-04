@@ -617,6 +617,7 @@ val engineTypes = mapOf(
     "EditorIconResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorIconResult", false),
     "EditorResourceConversionResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorResourceConversionResult", false),
     "EditorGizmoFactoryResult" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnEditorGizmoFactoryResult", false),
+    "AudioPlaybackHandoff" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnAudioPlaybackHandoff", false),
     "ExportResourceCopy" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnExportResourceCopy", false),
     "ExportSceneCopy" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnExportSceneCopy", false),
     "PostImportSceneCopy" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "", "returnPostImportSceneCopy", false),
@@ -982,7 +983,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
-            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorGizmoFactoryResult" && type != "EditorIconResult" && type != "EditorResourceConversionResult" && type != "PostImportSceneCopy" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "EditorDebuggerPayload" && type != "GltfObjectModelMapping" && type != "TextureVolumeImages" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "EditorImportOutput" && type != "EditorWorkspaceState" && type != "EditorHighlighterFactoryResult" && type != "EditorGizmoFactoryResult" && type != "EditorIconResult" && type != "AudioPlaybackHandoff" && type != "EditorResourceConversionResult" && type != "PostImportSceneCopy" && type != "EditorDockLayoutDraft" && type != "EditorDockLayoutSnapshot" && type != "EditorImportSchema" && type != "EditorImportValues" && type != "MultiplayerRpcPayload" && type != "EditorDebuggerPayload" && type != "GltfObjectModelMapping" && type != "TextureVolumeImages" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6958,7 +6959,7 @@ fun parseFunction(c: Cursor): MethodShape? {
     var rejected = false
     val returnType = when {
         declaredReturn == null || declaredReturn.isEmpty() || declaredReturn == "Unit" -> null
-        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?", "EditorIconResult?", "EditorResourceConversionResult?", "ExportResourceCopy?", "ExportSceneCopy?", "PostImportSceneCopy?", "GltfObjectModelMapping?", "TextureVolumeImages?") -> declaredReturn
+        declaredReturn in setOf("EditorHighlighterFactoryResult?", "EditorGizmoFactoryResult?", "EditorIconResult?", "EditorResourceConversionResult?", "AudioPlaybackHandoff?", "ExportResourceCopy?", "ExportSceneCopy?", "PostImportSceneCopy?", "GltfObjectModelMapping?", "TextureVolumeImages?") -> declaredReturn
         declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) -> {
             c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
                 "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
@@ -8393,6 +8394,14 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "PostImportSceneCopy is the return of @Tool " +
                         "EditorScenePostImport._post_import(scene: Node)")
+                    return null
+                }
+                if (method.arguments.any { it.type.removeSuffix("?") == "AudioPlaybackHandoff" } ||
+                    (method.returnType?.removeSuffix("?") == "AudioPlaybackHandoff" &&
+                        (!engineDerives(chain.baseType, "AudioStream") || method.name != "_instantiate_playback" ||
+                            method.arguments.isNotEmpty() || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken, "AudioPlaybackHandoff is the return of AudioStream._instantiate_playback()")
                     return null
                 }
                 val exportCopy = method.returnType?.removeSuffix("?")
@@ -9867,6 +9876,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    frame.returnEditorIconResult(state.user,")
             line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
             line("    ) { $call }")
+        } else if (method.returnType?.removeSuffix("?") == "AudioPlaybackHandoff") {
+            line("    frame.returnAudioPlaybackHandoff(state.user, $call)")
         } else if (method.returnType?.removeSuffix("?") == "EditorResourceConversionResult") {
             line("    frame.returnEditorResourceConversionResult(state.user,")
             line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")

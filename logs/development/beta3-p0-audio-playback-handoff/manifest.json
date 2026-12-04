@@ -1,0 +1,215 @@
+{
+  "scope": "AudioStream.instantiate_playback with synchronous start/mix/stop of in-memory WAV on the headless Dummy driver",
+  "base_commit": "487b9173f9bae5a41a12f4de7eefae54c8621e52",
+  "patch_sha256": "641854126110137709dc9dd506fa5f7a6ecc07629026ea58278a8f1e066fc86d",
+  "engine_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "baseline_fixture_sha256": "4bcd013118890c80f0a49a98a033bfe0d69ed28138681276b73a4be8a6ca2fa5",
+  "candidate_fixture_sha256": "99b07cdcfad9b65de0f6772ceedf99a2e841baf69220110353a1d24f80fb95fd",
+  "build": {
+    "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "baseline_exit": 0,
+    "candidate_exit": 0,
+    "kotlin_native_only_gate": "passed",
+    "candidate_also_compiled_unmounted_baseline_fixture": true
+  },
+  "scoped_candidate": "AUDIO_PLAYBACK_SCOPE borrowed=true foreign=true once=true reclaimed=true old_incarnation=true",
+  "formal_gate": {
+    "exit": 0,
+    "log": "gate/audio-playback-handoff.log"
+  },
+  "scene_uid_gate": {
+    "method": "dev.verify_scene_uids()",
+    "exit": 0,
+    "log": "scene-uids.log",
+    "sha256": "f0659326acda35e9614afdcf3b44574851637ed64bb4b99a9f323e1cd69954a4",
+    "uid": "uid://audiophandoff",
+    "node_unique_id": 1755351909
+  },
+  "runs": {
+    "stock": {
+      "driver_sha256": "d4a93629cbf131504bb9135b39ebb51beea49a4073db88863d71237fabb05fbb",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "command": [
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--audio-driver",
+        "Dummy",
+        "--path",
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/stock",
+        "--quit-after",
+        "900",
+        "res://probe.tscn"
+      ],
+      "exit": 0,
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "diagnostics": [],
+      "trace": [
+        "AUDIO_PLAYBACK_HANDOFF fresh=true count=5 live=0 owner_alive=true source_alive=true after_dispose=0",
+        "AUDIO_PLAYBACK_HANDOFF_RESULT failures=0"
+      ],
+      "runtime_cleanup": null
+    },
+    "csharp": {
+      "driver_sha256": "d4a93629cbf131504bb9135b39ebb51beea49a4073db88863d71237fabb05fbb",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "official_editor": {
+        "codesign_verify_exit": 0,
+        "authority": [
+          "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+          "Developer ID Certification Authority",
+          "Apple Root CA"
+        ],
+        "team": "6K46PWY5DM",
+        "version": "4.8.beta3.mono.official.c51ff06e8",
+        "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+      },
+      "dotnet_sdk": "10.0.403",
+      "build_rc": 0,
+      "command": [
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/dotnet-tools/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--audio-driver",
+        "Dummy",
+        "--path",
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/csharp",
+        "--quit-after",
+        "900",
+        "res://probe.tscn"
+      ],
+      "exit": 0,
+      "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "diagnostics": [],
+      "trace": [
+        "AUDIO_PLAYBACK_HANDOFF fresh=true count=5 live=0 owner_alive=true source_alive=true after_dispose=0",
+        "AUDIO_PLAYBACK_HANDOFF_RESULT failures=0"
+      ],
+      "runtime_cleanup": null
+    },
+    "baseline": {
+      "driver_sha256": "d4a93629cbf131504bb9135b39ebb51beea49a4073db88863d71237fabb05fbb",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "native_built_deployed_and_staged_sha256": [
+        "6e3e4ef37a9b0539e3436f7e62c9c8ba449f875e1711e6eb0cdb8c3af63c20bf",
+        "6e3e4ef37a9b0539e3436f7e62c9c8ba449f875e1711e6eb0cdb8c3af63c20bf",
+        "6e3e4ef37a9b0539e3436f7e62c9c8ba449f875e1711e6eb0cdb8c3af63c20bf"
+      ],
+      "command": [
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--audio-driver",
+        "Dummy",
+        "--path",
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/baseline",
+        "--quit-after",
+        "900",
+        "res://probe.tscn"
+      ],
+      "exit": 1,
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "diagnostics": [],
+      "trace": [
+        "AUDIO_PLAYBACK_HANDOFF fresh=true count=5 live=5 owner_alive=true source_alive=true after_dispose=0",
+        "AUDIO_PLAYBACK_HANDOFF_RESULT failures=1"
+      ],
+      "runtime_cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "candidate": {
+      "driver_sha256": "d4a93629cbf131504bb9135b39ebb51beea49a4073db88863d71237fabb05fbb",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "native_built_deployed_and_staged_sha256": [
+        "755b915578e1bc298c89930301e02b5dc32301e6bb94716f237ff15170ed7e4f",
+        "755b915578e1bc298c89930301e02b5dc32301e6bb94716f237ff15170ed7e4f",
+        "755b915578e1bc298c89930301e02b5dc32301e6bb94716f237ff15170ed7e4f"
+      ],
+      "command": [
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--audio-driver",
+        "Dummy",
+        "--path",
+        "/private/tmp/godot-audio-playback-handoff.BPLk1sFU/candidate",
+        "--quit-after",
+        "900",
+        "res://probe.tscn"
+      ],
+      "exit": 0,
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "diagnostics": [],
+      "trace": [
+        "AUDIO_PLAYBACK_HANDOFF fresh=true count=5 live=0 owner_alive=true source_alive=true after_dispose=0",
+        "AUDIO_PLAYBACK_HANDOFF_RESULT failures=0"
+      ],
+      "runtime_cleanup": {
+        "instance_create": "3",
+        "instance_free": "3",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "raw_archive_sha256": "c9d748b1ffe15a1094977355ce6c7e0a682812a84cbb7adae99a6720b2d57df1",
+  "archive_members_sha256": {
+    "assemble-evidence.py": "23df392222b49908a0831ab200b1af22ba11de3116d27f3394c425279143a98a",
+    "baseline-build.log": "7254a0e47aa0499d07c6dc87e030f1004b17b7c8cda4e4310c6778d17fe963a8",
+    "baseline-build.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline-runner.log": "3d42484e17b160a247e1033ce2ee4158a9ac5cfb44be96bd7488c29bc1cf58e1",
+    "baseline-runner.rc": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.json": "3d42484e17b160a247e1033ce2ee4158a9ac5cfb44be96bd7488c29bc1cf58e1",
+    "baseline.log": "2f7aa1c1e107719ca3da0fce1ebf52d33919ee4f515799bbfbba02158872b505",
+    "candidate-build.log": "d3bde6b57d8e622051bb368d16e322af18672febeb41b58b684e1ded0a40c273",
+    "candidate-build.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-runner.log": "34fba8a05e5cfed22d474c029ad1fe2646e8f1af594ed3775736ddd2f275da81",
+    "candidate-runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.json": "34fba8a05e5cfed22d474c029ad1fe2646e8f1af594ed3775736ddd2f275da81",
+    "candidate.log": "45140c23d6a459628cd14149786fb358ac177fcec9e1eb2f4c8dfaf9dabe3b20",
+    "control/AudioPlaybackHandoffReference.cs": "afc55e61cef54e512d1356ac7c747045ab18c0b6ffe7ac662e72e1b60e7d0dd7",
+    "control/probe.gd": "d4a93629cbf131504bb9135b39ebb51beea49a4073db88863d71237fabb05fbb",
+    "control/stock.gd": "271909941e934a66de67634040d4a9f0053f7a8ceb3129af3c9d829bdca6ed1f",
+    "csharp-build.log": "0077b89c6044273305801e27d82e8508bb53a3125c05b82960e30575344ce3b8",
+    "csharp-reference-codesign.log": "b3010b508b796004621b504bce744db6cd70371031ec7823539f48afa4a60b75",
+    "csharp-runner.log": "e42b0a29595414c7e0213577e8d53910cfc9284a9db215f701abb8f5a7a8d629",
+    "csharp-runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "csharp.json": "e42b0a29595414c7e0213577e8d53910cfc9284a9db215f701abb8f5a7a8d629",
+    "csharp.log": "8f4744e4402697834a4d188f656c1f151dfbe520850c72ab3bba7a8e0fd74008",
+    "gate.log": "d23500c363979c538a5e73e77bdb601b76075c0e3f1f35d351fb9fd08b556b3e",
+    "gate.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "gate/audio-playback-handoff.log": "351f74e8a8c14111e62b1afc6ea351f1434acb9b4f704c9bf0e66e94b35fb0f7",
+    "generated-handoff.txt": "a40c93661d99494c2fd229eccfa99ef5e1c3c4e9279195ad7d658927bdb44094",
+    "manifest.json": "7ed9ffe1b9499c47e12263ec756d3c1e716a1a8cb83c6b6e86d2aea5389e7c88",
+    "repo/binding/src/scripts/kotlin/kotlin_audio_playback_handoff_baseline.kt": "4bcd013118890c80f0a49a98a033bfe0d69ed28138681276b73a4be8a6ca2fa5",
+    "repo/test-project/scene/audio_playback_handoff_probe.tscn": "f0659326acda35e9614afdcf3b44574851637ed64bb4b99a9f323e1cd69954a4",
+    "run.py": "ad197db478d3ea7313d4be5a1bdecc248c4e41809de9860650cb2e0c9fb89ffe",
+    "scene-uids.log": "89f8c0979cb9346cda2447801e9d13e9e5bd99f6c13d38cdf577ab0fbc2b48d0",
+    "scene-uids.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source.patch": "641854126110137709dc9dd506fa5f7a6ecc07629026ea58278a8f1e066fc86d",
+    "standard-archive-binary.sha256": "6fdb27b92ecb2bfba1a2b6ed9b6819e05efa31a4a0511777185310c7f351b865",
+    "standard-archive.sha256": "ef1a42b03298bc6bae092f25634f56d9b5f99bcce415e68f73d20b2f9b2c21af",
+    "standard-signature.log": "03ec596b4aff228fe5bd6ead15a796f28fbe423fa14e01b5daed2fb7395204a8",
+    "standard-signature.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "stock-runner.log": "e9761a6a3be533ec2fa392d0b1187d1ed881049be57aff1d3dfdded699222f89",
+    "stock-runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "stock.json": "e9761a6a3be533ec2fa392d0b1187d1ed881049be57aff1d3dfdded699222f89",
+    "stock.log": "acefdbe2f97ddfd4c1e6f7d239f520ee62737a95c92886d830d856f0902d1f4f"
+  }
+}

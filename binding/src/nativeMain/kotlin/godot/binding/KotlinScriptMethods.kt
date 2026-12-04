@@ -2251,6 +2251,13 @@ internal class ScriptCallFrame(
         if (missingError != null) returnLong(missingError) else returnVoid()
     }
 
+    fun returnAudioPlaybackHandoff(owner: godot.scripting.GodotScript, result: godot.scripting.AudioPlaybackHandoff?) {
+        val playback = result?.playback
+        if (playback == null || !OwnedRefs.handoff(owner, playback.referenceTicket, playback.instanceId, ::writeObjectId)) {
+            returnVoid()
+        }
+    }
+
     fun returnExportResourceCopy(
         owner: godot.scripting.GodotScript,
         source: godot.api.Resource,

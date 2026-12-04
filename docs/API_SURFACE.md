@@ -468,6 +468,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](../logs/development/beta3-p0-export-platform-logo-handoff/manifest.json)
 
+AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚本实例持有的播放引用。官方 beta3 无头以 Dummy 音频驱动和内存 WAV 验证五个临时播放实例在工厂存活时释放，与 C# 对照一致。借用引用保留，重复交接、外部所有者及旧实例凭证均拒绝，原生计数归零。音频回归和场景 UID 门禁均通过。 [实跑证据](../logs/development/beta3-p0-audio-playback-handoff/manifest.json)
+
 `@Tool EditorResourceConversionPlugin._convert(resource: Resource)` 可返回 `EditorResourceConversionResult?`。`prepareConvertedResource` 在本次主线程回调中创建并配置一个原生 Resource。拒绝、未选和旧回调的资源不会交给 Inspector。Godot 收下有效返回后，Kotlin 归还自身持有。实际 Inspector 资源选择器验证场景副本可保存和重载、原始转换对象和临时资源在插件仍启用时已释放，拒绝转换保留原资源。[官方对照](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
 `@Tool EditorScenePostImport._post_import(scene: Node)` 可返回 `PostImportSceneCopy?`。编辑器为本次回调复制一个脱离场景树的根，资源引用沿用 Godot 默认复制规则。接受时把新根交给导入器并释放旧根，拒绝时释放副本并保留原根。返回空计划直接保留原根。实际 .escn 导入验证产物、子节点归属和每个临时根的释放。[官方对照](../logs/development/beta3-p0-postimport-scene-replace/result.json)
