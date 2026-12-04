@@ -111,6 +111,8 @@
 
 - [x] **AnimationTree 内置计时属性保全**。`AnimationNode._get_parameter_list` 拒绝与 `current_length`、`current_position` 或 `current_delta` 冲突的回调结果。官方 beta3 的实际 AnimationTree 中，三个内置计时属性各保留一个只读 Float 描述。原 `gain`、`observer`、普通重复项拒绝和子节点清理均通过。[无头实跑](logs/development/beta3-p0-round229-animation-timing-parameters/manifest.json)
 
+- [x] **回调结果的直接链式成员导航**。官方 beta3 CodeEdit 在超预算项目中定位直接链式调用的 Kotlin 回调结果成员。实测尾随和括号内 lambda、准确重载及可空 `let`。类型错误、真实编译歧义或缺少关键工厂与投影候选时拒绝，原推断回调和缓冲区保全通过。[无头实跑](logs/development/beta3-p0-direct-callback-receiver-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

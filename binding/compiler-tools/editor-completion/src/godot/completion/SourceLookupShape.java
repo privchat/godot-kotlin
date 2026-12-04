@@ -1187,6 +1187,18 @@ public final class SourceLookupShape {
                     && property.getInitializer() == access;
         }
 
+        private boolean selectedCallbackReceiver(KtCallExpression producer) {
+            if (!(producer.getParent() instanceof KtQualifiedExpression qualified)
+                    || qualified.getSelectorExpression() != producer) return false;
+            KtExpression receiver = qualified;
+            for (int depth = 0; depth < 2 && receiver.getParent() instanceof KtParenthesizedExpression group
+                    && group.getExpression() == receiver; ++depth) receiver = group;
+            return receiver.getParent() instanceof KtQualifiedExpression selection
+                    && selection.getReceiverExpression() == receiver
+                    && selection.getSelectorExpression() instanceof KtCallExpression selected
+                    && selected.getCalleeExpression() == use;
+        }
+
         private boolean authoredLambdaCall(KtCallExpression call, KtNameReferenceExpression callee, int depth) {
             var list = call.getValueArgumentList();
             var arguments = list == null ? List.<ValueArgument>of() : list.getArguments();
@@ -1204,9 +1216,9 @@ public final class SourceLookupShape {
                 }
             }
             if (lambda == null || lambda.getBodyExpression() == null || !name(callee, true)) return false;
-            // A direct producer can determine an inferred local even with the caret outside its callback.
+            // Only prove an untouched callback when its result feeds an inferred local or the selected call.
             if (callee != use && !containsUse(lambda.getBodyExpression(), use)
-                    && (authoredLambdaBody || !inferredCallbackInitializer(call))) return false;
+                    && (authoredLambdaBody || !(inferredCallbackInitializer(call) || selectedCallbackReceiver(call)))) return false;
             var parameters = lambda.getValueParameters();
             if (parameters.size() > 8) return false;
             boolean inferredIt = parameters.isEmpty() && !lambda.getFunctionLiteral().hasParameterSpecification();

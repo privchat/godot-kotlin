@@ -248,6 +248,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_membership")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicomparison":
 		call_deferred("_kotlin_budget_psi_comparison")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsidirectcallback":
+		call_deferred("_kotlin_budget_psi_direct_callback")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetoverlayisolation":
 		call_deferred("_kotlin_budget_overlay_isolation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
@@ -23232,6 +23234,68 @@ func _kotlin_budget_psi_comparison() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close comparison probe")
 	print("KOTLIN_BUDGET_PSI_COMPARISON_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_direct_callback() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Direct callback requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.directcallback.*\n"
+	var row := prefix.count("\n") + 1
+	var control_source := """fun inspect(target: PreferredTarget): Int {
+    return target.aimPoint(3)
+}
+"""
+	var direct_source := """fun inspect(producer: Producer, input: PreferredInput): Int {
+    return producer.build(input) { option: PreferredInput -> option.project() }.aimPoint(3)
+}
+"""
+	var broad_source := direct_source.replace("PreferredInput", "CallbackInput")
+	var grouped_source := direct_source.replace("producer.build(input) { option: PreferredInput -> option.project() }", "(producer.build(input, { option: PreferredInput -> option.project() }))")
+	var safe_source := """fun inspect(target: PreferredTarget?): Int? {
+    return target?.let { it }?.aimPoint(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ZDirectCallbackNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var direct := await _budget_lambda_target(editor, base, prefix + direct_source,
+		"ZDirectCallbackNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var broad := await _budget_lambda_target(editor, base, prefix + broad_source,
+		"ADirectCallbackBroadAim.kt", "fun FallbackBase.aimPoint(value: Int)", row, "aimPoint")
+	var grouped := await _budget_lambda_target(editor, base, prefix + grouped_source,
+		"ZDirectCallbackNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var safe_call := await _budget_lambda_target(editor, base, prefix + safe_source,
+		"ZDirectCallbackNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	editor.text = prefix + direct_source.replace("option.project()", '"incompatible result"')
+	var wrong_type := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	editor.text = prefix + direct_source.replace("option: PreferredInput ->", "option ->")
+	var ambiguous := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	var omitted_factory := await _branch_dependency_refused(editor, base, prefix + direct_source, row, "ZDirectCallbackNarrowFactory.kt")
+	var omitted_projection := await _branch_dependency_refused(editor, base, prefix + direct_source, row, "ZDirectCallbackNarrowProject.kt")
+	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
+	print("KOTLIN_BUDGET_PSI_DIRECT_CALLBACK control=", control, " direct=", direct, " broad=", broad,
+		" grouped=", grouped, " safe_call=", safe_call, " wrong_type_refused=", wrong_type, " ambiguous_refused=", ambiguous,
+		" omitted_factory_refused=", omitted_factory, " omitted_projection_refused=", omitted_projection,
+		" disk=", disk_unchanged, " over_large_budget=", indexed)
+	_check(control and direct and broad and grouped and safe_call and wrong_type and ambiguous and omitted_factory and omitted_projection and disk_unchanged and indexed,
+		"Direct callback receiver did not preserve exact type resolution or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close direct callback probe")
+	print("KOTLIN_BUDGET_PSI_DIRECT_CALLBACK_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_overlay_isolation() -> void:

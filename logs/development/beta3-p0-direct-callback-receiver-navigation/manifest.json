@@ -1,0 +1,102 @@
+{
+  "source_commit": "14032112ed50eb57adeef06e0a46a480b3409a88",
+  "scope": "Selecting a member directly on an authored Kotlin callback result via official headless Godot CodeEdit and Kotlin FIR",
+  "editor": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_product_source": "5bdcee31063e4e0ae53d0d8a97f90a0293154a8d",
+  "native_debug_sha256": "0500098bb40f6ee61ab5536e9c92fb3c61e254501a08efde09a5588163b8795e",
+  "baseline_editor_jar_sha256": "f97b7d71b4cce1a312981c12fcce87243cef174120ca54d82c72cf8314153e82",
+  "candidate_editor_jar_sha256": "d44a5cd79ff640434a9b689bde188de2e761d9397b5fcc0c735f48bfbf60ccb2",
+  "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsidirectcallback",
+  "observations": {
+    "baseline": {
+      "exit": 1,
+      "marker": "KOTLIN_BUDGET_PSI_DIRECT_CALLBACK control=true direct=false broad=false grouped=false safe_call=false wrong_type_refused=true ambiguous_refused=true omitted_factory_refused=true omitted_projection_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "direct": "false",
+        "broad": "false",
+        "grouped": "false",
+        "safe_call": "false",
+        "wrong_type_refused": "true",
+        "ambiguous_refused": "true",
+        "omitted_factory_refused": "true",
+        "omitted_projection_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "candidate": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_DIRECT_CALLBACK control=true direct=true broad=true grouped=true safe_call=true wrong_type_refused=true ambiguous_refused=true omitted_factory_refused=true omitted_projection_refused=true disk=true over_large_budget=true",
+      "cases": {
+        "control": "true",
+        "direct": "true",
+        "broad": "true",
+        "grouped": "true",
+        "safe_call": "true",
+        "wrong_type_refused": "true",
+        "ambiguous_refused": "true",
+        "omitted_factory_refused": "true",
+        "omitted_projection_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      }
+    },
+    "callback-control": {
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_INFERRED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true] private_refused=true implicit_receiver_refused=true omitted=true disk=true over_budget=true",
+      "cases": {
+        "private_refused": "true",
+        "implicit_receiver_refused": "true",
+        "omitted": "true",
+        "disk": "true",
+        "over_budget": "true"
+      }
+    }
+  },
+  "fixture_retry": "An initial fixture quoted its deliberate bad Kotlin expression incorrectly. The syntax probe and corrected syntax log are archived. Pinned Kotlin also established that the original untyped narrow callback was ambiguous. The final fixture annotates the positive callback and checks the ambiguous expression separately. Semantic assertions use the corrected fixture.",
+  "archive": "raw.zip",
+  "archive_sha256": "da08fc45af6863f619b1ed5aba87328ab6c30c51126f4fafefc4b9c84961e101",
+  "members_sha256": {
+    "candidate.javac.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.javac.log": "0288ef6be7dec762a7d6da1895e9f62d95d688daf3e569fa5c7170c7d03decd2",
+    "source.patch": "43f0bb59487ad15b99faba75539fd3c0ed78330c42ab5e28c1e0e138554569fe",
+    "fixture.patch": "cd066f6fc486af7cd1c3f98dd2e5b71293e58b5b1bef8787d3e30a731606a71b",
+    "replay-candidate.zsh": "96cae6cc873258b1ca03eb333eea88baac01c66cc96b442f5406064763ea2436",
+    "Direct.kt": "1147bf183acc3654fe7ac2e797261b014dc956b8b1a6a68bb17daa8060d06f8f",
+    "Safe.kt": "7c1a2144bff0e0a377ba185826a7e7b880fb492907d897da7df985301bc8a2f1",
+    "baseline.Direct.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.Direct.shape": "517cc3ea990a51c3ca3a973be9e9099789ba09bf074fe206b1be86c536de04b8",
+    "baseline.Safe.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.Safe.shape": "d4ada5b9f725e7232f04152087afa9d613a671b0d3baa13d571b76a5fee4ac4e",
+    "inputs.sha256": "31a03c2325c5a2ba9d0dc3035a211695dd662118b471630367c61fc4bb329632",
+    "parse.log": "59e31791f0c9f5639f66dbd9cb3615b7419692a360a73fafc4ead5ffadb9bf3f",
+    "corrected-parse.log": "84546025945f82ee84398df781f68e26f754ce8cbdd7d057c789092312a610bf",
+    "typed-parse.log": "84546025945f82ee84398df781f68e26f754ce8cbdd7d057c789092312a610bf",
+    "Typed.kt": "a743b41481bbfbfaad0f32cb145ce2d544ab75d23c20262807a855cec22a3978",
+    "Model.kt": "2c3bda6a21a8bd90a0b10af1f1e991b36e043eeb3fddb3563083f60dceedbfb7",
+    "baseline.Typed.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.Typed.shape": "3e95896ad454c2e949a474776ac4687939aa6f6924b6ac2f233ef4bbdabf89b2",
+    "small-source.log": "485b1d2f596a17aeede03f21903256f3fb2334d3b5d9dbc420e6e136acad998e",
+    "small-source.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "typed-source.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "typed-source.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "ambiguous-baseline.log": "ccc328fc6f9680349c79334c62bf6ab508dee8bdce1a998a3262141b56d2b1e3",
+    "ambiguous-baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "ambiguous-baseline.engine.log": "e11e53c305aa754d0448a2041c42e58040e7e9e0a99e6b6d0cc7b6f4a334a914",
+    "ambiguous-candidate.log": "243f642828317694d602e64dfe2e9898637e2e49998753f536c48cf9376d84cc",
+    "ambiguous-candidate.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "ambiguous-candidate.engine.log": "4bbd49f1d90a7e69a79bfa0a9f5916351474fec2de132fc6645627c83bde89eb",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine.log": "1a3cebda71f0814b15cd359f304116f70a73183255ff67ba9865f7c359a5c9af",
+    "baseline.log": "ccc328fc6f9680349c79334c62bf6ab508dee8bdce1a998a3262141b56d2b1e3",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine.log": "1c3ffe984ef38c13ab3402bf1d372be6f85d97c87fde60799c3102fd84739524",
+    "candidate.log": "6e6ba79f1f54f00e3649f79520c2262bd5aab962d5ceb3480330a4b97ea511af",
+    "callback-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "callback-control.engine.log": "a7ab94eb70214641ea022b1f2858fd0438f4ca7ad4b32f371b2e791fe8c80159",
+    "callback-control.log": "8adc610a3abcd14ac5235e5653e06e7ed3cd25dbf6e14503f1bf96f628b010d8"
+  }
+}
