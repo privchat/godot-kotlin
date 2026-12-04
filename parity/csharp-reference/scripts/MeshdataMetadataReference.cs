@@ -15,9 +15,9 @@ public partial class MeshdataMetadataReference : Node
         using var offsets = vertex["offsets"];
         using var indices = face[1];
         using var empty = face[2];
-        var vertexAsset = vertexAssetValue.AsGodotObject();
-        var edgeAsset = edgeValue.AsGodotObject();
-        var faceAsset = faceAssetValue.AsGodotObject();
+        using var vertexAsset = vertexAssetValue.AsGodotObject();
+        using var edgeAsset = edgeValue.AsGodotObject();
+        using var faceAsset = faceAssetValue.AsGodotObject();
 
         tool.SetVertex(0, new Vector3(-1, 0, 0));
         bool committed = tool.CommitToSurface(mesh) == Error.Ok;
