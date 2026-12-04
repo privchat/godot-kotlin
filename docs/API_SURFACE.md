@@ -386,6 +386,8 @@ ShapeCast2D 和 ShapeCast3D 的 `collisionSnapshot()` 读取上次扫掠的安�
 
 `GLTFDocumentExtension` 的动画指针映射回调可返回 `GltfObjectModelMapping?`。导入方案须提供节点路径，导出方案须提供 JSON 指针。绑定在同次回调中创建映射并归还 Kotlin 引用，已发布的结果由引擎持有。原有直接返回对象的调用方式仍可用。官方普通版与 .NET beta3 验证两轮真实 GLB 保存、读回和动画播放，扩展持续注册期间映射随 GLTFState 释放。[验收](../logs/development/beta3-p0-gltf-pointer-handoff/result.json)
 
+`GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 `getJointBoneIndices`／`setJointBoneIndices`、`getJointNamesByIndex`／`setJointNamesByIndex`、`getGltfNodesByBone`／`setGltfNodesByBone` 保留整数键及原生值。索引和整数值须在 Int32 范围内。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
+
 `VisualShaderNodeCustom` 的 `_get_input_port_count`、`_get_output_port_count`、`_get_property_count` 及 `_get_default_input_port` 按原生 Int32 校验。超宽返回按 0 处理。官方 beta3 对照通过实际图的 `can_connect_nodes()`、选项枚举和 `get_default_input_port()` 核对。[验收证据](../logs/development/beta3-p0-visual-shader-int32-callbacks/result.json)
 
 可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json) 官方 .NET 对照中四次有效 Int32 选择及保存重载均通过。[C# 无头对照](../logs/development/beta3-p0-round222-visual-shader-csharp-control/manifest.json)

@@ -1928,6 +1928,14 @@ val typedAnimationNameMethods = mapOf(
     "AnimationPlayer.get_queue" to "getQueuedAnimationNames",
 )
 
+data class GltfIndexDictionary(val name: String, val valueType: String, val builtin: String)
+
+val gltfIndexDictionaries = mapOf(
+    "GLTFSkin.joint_i_to_bone_i" to GltfIndexDictionary("JointBoneIndices", "Long", "INT"),
+    "GLTFSkin.joint_i_to_name" to GltfIndexDictionary("JointNamesByIndex", "String", "STRING"),
+    "GLTFSkeleton.godot_bone_node" to GltfIndexDictionary("GltfNodesByBone", "Long", "INT"),
+)
+
 fun renderMethod(member: GenMethod, extension: Boolean): String {
     val indent = if (extension) "" else "    "
     val target = when {
@@ -1966,6 +1974,24 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
                     append(indent).append("fun ${target}setPacketPages(pages: $pages) =\n")
                     append(indent).append("    EngineCall.void($arguments, godot.binding.packedBytePagesSArg(pages))\n")
                 }
+            }
+        }
+        val accessor = member.engineName.removePrefix("get_").removePrefix("set_")
+        gltfIndexDictionaries["${member.declaring}.$accessor"]?.let { shape ->
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            val dictionary = "Map<Long, ${shape.valueType}>"
+            if (member.engineName.startsWith("get_")) {
+                check(member.returnType == "Dictionary" && member.declaredArgs == 0 && !member.isStatic)
+                append(indent).append("/** Detached snapshot of the native glTF index dictionary. */\n")
+                append(indent).append("fun ${target}get${shape.name}(): $dictionary =\n")
+                append(indent).append("    EngineCall.typedDictionary($arguments)\n")
+            } else {
+                check(member.engineName.startsWith("set_") && member.returnType == null &&
+                    member.declaredArgs == 1 && !member.isStatic)
+                val writer = "godot.binding.gltfIndexDictionarySArg(values, godot.gdext.GDEXTENSION_VARIANT_TYPE_${shape.builtin})"
+                append(indent).append("/** Replace the native map after validating every signed 32-bit index. */\n")
+                append(indent).append("fun ${target}set${shape.name}(values: $dictionary) =\n")
+                append(indent).append("    EngineCall.void($arguments, $writer)\n")
             }
         }
         val typedName = typedAnimationNameMethods["${member.declaring}.${member.engineName}"]

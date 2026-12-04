@@ -97,6 +97,8 @@
 
 - [x] **区间成员条件的分支导航**。官方 beta3 CodeEdit 在超预算项目中核对 `in`／`!in` 的 `contains` 和自定义区间构建候选。直接调用、带主语的 when 和推断局部变量跳转正确；操作数错型或关键候选遗漏时拒绝，保持缓冲区和磁盘内容。[无头实跑](logs/development/beta3-p0-membership-branch-navigation/manifest.json)
 
+- [x] **glTF 蒙皮和骨骼的整数键字典**。`GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。[双引擎实跑](logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

@@ -1,0 +1,117 @@
+{
+  "base": "edc76e09f094251cfc9fc695f43cf7d3b7ae2815",
+  "headless": true,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "commands": {
+    "build": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "comparator": "python3 -B -u <scratch>/gate.py candidate"
+  },
+  "entrypoint": "Official GLTFDocument.append_from_scene gathers Skeleton3D/skin associations and names; Kotlin sets the native bone-to-node map before real GLB generation. A root bone animation is consequently written to the alternative native glTF node, then imported back into a real two-bone skeleton.",
+  "compatibility": "Previous String-keyed Kotlin methods are emitted with identical definitions. New exact integer-map entry points are opt-in. GetJointIToName exposes String values from the pinned native engine despite internal StringName storage.",
+  "review": "The former validator read caller Map entries twice. Each typed setter now captures and validates the same entry once. A local anonymous Map changes its content after the first read, exercising all three typed routes. The first draft of that fixture used a nested named class, which the script generator refused before compiling; the engine result uses the local object.",
+  "validation": "Signed Int32 key/value bounds, Unicode and empty names, entire update refusal on 6 bad inputs, validation and encoding use one traversal of changing caller maps, storage reload in .tres/.res, clear, and release. Inputs are scalar-only, no live Object values.",
+  "exits": {
+    "control.exit": 0,
+    "candidate.build.exit": 0,
+    "candidate.exit": 0
+  },
+  "stages": {
+    "candidate": {
+      "headless": true,
+      "archive": {
+        "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+        "release_published_at": "2026-11-09T16:16:14Z",
+        "uploader": "GodotBuilder",
+        "published_size": 91690408,
+        "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "local_size": 91690408,
+        "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+        "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+        "matches": true
+      },
+      "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "engine_dotnet_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "native_sha256": "f723878abeb8d1e03fcee9e2997d09cd4a88b1cedcd64d85121ce1f5b16f48f8",
+      "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+      "dotnet_build": {
+        "exit": 0,
+        "seconds": 1.4
+      },
+      "gltf_index_dictionaries": {
+        "csharp": {
+          "exit": 0,
+          "seconds": 0.4,
+          "workflow": [
+            "GLTF_INDEX_DICT_SHARED appended=true remapped=true animated=true skinned=true reimported=true replaced=true text=true binary=true cleared=true cleaned=true"
+          ],
+          "native": [],
+          "diagnostics": [],
+          "log": "csharp-reference-gltf-index-dictionaries-csharp.log",
+          "passed": true
+        },
+        "kotlin": {
+          "exit": 0,
+          "seconds": 0.9,
+          "workflow": [
+            "GLTF_INDEX_DICT_SHARED appended=true remapped=true animated=true skinned=true reimported=true replaced=true text=true binary=true cleared=true cleaned=true"
+          ],
+          "native": [
+            "GLTF_INDEX_DICT_NATIVE refused=true captured_once=true"
+          ],
+          "diagnostics": [],
+          "log": "csharp-reference-gltf-index-dictionaries-kotlin.log",
+          "passed": true,
+          "cleanup": {
+            "instance_create": "1",
+            "instance_free": "1",
+            "instances_alive": "0",
+            "pending_release": "0",
+            "owned_live": "0",
+            "script_refs_held": "0"
+          }
+        },
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "sha256": {
+    "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "engine_dotnet_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "raw.zip": "07fa66f653c069216eb60936ff4183cf039dc25897018a85a4fb431649d88abb"
+  },
+  "members_sha256": {
+    "source.patch": "d2f9f5b1c4eb026eb193455843ed465a2a7450f6e4270cc938f4d71cd30fef4e",
+    "gate.py": "c0fa5b5c6d3f0a6cdd865a94668f0fa1986b0e977de7c3da463a1fcfc876e854",
+    "candidate.zsh": "602970f7e0ad8502a4221871ec1370ee2751cb4d1c4946503014427ef84449e8",
+    "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+    "control.py": "69cc8ade782989c3d26c3a5a0c983089cae1912ca8f035e472074f40a8fb14dc",
+    "control.zsh": "9f6e1f03cbf71edb06d95a3b300d01d994f49b2c4ffed7ab4bc3e4ee3bfe9c18",
+    "report.py": "17105fa23bbc80294ca6d7be227cc8b36b648d17e83fd18098e08db4f88b2741",
+    "candidate.script-table.kt": "7a7595aaeee04cfcd014133dbf277e7cd96a1c5058002beded088a136c1b11bd",
+    "candidate.library.sha256": "ebdb7c2afcb15896e2e5703ee339a7e3b80a2d90fac5284336709763471b1da6",
+    "candidate.build.log": "0edd242b8d6cbee25a0c6e4a535c820e14f842f999291925848fa2887f67ce35",
+    "candidate.log": "91c804eda31e071563549e4fa829205202acd48350fcbce092d38df09bf2e70a",
+    "control.log": "d15f2905081111367c1734fbdeedb80b9467beb2b6c01f9f3e47c291c590bfa3",
+    "candidate/result.json": "736f81b519f97695ba82152d91be60a83cf041923cb2ecd98860e2cb039a8a4b",
+    "fixture-nested-class-refusal.log": "b5eb1f7b7fdb76587b876bc14b166e934cf29e08b66073a952c2591453d0c588",
+    "fixture-nested-class-refusal.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine-gltfskin.kt": "4d19de59d3977f6f035ad037eff01a1792d0dce4e86e78c7b9c45593a5b5986f",
+    "candidate.engine-gltfskin.kt": "932db1db5e4ac53dba33f6976d88da849af6a6970bc27de2a83c98eba42c21f3",
+    "baseline.engine-gltfskeleton.kt": "bcc586b251456c8a37296a01ae3193fb5aa48a6cf5e2ef384ae41f0aa4c86cbc",
+    "candidate.engine-gltfskeleton.kt": "cf9cde96a78ac7bb66a55be00f336b415e6b6fadbcd99336859990c1aa67478e",
+    "control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "control/logs/csharp-gltf-index-runtime.log": "4913758a71bc47c938a91e7347a1df61e7c9e5dc1b7d04f180811928878ca1f4",
+    "control/logs/dotnet-build.log": "2f590edc08e544578a39d89b8e9961112ad88938ddf1eaf0e18e873488a52fc3",
+    "control/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "candidate/logs/csharp-reference-gltf-index-dictionaries-csharp.log": "e8b45a6b25ff0c6b85c37430fcca5e458bf1be2967c0c9019dcf9bf4db597fe9",
+    "candidate/logs/csharp-reference-gltf-index-dictionaries-kotlin.log": "5ed5ba7b7bf9cb63cf07fd486d3286e3fdd24ff0020a41e4d4abaec8df8617fa",
+    "candidate/logs/dotnet-build.log": "2bbb1c88480e9815e78e59430a9830dd51493d4e4e14cf71e08fb29eb453a0dd",
+    "candidate/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "candidate/logs/official-standard-engine-codesign.log": "7f519f5cbd5a0d834de1269d1b609cd91212b50fed8829b015a0fb1157505014"
+  }
+}

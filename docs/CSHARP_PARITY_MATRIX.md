@@ -904,6 +904,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 自定义 `CameraFeed._set_format` 可接收 `CameraFeedFormatParameters`，将文本、数值、布尔、空值及有界嵌套容器作为脱离引擎引用的参数快照。官方 beta3 标准版和 .NET 版通过合成相机的实际 `set_format` 验证参数应用与注册释放。Kotlin 在用户回调前整次拒绝七类无效参数。实体摄像头与 GPU 继续待验。 [双引擎实跑](../logs/development/beta3-p0-round223-camera-format-parameters/manifest.json)
 
+`GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
+
 官方 beta3 编辑器工作流合并验收含 CodeEdit、实际远程断点、Inspector、精确字节合并和 C# 对照。 [实跑证据](../logs/development/beta3-editor-workflows-consolidated/README.md)
 
 官方 beta3 新验收包括附件嵌套类型定位、动态除数保守断点、原生与 C# 行字典对照和 Git 绝对路径。 [实跑证据](../logs/development/beta3-bounded-container-navigation-git/README.md)

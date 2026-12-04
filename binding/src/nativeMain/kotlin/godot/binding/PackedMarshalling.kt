@@ -90,6 +90,21 @@ internal fun typedDictionarySArg(
         requireNotNull(containerValue(value)) { "Unsupported typed Dictionary value" }
 }, keyBuiltin.toLong(), valueBuiltin.toLong())
 
+/** GLTF skins and skeletons use native signed Int32 indices. Validate the full update before dispatch. */
+internal fun gltfIndexDictionarySArg(values: Map<Long, Any>, valueBuiltin: GDExtensionVariantType): SArg {
+    val int32 = Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+    val entries = values.entries.map { (index, value) ->
+        require(index in int32) { "glTF dictionary key $index does not fit native Int32" }
+        val encoded = when {
+            valueBuiltin == GDEXTENSION_VARIANT_TYPE_INT && value is Long && value in int32 -> CValue.Number(value)
+            valueBuiltin == GDEXTENSION_VARIANT_TYPE_STRING && value is String && '\u0000' !in value -> CValue.Text(value)
+            else -> throw IllegalArgumentException("Invalid glTF dictionary value at index $index")
+        }
+        CValue.Number(index) to encoded
+    }
+    return SArg.Entries(entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), valueBuiltin.toLong(), rejectDuplicateKeys = true)
+}
+
 /** Mesh LOD dictionaries have numeric distances. Preserve the previous String-keyed call spelling. */
 internal fun meshLodsSArg(values: Map<out Any, Any?>): SArg =
     SArg.Entries(values.entries.map { (key, value) ->

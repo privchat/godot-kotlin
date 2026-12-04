@@ -1258,6 +1258,36 @@ def compare_gltf_image_decoder(binary, project, env, dev):
     return result
 
 
+def compare_gltf_index_dictionaries(binary, project, env, dev):
+    driver = ROOT / "parity/gltf-index-dictionaries/probe.gd"
+    reference = project / "gltf_index_dictionaries_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_gltf_index_dictionaries.kt", "GltfIndexDictionariesReference.cs"))
+    expected = ("GLTF_INDEX_DICT_SHARED appended=true remapped=true animated=true skinned=true reimported=true "
+                "replaced=true text=true binary=true cleared=true cleaned=true")
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-gltf-index-dictionaries-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        workflow = prefixed(output, "GLTF_INDEX_DICT_SHARED ")
+        completed = prefixed(output, "GLTF_INDEX_DICT_RESULT ")
+        native = prefixed(output, "GLTF_INDEX_DICT_NATIVE ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        passed = (code == 0 and workflow == [expected] and completed == ["GLTF_INDEX_DICT_RESULT failures=0"]
+                  and not diagnostics and not re.search(r"Leaked instance|leaked at exit", output)
+                  and native == (["GLTF_INDEX_DICT_NATIVE refused=true captured_once=true"] if lang == "kotlin" else []))
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "native": native,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_gltf_animation_pointer(binary, project, env, dev):
     driver = ROOT / "parity/gltf-animation-pointer/probe.gd"
     reference = project / "gltf_animation_pointer_probe.gd"
@@ -5170,6 +5200,9 @@ def main():
     gltf_export_report = compare_gltf_node_export(binary, project, env, dev)
     report["gltf_node_export"] = gltf_export_report
     print(f"gltf_node_export: {'passed' if gltf_export_report['passed'] else 'FAILED'}")
+    gltf_index_dictionaries_report = compare_gltf_index_dictionaries(binary, project, env, dev)
+    report["gltf_index_dictionaries"] = gltf_index_dictionaries_report
+    print(f"gltf_index_dictionaries: {'passed' if gltf_index_dictionaries_report['passed'] else 'FAILED'}")
     gltf_animation_pointer_report = compare_gltf_animation_pointer(binary, project, env, dev)
     report["gltf_animation_pointer"] = gltf_animation_pointer_report
     print(f"gltf_animation_pointer: {'passed' if gltf_animation_pointer_report['passed'] else 'FAILED'}")
@@ -5666,6 +5699,7 @@ def main():
     report["passed"] = report["passed"] and editor_dock_layout_report["passed"]
     report["passed"] = report["passed"] and scene_state_snapshot_report["passed"]
     report["passed"] = report["passed"] and csharp_pull_rebuild_report["passed"]
+    report["passed"] = report["passed"] and gltf_index_dictionaries_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
