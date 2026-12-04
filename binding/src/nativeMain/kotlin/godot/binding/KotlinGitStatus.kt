@@ -733,11 +733,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
                         it.startsWith("diff --cc ") || it.startsWith("diff --combined ") ||
                             it.startsWith("* Unmerged path ")
                     }) {
-                    // Godot displays two-way rows. Keep the actual worktree contents and
-                    // use the ancestor when there is one, otherwise the first available side.
-                    val unmerged = gitRead(instance, "ls-files", "--unmerged", *path.toTypedArray()) ?: return
-                    val against = conflictComparisonStage(unmerged, id) ?: return
-                    gitRead(instance, *(query + against + path).toTypedArray()) ?: return
+                    conflictWorktreePatch(instance, query, id) ?: return
                 } else patch
                 gitPatch(preview, commitHistory = false, editorPresentation = true)
             }
@@ -751,7 +747,21 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     fillVirtualArray(result, files)
 }
 
-private fun conflictComparisonStage(unmerged: String, path: String): String? {
+/** Compare the edited worktree to the first index stage with a real two-way delta. */
+private fun conflictWorktreePatch(instance: GDExtensionClassInstancePtr?, query: List<String>, path: String): String? {
+    val selection = listOf("--", path)
+    val unmerged = gitRead(instance, "ls-files", "--unmerged", *selection.toTypedArray()) ?: return null
+    val comparisons = conflictComparisonStages(unmerged, path) ?: return null
+    // An author can resolve the text to match an existing stage without staging it.
+    // Try the next available baseline before presenting an empty conflict preview.
+    for (against in comparisons) {
+        val patch = gitRead(instance, *(query + against + selection).toTypedArray()) ?: return null
+        if (patch.lineSequence().any { it.startsWith("diff --git ") }) return patch
+    }
+    return ""
+}
+
+private fun conflictComparisonStages(unmerged: String, path: String): List<String>? {
     val stages = mutableSetOf<String>()
     for (row in unmerged.lineSequence().filter { it.isNotEmpty() }) {
         val fields = row.substringBefore('\t').split(' ')
@@ -759,12 +769,9 @@ private fun conflictComparisonStage(unmerged: String, path: String): String? {
             decodeGitPath(row.substringAfter('\t', "")) != path ||
             fields[2] !in setOf("1", "2", "3") || !stages.add(fields[2])) return null
     }
-    return when {
-        "1" in stages -> "--base"
-        "2" in stages -> "--ours"
-        "3" in stages -> "--theirs"
-        else -> null
-    }
+    if (stages.isEmpty()) return null
+    return listOfNotNull("--base".takeIf { "1" in stages }, "--ours".takeIf { "2" in stages },
+        "--theirs".takeIf { "3" in stages })
 }
 
 /**

@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-06 · 已编辑未暂存的 Git 冲突预览**。工作区已手工解冲突且内容等于共同祖先或己方时，原生面板改用仍有真实差异的另一索引阶段。官方 beta3 实跑六个文件、12 个 Split 与 Unified 视图，四个曾为空的预览准确显示手工编辑结果，不复写冲突标记。工作区、索引、合并状态和引用保全，空白与 19 项相邻编辑器检查通过。 [实跑证据](logs/development/beta3-p0-vcs-edited-conflict-preview/manifest.json)
+
 - [x] **P0-01 · Elvis、if 和 when 结果的成员补全**。选项可从每个分支均具备词法值证明的复合接收者产生。806 文件 CodeEdit 用例从 1/5 恢复为 5/5，覆盖窄型和公共父类型，以及完整 if 与 when。遗漏精确属性或扩展时拒绝，未保存文本和磁盘保全。正式预算组与长缓冲跳转均通过。 [实跑证据](logs/development/beta3-p0-conditional-result-menu/manifest.json)
 
 - [x] **主线联合复验 · 方法结果补全、自定义值调试、建模材质与 Git 冲突**。干净提交 `40815d330` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-method-not-material-conflict/manifest.json)

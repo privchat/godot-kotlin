@@ -1,0 +1,48 @@
+{
+  "source_commit": "c5a743dccc22076ce215e976578a0768cc11912d",
+  "headless": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "a60dc8e7a19bf2b5322667818bd9bc5ad272493a15991696a1cb3929ffcfd4e8",
+  "scope": "Godot native Git Split and Unified views for six real unmerged files. An edited, unstaged resolution that matches one stage is compared to the next available side with a real delta.",
+  "paths": [
+    "both \u96ea.txt",
+    "add both.txt",
+    "delete ours.txt",
+    "delete theirs.txt",
+    "edited to ancestor.txt",
+    "edited to ours.txt"
+  ],
+  "views": 12,
+  "products_unchanged": true,
+  "file_index_refs_and_merge_head_preserved": true,
+  "exits": {
+    "baseline": 1,
+    "candidate.build": 0,
+    "candidate": 0,
+    "whitespace": 0,
+    "editor": 0
+  },
+  "archive": {
+    "sha256": "c11c5bb564491869c9cefef1f2f99ad2980de4b85f7274568b253a3e73eb6e1a",
+    "members": {
+      "baseline.log": "5bbbda46551ac5ce157cd06bc4967d4af51d25f438c87a865c57e7ea401e91bf",
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "candidate.build.log": "f1cf9713eb4880abba83e1230f6bd7606f48af426b470520eb10eec8435f89da",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.log": "cfba2b1ed605d1ec597b80f1a683b40fb719cf7fe9cc5d9ec239e8e35adeee50",
+      "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "whitespace.log": "06bedacbc5117c458d29f726b66db057d65c59aab3c1148d052156d7b5e874bf",
+      "whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "editor.log": "d61eee1cdc2884a21b2922e3dc65eef51989dde1322128f64564dd2f41d2fb03",
+      "editor.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "ecd88c2ed7f1378dbe4612690d1affda95434792be3541c3e3945cdabad07712",
+      "source.patch": "585688580cf150fc1fc358286f9f0d01abcb8399013ab3792c8aacf861557837",
+      "products.before.sha256": "96d533dc7ab450247d6dc8575e2b31418bac2e5c72d6a891495dd565448e3de8",
+      "products.after.sha256": "96d533dc7ab450247d6dc8575e2b31418bac2e5c72d6a891495dd565448e3de8",
+      "editor.json": "1c5c4777763df6d8cd55dace920fe9bc0b37d61b98cde9412fad9981bfaad6a0",
+      "baseline-native.sha256": "32af544ef1a08f87c3c9d39a99328af423ba6f209aac07d11745ed7a8ed33563",
+      "baseline-native-source-sha": "be8ed8dcf5dc7661dc44912357fd6ce85bb25078babf976787ad7ccc0cb97164"
+    }
+  }
+}

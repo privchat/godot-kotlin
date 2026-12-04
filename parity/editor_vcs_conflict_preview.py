@@ -26,7 +26,9 @@ func _run() -> void:
 		"both 雪.txt": ["Common ancestor", "<<<<<<< HEAD", "Ours text", "Theirs text", ">>>>>>> fixture-other"],
 		"add both.txt": ["<<<<<<< HEAD", "Ours addition", "Theirs addition", ">>>>>>> fixture-other"],
 		"delete ours.txt": ["Delete ours ancestor", "Delete ours changed"],
-		"delete theirs.txt": ["Delete theirs ancestor", "Delete theirs changed"]
+		"delete theirs.txt": ["Delete theirs ancestor", "Delete theirs changed"],
+		"edited to ancestor.txt": ["Ancestor resolution", "Ours changed"],
+		"edited to ours.txt": ["Ours resolution", "Theirs resolution"]
 	}
 	var shown: Dictionary = {}
 	var passed := view != null
@@ -50,6 +52,8 @@ func _run() -> void:
 					var correct := "@@" in rendered
 					for content in cases[path]:
 						correct = correct and content in rendered
+					if path.begins_with("edited to "):
+						correct = correct and "<<<<<<<" not in rendered and ">>>>>>>" not in rendered
 					print("VCS_NATIVE_CONFLICT_VIEW path=", path, " mode=", mode, " rendered=", correct)
 					if not correct:
 						print("VCS_NATIVE_CONFLICT_RENDERED ", rendered.c_escape())
@@ -76,24 +80,31 @@ def prepare_conflicts(project):
     addition = project / "add both.txt"
     ours_deleted = project / "delete ours.txt"
     theirs_deleted = project / "delete theirs.txt"
+    edited_to_base = project / "edited to ancestor.txt"
+    edited_to_ours = project / "edited to ours.txt"
+    edited_to_base.write_text("Ancestor resolution\n")
     both.write_text("Common ancestor\n")
     ours_deleted.write_text("Delete ours ancestor\n")
     theirs_deleted.write_text("Delete theirs ancestor\n")
-    git(project, "add", "--", both.name, ours_deleted.name, theirs_deleted.name)
+    git(project, "add", "--", both.name, ours_deleted.name, theirs_deleted.name, edited_to_base.name)
     git(project, *identity, "commit", "-qm", "Common ancestor")
     git(project, "switch", "-qc", "fixture-other")
     both.write_text("Theirs text\n")
     addition.write_text("Theirs addition\n")
     ours_deleted.write_text("Delete ours changed\n")
     git(project, "rm", "--", theirs_deleted.name)
-    git(project, "add", "--", both.name, addition.name, ours_deleted.name)
+    edited_to_base.write_text("Theirs changed\n")
+    edited_to_ours.write_text("Theirs resolution\n")
+    git(project, "add", "--", both.name, addition.name, ours_deleted.name, edited_to_base.name, edited_to_ours.name)
     git(project, *identity, "commit", "-qm", "Theirs")
     git(project, "switch", "-q", "main")
     both.write_text("Ours text\n")
     addition.write_text("Ours addition\n")
     theirs_deleted.write_text("Delete theirs changed\n")
     git(project, "rm", "--", ours_deleted.name)
-    git(project, "add", "--", both.name, addition.name, theirs_deleted.name)
+    edited_to_base.write_text("Ours changed\n")
+    edited_to_ours.write_text("Ours resolution\n")
+    git(project, "add", "--", both.name, addition.name, theirs_deleted.name, edited_to_base.name, edited_to_ours.name)
     git(project, *identity, "commit", "-qm", "Ours")
     try:
         git(project, *identity, "merge", "--no-edit", "fixture-other")
@@ -103,8 +114,11 @@ def prepare_conflicts(project):
         print(error.stdout, end="")
     else:
         raise RuntimeError("The four conflicts were not created")
-    assert len(git(project, "ls-files", "--unmerged").splitlines()) == 9
-    return both, addition, ours_deleted, theirs_deleted
+    # The author has edited both results, but neither resolution is staged yet.
+    edited_to_base.write_text("Ancestor resolution\n")
+    edited_to_ours.write_text("Ours resolution\n")
+    assert len(git(project, "ls-files", "--unmerged").splitlines()) == 14
+    return both, addition, ours_deleted, theirs_deleted, edited_to_base, edited_to_ours
 
 
 def main():
@@ -129,7 +143,7 @@ def main():
         finally:
             assert all(path.read_bytes() == before for path, before in snapshot.items())
             assert not list(admin.rglob("*.lock"))
-        assert "VCS_NATIVE_CONFLICT_PREVIEW files=4 ok=true" in result["output"]
+        assert "VCS_NATIVE_CONFLICT_PREVIEW files=6 ok=true" in result["output"]
         assert "KotlinGitStatus factory: allocated=1 freed=1 live=0" in result["output"]
         assert "ERROR:" not in result["output"]
         print("VCS_NATIVE_CONFLICT_STATE worktree=true index=true refs=true merge_head=true")
