@@ -2046,6 +2046,12 @@ typealias ContextCall = context(ContextEnv) (Int) -> ContextResult
                             "package proof.contextual\nfun chooseContextual(step: context(ContextEnv) (Int) -> ContextResult): Int = 1\n")
                         (sources / "AContextualBroad.kt").write_text(
                             "package proof.contextual\nfun chooseContextual(step: Any): Int = 0\n")
+                        (sources / "ZContextExtensionExact.kt").write_text(
+                            "package proof.contextual\ncontext(_: ContextEnv)\n"
+                            "fun ContextTarget.aimPoint(input: Int): Int = input\n")
+                        (sources / "AContextExtensionBroad.kt").write_text(
+                            "package proof.contextual\ncontext(_: ContextEnv)\n"
+                            "fun ContextTarget.aimPoint(input: Any): Int = 0\n")
                     if mode in ("kbudgetpsiinheritance", "kbudgetpsiparentarguments"):
                         (sources / "RootModel.kt").write_text("""package proof.inherited
 open class RootModel<T> {

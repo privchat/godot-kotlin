@@ -269,6 +269,7 @@ public final class SourceLookupShape {
         private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
+        private boolean contextualExtensionReceiver;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
         private PsiElement envelope;
@@ -293,9 +294,11 @@ public final class SourceLookupShape {
             }
             if (localDepth > 0 && (isTypeSegment(use) || selectedFunction.getBodyExpression() == null
                     || !PsiTreeUtil.isAncestor(selectedFunction.getBodyExpression(), use, false))) return null;
-            if (function.getReceiverTypeReference() != null
-                    || !function.getContextReceivers().isEmpty() || !function.getTypeParameters().isEmpty()
+            var extensionReceiver = function.getReceiverTypeReference();
+            if (!function.getContextReceivers().isEmpty() || !function.getTypeParameters().isEmpty()
                     || function.getValueParameters().size() > 16 || function.getContextParameters().size() > 8) return null;
+            if (extensionReceiver != null && (function.getParent() != file || localDepth != 0
+                    || function.getContextParameters().isEmpty())) return null;
 
             KtClass owner = null;
             if (function.getParent() != file) {
@@ -311,6 +314,13 @@ public final class SourceLookupShape {
             scope.namedLocalScope = localDepth > 0;
             scope.effects = function.hasModifier(KtTokens.SUSPEND_KEYWORD) || !function.getContextParameters().isEmpty();
             if (owner != null && !scope.ownerSignature()) return null;
+            if (extensionReceiver != null) {
+                if (!scope.type(extensionReceiver)) return null;
+                // FIR selects context arguments and dispatches using this written receiver type.
+                // Keep both in the same closure for unqualified and explicit calls.
+                scope.contextualExtensionReceiver = true;
+                scope.receiverChain = true;
+            }
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
             for (var parameter : function.getContextParameters()) {
                 if (!authoredContext(parameter)) return null;
@@ -1042,6 +1052,8 @@ public final class SourceLookupShape {
         private boolean receiver(KtExpression receiver, int depth) {
             if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
+                if (contextualExtensionReceiver)
+                    return !authoredLambdaBody && explicitThis.getTargetLabel() == null;
                 return currentOwnerReceiver(explicitThis);
             }
             if (receiver instanceof KtSuperExpression parent) {

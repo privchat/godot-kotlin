@@ -21816,6 +21816,17 @@ fun inspect(step: ChosenContextCall): ContextResult {
 	if restore != null:
 		restore.store_string(exact)
 		restore.close()
+	var contextual_extension := """context(environment: ContextEnv)
+fun ContextTarget.inspect(): Int = this.aimPoint(3)
+"""
+	var extension_source := prefix + contextual_extension
+	var explicit_extension := await _budget_lambda_target(editor, base, extension_source,
+		"ZContextExtensionExact.kt", "fun ContextTarget.aimPoint(input: Int)", row + 1, "aimPoint")
+	var implicit_extension := await _budget_lambda_target(editor, base,
+		prefix + contextual_extension.replace("environment:", "_:").replace("this.aimPoint(3)", "aimPoint(true)"),
+		"AContextExtensionBroad.kt", "fun ContextTarget.aimPoint(input: Any)", row + 1, "aimPoint")
+	var extension_omitted := await _branch_dependency_refused(editor, base, extension_source,
+		row + 1, "ZContextExtensionExact.kt")
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_CONTEXT_TYPES context_leaf=", context_leaf_ok, " nullable_result=", nullable_result_ok,
@@ -21824,6 +21835,10 @@ fun inspect(step: ChosenContextCall): ContextResult {
 		" alias_invoke=", alias_invoke_ok, " exact_overload=", exact_ok, " suspend_invoke=", suspended_ok,
 		" wrong_argument_refused=", refusals[0], " missing_context_refused=", refusals[1], " ambiguous_context_refused=", refusals[2],
 		" omitted_contextual_overload_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+	print("KOTLIN_BUDGET_PSI_CONTEXT_EXTENSION explicit_receiver=", explicit_extension,
+		" implicit_receiver=", implicit_extension, " omitted_contextual_extension_refused=", extension_omitted,
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(explicit_extension and implicit_extension and extension_omitted, "contextual extension receiver lost its exact closure")
 	_check(context_leaf_ok and nullable_result_ok and receiver_leaf_ok and explicit_ok and guarded_ok and anonymous_ok and extension_ok
 		and alias_leaf_ok and alias_invoke_ok and exact_ok and suspended_ok and not refusals.has(false) and omitted and unchanged and indexed,
 		"context function type scope selected an incorrect declaration or ignored an invalid call")
