@@ -2872,6 +2872,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 新冻结 `dbe69d0ef` 的第 4 步已通过初期十组 Git 工作树核销，覆盖 138 个恢复、目录、路径和文件测试。整步继续运行。 [原始退出记录](../logs/development/beta3-formal-dbe-linked-files/manifest.json)。同一冻结提交随后通过另外 28 组，合计 38 组。第 4 步仍待整组退出。[后 28 组原始结果](../logs/development/beta3-formal-dbe-linked-pull-complete/manifest.json)
 
+同一冻结提交的编译器大图和 CodeEdit 补全两组均退出 0。大图含 1116 个文件，草稿重编译及磁盘保全通过。补全组 46 个模式通过。[原始退出码与产物摘要](../logs/development/beta3-formal-dbe-codeedit-completion/manifest.json)
+
 同一冻结提交的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)

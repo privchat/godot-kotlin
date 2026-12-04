@@ -1,0 +1,88 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "stage": 4,
+  "frozen_ci_state_at_capture": "running",
+  "groups": {
+    "editor-compiler-graph": {
+      "exit": 0,
+      "cases": [
+        "kcompilercompletion"
+      ]
+    },
+    "editor-completion": {
+      "exit": 0,
+      "cases": [
+        "kcompletion",
+        "kbinaryreferences",
+        "kbinaryaliaschain",
+        "kbinaryparameterizedalias",
+        "kattachedbarecompletion",
+        "kcontextexactcompletion",
+        "kcontextmembercompletion",
+        "kmembervisibilitycompletion",
+        "kobjectextensioncompletion",
+        "kboundreceivercompletion",
+        "kintersectioncompletion",
+        "ktypeannotationlookup",
+        "ktypeparameterlookup",
+        "kscopedbindinglookup",
+        "kbackingfieldlookup",
+        "kthisreceiverlookup",
+        "kthislabellookup",
+        "kextensionreceiverlookup",
+        "ksuperreceiverlookup",
+        "kreturnlabellookup",
+        "klooplabellookup",
+        "kannotationnamelookup",
+        "kannotationcompletion",
+        "knamedargumentcompletion",
+        "kannotationargumentlabels",
+        "kannotationvararglabels",
+        "kquotedlabelmiddle",
+        "kquotedlabelglyphs",
+        "kdelegatedargumentlabels",
+        "kinheritedargumentlabels",
+        "kconstructoraliasargumentlabels",
+        "kannotationpackages",
+        "kimportlookup",
+        "kbareexpressioncompletion",
+        "kindexedbarepackages",
+        "kqualifiedpackagecalls",
+        "kindexednestedsingletons",
+        "kindexedconstructoraliases",
+        "kparameterlookup",
+        "kfunctionvaluelookup",
+        "kbudgetgroupedreceiver",
+        "kbudgetdefaultedreceiver",
+        "kbudgetboundedreceiver",
+        "kbudgetgenericreceiver",
+        "kbudgetwherereceiver",
+        "kcalllambdacompletion"
+      ]
+    }
+  },
+  "product_sha256_at_capture": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "04175dd7a41ff06e483d3b1e78327920b861799b8405ec06a92a45294dc27a1d",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "b7cc37e2e8f07a5da3781b68005044aa14052ee94ca5c4225ba1f295e46ff772",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "90ed6e12a693a283b72e12a1df78d3921d12eb279bc47fed8c2c3fe303c34fb1",
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+  },
+  "witnesses": [
+    "KOTLIN_COMPILER_OVERLAYS inferred=true revised=true disk_unchanged=true",
+    "KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=true lookup=true files=1116",
+    "[exit 0]"
+  ],
+  "archive": {
+    "sha256": "592bc8ffacb03612c6932f0f8b206ed21b6b33f1aa96b184d9386d92bb97c3cd",
+    "members": {
+      "ci-dev-check.snapshot.log": "8051dfbc3a23a8621bce8fa8a2c038f9a9b71964b57b84769c2478870b2c928a",
+      "ci-results-snapshot.json": "954076080fa38d17969347e218a6d7e00740d1bc0cc87a31df4f8d7f88e7ac11",
+      "editor-compiler-graph.log": "1deebe7c571ee701aee1414010610c3375c6dc1a3bb29ffe3aea885f5ad4f748",
+      "editor-completion.log": "69b94e62c1f09582300d87c3d02597d74a167d4eb635340838c30a9346863733",
+      "kcompilercompletion-gradle.log": "62a8ea165bb3399fa08ae60e3e13d50a8d80e32ac9663a3529c8b0078f70538c",
+      "kcompilercompletion.log": "209bb3bed6a367771eb0f08dd004ed075303153780f9f1c78328b77b42969398"
+    }
+  }
+}
