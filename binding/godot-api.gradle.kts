@@ -1370,6 +1370,10 @@ private val nullableResourceSetters = mapOf(
         "set_icon" to (1 to "Texture2D"),
         "set_icon_overlay" to (1 to "Texture2D"),
     ),
+    "AudioStreamRandomizer" to mapOf(
+        "add_stream" to (1 to "AudioStream"),
+        "set_stream" to (1 to "AudioStream"),
+    ),
     "AudioStreamPlaylist" to mapOf("set_list_stream" to (1 to "AudioStream")),
     "AudioStreamSynchronized" to mapOf("set_sync_stream" to (1 to "AudioStream")),
     "TileSet" to mapOf("set_physics_layer_physics_material" to (1 to "PhysicsMaterial")),

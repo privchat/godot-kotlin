@@ -10763,6 +10763,23 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+RANDOMIZER_NULL_STREAMS_WORKFLOW = (
+    "RANDOMIZER_NULL_STREAMS inserted=true preserved=true signaled=true playback=true "
+    "empty=true text=true binary=true released=true"
+)
+
+
+def verify_randomizer_null_streams():
+    name = "randomizer-null-streams"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/randomizer-null-streams/probe.gd")], name, timeout=45)
+    if ("RANDOMIZER_NULL_STREAMS_RESULT failures=0" not in output or RANDOMIZER_NULL_STREAMS_WORKFLOW not in output
+            or "RANDOMIZER_NULL_STREAMS_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Randomizer null stream slots failed; see logs/development/{name}.log")
+    print("Audio randomizer: editable null slots preserve weights and skip empty sounds during playback")
+
+
 PACKED_MESH_SURFACES_WORKFLOW = (
     "PACKED_MESH_SURFACES loss=true transfer=true geometry=true text=true binary=true released=true"
 )
@@ -14753,6 +14770,7 @@ def main():
         verify_surface_material_slots()
         verify_tile_resource_slots()
         verify_stream_slot_clear()
+        verify_randomizer_null_streams()
         verify_render_texture_clear()
         verify_gridmap_shape_write()
         verify_animation_method_keys()

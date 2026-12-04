@@ -545,6 +545,8 @@ TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清�
 
 AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](../logs/development/beta3-p0-stream-slot-clear/manifest.json)
 
+随机音频带权空槽和顺序试听。AudioStreamRandomizer 支持插入和清空带权空槽，保留其他音轨和既有权重。官方普通版、C# 和 Kotlin 的八项结果一致，覆盖顺序播放跳空、全空不播放、两种资源存读和旧引用释放。超宽索引在调用引擎前拒绝，三项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-randomizer-null-streams/manifest.json)
+
 自定义导出平台的本地设备运行回调校验 Error 返回值。真实 Remote Deploy 菜单中，正负 2³²、48 和 −1 均报告失败，可以恢复到正常成功。有效成功和失败与官方 C# 对照一致，注销后菜单、图标及脚本实例均释放。测试设备只返回状态。 [实跑证据](../logs/development/beta3-p0-local-device-export-status/manifest.json)
 
 自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](../logs/development/beta3-p0-export-platform-logo-handoff/manifest.json)

@@ -290,6 +290,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.setMaterial(material: Material?)` 和 `MeshDataTool.setMaterial(material: Material?)` 接受空值以清除下一次提交的表面材质。已提交网格保留自己的材质引用，工具保留几何与索引。 [官方 C# 对照](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+`AudioStreamRandomizer.addStream(index, null, weight)` 插入带权空槽，`setStream(index, null)` 清除该槽音频并保留权重。原生顺序播放跳过空槽，全空池不播放。资源的槽位、权重和剩余音频可通过文本与二进制资源重载；超出原生 Int32 的索引在派发前拒绝。
+
 `SurfaceTool.commitToPackedArrays()`, `ImporterMesh.getSurfacePackedArrays(surface)` and `Mesh.surfaceGetPackedArrays(surface)` return detached `List<PackedArray?>` snapshots indexed by `Mesh.ArrayType`. These snapshots can be passed to the existing `ImporterMesh.addSurface` and `ArrayMesh.addSurfaceFromArrays` methods. Preserve the native format flags when moving custom channels between meshes. `SurfaceTool.createFromPackedArrays` takes 3D surfaces and validates the packed types, slot lengths, and index range before replacing the tool's state. SurfaceTool reads one to four Float32 components per custom channel. Its native Byte/Half custom extraction remains unavailable.
 
 `ItemList.setItemIcon`、`PopupMenu.setItemIcon`、`TreeItem.setIcon` 和 `TreeItem.setIconOverlay` 接受 `Texture2D?`。传空仅清除选定条目或列的图标，选择、勾选及同级条目保留。 [官方 C# 对照](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)

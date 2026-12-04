@@ -1,0 +1,135 @@
+{
+  "base": "1a7749607a0a1a4fb9bd2900f32edc9b78e05d22",
+  "patch": "b8c0bf289774c942bac040e37b176e43563bec542c6c49a49afe722365d92ca1",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "standard_archive": {
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "mono_archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.4
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.4
+    }
+  },
+  "native_sha256": "5cd2bc8d9f28aab9544ff6c373e154e223eb7ff0b46ea28e35043ae109d98ed1",
+  "native_product_unchanged": true,
+  "randomizer_null_streams": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "RANDOMIZER_NULL_STREAMS inserted=true preserved=true signaled=true playback=true empty=true text=true binary=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-randomizer-null-streams-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.5,
+      "workflow": [
+        "RANDOMIZER_NULL_STREAMS inserted=true preserved=true signaled=true playback=true empty=true text=true binary=true released=true"
+      ],
+      "native": [
+        "RANDOMIZER_NULL_STREAMS_NATIVE rejected=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-randomizer-null-streams-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "gates": {
+    "randomizer-null-streams": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-randomizer-null-streams.log",
+      "engine_log": "formal-randomizer-null-streams.engine.log"
+    },
+    "stream-slot-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-stream-slot-clear.log",
+      "engine_log": "formal-stream-slot-clear.engine.log"
+    },
+    "audio-playback-handoff": {
+      "exit": 0,
+      "seconds": 0.5,
+      "log": "formal-audio-playback-handoff.log",
+      "engine_log": "formal-audio-playback-handoff.engine.log"
+    }
+  },
+  "passed": true,
+  "checks": {
+    "stock-confirmed": 0,
+    "dotnet-confirmed": 0,
+    "generator-final": 0,
+    "candidate.build": 0,
+    "acceptance": 0
+  },
+  "raw_sha256": "4950e53e9cd1f02342b68611dbe121877c2816c54eeebdad3c0661bb3dad805c",
+  "raw_members": {
+    "source-sha": "e6d8bf2dc0fb59514ee805f304eb9403f3c29b659dcf4eb82c94289864c8d278",
+    "randomizer-null-streams.patch": "b8c0bf289774c942bac040e37b176e43563bec542c6c49a49afe722365d92ca1",
+    "generator-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "generator-final.log": "d938ba37b3e41828ff11c1e96f79e2aefffd0e2ebafb00d3f647388208e8cd98",
+    "generated-signatures.log": "c193644d3f9748d0aaac2eccf4bcaebea165b47402cb8becbb094a6100dd59a3",
+    "baseline-signatures.log": "cd12b3dd89dfbab05814b8cd3f8e0415f424879b628730253ef9825a3aa358ca",
+    "stock-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stock-confirmed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "stock-confirmed.log": "f4d35097da177c8b5b6c275fa1d1b2c8ff087dcb701607eabae6fc92282fe535",
+    "dotnet-confirmed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "dotnet-confirmed.log": "750689f86287efbb9126cb214b8557f47b54faaedc0074b11e25dac4b9e2cf7f",
+    "dotnet-confirmed/logs/dotnet-build.log": "34b78d8beaa4b6f50c721208576998b350796ab3410202e7d7cff4ffa3fde4a8",
+    "dotnet-confirmed/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "control.py": "c7ba5f50ae39f375d68273148691ff1edb0bcaedf09ff61aa9c6f54adb5a3b20",
+    "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+    "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+    "accept.py": "0d811d91309603f8d9af336d43dd4b4b1246e2d1c10a0bd33a381291a69482fe",
+    "package.py": "064ec914c3ae8ec1f5462a4699cf46185c7f12a803118dce5c2186b24a66d0e7",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "68ac73184d259c725af6e5d180e5b9b8f22b43fb0313d238b7074ce2c403bc52",
+    "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "acceptance.log": "267606acb75eb782809d6193d11d7eaa7a92e1d6c563c556b7bb86e56540f57b",
+    "acceptance/csharp-reference-randomizer-null-streams-csharp.log": "9c2aa67d50704752d5b7e642a528b35bcddc9d5a3d316f4d30126c61ad657a4a",
+    "acceptance/csharp-reference-randomizer-null-streams-kotlin.log": "74b520366d20ffde0af02ddf067e2ba2baa7a87c98998967ec3e0f7bf7a14d0f",
+    "acceptance/formal-audio-playback-handoff.engine.log": "351f74e8a8c14111e62b1afc6ea351f1434acb9b4f704c9bf0e66e94b35fb0f7",
+    "acceptance/formal-audio-playback-handoff.log": "3c4deeb2f4743372a16b7709ddae9aa7b127f06d0aeacb80507a4511926c0dca",
+    "acceptance/formal-randomizer-null-streams.engine.log": "112d7c3608cdade4c7a22360449bb1a1d507aad96fc285a84d96b47af7194bc4",
+    "acceptance/formal-randomizer-null-streams.log": "058a38d45bcb766fda09720a9eaf382a6f029fcabb00989016f841fd06ad7fa0",
+    "acceptance/formal-stream-slot-clear.engine.log": "9b5342eaabe73dcca92a57812eb3825a30061eedd585a1c119647aa9272c43c6",
+    "acceptance/formal-stream-slot-clear.log": "f93ece9ca5787a9d0cedb6410a35cccc61a7d80b870715dec8b70740858ba2d8",
+    "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+    "acceptance/result.json": "4fdda232a3d2880d5535b30b6023d569765808640d552d3bd107e1d1ca6f487a",
+    "acceptance/standard-engine-codesign.log": "bd3d8edbccf890fd03b61b4ded0d30675f2bb46dd995a9eac48d07aef9e969bc"
+  }
+}
