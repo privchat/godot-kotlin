@@ -375,25 +375,36 @@ private val inspectableMapClasses = setOf(
     emptyMap<String, Any?>()::class, mapOf("" to Unit)::class,
 )
 
-private fun debugCollectionItem(value: Any?, nesting: Int): CValue? = when (value) {
-    is godot.scripting.PackedArray -> containerValue(value)
-    is List<*>, is Map<*, *> -> debugCollection(value, nesting)
-    is Pair<*, *>, is Triple<*, *, *> -> snapshotDebugTuple(value)
-    else -> snapshotDebugArray(value) ?: containerValue(value)
+private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budget: DebugCollectionBudget): CValue? {
+    if (!budget.enter(depth, items.size)) return null
+    for (item in items) if (item is String && !budget.text(item.length)) return null
+    return containerValue(value)
 }
 
-private fun debugCollection(value: Any, nesting: Int): CValue? {
-    if (nesting >= MAX_CONTAINER_NESTING) return null
+private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
+    is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
+    is godot.scripting.PackedStringArray -> boundedPackedDebugValue(value, value.values, depth, budget)
+    is List<*>, is Map<*, *> -> debugCollection(value, depth, budget)
+    is String -> if (budget.text(value.length)) CValue.Text(value) else null
+    is godot.scripting.StringName -> if (budget.text(value.text.length)) CValue.Name(value.text) else null
+    is godot.scripting.NodePath -> if (budget.text(value.path.length)) containerValue(value) else null
+    else -> snapshotNestedDebugArrayOrTuple(value, depth, budget) ?: containerValue(value)
+}
+
+private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
+        is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
         is List<*> -> {
-            if (value !is godot.scripting.PackedArray && value::class !in inspectableListClasses)
-                return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
-            CValue.Items(value.map { debugCollectionItem(it, nesting + 1) ?: return null })
+            if (value::class !in inspectableListClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            if (!budget.enter(depth, value.size)) return null
+            CValue.Items(value.map { debugCollectionItem(it, depth + 1, budget) ?: return null })
         }
         is Map<*, *> -> {
             if (value::class !in inspectableMapClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            if (!budget.enter(depth, value.size)) return null
             CValue.Entries(value.entries.map { (key, item) ->
-                (key as? String ?: return null) to (debugCollectionItem(item, nesting + 1) ?: return null)
+                if (key !is String || !budget.text(key.length)) return null
+                key to (debugCollectionItem(item, depth + 1, budget) ?: return null)
             })
         }
         else -> null
@@ -432,14 +443,9 @@ internal fun debugValue(value: Any?): CValue {
     if (value is List<*> || value is Map<*, *>) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
-        val captured = try {
-            debugCollection(value, -1)
-        } catch (_: ConcurrentModificationException) {
-            null
-        } catch (_: IndexOutOfBoundsException) {
-            null
+        return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->
+            debugCollection(value, 0, budget)
         }
-        return captured ?: CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
     }
     return when (val arg = signalArgument(value)) {
         null -> CValue.Text(debugValueFallback(value) ?: "null")

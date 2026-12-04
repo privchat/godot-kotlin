@@ -3058,6 +3058,41 @@ def property_container_accessor_receivers(source):
     }, expected
 
 
+
+def property_authored_collection_budget(source):
+    function = "kotlin_debug_container_accessor_receivers"
+
+    def marked(label):
+        return next(line for line, text in enumerate(source, 1)
+                    if text.rstrip().endswith("// collection receiver " + label))
+
+    read, caller = [marked(label) for label in ("read", "caller")]
+    cases = [
+        ("live", [{"number": 3, "values": [5, None]}], [], "1:0:3:0"),
+        ("null", None, None, "-1:-1:3:0"),
+        ("custom", [{"values": "<collection unavailable>"}], [], "1:0:3:0"),
+        ("budget", "<collection exceeds debug limit>", [], "1:0:3:0"),
+    ]
+    expected = [
+        ([STORE, line, function], {"rows": value, "suspectReads": 0})
+        for _, original, returned, _ in cases
+        for line, value in ((read, original), (caller, returned))
+    ]
+    expression = "typeof(rows)"
+    return {
+        "anchors": [read, caller], "calls": [[function, mode] for mode, *_ in cases],
+        "results": [result for *_, result in cases],
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "evaluation_queries": {read: expression, caller: expression},
+        "expected_evaluations": [
+            [frame[1], expression, 0 if value is None else 4 if isinstance(value, str) else 28]
+            for frame, values in expected for value in (values["rows"],)
+        ],
+        "unique_locals": ["rows", "suspectReads"],
+        "per_stop_locals": True,
+    }, expected
+
+
 def complex_lambda_headers(source):
     function = "kotlin_debug_complex_lambda_headers"
 
@@ -8616,6 +8651,7 @@ def engine_call_fixed_container_body(source):
                          {"before": None}, {"before": None}, {"before": 2}, {}], strict=True))
 
 
+
 def engine_call_fixed_container_limits(source):
     name = "kotlin_maybe_rows"
     dynamic = "kotlin_variant_kind"
@@ -8777,6 +8813,7 @@ CASES = {
     "detached-typed-math-callback-frame": detached_typed_math_callback_frame,
     "inline-structured-accessors": inline_structured_accessors,
     "property-container-accessor-receivers": property_container_accessor_receivers,
+    "property-authored-collection-budget": property_authored_collection_budget,
     "complex-lambda-headers": complex_lambda_headers,
     "detached-tuple-callback-frames": detached_tuple_callback_frames,
     "detached-math-tuple-callback-frames": detached_math_tuple_callback_frames,

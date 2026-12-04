@@ -2011,6 +2011,12 @@ val packedMeshSurfaceMethods = mapOf(
     "Mesh.surface_get_arrays" to "surfaceGetPackedArrays",
     "SurfaceTool.commit_to_arrays" to "commitToPackedArrays",
     "ImporterMesh.get_surface_arrays" to "getSurfacePackedArrays",
+    "ImporterMesh.get_surface_blend_shape_arrays" to "getSurfacePackedBlendShapeArrays",
+)
+
+val packedMeshBlendShapeMethods = mapOf(
+    "Mesh.surface_get_blend_shape_arrays" to "surfaceGetPackedBlendShapeArrays",
+    "RenderingServer.mesh_surface_get_blend_shape_arrays" to "meshSurfaceGetPackedBlendShapeArrays",
 )
 
 data class GltfIndexDictionary(val name: String, val valueType: String, val builtin: String)
@@ -2132,6 +2138,13 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
             append(indent).append("/** Detached mesh rows with the engine's original packed Variant kinds. */\n")
             append(indent).append("fun $target$name(${member.parameters.joinToString()}): List<godot.scripting.PackedArray?> =\n")
             append(indent).append("    EngineCall.packedMeshSurface($args)\n")
+        }
+        packedMeshBlendShapeMethods["${member.declaring}.${member.engineName}"]?.let { name ->
+            check(member.returnType == "typedarray::Array" && !member.isStatic && member.writers.isNotEmpty())
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            append(indent).append("/** Snapshot of the native blend shapes, keeping each packed mesh slot. */\n")
+            append(indent).append("fun $target$name(${member.parameters.joinToString()}): List<List<godot.scripting.PackedArray?>> =\n")
+            append(indent).append("    EngineCall.packedMeshBlendShapes($arguments, ${member.writers.joinToString()})\n")
         }
         if (member.declaring == "SurfaceTool" && member.engineName == "create_from_arrays") {
             check(member.parameters.size == 2 && member.parameters[0] == "arrays: List<Any?>" &&

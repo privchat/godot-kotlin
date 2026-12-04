@@ -10763,6 +10763,22 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+PACKED_MORPH_TRANSFER_WORKFLOW = (
+    "PACKED_MORPH_TRANSFER input=true transferred=true geometry=true text=true binary=true released=true"
+)
+
+
+def verify_packed_morph_transfer():
+    name = "packed-morph-transfer"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/packed-morph-transfer/probe.gd")], name, timeout=45)
+    if ("PACKED_MORPH_TRANSFER_RESULT failures=0" not in output or PACKED_MORPH_TRANSFER_WORKFLOW not in output
+            or "PACKED_MORPH_TRANSFER_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Packed morph transfer failed; see logs/development/{name}.log")
+    print("Mesh blend shapes: preserve packed slots on mesh, importer and RenderingServer reads")
+
+
 MESHDATA_METADATA_WORKFLOW = (
     "MESHDATA_METADATA input=true edited=true geometry=true text=true binary=true released=true"
 )
@@ -14884,6 +14900,7 @@ def main():
         verify_option_button_resources()
         verify_skeleton_damping_curves()
         verify_meshdata_metadata()
+        verify_packed_morph_transfer()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
@@ -15868,6 +15885,10 @@ def main():
                        "--case", "property-container-accessor-receivers",
                        "--log", str(LOGS / "debugger-property-container-accessor-receivers-engine.log")],
                       "debugger-property-container-accessor-receivers", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "property-authored-collection-budget",
+                       "--log", str(LOGS / "debugger-property-authored-collection-budget-engine.log")],
+                      "debugger-property-authored-collection-budget", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "detached-stored-lambda-frame",
                        "--log", str(LOGS / "debugger-detached-stored-lambda-frame-engine.log")],

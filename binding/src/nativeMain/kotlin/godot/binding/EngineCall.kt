@@ -506,25 +506,46 @@ internal object EngineCall {
     /** Read only packed or NIL mesh slots; general Array reads retain their existing List representation. */
     fun packedMeshSurface(
         id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
-    ): List<godot.scripting.PackedArray?> {
-        var slots: List<godot.scripting.PackedArray?>? = null
+    ): List<godot.scripting.PackedArray?> =
+        packedMeshSlots(packedMeshArray(id, type, name, hash, declaredArgs, args.toList()), site(type, name))
+
+    fun packedMeshBlendShapes(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): List<List<godot.scripting.PackedArray?>> {
+        val location = site(type, name)
+        return packedMeshArray(id, type, name, hash, declaredArgs, args.toList()).mapIndexed { index, row ->
+            check(row is List<*> && row !is godot.scripting.PackedArray && row.isNotEmpty()) {
+                "$location returned an invalid blend shape row at $index"
+            }
+            packedMeshSlots(row, "$location blend shape $index")
+        }
+    }
+
+    private fun packedMeshArray(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, args: List<SArg>,
+    ): List<*> {
+        val location = site(type, name)
+        var values: List<*>? = null
         ContainerNesting.allowing {
-            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
+            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args) { answer ->
                 check(answer is SArg.Items && answer.packedType == null) {
-                    "${site(type, name)} expected an Array of packed mesh slots"
+                    "$location expected an Array of packed mesh slots"
                 }
-                val values = variantValue(answer, preservePacked = true) { site(type, name) } as List<*>
-                check(values.isEmpty() || values.size == godot.api.Mesh.ArrayType.MAX.value.toInt()) {
-                    "${site(type, name)} returned an incorrect mesh slot count"
-                }
-                slots = values.mapIndexed { slot, value ->
-                    if (value == null) null else checkNotNull(value as? godot.scripting.PackedArray) {
-                        "${site(type, name)} returned a non-packed mesh slot at $slot"
-                    }
-                }
+                values = variantValue(answer, preservePacked = true) { location } as List<*>
             }
         }
-        return checkNotNull(slots) { "${site(type, name)} did not return packed mesh slots" }
+        return checkNotNull(values) { "$location did not return packed mesh slots" }
+    }
+
+    private fun packedMeshSlots(values: List<*>, location: String): List<godot.scripting.PackedArray?> {
+        check(values.isEmpty() || values.size == godot.api.Mesh.ArrayType.MAX.value.toInt()) {
+            "$location returned an incorrect mesh slot count"
+        }
+        return values.mapIndexed { slot, value ->
+            if (value == null) null else checkNotNull(value as? godot.scripting.PackedArray) {
+                "$location returned a non-packed mesh slot at $slot"
+            }
+        }
     }
 
     /**

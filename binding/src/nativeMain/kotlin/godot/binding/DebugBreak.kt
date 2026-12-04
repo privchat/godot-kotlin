@@ -172,14 +172,14 @@ private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
 
 private const val MAX_ACCESSOR_COLLECTION_NESTING = 3
 
-private class AccessorCollectionBudget {
+internal class DebugCollectionBudget(private val depthLimit: Int = MAX_ACCESSOR_COLLECTION_NESTING) {
     private var itemsLeft = MAX_DEBUG_COLLECTION_ITEMS
     private var textLeft = MAX_DEBUG_COLLECTION_TEXT
     var exceeded = false
         private set
 
     fun canEnter(depth: Int, count: Long): Boolean {
-        if (depth >= MAX_ACCESSOR_COLLECTION_NESTING || count > itemsLeft) exceeded = true
+        if (depth >= depthLimit || count > itemsLeft) exceeded = true
         return !exceeded
     }
 
@@ -196,10 +196,16 @@ private class AccessorCollectionBudget {
     }
 }
 
-private inline fun snapshotCollection(unavailable: String, tooLarge: String, capture: (AccessorCollectionBudget) -> CValue?): CValue {
-    val budget = AccessorCollectionBudget()
+internal inline fun snapshotCollection(
+    unavailable: String,
+    tooLarge: String,
+    depthLimit: Int = MAX_ACCESSOR_COLLECTION_NESTING,
+    capture: (DebugCollectionBudget) -> CValue?,
+): CValue {
+    val budget = DebugCollectionBudget(depthLimit)
     return try {
-        capture(budget) ?: CValue.Text(if (budget.exceeded) tooLarge else unavailable)
+        val value = capture(budget)
+        if (budget.exceeded) CValue.Text(tooLarge) else value ?: CValue.Text(unavailable)
     } catch (_: ConcurrentModificationException) {
         CValue.Text(unavailable)
     } catch (_: IndexOutOfBoundsException) {
@@ -229,7 +235,7 @@ private fun debugArrayView(value: Any?): DebugArrayView? = when (value) {
     else -> null
 }
 
-private fun DebugArrayView.capture(depth: Int, budget: AccessorCollectionBudget): CValue? {
+private fun DebugArrayView.capture(depth: Int, budget: DebugCollectionBudget): CValue? {
     if (!budget.enter(depth, size)) return null
     return CValue.Items(List(size) { captureAccessorItem(item(it), depth + 1, budget) ?: return null })
 }
@@ -239,6 +245,13 @@ internal fun snapshotDebugArray(value: Any?): CValue? {
     return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
         array.capture(0, budget)
     }
+}
+
+internal fun snapshotNestedDebugArrayOrTuple(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? {
+    debugArrayView(value)?.let { return it.capture(depth, budget) ?: CValue.Text(DEBUG_COLLECTION_UNAVAILABLE) }
+    if (value is Pair<*, *> || value is Triple<*, *, *>)
+        return captureAccessorItem(value, depth, budget) ?: CValue.Text("<tuple unavailable>")
+    return null
 }
 
 internal fun snapshotDebugCollection(value: Any): CValue =
@@ -265,7 +278,7 @@ internal fun snapshotDebugRest(count: Long, elementSize: ((Int) -> Long?)?, read
     }
 }
 
-private fun detachedGodotDebugValue(value: Any?, budget: AccessorCollectionBudget? = null): CValue? = when (value) {
+private fun detachedGodotDebugValue(value: Any?, budget: DebugCollectionBudget? = null): CValue? = when (value) {
     is godot.scripting.StringName ->
         if (budget?.text(value.text.length) == false) null else CValue.Name(value.text)
     is godot.scripting.NodePath ->
@@ -274,7 +287,7 @@ private fun detachedGodotDebugValue(value: Any?, budget: AccessorCollectionBudge
     else -> null
 }
 
-private fun captureAccessorItem(value: Any?, depth: Int, budget: AccessorCollectionBudget): CValue? {
+private fun captureAccessorItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? {
     debugArrayView(value)?.let { return it.capture(depth, budget) }
     if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
     // Pair and Triple have final fields. Their children share the same bound as list and map children.
@@ -297,7 +310,7 @@ private val singletonAccessorListClass = listOf(Unit)::class
 private val arrayAccessorListClass = arrayOf(Unit, Unit).asList()::class
 private val singletonAccessorMapClass = mapOf("" to Unit)::class
 
-private fun accessorCollection(value: Any, depth: Int, budget: AccessorCollectionBudget): CValue? {
+private fun accessorCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
         is List<*> -> {
             // Test storage before reading size or iterating. Author collections can run callbacks.

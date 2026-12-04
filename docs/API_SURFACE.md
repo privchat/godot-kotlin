@@ -304,6 +304,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.commitToPackedArrays()`, `ImporterMesh.getSurfacePackedArrays(surface)` and `Mesh.surfaceGetPackedArrays(surface)` return detached `List<PackedArray?>` snapshots indexed by `Mesh.ArrayType`. These snapshots can be passed to the existing `ImporterMesh.addSurface` and `ArrayMesh.addSurfaceFromArrays` methods. Preserve the native format flags when moving custom channels between meshes. `SurfaceTool.createFromPackedArrays` takes 3D surfaces and validates the packed types, slot lengths, and index range before replacing the tool's state. SurfaceTool reads one to four Float32 components per custom channel. Its native Byte/Half custom extraction remains unavailable.
 
+`Mesh.surfaceGetPackedBlendShapeArrays`、`ImporterMesh.getSurfacePackedBlendShapeArrays` 和 `RenderingServer.meshSurfaceGetPackedBlendShapeArrays` 保留变形目标各个槽的原生打包类型。可将整份快照连同基网格槽和对应格式传回 `ArrayMesh.addSurfaceFromArrays`。各目标的名称仍由网格单独管理。快照在清除原网格或导入数据后仍可使用。原有普通列表读取继续可用。
+
 `ItemList.setItemIcon`、`PopupMenu.setItemIcon`、`TreeItem.setIcon` 和 `TreeItem.setIconOverlay` 接受 `Texture2D?`。传空仅清除选定条目或列的图标，选择、勾选及同级条目保留。 [官方 C# 对照](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
 `OptionButton.addIconItem` 与 `setItemIcon` 接受空值。清空当前选项会同步清除按钮和弹出菜单的图标，保留选项 ID、禁用状态及选择。`getOwnedItemMetadata(owner, index)` 与 `getOwnedSelectedMetadata(owner)` 返回保留打包值和资源引用的运行时快照。调用方可显式释放取得的引用，拥有方销毁时也会清理。选中项及图标可通过场景保存，选项元数据遵循 Godot 的运行时行为。

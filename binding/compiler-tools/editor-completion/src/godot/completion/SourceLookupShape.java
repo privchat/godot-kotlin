@@ -1496,7 +1496,7 @@ public final class SourceLookupShape {
 
         private boolean expression(KtExpression value, boolean selector, int depth) {
             if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
-            if (authoredLambdaBody && (value instanceof KtLoopExpression || value instanceof KtUnaryExpression))
+            if (authoredLambdaBody && (value instanceof KtWhileExpressionBase || value instanceof KtUnaryExpression))
                 return false;
             int nested = depth + 1;
             if (value instanceof KtNameReferenceExpression reference) return name(reference, selector);
@@ -1507,8 +1507,12 @@ public final class SourceLookupShape {
             if (!selector && value instanceof KtWhileExpressionBase loop) return whileLoop(loop, nested);
             if (!selector && value instanceof KtExpressionWithLabel jump
                     && (jump instanceof KtBreakExpression || jump instanceof KtContinueExpression)) {
-                return jump.getTargetLabel() == null
-                        && PsiTreeUtil.getParentOfType(jump, KtLoopExpression.class, true, KtNamedFunction.class) != null;
+                if (jump.getTargetLabel() != null) return false;
+                // A callback may jump within its own proven for-loop, without leaving the lambda.
+                if (authoredLambdaBody)
+                    return PsiTreeUtil.getParentOfType(jump, KtForExpression.class, true,
+                            KtLambdaExpression.class, KtNamedFunction.class) != null;
+                return PsiTreeUtil.getParentOfType(jump, KtLoopExpression.class, true, KtNamedFunction.class) != null;
             }
             if (!selector && value instanceof KtReturnExpression returned) {
                 var result = returned.getReturnedExpression();

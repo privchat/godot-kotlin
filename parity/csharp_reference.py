@@ -1638,6 +1638,35 @@ def compare_sprite_blank_frames(binary, project, env, dev):
     return result
 
 
+def compare_packed_morph_transfer(binary, project, env, dev):
+    driver = ROOT / "parity/packed-morph-transfer/probe.gd"
+    reference = project / "packed_morph_transfer_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_packed_morph_transfer.kt", "PackedMorphTransferReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-packed-morph-transfer-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        workflow = prefixed(output, "PACKED_MORPH_TRANSFER ")
+        completed = prefixed(output, "PACKED_MORPH_TRANSFER_RESULT ")
+        native = prefixed(output, "PACKED_MORPH_TRANSFER_NATIVE ")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        passed = (code == 0 and workflow == [dev.PACKED_MORPH_TRANSFER_WORKFLOW]
+                  and completed == ["PACKED_MORPH_TRANSFER_RESULT failures=0"] and not diagnostics
+                  and not re.search(r"Leaked instance|leaked at exit", output)
+                  and native == (["PACKED_MORPH_TRANSFER_NATIVE rejected=true"] if lang == "kotlin" else []))
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "native": native,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_meshdata_metadata(binary, project, env, dev):
     driver = ROOT / "parity/meshdata-metadata/probe.gd"
     reference = project / "meshdata_metadata_probe.gd"
@@ -5893,6 +5922,9 @@ def main():
     sprite_blank_frames_report = compare_sprite_blank_frames(binary, project, env, dev)
     report["sprite_blank_frames"] = sprite_blank_frames_report
     print(f"sprite_blank_frames: {'passed' if sprite_blank_frames_report['passed'] else 'FAILED'}")
+    packed_morph_transfer_report = compare_packed_morph_transfer(binary, project, env, dev)
+    report["packed_morph_transfer"] = packed_morph_transfer_report
+    print(f"packed_morph_transfer: {'passed' if packed_morph_transfer_report['passed'] else 'FAILED'}")
     meshdata_metadata_report = compare_meshdata_metadata(binary, project, env, dev)
     report["meshdata_metadata"] = meshdata_metadata_report
     print(f"meshdata_metadata: {'passed' if meshdata_metadata_report['passed'] else 'FAILED'}")
@@ -6426,7 +6458,7 @@ def main():
     report["passed"] = report["passed"] and gltf_index_dictionaries_report["passed"]
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
-    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"] and sprite_blank_frames_report["passed"] and packed_mesh_surfaces_report["passed"] and randomizer_null_streams_report["passed"] and tab_null_icons_report["passed"] and graph_port_resources_report["passed"] and codeedit_gutter_resources_report["passed"] and option_button_resources_report["passed"] and skeleton_damping_curves_report["passed"] and meshdata_metadata_report["passed"]
+    report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"] and sprite_blank_frames_report["passed"] and packed_mesh_surfaces_report["passed"] and randomizer_null_streams_report["passed"] and tab_null_icons_report["passed"] and graph_port_resources_report["passed"] and codeedit_gutter_resources_report["passed"] and option_button_resources_report["passed"] and skeleton_damping_curves_report["passed"] and meshdata_metadata_report["passed"] and packed_morph_transfer_report["passed"]
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
