@@ -408,6 +408,8 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式泛型回调里的源码导航。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](../logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
+大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
+
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
 性能分析计入已核验的 Kotlin 直接调用。远程分析显示七个声明，包含具名参数三次、已捕获异常一次、同一声明经引擎和 Kotlin 直接调用各一次。外层自耗时排除子调用。保留直接调用断点、旧逐帧和启停行为。 [实跑证据](../logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
@@ -422,9 +424,13 @@ Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数
 
 显式导入的顶层回调导航。281 文件的真实 CodeEdit 跳转从 1/5 提升到 5/5，跨包显式导入与重命名导入均按回调参数跳到确切重载。歧义、私有、遮蔽及缺少精确候选时拒绝，第二标签隔离及草稿、光标和磁盘保全通过。 [实跑证据](../logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
 
+场景后导入插件注册结构化选项。真实 glTF 导入回调发布经过验证的默认值。重导入使用导入配置的覆盖值，重复键和超宽用法整批拒绝，注销释放通过。Kotlin 与官方 C# 七项结果一致，各生成三个场景产物。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
+
 终端 Watch 区分成员输入和选择器。官方终端三个停点和 33 次 Watch 通过。嵌套字典、带空格选择器和同名方法标签不会额外读取当前帧属性。裸成员、位置参数、异常和此前短路预读保留。 [实跑证据](../logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
 
 操作符表达式中的处理器导航。保留加号和区间操作符右侧绑定成员引用的准确消费签名。281 文件真实 CodeEdit 跳转由 1/5 提升到 5/5，超预算时仍跳到确切重载，私有、歧义和精确候选遗漏继续拒绝。第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-operator-fixed-option/manifest.json)
+
+固定无符号集合的真实调试值。六个远程停点与六次 Watch 均通过。引擎 PackedInt64Array 显示为 Kotlin UByte 列表，过 64 项仅拒绝预览，错型和无符号越界拒绝，ULong 在 Variant 可表达范围内保持精确。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 终端 Watch 只读取相关 Kotlin 成员。官方终端三个停点与 22 次 Watch 通过。单个 getter 每次求值只读取一次，常量、字符串、无关局部值和解析失败不会读取无关成员。保留位置输入、异常和遮蔽行为。有效复合表达式仍可能预读所引用成员。 [实跑证据](../logs/development/beta3-p0-main-imported-watch-skeleton/manifest.json)
 

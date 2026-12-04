@@ -62,6 +62,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 大型项目普通扩展函数的源码导航**。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
+
+- [x] **P0-05 · 场景后导入插件注册结构化选项**。真实 glTF 导入回调发布经过验证的默认值。重导入使用导入配置的覆盖值，重复键和超宽用法整批拒绝，注销释放通过。Kotlin 与官方 C# 七项结果一致，各生成三个场景产物。 [实跑证据](logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
+
+- [x] **P0-03 · 固定无符号集合的真实调试值**。六个远程停点与六次 Watch 均通过。引擎 PackedInt64Array 显示为 Kotlin UByte 列表，过 64 项仅拒绝预览，错型和无符号越界拒绝，ULong 在 Variant 可表达范围内保持精确。 [实跑证据](logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
+
 - [x] **P0-04 · 动画方法轨关键帧可拆离并重放**。快照保留方法 StringName、时间、过渡、打包实参和资源引用。删除源关键帧后，实际 AnimationPlayer 在目标动画及两种重载格式中回调。Kotlin 与官方 C# 六项结果一致。 [实跑证据](logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
 
 - [x] **P0-03 · 性能分析计入已核验的 Kotlin 直接调用**。远程分析显示七个声明，包含具名参数三次、已捕获异常一次、同一声明经引擎和 Kotlin 直接调用各一次。外层自耗时排除子调用。保留直接调用断点、旧逐帧和启停行为。 [实跑证据](logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
