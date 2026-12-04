@@ -235,7 +235,7 @@ public final class SourceLookupShape {
         return reference.getParent() instanceof KtUserType type && type.getReferenceExpression() == reference;
     }
 
-    private record Binding(int line, boolean receiverFunction, boolean namedFunction, boolean delegated) {}
+    private record Binding(int line, boolean receiverFunction, boolean namedFunction, boolean requiresReceiverProof) {}
 
     /** PSI nodes supply the lexical environment; this witness never resolves a symbol. */
     private static final class FunctionScope {
@@ -614,10 +614,16 @@ public final class SourceLookupShape {
         }
 
         private boolean bindName(PsiElement name, boolean receiverFunction, boolean namedFunction) {
+            boolean delegated = name != null && name.getParent() instanceof KtProperty property
+                && property.getDelegateExpression() != null;
+            return bindName(name, receiverFunction, namedFunction, delegated);
+        }
+
+        private boolean bindName(PsiElement name, boolean receiverFunction, boolean namedFunction,
+                                 boolean requiresReceiverProof) {
             if (name == null || !SIMPLE_NAME.matcher(name.getText()).matches()) return false;
-            boolean delegated = name.getParent() instanceof KtProperty property && property.getDelegateExpression() != null;
             return frames.peek().putIfAbsent(name.getText(),
-                    new Binding(lineOf(name), receiverFunction, namedFunction, delegated)) == null;
+                    new Binding(lineOf(name), receiverFunction, namedFunction, requiresReceiverProof)) == null;
         }
 
         private int lineOf(PsiElement declaration) {
@@ -837,7 +843,7 @@ public final class SourceLookupShape {
                 return false;
             // The initializer's candidates are part of the witness. FIR decides the resulting type.
             inferredLocalScope = true;
-            return bindName(property.getNameIdentifier());
+            return bindName(property.getNameIdentifier(), false, false, true);
         }
 
         private boolean inferredLocalInitializer(KtExpression initializer) {
@@ -1074,8 +1080,8 @@ public final class SourceLookupShape {
                 String name = reference.getReferencedName();
                 var bound = binding(name);
                 if (bound != null) {
-                    // The delegate's operator families already belong to this binding's witness.
-                    receiverChain |= bound.delegated();
+                    // Use the same bounded receiver proof for completion on inferred local bindings.
+                    receiverChain |= bound.requiresReceiverProof();
                     return name(reference, false);
                 }
                 if (authoredLambdaBody || owner != null || delegateValue) return false;

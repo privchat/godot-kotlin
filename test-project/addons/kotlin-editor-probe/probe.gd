@@ -23424,32 +23424,51 @@ func _kotlin_budget_psi_delegate_menu() -> void:
 		editor.confirm_code_completion(false)
 		applied = editor.text == imports + direct.replace("menuItem", "menuItemCaption")
 	var incompatible := await _budget_receiver_menu_empty(editor, imports + typed.replace("current: MenuLeaf", "current: FallbackLeaf"), row + 2)
-	var candidate := "res://scripts/ZMenuExactRead.kt"
-	var content := FileAccess.get_file_as_string(candidate)
-	var hidden := FileAccess.open(candidate, FileAccess.WRITE)
-	_check(hidden != null and not content.is_empty(), "could not displace exact getValue")
-	if hidden != null:
-		hidden.store_string("// " + "x".repeat(16384) + "\n" + content)
-		hidden.close()
-	var omitted := await _budget_receiver_menu_empty(editor, imports + direct, row + 2)
-	var restore := FileAccess.open(candidate, FileAccess.WRITE)
-	_check(restore != null, "could not restore exact getValue")
-	if restore != null:
-		restore.store_string(content)
-		restore.close()
-	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(candidate) == content
+	var inferred_factory := direct.replace("by acquire(3)", "= pickMenu(3)")
+	var inferred_copy := inferred_factory.replace("    val current =", "    val picked =").replace(
+		"    return current.menuItem", "    val current = picked\n    return current.menuItem")
+	var factory_menu := await _await_compiler_options(editor, imports + inferred_factory, row + 2,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var copied_menu := await _await_compiler_options(editor, imports + inferred_copy, row + 3,
+		"menuItem", expected, COMPILER_CONTEXT_OBSERVE_MS)
+	var invalid_factory := await _budget_receiver_menu_empty(editor, imports + inferred_factory.replace("pickMenu(3)", "pickMenu(3, 4)"), row + 2)
+	var omitted_factory := await _branch_dependency_menu_refused(editor, imports + inferred_factory, row + 2, "ZMenuExactFactory.kt")
+	var omitted := await _branch_dependency_menu_refused(editor, imports + direct, row + 2, "ZMenuExactRead.kt")
+	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
 	print("KOTLIN_BUDGET_PSI_DELEGATE_MENU control=", control, " inferred_local=", untyped_local,
 		" typed_local=", typed_local, " lazy_local=", lazy_local, " top=", shared, " confirm=", applied,
 		" incompatible_refused=", incompatible, " omitted_get_value_refused=", omitted,
+		" factory_menu=", factory_menu, " copied_menu=", copied_menu,
+		" invalid_factory_refused=", invalid_factory, " omitted_factory_refused=", omitted_factory,
 		" disk=", unchanged, " over_large_budget=", indexed)
-	_check(control and untyped_local and typed_local and lazy_local and shared and applied and incompatible and omitted and unchanged and indexed,
+	_check(control and untyped_local and typed_local and lazy_local and shared and applied and incompatible and omitted and factory_menu and copied_menu
+		and invalid_factory and omitted_factory and unchanged and indexed,
 		"Delegate completion failed to prove exact members or safe rejection")
 	editor.text = original
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close delegate completion probe")
 	print("KOTLIN_BUDGET_PSI_DELEGATE_MENU_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _branch_dependency_menu_refused(editor: CodeEdit, source: String, row: int, filename: String) -> bool:
+	var path := "res://scripts/" + filename
+	var content := FileAccess.get_file_as_string(path)
+	var hidden := FileAccess.open(path, FileAccess.WRITE)
+	_check(hidden != null and not content.is_empty(), "could not displace completion dependency")
+	if hidden == null or content.is_empty():
+		return false
+	hidden.store_string("// " + "x".repeat(16384) + "\n" + content)
+	hidden.close()
+	var omitted := await _budget_receiver_menu_empty(editor, source, row)
+	var restore := FileAccess.open(path, FileAccess.WRITE)
+	_check(restore != null, "could not restore completion dependency")
+	if restore == null:
+		return false
+	restore.store_string(content)
+	restore.close()
+	return omitted and FileAccess.get_file_as_string(path) == content
 
 func _kotlin_budget_overlay_isolation() -> void:
 	await _frames(15)

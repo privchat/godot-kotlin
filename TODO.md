@@ -135,6 +135,8 @@
 
 - [x] **P0-01 · 委托值成员补全**。官方 beta3 CodeEdit 验证局部显式、局部推断、标准 lazy 和当前缓冲区顶层委托的成员补全，确认保留行尾注释。拒绝不兼容类型、私有成员和缺失的超预算 getValue，既有深链接收者补全通过。[实跑证据](logs/development/beta3-p0-delegated-member-completion/manifest.json)
 
+- [x] **P0-01 · 推断局部变量前缀补全**。超预算项目的前缀补全会核对工厂推断和复制局部变量的接收者类型。官方 beta3 CodeEdit 在保留正确菜单的同时，拒绝参数个数不匹配和精确工厂缺失时的回退候选。现有委托补全与局部重载导航复验通过。 [实跑证据](logs/development/beta3-p0-inferred-local-menu/manifest.json)
+
 - [x] **P0-02 · 推断 try 局部变量的成员跳转**。大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
 
 - [x] **P0-02 · 分组局部初始化器重载解析**。超出常规索引预算时，括号包裹的调用和构造器仍由 Kotlin 编译器确定局部变量类型与成员重载。官方 beta3 CodeEdit 保留正确跳转，并拒绝分组内错误实参及缺失精确重载依赖。嵌套遮蔽、缓冲区与磁盘保全通过。 [实跑证据](logs/development/beta3-p0-grouped-local-initializer-navigation/manifest.json)

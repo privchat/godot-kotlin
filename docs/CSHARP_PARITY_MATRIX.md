@@ -364,6 +364,8 @@ Kotlin 方法参数与返回值支持 `Map<String, R?>`，保留原生字典的 
 
 官方 beta3 无头 CodeEdit 已验对单个委托变量的成员补全。超预算项目中，显式类型、推断类型、标准 `lazy` 和当前脚本的顶层委托具有同一准确成员列表。真实确认只替换原生补全的单词范围，保留行尾注释。不可见成员不出现，类型错误或精确 `getValue` 候选缺失时拒绝。 [无头实跑](../logs/development/beta3-p0-delegated-member-completion/manifest.json)
 
+超预算项目的前缀补全会核对工厂推断和复制局部变量的接收者类型。官方 beta3 CodeEdit 在保留正确菜单的同时，拒绝参数个数不匹配和精确工厂缺失时的回退候选。现有委托补全与局部重载导航复验通过。 [实跑证据](../logs/development/beta3-p0-inferred-local-menu/manifest.json)
+
 大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](../logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
 
 超出常规索引预算时，括号包裹的调用和构造器仍由 Kotlin 编译器确定局部变量类型与成员重载。官方 beta3 CodeEdit 保留正确跳转，并拒绝分组内错误实参及缺失精确重载依赖。嵌套遮蔽、缓冲区与磁盘保全通过。 [实跑证据](../logs/development/beta3-p0-grouped-local-initializer-navigation/manifest.json)

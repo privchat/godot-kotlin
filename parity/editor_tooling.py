@@ -1782,6 +1782,8 @@ class ReboundNamespace {
                             "ZMenuExactRead": "import kotlin.reflect.KProperty\n"
                                               "operator fun ExactSlot.getValue(owner: Any?, property: KProperty<*>): MenuLeaf = MenuLeaf()",
                             "ZMenuVisibleExtension": "fun MenuLeaf.menuItemExtension() = menuItemCaption",
+                            "AMenuFallbackFactory": "fun pickMenu(value: Any): FallbackLeaf = FallbackLeaf()",
+                            "ZMenuExactFactory": "fun pickMenu(value: Int): MenuLeaf = MenuLeaf()",
                             "MenuHolder": "class Holder { val current by acquire(3) }",
                         }
                         for index in range(780):
