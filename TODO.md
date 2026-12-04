@@ -87,7 +87,7 @@
 
 - [x] **异常回退表达式的接收者导航**。官方 beta3 CodeEdit 可在超预算项目中导航 `try`/`catch` 结果的成员。加载结果和回退结果按 Kotlin 共同类型定位。返回类型冲突、缺少 catch 重载或 finally 清理依赖时拒绝。原异常作用域、条件接收者和缓冲区保全回归通过。[无头实跑](logs/development/beta3-p0-try-receiver-navigation/manifest.json)
 
-- [x] **可视化着色器节点的默认选项**。可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。[无头实跑](logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json)
+- [x] **可视化着色器节点的默认选项**。可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。[无头实跑](logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json) 官方 .NET 对照中四次有效 Int32 选择及保存重载均通过。[C# 无头对照](logs/development/beta3-p0-round222-visual-shader-csharp-control/manifest.json)
 
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
