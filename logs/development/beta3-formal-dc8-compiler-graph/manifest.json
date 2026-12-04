@@ -1,0 +1,17 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "headless": true,
+  "stage": 4,
+  "group": "editor-compiler-graph",
+  "exit": 0,
+  "files": 1116,
+  "archive": {
+    "sha256": "120b57e71605e1c81792ce438def7b9b1f328474621638d34cf48dfac745c6da",
+    "members": {
+      "editor-compiler-graph.log": "e508efcb1f16d33dfd3d01cbf45c522677fbd254cea060b29dd56e16eee1910d",
+      "kcompilercompletion.log": "ead813086ad7f590429fd3b6b7a61e7b8d5be8511dca57c5ba85c2b23b5c1c70",
+      "kcompilercompletion-gradle.log": "084a6f4a90f3ee8772c36e44d47932b1b041fd1e19c339a8eab7a921e06348d0",
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25"
+    }
+  }
+}
