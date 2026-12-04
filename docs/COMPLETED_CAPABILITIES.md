@@ -1998,6 +1998,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json) 官方 .NET 对照中四次有效 Int32 选择及保存重载均通过。[C# 无头对照](../logs/development/beta3-p0-round222-visual-shader-csharp-control/manifest.json)
 
+自定义 `CameraFeed._set_format` 可接收 `CameraFeedFormatParameters`，将文本、数值、布尔、空值及有界嵌套容器作为脱离引擎引用的参数快照。官方 beta3 标准版和 .NET 版通过合成相机的实际 `set_format` 验证参数应用与注册释放。Kotlin 在用户回调前整次拒绝七类无效参数。实体摄像头与 GPU 继续待验。 [双引擎实跑](../logs/development/beta3-p0-round223-camera-format-parameters/manifest.json)
+
 ### 官方 beta3 Kotlin 引用、GLB 与整型容器
 
 真实 CodeEdit、远程调试、GLB 往返、嵌套整数方法和 Git 缓存恢复已验收。 [专项与整批证据](../logs/development/beta3-klib-references-glb-int64-git-cache/README.md)

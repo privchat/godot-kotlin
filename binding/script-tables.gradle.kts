@@ -572,6 +572,7 @@ val engineTypes = mapOf(
     "FontFeatureOverrides" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fontFeatureOverridesArg", "returnFontFeatureOverrides", false),
     "FontSizeCacheInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnFontSizeCacheInfo", false),
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
+    "CameraFeedFormatParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "cameraFeedFormatParametersArg", "", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
     "ExportPresetOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnExportPresetOptions", false),
     "ExportPresetOverrides" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnExportPresetOverrides", false),
@@ -977,7 +978,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "SceneTreeMenuContext" && type != "ScriptCodeMenuContext" && type != "EditorPathMenuContext" && type != "EditorObjectMenuContext" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" && type != "GltfExportProperties" &&
+        (!type.endsWith("?") && type != "Any" && type != "SceneTreeMenuContext" && type != "ScriptCodeMenuContext" && type != "EditorPathMenuContext" && type != "EditorObjectMenuContext" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "ShapedTextObjectKeys" && type != "XrSystemInfo" && type != "FontSupportedFeatures" && type != "FontOpenTypeNames" && type != "FontVariationAxes" && type != "FontVariationCoordinates" && type != "FontFeatureOverrides" && type != "CameraFeedFormats" && type != "CameraFeedFormatParameters" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" && type != "GltfExportProperties" &&
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isNumericGroupMap(type) &&
@@ -6983,6 +6984,10 @@ fun parseFunction(c: Cursor): MethodShape? {
             c.fail("EditorDockLayoutDraft and EditorDockLayoutSnapshot are EditorDock callback arguments only")
             return null
         }
+        declaredReturn.removeSuffix("?") == "CameraFeedFormatParameters" -> {
+            c.fail("CameraFeedFormatParameters is a CameraFeed._set_format argument only")
+            return null
+        }
         declaredReturn.removeSuffix("?") == "EditorImportValues" -> {
             c.fail("EditorImportValues is an EditorImportPlugin callback argument only")
             return null
@@ -8196,6 +8201,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken,
                         "FontSizeCacheInfo requires TextServerExtension._font_get_size_cache_info(font: RID): FontSizeCacheInfo")
+                    return null
+                }
+                if (method.arguments.any { it.type.removeSuffix("?") == "CameraFeedFormatParameters" } &&
+                    (!engineDerives(chain.baseType, "CameraFeed") || method.name != "_set_format" ||
+                        method.arguments.map { it.type } != listOf("Long", "CameraFeedFormatParameters") ||
+                        method.returnType != "Boolean" || method.arguments.any { it.vararg || it.default != null } ||
+                        signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "CameraFeedFormatParameters requires CameraFeed._set_format(Long, CameraFeedFormatParameters): Boolean")
                     return null
                 }
                 if (method.arguments.any { it.type == "CameraFeedFormats" }) {
@@ -9774,6 +9789,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                     "EditorDebuggerPayload" -> line("        frame.rejectEditorDebuggerPayload()")
                     "EditorWorkspaceState" -> line("        frame.rejectEditorWorkspaceState()")
                     "EditorDockLayoutDraft", "EditorDockLayoutSnapshot" -> line("        frame.rejectEditorDockLayoutArgument()")
+                    "CameraFeedFormatParameters" -> line("        frame.rejectCameraFeedFormatParameters()")
                     "EditorImportValues" -> line("        frame.rejectEditorImportValues(${method.name == "_import"})")
                     else -> line("        frame.invalidArgument($index, ${engine.variantEnum})")
                 }

@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.CameraFeed
+import godot.scripting.CameraFeedFormatParameters
 import godot.scripting.CameraFeedFormats
 import godot.scripting.CameraFeedFormats.Format
 
@@ -14,6 +15,8 @@ class KotlinCameraFeed : CameraFeed() {
     private var deactivationCalls = 0L
     private var formatQueries = 0L
     private var selectedPlane = 0L
+    private var selectedParameters: CameraFeedFormatParameters? = null
+    private var formatCalls = 0L
 
     fun kotlin_camera_options(allowActivation: Boolean, formatMode: Long) {
         this.allowActivation = allowActivation
@@ -33,11 +36,33 @@ class KotlinCameraFeed : CameraFeed() {
         isStarted = false
     }
 
-    fun _set_format(index: Long, parameters: Map<String, Long>): Boolean {
-        if (isStarted || index != 0L || parameters.keys != setOf("plane")) return false
-        val plane = parameters.getValue("plane")
+    fun kotlin_format_calls(): Long = formatCalls
+
+    fun kotlin_format_snapshot(): String {
+        val parameters = selectedParameters?.entries ?: return ""
+        val tuning = parameters["tuning"] as? Map<*, *> ?: return ""
+        val samples = tuning["samples"] as? List<*> ?: return ""
+        return listOf(parameters["plane"], parameters["output"], tuning["gain"], tuning["enabled"], samples[2])
+            .joinToString(":")
+    }
+
+    fun _set_format(index: Long, parameters: CameraFeedFormatParameters): Boolean {
+        formatCalls += 1
+        if (isStarted || index != 0L) return false
+        val options = parameters.entries
+        val plane = options["plane"] as? Long ?: return false
         if (plane !in 1L..2L) return false
+        if (options.keys != setOf("plane")) {
+            if (options.keys != setOf("plane", "output", "tuning")) return false
+            if (options["output"] !in setOf("separate", "grayscale", "copy")) return false
+            val tuning = options["tuning"] as? Map<*, *> ?: return false
+            val gain = tuning["gain"] as? Double ?: return false
+            if (tuning.keys != setOf("gain", "enabled", "samples") || gain !in 0.0..1.0 ||
+                tuning["enabled"] !is Boolean || tuning["samples"] != listOf(1L, null, "ok")
+            ) return false
+        }
         selectedPlane = plane
+        selectedParameters = parameters
         return true
     }
 

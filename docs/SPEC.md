@@ -383,6 +383,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。 [无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json)
 
+自定义 `CameraFeed._set_format` 可接收 `CameraFeedFormatParameters`，将文本、数值、布尔、空值及有界嵌套容器作为脱离引擎引用的参数快照。官方 beta3 标准版和 .NET 版通过合成相机的实际 `set_format` 验证参数应用与注册释放。Kotlin 在用户回调前整次拒绝七类无效参数。实体摄像头与 GPU 继续待验。 [双引擎实跑](../logs/development/beta3-p0-round223-camera-format-parameters/manifest.json)
+
 官方 beta3 补验 Analysis API 扩展属性读取导航、Iterable 双选择器断点、类型化发布预设及关联工作树的 2 至 4 个根目录普通文件异树 Pull。 [统一验收](../logs/development/beta3-p0-properties-paired-publishing-multifile/README.md)
 
 官方 beta3 补验类型明确的尾随 lambda 上下文补全、同步数组远程断点、原生断点面板回调和多文件异树 Pull 发布前原地续跑。 [统一验收](../logs/development/beta3-p0-context-array-breakpoints-resume/README.md)

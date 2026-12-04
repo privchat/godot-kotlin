@@ -3457,6 +3457,12 @@ internal fun readMultiplayerRpcPayload(source: GDExtensionConstVariantPtr?): Mul
 internal fun readEditorDebuggerPayload(source: GDExtensionConstVariantPtr?): godot.scripting.EditorDebuggerPayload? =
     readDetachedMessage(source)?.let(::editorDebuggerPayload)
 
+internal fun readCameraFeedFormatParameters(source: GDExtensionConstVariantPtr?): godot.scripting.CameraFeedFormatParameters? {
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val dictionary = DetachedMessageReader().read(source, 0) as? RpcValue.Dictionary ?: return null
+    return godot.scripting.CameraFeedFormatParameters(dictionary.entries.mapValues { detachedPayloadValue(it.value) })
+}
+
 private fun readDetachedMessage(source: GDExtensionConstVariantPtr?): List<RpcValue>? {
     if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     return (DetachedMessageReader().read(source, 0) as? RpcValue.Array)?.values

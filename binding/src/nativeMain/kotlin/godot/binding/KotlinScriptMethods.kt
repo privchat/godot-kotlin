@@ -1162,6 +1162,14 @@ internal class ScriptCallFrame(
         returnContainer(editorWorkspaceDictionary(verified?.values.orEmpty()))
     }
 
+    fun cameraFeedFormatParametersArg(index: Int): godot.scripting.CameraFeedFormatParameters? =
+        readCameraFeedFormatParameters(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun rejectCameraFeedFormatParameters() {
+        KotlinScriptType.count("container_fail")
+        returnBoolean(false)
+    }
+
     fun editorImportValuesArg(index: Int): godot.scripting.EditorImportValues? =
         readEditorImportValues(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 

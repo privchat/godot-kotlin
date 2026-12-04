@@ -2597,9 +2597,15 @@ def compare_camera_feed(binary, project, env, dev):
                                     log, env=env, timeout=45)
         result[lang] = {"exit": code, "seconds": seconds,
                         "workflow": prefixed(output, "CAMERA_FEED "),
+                        "format_options": prefixed(output, "CAMERA_FEED_FORMAT_OPTIONS "),
+                        "format_options_native": prefixed(output, "CAMERA_FEED_FORMAT_OPTIONS_NATIVE "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.CAMERA_FEED_PROBE_RESULT]
+                           and item["format_options"] == [
+                               "CAMERA_FEED_FORMAT_OPTIONS accepted=true applied=true isolated=true atomic=true"]
                            and not item["diagnostics"] for item in result.values())
+    result["passed"] &= result["kotlin"]["format_options_native"] == [
+        "CAMERA_FEED_FORMAT_OPTIONS_NATIVE refused=true callback_skipped=true unchanged=true released=true"]
     return result
 
 
