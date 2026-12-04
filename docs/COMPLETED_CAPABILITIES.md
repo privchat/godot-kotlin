@@ -2156,6 +2156,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 
 SpriteFrames 可定时播放的空白帧。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)
 
+干净提交 `e97738829` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-rethrow-contains-sprite-renames/manifest.json)
+
 干净提交 `577ddc261` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-branch-sign-icons-conflict/manifest.json)
 
 干净提交 `40815d330` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-method-not-material-conflict/manifest.json)
