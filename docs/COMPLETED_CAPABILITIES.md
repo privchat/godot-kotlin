@@ -421,6 +421,8 @@ Gradle 源集的别名工厂导航。Gradle 源集间经 `as` 导入的工厂调
 
 跨行及注释分隔的全限定工厂导航。CodeEdit 从 Kotlin 语法结构提取普通全限定工厂路径，空白、折行和块注释不会改变跳转。保留精确候选闭包、拒绝控制以及第二标签隔离。 [实跑证据](../logs/development/beta3-p0-main-factory-layout-float32-tree-theme/manifest.json)
 
+try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotlin 编译器证明 try/catch 结果类型，再发布匹配成员。保留超限和不完整候选的拒绝，以及未保存缓冲区和磁盘内容。 [实跑证据](../logs/development/beta3-p0-main-try-menu-ulong-keys-theme-slots/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -434,6 +436,8 @@ Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 
 清空当前检查的场景节点。EditorInterface.editNode(null) 清空实际 Inspector 并解除旧节点的属性列表通知，原节点继续存活且可检查另一节点。清空相关六项、原有十四项及回调序列在官方 C# 与 Kotlin 一致。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
 清除 TreeItem 列的字体和样式。TreeItem 每列可单独清除自定义字体和样式，其他列继续保持原有引用。同列重绑和 Tree 销毁时释放资源，真实无头编辑器的七项结果与官方 C# 一致。 [实跑证据](../logs/development/beta3-p0-main-factory-layout-float32-tree-theme/manifest.json)
+
+Theme 资源条目的空占位。Theme 的字体、图标、样式和音频条目可清除资源而保留槽位。验证实际主题回退、旧引用释放和保存重载，Kotlin 与官方 C# 的真实无头行为一致。 [实跑证据](../logs/development/beta3-p0-main-try-menu-ulong-keys-theme-slots/manifest.json)
 
 回调前缀表达式的源码导航。282 文件项目的真实 CodeEdit 从 1/5 提升到 5/5，前缀逻辑取反和一元正负都可跳到正确成员和重载。增减更新、无法证明的目标仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-prefix-profiler-physics/manifest.json)
 
@@ -458,6 +462,8 @@ Inspector 属性剪贴板的资源引用。官方 Kotlin 与 C# 无头流程的 
 调试器预览 ULong 容器实参。方法入口的嵌套列表和字符串键字典按 ULong 解释值，超出 Godot 有符号整型范围的值以精确十进制文本显示。通过实际终端 Watch 核对空值、预览预算和底层传输。复合 Watch 的临时 Expression 构造引用随求值释放，同一回归的泄漏从 17 个降为 0。 [实跑证据](../logs/development/beta3-p0-main-package-factory-unsigned-rows-dock/manifest.json)
 
 调试器预览 Float32 容器实参。终端 Watch 与 Kotlin 实际调用使用一致的 Float32 舍入。嵌套数组和字符串键行字典在方法入口按同一有界规则预览，超预算继续拒绝；原 ULong 行和成员 Watch 回归通过。 [实跑证据](../logs/development/beta3-p0-main-factory-layout-float32-tree-theme/manifest.json)
+
+调试器预览 ULong 键行字典。终端 Watch 读取类型明确的 ULong 键行字典。Godot INT 范围内的键保留整数类型，宽键用精确十进制文本显示，可按相应类型索引。保持真实调用的无符号位和通用 Map 的拒绝契约。 [实跑证据](../logs/development/beta3-p0-main-try-menu-ulong-keys-theme-slots/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
@@ -2979,6 +2985,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 冻结 `dc8bb92e0` 的第 4 步已通过 Git 子模块 88 组包装器、93 项用例，覆盖分片续跑、暂存导出和目录恢复。子模块验收仍在继续。[原始退出码与日志](../logs/development/beta3-formal-dc8-submodule-checkpoint/manifest.json)
 
 冻结 `dc8bb92e0` 又通过 Git 子模块 98 组、116 项，已归档累计 186 组、209 项。关联工作树预览、应用、首个文件分片和编辑器 VCS 包装器也退出 0。正式第 4 步继续运行。[新增原始退出码与日志](../logs/development/beta3-formal-dc8-submodule-tail/manifest.json)
+
+冻结 `dc8bb92e0` 的关联工作树其余三个文件分片、恢复流程、传输协议、高级操作和索引等八组均退出 0。正式第 4 步继续执行其余门禁。[原始退出码与日志](../logs/development/beta3-formal-dc8-linked-vcs-protocols/manifest.json)
 
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 

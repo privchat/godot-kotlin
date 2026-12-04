@@ -1,0 +1,35 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "formal_stage_at_capture": 4,
+  "formal_stage_completed": false,
+  "verified_wrappers": {
+    "editor-vcs-file-transport": 0,
+    "editor-vcs-protocols": 0,
+    "editor-vcs-advanced": 0,
+    "editor-vcs-index": 0,
+    "editor-vcs-linked-file-2": 0,
+    "editor-vcs-linked-file-3": 0,
+    "editor-vcs-linked-file-4": 0,
+    "editor-vcs-linked-recovery": 0
+  },
+  "archive": {
+    "sha256": "799b7ea6ee3c7601afcf663f9396aaf7bc653e85da0ed46250bb769e094a8d30",
+    "members": {
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "editor-vcs-advanced.json": "30738077cb5b6d7403e98bbf26753c699ca2b1bb563b4f638d75a0bc896debec",
+      "editor-vcs-advanced.log": "ab0480e53abd70a9ac4032141acf0fb4bdce2995259762b0ef5120f84497d03d",
+      "editor-vcs-file-transport.json": "d63d9070483fc1bd39a9efa1dc579f608ca4c742b33ed52c71798c8221211952",
+      "editor-vcs-file-transport.log": "6846476b50106a8e9b924705ddc9e1d38e31531736077f1c35811bcb38a92df9",
+      "editor-vcs-index.json": "3a754735c1f7c767bef04eb0e98aafd3eaaa9664fdca810e45c0b1504864b838",
+      "editor-vcs-index.log": "9ab524d2cc10c6444fd0d3b815337a9f6e7dd83bfc82c315a5724788a7817f8d",
+      "editor-vcs-linked-file-2.log": "25f8fad282ec10c2b1a5b5e25e2836dda3e9252e221c3fcf3f6afd658708bcb2",
+      "editor-vcs-linked-file-3.log": "3d4cc269389daf70d7a30a0eb40d15340cd4dff703fc342131f28e9e77e4df96",
+      "editor-vcs-linked-file-4.log": "e6e501db1d973fd39dcc62d176053a3c7cd0e6a6f8e5765c1f149dd285f481ab",
+      "editor-vcs-linked-recovery.log": "08e6ad57bd502f0edd8aa5fcc8d41371d470af136da2a2f3d67f5ec38d13e5c4",
+      "editor-vcs-protocols.json": "8afa3647ac76e431b062093e895e32e185c685e980d482be5c304512e4d68c9f",
+      "editor-vcs-protocols.log": "b61a235f7e96e6a6431b0fffdd64f172c7ba3381995c59226642c7cbfcaa69ba"
+    }
+  }
+}

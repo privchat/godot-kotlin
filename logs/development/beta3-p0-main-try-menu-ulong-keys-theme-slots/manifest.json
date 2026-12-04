@@ -1,0 +1,163 @@
+{
+  "source_commit": "8afb2491413693a4d4e388345d1b78bfe4eae0e6",
+  "branch": "main",
+  "source": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "base_commit": "affb446fa0bfb9b00a3da6850705fef46b9736d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "theme-empty-resource-slots": 0,
+    "debugger-ulong-key-rows": 0,
+    "debugger-unsigned-rows": 0,
+    "integer-map-watch-boundaries": 0,
+    "try-menu": 0,
+    "kbudgetoverlayisolation": 0,
+    "sequence": 0
+  },
+  "codeedit": {
+    "try_menu": {
+      "passed": true,
+      "results": [
+        {
+          "profile": "small",
+          "passed": true,
+          "engine_exit": 0,
+          "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+          "native_sha256": "23af3156e54add21b3bfbd889d2fb440421a03475691af5334aa9d4ec1b05e66",
+          "compiler_jar_sha256": "6ed02eee5bc9021a0b800a91134dcbd3fcf576ad909f295f2fe731b4cf3ebe45",
+          "disk_preserved": true,
+          "source_count": 6,
+          "trace": [
+            "PREFIX_MENU_OPTIONS case=typed_property_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=narrow_try actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=wide_try actual=[\"p5260PickFallback\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=try_finally actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_RESULT over_budget=false exact=4 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+          ],
+          "log": "small.engine.log"
+        },
+        {
+          "profile": "large",
+          "passed": true,
+          "engine_exit": 0,
+          "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+          "native_sha256": "23af3156e54add21b3bfbd889d2fb440421a03475691af5334aa9d4ec1b05e66",
+          "compiler_jar_sha256": "6ed02eee5bc9021a0b800a91134dcbd3fcf576ad909f295f2fe731b4cf3ebe45",
+          "disk_preserved": true,
+          "source_count": 806,
+          "trace": [
+            "PREFIX_MENU_OPTIONS case=typed_property_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=narrow_try actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=wide_try actual=[\"p5260PickFallback\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=try_finally actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+            "PREFIX_MENU_OMITTED file=ZZZZZExactCurrent.kt exact=true intact=true",
+            "PREFIX_MENU_RESULT over_budget=true exact=4 omitted_extension=true omitted_property=true closed=true disk=true failures=0"
+          ],
+          "log": "large.engine.log"
+        }
+      ]
+    },
+    "second_buffer_isolation": true
+  },
+  "debugger": {
+    "stops": 4,
+    "watches": 12,
+    "original_wire_preserved": true,
+    "generic_map_key_rejection_regression_passed": true
+  },
+  "theme_slots": {
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-theme-empty-resource-slots-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.6,
+      "trace": [
+        "CSHARP_THEME_EMPTY_RESOURCE_SLOTS empty=true installed=true connected=true cleared=true detached=true released=true persistence=true rebound=true disposed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-theme-empty-resource-slots-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-theme-empty-resource-slots-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.8,
+      "trace": [
+        "CSHARP_THEME_EMPTY_RESOURCE_SLOTS empty=true installed=true connected=true cleared=true detached=true released=true persistence=true rebound=true disposed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-theme-empty-resource-slots-csharp.log",
+      "callbacks": ""
+    }
+  },
+  "archive": {
+    "sha256": "fccac7c3a618909992170767b1289cf84888ec9cbc447c97c7dad33014e1f098",
+    "members": {
+      "after.sha256": "d86cc42d582b73cbf0afac7905335fc106a9286f7cee5aff67d117f64ec7d7b6",
+      "archive-vcs-adjacent.py": "0c5063e1cc83f3918d06420cb80b367645c074b9a3829718822ce143da65f1df",
+      "archive.py": "6a3e324a54274b6afd0d2899f597e0222af9582f12974e561025092377b6a78f",
+      "before.sha256": "d86cc42d582b73cbf0afac7905335fc106a9286f7cee5aff67d117f64ec7d7b6",
+      "build.zsh": "5324c85714fd1b503164f8b65fb8738ce22dbedbb867e7815daca49f7ad0c5d7",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "2e65337eff15e38de6e1552ef36e3c08053f2c18d9cd6ff9f4e6a01a907f50ca",
+      "csharp/csharp-reference-codesign.log": "e615f6289672e16db2afee166cc8519bb07267117b124b8f1632acd74afec0f2",
+      "csharp/csharp-reference-theme-empty-resource-slots-csharp-warmup.log": "045425e747076b8240f3e3bc20efef948a5f169b4c45cffb26c5e538e453eacf",
+      "csharp/csharp-reference-theme-empty-resource-slots-csharp.log": "32b64ab6920280967f9c241ef854593f21e943e3e2afdc7a186d9c867040b6e3",
+      "csharp/dotnet-build.log": "00ae84bc964fc1d111fc96f980769d8f120c7aa90dfd1a872149ed7d7209e03e",
+      "csharp/result.json": "f591852e38010ec6f8bc356b691885f5f5adc363a48e0a5da49fce12f5e97499",
+      "debugger-ulong-key-rows.engine.log": "7cabd82e70e96a989feadca8f0140a8f2f031a9bccd7fef1f087101cb5438057",
+      "debugger-ulong-key-rows.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "debugger-ulong-key-rows.log": "d902978b1d05f3eb7d004e14d877845526d18ae41fa437521ac63671a07c0b84",
+      "debugger-unsigned-rows.engine.log": "25fb676452247065ebe31d71a9002250090e7fe39e7150c7dc3369b9bdbdb6ae",
+      "debugger-unsigned-rows.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "debugger-unsigned-rows.log": "dedafbaca8429f339f56c98e76617f04e8f704bd42b0aee237092e7ebaec0452",
+      "deliver.zsh": "bcd2d35f9ec63c726c247e2a48101f4f6cbcc407b4f366a72e0c7035f7f23d00",
+      "integer-map-watch-boundaries.engine.log": "0f0018afbfecc4d4574d77fdeaee869f67da69bff8d1f3c126f4196acff56c58",
+      "integer-map-watch-boundaries.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "integer-map-watch-boundaries.log": "63b161cd841d3f820e4c9a466ad3be2df7ba207f3b5a2e407573f4f18fb380a0",
+      "kbudgetoverlayisolation.engine.log": "c9be14dfbaf0eccde2f68a9131244bab96a71b196b94da2209a89480a073305f",
+      "kbudgetoverlayisolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetoverlayisolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "kotlin/csharp-reference-theme-empty-resource-slots-kotlin-warmup.log": "8519e618da36cce7751b5f9956dd11f1625961006192a89e696b58e19fa9a4fd",
+      "kotlin/csharp-reference-theme-empty-resource-slots-kotlin.log": "78e9dffab61a1590b3cf20398efad61a4515330a7261e86262d2d0784ada5804",
+      "kotlin/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+      "kotlin/result.json": "bac9d2a38a65ed978dd3dce12b318cef3c86fb0a19c6360efc3d38f382c0961e",
+      "preflight/debugger/manifest.json": "0f191982674ca79261c7387782b8440703da4ced80c378755d4e7079cde9e39c",
+      "preflight/debugger/raw.zip": "b82b755038acd081585e28c1a36d6215ac7088da9e20070639281376794bd341",
+      "preflight/navigation/manifest.json": "54880eba844e87eb2d311d3209cc119546b5990be126ffbe7b206816e275ce1c",
+      "preflight/navigation/raw.zip": "67bed0c0ea0641a24ae905969c41f9f753ad9b1bfe29daefbfcedfed02a960c0",
+      "preflight/theme/manifest.json": "cebff806dd1f63188be15bffd9042c5c301a36466d85e958e6b864c7cf163754",
+      "preflight/theme/raw.zip": "0da43948ca80482cdf11eb0e40b5019df3bc8de0fcb8334128424ffa1dc25275",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "f620ec52e7922860284eb62fcf58a1b549fb6a53b2e0d13b36e293d2c62a78f8",
+      "theme-empty-resource-slots.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "theme-empty-resource-slots.log": "0c8750ad43a43183fd563227166c1ee3232baf891b2b48a6043126f19f1c0150",
+      "theme-generated-signatures.log": "fed6bb9981dddf84890b43041e5504104af80bbdc1a5d616c880e3e7305caf46",
+      "try-menu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "try-menu.log": "f5afab3ff25b30b7229f41cac50b174bd367def12d23a4fec01b042c26fcc317",
+      "try-menu/large.engine.log": "2152091209b6ebdad2beec6be31999dc73af262ca551d7ea91d90d4dde2cc159",
+      "try-menu/result.json": "e1bd42695cfd50c28f3641cb17a3383c3df3e6a7d722a8744d9d9a39fb992306",
+      "try-menu/small.engine.log": "4f298f18c6ebb82899d2df3d4fe308afac356474530ca6b2f426c56973887605",
+      "update-docs.py": "eabac39c1b0b03dcb830ae4625ffd157d5dbc0635f97e0dcb30bc4d53a1017e1",
+      "verify-header.zsh": "83f4630028f31875c256873a75eab6295bdd51395ab9d5ae1ccc86beb195da3c",
+      "verify.zsh": "d7c54eb27dd4ffae3bb8e84b8c70760c6ebee645805ff3b72bc98d0f40523066"
+    }
+  }
+}
