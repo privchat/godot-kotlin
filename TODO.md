@@ -47,6 +47,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01 · 有界方法调用结果的成员补全**。值接收者经普通或安全方法调用后可按实参重载补全返回类型。809 文件 CodeEdit 从 1/5 恢复为 5/5，覆盖具名、Int 与 String 实参。遗漏精确方法或实际扩展时仍拒绝，未保存文本和磁盘保全。正式预算组和相邻长缓冲用例退出 0。 [实跑证据](logs/development/beta3-p0-method-result-menu/manifest.json)
+
 - [x] **主线联合复验 · 属性链补全、默认值调试、三维导航与原生 Git 差异**。干净提交 `64607e775` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](logs/development/beta3-p0-main-receiver-default-navigation-metadata/manifest.json)
 
 - [x] **P0-04 · 三维导航源的类型化索引三角形**。Kotlin 可一次追加经核验的顶点与局部三角形索引。官方普通版、.NET 和 Kotlin 的工序结果一致，验证两批索引偏移、真实烘焙及跨接缝寻路、两格式重载和资源释放。Kotlin 八类无效输入整批拒绝，原几何保持，三项正式门禁均通过。 [实跑证据](logs/development/beta3-p0-nav-indexed-source/manifest.json)

@@ -1145,11 +1145,17 @@ public final class SourceLookupShape {
             }
             if (value instanceof KtParenthesizedExpression group)
                 return boundReceiverRoot(group.getExpression(), depth + 1);
-            // Grouping and property reads preserve the distinction between a value and a
-            // package qualifier. The expression walk still verifies each property dependency.
-            return value instanceof KtQualifiedExpression qualified
-                    && qualified.getSelectorExpression() instanceof KtNameReferenceExpression
-                    && boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
+            if (!(value instanceof KtQualifiedExpression qualified)) return false;
+            var selector = qualified.getSelectorExpression();
+            // The expression walk still proves each overload and argument dependency.
+            // A call rooted in a bound value cannot turn its result into a package qualifier.
+            if (!(selector instanceof KtNameReferenceExpression)) {
+                if (!(selector instanceof KtCallExpression call)
+                        || !call.getTypeArguments().isEmpty() || !call.getLambdaArguments().isEmpty()
+                        || call.getValueArguments().stream().anyMatch(argument -> argument.getSpreadElement() != null
+                            || argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
+            }
+            return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
         }
 
         private boolean currentOwnerReceiver(KtExpressionWithLabel receiver) {
