@@ -53,6 +53,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **主线联合复验 · 中缀回调、值类型变参、标签图标与 Git 分叉**。干净提交 `5b9d923d7` 的官方 beta3 无头复验通过。四项改动、Git 发布拒绝对照及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。标签图标的 C# 与 Kotlin 八项行为一致。 [实跑证据](logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
+
+- [x] **P0-06 · 超预算 Git 分叉保留关系预览**。官方 beta3 实际菜单确认，已核验的非快进分叉在补丁超限时仍显示分叉与补丁省略。两种应用入口保持拒绝。真实索引、引用和工作区保持原状，八项原有应用回归通过。 [实跑证据](logs/development/beta3-p0-divergent-tracker-budget/manifest.json)
+
+- [x] **P0-03 · 调试器保留 Godot 值类型的变参数组**。从引擎调用 Kotlin 时，NodePath、StringName 和 16 种已验数学值变参在声明及方法体中显示为对应的 Godot 类型。官方无头四组核对 26 个停点和 21 次 Watch，Vector2 数组写入后立即显示新值。超限、错型、Callable 和借用对象保持受控拒绝，旧标量变参及固定实参回归通过。 [实跑证据](logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
+
 - [x] **P0-04 · TabBar 与 TabContainer 图标槽清空**。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](logs/development/beta3-p0-tab-null-icons/manifest.json)
 
 - [x] **P0-02 · Kotlin 中缀 DSL 的绑定回调导航**。直接传给真实 Kotlin 中缀函数的绑定方法引用使用消费签名确定重载。281 文件项目从 1/5 恢复为 5/5。普通函数误用、双接口歧义、不可见或遗漏精确声明时继续拒绝，草稿、磁盘和光标保持完好。 [实跑证据](logs/development/beta3-p0-infix-callback-reference/manifest.json)

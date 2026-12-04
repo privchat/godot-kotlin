@@ -446,6 +446,8 @@ Godot 调用 Kotlin 时的默认值和标量变参调试。正式无头调试器
 
 调试器显示 Kotlin 固定参数的实际执行值。Godot 传入的数值和字符串按 Kotlin 方法实际使用的精度与类型显示。官方无头验证 23 个停点、18 次 Watch 和七项相邻回归。超宽数值仍被引擎拒绝，动态 Variant 类型保全。 [实跑证据](../logs/development/beta3-p0-engine-call-fixed-formals/manifest.json)
 
+调试器保留 Godot 值类型的变参数组。从引擎调用 Kotlin 时，NodePath、StringName 和 16 种已验数学值变参在声明及方法体中显示为对应的 Godot 类型。官方无头四组核对 26 个停点和 21 次 Watch，Vector2 数组写入后立即显示新值。超限、错型、Callable 和借用对象保持受控拒绝，旧标量变参及固定实参回归通过。 [实跑证据](../logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
@@ -489,6 +491,8 @@ Git 二进制、权限、空文件和删除路径差异。原生暂存和未暂�
 已编辑未暂存的 Git 冲突预览。工作区已手工解冲突且内容等于共同祖先或己方时，原生面板改用仍有真实差异的另一索引阶段。官方 beta3 实跑六个文件、12 个 Split 与 Unified 视图，四个曾为空的预览准确显示手工编辑结果，不复写冲突标记。工作区、索引、合并状态和引用保全，空白与 19 项相邻编辑器检查通过。 [实跑证据](../logs/development/beta3-p0-vcs-edited-conflict-preview/manifest.json)
 
 分支和跟踪分支的大文件重命名预览。在官方 beta3 的实际工具菜单中，15,000 行不变文件的重命名在差异预算内展示，并保留相似重命名的实际改行。普通超限差异仍按既有规则拒绝或省略。索引、引用和工作区保持原状，工作树六组回归全部通过。 [实跑证据](../logs/development/beta3-p0-vcs-bounded-rename-previews/manifest.json)
+
+超预算 Git 分叉保留关系预览。官方 beta3 实际菜单确认，已核验的非快进分叉在补丁超限时仍显示分叉与补丁省略。两种应用入口保持拒绝。真实索引、引用和工作区保持原状，八项原有应用回归通过。 [实跑证据](../logs/development/beta3-p0-divergent-tracker-budget/manifest.json)
 
 官方 beta3 验收场景树 `_get_configuration_warnings` 的原生 `PackedStringArray` 返回值。适用于 Node 脚本和可挂载于场景节点的 Object 基类 `@Tool` 脚本。Kotlin 反射报告同一返回类型，警告显示和清除两轮行为与官方 .NET 版一致，Kotlin 实例已释放。 [双引擎实跑](../logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
 
@@ -1065,6 +1069,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 列表、菜单和树条目的图标清空。ItemList、PopupMenu 及 TreeItem 的图标写入支持传空，含 TreeItem 覆盖图标。官方普通版、.NET 和 Kotlin 七项行为一致，保留选择、勾选和兄弟图标，旧贴图引用正确释放。超宽索引在调用前拒绝，三项正式门禁通过。 [实跑证据](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
 TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](../logs/development/beta3-p0-tab-null-icons/manifest.json)
+
+干净提交 `5b9d923d7` 的官方 beta3 无头复验通过。四项改动、Git 发布拒绝对照及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。标签图标的 C# 与 Kotlin 八项行为一致。 [实跑证据](../logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
 
 SpriteFrames 可定时播放的空白帧。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)
 

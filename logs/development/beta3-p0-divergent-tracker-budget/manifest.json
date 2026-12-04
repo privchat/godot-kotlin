@@ -1,0 +1,30 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "base_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "source_commit": "5b9d923d77a8a67dd47cd9ef3d317fec2928a9f5",
+  "scope": "The native Git Tools menu displays verified not-fast-forward relation even when the patch is unavailable. Both write-menu routes stay unavailable. The fixture checks worktree, index and refs unchanged.",
+  "exits": {
+    "baseline": 1,
+    "candidate": 0,
+    "linked_apply_controls": 0
+  },
+  "archive": {
+    "sha256": "6a82e8905c27390790217fa506a51029a76d749827f7780333f9997ebabaee9f",
+    "members": {
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline.log": "458f61ecf78d335c6535721ba406c50c847be72ca553391230bcaf89e751fb3e",
+      "source-sha": "7e692a74cb2ae48bdcf2d130cceb014cf878adc89477e6271f0bc1456452d20e",
+      "source.patch": "278dc1d9cb992de3664c98fa2a33ae89aecd1ad5bed6fd7fc74b913768aeb1e4",
+      "baseline-native.sha256": "03befd176bb8a22d9d8ba0bae0efa8d6a117feaaac8854de132edbb96ae587e7",
+      "baseline-native-source-sha": "3fc5d1fe402de4283aec4cbd951d87e8df9834ac3a0917eb91023b36108cbdee",
+      "combined.divergent-tracker.log": "9d2182a672875be1179847ba911aac13b7a64208f81578544f60355bf60b2fff",
+      "combined.divergent-tracker.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.tracker-apply.log": "b55d306d1f717fb453ecb6f58df947a2efea38d9ed06b33eaa28b3279efac548",
+      "combined.tracker-apply.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.source-sha": "25593badf310d9a120e5cce45571e3ff7d3521f7a85a9541c38657ed1f1c9698",
+      "combined.before.sha256": "bcdbf8ba9d7e2cfcb24ef9883193ef922260e4f41dde677ce642b01e603b2e51",
+      "combined.after.sha256": "bcdbf8ba9d7e2cfcb24ef9883193ef922260e4f41dde677ce642b01e603b2e51"
+    }
+  }
+}
