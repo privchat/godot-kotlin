@@ -3,6 +3,8 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.NodePath
+import godot.scripting.StringName
 import kotlinx.cinterop.*
 import platform.posix.*
 
@@ -424,14 +426,40 @@ private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollection
         ?: containerValue(value)
 }
 
+private fun debugPathKey(path: NodePath): String? = memScoped {
+    val encoded = buildNodePath(this, path.path) ?: return null
+    try {
+        variantText(encoded.pointer, MAX_DEBUG_COLLECTION_TEXT * 4L)
+    } finally {
+        encoded.destroy()
+    }
+}
+
 private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectionBudget): CValue? {
     if (!budget.enter(depth, value.size)) return null
-    // Kotlin can distinguish e.g. Int(1) from Long(1); both are the same Godot INT key.
-    // Validate all key identities before reading values, without invoking a user key.
+    // Resolve aliases before inspecting values. Godot shares String and StringName
+    // key identity and normalizes NodePath, while Kotlin stores their original spellings.
     val numbers = HashSet<Long>()
+    val names = HashSet<String>()
+    val paths = HashSet<String>()
     val keyed = value.entries.map { entry ->
         val key = when (val source = entry.key) {
-            is String -> if (budget.text(source.length)) CValue.Text(source) else return null
+            is String -> {
+                if (!budget.text(source.length) || !names.add(source)) return null
+                CValue.Text(source)
+            }
+            is StringName -> {
+                val name = source.text
+                if (!budget.text(name.length) || '\u0000' in name || !names.add(name)) return null
+                CValue.Name(name)
+            }
+            is NodePath -> {
+                val name = source.path
+                if (!budget.text(name.length) || '\u0000' in name) return null
+                val canonical = debugPathKey(source) ?: return null
+                if (!paths.add(canonical)) return null
+                CValue.Prop(NodePathValue(source))
+            }
             is Byte, is Short, is Int, is Long -> {
                 val number = (source as Number).toLong()
                 if (!numbers.add(number)) return null
@@ -444,7 +472,8 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     val entries = keyed.map { (key, entry) ->
         key to (debugCollectionItem(entry.value, depth + 1, budget) ?: return null)
     }
-    return if (numbers.isEmpty()) CValue.Entries(entries.map { (key, item) -> (key as CValue.Text).value to item })
+    return if (entries.all { (key, _) -> key is CValue.Text })
+        CValue.Entries(entries.map { (key, item) -> (key as CValue.Text).value to item })
     else CValue.FileDictionary(entries)
 }
 

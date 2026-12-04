@@ -115,6 +115,16 @@ class KotlinNativeResourceGroups : Resource() {
         return outerRefused && scenes === previous
     }
 
+    fun test_debug_key_preview(): Boolean {
+        val nameAlias = linkedMapOf<Any, Int>("Slot" to 1, StringName("Slot") to 2)
+        val pathAlias = linkedMapOf(NodePath("Root//Slot:field") to 1, NodePath("Root/Slot:field") to 2)
+        val overBudget = mapOf(NodePath("x".repeat(4097)) to 3)
+        val distinctCase = linkedMapOf(StringName("Slot") to 4, StringName("slot") to 5)
+        val distinctType = linkedMapOf<Any, Int>("Slot" to 6, NodePath("Slot") to 7)
+        return nameAlias.size == 2 && pathAlias.size == 2 && overBudget.size == 1 &&
+            distinctCase.size == 2 && distinctType.size == 2
+    }
+
     fun test_detached_map(): Boolean {
         val previous = skins
         val row = mutableMapOf(StringName("normal") to (previous.values.first().values.first()))

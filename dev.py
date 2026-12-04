@@ -16213,6 +16213,12 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_ulong_key_rows.py"),
                        "--log", str(LOGS / "debugger-ulong-key-rows-engine.log")],
                       "debugger-ulong-key-rows", timeout=60).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_nested_packed_locals.py"),
+                       "--log", str(LOGS / "debugger-nested-packed-locals-engine.log")],
+                      "debugger-nested-packed-locals", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_name_path_locals.py"),
+                       "--log", str(LOGS / "debugger-name-path-locals-engine.log")],
+                      "debugger-name-path-locals", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

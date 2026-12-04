@@ -1188,12 +1188,7 @@ public final class SourceLookupShape {
             if (value instanceof KtIfExpression conditional)
                 return boundReceiverRoot(conditional.getThen(), depth + 1)
                         && boundReceiverRoot(conditional.getElse(), depth + 1);
-            if (value instanceof KtWhenExpression choice) {
-                var entries = choice.getEntries();
-                return choice.getSubjectVariable() == null && entries.size() <= 16
-                        && entries.stream().anyMatch(entry -> entry.isElse())
-                        && entries.stream().allMatch(entry -> boundReceiverRoot(entry.getExpression(), depth + 1));
-            }
+            if (value instanceof KtWhenExpression choice) return boundWhenResult(choice, depth + 1);
             if (value instanceof KtTryExpression attempt) {
                 var catches = attempt.getCatchClauses();
                 return catches.size() <= 8 && boundBranchResult(attempt.getTryBlock(), depth + 1)
@@ -1212,12 +1207,40 @@ public final class SourceLookupShape {
             return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
         }
 
+        private boolean boundWhenResult(KtWhenExpression choice, int depth) {
+            var entries = choice.getEntries();
+            if (entries.size() > 16 || entries.stream().noneMatch(entry -> entry.isElse())) return false;
+            frames.push(new TreeMap<>());
+            try {
+                var subject = choice.getSubjectVariable();
+                return (subject == null || bindReceiverResultLocal(subject))
+                        && entries.stream().allMatch(entry -> boundReceiverRoot(entry.getExpression(), depth));
+            } finally {
+                frames.pop();
+            }
+        }
+
         private boolean boundBranchResult(KtExpression body, int depth) {
-            // The expression walk checks the catch types and cleanup. Here only a single
-            // value expression can establish a receiver without unmodelled block bindings.
             if (!(body instanceof KtBlockExpression block)) return false;
             var statements = block.getStatements();
-            return statements.size() == 1 && boundReceiverRoot(statements.get(0), depth);
+            if (statements.isEmpty() || statements.size() > 16) return false;
+            // This pass only identifies the result's lexical value root. The expression
+            // walk separately proves every initializer, type, condition and catch clause.
+            frames.push(new TreeMap<>());
+            try {
+                for (int index = 0; index < statements.size() - 1; ++index) {
+                    if (!(statements.get(index) instanceof KtProperty local) || !bindReceiverResultLocal(local))
+                        return false;
+                }
+                return boundReceiverRoot(statements.get(statements.size() - 1), depth);
+            } finally {
+                frames.pop();
+            }
+        }
+
+        private boolean bindReceiverResultLocal(KtProperty property) {
+            return !property.isVar() && property.getInitializer() != null && property.getModifierList() == null
+                    && bindName(property.getNameIdentifier());
         }
 
         private boolean currentOwnerReceiver(KtExpressionWithLabel receiver) {

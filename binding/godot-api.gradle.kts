@@ -1367,6 +1367,8 @@ private val nullableResourceSetters = mapOf(
     "ImporterMesh" to mapOf("set_surface_material" to (1 to "Material")),
     "BaseMaterial3D" to mapOf("set_texture" to (1 to "Texture2D")),
     "ParticleProcessMaterial" to mapOf("set_param_texture" to (1 to "Texture2D")),
+    "CPUParticles2D" to mapOf("set_param_curve" to (1 to "Curve")),
+    "CPUParticles3D" to mapOf("set_param_curve" to (1 to "Curve")),
     "Shader" to mapOf("set_default_texture_parameter" to (1 to "Texture")),
     "Decal" to mapOf("set_texture" to (1 to "Texture2D")),
     "OptionButton" to mapOf(
