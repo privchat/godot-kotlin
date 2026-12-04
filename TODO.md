@@ -76,6 +76,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 带局部 val 的分支结果补全**。真实 CodeEdit 在 806 文件的工程中验证 if、when 主体绑定与 try/catch 的块结果接收者。成员、继承成员、扩展函数与扩展属性均按候选闭包补全，遗漏候选时返回空菜单，草稿和磁盘文件保全。 [实跑证据](logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
+
+- [x] **P0-03 · 调试器保留 StringName 与 NodePath 字典键**。真实作者断点的 Watch 保留命名资源组和路径资源组字典键的原生类型。键归一化碰撞、String 与 StringName 同名及超过预览预算时拒绝整份快照。正常资源读写及原有打包数组局部值仍通过。 [实跑证据](logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
+
+- [x] **P0-04／05／07 · 选择性清除 2D 与 3D CPU 粒子曲线**。`CPUParticles2D` 与 `CPUParticles3D` 的 `setParamCurve(parameter, null)` 只清除指定参数的曲线，释放旧引用并保留其他曲线。保存重载、重新绑定及释放通过，Kotlin 与官方 C# 的 16 项检查一致。 [实跑证据](logs/development/beta3-p0-main-scoped-results-watch-keys-cpu-curves/manifest.json)
+
 - [x] **P0-01／02 · 带非空断言、下标和类型转换的接收者补全**。真实 CodeEdit 在大型项目中按推断类型补全 `!!`、下标、`as` 和 `as?` 的接收者，保留未保存文本，并在候选超出索引预算时拒绝给出未证实的扩展成员。 [实跑证据](logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
 
 - [x] **P0-03 · 调试器保留嵌套打包数组的类型**。真实 Ogg 导入断点的 Watch 可以读取预算内的原生打包字节数组，超过共享预算时拒绝展开，导入状态和原有打包数组 setter 快照保持正常。 [实跑证据](logs/development/beta3-p0-main-operator-menus-packed-watch-shader-defaults/manifest.json)
