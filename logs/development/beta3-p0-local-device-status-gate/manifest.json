@@ -1,0 +1,74 @@
+{
+  "tested_commit": "95f8d76620171585b1291523d658fbbb5d440956",
+  "stage": "dev.py check --headless",
+  "scope": "Focused regression runner execution. The full dev.py check was not rerun for this harness check.",
+  "observations": {
+    "baseline": {
+      "passed": false,
+      "exit": 1,
+      "seconds": 3.1,
+      "trace": [
+        "LOCAL_DEVICE case=0 result=0 success=true failed=false state=1:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=1 result=31 success=false failed=true state=2:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=2 result=4294967296 success=true failed=false state=3:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=3 result=-4294967296 success=true failed=false state=4:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=4 result=48 success=false failed=true state=5:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=5 result=-1 success=false failed=true state=6:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=6 result=0 success=true failed=false state=7:local_preview_fixture:0:0",
+        "LOCAL_DEVICE_CLEANUP removed=true released=true",
+        "LOCAL_DEVICE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "native_sha256": "161a03548f9eabab1c2a627b9f5b8f0b231c67aa2a96af805f3f311180879dac"
+    },
+    "candidate": {
+      "passed": true,
+      "exit": 0,
+      "seconds": 3.5,
+      "trace": [
+        "LOCAL_DEVICE case=0 result=0 success=true failed=false state=1:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=1 result=31 success=false failed=true state=2:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=2 result=4294967296 success=false failed=true state=3:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=3 result=-4294967296 success=false failed=true state=4:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=4 result=48 success=false failed=true state=5:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=5 result=-1 success=false failed=true state=6:local_preview_fixture:0:0",
+        "LOCAL_DEVICE case=6 result=0 success=true failed=false state=7:local_preview_fixture:0:0",
+        "LOCAL_DEVICE_CLEANUP removed=true released=true",
+        "LOCAL_DEVICE_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "native_sha256": "afb4cd78bb627c49e622e351963d556a69315a3697bfb46ad64631b68fefc8d9"
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "434486a156f94bfe46cbb3f2c671c6e11834498e68a55c6787c898c3c7b60f96",
+  "members_sha256": {
+    "run.py": "9a06dfc4b5184a23b65fd53cb0d3a23f646d6d1e08633429d00227089d1933dd",
+    "baseline/result.json": "d68d57ac360631db78782a6ef7b39a30bb5c9911b6cef9063a23121079bafbd5",
+    "baseline/driver.log": "dd18c4e1cb2cec65fe8a25e6c833febd64b6533b7edf42ed34c3913881ce8120",
+    "baseline/driver.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline/engine.log": "c6313090620c3b7bf3436b83c0c58bfa74283264d1402478a30a65e9712a2241",
+    "candidate/result.json": "a48b66c8ebdfdc4db8384e06fbf0a7fe739155b7f00b6b24c1885033223f4ecc",
+    "candidate/driver.log": "1be4e644a29819f1e058564726dc961f89f608d28f37d0bd21058b0ae40279ce",
+    "candidate/driver.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate/engine.log": "9f20cef2c2c369c96b50d7ecce061841d52a9059f39c1063c6bd4c4ec072c141"
+  }
+}

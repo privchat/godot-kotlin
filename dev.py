@@ -15881,6 +15881,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/custom-export-errors/run.py"),
                        "--out", str(LOGS / "custom-export-errors")],
                       "editor-custom-export-errors", timeout=180).strip())
+        print(execute([sys.executable, str(ROOT / "parity/editor-local-device-status/run.py"),
+                       "--out", str(LOGS / "editor-local-device-status")],
+                      "editor-local-device-status-driver", timeout=90).strip())
         verify_editor_gizmo()
         verify_editor_debugger()
         verify_editor_translation()
