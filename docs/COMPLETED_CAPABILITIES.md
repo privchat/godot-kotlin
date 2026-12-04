@@ -3008,6 +3008,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 同一冻结提交的第 5 至 7 步均退出 0。Debug 与 Release 产物各通过 64 个 PCK 探针，示例游戏无头实跑零失败。其余正式步骤仍待汇总。[导出产物摘要与原始日志](../logs/development/beta3-formal-dc8-exports-demo/manifest.json)
 
+冻结 `dc8bb92e0` 的第 8 步官方 .NET 对照整组退出 0，耗时 1,072 秒。记录 273 条通过标记及 676 份原始日志；官方 .NET 归档 SHA-256 和编辑器签名均通过核验。第 9 步源码分析已启动。[对照结果与日志](../logs/development/beta3-formal-dc8-csharp-reference/manifest.json)
+
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)
