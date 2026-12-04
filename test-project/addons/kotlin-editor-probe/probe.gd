@@ -244,6 +244,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_conditional_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsitryreceiver":
 		call_deferred("_kotlin_budget_psi_try_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsimembership":
+		call_deferred("_kotlin_budget_psi_membership")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetoverlayisolation":
 		call_deferred("_kotlin_budget_overlay_isolation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicallbackresult":
@@ -23082,6 +23084,89 @@ func _kotlin_budget_psi_try_receiver() -> void:
 	_check(scripts.close_file(path) == OK, "failed to close try receiver probe")
 	print("KOTLIN_BUDGET_PSI_TRY_RECEIVER_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_budget_psi_membership() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Membership branch requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.membership.*\n"
+	var row := prefix.count("\n") + 1
+	var control_source := """fun inspect(target: PreferredTarget): Int {
+    return target.aimPoint(3)
+}
+"""
+	var direct_source := """fun inspect(key: StageKey, window: RouteWindow, preferred: PreferredTarget, fallback: PreferredTarget): Int {
+    return (if (key in window) preferred else fallback).aimPoint(3)
+}
+"""
+	var negated_source := direct_source.replace("key in window", "key !in window").replace("fallback: PreferredTarget", "fallback: FallbackBase")
+	var when_source := """fun inspect(key: StageKey, low: RangeStart, high: RangeEnd, preferred: PreferredTarget, fallback: PreferredTarget): Int {
+    return (when (key) { in low..high -> preferred; else -> fallback }).aimPoint(3)
+}
+"""
+	var local_source := """fun inspect(key: StageKey, low: RangeStart, high: RangeEnd, preferred: PreferredTarget, fallback: PreferredTarget): Int {
+    val selected = when (key) { !in low..<high -> preferred; else -> fallback }
+    return selected.aimPoint(3)
+}
+"""
+	var control := await _budget_lambda_target(editor, base, prefix + control_source,
+		"ZMembershipNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var direct := await _budget_lambda_target(editor, base, prefix + direct_source,
+		"ZMembershipNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var negated := await _budget_lambda_target(editor, base, prefix + negated_source,
+		"AMembershipBroadAim.kt", "fun FallbackBase.aimPoint(value: Int)", row, "aimPoint")
+	var subject_when := await _budget_lambda_target(editor, base, prefix + when_source,
+		"ZMembershipNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var inferred := await _budget_lambda_target(editor, base, prefix + local_source,
+		"ZMembershipNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row + 1, "aimPoint")
+	editor.text = prefix + direct_source.replace("key: StageKey", "key: String")
+	var wrong_type := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	var omitted_operator := await _membership_dependency_refused(editor, base, prefix + direct_source, row, "ZMembershipNarrowOperator.kt")
+	var omitted_range := await _membership_dependency_refused(editor, base, prefix + when_source, row, "ZMembershipNarrowRange.kt")
+	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
+	var indexed := DirAccess.get_files_at("res://scripts").size() > 768
+	print("KOTLIN_BUDGET_PSI_MEMBERSHIP control=", control, " direct=", direct, " negated=", negated,
+		" subject_when=", subject_when, " inferred=", inferred, " wrong_type_refused=", wrong_type,
+		" omitted_operator_refused=", omitted_operator, " omitted_range_refused=", omitted_range,
+		" disk=", disk_unchanged, " over_large_budget=", indexed)
+	_check(control and direct and negated and subject_when and inferred and wrong_type and omitted_operator and omitted_range and disk_unchanged and indexed,
+		"Membership branch did not preserve exact type resolution or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close membership probe")
+	print("KOTLIN_BUDGET_PSI_MEMBERSHIP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _membership_dependency_refused(editor: CodeEdit, base: Control, source: String, row: int, file: String) -> bool:
+	var path := "res://scripts/" + file
+	var exact := FileAccess.get_file_as_string(path)
+	var hidden := FileAccess.open(path, FileAccess.WRITE)
+	_check(hidden != null and not exact.is_empty(), "Membership dependency witness unavailable")
+	if hidden == null:
+		return false
+	hidden.store_string("// " + "x".repeat(16384) + "\n" + exact)
+	hidden.close()
+	editor.text = source
+	var omitted := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	var restored := FileAccess.open(path, FileAccess.WRITE)
+	_check(restored != null, "Could not restore membership dependency witness")
+	if restored == null:
+		return false
+	restored.store_string(exact)
+	restored.close()
+	return omitted and FileAccess.get_file_as_string(path) == exact
 
 func _kotlin_budget_overlay_isolation() -> void:
 	await _frames(15)

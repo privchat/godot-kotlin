@@ -9521,6 +9521,7 @@ def verify_caret_budget_navigation():
         ("editor-budget-psi-elvis-receiver", "kbudgetpsielvisreceiver"),
         ("editor-budget-psi-conditional-receiver", "kbudgetpsiconditionalreceiver"),
         ("editor-budget-psi-try-receiver", "kbudgetpsitryreceiver"),
+        ("editor-budget-psi-membership", "kbudgetpsimembership"),
         ("editor-budget-psi-bound-result", "kbudgetpsiboundresult"),
         ("editor-budget-psi-explicit-types", "kbudgetpsiexplicittypes"),
         ("editor-budget-psi-cast-receivers", "kbudgetpsicasts"),
@@ -9578,7 +9579,7 @@ def verify_caret_budget_navigation():
     )
     # Let these multi-query CodeEdit modes reach their 330-second Godot deadline,
     # with time for fixture setup and log collection.
-    case_timeouts = {"kbudgetpsiarithmetic": 390, "kbudgetpsiconditionalreceiver": 390, "kbudgetpsitryreceiver": 390}
+    case_timeouts = {"kbudgetpsiarithmetic": 390, "kbudgetpsiconditionalreceiver": 390, "kbudgetpsitryreceiver": 390, "kbudgetpsimembership": 390}
     # Each mode creates a separate editor, compiler workspace and log. Wait for the
     # whole group before later gates rebuild the binding.
     with ThreadPoolExecutor(max_workers=3) as workers:

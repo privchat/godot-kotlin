@@ -72,6 +72,7 @@ import org.jetbrains.kotlin.psi.KtTypeElement;
 import org.jetbrains.kotlin.psi.KtTypeReference;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtUserType;
+import org.jetbrains.kotlin.psi.KtWhenConditionInRange;
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
 import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
@@ -901,6 +902,11 @@ public final class SourceLookupShape {
                         if (condition instanceof KtWhenConditionWithExpression compared) {
                             if (hasSubject) names.add("equals");
                             if (!expression(compared.getExpression(), false, depth)) return false;
+                        } else if (condition instanceof KtWhenConditionInRange membership) {
+                            // The subject is the argument to the range's contains operator.
+                            names.add("contains");
+                            receiverChain = true;
+                            if (!hasSubject || !expression(membership.getRangeExpression(), false, depth)) return false;
                         } else if (!(condition instanceof KtWhenConditionIsPattern typeTest)
                                 || !hasSubject || !type(typeTest.getTypeReference())) {
                             return false;
@@ -1372,6 +1378,9 @@ public final class SourceLookupShape {
                 var resultOperator = binaryValueOperator(binary);
                 if (resultOperator != null) {
                     names.add(resultOperator);
+                    receiverChain = true;
+                } else if (token == KtTokens.IN_KEYWORD || token == KtTokens.NOT_IN) {
+                    names.add("contains");
                     receiverChain = true;
                 } else if (token == KtTokens.EQEQ || token == KtTokens.EXCLEQ) names.add("equals");
                 else if (token != KtTokens.ELVIS && token != KtTokens.ANDAND && token != KtTokens.OROR

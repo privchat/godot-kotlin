@@ -95,6 +95,8 @@
 
 - [x] **同一候选的着色器、相机与调试联合专项**。干净提交 edc76e09 通过原生构建和 Kotlin/Native 门禁。官方 beta3 使用同一次部署的库完成三个无头专项，均退出 0。[联合验收](logs/development/beta3-p0-round224-shader-camera-debug-integrated/manifest.json)
 
+- [x] **区间成员条件的分支导航**。官方 beta3 CodeEdit 在超预算项目中核对 `in`／`!in` 的 `contains` 和自定义区间构建候选。直接调用、带主语的 when 和推断局部变量跳转正确；操作数错型或关键候选遗漏时拒绝，保持缓冲区和磁盘内容。[无头实跑](logs/development/beta3-p0-membership-branch-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
