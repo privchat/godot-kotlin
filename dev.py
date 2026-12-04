@@ -5054,6 +5054,66 @@ POST_TYPED_ARRAY_ARGUMENT_SPELLINGS = {
     ("TextServer", "method", "font_set_variation_coordinates"):
         "fun TextServer.fontSetVariationCoordinates(fontRid: godot.scripting.RID, variationCoordinates: Map<out Any, Any?>)",
 }
+# These methods gained one nullable object argument after the array census. Pin the
+# specific argument using the archived declaration so defaults and other types stay fixed.
+POST_TYPED_ARRAY_NULLABLE_ARGUMENTS = {
+    ("AudioStreamPlaylist", "set_list_stream"): "audioStream: AudioStream",
+    ("AudioStreamRandomizer", "add_stream"): "stream: AudioStream",
+    ("AudioStreamRandomizer", "set_stream"): "stream: AudioStream",
+    ("AudioStreamSynchronized", "set_sync_stream"): "audioStream: AudioStream",
+    ("BaseMaterial3D", "set_texture"): "texture: Texture2D",
+    ("BoneTwistDisperser3D", "set_damping_curve"): "curve: Curve",
+    ("CPUParticles2D", "set_param_curve"): "curve: Curve",
+    ("CPUParticles3D", "set_param_curve"): "curve: Curve",
+    ("Decal", "set_texture"): "texture: Texture2D",
+    ("EditorInspector", "edit"): "arg0: GodotObject",
+    ("EditorInterface", "edit_node"): "node: Node",
+    ("EditorInterface", "inspect_object"): "arg0: GodotObject",
+    ("EditorPlugin", "add_custom_type"): "icon: Texture2D",
+    ("EditorPlugin", "set_dock_tab_icon"): "icon: Texture2D",
+    ("EditorProperty", "set_bottom_editor"): "editor: Control",
+    ("EditorProperty", "set_label_reference"): "control: Control",
+    ("EditorProperty", "set_object_and_property"): "arg0: GodotObject",
+    ("GraphNode", "set_slot_custom_icon_left"): "customIcon: Texture2D",
+    ("GraphNode", "set_slot_custom_icon_right"): "customIcon: Texture2D",
+    ("ImporterMesh", "set_surface_material"): "material: Material",
+    ("ItemList", "set_item_icon"): "icon: Texture2D",
+    ("Mesh", "surface_set_material"): "material: Material",
+    ("MeshDataTool", "set_material"): "material: Material",
+    ("MeshInstance3D", "set_surface_override_material"): "material: Material",
+    ("MeshLibrary", "set_item_mesh"): "mesh: Mesh",
+    ("MeshLibrary", "set_item_navigation_mesh"): "navigationMesh: NavigationMesh",
+    ("MeshLibrary", "set_item_preview"): "texture: Texture2D",
+    ("OptionButton", "add_icon_item"): "texture: Texture2D",
+    ("OptionButton", "set_item_icon"): "texture: Texture2D",
+    ("ParticleProcessMaterial", "set_param_texture"): "texture: Texture2D",
+    ("PopupMenu", "set_item_icon"): "icon: Texture2D",
+    ("Shader", "set_default_texture_parameter"): "texture: Texture",
+    ("SpringBoneSimulator3D", "set_drag_damping_curve"): "curve: Curve",
+    ("SpringBoneSimulator3D", "set_gravity_damping_curve"): "curve: Curve",
+    ("SpringBoneSimulator3D", "set_radius_damping_curve"): "curve: Curve",
+    ("SpringBoneSimulator3D", "set_stiffness_damping_curve"): "curve: Curve",
+    ("SpriteFrames", "add_frame"): "texture: Texture2D",
+    ("SpriteFrames", "set_frame"): "texture: Texture2D",
+    ("SurfaceTool", "set_material"): "material: Material",
+    ("TabBar", "set_tab_button_icon"): "icon: Texture2D",
+    ("TabBar", "set_tab_icon"): "icon: Texture2D",
+    ("TabContainer", "set_tab_button_icon"): "icon: Texture2D",
+    ("TabContainer", "set_tab_icon"): "icon: Texture2D",
+    ("TextEdit", "set_line_gutter_icon"): "icon: Texture2D",
+    ("Theme", "set_font"): "font: Font",
+    ("Theme", "set_icon"): "texture: Texture2D",
+    ("Theme", "set_sound"): "sound: AudioStream",
+    ("Theme", "set_stylebox"): "texture: StyleBox",
+    ("TileData", "set_navigation_polygon"): "navigationPolygon: NavigationPolygon",
+    ("TileData", "set_occluder"): "occluderPolygon: OccluderPolygon2D",
+    ("TileData", "set_occluder_polygon"): "polygon: OccluderPolygon2D",
+    ("TileSet", "set_physics_layer_physics_material"): "physicsMaterial: PhysicsMaterial",
+    ("TreeItem", "set_custom_font"): "font: Font",
+    ("TreeItem", "set_custom_stylebox"): "stylebox: StyleBox",
+    ("TreeItem", "set_icon"): "texture: Texture2D",
+    ("TreeItem", "set_icon_overlay"): "texture: Texture2D",
+}
 TYPED_ARRAY_MEMBER_TOTAL = 166
 TYPED_ARRAY_PROPERTY_TOTAL = 31
 TYPED_ARRAY_READS = {"typedArray": 149, "typedArrayRows": 14, "typedArrayAnyRows": 3}
@@ -5227,14 +5287,18 @@ TYPED_ARRAY_MEMBER_SPELLINGS = {
 }
 
 
-def typed_array_member_moved(report):
-    """The members whose declaration changed since the archived P5-332 before-report, enumerated from both."""
+def typed_array_member_baseline():
     baseline = json.loads(TYPED_ARRAY_BASELINE.read_text())
-    was = {(entry["name"], member["kind"], member["name"]): member
-           for entry in baseline["classes"] for member in entry["members"]}
-    now = {(entry["name"], member["kind"], member["name"]): member
-           for entry in report["classes"] for member in entry["members"]}
-    return {key for key in was.keys() & now.keys() if was[key]["kotlin"] != now[key]["kotlin"]}
+    return {(entry["name"], member["kind"], member["name"]): member["kotlin"]
+            for entry in baseline["classes"] for member in entry["members"]}
+
+
+def typed_array_member_moved(report, baseline=None):
+    """The members whose declaration changed since the archived P5-332 before-report, enumerated from both."""
+    baseline = typed_array_member_baseline() if baseline is None else baseline
+    return {key for entry in report["classes"] for member in entry["members"]
+            if (key := (entry["name"], member["kind"], member["name"])) in baseline
+            and baseline[key] != member["kotlin"]}
 
 
 def _typed_array_declaration(lines, kind, spelling):
@@ -5258,7 +5322,8 @@ def typed_array_member_problems(report):
     through it is caught even when its declaration still looks right.
     """
     problems = []
-    moved = typed_array_member_moved(report)
+    baseline = typed_array_member_baseline()
+    moved = typed_array_member_moved(report, baseline)
     listed = {(entry["name"], member["kind"], member["name"]): member
               for entry in report["classes"] for member in entry["members"]}
     # beta3 (Line3D → LineBase3D + replace_by's dropped parameter) moves ten more members against the P5-332
@@ -5272,6 +5337,16 @@ def typed_array_member_problems(report):
             moved.discard(key)
         else:
             problems.append(f"{key[0]}.{key[2]}: expected later argument declaration {expected!r}")
+    for (owner, name), argument in POST_TYPED_ARRAY_NULLABLE_ARGUMENTS.items():
+        key = owner, "method", name
+        declaration = baseline[key]
+        expected, replacements = re.subn(r"(?:\(|, )" + re.escape(argument) + r"(?=[,)= ])",
+                                         lambda match: match.group() + "?", declaration)
+        member = listed.get(key, {})
+        if replacements == 1 and member.get("status") == "generated" and member.get("kotlin") == expected:
+            moved.discard(key)
+        else:
+            problems.append(f"{owner}.{name}: expected later nullable argument {argument!r}")
     named = set(TYPED_ARRAY_MEMBER_SPELLINGS)
     if len(moved) != TYPED_ARRAY_MEMBER_TOTAL:
         problems.append(f"{len(moved)} members changed declaration, expected {TYPED_ARRAY_MEMBER_TOTAL}")
@@ -5800,6 +5875,14 @@ def verify_coverage():
          "expected 'fun GridMap.getUsedCells(): List<godot.scripting.Vector3i>'"),
         ("unnamed-moved", lambda r: _accessor_member(r, "Label", "text").update(kotlin="var Label.text: String?"),
          "changed declaration but P5-332 does not name it"),
+        ("clearable-argument-narrowed", lambda r: _accessor_member(
+            r, "CPUParticles2D", "set_param_curve", kind="method"
+        ).update(kotlin="fun CPUParticles2D.setParamCurve(param: CPUParticles2D.Parameter, curve: Curve)"),
+         "CPUParticles2D.set_param_curve: expected later nullable argument"),
+        ("unrelated-argument-widened", lambda r: _accessor_member(
+            r, "CPUParticles3D", "set_param_curve", kind="method"
+        ).update(kotlin="fun CPUParticles3D.setParamCurve(param: CPUParticles3D.Parameter?, curve: Curve?)"),
+         "CPUParticles3D.set_param_curve: expected later nullable argument"),
         ("later-argument-reverted", lambda r: _accessor_member(r, "FontFile", "set_variation_coordinates", kind="method").update(
             kotlin="fun FontFile.setVariationCoordinates(cacheIndex: Long, variationCoordinates: Map<String, Any?>)"),
          "expected later argument declaration"),
