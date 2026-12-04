@@ -85,6 +85,8 @@ TextServerExtension 的文本方向、推断方向、排列方向和区间主导
 
 - `ResourceFormatLoader._load` 只交付活着的 Resource 或合法非零错误。空值、错误类型和非法错误码在引擎窄化前返回 FAILED，线程状态保持准确，备用加载器继续工作。 [实跑](../logs/development/beta3-p0-resource-loader-error-domain/manifest.json)
 
+ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交接当前加载器持有的资源引用。官方 beta3 验证忽略及复用缓存、七个资源在加载器仍存活时释放，与显式释放托管引用及 Variant 的 C# 对照一致。备用加载器、非法资源回收、工作线程拒绝并保留原租约，以及既有线程状态回归均通过。 [实跑证据](../logs/development/beta3-p0-resource-load-handoff/manifest.json)
+
 - `ResourceFormatLoader._rename_dependencies` 校验 Kotlin 整数返回值。超出 Error 域时返回 FAILED，避免窄化为成功。实际文件系统面板仍移动资源，依赖文件保留原字节并显示改写失败。 [实跑](../logs/development/beta3-p0-dependency-rename-error-domain/manifest.json)
 
 - `ResourceFormatLoader._get_resource_uid` 保留非负 64 位 UID，将无效负数规范为 -1，允许引擎继续查询其他已注册加载器。 [实跑](../logs/development/beta3-p0-resource-uid-domain/manifest.json)

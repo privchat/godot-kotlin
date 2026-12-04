@@ -10480,6 +10480,29 @@ def verify_cpu_texture_handoff():
         raise RuntimeError(f"CPU texture handoff failed; see logs/development/{name}.log")
     print("CPU texture handoff: pixels, PNG round trip, layer bounds, and reference release passed")
 
+def verify_resource_load_handoff():
+    name = "resource-load-handoff"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "900",
+                      "res://scene/resource_load_handoff_probe.tscn"], name, timeout=40)
+    expected = [
+        "RESOURCE_LOAD_SCOPE error_fallback=true",
+        "RESOURCE_LOAD_SCOPE invalid_released=true worker_lease_retained=true",
+        "RESOURCE_LOAD_SCOPE worker_unmount_released=true",
+        "RESOURCE_LOAD_HANDOFF contents=true count=7 live=0 loader_held=true cache_reused=true "
+        "cache_released=true unregistered=true after_dispose=0",
+        "RESOURCE_LOAD_HANDOFF_RESULT failures=0",
+    ]
+    trace = [line for line in output.splitlines() if line.startswith(("RESOURCE_LOAD_SCOPE ", "RESOURCE_LOAD_HANDOFF"))]
+    cleanup = [dict(re.findall(r"\b(\w+)=(\d+)\b", line)) for line in output.splitlines()
+               if line.startswith("[godot-kotlin] script counters: ")]
+    fields = {"instance_create": "1", "instance_free": "1", "instances_alive": "0", "pending_release": "0",
+              "owned_open": "9", "owned_released": "8", "owned_dropped_on_free": "1",
+              "owned_live": "0", "script_refs_held": "0"}
+    if (trace != expected or engine_diagnostic_lines(output) or len(cleanup) != 1
+            or any(cleanup[0].get(key) != value for key, value in fields.items())):
+        raise RuntimeError(f"Resource load handoff failed; see logs/development/{name}.log")
+    print("Resource load handoff: cache-ignore release, cache reuse, fallback, and worker boundary passed")
+
 FONT_METRICS_TEXT_SERVER_PROBE_RESULT = (
     "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true "
     "generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true "
@@ -14506,6 +14529,7 @@ def main():
         verify_audio_playlist_metadata()
         verify_audio_playback_handoff()
         verify_cpu_texture_handoff()
+        verify_resource_load_handoff()
         verify_wav_import()
         verify_font_metrics_text_server()
         verify_triangle_mesh_hits()

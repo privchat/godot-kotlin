@@ -9932,7 +9932,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                         "godot.api.ResourceFormatLoader.CacheMode", "godot.api.ResourceLoader.CacheMode")
             }
         ) {
-            line("    frame.returnResourceLoadResult($call)")
+            line("    frame.returnResourceLoadResult(state.user, $call)")
         } else if (method.arguments.isEmpty() && method.returnType in setOf("Double", "Float") &&
             when (method.name) {
                 "_get_bpm" -> engineDerives(script.baseType, "AudioStream")

@@ -435,6 +435,8 @@ AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚
 
 Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](../logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)
 
+ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交接当前加载器持有的资源引用。官方 beta3 验证忽略及复用缓存、七个资源在加载器仍存活时释放，与显式释放托管引用及 Variant 的 C# 对照一致。备用加载器、非法资源回收、工作线程拒绝并保留原租约，以及既有线程状态回归均通过。 [实跑证据](../logs/development/beta3-p0-resource-load-handoff/manifest.json)
+
 `GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
 
 官方 beta3 补验 Analysis API 扩展属性读取导航、Iterable 双选择器断点、类型化发布预设及关联工作树的 2 至 4 个根目录普通文件异树 Pull。 [统一验收](../logs/development/beta3-p0-properties-paired-publishing-multifile/README.md)

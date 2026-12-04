@@ -14,8 +14,10 @@ package test.project
 import godot.api.FileAccess
 import godot.api.GodotError
 import godot.api.ResourceFormatLoader
+import godot.api.Thread
 import godot.api.asResource
 import godot.scripting.Godot
+import godot.scripting.ResourceLoadHandoff
 import godot.scripting.StringName
 import godot.scripting.Tool
 import kotlin.concurrent.AtomicLong
@@ -134,15 +136,33 @@ class KotlinResourceLoader : ResourceFormatLoader() {
 
     fun kotlin_dependency_renames(): Long = dependencyRenames
 
+    private val rejectedHandoffId = AtomicLong(0L)
+    private val rejectedOnWorker = AtomicLong(0L)
+
+    fun kotlin_handoff_witness(): List<Long> = listOf(rejectedHandoffId.value, rejectedOnWorker.value)
+
     fun _load(path: String, originalPath: String, useSubThreads: Boolean, cacheMode: Int): Any? {
+        when (path) {
+            "res://valid_error_probe.kres" -> return GodotError.ERR_INVALID_DATA
+            "res://invalid_handoff_probe.kres", "res://worker_handoff_probe.kres" -> {
+                val isWorker = !Thread.isMainThread()
+                val className = if (path == "res://invalid_handoff_probe.kres") "RefCounted" else "Resource"
+                val candidate = Godot.instantiateRef(className, this)
+                rejectedHandoffId.value = candidate.instanceId
+                rejectedOnWorker.value = if (isWorker) 1L else 0L
+                return ResourceLoadHandoff(candidate)
+            }
+        }
+
         loadCalls++
         lastOriginalPath = originalPath
         lastUseSubThreads = useSubThreads
         lastCacheMode = cacheMode.toLong()
         if (!accept || !path.endsWith(".kres")) return null
-        val resource = Godot.instantiateRef("Resource", this).asResource()
+        val owned = Godot.instantiateRef("Resource", this)
+        val resource = owned.asResource()
         loadedName = "kotlin-loaded-$loadCalls"
         resource.resourceName = loadedName
-        return resource
+        return if (Thread.isMainThread()) ResourceLoadHandoff(owned) else resource
     }
 }

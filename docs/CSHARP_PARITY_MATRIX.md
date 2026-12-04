@@ -552,6 +552,8 @@ AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚
 
 Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](../logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)
 
+ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交接当前加载器持有的资源引用。官方 beta3 验证忽略及复用缓存、七个资源在加载器仍存活时释放，与显式释放托管引用及 Variant 的 C# 对照一致。备用加载器、非法资源回收、工作线程拒绝并保留原租约，以及既有线程状态回归均通过。 [实跑证据](../logs/development/beta3-p0-resource-load-handoff/manifest.json)
+
 同一干净提交经官方 beta3 测过解构 lambda 导航、多个固定 HTTPS 子模块的 TLS 代理认证、StringName 复数翻译列表以及导入预设菜单。 [联合验收](../logs/development/beta3-p0-round128-combined/manifest.json)
 
 导入预设数量在交给引擎前保留 Int32 值域。官方 C# 与 Kotlin 的 Import Dock 均显示默认项和两项有效预设。Kotlin 的两个超宽结果按原生默认值处理，两个导入器实例全部释放。 [专项](../logs/development/beta3-p0-import-preset-width/manifest.json)

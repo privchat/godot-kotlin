@@ -2331,8 +2331,17 @@ internal class ScriptCallFrame(
     }
 
     /** A loader result is a live Resource or a non-OK Godot error before native narrowing. */
-    fun returnResourceLoadResult(value: Any?) {
+    fun returnResourceLoadResult(owner: godot.scripting.GodotScript, value: Any?) {
         val failed = godot.api.GodotError.FAILED.value
+        if (value is godot.scripting.ResourceLoadHandoff) {
+            val resource = value.resource
+            val published = godot.api.Thread.isMainThread() &&
+                OwnedRefs.handoff(owner, resource.referenceTicket, resource.instanceId) { id ->
+                    NodeAccess.isClassOf(id, "Resource") && writeObjectId(id)
+                }
+            if (!published) returnLong(failed)
+            return
+        }
         val id = (value as? godot.scripting.GodotScript)?.instanceId
         if (id != null && NodeAccess.isClassOf(id, "Resource")) {
             returnObjectId(id, missingError = failed)
