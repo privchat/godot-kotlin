@@ -18,10 +18,10 @@ const LABEL := "Preview Linked Git Pull"
 func _enter_tree() -> void:
 	_run.call_deferred()
 
-func _action() -> Array:
+func _action(label: String = LABEL) -> Array:
 	for menu: PopupMenu in EditorInterface.get_base_control().find_children("*", "PopupMenu", true, false):
 		for index in menu.item_count:
-			if menu.get_item_text(index) == LABEL:
+			if menu.get_item_text(index) == label:
 				return [menu, index]
 	return []
 
@@ -78,6 +78,20 @@ func _run() -> void:
 	var matches := _has("refs/remotes/origin/same", "already matches the checked-out commit")
 	var aligned := _has("refs/remotes/origin/empty", "the committed trees match")
 	var divergent := _has("refs/remotes/origin/diverged", "cannot fast-forward")
+	var large_divergent := _preview("refs/remotes/origin/diverged-large")
+	var divergent_budget := large_divergent != null and not large_divergent.editable
+	divergent_budget = divergent_budget and "cannot fast-forward" in large_divergent.text \
+		and "patch is unavailable within the preview limits" in large_divergent.text \
+		and "Apply menu" not in large_divergent.text and "+diverged-large row" not in large_divergent.text
+	var advance := _action("Apply Previewed Same-Tree Git Pull")
+	var verify := _action("Verify and Apply Linked Git Files")
+	var guarded := not advance.is_empty() and not verify.is_empty()
+	if guarded:
+		advance[0].index_pressed.emit(advance[1])
+		guarded = "Preview a tracker that advances" in large_divergent.text
+		verify[0].index_pressed.emit(verify[1])
+		guarded = guarded and "Preview a tracker that fast-forwards" in large_divergent.text
+	print("VCS_LINKED_TRACKER_DIVERGENT_BUDGET relation=", divergent_budget, " apply_refused=", guarded)
 	var unknown := _has("refs/remotes/origin/missing", "Git could not preview this tracker.")
 	var symbolic := _has("refs/remotes/origin/HEAD", "Git could not preview this tracker.")
 	var revision := _has("refs/remotes/origin/work^{commit}", "Git could not preview this tracker.")
@@ -101,7 +115,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var repeated := was_visible and not is_instance_valid(again) and _action().is_empty()
 	var ok := (changed and visible and crlf and matches and aligned and divergent and unknown
-		and symbolic and revision and local and budget and freed and repeated and renamed)
+		and symbolic and revision and local and budget and freed and repeated and renamed and divergent_budget and guarded)
 	print("VCS_LINKED_PREVIEW changed=", changed, " visible=", visible, " matches=", matches, " same_tree=", aligned,
 		" divergent=", divergent, " crlf=", crlf, " refusal=", unknown and symbolic and revision and local and budget,
 		" cleaned=", freed and repeated, " ok=", ok)
@@ -148,6 +162,11 @@ def fixture(root, extension_dir):
     git(primary, *author, "commit", "-qam", "diverged")
     for ref, rev in (("work", "incoming"), ("same", current), ("empty", "same-tree"), ("diverged", "other"), ("large", "large")):
         git(primary, "update-ref", f"refs/remotes/origin/{ref}", rev)
+    git(primary, "switch", "-qc", "other-large", "other")
+    (primary / "divergent-large.txt").write_text("diverged-large row " * 20_000 + "\n")
+    git(primary, "add", "--", "divergent-large.txt")
+    git(primary, *author, "commit", "-qm", "Divergent patch over the editor preview budget")
+    git(primary, "update-ref", "refs/remotes/origin/diverged-large", "other-large")
     git(primary, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/work")
     linked = root / "linked"
     git(primary, "worktree", "add", "-qb", "linked-candidate", str(linked), current)
@@ -181,8 +200,9 @@ def main():
         result = run(args.engine, linked, "--editor")
         assert "VCS_LINKED_PREVIEW changed=true visible=true matches=true same_tree=true divergent=true crlf=true refusal=true cleaned=true ok=true" in result["output"]
         assert "VCS_LINKED_PREVIEW_RENAMES exact=true" in result["output"]
+        assert "VCS_LINKED_TRACKER_DIVERGENT_BUDGET relation=true apply_refused=true" in result["output"]
         assert not (linked / "new tracker notes.txt").exists()
-        assert "KotlinGitStatus factory: allocated=11 freed=11 live=0" in result["output"]
+        assert "KotlinGitStatus factory: allocated=12 freed=12 live=0" in result["output"]
         refused = run(args.engine, primary, "--editor")["output"]
         git(primary, "config", "filter.probe.clean", "/usr/bin/false")
         (linked / "commits.json").write_text(json.dumps({**facts, "filtered": True}))

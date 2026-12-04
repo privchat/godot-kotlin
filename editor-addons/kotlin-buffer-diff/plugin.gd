@@ -492,7 +492,10 @@ func _compare_branch() -> void:
 		heading += "\n" + CARRIAGE_RETURN_LEGEND
 		patch = _escape_patch_content(patch)
 	if comparison.get("patch_omitted", false):
-		_show_result(heading + "\nThe patch is unavailable within the preview limits. The Apply menu verifies the exact file set separately.")
+		heading += "\nThe patch is unavailable within the preview limits."
+		if comparison["relation"] == "fast-forward":
+			heading += " The Apply menu verifies the exact file set separately."
+		_show_result(heading)
 	else:
 		_show_result(heading + "\n" + (patch if not patch.is_empty() else "The committed trees match."))
 

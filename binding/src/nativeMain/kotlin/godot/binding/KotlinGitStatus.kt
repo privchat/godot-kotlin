@@ -897,7 +897,8 @@ private fun previewLinkedTracker(tracker: String?): List<Pair<String, CValue>> {
             else -> return refused
         }
         val patch = boundedBranchPatch(project, current, incoming, admin)
-        if (patch == null && relation != "fast-forward") return refused
+        // The ancestry result remains useful when a divergent comparison exceeds the patch budget.
+        if (patch == null && relation !in listOf("fast-forward", "not-fast-forward")) return refused
         if (linkedGitAdmin(project) != admin || linkedTrackerSnapshot(project, admin, tracker) != observed) return refused
         listOf("ok" to CValue.Flag(true), "branch" to CValue.Text(branch), "tracker" to CValue.Text(tracker),
             "current" to CValue.Text(current), "target" to CValue.Text(incoming), "relation" to CValue.Text(relation),
