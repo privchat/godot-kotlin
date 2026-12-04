@@ -1171,6 +1171,8 @@ public final class SourceLookupShape {
             }
             if (value instanceof KtParenthesizedExpression group)
                 return boundReceiverRoot(group.getExpression(), depth + 1);
+            if (value instanceof KtBlockExpression block)
+                return boundBranchResult(block, depth + 1);
             // Every possible result must be a value. The existing expression walk
             // verifies the condition, operators and the dependency closure of all arms.
             if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS)

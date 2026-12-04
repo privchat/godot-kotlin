@@ -524,6 +524,8 @@ Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImag
 
 `EditorInspectorPlugin.addPropertyBatch` 将现有编辑器行绑定到同一个对象的一组可编辑字段。提交时预检绑定、完整字段集和原生值类型，再在一个场景 UndoRedo 动作中更新。支持标量、数学值和打包数组。只读或已移除的行不能提交。已分配的未提交动作和全局重做会拒绝提交。无上下文且无操作的手工草稿在 beta3 无公开状态，调用方在自己的手工动作外使用此接口。[官方对照](../logs/development/beta3-p0-inspector-property-batch/result.json)
 
+`ParticleProcessMaterial.setParamTexture(parameter, null)` 清除指定粒子参数的曲线纹理。该入口释放材质的旧引用，保留其他参数，支持保存重载和重新绑定。
+
 `EditorInterface.editNode(null)` 清空编辑器当前的节点检查，并断开旧节点的属性列表更新订阅。重复清空保持稳定，原场景节点仍有效，可以继续选中其他节点。
 
 `EditorInspector.getPropertyClipboardResource(owner)` 在编辑器主线程取得 Inspector 属性剪贴板中 Resource 的独立引用。剪贴板被覆盖或原属性被清除后仍可在脚本里使用资源，直到显式 `release()` 或脚本实例退出。空值、标量、Node 和其他 RefCounted 值返回 `null`。原有无参值读取保持兼容。

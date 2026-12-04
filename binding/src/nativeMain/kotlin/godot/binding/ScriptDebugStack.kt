@@ -247,6 +247,9 @@ internal class ScriptStackFrame(
             // materialize only possible identifiers or positional slots, once per member.
             val code = debuggerExpressionCode(expression)
             val positions = debuggerExpressionPositions.findAll(code).map { it.groupValues[1].toIntOrNull() }.toSet()
+            // Godot's Expression evaluates both operands, including for AND and OR. A known
+            // out-of-range input cannot succeed, so refuse it before reading any named getters.
+            if (positions.any { it != null && it >= names.size }) return null
             val continuations = HashMap<String, Boolean>()
             fun isUnicodeContinuation(character: String): Boolean = continuations.getOrPut(character) {
                 // Prefix a valid start character so Godot tests the adjacent code point as XID_Continue.

@@ -30,6 +30,12 @@ GROUPS = [
     [
         ("p transferAccessor", "33"),
         ("p transferAccessorTrace", "agag"),
+        ("p false && $2147483647", ""),
+        ("p true || $2147483647", ""),
+        ("p $2147483647 + transferAccessor", ""),
+        ("p transferAccessorTrace", "agag"),
+        ("p $0000", "false"),
+        ('p "literal $2147483647"', "literal $2147483647"),
         ("p 1 + 2", "3"),
         ('p {"中transferAccessor": 4}.中transferAccessor', "4"),
         ("p transferAccessorTrace", "agag"),
