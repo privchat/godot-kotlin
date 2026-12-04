@@ -1,0 +1,43 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 1
+    },
+    {
+      "command": "dev.py build",
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 146
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 109
+    }
+  ],
+  "stage_at_capture": 4,
+  "product_sha256": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "401c356862f8846f5b24b42d37889a71d992558fbddba89c6fc2e88ea5682057",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "fc588cca7326db5410357fe8f7a8467263091ab5a9659fc1f1b3cdcf5fde0c02",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "61b82118ce226967357ecb7aa8265c62404788e0d1950ca7bce6edbaf4638a47"
+  },
+  "archive": {
+    "sha256": "eeb9f6931c6bde327c3c84af3d872ae368cc5a266d51da6845922f309da38312",
+    "members": {
+      "ci-dev-build.log": "9692f8e960a38e10325197ab5038487dc9193f4dcbfc7848b327a6e932a8d30c",
+      "ci-dev-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+      "ci-dev-verify-native-only.log": "8e26e297a148e406fc54d3a1c5a457092a92da7e06b77eff09deba3f16ed44dc",
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "unified.log": "762a23c5a3d14f63a07350870af61b2310e7001664f3391a95c5ce22c9b974c9"
+    }
+  }
+}
