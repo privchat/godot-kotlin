@@ -526,6 +526,8 @@ Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImag
 
 `ParticleProcessMaterial.setParamTexture(parameter, null)` 清除指定粒子参数的曲线纹理。该入口释放材质的旧引用，保留其他参数，支持保存重载和重新绑定。
 
+`Shader.setDefaultTextureParameter(name, null, index)` 清除指定采样器纹理槽并释放着色器持有的引用。同名数组中的其他索引保持可读，可以再次绑定清除后的索引。Godot beta3 保存 Shader 时只序列化着色器代码，运行时绑定的默认纹理需要在重载后重新设置。
+
 `EditorInterface.editNode(null)` 清空编辑器当前的节点检查，并断开旧节点的属性列表更新订阅。重复清空保持稳定，原场景节点仍有效，可以继续选中其他节点。
 
 `EditorInspector.getPropertyClipboardResource(owner)` 在编辑器主线程取得 Inspector 属性剪贴板中 Resource 的独立引用。剪贴板被覆盖或原属性被清除后仍可在脚本里使用资源，直到显式 `release()` 或脚本实例退出。空值、标量、Node 和其他 RefCounted 值返回 `null`。原有无参值读取保持兼容。

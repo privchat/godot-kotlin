@@ -19079,12 +19079,23 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var braced_when_ok := await _await_compiler_options(editor, braced_when, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var attempted := branch_prefix + "    (try { panel.current } catch (failure: IllegalStateException) { panel.resolve(input = 3) } finally { 0 })" + branch_suffix
 	var try_ok := await _await_compiler_options(editor, attempted, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var operator_prefix := "package p5234.budget\nfun inspectOperator(preferred: P5260Subject?, items: List<P5260Subject>, raw: Any) {\n"
+	var asserted := operator_prefix + "    (preferred!!)" + branch_suffix
+	var asserted_ok := await _await_compiler_options(editor, asserted, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var indexed := operator_prefix + "    items[0]" + branch_suffix
+	var indexed_ok := await _await_compiler_options(editor, indexed, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var cast := operator_prefix + "    (raw as P5260Subject)" + branch_suffix
+	var cast_ok := await _await_compiler_options(editor, cast, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var safe_cast := operator_prefix + "    (raw as? P5260Subject)?.p5260Pick\n}\n"
+	var safe_cast_ok := await _await_compiler_options(editor, safe_cast, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
-		" braced_if=", braced_if_ok, " braced_when=", braced_when_ok, " try_result=", try_ok)
+		" braced_if=", braced_if_ok, " braced_when=", braced_when_ok, " try_result=", try_ok,
+		" not_null=", asserted_ok, " index=", indexed_ok, " cast=", cast_ok, " safe_cast=", safe_cast_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
-		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok
+		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
+		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

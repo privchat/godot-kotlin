@@ -1173,6 +1173,14 @@ public final class SourceLookupShape {
                 return boundReceiverRoot(group.getExpression(), depth + 1);
             if (value instanceof KtBlockExpression block)
                 return boundBranchResult(block, depth + 1);
+            // These operators preserve a value root. The receiver walk still proves
+            // the cast type, every index argument and the complete get overload set.
+            if (nonNullAssertion(value))
+                return boundReceiverRoot(((KtPostfixExpression) value).getBaseExpression(), depth + 1);
+            if (value instanceof KtBinaryExpressionWithTypeRHS cast)
+                return boundReceiverRoot(cast.getLeft(), depth + 1);
+            if (value instanceof KtArrayAccessExpression indexed)
+                return boundReceiverRoot(indexed.getArrayExpression(), depth + 1);
             // Every possible result must be a value. The existing expression walk
             // verifies the condition, operators and the dependency closure of all arms.
             if (value instanceof KtBinaryExpression binary && binary.getOperationToken() == KtTokens.ELVIS)

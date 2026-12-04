@@ -414,13 +414,14 @@ private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budg
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
-    is godot.scripting.PackedStringArray -> boundedPackedDebugValue(value, value.values, depth, budget)
     is List<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
     is godot.scripting.StringName -> if (budget.text(value.text.length)) CValue.Name(value.text) else null
     is godot.scripting.NodePath -> if (budget.text(value.path.length)) containerValue(value) else null
-    else -> snapshotNestedDebugArrayOrTuple(value, depth, budget) ?: containerValue(value)
+    else -> snapshotNestedDebugArrayOrTuple(value, depth, budget)
+        ?: snapshotDebugPackedArray(value, depth, budget)
+        ?: containerValue(value)
 }
 
 private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectionBudget): CValue? {
