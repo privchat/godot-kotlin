@@ -290,6 +290,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.setMaterial(material: Material?)` 和 `MeshDataTool.setMaterial(material: Material?)` 接受空值以清除下一次提交的表面材质。已提交网格保留自己的材质引用，工具保留几何与索引。 [官方 C# 对照](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+`TabBar` 和 `TabContainer` 的 `setTabIcon` 与 `setTabButtonIcon` 接受空值。清空更新原生标签布局，同时保留标签顺序、选择和其他标签的图标。主图标通过文本和二进制场景保存，按钮图标遵循 Godot 的运行时行为。超出原生 Int32 的索引在派发前拒绝。
+
 `AudioStreamRandomizer.addStream(index, null, weight)` 插入带权空槽，`setStream(index, null)` 清除该槽音频并保留权重。原生顺序播放跳过空槽，全空池不播放。资源的槽位、权重和剩余音频可通过文本与二进制资源重载；超出原生 Int32 的索引在派发前拒绝。
 
 `SurfaceTool.commitToPackedArrays()`, `ImporterMesh.getSurfacePackedArrays(surface)` and `Mesh.surfaceGetPackedArrays(surface)` return detached `List<PackedArray?>` snapshots indexed by `Mesh.ArrayType`. These snapshots can be passed to the existing `ImporterMesh.addSurface` and `ArrayMesh.addSurfaceFromArrays` methods. Preserve the native format flags when moving custom channels between meshes. `SurfaceTool.createFromPackedArrays` takes 3D surfaces and validates the packed types, slot lengths, and index range before replacing the tool's state. SurfaceTool reads one to four Float32 components per custom channel. Its native Byte/Half custom extraction remains unavailable.

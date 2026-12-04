@@ -1064,6 +1064,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 
 列表、菜单和树条目的图标清空。ItemList、PopupMenu 及 TreeItem 的图标写入支持传空，含 TreeItem 覆盖图标。官方普通版、.NET 和 Kotlin 七项行为一致，保留选择、勾选和兄弟图标，旧贴图引用正确释放。超宽索引在调用前拒绝，三项正式门禁通过。 [实跑证据](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
+TabBar 与 TabContainer 图标槽清空。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](../logs/development/beta3-p0-tab-null-icons/manifest.json)
+
 SpriteFrames 可定时播放的空白帧。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)
 
 网格表面精确打包数组往返。SurfaceTool、ImporterMesh 和 ArrayMesh 保留原生 packed 槽类型，同时保留原 List 接口。官方普通版、C# 与 Kotlin 的六项行为一致，覆盖 Float32 自定义槽、网格拓扑、文本与二进制资源重载及引用释放。Kotlin 在清理现有网格前拒绝错型、长度错误及越界索引，三项专项均退出 0。 [实跑证据](../logs/development/beta3-p0-packed-mesh-surfaces/manifest.json)

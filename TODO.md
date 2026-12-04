@@ -53,6 +53,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-04 · TabBar 与 TabContainer 图标槽清空**。四个图标写入入口支持原生空值。官方普通版、C# 和 Kotlin 的八项行为一致，覆盖重排、选择、兄弟标签、布局、两种场景格式和引用释放。超宽索引在调用前拒绝。 [实跑证据](logs/development/beta3-p0-tab-null-icons/manifest.json)
+
 - [x] **P0-02 · Kotlin 中缀 DSL 的绑定回调导航**。直接传给真实 Kotlin 中缀函数的绑定方法引用使用消费签名确定重载。281 文件项目从 1/5 恢复为 5/5。普通函数误用、双接口歧义、不可见或遗漏精确声明时继续拒绝，草稿、磁盘和光标保持完好。 [实跑证据](logs/development/beta3-p0-infix-callback-reference/manifest.json)
 
 - [x] **主线联合复验 · 函数类型导航、索引回调、实参调试与随机音频**。干净提交 `e4b21ac5d` 的官方 beta3 无头复验通过。三组源码导航、四组固定参数探针、随机音频和第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。随机音频的 C# 与 Kotlin 八项行为一致。 [实跑证据](logs/development/beta3-p0-main-indexed-fixed-randomizer/manifest.json)

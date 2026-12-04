@@ -10763,6 +10763,23 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+TAB_NULL_ICONS_WORKFLOW = (
+    "TAB_NULL_ICONS reordered=true selected=true cleared=true retained=true compacted=true "
+    "text=true binary=true released=true"
+)
+
+
+def verify_tab_null_icons():
+    name = "tab-null-icons"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/tab-null-icons/probe.gd")], name, timeout=45)
+    if ("TAB_NULL_ICONS_RESULT failures=0" not in output or TAB_NULL_ICONS_WORKFLOW not in output
+            or "TAB_NULL_ICONS_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Clearing native tab icons failed; see logs/development/{name}.log")
+    print("Tab controls: clear four icon slots and retain selection, tab order and sibling icons")
+
+
 RANDOMIZER_NULL_STREAMS_WORKFLOW = (
     "RANDOMIZER_NULL_STREAMS inserted=true preserved=true signaled=true playback=true "
     "empty=true text=true binary=true released=true"
@@ -14778,6 +14795,7 @@ def main():
         verify_nav_indexed_source()
         verify_builder_material_clear()
         verify_ui_item_icon_clear()
+        verify_tab_null_icons()
         verify_sprite_blank_frames()
         verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
