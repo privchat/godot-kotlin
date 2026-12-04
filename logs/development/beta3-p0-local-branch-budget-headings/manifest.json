@@ -1,0 +1,31 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "base_commit": "d00056a7fb05a4a47583d18223041d2d8c3b83a2",
+  "source_commit": "8dfd799d5e91a0487cbd8a23ca14f41fefdbcc74",
+  "scope": "Verified local branch identifiers remain visible if the patch limit is reached, including temporary-file cutoff. No partial patch is rendered. Malformed UTF-8 is still refused. Linked tracker, rename and state-preservation controls remain in place.",
+  "exits": {
+    "baseline": 1,
+    "candidate": 0,
+    "linked_tracker_control": 0
+  },
+  "archive": {
+    "sha256": "5533e6016707b4cf429a186349607d3e70e6aa53a3abfd91ef3ca89994ef0b38",
+    "members": {
+      "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "baseline.log": "2062f11b8da5dfa42e81db744a0966c6eee6a492d962201e996844294d3fbbe4",
+      "source-sha": "737f2d02112b5b3d59b2cc5c4ff997f2fb1b2fe314b7762236924875e52d89e0",
+      "source.patch": "d762b3db29bfa3cebc9c91aa357f2ca97a524c43544c2f053bfbdb6c12e4db8d",
+      "baseline-native.sha256": "c752cc9846c31b3132a29c7eba1fd212c6f1a7e0b871fd9d8ff7fffad838580a",
+      "baseline-native-source-sha": "25593badf310d9a120e5cce45571e3ff7d3521f7a85a9541c38657ed1f1c9698",
+      "combined.branch-budget.log": "285964b53a06c3e071bb32db848f7d4020f31fb2c9157e65a0f7cbff050bf218",
+      "combined.branch-budget.engine.log": "af41aebf33e60b60e05206c9e0f4db242d70e51b27f44e015b825fcc99349e36",
+      "combined.branch-budget.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.tracker-preview.log": "9d2182a672875be1179847ba911aac13b7a64208f81578544f60355bf60b2fff",
+      "combined.tracker-preview.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "combined.source-sha": "508c3bd000a15d6eaacc528a2d646cb9b549e0e998d075134ce5834411bf9619",
+      "combined.before.sha256": "a3b1a1d228421da8611a950b29800cff70476c2e0f5eeb9083145fd5f2095bc0",
+      "combined.after.sha256": "a3b1a1d228421da8611a950b29800cff70476c2e0f5eeb9083145fd5f2095bc0"
+    }
+  }
+}

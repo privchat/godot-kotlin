@@ -54,6 +54,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **主线联合复验 · 显式泛型回调、集合变参、GraphNode 端口与 Git 分支**。干净提交 `8dfd799d5` 的官方 beta3 无头复验通过。四项改动、关联 tracker、两项原有调试边界及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。GraphNode 的 C# 和 Kotlin 六项行为一致。 [实跑证据](logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
+
+- [x] **P0-03 · 调试器显示标准 List 和 Map 的变参**。公开 Kotlin 方法接收标准集合变参时，官方无头核对 16 个停点和 9 次 Watch，可查看原生类型及方法体里的实参更新。共享预算下 64 项通过、65 项及超长文本整组拒绝。错型、借用 Callable 与自定义集合保持原有边界。 [实跑证据](logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
+
+- [x] **P0-06 · 超限本地分支比较保留已核验的提交**。官方 beta3 实际工具菜单保留两侧提交 SHA，并明确说明补丁超限省略。临时输出触及上限时同样省略，不显示半截补丁。无效 UTF-8 仍拒绝，重命名与关联 tracker 回归通过。 [实跑证据](logs/development/beta3-p0-local-branch-budget-headings/manifest.json)
+
 - [x] **P0-02 · 显式泛型回调里的源码导航**。真实 Kotlin 限定回调带显式类型实参时，保留泛型及回调消费签名，支持具名回调与嵌套项目类型。283 文件 CodeEdit 从 1/5 提升到 5/5。私有、歧义、缺失类型或遗漏精确方法和消费声明时继续拒绝，保全草稿和磁盘。 [实跑证据](logs/development/beta3-p0-generic-callback-navigation/manifest.json)
 
 - [x] **P0-04 · GraphNode 端口图标与有主元数据**。左右端口可清空自定义图标，有主读取保留打包 Float32 和重复 RefCounted 的唯一所有权。官方普通版、C# 和 Kotlin 六项结果一致，覆盖真实连线、端口样式、两种场景格式、运行时元数据和释放。越界与旧无主读取仍拒绝。 [实跑证据](logs/development/beta3-p0-graph-port-resources/manifest.json)
