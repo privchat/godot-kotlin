@@ -115,7 +115,7 @@
 
 - [x] **P0-05 · 自定义导出平台运行状态**。自定义导出平台的本地设备运行回调校验 Error 返回值。真实 Remote Deploy 菜单中，正负 2³²、48 和 −1 均报告失败，可以恢复到正常成功。有效成功和失败与官方 C# 对照一致，注销后菜单、图标及脚本实例均释放。测试设备只返回状态。 [实跑证据](logs/development/beta3-p0-local-device-export-status/manifest.json) 已纳入常规无头回归，复跑确认旧产物把两种超宽值误报成功时门禁退出 1，修复产物退出 0。[门禁证据](logs/development/beta3-p0-local-device-status-gate/manifest.json)
 
-- [x] **P0-05 · 导出平台图标交接**。自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](logs/development/beta3-p0-export-platform-logo-handoff/manifest.json)
+- [x] **P0-05 · 导出平台图标交接**。自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](logs/development/beta3-p0-export-platform-logo-handoff/manifest.json) 已纳入常规无头回归，独立入口及回归调用均退出 0。[门禁证据](logs/development/beta3-p0-export-platform-logo-gate/manifest.json)
 
 - [x] **AnimationTree 内置计时属性保全**。`AnimationNode._get_parameter_list` 拒绝与 `current_length`、`current_position` 或 `current_delta` 冲突的回调结果。官方 beta3 的实际 AnimationTree 中，三个内置计时属性各保留一个只读 Float 描述。原 `gain`、`observer`、普通重复项拒绝和子节点清理均通过。[无头实跑](logs/development/beta3-p0-round229-animation-timing-parameters/manifest.json) 官方 .NET 验证三个计时属性的只读元数据、正常参数和树释放。[C# 无头对照](logs/development/beta3-p0-round229-animation-timing-csharp-control/manifest.json)
 

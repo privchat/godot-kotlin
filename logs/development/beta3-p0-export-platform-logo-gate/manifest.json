@@ -1,0 +1,45 @@
+{
+  "tested_commit": "37d478f11d4e5bfdc78e200019c63568401b867c",
+  "scope": "Focused standalone and dev.execute runner acceptance using the already verified candidate native product.",
+  "passed": true,
+  "exit": 0,
+  "run": {
+    "warmup_exit": 0,
+    "warmup_seconds": 3.4,
+    "warmup_diagnostics": [],
+    "warmup_log": "csharp-reference-export-logo-handoff-kotlin-warmup.log",
+    "exit": 0,
+    "seconds": 2.2,
+    "trace": [
+      "EXPORT_LOGO_SCOPE unreturned_and_canceled_freed=true",
+      "EXPORT_PLATFORM_LOGO first=true second=true replaced=true rejected=true recovered=true removed=true released=true cleanup=true",
+      "EXPORT_PLATFORM_LOGO_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "log": "csharp-reference-export-logo-handoff-kotlin.log",
+    "callbacks": "",
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "passed": true,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "0325e125c325d5ccbff83525c212e647b61d5013ada60e5457870bc588c5996b"
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "6c82d35ad4d6bdf46434690ca9bf6ed4996116de2e9f555c8381199a3b0ad822",
+  "members_sha256": {
+    "gate.log": "34ff3fb24c4ada5d78f7278e02f6a12f8d6b3ed88edf1a3987a36fabf30a0f91",
+    "gate.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "gate/csharp-reference-export-logo-handoff-kotlin-warmup.log": "d727eec8a2a6aff6c433c600d698c52eebb0e736eae27fdffb8c9db685be5234",
+    "gate/csharp-reference-export-logo-handoff-kotlin.log": "cf242d9d9e006375dc8f2b0c3b4775cac15ecb68015b994470e45ec5b8a07621",
+    "gate/result.json": "5a0eb3279a7224abda84c775fdadcbf3e3d28c5b770e4eced13158ee250a0df3",
+    "runner.log": "5b2ccb78ebd2c38ce6f22db0fb205d643897fa421f6cd7c2f513d06d507dbcd2",
+    "runner.patch": "8916da26186d24d4f0ebf79fb651aca95f023073ad238bd3500381e92b540f88",
+    "runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}
