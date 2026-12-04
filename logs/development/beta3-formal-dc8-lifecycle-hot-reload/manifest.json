@@ -1,0 +1,28 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "formal_stage_at_capture": 4,
+  "formal_stage_completed": false,
+  "path_wrappers": {
+    "renamed": 0,
+    "deleted": 0
+  },
+  "hot_reload": {
+    "passed": true,
+    "kept_tool_edit": true,
+    "kept_placeholder_edit": true,
+    "unchanged_focus_did_not_reload": true
+  },
+  "archive": {
+    "sha256": "3303f3caff4f32b5f627f7f70ee9b90e2c2da505257ff7ac2892c91454624a32",
+    "members": {
+      "ci-dev-check-confirmed-results.log": "ed926a526b6edd2a7d7a3cad929b3253d1ac6d85ac3912a4d2e35bbcb1cdc6fe",
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "editor-hot-reload.log": "3ce5fef0c66ddc8a4d28b04e57c0d7b410df13852022533ffb3a911ddbc2b5f4",
+      "path-lifecycle-deleted.log": "6dc1b4198c001ad41590136b04fdf566558f793ddc7a87fd116afc61ddbbcb80",
+      "path-lifecycle-renamed.log": "22dab4933478d674fb2e275262a436439eb4ddf827e8c5ca7bc180613c878b7a",
+      "path-lifecycle.json": "27a45e81d24d1a216722c631c60048b95a1c46b21d678a035dde8b6f27bdb661"
+    }
+  }
+}

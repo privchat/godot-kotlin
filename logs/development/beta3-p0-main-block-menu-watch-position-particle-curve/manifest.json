@@ -1,0 +1,160 @@
+{
+  "source_commit": "feb2d4c2296ee092a5636c5815a5b6e5a79eabd0",
+  "branch": "main",
+  "source": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "base_commit": "9782c7aaa959fcefdf4652d9a402b80123d68729",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "native_only": true,
+  "product_digests_identical_before_after": true,
+  "exits": {
+    "candidate.build": 0,
+    "particle-param-curve-clear": 0,
+    "member-watches": 0,
+    "engine-accessors": 0,
+    "debugger-unsigned-rows": 0,
+    "braced-menu": 0,
+    "kbudgetoverlayisolation": 0,
+    "sequence": 0
+  },
+  "codeedit": {
+    "braced_menu": {
+      "passed": true,
+      "results": [
+        {
+          "profile": "small",
+          "passed": true,
+          "engine_exit": 0,
+          "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+          "native_sha256": "d4325afcc88b2a79ed8d6908ade967369a3308167a1b8a44559d33045de0ed0f",
+          "compiler_jar_sha256": "d6a3c4d42c05295c145f1e3f991160772544f98ffe4a5c73dc8e60d383338f02",
+          "disk_preserved": true,
+          "source_count": 6,
+          "trace": [
+            "PREFIX_MENU_OPTIONS case=unbraced_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=braced_if actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=braced_when actual=[\"p5260PickFallback\"] exact=true intact=true",
+            "PREFIX_MENU_RESULT over_budget=false exact=3 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+          ],
+          "log": "small.engine.log"
+        },
+        {
+          "profile": "large",
+          "passed": true,
+          "engine_exit": 0,
+          "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+          "native_sha256": "d4325afcc88b2a79ed8d6908ade967369a3308167a1b8a44559d33045de0ed0f",
+          "compiler_jar_sha256": "d6a3c4d42c05295c145f1e3f991160772544f98ffe4a5c73dc8e60d383338f02",
+          "disk_preserved": true,
+          "source_count": 806,
+          "trace": [
+            "PREFIX_MENU_OPTIONS case=unbraced_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=braced_if actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+            "PREFIX_MENU_OPTIONS case=braced_when actual=[\"p5260PickFallback\"] exact=true intact=true",
+            "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+            "PREFIX_MENU_OMITTED file=ZZZZZExactCurrent.kt exact=true intact=true",
+            "PREFIX_MENU_RESULT over_budget=true exact=3 omitted_extension=true omitted_property=true closed=true disk=true failures=0"
+          ],
+          "log": "large.engine.log"
+        }
+      ]
+    },
+    "second_buffer_isolation": true
+  },
+  "debugger": {
+    "stops": 3,
+    "watches": 47,
+    "invalid_position_getter_reads": 0
+  },
+  "particle_curve": {
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-particle-param-curve-clear-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.6,
+      "trace": [
+        "CSHARP_PARTICLE_PARAM_CLEAR initial=true installed=true ownership=true cleared=true refreshed=true released=true persisted=true rebound=true disposed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-particle-param-curve-clear-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.7,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-particle-param-curve-clear-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.6,
+      "trace": [
+        "CSHARP_PARTICLE_PARAM_CLEAR initial=true installed=true ownership=true cleared=true refreshed=true released=true persisted=true rebound=true disposed=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-particle-param-curve-clear-csharp.log",
+      "callbacks": ""
+    }
+  },
+  "archive": {
+    "sha256": "9d9ceb1adc8dee11d0cf7e6166c09d9be82c0f9da79b951845710afb6e7c38ad",
+    "members": {
+      "after.sha256": "7c766d1b2b8dfae82a552cb6dc7215cb29eae19c8ce936860afd3feb281f98c0",
+      "archive-formal-lifecycle.py": "6c05706cddd367b1fc8269300eb693b7b9eaaa420f80935a335a11b86432856c",
+      "archive.py": "21b4a891463b4d18344a32d31b897290d02120d74ab3936c1b0152613f8ff24e",
+      "before.sha256": "7c766d1b2b8dfae82a552cb6dc7215cb29eae19c8ce936860afd3feb281f98c0",
+      "braced-menu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "braced-menu.log": "6da1b872c755a0aeb6e664aad4307fd4f82e510398647654ce21dfe939835edb",
+      "braced-menu/large.engine.log": "c07ccbcf318ea4ab2a5e9fd6b7ff62c927e4a982912f919f81e8804d89f6ba37",
+      "braced-menu/result.json": "671390807ec8e6f3c7271f826eb56080fc7e6b55b63d795a8a42e9a4d8bd6b28",
+      "braced-menu/small.engine.log": "d371b799b80feb1cf20d5dba5232e6ae29b5b68637a0f0ccbfa79b811317ab8c",
+      "build.zsh": "5324c85714fd1b503164f8b65fb8738ce22dbedbb867e7815daca49f7ad0c5d7",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "d95041696ce105b16a85b857704ccb9ffa7ed7f3f7847c94a045d9a35e0d3d46",
+      "csharp/csharp-reference-codesign.log": "94de1c1187f104a3f5866a8f3072ae3f693c35b3e3b68ba4736b503290369f02",
+      "csharp/csharp-reference-particle-param-curve-clear-csharp-warmup.log": "22082083deac4e760d45d0caa0e9a1c411df22855d8f9832988ad3e902840e20",
+      "csharp/csharp-reference-particle-param-curve-clear-csharp.log": "0e9ba435ab61d5ca9cf18291e21797bf3214a2a39cfdf46b41e21fabdcc2c20a",
+      "csharp/dotnet-build.log": "6d2b4920a5dd0c1fa89378c900d0bcb3c85d2fc46d83a43f221e90e92255a543",
+      "csharp/result.json": "a300cd37e17aee21fb6d89b9a6aeec9c7fc7c478279ed76a0d3a239b1726b385",
+      "debugger-unsigned-rows.engine.log": "25fb676452247065ebe31d71a9002250090e7fe39e7150c7dc3369b9bdbdb6ae",
+      "debugger-unsigned-rows.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "debugger-unsigned-rows.log": "1d273b6c936348910cfc5045cd9538e6ce07cf39ac660b168241fc6683ba35a3",
+      "deliver.zsh": "18cb6e90247fa5d01cfe599563b0430d8305940cffb1b88cc15c6c666480b845",
+      "engine-accessors.engine.log": "db26362fc7249445caa69e93258d7971501db45772eea916b71319e411df1bc0",
+      "engine-accessors.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "engine-accessors.log": "e33fc0ad4fa6fddb9baaa186f67ea51cdd90d34df570e4784eaa77ba2507ae82",
+      "kbudgetoverlayisolation.engine.log": "e1ac44b0cd6eff93fbcccfa167172838561e3b969810d5afc6c4cc7447ab0a22",
+      "kbudgetoverlayisolation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "kbudgetoverlayisolation.log": "9742bcbd9d8c29951b5efb61eb5b3c0b8013c6b47a115a1c095c6ef34e3ce5a5",
+      "kotlin/csharp-reference-particle-param-curve-clear-kotlin-warmup.log": "163c5510b93b9926bb5ea466da78d3b47398525b278fe85e9fd044a3b8e40b23",
+      "kotlin/csharp-reference-particle-param-curve-clear-kotlin.log": "b0223bf98b27c2a4d230408a79326a2916d000baae24995655703fac7cc435e8",
+      "kotlin/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+      "kotlin/result.json": "97f3619ba8c2d2ad4556b272deaad0a50b24ab040367ed20affc01bd7c422d08",
+      "member-watches.engine.log": "9cc4da689414072d0fc6f2f5ab5d69afab917e453b01e383a4dd636aa8c2ea03",
+      "member-watches.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "member-watches.log": "78b1558f010730fe6eefa30b53967714072679ac05c881c9d247c99ab73064b9",
+      "particle-generated-signature.log": "03c83636bed984c92a054666f1715af53f86c2760c17264007fc657dce5d3df8",
+      "particle-param-curve-clear.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "particle-param-curve-clear.log": "7e3d61dab13b97860339c73024d54ebe6e36e15118789f2e4e1124c5e2080506",
+      "preflight/debugger/manifest.json": "0362321b310b59a0ca6e081f331911eea9556d28f80b5432600c6c0a9c00527f",
+      "preflight/debugger/raw.zip": "7ba906ee376592457cf702b2a47ecfda2c2018b35f4a08a295404589ba359c21",
+      "preflight/navigation/manifest.json": "2de6d346daef42bab9c8fd83f68de5543ecbb8f06a87cf6d8e47bef6f6c3e1fe",
+      "preflight/navigation/raw.zip": "df278923d2521b43269777b81066b388a75910e8da1d2006bf3791e4ad8ed072",
+      "preflight/particle/manifest.json": "53bdd84c01ae4b81384c30e6db3d7e5e897cd94364b22197e5b8522ef86d0caf",
+      "preflight/particle/raw.zip": "ead16d81c3c15c0dfee00263c053f233e3fc82e9cfb405de506fa70636c805fa",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source-sha": "b981f8882ac31549317210ff58513cc77bdf9b39ee6a01796a561238801cd687",
+      "update-docs.py": "8fd78d830eace6ae4eedef1fe020e11f2ee642d266cc8aaa72255ea74bfc77a4",
+      "verify-header.zsh": "83f4630028f31875c256873a75eab6295bdd51395ab9d5ae1ccc86beb195da3c",
+      "verify.zsh": "79e21639e6e6b1684299c9633450e9847f5bc5a98f6155d09b7148c5177d4dd7"
+    }
+  }
+}

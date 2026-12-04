@@ -53,6 +53,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `dc8bb92e0` 又通过 Git 子模块 98 组、116 项，已归档累计 186 组、209 项。关联工作树预览、应用、首个文件分片和编辑器 VCS 包装器也退出 0。正式第 4 步继续运行。[新增原始退出码与日志](logs/development/beta3-formal-dc8-submodule-tail/manifest.json)
   - 冻结 `dc8bb92e0` 的关联工作树其余三个文件分片、恢复流程、传输协议、高级操作和索引等八组均退出 0。正式第 4 步继续执行其余门禁。[原始退出码与日志](logs/development/beta3-formal-dc8-linked-vcs-protocols/manifest.json)
   - 冻结 `dc8bb92e0` 的关联工作树接收流程再通过 HTTPS 21 项、SSH 24 项和 Git daemon 32 项。待应用状态及脚本路径新增两组也退出 0，正式第 4 步继续运行。[本轮原始证据](logs/development/beta3-formal-dc8-linked-transport-receive/manifest.json)
+  - 冻结 `dc8bb92e0` 的脚本改名与删除均退出 0，真实无头编辑器的热重载也通过。工具实例和占位实例的修改均保留，焦点事件在源码无变化时不触发重载。正式第 4 步随后进入调试器验收。[原始退出码与日志](logs/development/beta3-formal-dc8-lifecycle-hot-reload/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
@@ -71,6 +72,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-01／02 · 带花括号的 if 和 when 结果补全**。在大型项目的真实 CodeEdit 中，单值分支块按 Kotlin 类型推断提供匹配成员。保留原有无花括号对照、候选遗漏拒绝和未保存内容。 [实跑证据](logs/development/beta3-p0-main-block-menu-watch-position-particle-curve/manifest.json)
+
+- [x] **P0-03 · 无效位置索引的 Watch 避免提前读取 getter**。真实终端 Watch 验证应失败的越界位置表达式不执行无关 getter。有效索引、布尔表达式、字符串以及正常成员读取仍按官方表达式规则处理。 [实跑证据](logs/development/beta3-p0-main-block-menu-watch-position-particle-curve/manifest.json)
+
+- [x] **P0-04／05／07 · 清除粒子材质参数的曲线**。`ParticleProcessMaterial.setParamTexture(parameter, null)` 清除指定参数曲线并更新原生属性状态，释放旧资源。安装、参数隔离、回退、重绑及保存重载等无头编辑器行为与官方 C# 一致。 [实跑证据](logs/development/beta3-p0-main-block-menu-watch-position-particle-curve/manifest.json)
 
 - [x] **P0-01／02 · try/catch 结果的成员补全**。真实 CodeEdit 在预算外项目中按 Kotlin 编译器证明 try/catch 结果类型，再发布匹配成员。保留超限和不完整候选的拒绝，以及未保存缓冲区和磁盘内容。 [实跑证据](logs/development/beta3-p0-main-try-menu-ulong-keys-theme-slots/manifest.json)
 
