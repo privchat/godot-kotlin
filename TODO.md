@@ -125,6 +125,8 @@
 
 - [x] **P0-03 · 成员扩展前缀续行断点**。成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
+- [x] **合入后专项复验**。从干净提交 95f8d766 一次构建 Kotlin/Native 和编辑器组件。使用同一构建，官方 beta3 验证设备状态与清理、11 个成员扩展调试停点、第二标签四次未保存修改和字体缓存。八个命令均退出 0。[统一产物与日志](logs/development/beta3-p0-device-debugger-overlay-font-integrated/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口
