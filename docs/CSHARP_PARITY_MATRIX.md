@@ -438,6 +438,8 @@ when 成员判断的调用方位置。同实例私有 contains 的 when 内 in�
 
 私有值 contains 的跨行断点与单步。同文件私有最终值的 Long→Boolean contains 在有精确作者行的 in、!in 与显式调用中支持独立帧。官方 beta3 三项专项验收了 16、24 和 7 个停点。保留接收者与实参求值顺序、短路、副作用、异常和调用者恢复，9 项相邻回归退出 0。 [实跑证据](../logs/development/beta3-p0-script-value-contains-frames/manifest.json)
 
+Godot 调用 Kotlin 时的默认值和标量变参调试。正式无头调试器验证省略标量和 Vector2 默认值、显式零值与 NIL，以及受支持的标量变参。变参在方法体中修改后，远程局部变量和 Watch 显示新值。错型及超限保持拒绝，五组正式探针核对 34 个停点和 8 次 Watch 求值，覆盖声明、主体单步及调用者恢复。 [实跑证据](../logs/development/beta3-p0-main-direct-callback-bindings-mesh/manifest.json)
+
 官方 beta3 CodeEdit 验收超预算项目中可变属性 `++` 与 `--` 结果的成员导航。前缀直接访问和后缀局部推断采集属性、写回与运算符依赖，定位准确重载。不可变属性和缺少更具体候选时拒绝，既有一元、二元和范围运算对照继续通过。 [无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
 
 官方 beta3 CodeEdit 验收超预算范围运算接收者导航。`..` 直接表达式与 `..<` 局部推断采集 `rangeTo` 和 `rangeUntil` 候选，精确定位结果类型上的重载。无效操作数或缺少更具体候选时拒绝，既有算术对照和磁盘保全通过。 [无头实跑](../logs/development/beta3-p0-round197-range-receiver-navigation/manifest.json)
@@ -1059,6 +1061,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 SpriteFrames 可定时播放的空白帧。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)
 
 网格表面精确打包数组往返。SurfaceTool、ImporterMesh 和 ArrayMesh 保留原生 packed 槽类型，同时保留原 List 接口。官方普通版、C# 与 Kotlin 的六项行为一致，覆盖 Float32 自定义槽、网格拓扑、文本与二进制资源重载及引用释放。Kotlin 在清理现有网格前拒绝错型、长度错误及越界索引，三项专项均退出 0。 [实跑证据](../logs/development/beta3-p0-packed-mesh-surfaces/manifest.json)
+
+干净提交 `c47c238fb` 的官方 beta3 无头复验通过。信号回调跳转、五组调试参数、网格表面与第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。网格复验覆盖超宽骨号及有限浮点溢出，错值在替换前拒绝。C# 与 Kotlin 的六项网格工作流结果一致。 [实跑证据](../logs/development/beta3-p0-main-direct-callback-bindings-mesh/manifest.json)
 
 干净提交 `e97738829` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-rethrow-contains-sprite-renames/manifest.json)
 
