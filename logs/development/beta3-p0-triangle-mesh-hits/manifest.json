@@ -1,0 +1,128 @@
+{
+  "candidate_base": "e75036710a3c33cf3e7ec7338bbf42c51f240413",
+  "patch": {
+    "file": "triangle-mesh-hits.patch",
+    "sha256": "31d0c815c2b25cc2765e9638de18c4d9d72e403f3937eac79f5f1f7516944eb2"
+  },
+  "scope": "Official Godot 4.8-beta3 macOS arm64 Standard and .NET headless CPU TriangleMesh BVH public methods. No GUI, physics-world, GPU, or full suite claim.",
+  "engine_sha256": {
+    "standard": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "mono": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "native_product_sha256": "690690d6c139fc40f5e807670134bd398df5b1e1266488731590aad57af6c49d",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine_archives": {
+    "standard": {
+      "file": "Godot_v4.8-beta3_macos.arm64.zip",
+      "bytes": 61116821,
+      "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+    },
+    "mono": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    }
+  },
+  "development_control": "Initial C# shared-driver parse complained about inferred Variant weakref despite process exit 0. Explicit WeakRef type resolves warning. Signoff requires successful final marker and zero diagnostics, not process exit alone.",
+  "command_exits": {
+    "build": {
+      "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+      "exit": 0
+    },
+    "stock_native_without_extension": {
+      "command": "Godot --headless --disable-crash-handler --path stock --script res://probe.gd",
+      "exit": 0
+    },
+    "baseline_kotlin_consumer": {
+      "exit": 1,
+      "expected_failure": true,
+      "scope": "Previous certified 95f8d7662 KLIB with identical tracked native/toolchain inputs to e75036710. Same consumer fails only because typed TriangleMesh functions and result are unavailable."
+    },
+    "candidate_kotlin_consumer": {
+      "exit": 0,
+      "seconds": 1.6,
+      "passed": true
+    },
+    "standard_codesign": {
+      "exit": 0,
+      "seconds": 0.4
+    },
+    "mono_codesign": {
+      "exit": 0,
+      "seconds": 0.4
+    },
+    "standard_kotlin_bvh_hits": {
+      "exit": 0,
+      "seconds": 2.1,
+      "workflow": [
+        "TRIANGLE_MESH_HITS_SHARED empty=true built=true hits=true legacy=true rebuilt=true missed=true retained=true freed=true detached=true"
+      ],
+      "native": [
+        "TRIANGLE_MESH_HITS_NATIVE invalid=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-triangle-mesh-hits-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "mono_csharp_bvh_hits": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "TRIANGLE_MESH_HITS_SHARED empty=true built=true hits=true legacy=true rebuilt=true missed=true retained=true freed=true detached=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-triangle-mesh-hits-csharp.log",
+      "passed": true
+    }
+  },
+  "raw_zip": {
+    "file": "raw.zip",
+    "sha256": "5bf930289645538750ac0f336d2a95896904b36bdcf67a797181d941e5fd5cd6",
+    "members": {
+      "triangle-mesh-hits.patch": "31d0c815c2b25cc2765e9638de18c4d9d72e403f3937eac79f5f1f7516944eb2",
+      "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+      "control.py": "34a8506c7cc155983bd0ba9bafc9ff73960177598064d7b3afe4b1cd9b1a6dac",
+      "accept.py": "72737900c4acf09450554b10b625b226983731a4e5c63705cc97ea34ef95f63c",
+      "package.py": "06dbf6d1cb31de639177851e5f161d80f43a44249abf9622091f3111a8a4361b",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "5f3b1d1903ae8b67506f10bdf75aa754af0cbafa2e0da7706dcac6948f63e607",
+      "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "acceptance.log": "9485ca5b96f7ee8089e2cd45f94cbb51fd90005067fe65e7feff48c7de79909d",
+      "acceptance/result.json": "7b25cd93170238228ac59564a0c89fbb899767530166d83c9ac21b477318087f",
+      "acceptance/standard-engine-codesign.log": "c2f85da91a1dabb12daf808f4dc525256e1b86259d932ee418685346c7acf432",
+      "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+      "acceptance/csharp-reference-triangle-mesh-hits-csharp.log": "e245148f9eb1705451a6cbe9f0b8d22014b7b79625aebbefae8ec1aaf63204bc",
+      "acceptance/csharp-reference-triangle-mesh-hits-kotlin.log": "0ef7ac27416e58a4097bb11fd15c3247f6529f01c3f269e849d2b417bc151ad0",
+      "acceptance/candidate-consumer.log": "5871aa8a17caa4185f3ca36b7ed7f4e867c0201e8fdcf5638878477da2a2ddb9",
+      "dotnet-control.log": "e77ca0fe2900cc07a9fca443917c29f646bdc398279c291dd9cebf1aad2f79fb",
+      "dotnet-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "dotnet-control/logs/dotnet-build.log": "1e6dcc0d1cdb0d47f119b0f5357e9f760b7e1f097085f59753d920374826d6f2",
+      "dotnet-reference-corrected.log": "25ef2acd06025ffc6d6d8e3a27ea84fd0dcf836cba4ca7e3afb1e6d1631f031c",
+      "dotnet-reference-corrected.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "standard-archive.log": "4183815286e6e8420ae80d8ebf0c6dd7c0ef1a73ae225e6b62bb2506b830c31d",
+      "stock/probe.gd": "44d0c5c72eb1e57179489cd7d428f692f0d732c70f3b7ab770ae5be3ea055672",
+      "stock.log": "57491e28bfc29b725e7d089ece1c2a5731af4d213fe7b15dc4c46dabfc7b9ccf",
+      "red/MissingTypedMeshApi.kt": "8b02229d429a8aae82e906b1768ca349850755bb6c93e9ba3643f8c11e284151",
+      "red/baseline.log": "e99ff2f80d00f8029560716c566db60f14d24eeddb8a78fbf0ee495c9b8c793a",
+      "red/baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "red/baseline-inputs.log": "8578569769954ac84fafe6c4863c3a8aed5501ff53f96c4b50b1ca6cf3d3b163"
+    }
+  },
+  "passed": true
+}

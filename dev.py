@@ -10513,6 +10513,19 @@ FONT_FEATURE_CALLBACKS_SHARED_RESULT = (
 )
 
 
+def verify_triangle_mesh_hits():
+    name = "triangle-mesh-hits"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/triangle-mesh-hits/probe.gd")], name, timeout=45)
+    expected = ("TRIANGLE_MESH_HITS_SHARED empty=true built=true hits=true legacy=true "
+                "rebuilt=true missed=true retained=true freed=true detached=true")
+    if ("TRIANGLE_MESH_HITS_RESULT failures=0" not in output or expected not in output
+            or "TRIANGLE_MESH_HITS_NATIVE invalid=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"TriangleMesh hit snapshots failed; see logs/development/{name}.log")
+    print("TriangleMesh hits: two face indices, ray and segment misses, detached data and release passed")
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -14453,6 +14466,7 @@ def main():
         verify_audio_playlist_metadata()
         verify_wav_import()
         verify_font_metrics_text_server()
+        verify_triangle_mesh_hits()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

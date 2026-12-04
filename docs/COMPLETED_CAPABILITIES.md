@@ -2026,6 +2026,8 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 Font.findVariationWithCoordinates 支持数字 OpenType 轴标签和文本轴名。官方 beta3 标准版与 .NET 版实跑确认等价轴值及钳位值复用缓存、不同轴值及间距产生相应 RID，清空字体缓存后所有借用 RID 均失效。非法轴标签、名称或浮点值整次拒绝，原缓存保持不变。 [实跑证据](../logs/development/beta3-p0-font-variation-lookup/manifest.json)
 
+TriangleMesh 的 intersectRaySnapshot 和 intersectSegmentSnapshot 返回包含交点、法线及面编号的独立快照，未命中或输入无效时返回 null。官方 beta3 Kotlin 与 C# 在真实 BVH 上命中两个不同的面，并验证重建、释放后快照保留及原字典入口。 [实跑证据](../logs/development/beta3-p0-triangle-mesh-hits/manifest.json)
+
 `GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。 [双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
 
 ### 官方 beta3 Kotlin 引用、GLB 与整型容器
