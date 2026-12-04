@@ -25693,6 +25693,7 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 	var argument_lookup := true
 	var indexed_get := true
 	var indexed_set := true
+	var infix_lookup := true
 	if mode == "bound":
 		var int_reference := "fun ExtensionReceiver.referencePick(value: Int)"
 		var consumer_row := header.count("\n")
@@ -25702,6 +25703,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		indexed_get = await _budget_lambda_target(editor, base, indexed_get_source, "ZInt.kt", int_reference, consumer_row, "referencePick")
 		var indexed_set_source := header + "fun inspectReference(subject: ExtensionReceiver, registry: IndexedReferenceRegistry) {\n    registry[3] = (subject::referencePick)\n}\n"
 		indexed_set = await _budget_lambda_target(editor, base, indexed_set_source, "ZInt.kt", int_reference, consumer_row + 1, "referencePick")
+		var infix_source := header + "fun inspectReference(subject: ExtensionReceiver, registry: IndexedReferenceRegistry): Int = registry onEvent (subject::referencePick)\n"
+		infix_lookup = await _budget_lambda_target(editor, base, infix_source, "ZInt.kt", int_reference, consumer_row, "referencePick")
 	var refusals: Array[bool] = []
 	var refusal_prefix := prefix.replace("fun inspectReference()", "fun String.inspectReference()") if local else prefix
 	var first_choice := "val chosen: PrivateInt<Int> = " if package_hops else "val chosen = "
@@ -25797,6 +25800,8 @@ func _kotlin_budget_callable_reference(mode := "") -> void:
 		print("KOTLIN_BUDGET_INDEXED_CALLBACK_REFERENCE get=", indexed_get, " set=", indexed_set,
 			" disk=", unchanged, " over_budget=", over_budget)
 		_check(indexed_get and indexed_set, "indexed bound callback reference lost its operator's expected type")
+		print("KOTLIN_BUDGET_INFIX_CALLBACK_REFERENCE exact=", infix_lookup, " disk=", unchanged, " over_budget=", over_budget)
+		_check(infix_lookup, "infix bound callback reference lost its consumer's expected type")
 	var boundary := " extension_scope_refused=" if local else " incompatible_refused="
 	if alias:
 		boundary = " external_alias_refused="

@@ -2647,6 +2647,7 @@ fun Any.specialize(value: Int): Surface<FallbackLeaf> = Surface(Cell(FallbackLea
                             "class IndexedReferenceRegistry {\n"
                             "    operator fun get(callback: (Int) -> Int): Int = callback(7)\n"
                             "    operator fun set(slot: Int, callback: (Int) -> Int) {}\n"
+                            "    infix fun onEvent(callback: (Int) -> Int): Int = callback(7)\n"
                             "}\n")
                     if mode == "kbudgetinferredreceiver":
                         (sources / "OtherFactory.kt").write_text(

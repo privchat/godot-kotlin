@@ -404,6 +404,8 @@ catch 直接重抛时的 try 结果导航。catch 只重抛其异常绑定时，
 
 索引读写里的回调重载导航。大型项目中，Kotlin 直接把绑定方法引用传给索引 get，或作为简单 set 的右侧值时，跳转按各自的调用类型选择目标。279 文件 CodeEdit 从 1/5 提升至 5/5。缺少精确方法或索引操作符时拒绝，保留缓冲区、光标和磁盘。正式回归退出 0。 [实跑证据](../logs/development/beta3-p0-indexed-callback-reference/manifest.json)
 
+Kotlin 中缀 DSL 的绑定回调导航。直接传给真实 Kotlin 中缀函数的绑定方法引用使用消费签名确定重载。281 文件项目从 1/5 恢复为 5/5。普通函数误用、双接口歧义、不可见或遗漏精确声明时继续拒绝，草稿、磁盘和光标保持完好。 [实跑证据](../logs/development/beta3-p0-infix-callback-reference/manifest.json)
+
 成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
 
 同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)

@@ -53,6 +53,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · Kotlin 中缀 DSL 的绑定回调导航**。直接传给真实 Kotlin 中缀函数的绑定方法引用使用消费签名确定重载。281 文件项目从 1/5 恢复为 5/5。普通函数误用、双接口歧义、不可见或遗漏精确声明时继续拒绝，草稿、磁盘和光标保持完好。 [实跑证据](logs/development/beta3-p0-infix-callback-reference/manifest.json)
+
 - [x] **主线联合复验 · 函数类型导航、索引回调、实参调试与随机音频**。干净提交 `e4b21ac5d` 的官方 beta3 无头复验通过。三组源码导航、四组固定参数探针、随机音频和第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。随机音频的 C# 与 Kotlin 八项行为一致。 [实跑证据](logs/development/beta3-p0-main-indexed-fixed-randomizer/manifest.json)
 
 - [x] **P0-02 · 索引读写里的回调重载导航**。大型项目中，Kotlin 直接把绑定方法引用传给索引 get，或作为简单 set 的右侧值时，跳转按各自的调用类型选择目标。279 文件 CodeEdit 从 1/5 提升至 5/5。缺少精确方法或索引操作符时拒绝，保留缓冲区、光标和磁盘。正式回归退出 0。 [实跑证据](logs/development/beta3-p0-indexed-callback-reference/manifest.json)

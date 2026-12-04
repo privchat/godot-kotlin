@@ -1233,6 +1233,11 @@ public final class SourceLookupShape {
                     && assignment.getLeft() instanceof KtArrayAccessExpression access ? access : null;
         }
 
+        private static KtBinaryExpression referenceInfix(KtExpression value) {
+            return value.getParent() instanceof KtBinaryExpression call
+                    && call.getOperationToken() == KtTokens.IDENTIFIER && call.getRight() == value ? call : null;
+        }
+
         private static boolean consumedReference(KtCallableReferenceExpression reference) {
             var value = groupedReference(reference);
             if (value.getParent() instanceof KtValueArgument argument) {
@@ -1240,7 +1245,7 @@ public final class SourceLookupShape {
                         && argument.getParent() instanceof KtValueArgumentList list
                         && list.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == list;
             }
-            if (referenceIndexWrite(value) != null) return true;
+            if (referenceIndexWrite(value) != null || referenceInfix(value) != null) return true;
             var access = PsiTreeUtil.getParentOfType(value, KtArrayAccessExpression.class, true, KtFile.class);
             return access != null && access.getIndexExpressions().contains(value);
         }
@@ -1572,6 +1577,14 @@ public final class SourceLookupShape {
                         names.add("getValue");
                     }
                     return writeTarget(binary.getLeft(), nested, false) && expression(binary.getRight(), false, nested);
+                }
+                if (token == KtTokens.IDENTIFIER && use.getParent() instanceof KtCallableReferenceExpression reference
+                        && reference.getCallableReference() == use
+                        && referenceInfix(groupedReference(reference)) == binary) {
+                    // Close the infix receiver and consumer signature before FIR selects the callback.
+                    names.add(binary.getOperationReference().getReferencedName());
+                    receiverChain = true;
+                    return receiver(binary.getLeft(), nested) && expression(binary.getRight(), false, nested);
                 }
                 var resultOperator = binaryValueOperator(binary);
                 if (resultOperator != null) {
