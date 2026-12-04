@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **带标签继承、调试、贴图与 Git 主线联合复验**。干净提交 `d99817da7` 构建一次后，原生 Git 六种视图、加法三种写回、材质与 Decal 贴图、CodeEdit 继承与场景 UID 门禁均退出 0。验收前后原生库和编辑器组件摘要一致。[原始证据](logs/development/beta3-p0-main-super-vcs-operator-texture/manifest.json)
+
 - [x] **P0-04 · 材质和 Decal 贴图槽清空**。BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版、.NET 与 Kotlin 无头核对替换、其他槽及 Decal 范围保全、属性通知、资源保存重载和引用释放。Kotlin 拒绝两个超出 Int32 的槽枚举并保全原值，网格材质和 CPU 纹理交接回归通过。 [实跑证据](logs/development/beta3-p0-render-texture-clear/manifest.json)
 
 - [x] **P0-06 · 原生 Git 面板的行尾空白**。Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified 视图可辨别行尾 CR、空格和 Tab。受影响的差异块用转义显示，字面反斜杠可区分。官方 beta3 六项显示验收、原始差异数据与索引／引用／工作区保全、编辑器整组 19 项及脚本缓冲区比较均通过。 [实跑证据](logs/development/beta3-p0-native-vcs-whitespace/manifest.json)

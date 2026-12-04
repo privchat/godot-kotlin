@@ -1,0 +1,54 @@
+{
+  "source_commit": "d99817da7bad7d76f4b365955f2d991784ceaa66",
+  "headless": true,
+  "passed": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "7755254ef34315e68b9b02204d3781a0013d132eaa1ef067a01e88a0824da261",
+  "editor_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+  "continuation_jar_sha256": "85bea88b886300a5af0950d4380bc60470579585817f3291db35a996a0710b22",
+  "products_unchanged": true,
+  "exits": {
+    "candidate.build": 0,
+    "scene-uids": 0,
+    "native-vcs-whitespace": 0,
+    "value-plus-writeback": 0,
+    "texture": 0,
+    "labelled-super": 0,
+    "sequence": 0
+  },
+  "checks": {
+    "git": "VCS_NATIVE_WHITESPACE staged=true unstaged=true history=true raw=true ok=true",
+    "debugger": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[10333, 10446, 10333, 10450, 10462, 10333, 12977, 10494] log=/private/tmp/godot-p0-super-vcs-operator-texture.AK5JTJHp/value-plus-writeback.engine.log case=private-member-value-plus-writebacks",
+    "texture": "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+    "texture_width": "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true",
+    "navigation": "KOTLIN_BUDGET_PSI_INHERITANCE explicit_this=true implicit_this=true super=true labelled_super=true current_override=true overridden_parent=true local_shadow=true restored_inherited=true inherited_property=true qualified_super=true labelled_qualified_super=true exact_extension=true incompatible_refused=true ambiguous_refused=true invalid_super_refused=true ambiguous_labelled_super_refused=true omitted_extension_refused=true disk=true over_budget=true",
+    "native_gate": "verifyNativeOnly: 2955 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "scene_uids": "verify-scene-uids: 140 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)"
+  },
+  "raw_zip": {
+    "sha256": "ed00b135286772cd2085fe0fcdbc732f12273387a2ecaca2daedc707c3457c3f",
+    "members": {
+      "native-vcs-whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "value-plus-writeback.log": "55be24bdd467140539d635229078ae89438ef94446ecb10c481fa4a098fe507a",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native-vcs-whitespace.log": "1497a2a0811800ab0ddce62724868f07c14ef80d810c1543e0223211249393c9",
+      "value-plus-writeback.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "value-plus-writeback.engine.log": "fabb90ab44574676e3771db62d0da68922140a00fa68052174ae6b12db3290be",
+      "previous.sha256": "06936cc5c1addb3171c11fd14939fbab492ee521fbcdc9127a63649fc684950a",
+      "texture.log": "be78d90028b2a65984445d8d824460871f85194744f21ce69bc508fc0d88082d",
+      "labelled-super.log": "a197233fcf9dd026eacdbabcddbdeeef292bd6bf4c6bc9deb82aef93a7441acd",
+      "texture.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "texture.engine.log": "16ee0527028e7e4e501c3f0347ddd8335068add628bffd13c12ecf1ef24e43e9",
+      "after.sha256": "06936cc5c1addb3171c11fd14939fbab492ee521fbcdc9127a63649fc684950a",
+      "source-sha": "d87f517b40801131de7db130bbf289ec213a5573dc449d91995aec807df187ac",
+      "scene-uids.log": "5a0d6ff97156b7a032cc726b81f3f200bea233e43a840a4a6a442aa7aab2d042",
+      "labelled-super.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "candidate.build.log": "28efb3528e72341c8d266d9109c9768475817edbfb4023acccebc1ff9adbb46d",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "labelled-super.engine.log": "d921e17379f7711e169327c8212f83ff5c0c3aa9052b6ca04eb27352d55c07a5"
+    }
+  }
+}
