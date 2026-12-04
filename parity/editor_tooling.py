@@ -3436,11 +3436,13 @@ val String.p5244ExternalLength get() = length
     if args.analysis_api_dir is not None and args.only is None:
         member_property_env = dict(os.environ,
                                    GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()))
+        # This group runs four editors serially. Allow each editor's 90-second subprocess
+        # limit plus fixture setup and teardown for the group.
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
                         "--case", "member-property-lookup", "--case", "member-property-this-lookup",
                         "--case", "member-property-chain-lookup", "--case", "member-property-super-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-navigation"],
-                       check=True, env=member_property_env, timeout=100)
+                       check=True, env=member_property_env, timeout=400)
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
                         "--case", "member-property-object-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-object-navigation"],
