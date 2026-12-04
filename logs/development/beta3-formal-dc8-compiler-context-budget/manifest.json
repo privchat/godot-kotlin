@@ -1,0 +1,231 @@
+{
+  "source_commit": "dc8bb92e00837ae8cb57bff1101e0d50953456d1",
+  "official_engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "formal_stage_at_capture": 4,
+  "formal_stage_completed": false,
+  "compiler_context": {
+    "command": "python3 parity/editor_tooling.py --compiler --compiler-context",
+    "exit": 0,
+    "gradle_test_compilation_exit": 0
+  },
+  "budget_wrappers_count_at_capture": 23,
+  "budget_wrappers": [
+    {
+      "wrapper": "editor-budget-alias-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetaliascallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-alias-receiver-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetaliasreceiverreference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-bound-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetboundcallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-call-arguments",
+      "exit": 0,
+      "modes": [
+        "kbudgetcallarguments"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetcallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-chain-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetchaincallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-classifier-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetclassifierreference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-destructured-lambdas",
+      "exit": 0,
+      "modes": [
+        "kbudgetdestructuredlambdas"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-external-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetexternalcallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-function-lambdas",
+      "exit": 0,
+      "modes": [
+        "kbudgetfunctionlambdas"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-generic-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetgenericcallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-lambda-expression",
+      "exit": 0,
+      "modes": [
+        "kbudgetlambdaexpression"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-local-bound-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetlocalboundreference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-local-callable-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetlocalcallablereference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-nested-lambdas",
+      "exit": 0,
+      "modes": [
+        "kbudgetnestedlambdas"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-nested-templates",
+      "exit": 0,
+      "modes": [
+        "kbudgetnestedtemplates"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-qualified-classifier-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetqualifiedclassifierreference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-qualified-templates",
+      "exit": 0,
+      "modes": [
+        "kbudgetqualifiedtemplates"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-raw-templates",
+      "exit": 0,
+      "modes": [
+        "kbudgetrawtemplates"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-renamed-classifier-reference",
+      "exit": 0,
+      "modes": [
+        "kbudgetrenamedclassifierreference"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-string-templates",
+      "exit": 0,
+      "modes": [
+        "kbudgetstringtemplates"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-typed-lambdas",
+      "exit": 0,
+      "modes": [
+        "kbudgettypedlambdas"
+      ]
+    },
+    {
+      "wrapper": "editor-budget-typed-reference-initializer",
+      "exit": 0,
+      "modes": [
+        "kbudgettypedreferenceinitializer"
+      ]
+    }
+  ],
+  "archive": {
+    "sha256": "7cd9f05245eb484767e0b303fd324819be7edc368173fe8e919ec31d4ba99a58",
+    "members": {
+      "ci-results.snapshot.json": "a29826cabfbaec0236872005b1ac3ea6344ceb460400ebe57968e84b0bacde25",
+      "editor-compiler-context.log": "93bef80acf009db85f992a208747ba1332c3dabf09b149aa7539ca98030a46f5",
+      "engine/kbudgetaliascallablereference.log": "45f8dda1636a2f0dc992eec95f73964f875f7b8dfd2ed62cfe62b39b6464c053",
+      "engine/kbudgetaliasreceiverreference.log": "9c5deae2af7b264db569c21a55db74e9f11882efa708f796b338b045e89b5bba",
+      "engine/kbudgetboundcallablereference.log": "33268b7cdf6953745c36dc607b9b405a216ead3b704f84c1217e25f77f213b8f",
+      "engine/kbudgetcallablereference.log": "640c5f471b4da66cef5e35ee843854ca89b32b94ed3eed43146a05c6940d9b5f",
+      "engine/kbudgetcallarguments.log": "64b23fdea2a788c164e83ffb8d53c5f7ef995e9731080fa79fb0dc6d295edcb8",
+      "engine/kbudgetchaincallablereference.log": "6a5d241effaf7872ec87d643a88d0ed35685cbeb42c08738eb791afc1ea00594",
+      "engine/kbudgetclassifierreference.log": "6af9cebe3e29df2bd130f9738c652e9002e6e52a5c6053ef7e85dd1c2e63ae90",
+      "engine/kbudgetdestructuredlambdas.log": "edb1e63ccf53eb5c776bb23e43af801881b209717c95650d04c639bd32b3178e",
+      "engine/kbudgetexternalcallablereference.log": "84d04e35e745d82fde6ae18258c678482df64a0812e129af90d13b24206e7f22",
+      "engine/kbudgetfunctionlambdas.log": "7dbe103d2a9a972c6e98a053541b8a66f3a6a582f252858d5ca737071b6994d3",
+      "engine/kbudgetgenericcallablereference.log": "a7121e16049a14bc732714eadf38e9ffd45ab1f03748de5c13d0054dd65923f6",
+      "engine/kbudgetlambdaexpression.log": "ab156875f5ca3e37625e04d154370c9aa5e6b5d6b4b48c6b6a20ef3d1b4919ee",
+      "engine/kbudgetlocalboundreference.log": "dd65ebf43b133893306c580ecbe54a0bc96ed3875e1affbb2d12aa9bcd2216b0",
+      "engine/kbudgetlocalcallablereference.log": "f95f245c03e97e4a6a5601ce3556a0a89c6c94cab26942f214a46ff51c8913ba",
+      "engine/kbudgetnestedlambdas.log": "ae8bbfa33b6ccc04701df0265a418e674c8fc9e0ea295c08b5ec11be1a021b4e",
+      "engine/kbudgetnestedtemplates.log": "ff701c5f05067890972268911af1c6c76b6e144521bd72eed0397d9e6dfbfa13",
+      "engine/kbudgetqualifiedclassifierreference.log": "441541d36a02ac5787431519500100f1c09cc876a0bf1aa126328ae94dcf7397",
+      "engine/kbudgetqualifiedtemplates.log": "f715d5d01d737664a9accff16bd9697dce0669f943d6b93048763cf2bb4aac39",
+      "engine/kbudgetrawtemplates.log": "bb069bbb400fdf388f64a9b9af14cacaeef5bd570fb8c331e4e81eefebd1bb7d",
+      "engine/kbudgetrenamedclassifierreference.log": "33782ca06597060ad484b0fed6d9375c59a12b68d6c264eecd313a7b8cecab4c",
+      "engine/kbudgetstringtemplates.log": "8fb8c7155c8466f4f2ed5dcbd5ba9e17cecba6e2b9bb8182aff1102e36c2a81e",
+      "engine/kbudgettypedlambdas.log": "9aa2333c998c58736c00f8d1a1a0f805da88c9b8dd10fc9b695d9c061b17a58d",
+      "engine/kbudgettypedreferenceinitializer.log": "2fa3bfba8c9922e0b79bbb9210a4114aba5e1746736223fca9134615773dda3a",
+      "kcompilercompletion-context.log": "656b9bcc6e21be391b07ec155f695d65b834710293ca1c87b2694d087be88461",
+      "kcompilercompletion-gradle.log": "ed258288e203f383e4c521d92d487ac3af5ff6d1d93bdccb98d9c915f2a45ab9",
+      "wrappers/editor-budget-alias-callable-reference.log": "b37083c683666c6206bf3537da0ffc4eb69309d9dc76802c85b672bcad692c6c",
+      "wrappers/editor-budget-alias-receiver-reference.log": "991dfd781a26f04e6f89ac0414b6eb5e234c198e3ee0825285373164f2aa34ee",
+      "wrappers/editor-budget-bound-callable-reference.log": "61fc563fb24fb630d502873ce058fe51d3f6dbb0fe9097e42699004bd56a91d9",
+      "wrappers/editor-budget-call-arguments.log": "05f0391bb915a78be554ac5f519b28fd9c42cb138e4ce8c3861927b42c032f79",
+      "wrappers/editor-budget-callable-reference.log": "91613d7d5beae8c17f8d7b6930c7c57ea8c94abd73421909df9e533911d6b575",
+      "wrappers/editor-budget-chain-callable-reference.log": "c2a456825b0fe7a4cbd55f632205579f8e7a677f65aed4e096a287863fa4bdb9",
+      "wrappers/editor-budget-classifier-reference.log": "a0311c5e1befb45503b82f962eadbb772213131d855093a2ec8a719c09aa38f5",
+      "wrappers/editor-budget-destructured-lambdas.log": "9ba347ddb57cb2f0894e25ed94fbd07af2f2c26cbc77c871694cebd40c736cb2",
+      "wrappers/editor-budget-external-callable-reference.log": "83db4d5e9af08f559d8913081afeb9ae0a4b011532764920eb50f2b6a1b15c4f",
+      "wrappers/editor-budget-function-lambdas.log": "125db66c08cfa85916b6091ef825eefacc309fef558e3c2652e2344f7cc591d3",
+      "wrappers/editor-budget-generic-callable-reference.log": "b4d3db8920af777461cf94151c2127c9b9e8d8dacc6983006a2777cfc7530033",
+      "wrappers/editor-budget-lambda-expression.log": "3aa7c5d4641cb8c4215e03bd2872329886e7b961abaa215f9980b0553a96a3d2",
+      "wrappers/editor-budget-local-bound-reference.log": "dbac3a9609640fdca5c4631c5a912bdd8da2bbb0bfeb99e246628d159571cc2e",
+      "wrappers/editor-budget-local-callable-reference.log": "650689a985290f433f27fc629eaca0a523152a1ded8ef7147e8d477c981fca95",
+      "wrappers/editor-budget-nested-lambdas.log": "1d7335fc248960df56b4d2a745f45b19cdb739d007fa5cd62766f94a734770e6",
+      "wrappers/editor-budget-nested-templates.log": "f0b8b9b2099ac8234dbb65dd8dd7a195b308db35c02704b3cb952e1bf928e90b",
+      "wrappers/editor-budget-qualified-classifier-reference.log": "980faa79cce7f57bab520a099d0937fcce241ef49ae6fb9748940be522bda372",
+      "wrappers/editor-budget-qualified-templates.log": "682d66a0ed9a878d55cafcf44658f2e2b3ec9bb396e7c2d17e1a1c7fd8156a4e",
+      "wrappers/editor-budget-raw-templates.log": "c293768acd04b43db9e04fc18d48ef0501c1260b26c67f945a27db93c6d497ac",
+      "wrappers/editor-budget-renamed-classifier-reference.log": "1cf2a2c99e9abf54070d88421e86e71814dbf72ff09ac5d6639989f5a4f4f233",
+      "wrappers/editor-budget-string-templates.log": "9c8b9fcbbe10f82032e153990b167c13519d59c47d6b0ef42d2b369c88a28879",
+      "wrappers/editor-budget-typed-lambdas.log": "468ad30377cdeb4c0335bb9f5805cbea9cc061e9ee9e77306dc2afa19d2cfa58",
+      "wrappers/editor-budget-typed-reference-initializer.log": "d7d99b62e2b05012d71fa84009a6766ae004b8a1ec06293822fcc653ea71a5a9"
+    }
+  }
+}
