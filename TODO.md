@@ -119,6 +119,8 @@
 
 - [x] **P0-01 · 委托值成员补全**。官方 beta3 CodeEdit 验证局部显式、局部推断、标准 lazy 和当前缓冲区顶层委托的成员补全，确认保留行尾注释。拒绝不兼容类型、私有成员和缺失的超预算 getValue，既有深链接收者补全通过。[实跑证据](logs/development/beta3-p0-delegated-member-completion/manifest.json)
 
+- [x] **P0-02 · 推断 try 局部变量的成员跳转**。大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
+
 整轮第 4 步及后续发布门槛见第三组。完整验收记录见[已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## 第一组 · 本地开发缺口

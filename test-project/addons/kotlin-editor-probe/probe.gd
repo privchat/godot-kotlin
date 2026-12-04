@@ -244,6 +244,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_budget_psi_conditional_receiver")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsitryreceiver":
 		call_deferred("_kotlin_budget_psi_try_receiver")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kbudgetpsiinferredtry", "kbudgetpsiinferredtrysmall"]:
+		call_deferred("_kotlin_budget_psi_inferred_try")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsimembership":
 		call_deferred("_kotlin_budget_psi_membership")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsicomparison":
@@ -23089,6 +23091,60 @@ func _kotlin_budget_psi_try_receiver() -> void:
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close try receiver probe")
 	print("KOTLIN_BUDGET_PSI_TRY_RECEIVER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_budget_psi_inferred_try() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Inferred try receiver requires headless CodeEdit")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var base := EditorInterface.get_base_control()
+	var prefix := "package test.project\nimport proof.tryreceiver.*\n"
+	var row := prefix.count("\n") + 1
+	var narrow_source := """fun inspect(preferred: PreferredTarget, seed: CleanupSeed): Int {
+    val selected = try { preferred } catch (failure: LoadingFailure) { fallbackTarget(failure) } finally { cleanup(seed) }
+    return selected.aimPoint(3)
+}
+"""
+	var broad_source := narrow_source.replace("preferred: PreferredTarget", "preferred: FallbackBase")
+	var grouped_source := narrow_source.replace("= try", "= (try").replace("cleanup(seed) }", "cleanup(seed) })")
+	row += 1
+	var narrow := await _budget_lambda_target(editor, base, prefix + narrow_source,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	var broad := await _budget_lambda_target(editor, base, prefix + broad_source,
+		"ATryBroadAim.kt", "fun FallbackBase.aimPoint(value: Int)", row, "aimPoint")
+	var grouped := await _budget_lambda_target(editor, base, prefix + grouped_source,
+		"ZTryNarrowAim.kt", "fun PreferredTarget.aimPoint(value: Int)", row, "aimPoint")
+	editor.text = prefix + narrow_source.replace("preferred: PreferredTarget", "preferred: String")
+	var wrong_type := await _p5295_lookup_refused(editor, base, "aimPoint", row, editor.get_line(row).find("aimPoint") + 1)
+	var over_budget := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbudgetpsiinferredtry"
+	var index_profile := (DirAccess.get_files_at("res://scripts").size() > 768) == over_budget
+	var omitted_catch := true
+	var omitted_cleanup := true
+	if over_budget:
+		omitted_catch = await _branch_dependency_refused(editor, base, prefix + narrow_source, row, "ZTryNarrowFallback.kt")
+		omitted_cleanup = await _branch_dependency_refused(editor, base, prefix + grouped_source, row, "ZTryNarrowCleanup.kt")
+	var disk_unchanged := FileAccess.get_file_as_string(path) == disk
+	print("KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=", narrow, " broad=", broad, " grouped=", grouped,
+		" wrong_type_refused=", wrong_type, " omitted_catch_refused=", omitted_catch,
+		" omitted_cleanup_refused=", omitted_cleanup, " disk=", disk_unchanged,
+		" index_profile=", index_profile, " over_budget=", over_budget)
+	_check(narrow and broad and grouped and wrong_type and omitted_catch and omitted_cleanup and disk_unchanged and index_profile,
+		"Inferred try receiver did not preserve exact common-type resolution or safe refusals")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "failed to close inferred try receiver probe")
+	print("KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_budget_psi_membership() -> void:

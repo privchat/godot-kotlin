@@ -843,6 +843,10 @@ public final class SourceLookupShape {
                         || (unary instanceof KtPrefixExpression && prefixOperator(unary.getOperationToken()) != null);
             }
             if (initializer instanceof KtIfExpression conditional) return conditional.getElse() != null;
+            // The expression walk has already checked nested groups and the complete try scope.
+            var ungrouped = initializer;
+            while (ungrouped instanceof KtParenthesizedExpression group) ungrouped = group.getExpression();
+            if (ungrouped instanceof KtTryExpression) return true;
             if (!(initializer instanceof KtBinaryExpression binary)) return false;
             var token = binary.getOperationToken();
             if (binaryValueOperator(binary) != null) return true;

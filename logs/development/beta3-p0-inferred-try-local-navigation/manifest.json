@@ -1,0 +1,137 @@
+{
+  "source_commit": "8ac972675b29bd6f5cb34c6433f04e5baca8ac19",
+  "scope": "Official headless Godot CodeEdit caret lookup of an extension after an inferred immutable local initialized by try/catch/finally, including grouping and over-budget refusal",
+  "editor": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "native_product_source": "5bdcee31063e4e0ae53d0d8a97f90a0293154a8d",
+  "native_debug_sha256": "0500098bb40f6ee61ab5536e9c92fb3c61e254501a08efde09a5588163b8795e",
+  "baseline_editor_jar_sha256": "d98547b6947b82f1723e5926f5c4cdc4d76f31b87c0aa6e73e5569c6ad709138",
+  "candidate_editor_jar_sha256": "a267cd75a9f7eb233297903622ba5c095cd506d6160e4ee73f47871cea424071",
+  "observations": {
+    "baseline": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredtry",
+      "exit": 1,
+      "marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=false broad=false grouped=false wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=true",
+      "terminal_marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=1",
+      "cases": {
+        "narrow": "false",
+        "broad": "false",
+        "grouped": "false",
+        "wrong_type_refused": "true",
+        "omitted_catch_refused": "true",
+        "omitted_cleanup_refused": "true",
+        "disk": "true",
+        "index_profile": "true"
+      },
+      "elapsed_seconds": 159.6,
+      "not_exercised": []
+    },
+    "baseline-small": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredtrysmall",
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=false",
+      "terminal_marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0",
+      "cases": {
+        "narrow": "true",
+        "broad": "true",
+        "grouped": "true",
+        "wrong_type_refused": "true",
+        "disk": "true",
+        "index_profile": "true"
+      },
+      "elapsed_seconds": 47.2,
+      "not_exercised": [
+        "omitted_catch_refused",
+        "omitted_cleanup_refused"
+      ]
+    },
+    "candidate": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredtry",
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=true",
+      "terminal_marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0",
+      "cases": {
+        "narrow": "true",
+        "broad": "true",
+        "grouped": "true",
+        "wrong_type_refused": "true",
+        "omitted_catch_refused": "true",
+        "omitted_cleanup_refused": "true",
+        "disk": "true",
+        "index_profile": "true"
+      },
+      "elapsed_seconds": 107.1,
+      "not_exercised": []
+    },
+    "candidate-small": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsiinferredtrysmall",
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY narrow=true broad=true grouped=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true index_profile=true over_budget=false",
+      "terminal_marker": "KOTLIN_BUDGET_PSI_INFERRED_TRY_RESULT failures=0",
+      "cases": {
+        "narrow": "true",
+        "broad": "true",
+        "grouped": "true",
+        "wrong_type_refused": "true",
+        "disk": "true",
+        "index_profile": "true"
+      },
+      "elapsed_seconds": 44.5,
+      "not_exercised": [
+        "omitted_catch_refused",
+        "omitted_cleanup_refused"
+      ]
+    },
+    "direct-control": {
+      "command": "python3 -B -u parity/editor_tooling.py --only kbudgetpsitryreceiver",
+      "exit": 0,
+      "marker": "KOTLIN_BUDGET_PSI_TRY_RECEIVER control=true narrow=true broad=true wrong_type_refused=true omitted_catch_refused=true omitted_cleanup_refused=true disk=true over_large_budget=true",
+      "terminal_marker": "KOTLIN_BUDGET_PSI_TRY_RECEIVER_RESULT failures=0",
+      "cases": {
+        "control": "true",
+        "narrow": "true",
+        "broad": "true",
+        "wrong_type_refused": "true",
+        "omitted_catch_refused": "true",
+        "omitted_cleanup_refused": "true",
+        "disk": "true",
+        "over_large_budget": "true"
+      },
+      "elapsed_seconds": 111.0,
+      "not_exercised": []
+    }
+  },
+  "archive": "raw.zip",
+  "archive_sha256": "8838ac10dcc0bf9f0f6d51d228bf6bf128aa76be9d062a66b096324e183c3d97",
+  "members_sha256": {
+    "baseline.javac.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline.javac.log": "0288ef6be7dec762a7d6da1895e9f62d95d688daf3e569fa5c7170c7d03decd2",
+    "candidate.javac.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.javac.log": "0288ef6be7dec762a7d6da1895e9f62d95d688daf3e569fa5c7170c7d03decd2",
+    "source.patch": "b65a4abffb2a354bb15677ebef90955ea65d4686861687be85d144f0c97201ac",
+    "fixture.patch": "0d7bea0b12549a2c161af00acf0350cf7ec68085863466fbc4e9dcc6be872162",
+    "replay.zsh": "695a5ed3359685d8ca174d041eb56ab59d9f5f28b223fb056415e5783c57b842",
+    "Local.kt": "76a6ff2b2df0cbe9006cc269d0f54a8f57115d6a3cf8b0e565db5ba632975ac6",
+    "SCOPE.md": "92dd47136fe8f9386a0c0e4a7db5ba65d01c6bd1b0b29baad3381a64da211d3d",
+    "baseline.shape": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate.shape": "20f818c496e0c15887589c3e038c297a161d92444e92d0d9e179a716f95edc06",
+    "parse.log": "84546025945f82ee84398df781f68e26f754ce8cbdd7d057c789092312a610bf",
+    "inputs.sha256": "a7ed8cb1fd54422d85b38f295aa17074deb8acb4bbe15be85c208dcc7195bebf",
+    "baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "baseline.engine.log": "96939876482b3a218ae145a53b24b841ebf37d91e4b6b9a29aaa1a608cfec0c3",
+    "baseline.log": "32f1a20b133455d074873b5f4277ef719b059cf4c99e1c1d39352d8effae1250",
+    "baseline-small.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "baseline-small.engine.log": "fff32520e6d8a58c910aac26a3f6d52c055098e977c63e5061792467a00267d3",
+    "baseline-small.log": "7438f9b409e3b2bdfe74f70c490c8a9ae253cd2081e62996d53438d9e9b12105",
+    "candidate.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.engine.log": "769ea1a002e335fc1898bd4478338d613917863096691bc749ef5bbf96445e58",
+    "candidate.log": "49e59620667f7149fb6400fcde3a89a3027382dd45ce6807dd9bc0f4bf202d28",
+    "candidate-small.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-small.engine.log": "2eb0b8dde18613124869dd8c7cd22c8d149b2df361ca3e8db86ef41ddc4a4e60",
+    "candidate-small.log": "7438f9b409e3b2bdfe74f70c490c8a9ae253cd2081e62996d53438d9e9b12105",
+    "direct-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "direct-control.engine.log": "cca077dee6fd3e0df60e7a8f8499e65a246acd923147b5791097e18b9642a979",
+    "direct-control.log": "5ec1b130a8843ba9b70817f9d7297995d10a2e13cee2a28578dcc63988e20844"
+  }
+}
