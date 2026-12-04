@@ -52,6 +52,13 @@ func run_probe() -> void:
             # JSON numbers arrive as floats. These fixture arguments are Kotlin Longs.
             for index in arguments.size():
                 arguments[index] = int(arguments[index])
+        if fixture.get("typed_integer_arguments", false):
+            for index in arguments.size():
+                if arguments[index] is float:
+                    arguments[index] = int(arguments[index])
+        for index in fixture.get("vector2_arguments", {}).get(str(values.size()), []):
+            var pair: Array = arguments[int(index)]
+            arguments[int(index)] = Vector2(float(pair[0]), float(pair[1]))
         if translation != null:
             arguments.append(translation.get_instance_id())
         if fixture.get("engine_callbacks", {}).has(invocation[0]):
@@ -72,6 +79,10 @@ func run_probe() -> void:
         for index in expected.size():
             if expected[index] is float:
                 expected[index] = int(expected[index])
+    for index in fixture.get("integer_result_indices", []):
+        expected[int(index)] = int(expected[int(index)])
+    if values != expected:
+        print("AUTHORED_CONDITIONS_GAME_RESULT_MISMATCH ", var_to_str(values), " expected ", var_to_str(expected))
     quit(0 if values == expected and live == 0 else 1)
 """
 RECEIVER = """extends SceneTree
@@ -89,6 +100,7 @@ var variant_values: Dictionary = {}
 var variant_frame_prefix := "set "
 var seen_locals := {}
 var record_full_stack := false
+var evaluation_queries := {}
 
 func _initialize() -> void:
     receive.call_deferred()
@@ -97,6 +109,11 @@ func send(name: String, values: Array) -> void:
     if packet.put_var([name, thread, values], false) != OK:
         print("AUTHORED_CONDITIONS_REMOTE_SEND_FAILED ", name)
         quit(1)
+
+func resume_at_line() -> void:
+    var line := int(frame[1])
+    var action := "step" if step_after.has(line) else ("out" if out_after.has(line) else "continue")
+    send(action, [])
 
 func receive() -> void:
     var server := TCPServer.new()
@@ -132,6 +149,7 @@ func receive() -> void:
                 variant_values = fixture.get("variant_values", {})
                 variant_frame_prefix = fixture.get("variant_frame_prefix", "set ")
                 record_full_stack = fixture.get("record_full_stack", false)
+                evaluation_queries = fixture.get("evaluation_queries", {})
                 for line in fixture.get("step_after", []):
                     step_after.append(int(line))
                 for line in fixture.get("out_after", []):
@@ -194,9 +212,18 @@ func receive() -> void:
                 remaining -= 1
                 if remaining == 0:
                     print("AUTHORED_CONDITIONS_REMOTE_STOP ", JSON.stringify([frame, locals]))
-                    var line := int(frame[1])
-                    var action := "step" if step_after.has(line) else ("out" if out_after.has(line) else "continue")
-                    send(action, [])
+                    var expression: String = evaluation_queries.get(str(int(frame[1])), "")
+                    if expression.is_empty():
+                        resume_at_line()
+                    else:
+                        send("evaluate", [expression, 0])
+            "evaluation_return":
+                if data.size() != 5 or data[0] != evaluation_queries.get(str(int(frame[1]))):
+                    print("AUTHORED_CONDITIONS_REMOTE_EVALUATION_MALFORMED ", data)
+                    quit(1)
+                    return
+                print("AUTHORED_CONDITIONS_REMOTE_EVALUATED ", JSON.stringify([frame[1], data[0], data[3]]))
+                resume_at_line()
             "authored_conditions_probe:done":
                 print("AUTHORED_CONDITIONS_REMOTE_DONE ", JSON.stringify(data))
                 quit(0)
@@ -8046,7 +8073,143 @@ def direct_method_literal_defaults(source):
     }, expected
 
 
+def engine_call_formals(source):
+    calls = [
+        (["arity_default_sum", 3], 8, {"a": 3, "b": 5}),
+        (["arity_default_sum", 3, 0], 3, {"a": 3, "b": 0}),
+        (["arity_greet"], "hi!", {"prefix": "hi", "suffix": "!"}),
+        (["arity_negative"], "step=-2 marker=- on=false", {"step": -2, "marker": "-", "on": False}),
+        (["arity_only_vararg"], 0, {"values": []}),
+        (["arity_only_vararg", 5, 8], 13, {"values": [5, 8]}),
+        (["arity_required_then_vararg", "a", "b", "Ω"], "a:b,Ω", {"label": "a", "words": ["b", "Ω"]}),
+        (["arity_vararg_flags", False, True], "false,true", {"on": [False, True]}),
+        (["arity_vararg_scale", 2, 3], 5, {"xs": [2.0, 3.0]}),
+        (["arity_rest"], "rest/none", {"rest": None}),
+        (["arity_rest", 4], "rest/4/9/", {"a": 4, "b": 9, "rest": []}),
+        (["arity_rest", 4, 0, 12], "rest/4/0/12", {"a": 4, "b": 0, "rest": [12]}),
+        (["arity_plain", 9], 18, {"x": 9}),
+    ]
+    declarations = [(line, text) for line, text in enumerate(source, 1) if text.startswith("    fun arity_")]
+    frames = []
+    expected = []
+    for invocation, _, values in calls:
+        name = invocation[0]
+        prefix = f"fun {name}("
+        matches = [line for line, text in declarations if prefix in text]
+        line = matches[-1] if name == "arity_rest" and len(invocation) > 1 else matches[0]
+        frame = [ARITY_STORE, line, name]
+        frames.append([3, *frame])
+        expected.append((frame, values))
+    return {
+        "anchors": sorted({frame[2] for frame in frames}),
+        "calls": [invocation for invocation, _, _ in calls],
+        "results": [result for _, result, _ in calls],
+        "typed_integer_arguments": True, "integer_result_indices": [0, 1, 4, 5, 12],
+        "record_full_stack": True, "expected_full_stacks": frames, "per_stop_locals": True,
+        "unique_locals": sorted({name for _, _, values in calls for name in values}),
+    }, expected
+
+
+def engine_call_rest_body(source):
+    name = "arity_debug_rest_mutate"
+    body = method_lines(source, name)
+    declaration = body[0][0]
+    before = next(line for line, text in body if text.endswith("// engine rest before write"))
+    after = next(line for line, text in body if text.strip() == 'return "$before/$after"')
+    calls = [
+        ([name], "0/0", [(declaration, {"step": 10, "live": []}), (before, {"step": 10, "live": []}),
+                         (after, {"step": 10, "live": [], "before": 0})]),
+        ([name, 10, 2, 5], "7/17",
+         [(declaration, {"step": 10, "live": [2, 5]}), (before, {"step": 10, "live": [2, 5]}),
+          (after, {"step": 10, "live": [12, 5], "before": 7})]),
+    ]
+    expected = [([ARITY_STORE, line, name], values) for _, _, stops in calls for line, values in stops]
+    return {
+        "anchors": [declaration, before, after], "step_after": [declaration],
+        "calls": [args for args, _, _ in calls], "results": [result for _, result, _ in calls],
+        "integer_arguments": True,
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "per_stop_locals": True, "unique_locals": ["step", "live", "before"],
+        "evaluation_queries": {declaration: "step + live.size()", before: "live.is_empty()", after: "live"},
+        "expected_evaluations": [[declaration, "step + live.size()", 10], [before, "live.is_empty()", True],
+                                 [after, "live", []], [declaration, "step + live.size()", 12],
+                                 [before, "live.is_empty()", False], [after, "live", [12, 5]]],
+    }, expected
+
+
+def engine_call_rest_limits(source):
+    cases = [
+        (["arity_debug_rest_widths", -32768, 32767], "-32768/32767", {"xs": [-32768, 32767]}),
+        (["arity_debug_rest_float", 1, 2], "1.0/2.0", {"xs": [1.0, 2.0]}),
+        (["arity_debug_rest_int", -2147483648, 2147483647], "-2147483648/2147483647",
+         {"xs": [-2147483648, 2147483647]}),
+        (["arity_debug_rest_byte", -128, 127], "-128/127", {"xs": [-128, 127]}),
+        (["arity_only_vararg", *([1] * 64)], 64, {"values": [1] * 64}),
+        (["arity_only_vararg", *([1] * 65)], 65, {"values": "<collection exceeds debug limit>"}),
+        (["arity_required_then_vararg", "a", "x" * 4097], "a:" + "x" * 4097,
+         {"words": "<collection exceeds debug limit>"}),
+        (["arity_debug_rest_unsupported"], 0, {"xs": None}),
+        (["arity_debug_zero_defaults"], "0/false/", {"number": 0, "flag": False, "text": ""}),
+        (["arity_debug_nullable_default"], True, {"node": None}),
+        (["arity_debug_nullable_default", None], True, {"node": None}),
+    ]
+    expected = []
+    for invocation, _, values in cases:
+        name = invocation[0]
+        declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+        expected.append(([ARITY_STORE, declaration, name], values))
+    return {
+        "anchors": sorted({frame[1] for frame, _ in expected}), "calls": [args for args, _, _ in cases],
+        "results": [result for _, result, _ in cases], "typed_integer_arguments": True,
+        "integer_result_indices": [4, 5, 7], "per_stop_locals": True,
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "unique_locals": ["xs", "values", "words", "number", "flag", "text", "node"],
+        "absent_locals": {expected[7][0][1]: ["xs"]},
+        "present_locals": {expected[9][0][1]: ["node"]},
+    }, expected
+
+
+def engine_call_rest_invalid(source):
+    fixed = "arity_default_sum"
+    spread = "arity_only_vararg"
+    fixed_line, rest_line = (next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+                             for name in (fixed, spread))
+    expected = [
+        ([ARITY_STORE, fixed_line, fixed], {"a": 3, "b": None}),
+        ([ARITY_STORE, rest_line, spread], {"values": "<collection unavailable>"}),
+    ]
+    return {
+        "anchors": [fixed_line, rest_line], "calls": [[fixed, 3, None], [spread, 5, "wrong", 8]],
+        "results": [None, None], "typed_integer_arguments": True, "per_stop_locals": True,
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame] for frame, _ in expected],
+        "present_locals": {fixed_line: ["b"]},
+        "expected_call_errors": [fixed, spread],
+    }, expected
+
+
+def engine_call_default_vector(source):
+    name = "kotlin_offset"
+    declaration = next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+    frame = ["res://scripts/loadout.kt", declaration, name]
+    expression = "by.x + by.y * 10.0"
+    return {
+        "anchors": [declaration], "calls": [[name], [name, [-3.0, 4.25]]],
+        "results": ["1.5,-2.0", "-3.0,4.25"], "vector2_arguments": {"1": [0]},
+        "record_full_stack": True, "expected_full_stacks": [[3, *frame], [3, *frame]],
+        "variant_frame_prefix": name, "variant_values": {"by": ["Vector2(1.5, -2)", "Vector2(-3, 4.25)"]},
+        "expected_variants": [[declaration, "by", "Vector2"], [declaration, "by", "Vector2"]],
+        "evaluation_queries": {declaration: expression},
+        "expected_evaluations": [[declaration, expression, -18.5], [declaration, expression, 39.5]],
+        "unique_locals": ["by"], "present_locals": {declaration: ["by"]},
+    }, [(frame, {}), (frame, {})]
+
+
 DIRECT_METHOD_CASES = {
+    "engine-call-formals": engine_call_formals,
+    "engine-call-rest-body": engine_call_rest_body,
+    "engine-call-rest-limits": engine_call_rest_limits,
+    "engine-call-rest-invalid": engine_call_rest_invalid,
+    "engine-call-default-vector": engine_call_default_vector,
     "direct-method-entry": direct_method_entry,
     "direct-method-step": lambda source: direct_method_entry(source, step=True),
     "direct-method-nested": direct_method_nested,
@@ -8349,7 +8512,10 @@ CASES = {
 
 
 def verify(root, engine, log, case):
-    file_name = "arity_store.kt" if case in DIRECT_METHOD_CASES else "break_store.kt"
+    if case == "engine-call-default-vector":
+        file_name = "loadout.kt"
+    else:
+        file_name = "arity_store.kt" if case in DIRECT_METHOD_CASES else "break_store.kt"
     file_path = "scripts/" + file_name
     source = (root / "test-project" / file_path).read_text().splitlines()
     fixture, expected = CASES[case](source)
@@ -8405,7 +8571,15 @@ def verify(root, engine, log, case):
                 host.kill()
                 host.wait()
     combined = output + result.stdout
-    if result.returncode or host.returncode or engine_marker not in combined or "ERROR:" in combined:
+    errors = [line for line in combined.splitlines() if "ERROR:" in line]
+    expected_errors = fixture.get("expected_call_errors", [])
+    if expected_errors:
+        for method in expected_errors:
+            matching = [line for line in errors if "Error calling method from 'callv'" in line and f"::{method}" in line]
+            if len(matching) != 1:
+                raise RuntimeError(f"Expected one Godot callv refusal for {method}, see {log}")
+            errors.remove(matching[0])
+    if result.returncode or host.returncode or engine_marker not in combined or errors:
         raise RuntimeError(f"Engine or remote receiver failed, see {log}")
     if fixture.get("alternate_call_indices"):
         routed = [(int(index), object_id) for index, object_id in
@@ -8427,6 +8601,11 @@ def verify(root, engine, log, case):
         full_stacks = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]
         if full_stacks != fixture["expected_full_stacks"]:
             raise RuntimeError(f"Wrong callback stack ownership or caller position: {full_stacks}, see {log}")
+    if "expected_evaluations" in fixture:
+        key = "AUTHORED_CONDITIONS_REMOTE_EVALUATED "
+        evaluations = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]
+        if evaluations != fixture["expected_evaluations"]:
+            raise RuntimeError(f"Wrong official debugger expression values: {evaluations}, see {log}")
     if "expected_variants" in fixture:
         key = "AUTHORED_CONDITIONS_REMOTE_VARIANT "
         actual_variants = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]

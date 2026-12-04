@@ -142,6 +142,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var restoreScope = debugHook(context, "restoreDebugContinuationScope");
             var positionScope = debugHook(context, "setDebugContinuationPosition");
             var refreshWriteback = debugHook(context, "refreshDebugIndexedWritebackLocals");
+            var bindEngineRest = debugHook(context, "bindDebugEngineRest");
             var beginAccessor = debugHook(context, "beginDebugAccessor");
             var endAuthoredFrame = debugHook(context, "endDebugAuthoredFrame");
             var beginDirectMethod = debugHook(context, "beginDebugDirectMethod");
@@ -153,7 +154,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 try {
                     file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope,
                         captureFrame, saveStoredScope, beginStoredCallback, restoreScope, beginAccessor, endAuthoredFrame, inAccessor, beginDirectMethod,
-                        beginMemberOperator, inMemberOperator, positionScope, refreshWriteback,
+                        beginMemberOperator, inMemberOperator, positionScope, refreshWriteback, bindEngineRest,
                         scriptFiles, file.getFileEntry(), Files.readAllLines(path),
                         SourceLambdaSignature.read(path),
                         "res://scripts/" + path.getFileName()), null);
@@ -619,6 +620,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol restoreScope;
         private final IrSimpleFunctionSymbol positionScope;
         private final IrSimpleFunctionSymbol refreshWriteback;
+        private final IrSimpleFunctionSymbol bindEngineRest;
         private final IrSimpleFunctionSymbol beginAccessor;
         private final IrSimpleFunctionSymbol endAuthoredFrame;
         private final IrSimpleFunctionSymbol inAccessor;
@@ -652,6 +654,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                       IrSimpleFunctionSymbol beginDirectMethod,
                       IrSimpleFunctionSymbol beginMemberOperator, IrSimpleFunctionSymbol inMemberOperator,
                       IrSimpleFunctionSymbol positionScope, IrSimpleFunctionSymbol refreshWriteback,
+                      IrSimpleFunctionSymbol bindEngineRest,
                       Set<IrFile> scriptFiles, IrFileEntry entry,
                       List<String> lines, Map<SourcePosition, SourceLambdaSignature> sourceLambdaSignatures,
                       String source) {
@@ -666,6 +669,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.restoreScope = restoreScope;
             this.positionScope = positionScope;
             this.refreshWriteback = refreshWriteback;
+            this.bindEngineRest = bindEngineRest;
             this.beginAccessor = beginAccessor;
             this.endAuthoredFrame = endAuthoredFrame;
             this.inAccessor = inAccessor;
@@ -837,6 +841,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (inlineFrameBodies.contains(function)) isolateStatementSnapshot(block, frameFunction, null);
                     var ownerIdentity = storedCallbackOwners.remove(function);
                     if (ownerIdentity != null) block.getStatements().add(0, ownerIdentity);
+                    bindEngineRest(function, block);
                 } else {
                     body.transformChildren(this, null);
                     if (scopedStoredLambda && body instanceof IrBlockBody block)
@@ -861,6 +866,37 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 scope = enclosingScope;
             }
             return function;
+        }
+
+        private void bindEngineRest(IrFunction function, IrBlockBody block) {
+            if (!(function instanceof IrSimpleFunction method) ||
+                method.getVisibility() != DescriptorVisibilities.PUBLIC || method.isInline() || method.isSuspend() ||
+                method.getCorrespondingPropertySymbol() != null || method.getName().isSpecial()) return;
+            var receiver = method.getDispatchReceiverParameter();
+            if (receiver == null || !isClassOrDerivedFrom(receiver.getType(), "godot.scripting.GodotScript")) return;
+            var rest = method.getParameters().stream()
+                .filter(parameter -> parameter.getKind() == IrParameterKind.Regular && parameter.getVarargElementType() != null)
+                .findFirst().orElse(null);
+            if (rest == null) return;
+            var elementType = rest.getVarargElementType();
+            if (!elementType.equals(IrTypesKt.makeNotNull(elementType))) return;
+            var element = IrTypesKt.getClassFqName(elementType);
+            if (element == null || !switch (element.asString()) {
+                case "kotlin.Long", "kotlin.Double", "kotlin.Boolean", "kotlin.String",
+                    "kotlin.Int", "kotlin.Short", "kotlin.Byte", "kotlin.Float" -> true;
+                default -> false;
+            }) return;
+            var declaration = site(function.getStartOffset());
+            if (declaration == null) return;
+            int offset = declaration.offset();
+            var call = BuildersKt.IrCallImpl(offset, offset, bindEngineRest.getOwner().getReturnType(),
+                bindEngineRest, 0, null, null);
+            setFrameIdentityArguments(call, function, declaration);
+            call.getArguments().set(3, boxedAccessorValue(receiver, offset));
+            call.getArguments().set(4, boxedAccessorValue(rest, offset));
+            // Kotlin may copy a spread array at dispatch. Track the parameter in the
+            // author's frame so an in-body mutation never leaves the debugger stale.
+            block.getStatements().add(0, call);
         }
 
         private IrSimpleFunction privateMemberOperator(IrFunction function) {

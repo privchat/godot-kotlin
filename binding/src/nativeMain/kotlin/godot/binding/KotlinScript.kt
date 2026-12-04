@@ -1893,6 +1893,7 @@ private fun siCall(
                     scriptClass = instance.scriptClass,
                     arguments = arguments,
                     supplied = frame.argumentCount.toInt(),
+                    engineCall = frame,
                 ),
             )
             val completed = try {

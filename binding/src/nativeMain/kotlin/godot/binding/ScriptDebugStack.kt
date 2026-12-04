@@ -61,6 +61,7 @@ internal class ScriptStackFrame(
     // Authored setter/callback parameters do not borrow an engine Variant slot.
     private val authoredArguments: List<Pair<String, Any?>> = emptyList(),
     private val snapshotObjectLocals: Boolean = false,
+    private val engineCall: ScriptCallFrame? = null,
 ) {
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
@@ -104,12 +105,60 @@ internal class ScriptStackFrame(
      * cannot be read still keeps its name, answered as NIL, because the engine asserts that the two lists it
      * receives are the same length (see [fillVariableDictionary]).
      */
+    private var authoredRest: Any? = null
+    private var pendingRest: CValue? = null
+
+    fun bindEngineRest(receiver: Any?, value: Any?) {
+        if (engineCall == null || authoredRest != null || method.debugRest == null ||
+            receiver !== state.scriptUser || value == null) return
+        authoredRest = value
+        pendingRest = null
+    }
+
+    private fun defaultArgument(index: Int): CValue? {
+        if (engineCall == null || index < supplied) return null
+        return method.defaults.getOrNull(index - method.requiredCount)?.let { CValue.Prop(it) }
+    }
+
+    private fun engineRest(): CValue? {
+        val call = engineCall ?: return null
+        val rest = method.debugRest ?: return null
+        authoredRest?.let { return snapshotDebugArray(it) }
+        pendingRest?.let { return it }
+        val count = (call.argumentCount - method.argumentCount).coerceAtLeast(0L)
+        if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
+        val items = ArrayList<CValue>(count.toInt())
+        var remainingText = MAX_DEBUG_COLLECTION_TEXT
+        for (index in 0 until count.toInt()) {
+            val item = rest.read(call, method.argumentCount + index)
+                ?: return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            if (item is String) {
+                remainingText -= item.length
+                if (remainingText < 0) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
+            }
+            items.add(debugValue(item))
+        }
+        return CValue.Items(items).also { pendingRest = it }
+    }
+
+    private fun isEngineArgumentShadowed(name: String): Boolean =
+        name in maskedLocalNames || bodyLocals.any { it.first == name }
+
+    private fun additionalEngineArguments(): List<Pair<String, CValue>> = buildList {
+        for (index in supplied until method.argumentCount) {
+            val name = method.arguments[index].name
+            if (!isEngineArgumentShadowed(name)) defaultArgument(index)?.let { add(name to it) }
+        }
+        val rest = method.debugRest
+        if (rest != null && !isEngineArgumentShadowed(rest.name)) engineRest()?.let { add(rest.name to it) }
+    }
+
     fun locals(): List<Pair<String, CValue>> =
         method.arguments.take(supplied).mapIndexedNotNull { index, argument ->
             if (argument.name in maskedLocalNames) return@mapIndexedNotNull null
             val slot = arguments?.get(index.toLong())
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
-        } + authoredArguments.mapNotNull { (name, value) ->
+        } + additionalEngineArguments() + authoredArguments.mapNotNull { (name, value) ->
             if (name in maskedLocalNames || bodyLocals.any { it.first == name }) null else name to debugValue(value)
         } + bodyLocals.map { (name, value) -> name to debugValue(value) }
 
@@ -218,6 +267,12 @@ internal class ScriptStackFrame(
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
         bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
         authoredArguments.firstOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
+        val effective = if (name == method.debugRest?.name) engineRest()
+            else defaultArgument(method.arguments.indexOfFirst { it.name == name })
+        if (effective != null) return memScoped {
+            val slot = effective.build(this) ?: return@memScoped null
+            try { variantText(slot.pointer) } finally { slot.destroy() }
+        }
         if (method.arguments.none { it.name == name } && memberValue(name) == null) return evaluate(name)
         val value = memberValue(name) ?: return null
         return memScoped {
@@ -246,8 +301,6 @@ internal class ScriptStackFrame(
  * main thread reads through `probe_debug_state` while a worker may be writing it, goes through [BindingLock] —
  * and never around an engine call, per that lock's first rule.
  */
-private const val DEBUG_COLLECTION_UNAVAILABLE = "<collection unavailable>"
-
 private val inspectableListClasses = setOf(
     ArrayList::class, OwnedList::class, emptyList<Any?>()::class, listOf(Unit)::class,
     arrayOf(Unit, Unit).asList()::class, arrayListOf(Unit).subList(0, 1)::class,

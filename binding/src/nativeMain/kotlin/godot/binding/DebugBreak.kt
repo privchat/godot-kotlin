@@ -147,18 +147,18 @@ private fun snapshotAuthoredContainer(value: Any?): Any? {
     snapshotDebugPackedArray(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }
     if (value is List<*> || value is Map<*, *>) {
-        if (!godot.api.Thread.isMainThread()) return ACCESSOR_COLLECTION_UNAVAILABLE
-        return snapshotCollection(ACCESSOR_COLLECTION_UNAVAILABLE, ACCESSOR_COLLECTION_TOO_LARGE) { budget ->
+        if (!godot.api.Thread.isMainThread()) return DEBUG_COLLECTION_UNAVAILABLE
+        return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
             captureAccessorItem(value, 0, budget)
         }
     }
     return null
 }
 
-private const val MAX_ACCESSOR_COLLECTION_ITEMS = 64
-private const val MAX_ACCESSOR_COLLECTION_TEXT = 4096L
-private const val ACCESSOR_COLLECTION_UNAVAILABLE = "<collection unavailable>"
-private const val ACCESSOR_COLLECTION_TOO_LARGE = "<collection exceeds debug limit>"
+internal const val MAX_DEBUG_COLLECTION_ITEMS = 64
+internal const val MAX_DEBUG_COLLECTION_TEXT = 4096L
+internal const val DEBUG_COLLECTION_UNAVAILABLE = "<collection unavailable>"
+internal const val DEBUG_COLLECTION_TOO_LARGE = "<collection exceeds debug limit>"
 
 private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
     null -> CValue.Nil
@@ -173,8 +173,8 @@ private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
 private const val MAX_ACCESSOR_COLLECTION_NESTING = 3
 
 private class AccessorCollectionBudget {
-    private var itemsLeft = MAX_ACCESSOR_COLLECTION_ITEMS
-    private var textLeft = MAX_ACCESSOR_COLLECTION_TEXT
+    private var itemsLeft = MAX_DEBUG_COLLECTION_ITEMS
+    private var textLeft = MAX_DEBUG_COLLECTION_TEXT
     var exceeded = false
         private set
 
@@ -231,7 +231,7 @@ private fun DebugArrayView.capture(depth: Int, budget: AccessorCollectionBudget)
 
 internal fun snapshotDebugArray(value: Any?): CValue? {
     val array = debugArrayView(value) ?: return null
-    return snapshotCollection(ACCESSOR_COLLECTION_UNAVAILABLE, ACCESSOR_COLLECTION_TOO_LARGE) { budget ->
+    return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
         array.capture(0, budget)
     }
 }
@@ -299,8 +299,8 @@ private fun <E> packedAccessorValue(
 ): CValue {
     // Each accepted wrapper copies a list of primitive, string or final math values.
     // Bound the paused frame before constructing a detached, typed payload.
-    if (items.size > MAX_ACCESSOR_COLLECTION_ITEMS ||
-        items.sumOf { (it as? String)?.length?.toLong() ?: 0L } > MAX_ACCESSOR_COLLECTION_TEXT) {
+    if (items.size > MAX_DEBUG_COLLECTION_ITEMS ||
+        items.sumOf { (it as? String)?.length?.toLong() ?: 0L } > MAX_DEBUG_COLLECTION_TEXT) {
         return CValue.Text("<packed array exceeds debug limit>")
     }
     return PackedArray.snapshot(type, items.map(widen)).containerValue()
@@ -384,6 +384,13 @@ private fun activeContinuationFrame(source: String, function: String, declaratio
     if (frame.source != source || frame.function != function || frame.method.line != declarationLine ||
         frame.continuationLinesBlocked) return null
     return frame
+}
+
+internal fun bindDebugEngineRest(source: String, function: String, declarationLine: Int, receiver: Any?, rest: Any?) {
+    if (ScriptDebugStack.inspecting()) return
+    val frame = ScriptDebugStack.frameAt(0) ?: return
+    if (frame.source == source && frame.function == function && frame.method.line == declarationLine)
+        frame.bindEngineRest(receiver, rest)
 }
 
 internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): DebugContinuationScope? =

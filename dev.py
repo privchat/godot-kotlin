@@ -15704,7 +15704,9 @@ def main():
                        "--log", str(LOGS / "debugger-property-backing-field-updates-engine.log")],
                       "debugger-property-backing-field-updates", timeout=150).strip())
         for case in ("split-local-updates", "direct-method-entry", "direct-method-step",
-                     "direct-method-nested", "direct-method-literal-defaults"):
+                     "direct-method-nested", "direct-method-literal-defaults",
+                     "engine-call-formals", "engine-call-rest-body", "engine-call-rest-limits",
+                     "engine-call-rest-invalid", "engine-call-default-vector"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())

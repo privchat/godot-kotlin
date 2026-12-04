@@ -10453,7 +10453,12 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         }
         method.varargArgument?.let { rest ->
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
-            line("            varargType = ${types.getValue(rest.type).variantEnum},")
+            val element = types.getValue(rest.type)
+            line("            varargType = ${element.variantEnum},")
+            if (rest.type in varargElementTypes) {
+                val read = readerCall(element, "index")
+                line("            debugRest = ScriptDebugRest(\"${rest.name}\") { frame, index -> frame.$read },")
+            }
         }
         if (method.requiredCount != method.publishedArguments.size) {
             // Only an entry with a default carries these two, so every table written before #52 is unchanged.

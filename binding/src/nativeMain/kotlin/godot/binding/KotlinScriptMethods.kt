@@ -80,6 +80,11 @@ private fun methodValueUsage(enumClass: String, bitfield: Boolean, isVariant: Bo
     else -> PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
 }
 
+internal class ScriptDebugRest(
+    val name: String,
+    val read: (ScriptCallFrame, Int) -> Any?,
+)
+
 /**
  * One script-visible method: the name the engine calls, its declared signature, and the Kotlin body.
  *
@@ -122,6 +127,8 @@ internal class ScriptMethod(
      * (editor/scene/connections_dialog.cpp:341).
      */
     val varargType: GDExtensionVariantType? = null,
+    /** Debugger-only reader for value types that require no engine ownership or call-scoped wrapper. */
+    val debugRest: ScriptDebugRest? = null,
     /** P1-10 — this entry's `@Rpc` configuration, or null. See [ScriptClass.rpcConfig]. */
     val rpc: ScriptRpc? = null,
     /**

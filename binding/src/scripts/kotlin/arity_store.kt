@@ -33,6 +33,7 @@ import godot.scripting.Export
 import godot.scripting.GodotObject
 import godot.scripting.GodotScript
 import godot.scripting.Node
+import godot.scripting.NodePath
 import godot.scripting.RefCounted
 
 class ArityStore : GodotScript() {
@@ -168,5 +169,21 @@ class ArityStore : GodotScript() {
         val final = arity_debug_named(8L, 7L) // direct debug last call
         return "$ordered:$nested:$elsewhere:$defaulted:$caught:$final:$directTrace" // direct debug resumes
     }
+
+    fun arity_debug_rest_mutate(step: Long = 10L, vararg live: Long): String {
+        val before = live.sum() // engine rest before write
+        if (live.isNotEmpty()) live[0] += step
+        val after = live.sum() // engine rest after write
+        return "$before/$after"
+    }
+
+    fun arity_debug_rest_widths(vararg xs: Short): String = xs.joinToString("/")
+    fun arity_debug_rest_float(vararg xs: Float): String = xs.joinToString("/")
+    fun arity_debug_rest_int(vararg xs: Int): String = xs.joinToString("/")
+    fun arity_debug_rest_byte(vararg xs: Byte): String = xs.joinToString("/")
+    fun arity_debug_rest_unsupported(vararg xs: NodePath): Long = xs.size.toLong()
+    fun arity_debug_zero_defaults(number: Long = 0L, flag: Boolean = false, text: String = ""): String =
+        "$number/$flag/$text"
+    fun arity_debug_nullable_default(node: Node? = null): Boolean = node == null
 
 }
