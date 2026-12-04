@@ -538,4 +538,6 @@ Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImag
 
 `@Tool EditorSceneFormatImporter._get_import_options(path)` 可返回 `EditorImportSchema`，让同一份声明驱动原生导入面板与 `_import_scene`。Kotlin 保留 Godot 的原生 void 签名，在回调内预检整份声明后才追加选项。重复名称、无效默认值或超出有符号 Int32 非负范围的用法标志会拒绝本次整份声明。`_get_option_visibility` 可返回 `Boolean?` 表达显示、隐藏或交由 Godot 处理。导入器会收到其他场景格式和空路径的选项请求，脚本可按扩展名筛选，空路径用于项目默认值。[官方无头对照](../logs/development/beta3-p0-scene-format-import-options/result.json)
 
+`@Tool EditorScenePostImportPlugin._get_import_options(path)` 也可返回 `EditorImportSchema`。同一套预检在 Godot 的原生 void 回调内验证并注册选项。场景后处理阶段可通过 `getOptionValue` 读取默认值或 `.import` 中保存的覆盖值。原有 void 回调与 `addImportOption`、`addImportOptionAdvanced` 可继续使用。
+
 自定义 `EditorSceneFormatImporter._import_scene` 的 `SceneImportOptions.rootScriptPath` 读取顶层 `nodes/root_script` 的 Script 资源路径。路径在回调内复制，可随选项快照保留。未设置时为 `null`，无资源路径的 Script 为 ""，`kind("nodes/root_script")` 为 `Script`。Godot 仍负责将所选 Script 挂到打包场景根节点。其他对象和嵌套对象继续拒绝。 [官方无头对照](../logs/development/beta3-p0-scene-import-root-script/manifest.json)

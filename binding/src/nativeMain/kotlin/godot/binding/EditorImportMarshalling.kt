@@ -2,7 +2,6 @@
 
 package godot.binding
 
-import godot.api.EditorSceneFormatImporter
 import godot.api.PropertyHint
 import godot.api.VariantType
 import godot.gdext.*
@@ -80,7 +79,10 @@ internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.En
     }
 
 /** The native void callback owns the option list. Stage the complete schema before appending any of it. */
-internal fun publishSceneImportSchema(importer: EditorSceneFormatImporter, schema: EditorImportSchema): Boolean {
+internal fun publishSceneImportSchema(
+    schema: EditorImportSchema,
+    append: (VariantType, String, Any, PropertyHint, String, Long) -> Unit,
+): Boolean {
     val rows = checkedImportSchema(schema, Int.MAX_VALUE.toLong()) ?: return false
     for ((option, _) in rows) {
         val (type, value) = when (val default = option.defaultValue) {
@@ -91,7 +93,7 @@ internal fun publishSceneImportSchema(importer: EditorSceneFormatImporter, schem
             is EditorImportValue.Name -> VariantType.STRING_NAME to default.value
             is EditorImportValue.Vector2i -> return false
         }
-        importer.addImportOptionAdvanced(type, option.name, value, option.hint, option.hintString, option.usage)
+        append(type, option.name, value, option.hint, option.hintString, option.usage)
     }
     return true
 }

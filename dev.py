@@ -15893,7 +15893,8 @@ def main():
                      "engine-call-collection-rest-lists", "engine-call-collection-rest-shapes",
                      "engine-call-collection-rest-body", "engine-call-collection-rest-limits",
                      "engine-call-opaque-preview", "engine-call-fixed-list-values",
-                     "engine-call-fixed-container-body", "engine-call-fixed-container-limits"):
+                     "engine-call-fixed-container-body", "engine-call-fixed-container-limits",
+                     "engine-call-fixed-unsigned-collections"):
             print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                            "--case", case, "--log", str(LOGS / f"debugger-{case}-engine.log")],
                           f"debugger-{case}", timeout=150).strip())

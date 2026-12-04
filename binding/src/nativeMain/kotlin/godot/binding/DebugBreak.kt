@@ -168,6 +168,11 @@ internal const val DEBUG_COLLECTION_TOO_LARGE = "<collection exceeds debug limit
 private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
     null -> CValue.Nil
     is Byte, is Short, is Int, is Long -> CValue.Number((value as Number).toLong())
+    is UByte -> CValue.Number(value.toLong())
+    is UShort -> CValue.Number(value.toLong())
+    is UInt -> CValue.Number(value.toLong())
+    // Fixed engine inputs fit a signed Variant INT. Authored snapshots can also contain a wider ULong.
+    is ULong -> if (value <= Long.MAX_VALUE.toULong()) CValue.Number(value.toLong()) else CValue.Text(value.toString())
     is Float, is Double -> CValue.Decimal((value as Number).toDouble())
     is Boolean -> CValue.Flag(value)
     is Char -> CValue.Text(value.toString())

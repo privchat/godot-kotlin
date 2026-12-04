@@ -981,12 +981,15 @@ fun varargElementSpelling(type: String): String = when {
 fun hasDebugRestValue(type: String): Boolean =
     type in varargElementTypes || type in mathTypes || type == "StringName" || type == "NodePath"
 
-fun hasDetachedDebugCollection(type: String): Boolean =
+fun hasDetachedDebugCollection(type: String, allowUnsigned: Boolean = false): Boolean =
     (type.startsWith("List<") || type.startsWith("Map<String, ")) &&
-        hasDebugRestValue(containerElementType(type).removeSuffix("?"))
+        containerElementType(type).removeSuffix("?").let { element ->
+            hasDebugRestValue(element) || allowUnsigned && isUnsignedInteger(element)
+        }
 
 fun hasDebugFixedCollection(baseType: String, method: String, index: Int, type: String): Boolean =
-    hasDetachedDebugCollection(type.removeSuffix("?")) && !(index < 2 && isVisualShaderCodeVirtual(baseType, method))
+    hasDetachedDebugCollection(type.removeSuffix("?"), allowUnsigned = true) &&
+        !(index < 2 && isVisualShaderCodeVirtual(baseType, method))
 
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
@@ -8481,13 +8484,15 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     val parameters = method.arguments.map { it.type }
                     val regularImport = engineDerives(chain.baseType, "EditorImportPlugin") &&
                         parameters in listOf(listOf("String", "Long"), listOf("String", "Int"))
-                    val sceneImport = engineDerives(chain.baseType, "EditorSceneFormatImporter") && parameters == listOf("String")
+                    val sceneImport = parameters == listOf("String") &&
+                        (engineDerives(chain.baseType, "EditorSceneFormatImporter") ||
+                            engineDerives(chain.baseType, "EditorScenePostImportPlugin"))
                     if ((!regularImport && !sceneImport) || !shape.tool || method.name != "_get_import_options" ||
                         method.returnType != "EditorImportSchema" || method.arguments.any { it.vararg || it.default != null } ||
                         signaled || rpcAnnotation != null
                     ) {
                         body.failAt(parsed.nameToken,
-                            "EditorImportSchema requires @Tool EditorImportPlugin or EditorSceneFormatImporter._get_import_options")
+                            "EditorImportSchema requires @Tool _get_import_options on EditorImportPlugin, EditorSceneFormatImporter or EditorScenePostImportPlugin")
                         return null
                     }
                 }
@@ -9919,7 +9924,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         } else if (method.arguments.firstOrNull()?.type == "EditorDockLayoutDraft") {
             line("    frame.returnEditorDockLayoutDraft(kotlinArg_${method.arguments.first().name}) { $call }")
         } else if (method.returnType == "EditorImportSchema" && method.arguments.size == 1) {
-            line("    frame.publishSceneImportSchema(state.user,")
+            line("    frame.publishSceneImportSchema(state.user::addImportOptionAdvanced,")
             line("        \"${script.className}.${method.name}\", \"$scriptResRoot${method.fileName}\", ${method.line},")
             line("    ) { $call }")
         } else if (method.name == "_import" && method.arguments.getOrNull(3)?.type == "EditorImportOutput") {

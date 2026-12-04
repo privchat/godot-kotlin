@@ -111,6 +111,9 @@ func run_probe() -> void:
                 expected[index] = int(expected[index])
     for index in fixture.get("integer_result_indices", []):
         expected[int(index)] = int(expected[int(index)])
+    var typed_results: Dictionary = fixture.get("variant_literal_results", {})
+    for index in typed_results:
+        expected[int(index)] = str_to_var(typed_results[index])
     if values != expected:
         print("AUTHORED_CONDITIONS_GAME_RESULT_MISMATCH ", var_to_str(values), " expected ", var_to_str(expected))
     quit(0 if values == expected and live == 0 else 1)
@@ -8673,10 +8676,48 @@ def engine_call_fixed_container_limits(source):
     }, [(frame, values) for frame, (_, _, values) in zip(frames, variants, strict=True)]
 
 
+
+def engine_call_fixed_unsigned_collections(source):
+    list_method, map_method = "kotlin_ubyte_list_next", "kotlin_ulong_map_half"
+    declarations = {
+        name: next(line for line, text in enumerate(source, 1) if f"fun {name}(" in text)
+        for name in (list_method, map_method)
+    }
+    too_large, invalid = "<collection exceeds debug limit>", "<collection unavailable>"
+    cases = [
+        (list_method, "PackedInt64Array(0, 254)", [1, 255], [0, 254], 28),
+        (list_method, json.dumps([4] * 64), [5] * 64, [4] * 64, 28),
+        (list_method, json.dumps([4] * 65), [5] * 65, too_large, 4),
+        (list_method, "[0, -1, 256]", None, invalid, 4),
+        (map_method, '{"edge": 9223372036854775807, "zero": 0}', {"edge": 4611686018427387903, "zero": 0},
+         {"edge": 9223372036854775807, "zero": 0}, 27),
+        (map_method, '{"edge": -1}', None, invalid, 4),
+    ]
+    frames = [["res://scripts/loadout.kt", declarations[method], method] for method, *_ in cases]
+    expression = "typeof(xs)"
+    return {
+        "anchors": list(declarations.values()),
+        "calls": [[method, arg] for method, arg, *_ in cases],
+        "results": [result for _, _, result, _, _ in cases],
+        "variant_literal_results": {str(index): json.dumps(case[2]) for index, case in enumerate(cases)
+                                    if isinstance(case[2], (list, dict))},
+        "variant_literal_arguments": {str(index): [0] for index in range(len(cases))},
+        "verify_containers_unchanged": True,
+        "expected_call_errors": [list_method, map_method],
+        "record_full_stack": True,
+        "expected_full_stacks": [[3, *frame] for frame in frames],
+        "evaluation_queries": dict.fromkeys(declarations.values(), expression),
+        "expected_evaluations": [[frame[1], expression, case[-1]] for frame, case in zip(frames, cases, strict=True)],
+        "unique_locals": ["xs"],
+        "per_stop_locals": True,
+    }, [(frame, {"xs": case[3]}) for frame, case in zip(frames, cases, strict=True)]
+
+
 DIRECT_METHOD_CASES = {
     "engine-call-fixed-list-values": engine_call_fixed_list_values,
     "engine-call-fixed-container-body": engine_call_fixed_container_body,
     "engine-call-fixed-container-limits": engine_call_fixed_container_limits,
+    "engine-call-fixed-unsigned-collections": engine_call_fixed_unsigned_collections,
     "engine-call-opaque-preview": engine_call_opaque_preview,
     "engine-call-collection-rest-lists": engine_call_collection_rest_lists,
     "engine-call-collection-rest-shapes": engine_call_collection_rest_shapes,
@@ -8999,7 +9040,7 @@ CASES = {
 
 def verify(root, engine, log, case):
     if case in {"engine-call-default-vector", "engine-call-fixed-float", "engine-call-fixed-controls",
-                "engine-call-fixed-list-values", "engine-call-fixed-container-limits"}:
+                "engine-call-fixed-list-values", "engine-call-fixed-container-limits", "engine-call-fixed-unsigned-collections"}:
         file_name = "loadout.kt"
     elif case == "engine-call-collection-rest-lists":
         file_name = "callable_store.kt"

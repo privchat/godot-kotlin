@@ -21884,6 +21884,11 @@ fun ContextTarget.inspect(): Int = this.aimPoint(3)
 		"AContextExtensionBroad.kt", "fun ContextTarget.aimPoint(input: Any)", row + 1, "aimPoint")
 	var extension_omitted := await _branch_dependency_refused(editor, base, extension_source,
 		row + 1, "ZContextExtensionExact.kt")
+	var plain_source := prefix + "fun ContextTarget.inspect(): Int = this.plainAim(3)\n"
+	var plain_explicit := await _budget_lambda_target(editor, base, plain_source,
+		"ZPlainExtensionExact.kt", "fun ContextTarget.plainAim(input: Int)", row, "plainAim")
+	var plain_implicit := await _budget_lambda_target(editor, base, plain_source.replace("this.plainAim(3)", "plainAim(true)"),
+		"APlainExtensionBroad.kt", "fun ContextTarget.plainAim(input: Any)", row, "plainAim")
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_CONTEXT_TYPES context_leaf=", context_leaf_ok, " nullable_result=", nullable_result_ok,
@@ -21895,6 +21900,9 @@ fun ContextTarget.inspect(): Int = this.aimPoint(3)
 	print("KOTLIN_BUDGET_PSI_CONTEXT_EXTENSION explicit_receiver=", explicit_extension,
 		" implicit_receiver=", implicit_extension, " omitted_contextual_extension_refused=", extension_omitted,
 		" disk=", unchanged, " over_budget=", indexed)
+	print("KOTLIN_BUDGET_PSI_PLAIN_EXTENSION explicit_receiver=", plain_explicit, " implicit_receiver=", plain_implicit,
+		" disk=", unchanged, " over_budget=", indexed)
+	_check(plain_explicit and plain_implicit, "plain extension receiver lost its exact closure")
 	_check(explicit_extension and implicit_extension and extension_omitted, "contextual extension receiver lost its exact closure")
 	_check(context_leaf_ok and nullable_result_ok and receiver_leaf_ok and explicit_ok and guarded_ok and anonymous_ok and extension_ok
 		and alias_leaf_ok and alias_invoke_ok and exact_ok and suspended_ok and not refusals.has(false) and omitted and unchanged and indexed,

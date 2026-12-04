@@ -1230,14 +1230,14 @@ internal class ScriptCallFrame(
     }
 
     fun publishSceneImportSchema(
-        importer: godot.api.EditorSceneFormatImporter,
+        append: (godot.api.VariantType, String, Any, godot.api.PropertyHint, String, Long) -> Unit,
         site: String,
         sourcePath: String,
         line: Int,
         invoke: () -> godot.scripting.EditorImportSchema,
     ) {
         val schema = userBoundary<godot.scripting.EditorImportSchema?>(site, null, sourcePath, line, invoke)
-        if (schema != null && !godot.binding.publishSceneImportSchema(importer, schema)) {
+        if (schema != null && !godot.binding.publishSceneImportSchema(schema, append)) {
             KotlinScriptType.count("container_fail")
         }
         returnVoid()

@@ -277,7 +277,7 @@ public final class SourceLookupShape {
         private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
-        private boolean contextualExtensionReceiver;
+        private boolean topLevelExtensionReceiver;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
         private PsiElement envelope;
@@ -305,8 +305,7 @@ public final class SourceLookupShape {
             var extensionReceiver = function.getReceiverTypeReference();
             if (!function.getContextReceivers().isEmpty() || !function.getTypeParameters().isEmpty()
                     || function.getValueParameters().size() > 16 || function.getContextParameters().size() > 8) return null;
-            if (extensionReceiver != null && (function.getParent() != file || localDepth != 0
-                    || function.getContextParameters().isEmpty())) return null;
+            if (extensionReceiver != null && (function.getParent() != file || localDepth != 0)) return null;
 
             KtClass owner = null;
             if (function.getParent() != file) {
@@ -324,9 +323,9 @@ public final class SourceLookupShape {
             if (owner != null && !scope.ownerSignature()) return null;
             if (extensionReceiver != null) {
                 if (!scope.type(extensionReceiver)) return null;
-                // FIR selects context arguments and dispatches using this written receiver type.
-                // Keep both in the same closure for unqualified and explicit calls.
-                scope.contextualExtensionReceiver = true;
+                // Retain the written receiver for FIR dispatch of unqualified and explicit calls.
+                // Any context argument types join the same closure below.
+                scope.topLevelExtensionReceiver = true;
                 scope.receiverChain = true;
             }
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
@@ -1071,7 +1070,7 @@ public final class SourceLookupShape {
         private boolean receiver(KtExpression receiver, int depth) {
             if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
-                if (contextualExtensionReceiver)
+                if (topLevelExtensionReceiver)
                     return !authoredLambdaBody && explicitThis.getTargetLabel() == null;
                 return currentOwnerReceiver(explicitThis);
             }

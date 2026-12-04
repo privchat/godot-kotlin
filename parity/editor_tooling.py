@@ -2057,6 +2057,10 @@ typealias ContextCall = context(ContextEnv) (Int) -> ContextResult
                             "package proof.contextual\nfun chooseContextual(step: context(ContextEnv) (Int) -> ContextResult): Int = 1\n")
                         (sources / "AContextualBroad.kt").write_text(
                             "package proof.contextual\nfun chooseContextual(step: Any): Int = 0\n")
+                        (sources / "ZPlainExtensionExact.kt").write_text(
+                            "package proof.contextual\nfun ContextTarget.plainAim(input: Int): Int = input\n")
+                        (sources / "APlainExtensionBroad.kt").write_text(
+                            "package proof.contextual\nfun ContextTarget.plainAim(input: Any): Int = 0\n")
                         (sources / "ZContextExtensionExact.kt").write_text(
                             "package proof.contextual\ncontext(_: ContextEnv)\n"
                             "fun ContextTarget.aimPoint(input: Int): Int = input\n")
