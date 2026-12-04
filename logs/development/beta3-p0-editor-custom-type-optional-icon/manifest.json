@@ -1,0 +1,188 @@
+{
+  "scope": "Official standard and .NET macOS beta3, headless Scene Tree Add Child and Create New Node. The custom type icon may be null. The script remains mandatory.",
+  "base_commit": "ebeb925ac9ef1704ddf6fa9b8a33319b09c87b79",
+  "patch_sha256": "279c44610e0727c8975c71c1ce1fd6726a9cf536d609037c21ec460006a8bcb8",
+  "official_standard_archive_sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab",
+  "source_boundary": {
+    "baseline": "93:    fun addCustomType(type: String, base: String, script: Script, icon: Texture2D) =\n94-        EngineCall.void(instanceId, \"EditorPlugin\", \"add_custom_type\", 1986814599L, 4, SArg.Text(type), SArg.Text(base), SArg.Object(script.instanceId), SArg.Object(icon.instanceId))",
+    "candidate": "93:    fun addCustomType(type: String, base: String, script: Script, icon: Texture2D?) =\n94-        EngineCall.void(instanceId, \"EditorPlugin\", \"add_custom_type\", 1986814599L, 4, SArg.Text(type), SArg.Text(base), SArg.Object(script.instanceId), if (icon == null) SArg.Nil else SArg.Object(icon.instanceId))",
+    "no_production_signature_change_to_script_or_required_arguments": true
+  },
+  "build": {
+    "command": "./binding/gradlew -p binding --offline --console=plain --max-workers=2 deployDebugMacos",
+    "exit": 0,
+    "kotlin_native_only_gate": "passed"
+  },
+  "standard": {
+    "driver_sha256": "666dfe8d7a5dace12e1c56ae2b9465b0eba804afa58c5cc8263a6cf8ff45267a",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "warmup_exit": 0,
+    "warmup_diagnostics": [],
+    "command": [
+      "/private/tmp/godot-editor-optional-custom-icon.ViO0mceN/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "/private/tmp/godot-editor-optional-custom-icon.ViO0mceN/stock",
+      "--disable-crash-handler",
+      "--editor",
+      "--single-window",
+      "--max-fps",
+      "120",
+      "--quit-after",
+      "2800"
+    ],
+    "exit": 0,
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "trace": [
+      "EDITOR_CUSTOM_TYPE_SHARED absent=true ordinary=true custom_icon=true retained=true removed=true saved=true object_stays=true reloaded=true still_removed=true reregistered=true gone=true icon_released=true cleaned=true",
+      "EDITOR_CUSTOM_TYPE_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": null
+  },
+  "csharp": {
+    "driver_sha256": "666dfe8d7a5dace12e1c56ae2b9465b0eba804afa58c5cc8263a6cf8ff45267a",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "archive": {
+      "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+      "release_published_at": "2026-11-09T16:16:14Z",
+      "uploader": "GodotBuilder",
+      "published_size": 91690408,
+      "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "local_size": 91690408,
+      "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "official_editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+    },
+    "build_rc": 0,
+    "dotnet_sdk": "10.0.403",
+    "warmup_exit": 0,
+    "warmup_diagnostics": [],
+    "command": [
+      "/private/tmp/godot-editor-optional-custom-icon.ViO0mceN/dotnet-tools/editor/Godot_mono.app/Contents/MacOS/Godot",
+      "--headless",
+      "--path",
+      "/private/tmp/godot-editor-optional-custom-icon.ViO0mceN/csharp",
+      "--disable-crash-handler",
+      "--editor",
+      "--single-window",
+      "--max-fps",
+      "120",
+      "--quit-after",
+      "2800"
+    ],
+    "exit": 0,
+    "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "trace": [
+      "EDITOR_CUSTOM_TYPE_SHARED absent=true ordinary=true custom_icon=true retained=true removed=true saved=true object_stays=true reloaded=true still_removed=true reregistered=true gone=true icon_released=true cleaned=true",
+      "EDITOR_CUSTOM_TYPE_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": null
+  },
+  "kotlin": {
+    "passed": true,
+    "exit": 0,
+    "seconds": 5.0,
+    "command": [
+      "/private/tmp/godot-editor-optional-custom-icon.ViO0mceN/repo/tools/Godot.app/Contents/MacOS/Godot",
+      "--headless",
+      "--disable-crash-handler",
+      "--editor",
+      "--single-window",
+      "--path",
+      "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-editor-custom-types-29_rsw7c",
+      "--max-fps",
+      "60",
+      "--quit-after",
+      "1600"
+    ],
+    "trace": [
+      "EDITOR_CUSTOM_TYPE_SHARED absent=true ordinary=true custom_icon=true retained=true removed=true saved=true object_stays=true reloaded=true still_removed=true reregistered=true gone=true icon_released=true cleaned=true",
+      "EDITOR_CUSTOM_TYPE_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "engine_log": "engine.log",
+    "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "native_sha256": "e552f71e64c746324bd4a2d7e1df96391861d332b74013de945ad77bb9b47132",
+    "deployed_matches_build": true,
+    "scene_sha256": "705caabd46db1cf84485f18c6b7bca585fc0c923702971402aac52f5aa8a33fd"
+  },
+  "saved_scenes": {
+    "stock": {
+      "log_path": "stock/registered_types.tscn",
+      "sha256": "9bb630bdebe536669803068a40363072eb05e3d39d42cb5393aa95c7bdae95ac"
+    },
+    "csharp": {
+      "log_path": "csharp/registered_types.tscn",
+      "sha256": "edae6ede7882abfcad960f28508eab332d0a420e182ed2f4ba7ae2c4573bf0b5"
+    },
+    "formal": {
+      "log_path": "formal/registered_types.tscn",
+      "sha256": "705caabd46db1cf84485f18c6b7bca585fc0c923702971402aac52f5aa8a33fd"
+    }
+  },
+  "control_premise": "The C# fixture explicitly disposes the temporary managed icon wrapper. The engine registry retains its own reference until removal.",
+  "raw_archive_sha256": "a2ac64429aed9289b678556d7bf9e6ed42feeca1d1b61a880df753e179eeb01b",
+  "archive_members_sha256": {
+    "assemble-evidence.py": "95aecb39c6ac8e6f441139d01035e307f1c0bd740ee6c8e6138559d229d99825",
+    "base-generate.log": "6e920116aefd2b8a2b0c9b209265402121bd938e93a5cec80787230c2848c6da",
+    "base-generate.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "base-generated-signature.txt": "8334d1ba2c9c65139ac602c15556f21d2eec1cf3be2cb3eb669e9e780c45ebf1",
+    "base-generator-source.sha256": "da42e849f8bacd30477add9f95f8cdede87a61e0ad1911b66e99865ce56df4be",
+    "candidate-build.log": "3f09e3ccc2a57767221c4ed53b45898228a1076f7f5f4966f4f1cb2a4a89883f",
+    "candidate-build.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate-generated-signature.txt": "d55571cb511fff8ada422783c762dbcafbb790e83e128064962e00d51ddea5b1",
+    "control/ProbeCustomTypeReference.cs": "24d19721da76980ab36b5c72f31a17a6791a28794db089db0866562d997675e4",
+    "control/payload.gd": "7218260b2f70ccebf21682a9fab76206d7fd8b3f223f5b8259b39b7ff4accc70",
+    "control/payload_with_icon.gd": "7218260b2f70ccebf21682a9fab76206d7fd8b3f223f5b8259b39b7ff4accc70",
+    "control/probe.gd": "666dfe8d7a5dace12e1c56ae2b9465b0eba804afa58c5cc8263a6cf8ff45267a",
+    "csharp-build.log": "a175631314b4af750b35b8c0c5bc7c02159904e6f3bdb13415bdf86fc1c2ea18",
+    "csharp-reference-codesign.log": "e8965bdbc78de76eb3c7cc199b889d0d1f648be3f60bf0a587c4eeeff1e69b03",
+    "csharp-runner.log": "55eee0824f2428fa699f8834c628a104f5086f3532879b5324a955fde69451ff",
+    "csharp-runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "csharp-warm.log": "c2722bb4e2591669b267b5b5535a3c235ea1e9107409c43094f6633cdd3c7060",
+    "csharp.json": "55eee0824f2428fa699f8834c628a104f5086f3532879b5324a955fde69451ff",
+    "csharp.log": "83de517c7ea8673861a1c6bc6f86996946d2dae650aa5f826ae556569d59b9b6",
+    "csharp/registered_types.tscn": "edae6ede7882abfcad960f28508eab332d0a420e182ed2f4ba7ae2c4573bf0b5",
+    "current-apply-check.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "formal-runner.log": "9f0ae073b434e095cb6edd20150dd4a1fdc9b3d36d16cdd513534a5a3770a059",
+    "formal-runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "formal/engine.log": "5af40dcc3ac15bf9d9928cdf274ea33dcf153efb4b7d3809ab6903b22dbdf9c9",
+    "formal/registered_types.tscn": "705caabd46db1cf84485f18c6b7bca585fc0c923702971402aac52f5aa8a33fd",
+    "formal/result.json": "ab00c3706e8183754883d1b47ac2db7a4ad788d9afa141a085cbda5cfcc609b7",
+    "manifest.json": "b5bc3d4e1b2cf69232f4eb20b8dc764e70aebcc2fad948e56756dc86b61492f1",
+    "run-controls.py": "672b0266b3ba411ea6a656b492b3fe036eec21f12860e338d2de51b3a93b5e4a",
+    "source.patch": "279c44610e0727c8975c71c1ce1fd6726a9cf536d609037c21ec460006a8bcb8",
+    "standard-archive.sha256": "ef1a42b03298bc6bae092f25634f56d9b5f99bcce415e68f73d20b2f9b2c21af",
+    "standard-binary.sha256": "fd0e331b64fc135fc90855e931040509f12c12523597a5d88f5d9aa07ee4a15f",
+    "stock-codesign.log": "96ee62f1cb1267b2ae3c53541f076632c4cdd0b7f95531faad2c04ec8a2e5265",
+    "stock-codesign.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "stock-runner.log": "80e4f2bdc3779b46a561415647542b318fef2b458db101a953a8c74508e2d81e",
+    "stock-runner.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "stock-warm.log": "fb052c4846129333539c59abbea62cdbd51750b8ea44ac56a0449d37aaf0332c",
+    "stock.json": "80e4f2bdc3779b46a561415647542b318fef2b458db101a953a8c74508e2d81e",
+    "stock.log": "08b04d36e85bdd6f12926f5ff21ba264f88141a53dbd680718ccf9d7dc94b942",
+    "stock/registered_types.tscn": "9bb630bdebe536669803068a40363072eb05e3d39d42cb5393aa95c7bdae95ac"
+  }
+}

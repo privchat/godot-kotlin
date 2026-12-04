@@ -15974,6 +15974,9 @@ def main():
             verify_editor_breakpoint_gutter()
         verify_editor_opener()
         verify_editor_plugin()
+        print(execute([sys.executable, str(ROOT / "parity/editor-custom-types/run.py"),
+                       "--out", str(LOGS / "editor-custom-types")],
+                      "editor-custom-types-driver", timeout=75).strip())
         verify_editor_pipeline()
         print(execute([sys.executable, str(ROOT / "parity/export-customization/run.py"),
                        "--logs", str(LOGS / "export-customization")],

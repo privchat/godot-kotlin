@@ -121,6 +121,8 @@
 
 - [x] **P0-05 · 导出平台图标交接**。自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](logs/development/beta3-p0-export-platform-logo-handoff/manifest.json) 已纳入常规无头回归，独立入口及回归调用均退出 0。[门禁证据](logs/development/beta3-p0-export-platform-logo-gate/manifest.json)
 
+- [x] **P0-05 · 自定义节点注册允许空图标**。EditorPlugin.addCustomType 支持省略图标的节点类型。官方 beta3 普通版、Kotlin 和 .NET 在真实创建节点流程中验证空图标、显式图标、注销、场景重开、重新注册与引用释放，13 项结果一致。 [实跑证据](logs/development/beta3-p0-editor-custom-type-optional-icon/manifest.json)
+
 - [x] **P0-05 · 音频播放工厂引用交接**。AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚本实例持有的播放引用。官方 beta3 无头以 Dummy 音频驱动和内存 WAV 验证五个临时播放实例在工厂存活时释放，与 C# 对照一致。借用引用保留，重复交接、外部所有者及旧实例凭证均拒绝，原生计数归零。音频回归和场景 UID 门禁均通过。 [实跑证据](logs/development/beta3-p0-audio-playback-handoff/manifest.json)
 
 - [x] **P0-05 · CPU 纹理回调图像交接**。Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)
