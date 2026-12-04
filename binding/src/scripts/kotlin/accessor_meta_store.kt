@@ -63,6 +63,14 @@ class AccessorMetaStore : Node2D() {
 
     fun kotlin_accessors(): String = "hp=$hp writes=$hpWrites title=$title doubled=$doubled"
 
+    private val Long.doubled: Long
+        get() {
+            val shifted = this + 1L
+            return shifted // unrelated extension getter return
+        }
+
+    fun kotlin_doubled_extension(): Long = 2L.doubled
+
     fun kotlin_hp(): String = hp.toString()
 
     fun kotlin_title(): String = title

@@ -1432,7 +1432,11 @@ fun generatedMethod(
                 index == 3 && argument.name == "icon" && argument.type == "Texture2D") ||
             (index == 0 && argument.name == "object" && argument.type == "Object" &&
                 ((declaring == "EditorInterface" && method.name == "inspect_object") ||
-                    (declaring == "EditorInspector" && method.name == "edit")))
+                    (declaring == "EditorInspector" && method.name == "edit") ||
+                    (declaring == "EditorProperty" && method.name == "set_object_and_property"))) ||
+            (declaring == "EditorProperty" && index == 0 && argument.type == "Control" &&
+                ((method.name == "set_bottom_editor" && argument.name == "editor") ||
+                    (method.name == "set_label_reference" && argument.name == "control")))
         val nullableCallable = argument.type == "Callable" && (argument.default == "Callable()" ||
             (declaring == "MultiplayerSpawner" && method.name == "set_spawn_function") ||
             (declaring == "SceneMultiplayer" && method.name == "set_auth_callback"))

@@ -729,7 +729,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean insidePropertyAccessor;
         private record AccessorFrame(IrValueParameter receiver, String label, Site start, Site end,
                                      IrValueParameter setterArgument, IrValueParameter valueReceiver,
-                                     boolean mainThreadOnly) {}
+                                     boolean mainThreadOnly, int exportedGetterStart) {}
         private AccessorFrame accessorHookFrame;
         private boolean insideMemberOperator;
         private IrVariable memberOperatorFrameToken;
@@ -1118,8 +1118,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (start == null || end.line() < start.line()) return null;
             }
             String prefix = getter ? "get " : "set ";
+            var declaration = getter && extension == null && property.getParent() instanceof IrClass &&
+                IrUtilsKt.hasAnnotation(property, new FqName("godot.scripting.Export")) ? site(property.getStartOffset()) : null;
+            // Zero deliberately refuses extension getters and properties with no authored source range.
+            int exportedGetterStart = declaration == null ? 0 : declaration.line() + 1;
             return new AccessorFrame(receiver, prefix + property.getName().asString(), start, end, argument,
-                valueReceiver, valueReceiver != null || inlineMainThreadOnly);
+                valueReceiver, valueReceiver != null || inlineMainThreadOnly, exportedGetterStart);
         }
 
         private static boolean isAccessorMathType(IrType type) {
@@ -1280,6 +1284,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             begin.getArguments().set(7, boxedAccessorValue(valueReceiver, o));
             begin.getArguments().set(8, BuildersKt.IrConstImpl(o, o, types.getBooleanType(),
                 IrConstKind.Boolean.INSTANCE, frame.mainThreadOnly()));
+            begin.getArguments().set(9, BuildersKt.IrConstImpl(o, o, types.getIntType(),
+                IrConstKind.Int.INSTANCE, frame.exportedGetterStart()));
             var entry = argument != null || valueReceiver != null ? activeDebugEntry(begin) : begin;
             var token = scope.createTemporaryVariable(entry, "godotAccessorFrame", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), begin.getType(), o, o, false);

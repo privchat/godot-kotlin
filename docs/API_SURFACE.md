@@ -520,6 +520,8 @@ Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImag
 
 `EditorInspector.getPropertyClipboardResource(owner)` 在编辑器主线程取得 Inspector 属性剪贴板中 Resource 的独立引用。剪贴板被覆盖或原属性被清除后仍可在脚本里使用资源，直到显式 `release()` 或脚本实例退出。空值、标量、Node 和其他 RefCounted 值返回 `null`。原有无参值读取保持兼容。
 
+`EditorProperty.setObjectAndProperty(null, StringName(""))` 可解绑自定义属性行的旧目标。`setBottomEditor(null)` 和 `setLabelReference(null)` 清除原生布局指针。由调用方移除并释放旧控件，再绑定新的目标或控件。
+
 `EditorPlugin.attachInspectorUndoRedoHook` 在原生 Inspector 编辑时读取拟修改字段及值。插件可在现有本地场景 UndoRedo 动作中为同一对象暂存标量和数学伴随字段。重复、错型或主字段冲突拒绝整组伴随操作，主编辑按 Inspector 规则提交。退出插件时关闭原生登记并释放回调。[官方对照](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)
 
 `EditorContextMenuPlugin._get_menu_options` 可在场景树槽接收 `SceneTreeMenuContext`。它按 Godot 的顶层选择创建借用快照，选中父节点时不会同时返回其已选后代。用 `Godot.makeSceneTreeMenuCallable` 创建插件持有的动作，激活时核对菜单原来的整份选择。场景关闭或某个节点被移除、释放或排队删除时，整次动作静默取消。重新打开菜单按当时的选择生成动作，注销插件则释放动作和快照。[官方无头对照](../logs/development/beta3-p0-editor-scene-tree-menu/result.json)

@@ -2067,7 +2067,7 @@ private fun siGet(
         return if (userPropertyFallback(data, instance, "_get", name, null, rRet)) 1.toUByte() else 0.toUByte()
     }
     // A qualified Watch can come through the engine property channel as well as the frame's Members list.
-    if (ScriptDebugStack.inspecting() && isEngineDebugGetterActive(instance.state, property))
+    if (ScriptDebugStack.inspecting() && isDebugGetterActive(instance.state, property))
         return if (variantWriteString(rRet, ACTIVE_ENGINE_GETTER)) 1.toUByte() else 0.toUByte()
     // P5-301 — an author's own `get()` is user code, so the read runs inside [userBoundary]: a getter that throws
     // is reported by name and answers nothing (`null` → `prop_get_fail`), never unwound across this C callback.

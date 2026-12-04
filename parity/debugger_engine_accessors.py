@@ -26,13 +26,14 @@ func _initialize() -> void:
     var effective: String = primary.call("kotlin_accessors")
     var first_value: int = primary.get("doubled")
     var second_value: int = other.get("doubled")
+    var unrelated: int = primary.call("kotlin_doubled_extension")
     primary.free()
     other.free()
-    print("ENGINE_ACCESSOR_RESULT ", rejected_value, ":", first_value, ":", second_value, ":", effective)
-    quit(0 if rejected_value == 10 and first_value == 8 and second_value == 8 and effective == "hp=100 writes=1 title=KNIGHT doubled=8" else 1)
+    print("ENGINE_ACCESSOR_RESULT ", rejected_value, ":", first_value, ":", second_value, ":", effective, ":", unrelated)
+    quit(0 if rejected_value == 10 and first_value == 8 and second_value == 8 and effective == "hp=100 writes=1 title=KNIGHT doubled=8" and unrelated == 3 else 1)
 """
 SET_WATCHES = [("p value", "150"), ("p label", "primary"), ("p hpWrites", "1"), ("p hp", "10")]
-INTERNAL_WATCHES = [("p label", "primary"), ("p doubledReads", "1")]
+EXTENSION_WATCHES = [("p label", "primary"), ("p doubledReads", "2"), ("p doubled", "8"), ("p doubledReads", "3")]
 ACTIVE = "<active getter>"
 
 
@@ -48,9 +49,19 @@ def verify(workspace, log):
     setter, = [line for line, text in enumerate(source, 1) if "field = value.coerceIn(0L, 100L)" in text]
     getter, = [line for line, text in enumerate(source, 1)
                if "accessor debugger return" in text or "get() = field * 2" in text]
-    anchors = ((setter, "set hp", SET_WATCHES), (getter, "get doubled", INTERNAL_WATCHES),
+    extension, = [line for line, text in enumerate(source, 1) if "unrelated extension getter return" in text]
+    caller, = [line for line, text in enumerate(source, 1) if "fun kotlin_accessors(" in text]
+    internal = getter_watches("primary", 1) + [
+        ("fr 1", f"*Frame 1 - res://{SCRIPT}:{caller} in function 'kotlin_accessors'"),
+        ("p doubled", ACTIVE),
+        ("p self.doubled", ACTIVE),
+        ("fr 0", f"*Frame 0 - res://{SCRIPT}:{getter} in function 'get doubled'"),
+        ("p doubledReads", "1"),
+    ]
+    anchors = ((setter, "set hp", SET_WATCHES), (getter, "get doubled", internal),
                (getter, "get doubled", getter_watches("primary", 2)),
-               (getter, "get doubled", getter_watches("other", 1)))
+               (getter, "get doubled", getter_watches("other", 1)),
+               (extension, "get doubled", EXTENSION_WATCHES))
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-engine-accessors-") as directory:
         project = Path(directory)
         for relative in (EXT, LIB, SCRIPT):
@@ -61,7 +72,7 @@ def verify(workspace, log):
         (project / ".godot/extension_list.cfg").write_text(f"res://{EXT}\n")
         (project / "project.godot").write_text("config_version=5\n[debug]\nfile_logging/enable_file_logging=false\n")
         (project / "accessors.gd").write_text(DRIVER)
-        points = ",".join(f"res://{SCRIPT}:{line}" for line in (setter, getter))
+        points = ",".join(f"res://{SCRIPT}:{line}" for line in (setter, getter, extension))
         commands = "".join("".join(command + "\n" for command, _ in watches) + "c\n" for _, _, watches in anchors)
         result = subprocess.run(
             [workspace / ENGINE, "--headless", "--disable-crash-handler", "-d", "-b", points,
@@ -72,10 +83,10 @@ def verify(workspace, log):
     log.write_text(output + f"\n[exit {result.returncode}]\n")
     lock = json.loads((workspace / "tools.lock.json").read_text())
     observed = output.split("Debugger Break, Reason: 'Breakpoint'")[1:]
-    expected = "ENGINE_ACCESSOR_RESULT 10:8:8:hp=100 writes=1 title=KNIGHT doubled=8"
+    expected = "ENGINE_ACCESSOR_RESULT 10:8:8:hp=100 writes=1 title=KNIGHT doubled=8:3"
     if (result.returncode or "ERROR:" in output or lock["engine_commit"][:9] not in output
             or len(observed) != len(anchors) or expected not in output):
-        raise RuntimeError(f"Expected four accessor stops and successful game, observed {len(observed)}; see {log}")
+        raise RuntimeError(f"Expected {len(anchors)} accessor stops and successful game, observed {len(observed)}; see {log}")
     for stop, (line, name, watches) in zip(observed, anchors, strict=True):
         frame = f"*Frame 0 - res://{SCRIPT}:{line} in function '{name}'"
         rows = re.findall(r"^debug> (.*)$", stop, re.M)
@@ -83,7 +94,7 @@ def verify(workspace, log):
             raise RuntimeError(f"Unexpected accessor frame or Watches: {frame}, {rows}; see {log}")
         if any(command == "members" for command, _ in watches) and f"doubled: {ACTIVE}" not in stop:
             raise RuntimeError(f"Members reentered the active accessor; see {log}")
-    print("ENGINE_ACCESSOR_DEBUG_CONTRACT game_exit=0 stops=4 external=3 recursive_reads=0 wrong_type_refused=1")
+    print("ENGINE_ACCESSOR_DEBUG_CONTRACT game_exit=0 stops=5 external=3 recursive_reads=0 wrong_type_refused=1 cross_frame=1 extension=1")
 
 
 if __name__ == "__main__":

@@ -48,6 +48,7 @@ import org.jetbrains.kotlin.psi.KtIsExpression;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtLoopExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
+import org.jetbrains.kotlin.psi.KtNamedDeclaration;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtNullableType;
 import org.jetbrains.kotlin.psi.KtParameter;
@@ -1121,7 +1122,8 @@ public final class SourceLookupShape {
                 if (call.getTypeArguments().isEmpty()
                         && (authoredLambdaBody || owner != null || delegateValue
                             || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
-                            || binding(factory.getReferencedName()) != null || !importedReceiver(factory))) return false;
+                            || binding(factory.getReferencedName()) != null
+                            || (!importedReceiver(factory) && !sameFileFactory(factory)))) return false;
                 if (!expression(call, false, depth + 1)) return false;
                 receiverChain = true;
                 return true;
@@ -1299,6 +1301,34 @@ public final class SourceLookupShape {
             chainImports.add(match);
             qualifiers.add(match);
             return name(reference, false);
+        }
+
+        private boolean sameFileFactory(KtNameReferenceExpression reference) {
+            if (topLevelExtensionReceiver || effects || namedLocalScope) return false;
+            String name = reference.getReferencedName();
+            if (!SIMPLE_NAME.matcher(name).matches()) return false;
+            // The imported proof owns explicitly bound names, including ambiguous imports.
+            for (var directive : file.getImportDirectives()) {
+                var imported = directive.getImportedFqName();
+                if (imported == null || directive.isAllUnder()) continue;
+                var visible = directive.getAliasName() == null ? imported.shortName().asString() : directive.getAliasName();
+                if (name.equals(visible)) return false;
+            }
+            int matches = 0;
+            for (var declaration : file.getDeclarations()) {
+                if (!(declaration instanceof KtNamedDeclaration named) || !name.equals(named.getName())) continue;
+                // All matching declarations in the active buffer need written result and argument types.
+                // FIR resolves the overload after the host closes over the remaining source candidates.
+                if (++matches > 16 || !(declaration instanceof KtNamedFunction factory)
+                        || factory.getBodyExpression() == null || factory.getReceiverTypeReference() != null
+                        || !factory.getContextReceivers().isEmpty() || !factory.getContextParameters().isEmpty()
+                        || !factory.getTypeParameters().isEmpty() || factory.hasModifier(KtTokens.SUSPEND_KEYWORD)
+                        || factory.getValueParameters().size() > 16 || !type(factory.getTypeReference())) return false;
+                for (var parameter : factory.getValueParameters()) {
+                    if (!type(parameter.getTypeReference())) return false;
+                }
+            }
+            return matches != 0;
         }
 
         private KtProperty declaredTopLevelProperty(String name) {

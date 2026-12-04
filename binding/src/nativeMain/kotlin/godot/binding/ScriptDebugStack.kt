@@ -57,6 +57,7 @@ internal class ScriptStackFrame(
     private val arguments: CPointer<GDExtensionConstVariantPtrVar>?,
     private val supplied: Int,
     val accessorInvocation: Boolean = false,
+    val propertyGetter: ScriptProperty? = null,
     val storedCallbackInvocation: Boolean = false,
     // Authored setter/callback parameters do not borrow an engine Variant slot.
     private val authoredArguments: List<Pair<String, Any?>> = emptyList(),
@@ -188,7 +189,7 @@ internal class ScriptStackFrame(
      * scalar fields (matrix 5.5) through the generated read-only readers.
      */
     private fun debugProperty(property: ScriptProperty): PropValue? =
-        if (isEngineDebugGetterActive(state, property)) DynamicDebugValue(ACTIVE_ENGINE_GETTER)
+        if (isDebugGetterActive(state, property)) DynamicDebugValue(ACTIVE_ENGINE_GETTER)
         else debugRead { property.read(state) }
 
     fun members(): List<Pair<String, CValue>> =
@@ -619,6 +620,9 @@ internal object ScriptDebugStack {
 
     fun hasContinuationIdentity(identity: DebugContinuationFrameIdentity): Boolean =
         stack(create = false)?.frames?.any { it.continuationIdentity === identity } == true
+
+    fun hasActiveGetter(state: ScriptObject, property: ScriptProperty): Boolean =
+        stack(create = false)?.frames?.any { it.state === state && it.propertyGetter === property } == true
 
     fun depth(): Int = stack(create = false)?.frames?.size ?: 0
 

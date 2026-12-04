@@ -20878,6 +20878,14 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 	var spread := rendered.replace("remote: RemoteState<ExactLeaf>", "remote: RemoteState<ExactLeaf>, slots: IntArray").replace(
 		"surface()", "surfaceWith(*slots)")
 	var direct_factory := "import proof.chainfacade.buildSurface as acquireSurface\nfun inspect(): String = (acquireSurface(priority = 3)).cell.item.render(3)\n"
+	var local_factories := """private fun buildLocalSurface(priority: Any): proof.chainframe.Surface<FallbackLeaf> =
+    proof.chainframe.Surface(proof.chainframe.Cell(FallbackLeaf()))
+private fun buildLocalSurface(priority: Int): proof.chainframe.Surface<ExactLeaf> =
+    proof.chainframe.Surface(proof.chainframe.Cell(ExactLeaf()))
+"""
+	var local_factory := local_factories + "fun inspect(): String = (buildLocalSurface(priority = 3)).cell.item.caption\n"
+	var local_broad := local_factory.replace("priority = 3", "priority = false")
+	var local_row := row + local_factories.count("\n")
 	var exact_file := "ForwardExactLeaf.kt"
 	var signature := "val caption: String"
 	var matches: Array[bool] = []
@@ -20895,15 +20903,21 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 		[rendered, exact_file, "fun render(value: Int)", row, "render"],
 		[spread, exact_file, "fun render(value: Int)", row, "render"],
 		[direct_factory, exact_file, "fun render(value: Int)", row + 1, "render"],
+		[local_factory, exact_file, signature, local_row, "caption"],
+		[local_broad, "ForwardFallbackLeaf.kt", signature, local_row, "caption"],
 		[plain, "ForwardGenericOwner.kt", "val retained by lazy", row, "retained"],
 	]:
 		matches.append(await _budget_lambda_target(editor, base, prefix + str(item[0]),
 			item[1], item[2], item[3], item[4]))
 	editor.text = prefix + plain.replace("remote.retained", "remote.secret")
 	var invisible := await _p5295_lookup_refused(editor, base, "caption", row, editor.get_line(row).find("caption") + 1)
+	editor.text = prefix + local_factory.replace("priority = 3", "unknown = 3")
+	var wrong_local := await _p5295_lookup_refused(editor, base, "caption", local_row,
+		editor.get_line(local_row).find("caption") + 1)
 	var omissions: Array[bool] = []
 	var unchanged := FileAccess.get_file_as_string(path) == disk
-	for item in [["ZOperatorExact.kt", computed], ["ZNarrowChain.kt", extended]]:
+	for item in [["ZOperatorExact.kt", computed, row], ["ZNarrowChain.kt", extended, row],
+		[exact_file, local_factory, local_row]]:
 		var hidden_path := "res://scripts/" + str(item[0])
 		var content := FileAccess.get_file_as_string(hidden_path)
 		var late := FileAccess.open(hidden_path, FileAccess.WRITE)
@@ -20912,7 +20926,9 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 			late.store_string("// " + "x".repeat(16384) + "\n" + content)
 			late.close()
 		editor.text = prefix + str(item[1])
-		omissions.append(await _p5295_lookup_refused(editor, base, "caption", row, editor.get_line(row).find("caption") + 1))
+		var omitted_row := int(item[2])
+		omissions.append(await _p5295_lookup_refused(editor, base, "caption", omitted_row,
+			editor.get_line(omitted_row).find("caption") + 1))
 		var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
 		_check(restore != null, "could not restore the receiver-chain candidate")
 		if restore != null:
@@ -20922,8 +20938,9 @@ func _kotlin_budget_psi_receiver_chains() -> void:
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_RECEIVER_CHAINS destinations=", matches, " invisible_refused=", invisible,
 		" omitted_operator_refused=", omissions[0], " omitted_extension_refused=", omissions[1],
-		" disk=", unchanged, " over_budget=", indexed)
-	_check(not matches.has(false) and invisible and not omissions.has(false) and unchanged and indexed,
+		" disk=", unchanged, " over_budget=", indexed, " wrong_local_refused=", wrong_local,
+		" omitted_local_result_refused=", omissions[2])
+	_check(not matches.has(false) and invisible and wrong_local and not omissions.has(false) and unchanged and indexed,
 		"receiver chain selected an unrelated destination or used incomplete source")
 	editor.text = original
 	editor.tag_saved_version()

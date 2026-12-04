@@ -63,13 +63,13 @@ private val scalarEngineDebugProperties = setOf(
     GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME,
 )
 
-internal fun isEngineDebugGetterActive(state: ScriptObject, property: ScriptProperty): Boolean {
+internal fun isDebugGetterActive(state: ScriptObject, property: ScriptProperty): Boolean {
     var active = engineDebugProperty
     while (active != null) {
         if (active.getter && active.instance.state === state && active.property === property) return true
         active = active.previous
     }
-    return false
+    return ScriptDebugStack.hasActiveGetter(state, property)
 }
 
 internal fun beginDebugAccessor(
@@ -82,6 +82,7 @@ internal fun beginDebugAccessor(
     hasValueReceiver: Boolean,
     valueReceiver: Any?,
     mainThreadOnly: Boolean,
+    exportedGetterStart: Int,
 ): ScriptStackFrame? {
     if (receiver == null || !ScriptBreaks.on || ScriptDebugStack.inspecting() ||
         withBindingLock { ScriptBreaks.reason != null }) return null
@@ -93,9 +94,18 @@ internal fun beginDebugAccessor(
     val state = external?.state ?: caller?.state ?: return null
     val scriptClass = external?.scriptClass ?: caller?.scriptClass ?: return null
     val method = ScriptMethod(name, sourcePath = source, line = line, invoke = { _, _ -> })
+    // The generator reports the exported declaration's keyword line. The compiler may start
+    // the property range at an annotation, so match that line inside the exact getter's header.
+    val propertyGetter = if (exportedGetterStart > 0) {
+        val propertyName = name.removePrefix("get ")
+        scriptClass.properties.singleOrNull {
+            it.name == propertyName && it.ownerPath == source && it.line in exportedGetterStart..line
+        }
+    } else null
     val frame = ScriptStackFrame(
         method, state, scriptClass, null, 0,
         accessorInvocation = true,
+        propertyGetter = propertyGetter,
         authoredArguments = buildList {
             if (hasValueReceiver) {
                 // Keep the entry value across the accessor body, which may edit the receiver.
