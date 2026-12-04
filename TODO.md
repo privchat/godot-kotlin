@@ -60,6 +60,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结 `dc8bb92e0` 的第 9 步已通过 40 项编辑器检查，覆盖上下文补全、作者标签、精确参数名、包索引和预算内外接收者。整步仍在运行。[原始日志与产物摘要](logs/development/beta3-formal-dc8-analysis-checkpoint/manifest.json)
   - 同一冻结提交的第 9 步又通过 40 项，累计 80 项，覆盖精确别名、绑定接收者、运算符、协程和构造器。二进制与前一检查点一致，整步仍在运行。 [本批原始日志](logs/development/beta3-formal-dc8-analysis-tail/manifest.json)
   - 后续正式回归的 Analysis API 独立编辑器检查采用两路并行，单项时限、断言及同一探针内部会话顺序保持原样。用相同 beta3 产物对照四项实跑，串行 307 秒，两路 165 秒；选中和拒绝标记一致。 [串行与两路实跑](logs/development/beta3-formal-analysis-two-workers/manifest.json)
+  - 后续正式回归的 Analysis API 工作器在一轮内只编译一次。每个请求验证并复制实际载入的工作器及锁定依赖，三类失配均被拒绝。相同 beta3 的四项 CodeEdit 对照中，24 次请求的中位耗时从 2.42 秒降至 1.70 秒，整组从 144 秒降至 138 秒。选中、拒绝和时限一致。 [原始对照和拒绝日志](logs/development/beta3-formal-analysis-prepared-helper/manifest.json)
   - 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)

@@ -1,0 +1,249 @@
+{
+  "helper_source_commit": "090f0828d50738403667cad526f1e4acf8669768",
+  "baseline_fixture_commit": "7d40bbb11c2f2c18035bf945724927dabce97937",
+  "mode": "headless",
+  "runs": {
+    "per-request": {
+      "exit": 0,
+      "seconds": 144,
+      "cases": [
+        "kanalysisgroupedboundreceivers",
+        "kanalysiscomparisonreference",
+        "kanalysisreturnreference",
+        "kanalysisimplicitextensionproperty"
+      ]
+    },
+    "prepared": {
+      "exit": 0,
+      "seconds": 138,
+      "cases": [
+        "kanalysisgroupedboundreceivers",
+        "kanalysiscomparisonreference",
+        "kanalysisreturnreference",
+        "kanalysisimplicitextensionproperty"
+      ]
+    }
+  },
+  "matched": [
+    {
+      "case": "kanalysisgroupedboundreceivers",
+      "markers": [
+        "KOTLIN_ANALYSIS_GROUPED_BOUND_RECEIVERS grouped_members=true grouped_this=true grouped_call=true grouped_root=true wrong_input_refused=true nullable_receiver_refused=true private_extension_refused=true disk=true",
+        "KOTLIN_ANALYSIS_GROUPED_BOUND_RECEIVERS_RESULT failures=0",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined"
+      ],
+      "allowance_ms": [
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000"
+      ]
+    },
+    {
+      "case": "kanalysiscomparisonreference",
+      "markers": [
+        "KOTLIN_ANALYSIS_COMPARISON_REFERENCE string_lt=true int_lte=true bound_gt=true unbound_gte=true wrong_slot_refused=true absent_compare_to_refused=true disk=true",
+        "KOTLIN_ANALYSIS_COMPARISON_REFERENCE_RESULT failures=0",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined"
+      ],
+      "allowance_ms": [
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000"
+      ]
+    },
+    {
+      "case": "kanalysisreturnreference",
+      "markers": [
+        "KOTLIN_ANALYSIS_RETURN_REFERENCE declared_return=true explicit_label=true argument_label=true outer_label=true arity_refused=true lambda_parameter_refused=true disk=true",
+        "KOTLIN_ANALYSIS_RETURN_REFERENCE_RESULT failures=0",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined"
+      ],
+      "allowance_ms": [
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000"
+      ]
+    },
+    {
+      "case": "kanalysisimplicitextensionproperty",
+      "markers": [
+        "KOTLIN_ANALYSIS_IMPLICIT_EXTENSION_PROPERTY read=true write=true compound=true refused=true disk=true",
+        "KOTLIN_ANALYSIS_IMPLICIT_EXTENSION_PROPERTY_RESULT failures=0",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT selected overlay",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined"
+      ],
+      "allowance_ms": [
+        "6000",
+        "6000",
+        "6000",
+        "6000",
+        "6000"
+      ]
+    }
+  ],
+  "direct_worker_tests": {
+    "prepared_sha256": "372673cf266099438cddb08b50ffebd220e8720781da167d8064f5ec70e08cbd",
+    "prepared_bytes": 40648,
+    "elapsed_seconds": {
+      "per-request": [
+        2.325,
+        2.247,
+        2.248
+      ],
+      "prepared": [
+        1.585,
+        1.557,
+        1.586
+      ]
+    },
+    "median_seconds": {
+      "per-request": 2.248,
+      "prepared": 1.585
+    },
+    "exact_decisions": 3,
+    "refused": [
+      "wrong_digest",
+      "stale_source",
+      "wrong_dependency"
+    ]
+  },
+  "editor_worker_timings": {
+    "per-request": {
+      "count": 24,
+      "median_ms": 2419.5,
+      "all_ms": [
+        2370,
+        2399,
+        2447,
+        2386,
+        2296,
+        2319,
+        2322,
+        2405,
+        2464,
+        2460,
+        2411,
+        2316,
+        2493,
+        2517,
+        2426,
+        2413,
+        2446,
+        2583,
+        3020,
+        2385,
+        2534,
+        2676,
+        2906,
+        2313
+      ]
+    },
+    "prepared": {
+      "count": 24,
+      "median_ms": 1695.0,
+      "all_ms": [
+        1674,
+        1714,
+        1680,
+        1677,
+        1581,
+        1605,
+        1573,
+        1732,
+        1791,
+        1692,
+        1694,
+        1620,
+        1761,
+        1744,
+        1790,
+        1766,
+        1737,
+        1767,
+        1829,
+        1696,
+        1625,
+        1686,
+        1747,
+        1647
+      ]
+    }
+  },
+  "products": {
+    "/tmp/godot-main-dec05-analysis-helper.Ts14wGQx/fixture/tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "/tmp/godot-main-dec05-analysis-helper.Ts14wGQx/fixture/test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "5034c33f5a3a09faad669505559da48a626a3258f4c79fed2ba312fade1acab0",
+    "/tmp/godot-main-dec05-analysis-helper.Ts14wGQx/fixture/binding/build/compiler-tools/godot-editor-completion.jar": "f2b1e309dc8cefdef655edf923af9a85e7a077f8fb4f8dce6b8d9bfa2f95153a",
+    "/tmp/godot-main-dec05-analysis-helper.Ts14wGQx/fixture/binding/compiler-tools/analysis-probe/lookup.py": "cf4d2d163ce3c79250dae68d53812eaf27a7cf742ca62e9fd00345b9adc10218",
+    "/tmp/godot-main-dec05-analysis-helper.Ts14wGQx/fixture/test-project/addons/kotlin-editor-probe/probe.gd": "c09ce16d7609980280928cfaf7a18ba72791b84de3667f53bc7108e5dd1295b7",
+    "parity/editor_tooling.py": "6ef71301193931d85e525e02d8443951773ee907e3922840f3d6f8c37f391c1a"
+  },
+  "ci_driver_sha256": "79e930da4a496e31e1d2327f65aad86fa619fe7a7cac3af6bc5c580ce65ccda8",
+  "ci_command_check": "stub processes; separate real runtime probes",
+  "members": {
+    "products-before.sha256": "7aa84c8159d7d5f1c11ff7704ff313273bd27f3445425802c949e7a755ec62df",
+    "products-after.sha256": "7aa84c8159d7d5f1c11ff7704ff313273bd27f3445425802c949e7a755ec62df",
+    "run-paired.zsh": "9cb2def2e3b58d4bdd695074d4da1e4be2980cae828d66131f92a51b858ed64c",
+    "verify-artifact.py": "c15552b128078bc98d58ac877e7dd402a5134fa66b7ca352778c28ef176d08b1",
+    "artifact-run.log": "7ea20eecb9fdc594de234eeaffd9fc0459b9de13f8a1ea103a7d00665c3ad0f4",
+    "artifact-summary.json": "c645739a4179e7a4d8582b5252f627a23b4f09822edad279d1e8b8c1a27f0b8c",
+    "artifact-initial-oracle.log": "9b63dcbc5ef7dcee8a8e21105a5e4c87b65d4e97e06019a8c7a3907b9e5c82cf",
+    "check-ci-command.py": "6404bce64c436a8ab9818f2409771917b700a8c6df0d5d09152cb9eeae9fe44b",
+    "ci-command-contract.json": "8115628c1ee9c10c57672fdcda9b9d56a450dbf90278341ff6aaa5e5b62e43a1",
+    "ci-command-contract.log": "9281dec8eea59f3001aec92751401c66be481fee3aee6db6f887e4535cc9164f",
+    "per-request/kanalysisgroupedboundreceivers.log": "3d58da3fe4015499a7a0ed546896ef81d09cd2e8505fbd6b8f8aa4290338fe24",
+    "per-request/kanalysiscomparisonreference.log": "4cf01ea33aa7d2961c7c97cccf8b30dc76481e1dc64c020e8f582736c9acfae5",
+    "per-request/kanalysisreturnreference.log": "82b77e9d81326ecab7e9c5bda28bc2cb3297a4f7f6bf04460f745986743fdcc0",
+    "per-request/kanalysisimplicitextensionproperty.log": "b834b57593ece2f8ad5488eada0753ebbdaec8abf2f71be062dad03e3be68b19",
+    "per-request/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "per-request/seconds": "9efe5a55840d37eb5db13a22ccab7e8f9867c982d1f7d18313c63fa0aa1c801b",
+    "per-request/run.log": "6c1969c2b84923a1db21839d4c87f3f614fe30b2c1648c6bcb250a1a478c8dcc",
+    "prepared/kanalysisgroupedboundreceivers.log": "9e68aa1c140bd945e63fed99a794eadea1e4892d475249a8833966e9f26b7631",
+    "prepared/kanalysiscomparisonreference.log": "65e46a49dc9cc8a0df428a5ce7a7cc922d01ee5b7527fefec760ab514f37374d",
+    "prepared/kanalysisreturnreference.log": "3dda95a2ef431890f52ecc0fda0780f3b6194858639f8e05202c738cd30cf097",
+    "prepared/kanalysisimplicitextensionproperty.log": "66f147683cfa7a2597786acb26967da9aa7c0e605d05fb89e588e80bd52344a1",
+    "prepared/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "prepared/seconds": "806ed966b29024dcd0b6c125cc9dd50f85cb9b180bed1a909de0f410983ac10e",
+    "prepared/run.log": "6c1969c2b84923a1db21839d4c87f3f614fe30b2c1648c6bcb250a1a478c8dcc",
+    "prepared/analysis-helper-prepare.log": "2d7c6d4f3036181e96599f7c3a119f717115a5d7981c3ba69f4f7e143bb8b321",
+    "artifact-string-prepared.json": "7b75b34dfa1a259b04afe75419a3087aff023336da20433a9232fc67509638dc",
+    "artifact-integer-per-request.json": "2b2a733a1712fd372cc733c02dd89a288f568cf99f31c1cfaad65ca2aa18e171",
+    "artifact-prepare.json": "b0e8cc2bbc900d3c2d243ee258f8db629f096c86e1c078909689296c38d0bf4d",
+    "artifact-integer-prepared.json": "176ec69670f1652982c436f473680e22646c8220065d475326f565764777388e",
+    "artifact-string-per-request.json": "08f5d4ffb4897f2d55916910d2c35558dcc3ed355c89870cfa7aa520b31b01fa",
+    "artifact-wrong-dependency.json": "4bc3ace39544d10341634ce25917fc77bedd6df67e2945aecbf4d913d61e9398",
+    "artifact-absent-prepared.json": "7ee3975c6b7a8fe30414f25b898b1a73624ea72c318298d8deda9610674c7628",
+    "artifact-absent-per-request.json": "dc428e997107b7398519b69edc5cdb958197a9d0b102d9e5f1a6f8e21af93225",
+    "artifact-stale-source.json": "9660b7a90e0dcedc182dcfa279ff07333aca6db441f70ead2e3563f5a0f2874a",
+    "artifact-wrong-digest.json": "954ec8eb17f450c8e63dcadac61d5298a8a8fdd0c1c4f679b972ac38cd8efd4d"
+  },
+  "raw_zip_sha256": "61752e3cf6c9ad20a016ee11894831a1d53263bdaa6ff785694650ed0abe1481"
+}

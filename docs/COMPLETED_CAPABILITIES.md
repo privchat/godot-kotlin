@@ -3044,6 +3044,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 后续正式回归的 Analysis API 独立编辑器检查采用两路并行，单项时限、断言及同一探针内部会话顺序保持原样。用相同 beta3 产物对照四项实跑，串行 307 秒，两路 165 秒；选中和拒绝标记一致。 [串行与两路实跑](../logs/development/beta3-formal-analysis-two-workers/manifest.json)
 
+后续正式回归的 Analysis API 工作器在一轮内只编译一次。每个请求验证并复制实际载入的工作器及锁定依赖，三类失配均被拒绝。相同 beta3 的四项 CodeEdit 对照中，24 次请求的中位耗时从 2.42 秒降至 1.70 秒，整组从 144 秒降至 138 秒。选中、拒绝和时限一致。 [原始对照和拒绝日志](../logs/development/beta3-formal-analysis-prepared-helper/manifest.json)
+
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)
