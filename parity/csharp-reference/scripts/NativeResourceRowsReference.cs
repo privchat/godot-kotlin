@@ -7,6 +7,7 @@ public partial class NativeResourceRowsReference : Resource
     private Dictionary<NodePath, Array<AudioStream>> _playlists = new();
     private Dictionary<StringName, Array<Texture2D>> _textures = new();
     private Dictionary<NodePath, Array<Curve3D>> _paths = new();
+    private Dictionary<string, Array<LabelSettings>> _labels = new();
     private Dictionary<StringName, Array<PackedScene>> _tiles = new();
 
     [Export] public Dictionary<NodePath, Array<AudioStream>> playlists
@@ -24,6 +25,11 @@ public partial class NativeResourceRowsReference : Resource
         get => Copy(_paths);
         set => _paths = Copy(value);
     }
+    [Export] public Dictionary<string, Array<LabelSettings>> labels
+    {
+        get => Copy(_labels);
+        set => _labels = Copy(value);
+    }
     [Export] public Dictionary<StringName, Array<PackedScene>> tiles
     {
         get => Copy(_tiles);
@@ -33,11 +39,13 @@ public partial class NativeResourceRowsReference : Resource
     public Dictionary<NodePath, Array<AudioStream>> echo_playlists(Dictionary<NodePath, Array<AudioStream>> value) => Copy(value);
     public Dictionary<StringName, Array<Texture2D>> echo_textures(Dictionary<StringName, Array<Texture2D>> value) => Copy(value);
     public Dictionary<NodePath, Array<Curve3D>> echo_paths(Dictionary<NodePath, Array<Curve3D>> value) => Copy(value);
+    public Dictionary<string, Array<LabelSettings>> echo_labels(Dictionary<string, Array<LabelSettings>> value) => Copy(value);
     public Dictionary<StringName, Array<PackedScene>> echo_tiles(Dictionary<StringName, Array<PackedScene>> value) => Copy(value);
 
     public void replace_playlists(Dictionary<NodePath, Array<AudioStream>> value) => playlists = value;
     public void replace_textures(Dictionary<StringName, Array<Texture2D>> value) => textures = value;
     public void replace_paths(Dictionary<NodePath, Array<Curve3D>> value) => paths = value;
+    public void replace_labels(Dictionary<string, Array<LabelSettings>> value) => labels = value;
     public void replace_tiles(Dictionary<StringName, Array<PackedScene>> value) => tiles = value;
 
     public bool apply_playlists(Node root)
@@ -98,6 +106,22 @@ public partial class NativeResourceRowsReference : Resource
         return true;
     }
 
+    public bool apply_labels(Node root, string key)
+    {
+        if (!_labels.TryGetValue(key, out var row))
+            return false;
+        var targets = new Label[row.Count];
+        for (var index = 0; index < row.Count; ++index)
+        {
+            if (root.GetNodeOrNull("Label" + index) is not Label label)
+                return false;
+            targets[index] = label;
+        }
+        for (var index = 0; index < targets.Length; ++index)
+            targets[index].LabelSettings = row[index];
+        return true;
+    }
+
     public override void _ValidateProperty(Dictionary property)
     {
         var hint = (string)property["name"] switch
@@ -105,6 +129,7 @@ public partial class NativeResourceRowsReference : Resource
             "playlists" => "22:;28/23:24/17:AudioStream",
             "textures" => "21:;28/23:24/17:Texture2D",
             "paths" => "22:;28/23:24/17:Curve3D",
+            "labels" => "4:;28/23:24/17:LabelSettings",
             "tiles" => "21:;28/23:24/17:PackedScene",
             _ => null,
         };

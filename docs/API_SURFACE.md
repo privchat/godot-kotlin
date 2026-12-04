@@ -63,7 +63,7 @@ StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方�
 
 两层 Resource 配置可用 `Map<K, Map<L, R>>` 或 `Map<K, Map<L, R?>>`，其中两级键各可选 NodePath 或 StringName。方法参数与属性先验证整份输入，属性写入保存两级只读快照。外层 Variant 保留键类型和 Dictionary 值类型，每个实际内层 Dictionary 保留自己的键和 Resource 类标签。允许空外层和带标签的空内层。每层单份字典最多 256 项，整份最多 4096 个叶值，键最多 256 个 Unicode 码点。Inspector 递归显示内层 Resource 类选择器。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-groups/result.json)
 
-有序 Resource 行可用 `Map<NodePath, List<R>>`、`Map<StringName, List<R>>` 及其叶值可空形式。外层 Variant 记录键类型和 Array 值类型，每个实际内层数组记录声明的原生 Resource 类。行顺序、重复项、允许的 NIL 位置和带类型的空行在方法返回及保存重载后保留。导出持有两级只读快照，每层最多 256 项，整份最多 4096 个槽，键最多 256 个 Unicode 码点。验收覆盖音频列表、glTF 图像与动画帧、3D 路径和场景瓦片。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-rows/result.json)
+有序 Resource 行可用 `Map<String, List<R>>`、`Map<NodePath, List<R>>`、`Map<StringName, List<R>>` 及其叶值可空形式。外层 Variant 记录键类型和 Array 值类型，每个实际内层数组记录声明的原生 Resource 类。行顺序、重复项、允许的 NIL 位置和带类型的空行在方法返回及保存重载后保留。导出持有两级只读快照，每层最多 256 项，整份最多 4096 个槽，键最多 256 个 Unicode 码点。验收覆盖音频列表、glTF 图像与动画帧、3D 路径和场景瓦片。[官方 beta3 与 .NET 验收](../logs/development/beta3-p0-native-resource-rows/result.json)
 
 用 `TileMapLayer.captureTileRegion(owner, region)` 读取矩形格区的稀疏瓦片记录，区分 Atlas 和场景集合来源，保留翻转及转置。`replaceTileRegion(owner, position, snapshot)` 用目标 TileSet 验证整个矩形，再按目标格坐标粘贴。空格清除对应目标，区外瓦片保留。主线程每次处理至多 4,096 格，并校验持久化的有符号 16 位坐标及源、图集和替代 ID。[官方双引擎对照](../logs/development/beta3-p0-tile-map-region-snapshots/result.json)
 

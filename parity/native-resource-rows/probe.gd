@@ -6,6 +6,7 @@ const ROWS := [
 	[&"textures", TYPE_STRING_NAME, &"Texture2D", &"角色🎮", &"空", false],
 	[&"paths", TYPE_NODE_PATH, &"Curve3D", ^"Stages", ^"EmptyStages", false],
 	[&"tiles", TYPE_STRING_NAME, &"PackedScene", &"区域🎮", &"空", true],
+	[&"labels", TYPE_STRING, &"LabelSettings", "界面 🎮", "empty", true],
 ]
 
 
@@ -70,6 +71,11 @@ func _asset(index: int, scale: int) -> Resource:
 			var success := packed.pack(marker) == OK
 			marker.free()
 			return packed if success else null
+		4:
+			var settings := LabelSettings.new()
+			settings.font_size = 16 * scale
+			settings.outline_size = scale
+			return settings
 	return null
 
 
@@ -196,11 +202,27 @@ func _apply(config: Resource, generation: int) -> bool:
 	values.sort()
 	tile_ok = tile_ok and values == [generation, generation, 2 * generation] \
 		and cells.get_cell_alternative_tile(Vector2i(2, 0)) == 2
+	var labels := Node.new()
+	host.add_child(labels)
+	for index in 4:
+		var label := Label.new()
+		label.name = "Label%d" % index
+		label.label_settings = _asset(4, 1)
+		labels.add_child(label)
+	var labels_ok: bool = config.call("apply_labels", labels, "界面 🎮") == true \
+		and config.call("apply_labels", labels, "empty") == true \
+		and config.call("apply_labels", labels, "missing") == false
+	var first := (labels.get_child(0) as Label).label_settings
+	var cleared := (labels.get_child(1) as Label).label_settings == null
+	var second := (labels.get_child(2) as Label).label_settings
+	var last := (labels.get_child(3) as Label).label_settings
+	labels_ok = labels_ok and cleared and first != null and second != null and first == last \
+		and first.font_size == 16 * generation and second.outline_size == 2 * generation
 	host.free()
 	var nodes_gone := doomed.size() == 4 and doomed.all(func(id: int): return not is_instance_id_valid(id))
 	print("NATIVE_RESOURCE_ROWS_APPLICATION audio=", audio_ok, " textures=", texture_ok,
-		" paths=", paths_ok, " scene_tiles=", tile_ok, " removed=", nodes_gone)
-	return audio_ok and texture_ok and paths_ok and tile_ok and nodes_gone
+		" paths=", paths_ok, " scene_tiles=", tile_ok, " labels=", labels_ok, " removed=", nodes_gone)
+	return audio_ok and texture_ok and paths_ok and tile_ok and labels_ok and nodes_gone
 
 
 func _roundtrip(config: Resource, extension: String, generation: int) -> bool:
@@ -261,7 +283,8 @@ func _reject(config: Resource) -> bool:
 			{row[3]: valid, row[4]: Array([], TYPE_STRING, "", null)},
 			{row[3]: valid, row[4]: PackedByteArray()},
 			{row[3]: valid, row[4]: null},
-			_outer(row, {}, TYPE_STRING), {str(row[3]): valid},
+			_outer(row, {}, TYPE_STRING_NAME if row[1] == TYPE_STRING else TYPE_STRING),
+			{StringName(row[3]) if row[1] == TYPE_STRING else str(row[3]): valid},
 		]
 		if not row[5]:
 			invalid.append({row[3]: [first, null]})
@@ -289,6 +312,11 @@ func _reject(config: Resource) -> bool:
 			print("NATIVE_RESOURCE_ROWS_BOUNDARY inner_slots=256 total_slots=4096 accepted=true")
 			aggregate[&"overflow"] = full_row
 			invalid.append(_outer(row, aggregate))
+		if row[0] == &"labels":
+			var longest := "界".repeat(256)
+			if not _matches(config.call("echo_labels", {longest: [first]}), row, {longest: [first.get_instance_id()]}):
+				return false
+			invalid.append({row[3]: valid, longest + "界": valid})
 		if row[0] == &"paths":
 			var script := GDScript.new()
 			script.source_code = "extends Curve3D\n"
@@ -314,7 +342,7 @@ func _reject(config: Resource) -> bool:
 	var detached: bool = config.call("test_detached_rows") == true and config.get(&"paths") == paths
 	print("NATIVE_RESOURCE_ROWS_REFUSALS properties=", refused, " methods=", refused,
 		" staged_rollback=", rollback, " path_collision=", collision, " kotlin_snapshot=", detached)
-	return refused == 34 and rollback and collision and detached
+	return refused == 42 and rollback and collision and detached
 
 
 func _collect() -> void:

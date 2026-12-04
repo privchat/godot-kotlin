@@ -1576,6 +1576,10 @@ internal class ResourceGroupKey<K : Any>(
     }
 }
 
+internal val RESOURCE_TEXT_KEY = ResourceGroupKey(
+    GDEXTENSION_VARIANT_TYPE_STRING, { it: String -> it }, { CValue.Text(it) }, ::readStringGroupKey,
+)
+
 internal val RESOURCE_NAME_KEY = ResourceGroupKey(
     GDEXTENSION_VARIANT_TYPE_STRING_NAME, StringName::text, { CValue.Name(it.text) }, ::readNameGroupKey,
 )

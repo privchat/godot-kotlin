@@ -3,6 +3,7 @@ package test.project
 import godot.api.AudioStream
 import godot.api.Curve3D
 import godot.api.GLTFState
+import godot.api.LabelSettings
 import godot.api.PackedScene
 import godot.api.Resource
 import godot.api.SpriteFrames
@@ -10,6 +11,7 @@ import godot.api.Texture2D
 import godot.api.TileSetScenesCollectionSource
 import godot.api.asAudioStreamPlayerOrNull
 import godot.api.asAudioStreamPlaylist
+import godot.api.asLabelOrNull
 import godot.api.asPath3DOrNull
 import godot.scripting.Export
 import godot.scripting.Godot
@@ -21,16 +23,19 @@ class KotlinNativeResourceRows : Resource() {
     @Export var playlists: Map<NodePath, List<AudioStream?>> = mapOf()
     @Export var textures: Map<StringName, List<Texture2D>> = mapOf()
     @Export var paths: Map<NodePath, List<Curve3D>> = mapOf()
+    @Export var labels: Map<String, List<LabelSettings?>> = mapOf()
     @Export var tiles: Map<StringName, List<PackedScene?>> = mapOf()
 
     fun echo_playlists(value: Map<NodePath, List<AudioStream?>>): Map<NodePath, List<AudioStream?>> = value
     fun echo_textures(value: Map<StringName, List<Texture2D>>): Map<StringName, List<Texture2D>> = value
     fun echo_paths(value: Map<NodePath, List<Curve3D>>): Map<NodePath, List<Curve3D>> = value
+    fun echo_labels(value: Map<String, List<LabelSettings?>>): Map<String, List<LabelSettings?>> = value
     fun echo_tiles(value: Map<StringName, List<PackedScene?>>): Map<StringName, List<PackedScene?>> = value
 
     fun replace_playlists(value: Map<NodePath, List<AudioStream?>>) { playlists = value }
     fun replace_textures(value: Map<StringName, List<Texture2D>>) { textures = value }
     fun replace_paths(value: Map<NodePath, List<Curve3D>>) { paths = value }
+    fun replace_labels(value: Map<String, List<LabelSettings?>>) { labels = value }
     fun replace_tiles(value: Map<StringName, List<PackedScene?>>) { tiles = value }
 
     fun apply_playlists(root: Node): Boolean {
@@ -87,6 +92,15 @@ class KotlinNativeResourceRows : Resource() {
         for ((index, scene) in row.withIndex()) {
             if (scene != null && source.createSceneTile(scene, index.toLong()) != index.toLong()) return false
         }
+        return true
+    }
+
+    fun apply_labels(root: Node, key: String): Boolean {
+        val row = labels[key] ?: return false
+        val targets = row.indices.map { index ->
+            root.getNodeOrNull(NodePath("Label$index"))?.asLabelOrNull() ?: return false
+        }
+        for ((index, target) in targets.withIndex()) target.setLabelSettings(row[index])
         return true
     }
 

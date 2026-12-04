@@ -2204,13 +2204,23 @@ data class ResourceGroupShape(val outer: String, val inner: String?, val classNa
     val collectionName: String get() = if (isRow) "ResourceRows" else "ResourceGroups"
     val valueClass: String get() = "${collectionName}Value"
     val reader: String get() = (if (nullable) "nullable" else "required") + collectionName
-    val keyTypes: String get() = if (inner == null) "godot.scripting.$outer"
-        else "godot.scripting.$outer, godot.scripting.$inner"
+    val keyTypes: String get() = listOfNotNull(outer, inner).joinToString(", ") { key ->
+        if (key == "String") key else "godot.scripting.$key"
+    }
 
-    private fun keyConstant(key: String): String =
-        "godot.binding." + if (key == "NodePath") "RESOURCE_PATH_KEY" else "RESOURCE_NAME_KEY"
+    private fun keyConstant(key: String): String = "godot.binding." + when (key) {
+        "String" -> "RESOURCE_TEXT_KEY"
+        "NodePath" -> "RESOURCE_PATH_KEY"
+        "StringName" -> "RESOURCE_NAME_KEY"
+        else -> error("Unsupported resource key: $key")
+    }
 
-    private fun keyHint(key: String): Int = if (key == "NodePath") 22 else 21
+    private fun keyHint(key: String): Int = when (key) {
+        "String" -> 4
+        "NodePath" -> 22
+        "StringName" -> 21
+        else -> error("Unsupported resource key: $key")
+    }
 
     val hintString: String
         get() = if (inner == null) "${keyHint(outer)}:;28/23:24/17:$className"
@@ -2227,7 +2237,7 @@ data class ResourceGroupShape(val outer: String, val inner: String?, val classNa
 }
 
 val resourceGroupPattern = Regex("""Map<(NodePath|StringName), (Map<(NodePath|StringName), [A-Za-z_][A-Za-z0-9_]*\??>)>""")
-val resourceRowPattern = Regex("""Map<(NodePath|StringName), List<([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
+val resourceRowPattern = Regex("""Map<(String|NodePath|StringName), List<([A-Za-z_][A-Za-z0-9_]*)(\?)?>>""")
 
 fun resourceGroupShape(type: String): ResourceGroupShape? {
     resourceRowPattern.matchEntire(type)?.destructured?.let { (outer, className, nullable) ->

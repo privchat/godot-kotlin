@@ -13,6 +13,7 @@ func _rows() -> Array:
 			[&"textures", &"角色🎮", 0, &"Texture2D", GradientTexture2D.new(), GradientTexture2D.new(), false],
 			[&"paths", ^"Stages", 0, &"Curve3D", Curve3D.new(), Curve3D.new(), false],
 			[&"tiles", &"区域🎮", 0, &"PackedScene", PackedScene.new(), PackedScene.new(), true],
+			[&"labels", "界面 🎮", 0, &"LabelSettings", LabelSettings.new(), LabelSettings.new(), true],
 		]
 	return [
 		[&"animations", ^"Anim", &"walk", &"AnimationLibrary", AnimationLibrary.new(), AnimationLibrary.new(), true],
@@ -151,7 +152,7 @@ func _probe() -> void:
 			edited = (await _edit_leaf(resource, row, outer, null, row[5])) and edited
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 4 and ids.all(func(id: int): return not is_instance_id_valid(id))
+	var cleaned := ids.size() == rows.size() and ids.all(func(id: int): return not is_instance_id_valid(id))
 	get_undo_redo().clear_history(get_undo_redo().get_object_history_id(resource), false)
 	resource = null
 	var passed := seeded and metadata and edited and cleaned

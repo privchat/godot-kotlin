@@ -333,6 +333,7 @@ CodeEdit 对已写尾随 lambda 的裸调用、显式别名、包限定及扩展
 
 - 官方 beta3 CodeEdit 验收顶层显式泛型工厂的返回值导航。直接使用与局部推断均能定位准确的 Int 重载。缺失类型、遗漏更具体候选保持拒绝，已通过的限定调用和磁盘保全对照继续通过。 [无头专项](../logs/development/beta3-p0-round185-generic-factory-navigation/manifest.json)
 - 官方 beta3 CodeEdit 对限定的普通泛型调用收集显式类型实参依赖。超预算时，直接调用和局部推断都能跳到准确的重载。缺少类型或无法纳入更具体候选时拒绝跳转，磁盘源码保持一致。 [无头专项](../logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
+- 官方 beta3 验收普通 String 键的有序 Resource 行。`LabelSettings` 可经 Kotlin 方法和 Inspector 选择后用于真实 Label。空槽、顺序和重复项在撤销重做、文本及二进制重载后保留。错型和超过 256 个 Unicode 码点的键拒绝写入，公开行为与官方 .NET 版对照一致。 [双引擎实跑](../logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)
 - 官方 beta3 验收两层 Int64 键的 Int32 分组，支持必填和可空单元。Kotlin 方法及属性在解码时整组检查 Int32 范围，Inspector 在创建撤销记录前拒绝越界。八项 Inspector、资源持久化与旧 Int64 分组对照通过。`.tres` 重载后两边保留内层类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照为无类型内层字典，两种格式的数据值均一致。 [双引擎实跑](../logs/development/beta3-p0-round208-indexed-int32-groups/manifest.json)
 - 官方 beta3 的 Double 分组对照覆盖 Int64 和 String 外键、相邻大整数内键及空值，两边的 `.tres` 和 `.res` 均精确保留数据值。`.tres` 重载后两边都保留内层字典类型，`.res` 重载后 Kotlin 保留类型，本次官方 .NET 对照返回无类型内层字典。 [双引擎实跑](../logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)
 - 官方 beta3 通过普通 String 键的 Double 分组验收，外层保存为 STRING、内层保存为 INT 字典键，可空单元保留 NIL。Inspector 核对撤销重做，调用核对精确键和值及错误参数拒绝，标准版与官方 .NET 版资源值往返一致。 [双引擎实跑](../logs/development/beta3-p0-round192-text-key-weight-profiles/manifest.json)
