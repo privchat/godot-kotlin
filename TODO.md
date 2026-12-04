@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **P0-02 · 当前类标签的成员重载导航**。超预算项目中的 `this@当前类` 可导航到已证明的实例成员和跨文件扩展重载。官方 beta3 CodeEdit 在 4 和 274 个源码文件中验证同文件及跨文件的精确 Int 重载，未知标签与漏掉精确候选时拒绝跳转，未保存文本和磁盘保全。正式函数作用域专项通过。 [实跑证据](logs/development/beta3-p0-direct-this-label-navigation/manifest.json)
+
 - [x] **P0-04 · 播放列表和同步音频槽清空**。AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](logs/development/beta3-p0-stream-slot-clear/manifest.json)
 
 - [x] **P0-06 · 分支和 tracker 的 CRLF 差异显示**。本地分支比较和关联工作树 tracker 预览可区分 CRLF、LF 和字面反斜杠。官方 beta3 两个真实 Tools 菜单均由退出 1 转为 0，比对提交期间保全索引、引用和工作区。未保存缓冲区、差异上限、过滤及适配器释放回归通过。 [实跑证据](logs/development/beta3-p0-vcs-branch-tracker-crlf/manifest.json)

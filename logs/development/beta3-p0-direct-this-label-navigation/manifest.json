@@ -1,0 +1,102 @@
+{
+  "scope": "Official beta3 macOS headless CodeEdit. A labelled this may name the already-proven current top-level class, including a property chain leading to an imported extension overload.",
+  "base_commit": "e866d8d630d7f9cac23d4e576392fb0c11a27349",
+  "native_product_commit": "0d071830cc0d28131ca59880b856eae2599d7b2f",
+  "patch_sha256": "dd10e09cabd24b9f705821d30fb9ce94aa5690da6ee711a460761b95058f88df",
+  "native_rebuild": false,
+  "candidate_build": "./binding/gradlew -p binding --offline --console=plain --max-workers=1 editorCompletionPluginJar",
+  "baseline": {
+    "passed": false,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "642bfebe8e4c44002aee880bc439c590bfa74e1b20d9c1e85a3c368336080324",
+        "disk_preserved": true,
+        "source_count": 4,
+        "trace": [
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_control exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_label exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_control exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_label exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_RESULT exact=4 over_budget=false unknown_refused=false omitted_refused=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": false,
+        "engine_exit": 1,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "642bfebe8e4c44002aee880bc439c590bfa74e1b20d9c1e85a3c368336080324",
+        "disk_preserved": true,
+        "source_count": 274,
+        "trace": [
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_control exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_label exact=false refused=true buffer=true target= line=",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_control exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_label exact=false refused=true buffer=true target= line=",
+          "THIS_LABEL_NAVIGATION_OMITTED refused=true buffer=true",
+          "THIS_LABEL_NAVIGATION_RESULT exact=2 over_budget=true unknown_refused=true omitted_refused=true buffer=true closed=true failures=1"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "candidate": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "21fcd5fe55404bf44ed67eed75e9652b36aa5ceb7a85b50021a1ed64e00ed2db",
+        "disk_preserved": true,
+        "source_count": 4,
+        "trace": [
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_control exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_label exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_control exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_label exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_RESULT exact=4 over_budget=false unknown_refused=false omitted_refused=false buffer=true closed=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+        "compiler_jar_sha256": "21fcd5fe55404bf44ed67eed75e9652b36aa5ceb7a85b50021a1ed64e00ed2db",
+        "disk_preserved": true,
+        "source_count": 274,
+        "trace": [
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_control exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=same_file_label exact=true refused=false buffer=true target=res://scripts/debug_store.kt line=    fun rank(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_control exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_CASE case=chain_label exact=true refused=false buffer=true target=res://scripts/ZLexicalDecorator.kt line=fun LexicalItem.decorate(value: Int): Int = value",
+          "THIS_LABEL_NAVIGATION_OMITTED refused=true buffer=true",
+          "THIS_LABEL_NAVIGATION_RESULT exact=4 over_budget=true unknown_refused=true omitted_refused=true buffer=true closed=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "formal": {
+    "command": "parity/editor_tooling.py --only kbudgetpsifunctionscope",
+    "exit": 0,
+    "dev_check_timeout_seconds": 240,
+    "markers": [
+      "KOTLIN_BUDGET_PSI_FUNCTION_SCOPE parameter=true block=true inferred_local=true local=true this=true labelled_this=true labelled_chain=true safe=true alias=true mutable_refused=true invalid_initializer_refused=true duplicate_refused=true labelled_refused=true invisible_refused=true owner_omitted_refused=true overload_omitted_refused=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_PSI_FUNCTION_SCOPE_RESULT failures=0"
+    ]
+  },
+  "raw_archive_sha256": "347c36f05dac8a8669195b4ca86a07067e343a7cc408e48f0d9a8986bfb3051b"
+}

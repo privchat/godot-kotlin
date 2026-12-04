@@ -1041,7 +1041,10 @@ public final class SourceLookupShape {
         private boolean receiver(KtExpression receiver, int depth) {
             if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
-                return !authoredLambdaBody && instanceReceiver && explicitThis.getTargetLabel() == null;
+                // Only the receiver of the already proven author class may be named.
+                var label = explicitThis.getLabelName();
+                return !authoredLambdaBody && instanceReceiver
+                        && (explicitThis.getTargetLabel() == null || (owner != null && label != null && label.equals(owner.getName())));
             }
             if (receiver instanceof KtSuperExpression parent) {
                 var qualifier = parent.getSuperTypeQualifier();
