@@ -2998,6 +2998,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 冻结 `dc8bb92e0` 的脚本改名与删除均退出 0，真实无头编辑器的热重载也通过。工具实例和占位实例的修改均保留，焦点事件在源码无变化时不触发重载。正式第 4 步随后进入调试器验收。[原始退出码与日志](../logs/development/beta3-formal-dc8-lifecycle-hot-reload/manifest.json)
 
+冻结 `dc8bb92e0` 的正式第 4 步整组无头检查耗时 17,235 秒，退出 0。归档 312 个调试包装器的原始日志，Debug／Release 原生库门禁和 140 个场景 UID 检查均通过。正式流程已启动第 5 步 Debug 导出。[整步退出与原始日志](../logs/development/beta3-formal-dc8-stage4-complete/manifest.json)
+
 冻结 `87a9d1236` 的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](../logs/development/beta3-formal-87a9-compiler-context/manifest.json)
 
 冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)
