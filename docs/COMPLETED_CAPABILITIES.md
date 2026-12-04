@@ -2766,6 +2766,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 ## 官方 beta3 无头回归历史
 
+冻结 `d31c05758` 在正式第 4 步通过全局类缓存四项精确检查，以及 CodeEdit 第二标签初次补全与未保存修订。磁盘未改，整步继续运行。[原始证据](../logs/development/beta3-formal-global-class-and-second-tab/manifest.json)
+
 冻结 d8d50044 的第 4 步仅一个导航包装器超时，另 88 个已通过。算术整组实际复验 247.3 秒退出 0，已把该项外层时限从 180 调整至 390 秒。Analysis API 的 0、16 和 17 实参入口专项退出 0。
 
 [原始记录与复验](../logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json) 提前执行材质候选的 C# 整组对照，174 项中 173 项通过，纹理比较把非法层类型 3 判为合法。官方 beta3 确认有效类型为 0、1、2。已修正探针并让非法值进入拒绝用例，标准版和 .NET 专项均退出 0。Debug／Release 提前导出各运行 64 个打包场景。

@@ -1,0 +1,40 @@
+{
+  "source_commit": "d31c057580541d0db63f0a730c9df54a30d470c7",
+  "headless": true,
+  "scope": "Stage 4 official frozen revision, exact global class cache and the existing native CodeEdit initial/revised second-tab completion. Stage 4 overall was still in progress at capture.",
+  "initial_stages": {
+    "setup": 0,
+    "build": 0,
+    "verify_native_only": 0
+  },
+  "stage4_exit_at_capture": null,
+  "global_class_import_exit": 0,
+  "exact_classes": [
+    "KotlinEditorScriptProbe",
+    "KotlinItem",
+    "KotlinVisualShaderDefaultWidth",
+    "SyntaxStore"
+  ],
+  "editor_tooling_runner_status": "kcompilercompletion: passed",
+  "editor_failures": 0,
+  "second_tab": {
+    "initial_completion": true,
+    "revised_completion": true,
+    "disk_unchanged": true
+  },
+  "products_sha256": {
+    "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "80bff58cd3c0bdc070d18fd38021f05fc8ccc8888c3145879c118abf591b9e4e",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "21fcd5fe55404bf44ed67eed75e9652b36aa5ceb7a85b50021a1ed64e00ed2db"
+  },
+  "archive": {
+    "sha256": "8efc07aeceb8a206052ada599c6bacf8b5a920c744f564c136d8ec7010ae5671",
+    "members": {
+      "global-class-import.log": "6b9e9676d907a4e602480a6c84eb862d92640e08b35f8efb7833f15173d23093",
+      "kcompilercompletion.log": "09da85b24db887e2837681a24c305b1114ab07a09230bf0ab876c6c3589a6ab4",
+      "ci-dev-check.snapshot.log": "2d0fab51c502e68ed066be0245710f4b93a089b69f690f74641f7a16349b8bf3",
+      "unified.snapshot.log": "be9c91243333b78b9f32e2f8c251c39670652904cc71e354634800a8cfab6252"
+    }
+  }
+}
