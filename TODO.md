@@ -111,8 +111,9 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 ## 第三组 · 待执行的验收与发布
 
 - [ ] **统一回归**。从干净副本固定同一 SHA，完成官方 beta3 十步无头回归并归档退出码。冻结 bc505487 的安装、构建与 Kotlin/Native 门禁已通过，第 4 步在跑。
-  - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json)[正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json)第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
+  - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
   - Analysis API 的四个属性导航串行用例已按原断言实跑。整组复验 117.4 秒退出 0，原 100 秒上限已修正。[超时与复验](logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)
+  - 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过，关停故障原因待核实。[复验与原始故障](logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
   - 继续核对同一 SHA 的官方 C# 对照、Debug／Release 导出、Kotlin/Native 门禁及产物摘要。[验收规则](docs/SPEC.md#验收与发布) · [历史结果](docs/COMPLETED_CAPABILITIES.md#官方-beta3-无头回归历史)
 - [ ] **发布整体验收产物并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
