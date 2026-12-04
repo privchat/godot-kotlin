@@ -1,0 +1,59 @@
+{
+  "source_commit": "4af80959eed4169442f8d1b38c5b2d824adb2a64",
+  "headless": true,
+  "passed": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "10ec07c44c264d2acf1db00d6fe2c780bb34039a9cfb5334e3fd8ac99bf1e61e",
+  "editor_jar_sha256": "4f76b9b31a964294eec6a45028cfd2fccdc4f3240ebf600611bd0695f5490385",
+  "continuation_jar_sha256": "3d858d215f31884e559f30f22060253d3e7d04948c37bb4860c91b0b60d897a5",
+  "products_unchanged": true,
+  "exits": {
+    "candidate.build": 0,
+    "scene-uids": 0,
+    "branch-crlf": 0,
+    "tracker-crlf": 0,
+    "private-infix": 0,
+    "gridmap-shapes": 0,
+    "default-comparison": 0,
+    "sequence": 0
+  },
+  "checks": {
+    "branch": "VCS_BRANCH_PANEL changed=true visible=true identical=true invalid=true crlf=true budget=true removed=true repeated=true ok=true",
+    "tracker": "VCS_LINKED_PREVIEW changed=true visible=true matches=true same_tree=true divergent=true crlf=true refusal=true cleaned=true ok=true",
+    "infix": "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[5961, 5962, 5998, 5967, 5968, 6001, 5967, 5968, 6001, 5961, 5962, 5994, 5967, 5968, 6001] log=/private/tmp/godot-p0-infix-gridmap-default-git.BQ9cT7fb/private-infix.engine.log case=private-member-infix-step",
+    "gridmap": "GRIDMAP_SHAPE_WRITE written=true positioned=true replaced=true cleared=true saved=true preserved=true signaled=true released=true",
+    "navigation": "KOTLIN_BUDGET_DEFAULTED_RECEIVER dependent_default_refused=true interpolated_default_refused=true quoted_defaults=true numeric_defaults=true grouped_comparison_default=true signed_comparison_default=true",
+    "navigation_controls": "KOTLIN_BUDGET_DEFAULTED_RECEIVER direct=true grouped=true safe=true wrong_argument_refused=true computed_refused=true disk=true over_budget=true",
+    "native_gate": "verifyNativeOnly: 2959 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "scene_uids": "verify-scene-uids: 140 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)"
+  },
+  "raw_zip": {
+    "sha256": "bf195362ce11089046bb585e074e14716608a73f1175339dcc0da8edadd64bbd",
+    "members": {
+      "default-comparison.log": "b5beff72fb78ec79efa0389709f9410a50674e5e222b8d5a49778fc1792c5d8d",
+      "branch-crlf.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-infix.engine.log": "ba8f8c2cb882a4845eaeb0ac35c2480dbded3fae0f0e7a9a3e2e64e4abcc5238",
+      "gridmap-shapes.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "private-infix.log": "14201fd82b34ba5167236a64caef04182a97b212c7c5a6b3320259ef86cc1830",
+      "gridmap-shapes.engine.log": "48ad654a5f28c76ed864159817326938c60298c241e8e0b4cb7fc8734d51e376",
+      "private-infix.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "branch-crlf.log": "c6ed57ba261eefa68e99ec53d34d5a7bc93c0f5606fb493e0f04abec9b02ea46",
+      "before.sha256": "958710a3cb9e7dcb14901a97d4001b3bd88a4c85fa00b3989f67a5af19121c49",
+      "default-comparison.engine.log": "d8109fc108299ef0f638c5b87a348eabe695a8e1edaae4bc89ce72316dde8504",
+      "tracker-crlf.log": "a51da603ba9ffcd0a0cf5e16b587ff527048158de0a066b86c33b43376cc7df0",
+      "branch-crlf.engine.log": "49e89fb23f109fc87e72d68a225231c4ebddfdaf4646d649eb3e3c291199d48c",
+      "gridmap-shapes.log": "0274eb3f468fe9f94801a02cd3c4a6750449904097616d97f3eb513563ad0aa3",
+      "scene-uids.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "default-comparison.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "after.sha256": "958710a3cb9e7dcb14901a97d4001b3bd88a4c85fa00b3989f67a5af19121c49",
+      "source-sha": "17e1d38f9d5ae08712fa46ee4a523d8281984092a9254843cca8f14f3bc7d971",
+      "scene-uids.log": "b5c29ebf9c111a39823a4bda76b74c352845a431996019977eee4d2683794768",
+      "candidate.build.log": "e95f3015499379be2d1bcb45c212dbc28426c69433e42ffb5c1b43e2ad6a84c6",
+      "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tracker-crlf.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  }
+}
