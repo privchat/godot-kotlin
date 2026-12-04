@@ -111,8 +111,9 @@ def verify(workspace: Path, log: Path) -> None:
     log.write_text(output + f"\n[engine_exit {result.returncode}]\n")
     observed = output.split("Debugger Break, Reason: 'Breakpoint'")[1:]
     marker = "DEBUG_UNSIGNED_ROWS_DONE preserved=true nullable=true preview_only=true"
-    if result.returncode or "ERROR:" in output or len(observed) != len(GROUPS) or marker not in output:
-        raise RuntimeError(f"Wrong terminal stop count or changed call results; see {log}")
+    if (result.returncode or "ERROR:" in output or "ObjectDB instances were leaked" in output
+            or len(observed) != len(GROUPS) or marker not in output):
+        raise RuntimeError(f"Wrong terminal stop count, leaked objects, or changed call results; see {log}")
     for stop, (script, method, watches) in zip(observed, GROUPS, strict=True):
         frame = f"*Frame 0 - {anchors[script, method]} in function '{method}'"
         rows = [row.rstrip() for row in re.findall(r"^debug> (.*)$", stop, re.M)[:len(watches)]]

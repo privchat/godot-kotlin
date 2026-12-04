@@ -212,7 +212,7 @@ internal class ScriptStackFrame(
         val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return null
         val pointer = construct.invoke(cachedStringName("Expression").address) ?: return null
         val evaluator = VariantSlot.uninitialized(this)
-        // The Variant takes the evaluator's first reference (a RefCounted's `init_ref`), and destroying it frees it.
+        // constructObject3 owns a construction reference. The Object Variant holds a separate reference.
         alloc<COpaquePointerVar>().also { it.value = pointer }.let { holder -> toVariant.invoke(evaluator.pointer, holder.ptr) }
         try {
             val localInputs = locals().distinctBy { it.first }
@@ -264,6 +264,7 @@ internal class ScriptStackFrame(
             text
         } finally {
             evaluator.destroy()
+            RefCountBridge.release(pointer)
         }
     }
 
