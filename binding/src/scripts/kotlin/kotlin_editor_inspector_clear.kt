@@ -3,8 +3,8 @@ package test.project
 import godot.api.EditorInspector
 import godot.api.EditorInterface
 import godot.api.EditorPlugin
-import godot.api.Node
 import godot.scripting.GodotObject
+import godot.scripting.Node
 import godot.scripting.Tool
 
 @Tool
