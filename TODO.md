@@ -4,6 +4,8 @@
 
 ## 最近已验收
 
+- [x] **瓦片与导航主线组合复验**。干净提交 `0d071830c` 组合已经核验的原生库和编辑器组件。瓦片、Inspector 和两种索引规模的 when 导航均退出 0。首轮导航夹具缺少编译库，补齐后通过，夹具现在会提前报告缺件。[原始证据](logs/development/beta3-p0-main-tile-when-navigation/manifest.json)
+
 - [x] **P0-02 · when 接收者的 Elvis 导航**。when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直接回退调用推断。官方 beta3 CodeEdit 在 6 和 786 个源码文件中各验证四处精确跳转。更精确的回退超出单文件预算时，拒绝误跳到宽类型重载，保留未保存文本和磁盘。已登记无头常规门禁。 [实跑证据](logs/development/beta3-p0-when-elvis-subject-navigation/manifest.json)
 
 - [x] **本批主线同构建复验**。干净提交 `512bf0007` 通过 15 条命令。私有索引写入和区间调试、网格材质与 Inspector 清空、Git CRLF 差异、第二标签隔离和顶层工厂补全均通过。原生库与编辑器组件的前后摘要一致。[原始记录](logs/development/beta3-p0-main-inspector-material-codeedit/manifest.json)

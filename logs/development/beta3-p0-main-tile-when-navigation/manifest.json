@@ -1,0 +1,45 @@
+{
+  "source_commit": "0d071830cc0d28131ca59880b856eae2599d7b2f",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "native_sha256": "137eeb95f83b8b87d09aebd73632282a3e5e595f228c78d850680188ad634e45",
+  "editor_jar_sha256": "642bfebe8e4c44002aee880bc439c590bfa74e1b20d9c1e85a3c368336080324",
+  "product_hashes_unchanged": true,
+  "using_existing_verified_products": true,
+  "exits": {
+    "tile": 0,
+    "inspector": 0,
+    "when-elvis": 1,
+    "when-elvis-retry": 0,
+    "preflight-incomplete": 2
+  },
+  "why_replayed": "The isolated first run staged the compiler JAR without the required Kotlin/Native KLIB and cinterop. The fully staged products passed. The fixture now fails early on incomplete compilation inputs.",
+  "passed": true,
+  "raw_zip": {
+    "sha256": "6a9fdc1ea1aef39795ad0a7397cb61cc502346c5e6cb118bd45a40d591f87407",
+    "members": {
+      "tile.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "tile.log": "960643f8f9e6b43fcc36539e0121348dab481d8fce6e3eb8e627d006734b87cb",
+      "inspector.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "inspector.log": "0fcfef622e715c205e84fd81cffd41b3130743ada4f02350f0db886a22058d93",
+      "when-elvis.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "when-elvis.log": "7d8ffcb5cb810f1a3dbdda9b96c7e4b00794ecac3bd0fc76292f90c3537b64cd",
+      "when-elvis-retry.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "when-elvis-retry.log": "4fe7028132bf976b5d2a0d25c391b4d1a224cb8ae9146f70e2065464b28d8229",
+      "preflight-incomplete.exit": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "preflight-incomplete.log": "46a6bada77ec2ef6748b6d1d4bb5683981ebbcea44cd6e062557f21b7398abb4",
+      "source-sha": "ec61b9335cd519751a5e51595cb67dde67c2df56009b1c9e009a9b17d46b527a",
+      "initial-status": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "product-before.sha256": "8d5b2212683e0d18a1a3482561f1c30aa4d631c9c29d813c6bf24e4ad42566cb",
+      "product-after.sha256": "8d5b2212683e0d18a1a3482561f1c30aa4d631c9c29d813c6bf24e4ad42566cb",
+      "tile.engine.log": "bca28ab6a729b0d97f8904366afbfde09388a73b4396c240fcf50efa455713bd",
+      "when-elvis/small.engine.log": "3b2fd4281e040fe0253d015b7bcac9a3538f158ff5d0e4102a0f5a517c8ff71b",
+      "when-elvis/result.json": "7d8ffcb5cb810f1a3dbdda9b96c7e4b00794ecac3bd0fc76292f90c3537b64cd",
+      "when-elvis/large.engine.log": "ce595bace55918fb23c2e5f7f066a5ddf7c26819ba68969e01522258892eaa29",
+      "when-elvis-retry/small.engine.log": "5d2437626ab58aa8ec89ba52d49908a8fde0c4e85811934744b170034bde717c",
+      "when-elvis-retry/result.json": "4fe7028132bf976b5d2a0d25c391b4d1a224cb8ae9146f70e2065464b28d8229",
+      "when-elvis-retry/large.engine.log": "dc3120ffa6da39fc53397f0e7f9e59c05a8e9d6af0cb6d133400244c51e838e6",
+      "inspector/result.json": "72e3defcd9cd0f6d98a929c18404e37ad94fb7c6d36582b7f27695c40e52719a",
+      "inspector/engine.log": "4a753764a0dd96346af6a1877e448783c10f5c62d8aeeb769d826c39d50328d6"
+    }
+  }
+}

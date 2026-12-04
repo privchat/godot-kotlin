@@ -100,8 +100,18 @@ def main():
     parser.add_argument("--compiler-build-dir", type=Path, default=ROOT / "binding/build")
     parser.add_argument("--godot-app", type=Path, default=dev.ENGINE.parents[2])
     args = parser.parse_args()
+    compiler_build = args.compiler_build_dir.resolve()
+    native_classes = compiler_build / "classes/kotlin/macosArm64/main"
+    required = (
+        compiler_build / "compiler-tools/godot-editor-completion.jar",
+        native_classes / "klib/godot-kotlin-binding",
+        native_classes / "cinterop/godot-kotlin-binding-cinterop-godot",
+    )
+    missing = [str(product) for product in required if not product.exists()]
+    if missing:
+        parser.error("missing editor completion build products: " + ", ".join(missing))
     args.out.mkdir(parents=True, exist_ok=True)
-    results = [run(profile, args.out, args.native_root.resolve(), args.compiler_build_dir.resolve(), args.godot_app.resolve())
+    results = [run(profile, args.out, args.native_root.resolve(), compiler_build, args.godot_app.resolve())
                for profile in (("small", "large") if args.profile == "both" else (args.profile,))]
     report = {"passed": all(result["passed"] for result in results), "results": results}
     (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n")
