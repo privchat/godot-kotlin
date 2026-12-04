@@ -1,0 +1,87 @@
+{
+  "source_commit": "dbe69d0ef7d78b6f3cea2f4db753c0121b997905",
+  "headless": true,
+  "stage": 4,
+  "suite": "Linked worktree recovery and expanded file groups",
+  "frozen_ci_state_at_capture": "running",
+  "groups": {
+    "recovery": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_RECOVERY_RESULT cases=26 failures=0",
+        "LINKED_PULL_APPLY_RESULT cases=19 failures=0"
+      ]
+    },
+    "sealed": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_SEALED_RESULT cases=12 failures=0"
+      ]
+    },
+    "pending-preimages": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_PENDING_PREIMAGES_RESULT cases=10 failures=0"
+      ]
+    },
+    "journal-proof": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_JOURNAL_PROOF_RESULT cases=7 failures=0"
+      ]
+    },
+    "tree-spelling": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_TREE_SPELLING_RESULT cases=8 failures=0"
+      ]
+    },
+    "extended": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_EXTENDED_RESULT cases=10 failures=0"
+      ]
+    },
+    "large": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_LARGE_RESULT cases=10 failures=0"
+      ]
+    },
+    "deep": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DEEP_RESULT cases=13 failures=0"
+      ]
+    },
+    "deep-changes": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_DEEP_CHANGES_RESULT cases=11 failures=0"
+      ]
+    },
+    "expanded": {
+      "exit": 0,
+      "markers": [
+        "LINKED_PULL_EXPANDED_RESULT cases=12 failures=0"
+      ]
+    }
+  },
+  "archive": {
+    "sha256": "e69f38e55056429dc01d836afa30222d6af683e1656f5ed1ddfbb54c5bb25c1a",
+    "members": {
+      "linked-pull-recovery.log": "bcd9b1463319e4b8fbec4f00510d2076cf064836b1dce9524d0a69201c150101",
+      "linked-pull-sealed.log": "7d23e844b73f00143818c1d364fab901d808c7c39e20e99f596fad9a43cffd7a",
+      "linked-pull-pending-preimages.log": "21f9c35900b06665e7feeb1770697f0a2b2a9a7b796ff6af8ede3fd083f5d0d2",
+      "linked-pull-journal-proof.log": "97deb756f2999f065ab7e7c7041b23724c39efd88e78db8c3b8fdebcd01891f7",
+      "linked-pull-tree-spelling.log": "6b15a686ccdd9817e23bf98859ac132193a49a08a26e0b6c59141d2b2fe570a8",
+      "linked-pull-extended.log": "0cb130b35005a27b7a4acfbbe4591b7e23b8753acb26c5839a52bfb314d574f0",
+      "linked-pull-large.log": "aea39b55a6b2ce5127121ad9b551d4e6c429d35ded9597b3cc59775c213d09ae",
+      "linked-pull-deep.log": "49360c4e49ed138c119aa90c771626fb9d14b7809aa755ff02a1bbbb185569be",
+      "linked-pull-deep-changes.log": "f9c1f29d218edebde59ee8799fee1147936ef690259a6b20de8785df18495ce6",
+      "linked-pull-expanded.log": "643198a20e9a8a574b8461e741ecb7949f54a84226d8d80f57da5650a39c3ecd",
+      "ci-results-snapshot.json": "954076080fa38d17969347e218a6d7e00740d1bc0cc87a31df4f8d7f88e7ac11",
+      "unified.snapshot.log": "1a349f9e8ead3da887231b2802d182bd3924d748c9b710dca846284867fdfa99"
+    }
+  }
+}

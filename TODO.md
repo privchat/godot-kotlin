@@ -34,6 +34,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 第 4 步预算专项修复后用原断言无头复验通过。短缓冲此前在候选闭包阶段提前拒绝，未进入 Kotlin 编译；修复后真实成员、扩展和属性均保留。整轮仍需在新冻结提交验证。[追踪](logs/development/beta3-p0-bound-prefix-menu-budget/diagnosis.json) · [专项复验](logs/development/beta3-p0-bound-prefix-menu-budget/manifest.json)
   - 新冻结 `87a9d1236` 的前三步均退出 0。第 4 步的全局类缓存、编译器大型项目及第二标签初次补全和未保存修订通过，磁盘不变。大型项目套件单独退出 0，[官方原始记录](logs/development/beta3-formal-87a9-codeedit-graph/manifest.json)
   - 冻结 `87a9d1236` 的整轮在第 4 步结束，最终退出 1，第 5 至 10 步未启动。两处失败导航已专项复验通过。已从推送过的 `dbe69d0ef` 干净副本启动新一轮十步验收。 [正式退出码与后续启动证据](logs/development/beta3-formal-87a9-final/manifest.json)
+  - 新冻结 `dbe69d0ef` 的第 4 步已通过初期十组 Git 工作树核销，覆盖 138 个恢复、目录、路径和文件测试。整步继续运行。 [原始退出记录](logs/development/beta3-formal-dbe-linked-files/manifest.json)
   - 同一冻结提交的编译器上下文四组均退出 0，覆盖派发、作用域、实参与超预算精确拒绝。已核对与第二标签复验使用相同的原生库及编译器宿主。 [原始证据](logs/development/beta3-formal-87a9-compiler-context/manifest.json)
   - 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](logs/development/beta3-formal-function-invoke-proof/manifest.json)
   - 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
