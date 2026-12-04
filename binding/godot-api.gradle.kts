@@ -1978,6 +1978,13 @@ val typedAnimationNameMethods = mapOf(
     "AnimationPlayer.get_queue" to "getQueuedAnimationNames",
 )
 
+/** Mesh surface reads can preserve packed kinds without changing existing List<Any?> callers. */
+val packedMeshSurfaceMethods = mapOf(
+    "Mesh.surface_get_arrays" to "surfaceGetPackedArrays",
+    "SurfaceTool.commit_to_arrays" to "commitToPackedArrays",
+    "ImporterMesh.get_surface_arrays" to "getSurfacePackedArrays",
+)
+
 data class GltfIndexDictionary(val name: String, val valueType: String, val builtin: String)
 
 val gltfIndexDictionaries = mapOf(
@@ -2077,6 +2084,24 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
                 append(indent).append("fun ${target}set${shape.name}(values: $dictionary) =\n")
                 append(indent).append("    EngineCall.void($arguments, $writer)\n")
             }
+        }
+        packedMeshSurfaceMethods["${member.declaring}.${member.engineName}"]?.let { name ->
+            check(member.returnType == "Array" && !member.isStatic)
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            val args = if (member.writers.isEmpty()) arguments else "$arguments, ${member.writers.joinToString()}"
+            append(indent).append("/** Detached mesh rows with the engine's original packed Variant kinds. */\n")
+            append(indent).append("fun $target$name(${member.parameters.joinToString()}): List<godot.scripting.PackedArray?> =\n")
+            append(indent).append("    EngineCall.packedMeshSurface($args)\n")
+        }
+        if (member.declaring == "SurfaceTool" && member.engineName == "create_from_arrays") {
+            check(member.parameters.size == 2 && member.parameters[0] == "arrays: List<Any?>" &&
+                member.returnType == null && !member.isStatic)
+            val arguments = triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs)
+            append(indent).append("/** Set a 3D surface after checking its packed slots, before clearing existing geometry. */\n")
+            append(indent).append("fun ${target}createFromPackedArrays(arrays: List<godot.scripting.PackedArray?>, ")
+                .append(member.parameters[1]).append(") =\n")
+            append(indent).append("    EngineCall.void($arguments, godot.binding.surfaceToolArraysSArg(arrays, ")
+                .append("primitiveType), ").append(member.writers[1]).append(")\n")
         }
         val typedName = typedAnimationNameMethods["${member.declaring}.${member.engineName}"]
         if (typedName != null) {

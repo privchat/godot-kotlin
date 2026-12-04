@@ -1058,6 +1058,8 @@ BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版
 
 SpriteFrames 可定时播放的空白帧。SpriteFrames 支持插入和替换空纹理帧。官方普通版、C# 与 Kotlin 对照的九项结果与三个播放序列一致。空白帧保持时长，活动播放位置、相邻帧及索引保全，文本和二进制资源往返后仍可播放。超宽索引在派发前拒绝。三项正式门禁均退出 0。 [实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)
 
+网格表面精确打包数组往返。SurfaceTool、ImporterMesh 和 ArrayMesh 保留原生 packed 槽类型，同时保留原 List 接口。官方普通版、C# 与 Kotlin 的六项行为一致，覆盖 Float32 自定义槽、网格拓扑、文本与二进制资源重载及引用释放。Kotlin 在清理现有网格前拒绝错型、长度错误及越界索引，三项专项均退出 0。 [实跑证据](../logs/development/beta3-p0-packed-mesh-surfaces/manifest.json)
+
 干净提交 `e97738829` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-rethrow-contains-sprite-renames/manifest.json)
 
 干净提交 `577ddc261` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-branch-sign-icons-conflict/manifest.json)

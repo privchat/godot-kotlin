@@ -290,6 +290,8 @@ RenderingServer 与六类相机、画布、灯光、视口和可见对象的 132
 
 `SurfaceTool.setMaterial(material: Material?)` 和 `MeshDataTool.setMaterial(material: Material?)` 接受空值以清除下一次提交的表面材质。已提交网格保留自己的材质引用，工具保留几何与索引。 [官方 C# 对照](../logs/development/beta3-p0-builder-material-clear/manifest.json)
 
+`SurfaceTool.commitToPackedArrays()`, `ImporterMesh.getSurfacePackedArrays(surface)` and `Mesh.surfaceGetPackedArrays(surface)` return detached `List<PackedArray?>` snapshots indexed by `Mesh.ArrayType`. These snapshots can be passed to the existing `ImporterMesh.addSurface` and `ArrayMesh.addSurfaceFromArrays` methods. Preserve the native format flags when moving custom channels between meshes. `SurfaceTool.createFromPackedArrays` takes 3D surfaces and validates the packed types, slot lengths, and index range before replacing the tool's state. SurfaceTool reads one to four Float32 components per custom channel. Its native Byte/Half custom extraction remains unavailable.
+
 `ItemList.setItemIcon`、`PopupMenu.setItemIcon`、`TreeItem.setIcon` 和 `TreeItem.setIconOverlay` 接受 `Texture2D?`。传空仅清除选定条目或列的图标，选择、勾选及同级条目保留。 [官方 C# 对照](../logs/development/beta3-p0-ui-item-icon-clear/manifest.json)
 
 `SpriteFrames.addFrame` 与 `SpriteFrames.setFrame` 的纹理参数接受 `Texture2D?`。空纹理占用真实帧索引并保留时长，`AnimatedSprite2D` 到达该帧时保持空白。已验证播放位置保全、资源往返及超宽索引拒绝。[实跑证据](../logs/development/beta3-p0-sprite-blank-frames/manifest.json)

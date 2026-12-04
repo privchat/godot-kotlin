@@ -10763,6 +10763,22 @@ def verify_sprite_blank_frames():
     print("Sprite frames: blank frames, preserved timing, playback and persistence")
 
 
+PACKED_MESH_SURFACES_WORKFLOW = (
+    "PACKED_MESH_SURFACES loss=true transfer=true geometry=true text=true binary=true released=true"
+)
+
+
+def verify_packed_mesh_surfaces():
+    name = "packed-mesh-surfaces"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/packed-mesh-surfaces/probe.gd")], name, timeout=45)
+    if ("PACKED_MESH_SURFACES_RESULT failures=0" not in output or PACKED_MESH_SURFACES_WORKFLOW not in output
+            or "PACKED_MESH_SURFACES_NATIVE rejected=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Packed mesh surface transfer failed; see logs/development/{name}.log")
+    print("Packed mesh surfaces: preserved native slots through builders and resource storage")
+
+
 def verify_meshlibrary_null_slots():
     name = "meshlibrary-null-slots"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
@@ -14745,6 +14761,7 @@ def main():
         verify_builder_material_clear()
         verify_ui_item_icon_clear()
         verify_sprite_blank_frames()
+        verify_packed_mesh_surfaces()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_rendering_integer_widths()

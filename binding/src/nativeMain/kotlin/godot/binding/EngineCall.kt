@@ -503,6 +503,30 @@ internal object EngineCall {
             else -> error("Generated API call ${site(type, name)} expected ARRAY but the engine answered $value")
         }
 
+    /** Read only packed or NIL mesh slots; general Array reads retain their existing List representation. */
+    fun packedMeshSurface(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): List<godot.scripting.PackedArray?> {
+        var slots: List<godot.scripting.PackedArray?>? = null
+        ContainerNesting.allowing {
+            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
+                check(answer is SArg.Items && answer.packedType == null) {
+                    "${site(type, name)} expected an Array of packed mesh slots"
+                }
+                val values = variantValue(answer, preservePacked = true) { site(type, name) } as List<*>
+                check(values.isEmpty() || values.size == godot.api.Mesh.ArrayType.MAX.value.toInt()) {
+                    "${site(type, name)} returned an incorrect mesh slot count"
+                }
+                slots = values.mapIndexed { slot, value ->
+                    if (value == null) null else checkNotNull(value as? godot.scripting.PackedArray) {
+                        "${site(type, name)} returned a non-packed mesh slot at $slot"
+                    }
+                }
+            }
+        }
+        return checkNotNull(slots) { "${site(type, name)} did not return packed mesh slots" }
+    }
+
     /**
      * P5-332 — a `typedarray::E` answer whose element is a value, declared as `List<E>` the way C# declares
      * `Godot.Collections.Array<E>` for the same dump entry (bindings_generator.cpp:5012-5020). Every element is

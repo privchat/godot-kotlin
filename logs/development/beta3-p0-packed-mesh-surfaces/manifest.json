@@ -1,0 +1,134 @@
+{
+  "base": "36d17dab306244f3706a505ebc0d2092cfdf4dec",
+  "patch": "9048f9c12292d11e0489f2c6304e98afb542373887a049581a8a13bcd2460e18",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "standard_archive": {
+    "size": 61116821,
+    "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
+  },
+  "mono_archive": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "engine_standard_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "engine_mono_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "signatures": {
+    "standard": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "mono": {
+      "exit": 0,
+      "seconds": 0.4
+    }
+  },
+  "native_sha256": "4256c79588494985813c7871bb7a82537a0b658807ad60db8b7d2b351435f60e",
+  "native_product_unchanged": true,
+  "packed_mesh_surfaces": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "PACKED_MESH_SURFACES loss=true transfer=true geometry=true text=true binary=true released=true"
+      ],
+      "native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-packed-mesh-surfaces-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.5,
+      "workflow": [
+        "PACKED_MESH_SURFACES loss=true transfer=true geometry=true text=true binary=true released=true"
+      ],
+      "native": [
+        "PACKED_MESH_SURFACES_NATIVE rejected=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-packed-mesh-surfaces-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "gates": {
+    "packed-mesh-surfaces": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-packed-mesh-surfaces.log",
+      "engine_log": "formal-packed-mesh-surfaces.engine.log"
+    },
+    "mesh-blend-shapes": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-mesh-blend-shapes.log",
+      "engine_log": "formal-mesh-blend-shapes.engine.log"
+    },
+    "builder-material-clear": {
+      "exit": 0,
+      "seconds": 0.4,
+      "log": "formal-builder-material-clear.log",
+      "engine_log": "formal-builder-material-clear.engine.log"
+    }
+  },
+  "passed": true,
+  "checks": {
+    "stock-confirmed": 0,
+    "dotnet-confirmed": 0,
+    "generator-final": 0,
+    "candidate.build": 0,
+    "acceptance": 0
+  },
+  "raw_sha256": "643f7c8858d75a30439b6accaaa5e2b5085b2d9959523609ea29fce04b57ce9a",
+  "raw_members": {
+    "source-sha": "c25988181e2ff0f64f02f6aa93785f5dfa5658cb71188c9e5ebdf63c1c7cd7e0",
+    "packed-mesh-surfaces.patch": "9048f9c12292d11e0489f2c6304e98afb542373887a049581a8a13bcd2460e18",
+    "generator-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "generator-final.log": "2e6a5fad0137cafab5ecbac7355442937869864b59683c3f7c81099678d45631",
+    "generated-signatures.log": "8d79d02728f03eeeeef591809a2c702975b768cd4ad0a11250c0c8dfe0456356",
+    "stock-codesign.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stock-confirmed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "stock-confirmed.log": "6ecda4048afaf658ca8b1d0e186d51b9ddf61f820e5d61d0470dc5aaf70f8a5c",
+    "dotnet-confirmed.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "dotnet-confirmed.log": "d071bcd6fd14371e0c89500692854c77223ad97b570ba6d6bc3f51aa81447788",
+    "dotnet-confirmed/logs/dotnet-build.log": "98a8c8f19ed1cd405c2d73661491b4778001342a8a64fe3c5fa329e131dee73a",
+    "dotnet-confirmed/logs/official-engine-codesign.log": "15c04b6298e83b9cf9823f56e875338fe777f668ac0d793be724abfaca738761",
+    "control.py": "95beddcea0caa403468a2ffc7a40d255934b6bfdf84becb1d069db675e7e3a48",
+    "build.zsh": "06c55bbb7a388d2548cd9748a9484957a2814c3790a3d499d7d55d4b3f93f279",
+    "accept.zsh": "7e3257c591375bcc72b07988ff2c43a437f577744265d4ce2c1275070df42190",
+    "accept.py": "9ed89bb1ae92b020d3d09c859348ea3cea92323de4868436c709c4bb20dba199",
+    "package.py": "1465467c09c60ec4ef40053521708d2fe7214d1d494faeac1c1b0618098f37f5",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.log": "4b300c4ae2dccaa805d44cd1a52097a82d9b86ee5a1a7901a904e4a9e6a7fdb2",
+    "acceptance.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "acceptance.log": "c0fcf3402ff07036c1153bb3897a2cd03a15109ebadb140910bb386b94b45f03",
+    "acceptance/csharp-reference-packed-mesh-surfaces-csharp.log": "ef77cdac298d700e17f56394ae34ea4f687aa79f60276702e8bf4c7e872b862b",
+    "acceptance/csharp-reference-packed-mesh-surfaces-kotlin.log": "1bc9bc1f54ff593b096b77425efa83f9f9ff4c8c255961342bb09ac2137b6a3e",
+    "acceptance/formal-builder-material-clear.engine.log": "26bde2a59880244561fc13cfcd83f5b9680cdf38d1f74f549210611eee21b77b",
+    "acceptance/formal-builder-material-clear.log": "880f17f7b970db519ff92902123ecc90624390a701479bf1b6a519aa074f0942",
+    "acceptance/formal-mesh-blend-shapes.engine.log": "456772f3fdd116a5287fc8549d6027a507bfad3fcbe152db78b32aafc81dd0b4",
+    "acceptance/formal-mesh-blend-shapes.log": "1e2d2381d6177cdc31807e0b86d2ac9ec54eb28fb183724da40fe6ff69cd94dc",
+    "acceptance/formal-packed-mesh-surfaces.engine.log": "2f8f162e2aafea84c1e3165841aa7773ea26765ecce027485cb408699d337013",
+    "acceptance/formal-packed-mesh-surfaces.log": "d9d93a4e4b761f83a5ebae49371e0d35f7db45e2cac744e39fe327dd5c83a856",
+    "acceptance/mono-engine-codesign.log": "d1c7a86ea731b54952b4f47ec1616355f89c19cc642c7df3bc771ca07decd6e2",
+    "acceptance/result.json": "1c1a9566a0913134ab59993269101c3d0c8a6f51819f2c37b6672ecf93afecdc",
+    "acceptance/standard-engine-codesign.log": "bd3d8edbccf890fd03b61b4ded0d30675f2bb46dd995a9eac48d07aef9e969bc"
+  }
+}
