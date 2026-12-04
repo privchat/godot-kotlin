@@ -10109,6 +10109,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                             "_import_node" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node")
                             else -> listOf("GLTFState", "Image", "String", "String", "Float")
                         }
+                "_run" -> engineDerives(script.baseType, "EditorExportPlatformExtension") &&
+                    method.arguments.map { it.type }.let { args ->
+                        args.size == 3 && args[0] == "EditorExportPreset" && args[1] in setOf("Int", "Long") &&
+                            args[2] in setOf("Long", "Int", "UInt", "ULong", "godot.api.EditorExportPlatform.DebugFlags")
+                    }
                 "_export_project", "_export_pack", "_export_zip", "_export_pack_patch", "_export_zip_patch" ->
                     engineDerives(script.baseType, "EditorExportPlatformExtension") &&
                         method.arguments.map { it.type }.let { args ->

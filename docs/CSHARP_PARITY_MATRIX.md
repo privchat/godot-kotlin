@@ -528,6 +528,8 @@ beta3 无头转换接收者和导航对照通过。expanded Pull 同设备顺序
 
 原生 Remote Deploy 菜单接受正常设备数量，超宽 Kotlin 回调结果回到 0，注销时清空条目并释放图标。 [官方 C# 对照](../logs/development/beta3-p0-export-device-count/manifest.json)
 
+自定义导出平台的本地设备运行回调校验 Error 返回值。真实 Remote Deploy 菜单中，正负 2³²、48 和 −1 均报告失败，可以恢复到正常成功。有效成功和失败与官方 C# 对照一致，注销后菜单、图标及脚本实例均释放。测试设备只返回状态。 [实跑证据](../logs/development/beta3-p0-local-device-export-status/manifest.json)
+
 同一干净提交经官方 beta3 测过解构 lambda 导航、多个固定 HTTPS 子模块的 TLS 代理认证、StringName 复数翻译列表以及导入预设菜单。 [联合验收](../logs/development/beta3-p0-round128-combined/manifest.json)
 
 导入预设数量在交给引擎前保留 Int32 值域。官方 C# 与 Kotlin 的 Import Dock 均显示默认项和两项有效预设。Kotlin 的两个超宽结果按原生默认值处理，两个导入器实例全部释放。 [专项](../logs/development/beta3-p0-import-preset-width/manifest.json)
