@@ -433,6 +433,9 @@ private val inspectableListClasses = setOf(
     ArrayList::class, OwnedList::class, emptyList<Any?>()::class, listOf(Unit)::class,
     arrayOf(Unit, Unit).asList()::class, arrayListOf(Unit).subList(0, 1)::class,
 )
+private val inspectableSetClasses = setOf(
+    HashSet::class, LinkedHashSet::class, emptySet<Any?>()::class, setOf(Unit)::class,
+)
 private val inspectableMapClasses = setOf(
     HashMap::class, LinkedHashMap::class, OwnedMap::class,
     emptyMap<String, Any?>()::class, mapOf("" to Unit)::class,
@@ -447,7 +450,7 @@ private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budg
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
     is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
-    is List<*>, is Map<*, *> -> debugCollection(value, depth, budget)
+    is List<*>, is Set<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
     is godot.scripting.StringName -> if (budget.text(value.text.length)) CValue.Name(value.text) else null
@@ -660,6 +663,12 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
             if (!budget.enter(depth, value.size)) return null
             CValue.Items(value.map { debugCollectionItem(it, depth + 1, budget) ?: return null })
         }
+        is Set<*> -> {
+            // Use the stored iteration order and never call author-defined Set accessors.
+            if (value::class !in inspectableSetClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
+            if (!budget.enter(depth, value.size)) return null
+            CValue.Items(value.map { debugCollectionItem(it, depth + 1, budget) ?: return null })
+        }
         is Map<*, *> -> {
             if (value !is FileDictionarySnapshot && value::class !in inspectableMapClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             debugDictionary(value, depth, budget)
@@ -670,7 +679,7 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
 
 private fun debugValueFallback(value: Any?): String? = when (value) {
     null -> null
-    is List<*>, is Map<*, *> -> DEBUG_COLLECTION_UNAVAILABLE
+    is List<*>, is Set<*>, is Map<*, *> -> DEBUG_COLLECTION_UNAVAILABLE
     is Pair<*, *>, is Triple<*, *, *> -> "<tuple unavailable>"
     is Throwable -> value::class.simpleName ?: "Throwable"
     is Enum<*> -> value.name
@@ -702,7 +711,7 @@ internal fun debugValue(value: Any?): CValue {
     snapshotDebugTuple(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }
     snapshotDebugPackedArray(value)?.let { return it }
-    if (value is List<*> || value is Map<*, *>) {
+    if (value is List<*> || value is Set<*> || value is Map<*, *>) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
         return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->

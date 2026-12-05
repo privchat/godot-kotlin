@@ -486,6 +486,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `GodotObject.getOwnedMeta(owner, name, default)` 可读取顶层 `RefCounted` 和 `Callable` 元数据，按脚本实例保留引擎引用。可提前调用 `release()`，也可由脚本实例销毁回收。普通对象仍使用存活检查，空回调返回空值。无所有者的查询仍拒绝这两类结果。生成 API 在返回值销毁前清除临时 Callable 借用。官方 beta3 对照覆盖删除原元数据后调用、提前释放、所有者销毁和重复拒绝后的借用归零。[无头验证脚本](../parity/owned-metadata/probe.gd)
 
+`GodotObject.getMetaSnapshot(owner, name, default)` 读回复合元数据快照并由脚本实例持有嵌套 RefCounted。`GodotObject.setMetaSnapshot(name, value)` 写回受支持的类型化 Variant，传 null 清空。打包值和嵌套字典保留原标签，不受支持或已释放的输入在替换当前内容前被拒绝。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
+
 `Callable.callResult(owner, ...)` 从 Godot 返回成功调用的 Variant。成功的 NIL 对应空值，过期回调和拒绝调用抛出错误。打包数组和受支持的字典类型标签得到保留，顶层引用计数对象与回调由调用方脚本实例持有。官方 beta3 .NET 对照覆盖计算结果、空值、新建资源、返回后再调用的回调、提前释放和所有者销毁。[无头验证脚本](../parity/callable-result/probe.gd)
 
 `ResourceLoader.loadThreadedProgress(path)` 返回同一次引擎轮询所得状态和进度。Kotlin 在 Godot 输出数组释放前复制进度。已完成的载入对照官方 beta3 C# 的 1.0，已收取和从未请求的路径均返回无效状态与 0.0。[无头验证场景](../test-project/scene/threaded_probe.gd)

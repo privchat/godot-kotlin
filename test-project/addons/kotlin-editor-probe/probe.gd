@@ -19180,6 +19180,13 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var copied_local_result_ok := await _await_compiler_options(editor, copied_local_result, 4, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var sibling_local_result := named_local_header + "    fun relay(input: P5260Subject): P5260Subject = localFactory(input)\n    relay(preferred).p5260Pick" + call_suffix
 	var sibling_local_result_ok := await _await_compiler_options(editor, sibling_local_result, 4, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var local_result_arm := "{\n        fun local(input: P5260Panel): P5260Subject = input.resolve(3)\n        local(panel)\n    }"
+	var if_local_result := branch_prefix + "    (if (flag) " + local_result_arm + " else panel.current)" + branch_suffix
+	var if_local_result_ok := await _await_compiler_options(editor, if_local_result, 5, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var when_local_result := branch_prefix + "    (when {\n        flag -> " + local_result_arm + "\n        else -> panel.current\n    })" + branch_suffix
+	var when_local_result_ok := await _await_compiler_options(editor, when_local_result, 8, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var try_local_result := branch_prefix + "    (try " + local_result_arm + " catch (failure: IllegalStateException) { panel.current })" + branch_suffix
+	var try_local_result_ok := await _await_compiler_options(editor, try_local_result, 5, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
@@ -19198,7 +19205,8 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		" grouped_invoke=", grouped_invoke_ok, " conditional_invoke=", conditional_invoke_ok, " property_invoke=", property_invoke_ok,
 		" indexed_invoke=", indexed_invoke_ok, " asserted_invoke=", asserted_invoke_ok, " returned_invoke=", returned_invoke_ok,
 		" safe_qualified_invoke=", safe_qualified_invoke_ok, " dot_qualified_invoke=", dot_qualified_invoke_ok, " safe_nested_invoke=", safe_nested_invoke_ok,
-		" named_local_result=", named_local_result_ok, " copied_local_result=", copied_local_result_ok, " sibling_local_result=", sibling_local_result_ok)
+		" named_local_result=", named_local_result_ok, " copied_local_result=", copied_local_result_ok, " sibling_local_result=", sibling_local_result_ok,
+		" if_local_result=", if_local_result_ok, " when_local_result=", when_local_result_ok, " try_local_result=", try_local_result_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
 		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
 		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok \
@@ -19211,7 +19219,8 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		and grouped_invoke_ok and conditional_invoke_ok and property_invoke_ok \
 		and indexed_invoke_ok and asserted_invoke_ok and returned_invoke_ok \
 		and safe_qualified_invoke_ok and dot_qualified_invoke_ok and safe_nested_invoke_ok \
-		and named_local_result_ok and copied_local_result_ok and sibling_local_result_ok
+		and named_local_result_ok and copied_local_result_ok and sibling_local_result_ok \
+		and if_local_result_ok and when_local_result_ok and try_local_result_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

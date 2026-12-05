@@ -2814,6 +2814,24 @@ def compare_owned_metadata(binary, project, env, dev):
     return result
 
 
+def compare_typed_metadata(binary, project, env, dev):
+    driver = ROOT / "parity/owned-metadata/typed.gd"
+    reference = project / "typed_owned_metadata_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_owned_metadata.kt", "OwnedMetadataReference.cs"))
+    report = {}
+    for language, engine, workspace, probe in (
+            ("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-typed-owned-metadata-{language}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=60)
+        report[language] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "TYPED_METADATA"),
+                            "diagnostics": dev.export_log_errors(output), "log": log.name,
+                            "passed": code == 0 and dev.typed_metadata_passed(output, shared=language == "csharp")}
+    report["passed"] = all(case["passed"] for case in report.values())
+    return report
+
+
 def compare_stream_packet_variants(binary, project, env, dev):
     driver = ROOT / "parity/stream-packet-variants/probe.gd"
     reference = project / "stream_packet_variants_probe.gd"
@@ -5982,6 +6000,44 @@ def compare_editor_warnings(binary, project, env, dev):
     return report
 
 
+def compare_inspector_clipboard(engine, project, env, dev, languages=("csharp", "kotlin")):
+    name = "inspector-clipboard-resource"
+    scripts = {
+        "csharp": "InspectorClipboardResourceReference.cs",
+        "kotlin": "kotlin_inspector_clipboard_resource.kt",
+    }
+    expected = ["CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true "
+                "nil=true node=true ref=true explicit=true pasted=true "
+                "held_on_exit=true owner_release=true"]
+    probe = (ROOT / "parity/inspector-clipboard-resource/probe.gd").read_text()
+    result = run_editor_asset_workflow(
+        engine, project, env, dev, name, scripts, lambda workspace: None,
+        editor_flags=("--disable-crash-handler",), languages=languages, probe_source=probe,
+    )
+    result["passed"] = all(
+        result.get(lang, {}).get("exit") == 0 and result[lang]["trace"] == expected
+        and not result[lang]["diagnostics"] for lang in languages
+    )
+    composite = "INSPECTOR_CLIPBOARD_COMPOSITE typed=true detached=true explicit=true owner_exit=true legacy=true"
+    for lang in languages:
+        item = result.get(lang, {})
+        if "log" in item:
+            item["composite"] = prefixed(
+                (LOGS / item["log"]).read_text(), "INSPECTOR_CLIPBOARD_COMPOSITE ")
+            item["replay"] = prefixed(
+                (LOGS / item["log"]).read_text(), "INSPECTOR_CLIPBOARD_REPLAY ")
+        replay = "INSPECTOR_CLIPBOARD_REPLAY exact=true retained=true preserved=true cleared=true"
+        result["passed"] = result["passed"] and item.get("composite") == [composite] and item.get("replay") == [replay]
+    if "kotlin" in languages and "exit" in result.get("kotlin", {}):
+        item = result["kotlin"]
+        lines = (LOGS / item["log"]).read_text().splitlines()
+        item["legacy_refused"] = "INSPECTOR_CLIPBOARD_LEGACY resource_refused=true" in lines
+        item["replay_guard"] = "INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=true released=true" in lines
+        result["passed"] = (result["passed"] and item["legacy_refused"] and item["replay_guard"]
+                            and item["cleanup"] == EXPECTED_KOTLIN_CLEANUP)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
@@ -5991,8 +6047,11 @@ def main():
                         help="run only the shared import and scene post-import math comparisons")
     subset.add_argument("--only-editor-export-options", action="store_true",
                         help="run only the shared export preset and plugin option comparisons")
+    subset.add_argument("--only-property-snapshots", action="store_true",
+                        help="run only typed Object metadata and Inspector clipboard comparisons")
     args = parser.parse_args()
-    full_reference = not (args.only_editor_import_math or args.only_editor_export_options)
+    full_reference = not (args.only_editor_import_math or args.only_editor_export_options
+                          or args.only_property_snapshots)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6072,6 +6131,16 @@ def main():
         target = LOGS / "csharp-reference-editor-export-options.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_EDITOR_EXPORT_OPTIONS {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_property_snapshots:
+        clipboard = compare_inspector_clipboard(binary, project, env, dev)
+        metadata = compare_typed_metadata(binary, project, env, dev)
+        report.update(inspector_clipboard=clipboard, typed_metadata=metadata,
+                      passed=clipboard["passed"] and metadata["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-property-snapshots.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_PROPERTY_SNAPSHOTS {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:
@@ -6313,6 +6382,9 @@ def main():
     owned_metadata_report = compare_owned_metadata(binary, project, env, dev)
     report["owned_metadata"] = owned_metadata_report
     print(f"owned_metadata: {'passed' if owned_metadata_report['passed'] else 'FAILED'}")
+    typed_metadata_report = compare_typed_metadata(binary, project, env, dev)
+    report["typed_metadata"] = typed_metadata_report
+    print(f"typed_metadata: {'passed' if typed_metadata_report['passed'] else 'FAILED'}")
     stream_packet_variants_report = compare_stream_packet_variants(binary, project, env, dev)
     report["stream_packet_variants"] = stream_packet_variants_report
     print(f"stream_packet_variants: {'passed' if stream_packet_variants_report['passed'] else 'FAILED'}")
@@ -6561,6 +6633,9 @@ def main():
     report["editor_inspector_authoring"] = inspector_authoring_report
     inspector_property_batch_report = compare_inspector_property_batch(binary, project, env, dev)
     report["inspector_property_batch"] = inspector_property_batch_report
+    inspector_clipboard_report = compare_inspector_clipboard(binary, project, env, dev)
+    report["inspector_clipboard"] = inspector_clipboard_report
+    print(f"inspector_clipboard: {'passed' if inspector_clipboard_report['passed'] else 'FAILED'}")
     inspector_undo_redo_hook_report = compare_inspector_undo_redo_hook(binary, project, env, dev)
     report["inspector_undo_redo_hook"] = inspector_undo_redo_hook_report
     print(f"inspector_undo_redo_hook: {'passed' if inspector_undo_redo_hook_report['passed'] else 'FAILED'}")
@@ -6769,6 +6844,8 @@ def main():
                         and companion_import_report["passed"] and scene_post_import_options_report["passed"])
     report["passed"] = report["passed"] and inspector_undo_redo_hook_report["passed"]
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
+    report["passed"] = report["passed"] and inspector_clipboard_report["passed"]
+    report["passed"] = report["passed"] and typed_metadata_report["passed"]
     report["passed"] = report["passed"] and editor_dock_relocation_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_export_archives_report["passed"]

@@ -11773,6 +11773,21 @@ def owned_metadata_passed(output, shared=False):
             and not re.search(r"Leaked instance|leaked at exit", output))
 
 
+def typed_metadata_passed(output, shared=False):
+    expected = ["TYPED_METADATA snapshot=true detached=true replay=true retained=true cleared=true owner_exit=true"]
+    if not shared:
+        expected.append("TYPED_METADATA_GUARD legacy=true released=true")
+    trace = [line for line in output.splitlines()
+             if line.startswith(("TYPED_METADATA ", "TYPED_METADATA_GUARD "))]
+    counters = [line for line in output.splitlines() if line.startswith("[godot-kotlin] script counters:")]
+    if not shared and len(counters) != 1:
+        return False
+    drained = all(all(counter in line for counter in ("cb_borrow_live=0", "cb_held_live=0", "owned_live=0"))
+                  for line in counters)
+    return (trace == expected and drained and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
 def verify_owned_metadata():
     name = "owned-metadata"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -11780,6 +11795,12 @@ def verify_owned_metadata():
     if not owned_metadata_passed(output):
         raise RuntimeError(f"Owner-aware metadata failed; see logs/development/{name}.log")
     print("Object metadata: resource and callback owner retention, ownerless refusal and cleanup passed")
+    name = "typed-owned-metadata"
+    typed = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                     "--script", str(ROOT / "parity/owned-metadata/typed.gd")], name, timeout=60)
+    if not typed_metadata_passed(typed):
+        raise RuntimeError(f"Typed metadata snapshot failed; see logs/development/{name}.log")
+    print("Object metadata: typed snapshots, replay, released-reference refusal and cleanup passed")
 
 
 STREAM_PACKET_VARIANTS_TRACE = [
@@ -16336,6 +16357,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_packed_key_values.py"),
                        "--log", str(LOGS / "debugger-packed-key-values-engine.log")],
                       "debugger-packed-key-values", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_standard_sets.py"),
+                       "--log", str(LOGS / "debugger-standard-sets-engine.log")],
+                      "debugger-standard-sets", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_compound_dictionary_keys.py"),
                        "--log", str(LOGS / "debugger-compound-dictionary-keys-engine.log")],
                       "debugger-compound-dictionary-keys", timeout=75).strip())

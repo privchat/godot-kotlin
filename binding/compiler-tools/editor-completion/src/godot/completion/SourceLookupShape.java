@@ -1340,13 +1340,15 @@ public final class SourceLookupShape {
             var statements = block.getStatements();
             if (statements.isEmpty() || statements.size() > 16) return false;
             // This pass only identifies the result's lexical value root. The expression
-            // walk separately proves every initializer, type, condition and catch clause.
+            // walk separately proves each declaration body, type, condition and catch clause.
             frames.push(new TreeMap<>());
             try {
                 for (int index = 0; index < statements.size() - 1; ++index) {
                     var statement = statements.get(index);
                     if (statement instanceof KtProperty local) {
                         if (!bindReceiverResultLocal(local)) return false;
+                    } else if (statement instanceof KtNamedFunction local) {
+                        if (!bindName(local.getNameIdentifier(), false, true)) return false;
                     } else if (!(statement instanceof KtDestructuringDeclaration declaration)
                             || declaration.getInitializer() == null || !destructure(declaration)) {
                         return false;

@@ -458,6 +458,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 具名局部工厂结果的补全。真实 CodeEdit 在 9 和 809 文件工程支持具名局部工厂的直接调用、局部别名及后续函数捕获结果。四项精确补全、51 项前缀回归和局部函数导航及拒绝回归通过。缺少关键候选时拒绝错误结果并保留草稿。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
 
+分支内具名工厂结果的补全。真实 CodeEdit 在 9 和 809 文件工程验证 if、when 和 try 分支内具名局部工厂的结果。大工程四项精确菜单、四处定义跳转和 54 项前缀回归通过。拒绝跨分支使用局部函数及缺少关键候选的结果，保留草稿。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -506,7 +508,11 @@ Inspector 复合剪贴板快照。Kotlin 与官方 C# 均经原生 Inspector 验
 
 Inspector 复合剪贴板的写回。Kotlin 与签名官方 C# 在原生 Inspector 原样写回带类型的嵌套字典、打包值和资源引用，来源释放后由剪贴板保持引用，清空后释放。Kotlin 拒绝已释放的引用并保留现有内容。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
 
+Object 类型化元数据快照和写回。Kotlin 与签名官方 C# 使用原生 Object 元数据核对嵌套字典类型、打包字节、精确 Int64 和共享资源。包含源容器修改后读取、写回、清空释放及所有者退出。Kotlin 写入前拒绝已释放的引用。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
+
 官方 C# 对照记录实际运行产物。导出选项对照记录实跑的标准引擎、部署的 Kotlin 动态库、构建产物和工具锁的 SHA-256。验收首尾产物一致，Kotlin 与官方 C# 导出专项通过。 [实跑证据](../logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
+
+正式对照纳入属性快照。正式 C# 门禁涵盖 Object 元数据与 Inspector 剪贴板两种属性快照。本轮锁定引擎的专项入口跑通两类工作流，保留独立 Kotlin Inspector 回归，核对起止引擎和原生库摘要。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
 
 独立目录启动验收与报告追溯。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
 
@@ -575,6 +581,8 @@ Watch 拒绝把诊断占位当成变量。官方 beta3 终端断点通过 16 项
 FileAccess 字典的原生 FLOAT 键 Watch。官方 beta3 真实文件往返、断点和 13 项 Watch 通过。保留负零位模式、NaN 载荷、正负无穷和双精度键的原生语义。相邻作者字典的 23 项 Watch 验证其拒绝规则。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
 原生 PackedArrayKey 值的 Watch。官方 beta3 真实 FileAccess 断点通过 13 项 Watch，直接预览原生 Packed 类型、文本、Float32 精度、NaN 和正负零。相邻打包字典键 29 项 Watch 通过。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
+标准 Kotlin Set 的有界 Watch。官方 beta3 在真实贴图应用的作者断点中验证九项 Watch。两个目标的实例 ID 与集合迭代顺序一致。65 个目标超出预算时显示拒绝信息，全部贴图仍正常应用。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
