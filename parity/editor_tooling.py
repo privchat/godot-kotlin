@@ -878,6 +878,38 @@ val secondChoice: Int = 5
 """)
 
 
+def engine_probe_timeout(mode):
+    """Wall-clock limit for one headless Godot probe session."""
+    timeout = 120
+    if mode == "kanalysisnamedargumentlookup":
+        timeout = 90
+    elif mode in ("kbudgetcallarguments", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup",
+                  "kcalllambdacompletion"):
+        timeout = 150
+    elif mode in ("kemptydotcompletion", "kbudgetemptydotcompletion"):
+        timeout = 180
+    elif mode in ("kbudgetauthoredcallbackcompletion", "kbudgetauthoredcallbacknavigation",
+                   "kbudgetnamedlocalscope", "kbudgetinferredcallbacknavigation",
+                   "kbudgetcallbackbodycompletion"):
+        timeout = 300
+    elif mode in ANALYSIS_PROBES or mode == "kcompilercompletion":
+        timeout = 1080
+    elif mode in ("kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):
+        timeout = 380
+    elif mode in ("kbudgetpsiexplicittypes", "kbudgetpsitemplatelookup", "kbudgetpsicatchscope", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsiarithmetic", "kbudgetpsielvisexit", "kbudgetpsielvisreceiver", "kbudgetpsiconditionalreceiver", "kbudgetpsitryreceiver", "kbudgetpsiinferredtry", "kbudgetpsiinferredtrysmall", "kbudgetpsimembership", "kbudgetpsicomparison", "kbudgetpsidirectcallback", "kbudgetpsidelegatemenu", "kbudgetoverlayisolation", "kbudgetpsicallbackresult", "kbudgetpsiboundresult", "kbudgetpsinotnull", "kbudgetpsicasts", "kbudgetpsiindexedread", "kbudgetpsiindexedupdate", "kbudgetpsibranchlocal", "kbudgetpsiquallocal", "kbudgetpsiinferredlocals", "kbudgetpsidestructuredscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsiinitialization"):
+        timeout = 330
+    elif mode in ("ktypeannotationlookup", "kbudgetreceiverspine", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
+                  "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",
+                  "kbudgetstringtemplates", "kbudgetrawtemplates", "kbudgetqualifiedtemplates", "kbudgetnestedtemplates",
+                      "kbudgetpsitemplatelookup"):
+        timeout = 210
+    elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle",
+                  "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
+                  "kbudgetqualifiedcallreceiver"):
+        timeout = 180
+    return timeout
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
@@ -3518,33 +3550,7 @@ val String.p5244ExternalLength get() = length
                     sessions.append((context_app / "Contents/MacOS/Godot", context_project, context_env,
                                      f"KOTLIN_COMPILER_CONTEXT_{group.upper()}_RESULT"))
 
-            timeout = 120
-            if mode == "kanalysisnamedargumentlookup":
-                timeout = 90
-            elif mode in ("kbudgetcallarguments", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup",
-                          "kcalllambdacompletion"):
-                timeout = 150
-            elif mode in ("kemptydotcompletion", "kbudgetemptydotcompletion"):
-                timeout = 180
-            elif mode in ("kbudgetauthoredcallbackcompletion", "kbudgetauthoredcallbacknavigation",
-                           "kbudgetnamedlocalscope", "kbudgetinferredcallbacknavigation",
-                           "kbudgetcallbackbodycompletion"):
-                timeout = 300
-            elif analysis or mode == "kcompilercompletion":
-                timeout = 1080
-            elif mode in ("kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):
-                timeout = 380
-            elif mode in ("kbudgetpsiexplicittypes", "kbudgetpsitemplatelookup", "kbudgetpsicatchscope", "kbudgetpsifunctionscope", "kbudgetpsiordinaryscope", "kbudgetpsiarithmetic", "kbudgetpsielvisexit", "kbudgetpsielvisreceiver", "kbudgetpsiconditionalreceiver", "kbudgetpsitryreceiver", "kbudgetpsiinferredtry", "kbudgetpsiinferredtrysmall", "kbudgetpsimembership", "kbudgetpsicomparison", "kbudgetpsidirectcallback", "kbudgetpsidelegatemenu", "kbudgetoverlayisolation", "kbudgetpsicallbackresult", "kbudgetpsiboundresult", "kbudgetpsinotnull", "kbudgetpsicasts", "kbudgetpsiindexedread", "kbudgetpsiindexedupdate", "kbudgetpsibranchlocal", "kbudgetpsiquallocal", "kbudgetpsiinferredlocals", "kbudgetpsidestructuredscope", "kbudgetpsibranchscope", "kbudgetpsiwhenscope", "kbudgetpsiloopscope", "kbudgetpsigenericscope", "kbudgetpsifunctiontypes", "kbudgetpsieffects", "kbudgetpsicontexttypes", "kbudgetpsiinheritance", "kbudgetpsiparentarguments", "kbudgetpsiinitialization"):
-                timeout = 330
-            elif mode in ("ktypeannotationlookup", "kbudgetreceiverspine", "kbudgetlambdaexpression", "kbudgetnestedlambdas",
-                          "kbudgettypedlambdas", "kbudgetdestructuredlambdas", "kbudgetfunctionlambdas",
-                          "kbudgetstringtemplates", "kbudgetrawtemplates", "kbudgetqualifiedtemplates", "kbudgetnestedtemplates",
-                              "kbudgetpsitemplatelookup"):
-                timeout = 210
-            elif mode in ("kparameterlookup", "kimportlookup", "kannotationnamelookup", "kquotedlabelmiddle",
-                          "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
-                          "kbudgetqualifiedcallreceiver"):
-                timeout = 180
+            timeout = engine_probe_timeout(mode)
 
             def run_session(session):
                 executable, test_project, environment, terminal = session

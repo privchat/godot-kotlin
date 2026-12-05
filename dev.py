@@ -9574,6 +9574,8 @@ def verify_linked_pull_recovery_workflows():
 
 
 def verify_caret_budget_navigation():
+    from parity.editor_tooling import engine_probe_timeout
+
     cases = (
         ("editor-budget-callable-reference", "kbudgetcallablereference"),
         ("editor-budget-local-callable-reference", "kbudgetlocalcallablereference"),
@@ -9674,14 +9676,15 @@ def verify_caret_budget_navigation():
         ("editor-budget-combined-renamed-chain", "kbudgetcombinedrenamedchain"),
         ("editor-budget-root-function-chain", "kbudgetrootfunctionchain"),
     )
-    # Let these multi-query CodeEdit modes reach their 330-second Godot deadline,
-    # with time for fixture setup and log collection.
-    case_timeouts = {"kbudgetdefaultedreceiver": 240, "kbudgetpsiarithmetic": 390, "kbudgetpsiconditionalreceiver": 390, "kbudgetpsitryreceiver": 390, "kbudgetpsiinferredtry": 390, "kbudgetpsifunctionscope": 390, "kbudgetpsiinheritance": 390, "kbudgetpsimembership": 390, "kbudgetpsicomparison": 390, "kbudgetpsicontexttypes": 390, "kbudgetpsidirectcallback": 390, "kbudgetpsidelegatemenu": 390}
+    # The wrapper must allow the engine's complete session and fixture setup.
+    def probe_timeout(mode):
+        return max(180, engine_probe_timeout(mode) + 60)
+
     # Each mode creates a separate editor, compiler workspace and log. Wait for the
     # whole group before later gates rebuild the binding.
     with ThreadPoolExecutor(max_workers=3) as workers:
         results = [workers.submit(execute, [sys.executable, "parity/editor_tooling.py", "--only", mode],
-                                  name, timeout=case_timeouts.get(mode, 180))
+                                  name, timeout=probe_timeout(mode))
                    for name, mode in cases]
         for result in results:
             print(result.result().strip())

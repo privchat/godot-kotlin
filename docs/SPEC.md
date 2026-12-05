@@ -152,6 +152,8 @@ try 提前退出后由 catch 产生结果的补全和跳转。真实 CodeEdit �
 
 超预算项目中的 Kotlin 二进制扩展别名补全。真实 CodeEdit 在按前缀补全时把未在源码声明的别名交给 K2 解析，先排除可能冲突的源码前缀。标准库扩展别名返回精确候选，缺失导入和错误接收者保持拒绝，1,116 文件编译器图通过。 [实跑证据](../logs/development/beta3-p0-main-binary-alias-scope/manifest.json)
 
+构造别名、函数值和推断工厂的精确导航核销。真实 CodeEdit 核对直接和别名构造中函数值遮蔽、字符串模板与显式工厂的实际声明。可核验推断工厂定位到精确扩展。候选遗漏、无效实参和不支持的包限定形态仍拒绝。接收者专项的外层时限由实测引擎限额和夹具准备时间推导。 [实跑证据](../logs/development/beta3-p0-main-receiver-contracts/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)

@@ -1,0 +1,140 @@
+{
+  "source_commit": "166d3c7086445e5ae611975fc2789be38b44b577",
+  "branch": "main",
+  "headless": true,
+  "previous_ci_failure": {
+    "commit": "166d3c7086445e5ae611975fc2789be38b44b577",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "working_directory": "/private/tmp/godot-main-beta3-unified.O1XT6PyY/frozen",
+    "steps": [
+      {
+        "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1,
+        "log_sha256": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 165,
+        "log_sha256": "1fbaaa735a5c637417e821584a934966ea73480e872675dc5cc9ce6a75023a05"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 111,
+        "log_sha256": "55f1ff59350bfda0768e245fab0efc11338ee5cfd79db5d07cf0e5b54ec208bc"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 10611,
+        "log_sha256": "55ccbadf4be38789119f5bb5d13f65c9b6849b2dba48c71b74c82a566f87420d"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "source_sha256": {
+    "dev.py": "3da844afc06090f211b5e9ba370e20f4935bc55d30bc4b264c45b2bbe1b3d05a",
+    "parity/editor_tooling.py": "e32f19b8af3aeecf321861c91fd9afe754ae0dd0fb30a0dd99493f4f6683229b",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "c51426bcfae1791e3498ea23e06c78e1e8dda7a4c083039204bb51e22593f307"
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "fb9808fcc2f29ae2834638e79c91cb5f68d7d0823e1c8542c32277ede08ff012",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "17357672012c560601fe6c3e99550fe07ad8f42d256847a55ac6347797840121"
+  },
+  "candidate_exit_codes": {
+    "kbudgetconstructedcallreceiver": 0,
+    "kbudgetrenamedcallreceiver": 0,
+    "kbudgetqualifiedcallreceiver": 0,
+    "kbudgetreceiverspine": 0
+  },
+  "timeout_equivalence": {
+    "inner_timeouts_unchanged": 236,
+    "receiver_chains_inner_seconds": 380,
+    "receiver_chains_outer_seconds": 440
+  },
+  "receiver_chains": {
+    "exit": 0,
+    "seconds": 269.4,
+    "previous_outer_seconds": 180,
+    "current_outer_seconds": 440,
+    "engine_limit_seconds": 380
+  },
+  "raw_archive_sha256": "e27508650bf1fbff0347e30289df5b7d88a9f97771017d8176d221966b019113",
+  "members": {
+    "candidate/kbudgetconstructedcallreceiver.log": "4ee9afa5404cc31903da2e1e61270ab607c1473fd747db73888603d23db7e4c2",
+    "candidate/kbudgetrenamedcallreceiver.log": "40757f384a3c6007f5fa5112dbe6544853a0a03fe22f3723ee2fabfa8d977b61",
+    "candidate/kbudgetqualifiedcallreceiver.log": "46420bc4efd0e6bcde302bbd9875f389f6b2425808c80742cdb2337479939ae3",
+    "candidate/kbudgetreceiverspine.log": "68a1d91814f7e66c148c217529a56a940590e4aad3dfd96290ab6e33a8a0a6bc",
+    "renamed/direct-runner.log": "78c1bbd5af824419721c38f83c1287bc81f646806bd06a7ddbb7277f9c22eed9",
+    "renamed/runner.log": "3abf2426f883571a059b9164eb97deaac013763b1d10150bbd43c24d57a6c7c6",
+    "renamed/diagnose-direct.py": "fa5672343e5a6c50b1b8cd95eac9a3f471864930e11f47a4710789247472db09",
+    "renamed/artifacts.sha256": "54330c4e51a72f5f21aac3e09628185cf42286c7b7fd1c287f2b760f63a17279",
+    "renamed/diagnose.py": "afb9f04b8984c9fc25a69b037628a47d2647593d0793c72c79fb7d0f054ff854",
+    "renamed/engine.log": "b1d3e25ce5fe4d9ed2b4b42da9b446c973845d51f855e6dc80c3ce9c899683b6",
+    "renamed/direct-engine.log": "47f0c409d872b837387a0d7d3ec235a653b60d75064d9b34ad3c888a14f72fd8",
+    "spine/kbudgetreceiverspine.log": "721516401793235fcdd7d92a38a9fec1e43b6d376ebd143239ed1c535ec4f78a",
+    "kbudgetreceiverspine.log": "19f628274b4c27c1cc8479f8f4c55103ab06e20eca579fb45c6d1f8e5b07e639",
+    "targeted.py": "d0bd5add59bca253c7c4a4163e64576f5b560a26ecd4955a8b9922419086afdd",
+    "kbudgetreceiverspine.harness.log": "7020a7ff960285f3a84ad624687f975ec952e909a5b6613008a5a9c48b9dd3d9",
+    "kbudgetconstructedcallreceiver.harness.log": "a66d8898a1d8149c8c656dc41c41133339fad1df2ac176e8b5d361b9b4768d85",
+    "ci-results.json": "63ecea7f0c0c3c8c7f3d537fb1d6eb2d3336280baffc71c8d9dd92c07f66fab5",
+    "kbudgetqualifiedcallreceiver.harness.log": "a60016889ac904fea0116187a7bef7987728e2881a68b0c53b54e9d2cb69471b",
+    "kbudgetqualifiedcallreceiver.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "kbudgetconstructedcallreceiver.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source.patch": "ba1d880d712df50d63e231e61f601d8c66e01f3ab8e969033679086cefb15af6",
+    "frozen-ci-check-tail.log": "412ca7fc1bdad5c9cca01269aa492f5b161274420c5c4c5d538ffbc948a6129d",
+    "kbudgetconstructedcallreceiver.log": "4637e83f42d7ea7e1f4f52f2501289d1fcb0ef2abaff985dc2f411d2372f316c",
+    "frozen-ci.log": "002ce7849f5bba2ed4ef945c8c77bc1b0696ce15a2ea61a7fe45775fb2f40369",
+    "targets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "editor-budget-psi-receiver-chains.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "kbudgetrenamedcallreceiver.log": "4250c4aee60418ddda5397aee5e8016b283a3b3c6a9077bcc098205c6490dce4",
+    "chains-replay.log": "6c8f3c9335e623297bda2a56421b482387bc586a805620b90d48bcb270b886a8",
+    "chains-engine.log": "f6b59c7fc325c7f674106745302761fae133103c2d54dfaea22fc48cbc502904",
+    "timeouts-checked.log": "4a0e1db251374b97c4301249c3484c4e6bc90c73d997844e55539bfbf2ef5fb9",
+    "kbudgetreceiverspine.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "kbudgetrenamedcallreceiver.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "deliver.py": "2c9938b7562619ebee3cd3d7b3d2bc96002fcc5f32c7e19a0e452913b9d5cc5a",
+    "targets.log": "0d23c99820537f829218bf67626f3acddcf44e1e8a71ec357dfcaf03abb33e2e",
+    "kbudgetrenamedcallreceiver.harness.log": "256711d895295959cfaf265c8a29fab609814e69c42c5609343ad2119189756c",
+    "chains-replay.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

@@ -20156,6 +20156,8 @@ func _kotlin_budget_receiver_spine() -> void:
 	var safe := "fun inspect(holder: SpineHolder?): Int? = holder?.child?.spinePick(\"label\")\n"
 	var factory := "val result = makeSpineLeaf(number = 7).spinePick(true)\n"
 	var identity := "fun inspect(holder: SpineLeaf): Int = plainIdentity(holder).spinePick(7)\n"
+	var opaque := factory.replace("makeSpineLeaf(number = 7)", "opaqueSpine()")
+	var opaque_header := header + "import proof.spine.opaqueSpine\n"
 	var matches: Array[bool] = []
 	for fixture in [
 		[typed, "SpineLeaf.kt", "value: Int", 0],
@@ -20165,30 +20167,17 @@ func _kotlin_budget_receiver_spine() -> void:
 		[identity, "SpineLeaf.kt", "value: Int", 0],
 		[typed.replace("child", "implicit"), "SpineLeaf.kt", "value: Int", 0],
 	]:
-		var source := header + str(fixture[0])
-		editor.text = source
-		editor.set_caret_line(0)
-		var row := header.count("\n") + int(fixture[3])
-		var symbol := "spinePick"
-		editor.symbol_lookup.emit(symbol, row, editor.get_line(row).rfind(symbol) + 1)
-		var found := await _until_ms(func():
-			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[1])):
-				return false
-			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[2])
-		, 20000)
-		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if preview != null:
-			preview.hide()
-		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+		matches.append(await _budget_lambda_target(editor, base, header + str(fixture[0]),
+			fixture[1], fixture[2], header.count("\n") + int(fixture[3]), "spinePick"))
+	var inferred_factory := await _budget_lambda_target(editor, base, opaque_header + opaque,
+		"SpineExtension.kt", "value: Boolean", opaque_header.count("\n"), "spinePick")
 	var refused: Array[bool] = []
-	for source in [typed.replace("(7)", "(null)"), factory.replace("makeSpineLeaf(number = 7)", "opaqueSpine()")]:
-		editor.text = header + ("import proof.spine.opaqueSpine\n" if "opaqueSpine" in source else "") + source
-		var lookup_row := editor.text.left(editor.text.rfind(".spinePick")).count("\n")
-		refused.append(await _p5295_lookup_refused(editor, base, "spinePick", lookup_row,
-			editor.get_line(lookup_row).rfind("spinePick") + 1))
-	for fixture in [["SpineMiddle.kt", local], ["ZFactoryInt.kt", factory]]:
+	editor.text = header + typed.replace("(7)", "(null)")
+	var invalid_row := header.count("\n")
+	refused.append(await _p5295_lookup_refused(editor, base, "spinePick", invalid_row,
+		editor.get_line(invalid_row).find("spinePick") + 1))
+	for fixture in [["SpineMiddle.kt", header + local], ["ZFactoryInt.kt", header + factory],
+			["ZFactoryInt.kt", opaque_header + opaque]]:
 		var fixture_path := "res://scripts/" + str(fixture[0])
 		var fixture_text := FileAccess.get_file_as_string(fixture_path)
 		var output := FileAccess.open(fixture_path, FileAccess.WRITE)
@@ -20196,7 +20185,7 @@ func _kotlin_budget_receiver_spine() -> void:
 		if output != null:
 			output.store_string(fixture_text.replace("package proof.spine\n", "package proof.spine\n// " + "x".repeat(16384) + "\n"))
 			output.close()
-		editor.text = header + str(fixture[1])
+		editor.text = str(fixture[1])
 		var omitted_row := editor.text.left(editor.text.rfind(".spinePick")).count("\n")
 		refused.append(await _p5295_lookup_refused(editor, base, "spinePick", omitted_row,
 			editor.get_line(omitted_row).rfind("spinePick") + 1))
@@ -20210,10 +20199,11 @@ func _kotlin_budget_receiver_spine() -> void:
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_RECEIVER_SPINE typed=", matches[0], " local=", matches[1], " safe=", matches[2],
 		" factory=", matches[3], " identity=", matches[4], " inferred=", matches[5],
-		" wrong_input_refused=", refused[0], " opaque_factory_refused=", refused[1],
-		" owner_omitted_refused=", refused[2], " factory_omitted_refused=", refused[3],
+		" inferred_factory_exact=", inferred_factory, " wrong_input_refused=", refused[0],
+		" owner_omitted_refused=", refused[1], " factory_omitted_refused=", refused[2],
+		" inferred_factory_omitted_refused=", refused[3],
 		" disk=", saved, " over_budget=", indexed)
-	_check(not matches.has(false) and not refused.has(false) and saved and indexed,
+	_check(not matches.has(false) and inferred_factory and not refused.has(false) and saved and indexed,
 		"typed receiver or producer lookup lost the expected declaration or boundary")
 	editor.text = original
 	editor.tag_saved_version()
@@ -20257,32 +20247,27 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 		[grouped, "ReceiverOwner.kt", "value: String", 1],
 		[secondary, "ReceiverExtension.kt", "value: Boolean", 1],
 	]:
-		var source := prefix + str(fixture[0])
-		editor.text = source
-		editor.set_caret_line(0)
-		var row := first_row + int(fixture[3])
-		editor.symbol_lookup.emit("constructedPick", row, editor.get_line(row).find("constructedPick") + 1)
-		var found := await _until_ms(func():
-			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if preview == null or not preview.visible or not preview.title.ends_with("/" + str(fixture[1])):
-				return false
-			var code := preview.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(fixture[2])
-		, 20000)
-		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if preview != null:
-			preview.hide()
-		matches.append(found and editor.text == source and editor.get_caret_line() == 0)
+		matches.append(await _budget_lambda_target(editor, base, prefix + str(fixture[0]),
+			fixture[1], fixture[2], first_row + int(fixture[3]), "constructedPick"))
 	var shadow := "fun inspect(BudgetConstructedReceiver: () -> proof.constructed.OtherReceiver): Int {\n    return BudgetConstructedReceiver().constructedPick(0)\n}\n".replace("BudgetConstructedReceiver", name)
 	if qualified:
 		shadow = "fun inspect(proof: proof.constructed.ReboundRoot): Int {\n    return " + name + "().constructedPick(0)\n}\n"
-	editor.text = prefix + shadow
-	var shadow_row := first_row + 1
-	var shadowed := await _p5295_lookup_refused(editor, base, "constructedPick", shadow_row,
-		editor.get_line(shadow_row).find("constructedPick") + 1)
 	var template := "fun inspect(label: String): Int {\n    return BudgetConstructedReceiver(\"$label\").constructedPick(0)\n}\n".replace("BudgetConstructedReceiver", name)
-	editor.text = prefix + template
-	var hidden := await _p5295_lookup_refused(editor, base, "constructedPick", shadow_row, editor.get_line(shadow_row).find("constructedPick") + 1)
+	var shadow_row := first_row + 1
+	var shadowed: bool
+	var interpolated: bool
+	if qualified:
+		editor.text = prefix + shadow
+		shadowed = await _p5295_lookup_refused(editor, base, "constructedPick", shadow_row,
+			editor.get_line(shadow_row).find("constructedPick") + 1)
+		editor.text = prefix + template
+		interpolated = await _p5295_lookup_refused(editor, base, "constructedPick", shadow_row,
+			editor.get_line(shadow_row).find("constructedPick") + 1)
+	else:
+		shadowed = await _budget_lambda_target(editor, base, prefix + shadow,
+			"OtherReceiver.kt", "fun constructedPick(value: Int)", shadow_row, "constructedPick")
+		interpolated = await _budget_lambda_target(editor, base, prefix + template,
+			"ReceiverOwner.kt", "fun constructedPick(value: Int)", shadow_row, "constructedPick")
 	var factory_path := "res://scripts/ZZCompetingFactory.kt"
 	var tail := FileAccess.open(factory_path, FileAccess.WRITE)
 	_check(tail != null, "could not create the omitted competing factory")
@@ -20292,11 +20277,14 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 	editor.text = prefix + direct
 	var factory := await _p5295_lookup_refused(editor, base, "constructedPick", first_row, editor.get_line(first_row).find("constructedPick") + 1)
 	_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(factory_path)) == OK, "could not remove the competing factory")
-	var imported_factory_refused := true
+	var imported_factory := true
 	if renamed:
-		editor.text = prefix.replace("BudgetConstructedReceiver as ", "makeOtherReceiver as ") + direct
-		imported_factory_refused = await _p5295_lookup_refused(editor, base, "constructedPick", 3,
-			editor.get_line(3).find("constructedPick") + 1)
+		var factory_source := prefix.replace("BudgetConstructedReceiver as ", "makeOtherReceiver as ") + direct
+		imported_factory = await _budget_lambda_target(editor, base, factory_source,
+			"OtherReceiver.kt", "fun constructedPick(value: Int)", first_row, "constructedPick")
+		editor.text = factory_source.replace("constructedPick(7)", "constructedPick(null)")
+		_check(await _p5295_lookup_refused(editor, base, "constructedPick", first_row,
+			editor.get_line(first_row).find("constructedPick") + 1), "renamed factory accepted an invalid call")
 	var namespace_refused := true
 	if qualified:
 		var namespace_path := "res://scripts/ZZCompetingNamespace.kt"
@@ -20312,12 +20300,13 @@ func _kotlin_budget_constructed_call_receiver(renamed := false, qualified := fal
 		_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(namespace_path)) == OK, "could not remove the competing namespace")
 	var unchanged := FileAccess.get_file_as_string(path) == disk
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
+	var expectation := "_refused=" if qualified else "_exact="
 	print(marker, " direct=", matches[0], " grouped=", matches[1],
-		" secondary_extension=", matches[2], " shadow_refused=", shadowed, " template_refused=", hidden,
-		" factory_refused=", factory, " explicit_factory_refused=", imported_factory_refused,
+		" secondary_extension=", matches[2], " shadow", expectation, shadowed, " template", expectation, interpolated,
+		" omitted_factory_refused=", factory, " imported_factory_exact=", imported_factory if renamed else "not_applicable",
 		" namespace_refused=", namespace_refused, " disk=", unchanged, " over_budget=", indexed)
-	_check(not matches.has(false) and shadowed and hidden and factory and imported_factory_refused and namespace_refused and unchanged and indexed,
-		"constructor receiver lost an overload or accepted a shadowing receiver")
+	_check(not matches.has(false) and shadowed and interpolated and factory and imported_factory and namespace_refused and unchanged and indexed,
+		"constructor receiver lost an exact declaration or a refusal boundary")
 	editor.text = original
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "failed to close budget constructed receiver probe")
