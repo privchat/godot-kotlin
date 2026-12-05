@@ -33,12 +33,15 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结提交 `5d9725c08` 的第 4 步已通过导航与 Git 预览，随后在大批量 Pull 测试夹具的本地克隆触发 5 秒超时。夹具的本地克隆时限调整为 30 秒，10 个大批量 Pull 实例及可控慢克隆的回滚复验通过。 [失败与复验](logs/development/beta3-p0-main-linked-pull-fixture-clone/manifest.json)
   - 冻结提交 `fd1853e27` 的第 4 步已通过大批量 Pull，随后复现二进制别名补全缺失。已修复并通过原编译器图及拒绝专项，修复提交待整轮复验。 [失败和复验](logs/development/beta3-p0-main-binary-alias-scope/manifest.json)
   - 冻结提交 `166d3c708` 已通过编译器图。第 4 步在三组旧拒绝断言和接收者链外层超时停止。已校准断言和时限，四组原生导航与接收者链专项全部通过。 [失败和复验](logs/development/beta3-p0-main-receiver-contracts/manifest.json)
+  - 冻结提交 `4b9290880` 的前三步通过。第 4 步完成接收者链和 Git 工作流后，七项缓冲区专项超过原 240 秒总时限。补跑基线复现四项误拒绝，已修复宿主漏传的 Native opt-in 并调整专项总时限。七项复验全通过，本提交待十步复验。 [失败和复验](logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
   - 正式无头回归入口已纳入菜单类型化元数据、18 项整数区间 Watch 和 Git 缓冲区差异面板。三个入口已分别复跑，通过了官方 .NET 元数据对照。 [门禁证据](logs/development/beta3-p0-main-regression-gate-coverage/manifest.json)
   - 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过。崩溃地址与锁定源码对照后指向 Godot `EditorHelp` 文档再生成线程。触发条件和 Kotlin 扩展影响待核实；macOS 拒绝调试附加，无扩展对照没有取得有效退出码。[地址核对与对照限制](logs/development/beta3-p0-export-shutdown-symbolication/manifest.json)[复验与原始故障](logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
 - [ ] **发布整体验收产物并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-01／02 · 大型源码域的未保存标签导航**。编辑器 Native 编译使用与 Gradle 相同的三个 opt-in。真实 CodeEdit 在 8 个未保存标签、256,000 字符及普通文本标签的两种顺序下准确定位未保存声明。9 标签、256,001 字符、保留标记和错型实参仍拒绝。 [实跑证据](logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
 
 - [x] **P0-01／02 · 构造别名、函数值和推断工厂的精确导航核销**。真实 CodeEdit 核对直接和别名构造中函数值遮蔽、字符串模板与显式工厂的实际声明。可核验推断工厂定位到精确扩展。候选遗漏、无效实参和不支持的包限定形态仍拒绝。接收者专项的外层时限由实测引擎限额和夹具准备时间推导。 [实跑证据](logs/development/beta3-p0-main-receiver-contracts/manifest.json)
 

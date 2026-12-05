@@ -48,6 +48,7 @@ def main():
                 failures.append(f"{case}: editor changed Kotlin files on disk")
             log = args.log_dir / f"editor-{case}.log"
             log.write_text(output)
+            print(f"OVERLAY_BOUNDARY_CASE case={case} failures={len(failures)}", flush=True)
             reports.append({"case": case, "expected": expected, "disk_sources_unchanged": unchanged, "log": log.name,
                             "sha256": hashlib.sha256(output.encode()).hexdigest(),
                             "witness": [line for line in output.splitlines() if line.startswith("KOTLIN_OVERLAY_BOUNDARY ")]})

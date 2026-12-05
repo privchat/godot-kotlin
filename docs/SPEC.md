@@ -444,6 +444,8 @@ GridMap 的 `getMeshes(owner)`、`getBakeMeshes(owner)` 与 MeshLibrary 的 `get
 
 ## Godot 内置 Kotlin 编辑器
 
+编辑器的 Native 编译请求与 Gradle 脚本构建共用相同的三项 Kotlin opt-in 口径，覆盖 ExperimentalForeignApi、UnsafeNumber 和 ExperimentalNativeApi。普通跳转、补全候选核验和二进制重试使用同一组参数。精确导航仍要求对应的编译结果、候选范围及未保存缓冲区通过核对。 [缓冲区实测](../logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
+
 `python3 dev.py editor` 从可信开发检出启动，离线发布 Gradle 项目模型并配置编辑器进程的 Kotlin 编译宿主。显式外部编辑器设置优先。macOS 编译可通过 `-Pgodot.editorCompilation` 选择并包含关联编译的源码集。项目依赖以独立 KLIB 进入编译器，保留跨模块可见性。索引截断时完成项可附带不完整提示。[真实工作流证据](../logs/development/beta3-kotlin-source-workflow/README.md)
 
 枚举限定名的补全同时考虑枚举项和伴生对象成员。枚举实例的补全保持实例作用域。项目源码中的枚举项可通过 FIR 解析定位声明。

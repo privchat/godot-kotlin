@@ -3216,6 +3216,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 ## 官方 beta3 无头回归历史
 
+冻结 `4b9290880` 的第 4 步遇到缓冲区专项总时限。单项重放确认 FIR 已选中草稿声明，但缺少项目 opt-in 时编译返回错误。对齐 Gradle 选项后，七项真实 CodeEdit 用例退出 0，四项定位到草稿中的第 25 行，三个边界拒绝、错型实参拒绝及草稿保全均通过。 [失败和复验](../logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
+
 冻结 `5d9725c08` 复验通过导航地图发布与 Git 未跟踪文本预览。第 4 步后续遇到本地克隆的测试夹具超时。已隔离该时限，保留 Pull 事务与拒绝条件，复验全部 10 项大批量场景。 [原始日志和复验](../logs/development/beta3-p0-main-linked-pull-fixture-clone/manifest.json)
 
 独立目录启动验收与报告追溯。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)

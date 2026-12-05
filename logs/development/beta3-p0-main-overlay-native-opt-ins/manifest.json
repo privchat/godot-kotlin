@@ -1,0 +1,179 @@
+{
+  "source_commit": "4b9290880e26248191b61fd25d1f1186fb0cfbc1",
+  "patch_base": "24661824ba5fbab2a52c5a777d15d583a52bb0db",
+  "headless": true,
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "74ea427a1a199cfe8d988faff50fdba8eb8a2a163b5985ad25a2766f53af731c",
+  "previous_ci": {
+    "commit": "4b9290880e26248191b61fd25d1f1186fb0cfbc1",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "working_directory": "/private/tmp/godot-main-beta3-unified.HwcKMYDk/frozen",
+    "steps": [
+      {
+        "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1,
+        "log_sha256": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 219,
+        "log_sha256": "2467aece53b7e1319e6cab47fc862544c67850bb2482ebc4838d316dad0af912"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 101,
+        "log_sha256": "c6518a45e6a2f1b23b66926016d9d83f2c8c605a29ff3cddd07a7a85515af499"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 14722,
+        "log_sha256": "b0926b3141789b420baa30b76b07224f9d7a4cb021407f81fef5ca8ef7cd7281"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "previous_suite_deadline_seconds": 240,
+  "suite_deadline_seconds": 420,
+  "baseline_specialized_exit": 1,
+  "patched_specialized_exit": 0,
+  "patched_seconds": 196.1,
+  "command": "python3 -u parity/editor_overlay_bounds.py --log-dir <evidence-dir>",
+  "test_execution": "Frozen base Godot engine, source project and deployed library. Patched host and Python runner loaded from canonical main. Engine and lookup budgets unchanged.",
+  "cases": {
+    "overlay-count-within": {
+      "expected": "tab",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-count-within expect=tab actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-count-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-count-within dirty=8 active_chars=140 primary_overlay_chars=1086"
+      ]
+    },
+    "overlay-count-over": {
+      "expected": "refused",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-count-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-count-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-count-over dirty=9 active_chars=140 primary_overlay_chars=1086"
+      ]
+    },
+    "overlay-size-within": {
+      "expected": "tab",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-size-within expect=tab actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-size-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-size-within dirty=1 active_chars=140 primary_overlay_chars=255860"
+      ]
+    },
+    "overlay-size-over": {
+      "expected": "refused",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-size-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-size-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-size-over dirty=1 active_chars=140 primary_overlay_chars=255861"
+      ]
+    },
+    "overlay-marker": {
+      "expected": "refused",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-marker expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-marker expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-marker dirty=1 active_chars=140 primary_overlay_chars=1124"
+      ]
+    },
+    "overlay-unpaired": {
+      "expected": "tab",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-unpaired expect=tab actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-unpaired expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-unpaired scripts=2 editors=3 dirty=true text_before_target=false"
+      ]
+    },
+    "overlay-text-before-dirty": {
+      "expected": "tab",
+      "before": "KOTLIN_OVERLOAD_JUMP case=overlay-text-before-dirty expect=tab actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+      "after": "KOTLIN_OVERLOAD_JUMP case=overlay-text-before-dirty expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+      "disk_sources_unchanged": true,
+      "boundary_witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-text-before-dirty scripts=2 editors=3 dirty=true text_before_target=true"
+      ]
+    }
+  },
+  "controls": [
+    "valid: host_exit=0 selected_overlay=true",
+    "invalid-argument: host_exit=0 selected_overlay=false"
+  ],
+  "evidence_sha256": "ec4e274f3e61e7f581d6b470cd44e9687d4423a757839945af9fd458bf7a9d74",
+  "entries_sha256": {
+    "after/editor-overlay-bounds.json": "e8776dd510285f640d0255ef2b29e89189573f338ee1b59cf5b94c73c991db46",
+    "after/editor-overlay-count-over.log": "4d1880e88408136091207bbf6afebac325b9e7a442c3653cf70a7c088b99c9cd",
+    "after/editor-overlay-count-within.log": "879528699e51d7aa0855cd64838e834de6dc685b42ed2dd0d57793c954831ea1",
+    "after/editor-overlay-marker.log": "98dccf19721909ae680768162348217c5de4b24b99c7e31a7618ab353b85f32f",
+    "after/editor-overlay-size-over.log": "853933b6010123d67791ce213bd8878253d34d889157072c2943fa7c747e0023",
+    "after/editor-overlay-size-within.log": "01f08daadc5cfba8f51e994072f3fe60d8fcae67b3b54b68746edff934782ac9",
+    "after/editor-overlay-text-before-dirty.log": "b0fd32be4d1f569f994355af833f1af3893435bf65e4e0542a42682bbdb014d3",
+    "after/editor-overlay-unpaired.log": "83dff01ec7d166b9d7018cb4ed2b211b223865c96d6311f8831d60e51d66b50b",
+    "after/suite.log": "6758a9ad5b3ba464c2000fbe9492cf916ee8ffbb46860b809275003b1127970f",
+    "before/ci-dev-check-tail.log": "c82b368abb6934ba732dcfa428c2e6d57ecfc844214be3aa7fb2a5a37cc93869",
+    "before/ci-results.json": "8715636cb1ea47ae0272c06141facc3ba0d3c196dc040c706db88d665fa4fc4d",
+    "before/editor-overlay-bounds.json": "9f5e8584fb26106555e740771be0a7957317c943eb0a915e76f4afa789333bcb",
+    "before/editor-overlay-count-over.log": "388f4afe97e54280490a546dd102c8905e1b17b7a43d9ea9d6a191da8daa7ecf",
+    "before/editor-overlay-count-within.log": "9e5cf44012b400a0336d119a592054c459a33687ad760e4fec110b8eea3be0ad",
+    "before/editor-overlay-marker.log": "d5cdb0765ed422d3c604c71255a7fd6a55777da4be0eb3eb4efd21f9dad6e79f",
+    "before/editor-overlay-size-over.log": "768ff90d2746a50cd5589f0311706354b219a26fcf24234389410c0d8288421b",
+    "before/editor-overlay-size-within.log": "201d42bbb6eb4212e984627005fb1c3701c821a5276fb479f21a2193cce73028",
+    "before/editor-overlay-text-before-dirty.log": "cef63d28bb747120c9864debb02eee55d781deccf47859f452ccf23e89ed9e4b",
+    "before/editor-overlay-unpaired.log": "d6fe9d17744ad58c5a873a15b4f1362923c11a4dae3815cb4cff768cb3e58dc4",
+    "before/host-diagnostics.log": "a39fcdcf51baf28c72fde000546925fd9dcaea042fd706a73b9724b21ddb9c94",
+    "before/unified.log": "b59394d86c8d2ab8fbb71c67a3f2da1b28ccc584f460684783d277b2802275d6",
+    "controls/invalid-argument.log": "53a88559bf9de8910663ea6687c8c297b0c5b2ee37a414064ef9931dae4a5317",
+    "controls/results.log": "40d009ca9c5b8f307669d4357dc6a0c02cc962bd7426384347ad893f4de8214d",
+    "controls/valid.log": "d93e0ca87878502f97990d91e8076f43404b33ed6e744dd62c2a1ad8417c54ff",
+    "fix.patch": "c1ace22e23d6885c73268e371a544ae71238575cd49d45687c59881d6faed5d3"
+  }
+}

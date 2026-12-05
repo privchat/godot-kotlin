@@ -54,9 +54,9 @@ CALLABLE_REFERENCE_CANDIDATES = 4
 ANNOTATION_CANDIDATES = 4
 CALLABLE_REFERENCE_ARCHIVE_MAX_FILES = 64
 CALLABLE_REFERENCE_ARCHIVE_MAX_BYTES = 512 * 1024
-# Match the script compilation in binding/build.gradle.kts. A complete candidate
-# probe includes deployed interop scripts that rely on those module-wide opt-ins.
-CALLABLE_REFERENCE_NATIVE_OPT_INS = (
+# Match script compilation in binding/build.gradle.kts for every Native compiler
+# request. Indexed interop scripts can rely on these module-wide opt-ins.
+PROJECT_NATIVE_OPT_INS = (
     "-opt-in=kotlinx.cinterop.ExperimentalForeignApi",
     "-opt-in=kotlinx.cinterop.UnsafeNumber",
     "-opt-in=kotlin.experimental.ExperimentalNativeApi",
@@ -1837,8 +1837,7 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
         probe_env = dict(env, GODOT_KOTLIN_COMPLETION_LOOKUP=f"{offset}:{stop}")
         if proof is not None:
             probe_env[proof[0]] = "1"
-        code, stdout = compile_sources([buffer, *sources[1:]], work / "answer",
-                                       probe_env, CALLABLE_REFERENCE_NATIVE_OPT_INS)
+        code, stdout = compile_sources([buffer, *sources[1:]], work / "answer", probe_env)
         if code not in (0, 1):
             return None
         # A named symbol may still have an incompatible expected type, including when it was
@@ -2001,10 +2000,10 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if deadline <= time.monotonic() or not source.is_file():
         return ""
 
-    def compile_sources(inputs, destination=output, process_env=env, options=(), *, diagnostics=None):
+    def compile_sources(inputs, destination=output, process_env=env, *, diagnostics=None):
         return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
                                 "-library", klib, "-library", interop, "-friend-modules", klib,
-                                f"-Xplugin={plugin}", *options, *libraries, *inputs, "-o", destination],
+                                f"-Xplugin={plugin}", *PROJECT_NATIVE_OPT_INS, *libraries, *inputs, "-o", destination],
                                process_env, source, deadline, diagnostics=diagnostics)
 
     if not env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):

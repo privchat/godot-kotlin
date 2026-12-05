@@ -15617,7 +15617,9 @@ def main():
                                          "editor-vcs-linked-retire", 360)
             linked_pending = suites.submit(editor_suite, "parity/editor_vcs_linked_pending.py",
                                           "editor-vcs-linked-pending", 420)
-            overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
+            # Seven serial editor sessions took about 35 seconds each in the frozen run.
+            # Keep the existing lookup deadlines and allow room for all seven sessions.
+            overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 420)
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             binary_punctuation = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-punctuation", 360,
                                                "--spelling", "punctuation", "--log-dir", str(LOGS / "binary-punctuation"))
