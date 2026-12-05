@@ -5085,11 +5085,12 @@ def psi_jump_scope_proven(indexed, overlays, chosen, shape, depth_limit, *, requ
         if visible in active.names:
             return False
         if key not in declarations:
-            # A write can coexist with an imported library alias in the same buffer.
-            # The full declaration census rules out every source prefix. The clean
-            # FIR write check must still resolve the directive and actual assignment.
+            # A checked write or prefixed receiver menu can depend on a binary import.
+            # Rule out source prefixes here; FIR still resolves the import and the use
+            # against the same compiled libraries and rejects unrelated diagnostics.
+            binary_menu_alias = bool(receiver_menu_prefix and visible.startswith(receiver_menu_prefix))
             imported = (*key[0].split("."), key[1])
-            if (shape.kind != "write" or shape.target is not None or len(imported) > 17
+            if ((shape.kind != "write" and not binary_menu_alias) or shape.target is not None or len(imported) > 17
                     or ("", imported[0]) in declarations
                     or any((package, name) in declarations for name, package in qualified_declarations((imported,)))):
                 return False

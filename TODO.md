@@ -31,12 +31,15 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结提交 `0cdb6f5a3` 的归档预检、部署构建和 Kotlin/Native 门禁通过。第 4 步因授权后的未跟踪文本差异为空而退出 1。已定位并修复，修复候选待跑十步。 [原始失败和专项复验](logs/development/beta3-p0-main-empty-git-diff/manifest.json)
   - 冻结提交 `222a9d6e4` 的前三步通过，第 4 步在导航源探针复现异步地图尚未发布时查询返回空路径。共享探针已按地图迭代同步，19 次专项通过。 [失败与复验证据](logs/development/beta3-p0-main-nav-map-synchronization/manifest.json)
   - 冻结提交 `5d9725c08` 的第 4 步已通过导航与 Git 预览，随后在大批量 Pull 测试夹具的本地克隆触发 5 秒超时。夹具的本地克隆时限调整为 30 秒，10 个大批量 Pull 实例及可控慢克隆的回滚复验通过。 [失败与复验](logs/development/beta3-p0-main-linked-pull-fixture-clone/manifest.json)
+  - 冻结提交 `fd1853e27` 的第 4 步已通过大批量 Pull，随后复现二进制别名补全缺失。已修复并通过原编译器图及拒绝专项，修复提交待整轮复验。 [失败和复验](logs/development/beta3-p0-main-binary-alias-scope/manifest.json)
   - 正式无头回归入口已纳入菜单类型化元数据、18 项整数区间 Watch 和 Git 缓冲区差异面板。三个入口已分别复跑，通过了官方 .NET 元数据对照。 [门禁证据](logs/development/beta3-p0-main-regression-gate-coverage/manifest.json)
   - 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过。崩溃地址与锁定源码对照后指向 Godot `EditorHelp` 文档再生成线程。触发条件和 Kotlin 扩展影响待核实；macOS 拒绝调试附加，无扩展对照没有取得有效退出码。[地址核对与对照限制](logs/development/beta3-p0-export-shutdown-symbolication/manifest.json)[复验与原始故障](logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
 - [ ] **发布整体验收产物并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-01／02 · 超预算项目中的 Kotlin 二进制扩展别名补全**。真实 CodeEdit 在按前缀补全时把未在源码声明的别名交给 K2 解析，先排除可能冲突的源码前缀。标准库扩展别名返回精确候选，缺失导入和错误接收者保持拒绝，1,116 文件编译器图通过。 [实跑证据](logs/development/beta3-p0-main-binary-alias-scope/manifest.json)
 
 - [x] **P0-06 · 未跟踪文本差异在空补丁时仍可预览**。macOS 的 base64 对空 Git 输出写出单个换行。修复后可区分成功的空补丁和命令失败。官方标准版和 .NET 版均验证授权后的原生并排与统一视图、无授权隐藏、CRLF、尾部空白与无末尾换行。空索引文本、长行 UTF-8、冲突与历史专项通过。 [实跑证据](logs/development/beta3-p0-main-empty-git-diff/manifest.json)
 
