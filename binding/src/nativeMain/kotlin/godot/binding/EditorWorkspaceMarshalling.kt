@@ -18,7 +18,10 @@ private fun editorWorkspaceCell(value: EditorWorkspaceValue): CValue = when (val
     is EditorWorkspaceValue.Text -> CValue.Text(value.value)
     is EditorWorkspaceValue.Name -> CValue.Name(value.value.text)
     is EditorWorkspaceValue.Path -> CValue.Prop(NodePathValue(value.value))
-    is EditorWorkspaceValue.Point -> CValue.Prop(Vector2Value(value.value))
+    is EditorWorkspaceValue.Math -> {
+        val (kind, components) = checkNotNull(mathComponents(value.value))
+        CValue.Prop(mathPropOf(kind, components))
+    }
     is EditorWorkspaceValue.Sequence -> CValue.Items(value.values.map(::editorWorkspaceCell))
     is EditorWorkspaceValue.Table -> editorWorkspaceDictionary(value.values)
 }

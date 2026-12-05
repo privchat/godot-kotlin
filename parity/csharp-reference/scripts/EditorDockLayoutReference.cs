@@ -7,6 +7,10 @@ public partial class EditorDockLayoutReference : EditorDock
     private static readonly StringName Revision = new("revision");
     private static readonly StringName PositionKey = new("position");
     private static readonly Vector2 ExpectedPosition = new(1.25f, -2.5f);
+    private static readonly StringName Accent = new("accent");
+    private static readonly StringName Transform = new("transform");
+    private static readonly Color ExpectedAccent = new(1.5f, 0.25f, 0.5f);
+    private static readonly Transform2D ExpectedTransform = new(new Vector2(0, 1), new Vector2(-1, 0), new Vector2(2.5f, -4));
     private string _marker = "";
     private bool _bad;
     private long _saves;
@@ -51,7 +55,10 @@ public partial class EditorDockLayoutReference : EditorDock
         var values = value.AsGodotDictionary();
         if (!values.TryGetValue(Revision, out var name) || name.VariantType != Variant.Type.StringName ||
             !values.TryGetValue(PositionKey, out var point) || point.VariantType != Variant.Type.Vector2 ||
-            point.AsVector2() != ExpectedPosition)
+            point.AsVector2() != ExpectedPosition ||
+            !values.TryGetValue(Accent, out var accent) || accent.VariantType != Variant.Type.Color || accent.AsColor() != ExpectedAccent ||
+            !values.TryGetValue(Transform, out var transform) || transform.VariantType != Variant.Type.Transform2D ||
+            transform.AsTransform2D() != ExpectedTransform)
             return;
         _loads++;
         _lastSection = section;
@@ -73,6 +80,8 @@ public partial class EditorDockLayoutReference : EditorDock
             {
                 [Revision] = new StringName(marker),
                 [PositionKey] = ExpectedPosition,
+                [Accent] = ExpectedAccent,
+                [Transform] = ExpectedTransform,
             };
             return !_refused;
         }

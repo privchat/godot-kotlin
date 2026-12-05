@@ -21892,6 +21892,22 @@ func _kotlin_budget_psi_inheritance() -> void:
 		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 2, "decorate")
 	var inferred_external_ok := await _budget_lambda_target(editor, base, prefix + inferred_external,
 		"OtherModel.kt", "fun select(value: Int)", row + 2, "select")
+	var accessor_typed := """class ActiveChild : ModelBridge<Int>() {
+    val answer: Int get() = this.decorate(3)
+}
+"""
+	var accessor_inferred := accessor_typed.replace("answer: Int", "answer")
+	var accessor_block := accessor_typed.replace("get() = this.decorate(3)", "get() { return this.decorate(3) }")
+	var accessor_typed_ok := await _budget_lambda_target(editor, base, prefix + accessor_typed,
+		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 1, "decorate")
+	var accessor_inferred_ok := await _budget_lambda_target(editor, base, prefix + accessor_inferred,
+		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 1, "decorate")
+	var accessor_block_ok := await _budget_lambda_target(editor, base, prefix + accessor_block,
+		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 1, "decorate")
+	var inaccessible_constructor_parameter := accessor_typed.replace("ActiveChild :", "ActiveChild(hidden: OtherModel) :")
+	editor.text = prefix + inaccessible_constructor_parameter.replace("this.decorate(3)", "hidden.select(3)")
+	var inaccessible_constructor_refused := await _p5295_lookup_refused(editor, base, "select", row + 1,
+		editor.get_line(row + 1).find("select") + 1)
 	var refusals: Array[bool] = []
 	for fixture in [
 		[inherited.replace("select(3)", "select(null)"), "select", row + 1],
@@ -21916,6 +21932,9 @@ func _kotlin_budget_psi_inheritance() -> void:
 	editor.text = prefix + inferred_getter
 	var inferred_omitted := await _p5295_lookup_refused(editor, base, "decorate", row + 2,
 		editor.get_line(row + 2).find("decorate") + 1)
+	editor.text = prefix + accessor_inferred
+	var accessor_omitted := await _p5295_lookup_refused(editor, base, "decorate", row + 1,
+		editor.get_line(row + 1).find("decorate") + 1)
 	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
 	_check(restore != null, "could not restore the inherited extension")
 	if restore != null:
@@ -21929,10 +21948,15 @@ func _kotlin_budget_psi_inheritance() -> void:
 		" labelled_qualified_super=", labelled_qualified_super_ok, " exact_extension=", extension_ok, " incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1],
 		" invalid_super_refused=", refusals[2], " ambiguous_labelled_super_refused=", refusals[3], " omitted_extension_refused=", omitted,
 		" inferred_initializer=", inferred_initializer_ok, " inferred_getter=", inferred_getter_ok,
-		" inferred_external=", inferred_external_ok, " inferred_omitted_refused=", inferred_omitted, " disk=", unchanged, " over_budget=", indexed)
+		" inferred_external=", inferred_external_ok, " inferred_omitted_refused=", inferred_omitted,
+		" accessor_typed=", accessor_typed_ok, " accessor_inferred=", accessor_inferred_ok, " accessor_block=", accessor_block_ok,
+		" inaccessible_constructor_refused=", inaccessible_constructor_refused, " accessor_omitted_refused=", accessor_omitted,
+		" disk=", unchanged, " over_budget=", indexed)
 	_check(this_ok and implicit_ok and super_ok and override_ok and overridden_parent_ok and shadow_ok and restored_ok
 		and property_ok and qualified_super_ok and labelled_super_ok and labelled_qualified_super_ok and extension_ok and not refusals.has(false) and omitted
-		and inferred_initializer_ok and inferred_getter_ok and inferred_external_ok and inferred_omitted and unchanged and indexed,
+		and inferred_initializer_ok and inferred_getter_ok and inferred_external_ok and inferred_omitted
+		and accessor_typed_ok and accessor_inferred_ok and accessor_block_ok and inaccessible_constructor_refused
+		and accessor_omitted and unchanged and indexed,
 		"generic inheritance selected an incorrect declaration or ignored a missing candidate")
 	editor.text = original
 	editor.tag_saved_version()

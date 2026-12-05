@@ -1017,9 +1017,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private IrVariable memberOperatorToken(IrSimpleFunction operator, IrBody body) {
             var returnType = operator.getReturnType();
-            boolean unitSet = operator.getName().asString().equals("set") &&
-                returnType.equals(context.getIrBuiltIns().getUnitType());
-            if (operator.isInline() || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
+            var name = operator.getName().asString();
+            boolean unitSet = name.equals("set") && returnType.equals(context.getIrBuiltIns().getUnitType());
+            // Keep the frame local to the inlined body. These operators have no callback or writeback
+            // target, and the IR body proof below preserves the local return and its finally.
+            boolean scalarInlineOperator = isDebuggerScalar(returnType) && switch (name) {
+                case "unaryMinus", "unaryPlus", "not", "plus", "minus", "times", "div", "rem" -> true;
+                default -> false;
+            };
+            if ((operator.isInline() && !scalarInlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
                 (!unitSet && !isLongRangeMemberOperator(operator) && !isLongPlusAssign(operator) &&
                  !isScriptValuePlus(operator) &&
                  !isDebuggerScalar(returnType)) ||

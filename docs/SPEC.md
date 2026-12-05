@@ -130,6 +130,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 推断属性接收者的跨文件导航。真实 CodeEdit 在 278 文件超预算工程定位四个精确目标，涵盖 this 初始化器、表达式体 getter、跨文件构造器及扩展重载源码行。类型错误或遗漏精确扩展、父类型时拒绝跳转，保留缓冲区及磁盘文件。 [实跑证据](../logs/development/beta3-p0-main-property-lookup-watch-diagnostics-import-math/manifest.json)
 
+属性 getter 内的精确跨文件导航。真实 CodeEdit 在 278 文件工程识别显式返回类型 getter、推断表达式 getter 和块体 getter，精确定位源码与重载行。错误实参、非属性构造参数及遗漏必要声明时拒绝跳转，保留草稿。 [实跑证据](../logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -167,6 +169,8 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 场景后处理的数学选项进入正式对照。普通场景后导入与高级场景节点设置都实测六种数学值的默认值、编辑后重导入、溢出原子拒绝和注销。两条真实 glTF 工作流与伴随导入已加入正式 C# 对照，记录退出码和场景产物 SHA-256。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
 
 文件导入面板支持十种新增数学选项。EditorImportPlugin 由六种扩展到十六种原生数学值，真实导入面板核对类型、默认值和编辑后重导入。Kotlin、签名 C# 和官方标准版生成的三个 PNG 逐字节相同，错型及 Plane 窄化溢出被拒绝。其余四条正式导入对照也通过。 [实跑证据](../logs/development/beta3-p0-main-property-lookup-watch-diagnostics-import-math/manifest.json)
+
+编辑器场景状态与 Dock 布局保留数学值。Kotlin、官方标准版和签名 C# 的真实场景保存和重开保留 16 种数学值，拒绝无效数学输入。Dock 四阶段保存、恢复、拒绝与恢复原配置核对 Color 和 Transform2D。归档场景状态和布局的原生配置。 [实跑证据](../logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -217,6 +221,8 @@ API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有
 调试器保留复合 Array 与 Dictionary 键。官方 beta3 无头调试在两个 Kotlin 停点通过 32 项 Watch。保留 FileAccess 独立快照和作者键的原生类型、嵌套内容、顺序和类型标签，拒绝键别名、超预算以及含对象、脚本或信号引用的复合值。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
 
 Watch 拒绝把诊断占位当成变量。官方 beta3 终端断点通过 16 项 Watch。不可读取的集合和含不可读取成员的快照在复合表达式中拒绝求值，直接查看仍显示原因。相同内容的真实字符串和完整集合可以继续求值。 [实跑证据](../logs/development/beta3-p0-main-property-lookup-watch-diagnostics-import-math/manifest.json)
+
+内联标量运算符进入作者调试帧。官方 beta3 实测 unaryPlus、plus 与 rem 三组声明断点、单步进入运算体和跳出到未设断点的调用者。验证作者实参、栈帧、实际求值顺序和跨实例拒绝，原非内联对照共 50 个停点。 [实跑证据](../logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

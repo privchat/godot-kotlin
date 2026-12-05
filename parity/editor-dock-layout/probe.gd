@@ -67,7 +67,10 @@ func _matches(cfg: ConfigFile, section: String, marker: String) -> bool:
 	var value: Variant = cfg.get_value(section, STATE_KEY, false)
 	return value is Dictionary and value.is_typed_key() and value.get_typed_key_builtin() == TYPE_STRING_NAME \
 		and typeof(value.get(&"revision")) == TYPE_STRING_NAME and value.get(&"revision") == StringName(marker) \
-		and value.get(&"position") == Vector2(1.25, -2.5)
+		and typeof(value.get(&"position")) == TYPE_VECTOR2 and value.get(&"position") == Vector2(1.25, -2.5) \
+		and typeof(value.get(&"accent")) == TYPE_COLOR and value.get(&"accent") == Color(1.5, 0.25, 0.5) \
+		and typeof(value.get(&"transform")) == TYPE_TRANSFORM2D \
+		and value.get(&"transform") == Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(2.5, -4))
 
 
 func _foreign(cfg: ConfigFile) -> bool:
@@ -117,7 +120,7 @@ func _run() -> void:
 			var foreign := _foreign(cfg)
 			if phase == "restore":
 				var value: Dictionary = cfg.get_value(SECTION_A, STATE_KEY, {})
-				value[&"position"] = Color.RED
+				value[&"position"] = Plane(1, 0, 0, INF)
 				cfg.set_value(SECTION_A, STATE_KEY, value)
 				_finish("restored=%s scope=%s foreign=%s poison=%s" % [restored, scoped, foreign, cfg.save(_file()) == OK])
 			else:
@@ -127,7 +130,8 @@ func _run() -> void:
 			var unaffected: bool = second.call("loaded_count") > 0 and second.call("restored") == "beta-later"
 			var cfg := _config()
 			var malformed: Dictionary = cfg.get_value(SECTION_A, STATE_KEY, {})
-			var untouched: bool = malformed.get(&"position") == Color.RED and _foreign(cfg)
+			var poisoned: Variant = malformed.get(&"position")
+			var untouched: bool = poisoned is Plane and not poisoned.is_finite() and _foreign(cfg)
 			_finish("refused=%s unaffected=%s untouched=%s" % [refused, unaffected, untouched])
 		_:
 			_finish("known_phase=false")
@@ -135,6 +139,15 @@ func _run() -> void:
 
 func _finish(outcome: String) -> void:
 	var cleanup := _unregister()
+	for _frame in range(4):
+		await get_tree().process_frame
+	const LIFETIME := "res://scripts/BuildProfileLifetime.cs"
+	if ResourceLoader.exists(LIFETIME):
+		var collector := Node.new()
+		collector.set_script(load(LIFETIME))
+		collector.call("CollectWrappers")
+		collector.free()
+		await get_tree().process_frame
 	var failures := int("false" in outcome or not cleanup)
 	print(PREFIX + phase.to_upper() + " " + outcome + " cleanup=" + str(cleanup))
 	print(PREFIX + "RESULT phase=%s failures=%d" % [phase, failures])

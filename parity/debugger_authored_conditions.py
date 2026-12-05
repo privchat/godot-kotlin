@@ -5719,16 +5719,41 @@ def private_member_prefix_frame(source, throwing=False):
         for line, name, caller, code, trace in rows]
 
 
+def inline_scalar_operator_frame(source, function, anchors, operator, result, caller_local, caller_value, formal=None):
+    declaration, body, resumed = anchors[-3:]
+    invocation = next(i for i, text in method_lines(source, function) if "val inlined =" in text)
+    rows = (
+        (declaration, operator, "", None),
+        (body, operator, "", None),
+        (resumed, function, "I", caller_value),
+    )
+    variables = [{caller_local: value, "continuationTrace": trace} for _, _, trace, value in rows]
+    if formal:
+        name, actual = formal
+        for index, local in enumerate(variables):
+            local[name] = actual if index < 2 else None
+    return {
+        "anchors": anchors[:-2],
+        "step_after": [declaration],
+        "out_after": [body],
+        "calls": [[function]],
+        "results": [result],
+        "record_full_stack": True,
+        "expected_full_stacks": [
+            [6, STORE, declaration, operator, STORE, invocation, function],
+            [6, STORE, body, operator, STORE, invocation, function],
+            [3, STORE, resumed, function],
+        ],
+        "unique_locals": [caller_local, *([formal[0]] if formal else [])],
+    }, [([STORE, line, name], local) for (line, name, _, _), local in zip(rows, variables, strict=True)]
+
+
 def private_member_prefix_negative(source):
     function = "kotlin_private_member_prefix_negative"
     labels = ("declaration", "local", "snapshot", "result", "inline declaration", "inline body", "negatives")
     anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// prefix frame " + label))
                for label in labels]
-    resumed = anchors[-1]
-    return {
-        "anchors": anchors, "calls": [[function]], "results": ["true:14:I:N"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"continuationTrace": "I", "prefixCode": None})]
+    return inline_scalar_operator_frame(source, function, anchors, "unaryPlus", "true:14:I:N", "different", True)
 
 
 def private_member_binary_frame(source, shape="wide"):
@@ -5770,11 +5795,7 @@ def private_member_binary_negative(source):
               "inline declaration", "inline body", "negatives")
     anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// binary frame " + label))
                for label in labels]
-    resumed = anchors[-1]
-    return {
-        "anchors": anchors, "calls": [[function]], "results": ["7:5:I:L"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"continuationTrace": "I", "delta value": None, "subtotal": None})]
+    return inline_scalar_operator_frame(source, function, anchors, "plus", "7:5:I:L", "different", 7, ("delta", 3))
 
 
 def private_member_arithmetic_frames(source):
@@ -5832,11 +5853,8 @@ def private_member_arithmetic_negative(source):
     resumed = marked["negatives"]
     anchors = [marked[f"{operator} {stage}"] for operator in ("minus", "times", "div", "rem")
                for stage in ("declaration", "local", "snapshot", "result")]
-    return {
-        "anchors": [*anchors, marked["inline declaration"], marked["inline body"], resumed],
-        "calls": [[function]], "results": ["21:75:5:1:2:I:MTDQ"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"continuationTrace": "I", "prepared": None, "modulus": None})]
+    anchors.extend((marked["inline declaration"], marked["inline body"], resumed))
+    return inline_scalar_operator_frame(source, function, anchors, "rem", "21:75:5:1:2:I:MTDQ", "reduced", 21, ("modulus", 4))
 
 
 def private_member_ordering_frames(source):

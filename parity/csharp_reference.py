@@ -5709,7 +5709,10 @@ def compare_editor_workspace_state(binary, project, env, dev):
         trial = result.get(language)
         if not trial or "trace" not in trial:
             return result
-        trial["passed"] = trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+        raw = (LOGS / trial["log"]).read_text()
+        trial["math"] = prefixed(raw, "EDITOR_WORKSPACE_MATH ")
+        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+                           and trial["math"] == ["EDITOR_WORKSPACE_MATH shapes=16 saved=true restored=true refused=true"])
         if language == "kotlin":
             trial["passed"] = trial["passed"] and trial["cleanup"] == EXPECTED_KOTLIN_CLEANUP
     result["passed"] = all(result[language]["passed"] for language in scripts)

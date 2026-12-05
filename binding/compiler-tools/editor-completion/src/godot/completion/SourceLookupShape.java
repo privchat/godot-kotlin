@@ -378,7 +378,12 @@ public final class SourceLookupShape {
                 scope.instanceReceiver = false;
                 return scope.constructorUse(constructor) ? scope : null;
             }
-            if (owner != null && !scope.bindParameters(owner.getPrimaryConstructorParameters())) return null;
+            var getter = container instanceof KtProperty property ? property.getGetter() : null;
+            var getterBody = getter == null ? null : getter.getBodyExpression();
+            boolean inGetter = containsUse(getterBody, use);
+            // Unlike a property initializer, an accessor cannot see non-property
+            // primary constructor parameters. FIR resolves actual members of the owner.
+            if (owner != null && !inGetter && !scope.bindParameters(owner.getPrimaryConstructorParameters())) return null;
             if (container instanceof KtSuperTypeCallEntry parent) {
                 if (owner == null || !owner.getSuperTypeListEntries().contains(parent)) return null;
                 scope.instanceReceiver = false;
@@ -413,7 +418,7 @@ public final class SourceLookupShape {
                 return containsUse(delegate, use) && scope.delegatedExpression(delegate, 0) && scope.visitedUse
                         ? scope : null;
             }
-            return scope.initializerUse(property.getInitializer()) ? scope : null;
+            return scope.initializerUse(inGetter ? getterBody : property.getInitializer()) ? scope : null;
         }
 
         private static boolean containsUse(PsiElement scope, KtNameReferenceExpression use) {

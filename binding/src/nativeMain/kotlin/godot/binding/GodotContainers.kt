@@ -3439,7 +3439,7 @@ private fun readWorkspaceValue(
     value: GDExtensionConstVariantPtr?, budget: godot.scripting.EditorWorkspaceBudget, depth: Int,
 ): godot.scripting.EditorWorkspaceValue? {
     if (value == null || !budget.take(depth)) return null
-    return when (variantTypeOf(value)) {
+    return when (val type = variantTypeOf(value)) {
         GDEXTENSION_VARIANT_TYPE_NIL -> godot.scripting.EditorWorkspaceValue.Nil
         GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(value)?.let { godot.scripting.EditorWorkspaceValue.Flag(it) }
         GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { godot.scripting.EditorWorkspaceValue.Integer(it) }
@@ -3451,8 +3451,6 @@ private fun readWorkspaceValue(
             ?.let { godot.scripting.EditorWorkspaceValue.Name(StringName(it)) }
         GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(value)?.takeIf { godot.scripting.validWorkspaceText(it) }
             ?.let { godot.scripting.EditorWorkspaceValue.Path(NodePath(it)) }
-        GDEXTENSION_VARIANT_TYPE_VECTOR2 -> readMath(value, MathKind.VECTOR2)?.takeIf { it.all(Double::isFinite) }
-            ?.let { godot.scripting.EditorWorkspaceValue.Point(Vector2(it[0], it[1])) }
         GDEXTENSION_VARIANT_TYPE_ARRAY -> {
             if (typedArrayElementBuiltin(value) != GDEXTENSION_VARIANT_TYPE_NIL.toLong()) return null
             var index = 0
@@ -3469,7 +3467,9 @@ private fun readWorkspaceValue(
                 readNameGroupKey(key)?.takeIf { godot.scripting.validWorkspaceKey(it) }
             }) { readWorkspaceValue(it, budget, depth + 1) }?.let { godot.scripting.EditorWorkspaceValue.Table(it) }
         }
-        else -> null
+        else -> type?.let { MathKind.of(it) }?.let { kind ->
+            readMath(value, kind)?.let { godot.scripting.workspaceMathValue(kind, it) }
+        }
     }
 }
 
