@@ -1276,6 +1276,12 @@ public final class SourceLookupShape {
                                 && returned.getReturnedExpression() == null
                             || boundReceiverRoot(fallback, depth + 1));
             }
+            // Operator calls resolve on a value operand. The independent expression
+            // walk includes their overload families and verifies the other operand.
+            if (value instanceof KtBinaryExpression binary && binaryValueOperator(binary) != null)
+                return boundReceiverRoot(binary.getLeft(), depth + 1);
+            if (value instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null)
+                return boundReceiverRoot(prefix.getBaseExpression(), depth + 1);
             if (value instanceof KtIfExpression conditional) {
                 var then = conditional.getThen();
                 var alternate = conditional.getElse();

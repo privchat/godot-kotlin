@@ -34,16 +34,16 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 运算结果的成员补全**。真实 CodeEdit 在 807 文件工程补全有作用域证明的中缀、二元及一元运算结果。共四项精确菜单，缺少扩展函数、属性或竞争的精确重载时拒绝补全，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
+
+- [x] **P0-03 · 内联区间和中缀调用的作者调试帧**。官方 beta3 远程调试通过六个内联 Long 中缀和区间停点，覆盖声明断点、单步进出、准确调用者行、源参数与求值顺序，跨实例调用继续走原行为。33 个相邻回归停点通过。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
+
+- [x] **P0-04／05／07 · 导出选项覆盖十六种数学值**。Kotlin、官方标准版与签名 C# 的实际插件导出核对十六种数学值的默认值、作者值及策略覆盖，Debug、Release 等六类 PCK 子进程均通过。真实自定义平台回调验证 Basis 和 Projection 的编辑、配置保留及导出拒绝。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
+
 - [x] **P0-01／02 · 属性 setter 内的精确跨文件导航**。真实 CodeEdit 在 278 文件工程识别显式或推断属性类型、setter 参数和后备字段赋值，四个目标定位到准确声明行。错误实参、不可见构造参数及遗漏精确候选时拒绝跳转，保留草稿和文件。 [实跑证据](logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
 
 - [x] **P0-03 · 内联比较、包含与索引读取的作者调试帧**。官方 beta3 验证私有标量 compareTo、contains 和 get 的八个预期远程停点，覆盖声明断点、单步与调用者局部状态。相邻非内联比较和索引回归通过 80 个停点，保持不透明对象比较的拒绝边界。 [实跑证据](logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
 
 - [x] **P0-04／05／07 · 导出选项保留颜色、矩形和三维变换**。Kotlin 导出插件的原生预设与策略覆盖保留 Color、Rect2i 和 Transform3D。拒绝非有限或窄化溢出，原始预设值保持独立。Kotlin、官方标准版与签名 C# 都通过 Debug、Release 等六种 PCK 子进程，核对真实导出内容与校验值。 [实跑证据](logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
-
-- [x] **P0-01／02 · 属性 getter 内的精确跨文件导航**。真实 CodeEdit 在 278 文件工程识别显式返回类型 getter、推断表达式 getter 和块体 getter，精确定位源码与重载行。错误实参、非属性构造参数及遗漏必要声明时拒绝跳转，保留草稿。 [实跑证据](logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
-
-- [x] **P0-03 · 内联标量运算符进入作者调试帧**。官方 beta3 实测 unaryPlus、plus 与 rem 三组声明断点、单步进入运算体和跳出到未设断点的调用者。验证作者实参、栈帧、实际求值顺序和跨实例拒绝，原非内联对照共 50 个停点。 [实跑证据](logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
-
-- [x] **P0-04／05／07 · 编辑器场景状态与 Dock 布局保留数学值**。Kotlin、官方标准版和签名 C# 的真实场景保存和重开保留 16 种数学值，拒绝无效数学输入。Dock 四阶段保存、恢复、拒绝与恢复原配置核对 Color 和 Transform2D。归档场景状态和布局的原生配置。 [实跑证据](logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
 
 较早批次和原始验收链接见[已具备能力](docs/COMPLETED_CAPABILITIES.md#逐项历史验收)。

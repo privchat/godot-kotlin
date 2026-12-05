@@ -1028,8 +1028,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "compareTo", "contains", "get" -> isDebuggerScalar(operator.getParameters().get(2).getType());
                 default -> false;
             };
-            if ((operator.isInline() && !scalarInlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !isLongRangeMemberOperator(operator) && !isLongPlusAssign(operator) &&
+            boolean longRange = isLongRangeMemberOperator(operator);
+            // The bound and right operand are proven Longs. The completed range remains in Kotlin.
+            boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator);
+            if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
+                (!unitSet && !longRange && !isLongPlusAssign(operator) &&
                  !isScriptValuePlus(operator) &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
@@ -2182,15 +2185,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean explicitMembership = call.getOrigin() == null && isScalarMemberContains(callee);
             if ((!range && !assignment && !valuePlus && !infix && !valueCompare && !explicitMembership) ||
                 privateMemberOperator(callee) == null ||
-                callee.isInline() || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
+                (callee.isInline() && !range && !infix) || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
             var left = arguments.get(1);
             var right = arguments.get(2);
             if (left == null || right == null) return null;
             if (infix) {
-                var token = matchedInfixOperand(call, site(left.getEndOffset()), right);
+                var leftEnd = site(left.getEndOffset());
+                var token = matchedInfixOperand(call, leftEnd, right);
                 if (token != null) return splitOperandLocation(token.operand());
+                if (callee.isInline()) {
+                    var position = sameLineInfixInvocation(call, leftEnd, right);
+                    if (position != null) return position;
+                }
             }
             var kinds = IrStatementOrigin.Companion;
             var origin = call.getOrigin();
@@ -2207,6 +2215,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             if (origin != null) return null;
             return authoredCallName(callSite, callee.getName().asString(), infix) ? callSite : null;
+        }
+
+        private Site sameLineInfixInvocation(IrCall call, Site leftEnd, IrExpression right) {
+            // Unlike a continuation hook, restoring a caller may target a statement line.
+            var rightStart = site(right.getStartOffset());
+            if (leftEnd == null || rightStart == null || leftEnd.line() != rightStart.line() ||
+                right.getEndOffset() > call.getEndOffset()) return null;
+            var gap = sourceSpan(leftEnd, rightStart);
+            if (gap == null) return null;
+            // SplitOperands only proves continuations across lines. On one line, use the one
+            // actual identifier between the two resolved operand ranges, including escaped infix names.
+            var lexer = new KotlinLexer();
+            lexer.start(gap);
+            var name = call.getSymbol().getOwner().getName().asString();
+            boolean matched = false;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (matched || token != KtTokens.IDENTIFIER ||
+                    !name.equals(unquotedIdentifier(lexer.getTokenText()))) return null;
+                matched = true;
+            }
+            return matched ? rightStart : null;
         }
 
         private boolean isScalarMemberContains(IrSimpleFunction callee) {

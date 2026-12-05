@@ -54,6 +54,18 @@ private fun exportOptionValue(option: ExportPresetOptions.Option): ExportOptionV
         is ExportPresetOptions.Option.Color -> exportMath(option.defaultValue)
         is ExportPresetOptions.Option.Rect2i -> exportMath(option.defaultValue)
         is ExportPresetOptions.Option.Transform3D -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Rect2 -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Vector4 -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Vector4i -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Quaternion -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Plane -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.AABB -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Transform2D -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Basis -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Projection -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Vector2 -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Vector3 -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Vector3i -> exportMath(option.defaultValue)
         is ExportPresetOptions.Option.Decimal -> {
             val value = option.defaultValue
             if (!value.isFinite()) return null
@@ -120,6 +132,18 @@ internal fun exportPresetOverrideValues(value: ExportPresetOverrides): CValue.En
             is ExportPresetOverrides.Entry.Color -> exportMath(entry.value)?.default ?: return null
             is ExportPresetOverrides.Entry.Rect2i -> exportMath(entry.value)?.default ?: return null
             is ExportPresetOverrides.Entry.Transform3D -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Rect2 -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Vector4 -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Vector4i -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Quaternion -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Plane -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.AABB -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Transform2D -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Basis -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Projection -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Vector2 -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Vector3 -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Vector3i -> exportMath(entry.value)?.default ?: return null
             is ExportPresetOverrides.Entry.Text -> {
                 if (!validExportOptionText(entry.value)) return null
                 CValue.Text(entry.value)

@@ -2349,10 +2349,12 @@ def compare_export_preset_options(binary, project, env, dev):
             log = LOGS / f"csharp-reference-export-preset-options-{lang}.log"
             code, output, seconds = run(export_preset_options.command(engine, workspace), log, env=env, timeout=60)
             trace = export_preset_options.trace(output)
+            math = prefixed(output, "PLATFORM_EXPORT_MATH ")
             diagnostics = dev.engine_diagnostic_lines(output)
-            result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics, "log": log.name,
-                            "passed": code == 0 and export_preset_options.trace_passed(trace, managed=managed)
-                            and not diagnostics}
+            result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "math": math, "diagnostics": diagnostics,
+                            "log": log.name, "passed": code == 0 and not diagnostics
+                            and export_preset_options.trace_passed(trace, managed=managed)
+                            and math == ["PLATFORM_EXPORT_MATH defaults=true edited=true refused=true independent=true persisted=true"]}
     result["passed"] = all(item["passed"] for item in result.values())
     return result
 
@@ -4546,9 +4548,11 @@ def compare_editor_export_plugin_options(binary, project, env, dev):
         packs = re.findall(r"^PLUGIN_OPTIONS_PACK stage=(wrong|debug|wrong-profile|release|locked|clean) child_exit=0 removed=true sha256=([0-9a-f]{64})$",
                            output, re.MULTILINE)
         item["packs"] = [{"stage": stage, "sha256": digest} for stage, digest in packs]
+        item["math"] = prefixed(output, "EXPORT_OPTIONS_MATH ")
         override_rejection = "CSHARP_EXPORT_PLUGIN_OPTIONS_OVERRIDE_REJECTION atomic=true"
         expected = [override_rejection, rejection, workflow, success] if lang == "kotlin" else [workflow, success]
         item["passed"] = (item["exit"] == 0 and not item["diagnostics"] and item["trace"] == expected
+                          and item["math"] == ["EXPORT_OPTIONS_MATH shapes=16 authored=true effective=true independent=true"]
                           and [stage for stage, _digest in packs] == ["wrong", "debug", "wrong-profile", "release", "locked", "clean"])
     result["passed"] = result["kotlin"]["cleanup"] == EXPECTED_KOTLIN_CLEANUP and all(result[lang]["passed"] for lang in scripts)
     return result

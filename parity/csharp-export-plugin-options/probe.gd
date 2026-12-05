@@ -11,21 +11,71 @@ const FORMAT := &"publication/format"
 const ACCENT := &"publication/accent"
 const CROP := &"publication/crop"
 const POSE := &"publication/pose"
-const PROFILE_OPTIONS := [BUILD, QUALITY, RESOLUTION, FORMAT, ACCENT, CROP, POSE]
+const PROFILE_OPTIONS := [
+	BUILD, QUALITY, RESOLUTION, FORMAT, ACCENT, CROP, POSE,
+	&"publication/math_bounds",
+	&"publication/math_weights",
+	&"publication/math_grid",
+	&"publication/math_rotation",
+	&"publication/math_clip_plane",
+	&"publication/math_volume",
+	&"publication/math_canvas",
+	&"publication/math_axes",
+	&"publication/math_frustum",
+	&"publication/math_offset",
+	&"publication/math_direction",
+	&"publication/math_anchor",
+]
 const STOCK_PROFILE := [
 	9007199254740993, 0.25, Vector2i(1280, 720), 1,
 	Color(1.5, 0.25, 0.5), Rect2i(-2, 3, 4, 5),
 	Transform3D(Vector3(1, 0.25, 0), Vector3(0, 2, 0), Vector3(0, 0, 3), Vector3(2, -4, 6.25)),
+	Rect2(0.25, -0.5, 4, 2),
+	Vector4(-0.5, 0.25, 1, -2),
+	Vector4i(-2147483648, -3, 2, 2147483647),
+	Quaternion(0, 0, 0, 1),
+	Plane(1, 0, 0, -2.5),
+	AABB(Vector3(1, 2, 3), Vector3(4, 5, 6)),
+	Transform2D(Vector2(1, 0), Vector2(0, 2), Vector2(3, -4)),
+	Basis(Vector3(1, 0.25, 0), Vector3(0, 2, 0.5), Vector3(0.5, 0, 3)),
+	Projection(Vector4(1, 0, 0.25, 0), Vector4(0, 2, 0, 0), Vector4(0, 0, 3, -1), Vector4(0, 0, -2, 1)),
+	Vector2(0.25, -0.5),
+	Vector3(-1, 0.5, 0.25),
+	Vector3i(-2147483648, 0, 2147483647),
 ]
 const USER_PROFILE := [
 	9223372036854775807, 0.75, Vector2i(1920, 1080), 2,
 	Color(2.25, 0.5, 0.25), Rect2i(1, -5, 9, 2),
 	Transform3D(Vector3(2, -0.5, 0), Vector3(0, 3, 0), Vector3(0, 0, 4), Vector3(-3, 2, -1.25)),
+	Rect2(-1.5, 2.25, 3, 7),
+	Vector4(2, -0.25, 0.5, 1),
+	Vector4i(2147483647, 5, -7, -2147483648),
+	Quaternion(0.5, -0.5, 0.5, 0.5),
+	Plane(0, -1, 0, 1.25),
+	AABB(Vector3(-5, 0.5, -2), Vector3(6, 4, 2)),
+	Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(-2, 2.5)),
+	Basis(Vector3(2, 0, -0.25), Vector3(0.5, 3, 0), Vector3(0, 0.25, 4)),
+	Projection(Vector4(2, 0.5, 0, 0), Vector4(0, 3, -0.25, 0), Vector4(0, 0, 4, -1), Vector4(0, 0, -3, 1)),
+	Vector2(-0.75, 0.5),
+	Vector3(0.5, -0.25, -1),
+	Vector3i(2147483647, 1, -2147483648),
 ]
 const POLICY_PROFILE := [
 	9223372036854775806, 0.5, Vector2i(640, 360), 0,
 	Color(0.75, 0.75, 0.25), Rect2i(0, 1, 8, 2),
 	Transform3D(Vector3(1, 0.5, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 2, 8.5)),
+	Rect2(0.25, -0.5, 4, 2),
+	Vector4(-0.5, 0.25, 1, -2),
+	Vector4i(-2147483648, -3, 2, 2147483647),
+	Quaternion(0, 0, 0, 1),
+	Plane(1, 0, 0, -2.5),
+	AABB(Vector3(1, 2, 3), Vector3(4, 5, 6)),
+	Transform2D(Vector2(1, 0), Vector2(0, 2), Vector2(3, -4)),
+	Basis(Vector3(1, 0.25, 0), Vector3(0, 2, 0.5), Vector3(0.5, 0, 3)),
+	Projection(Vector4(1, 0, 0.25, 0), Vector4(0, 2, 0, 0), Vector4(0, 0, 3, -1), Vector4(0, 0, -2, 1)),
+	Vector2(0.25, -0.5),
+	Vector3(-1, 0.5, 0.25),
+	Vector3i(-2147483648, 0, 2147483647),
 ]
 const POLICY_TITLE := "锁定 β"
 const SAVED_TITLE := "Author retained ✓"
@@ -52,6 +102,9 @@ func _profile(preset: EditorExportPreset) -> Array:
 	return PROFILE_OPTIONS.map(func(name): return preset.get(name))
 
 func _visible_profile(preset: EditorExportPreset) -> bool:
+	for index in range(7, PROFILE_OPTIONS.size()):
+		if not _has_option(preset, PROFILE_OPTIONS[index], typeof(STOCK_PROFILE[index])):
+			return false
 	return (_has_option(preset, BUILD, TYPE_INT)
 		and _has_option(preset, RESOLUTION, TYPE_VECTOR2I)
 		and _has_option(preset, ACCENT, TYPE_COLOR) and _has_option(preset, CROP, TYPE_RECT2I)
@@ -121,14 +174,14 @@ func _probe() -> void:
 	var refused := _pack(platform, preset, "wrong", true, "debug", "")
 	preset.set(TITLE, DEBUG_TITLE)
 	var clear: bool = preset.call("_get_property_warning", TITLE) == ""
-	var debug_pack := _pack(platform, preset, "debug", true, "debug", "debug:" + DEBUG_TITLE + "|9007199254740993|25|1280x720|1|150|-2,3/4x5|25,625")
+	var debug_pack := _pack(platform, preset, "debug", true, "debug", "debug:" + DEBUG_TITLE + "|9007199254740993|25|1280x720|1|150|-2,3/4x5|25,625|math=16")
 	preset.set(QUALITY, 1)
 	var wrong_profile := _pack(platform, preset, "wrong-profile", true, "debug", "")
 	preset.set(TITLE, RELEASE_TITLE)
 	for index in PROFILE_OPTIONS.size():
 		preset.set(PROFILE_OPTIONS[index], USER_PROFILE[index])
 	var edited := _profile(preset) == USER_PROFILE and _profile(fresh) == STOCK_PROFILE
-	var release_pack := _pack(platform, preset, "release", false, "release", "release:" + RELEASE_TITLE + "|9223372036854775807|75|1920x1080|2|225|1,-5/9x2|-50,-125")
+	var release_pack := _pack(platform, preset, "release", false, "release", "release:" + RELEASE_TITLE + "|9223372036854775807|75|1920x1080|2|225|1,-5/9x2|-50,-125|math=16")
 	preset.set(ENABLED, false)
 	var isolated: bool = (not _has_option(preset, TITLE, TYPE_STRING) and preset.get(TITLE) == RELEASE_TITLE
 		and fresh.get(ENABLED) == false and fresh.get(TITLE) == "")
@@ -139,7 +192,7 @@ func _probe() -> void:
 	locked = locked and preset.get_property_list().all(func(info): return not PROFILE_OPTIONS.has(info.name))
 	preset.set(TITLE, SAVED_TITLE)
 	locked = locked and preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
-	var locked_pack := _pack(platform, preset, "locked", false, "release", "release:" + POLICY_TITLE + "|9223372036854775806|50|640x360|0|75|0,1/8x2|50,850")
+	var locked_pack := _pack(platform, preset, "locked", false, "release", "release:" + POLICY_TITLE + "|9223372036854775806|50|640x360|0|75|0,1/8x2|50,850|math=16")
 	var persisted := false
 	var config := ConfigFile.new()
 	for frame in range(150):
@@ -148,7 +201,8 @@ func _probe() -> void:
 			and config.get_value("preset.0.options", str(LOCK), false) == true):
 			persisted = config.get_value("preset.0.options", str(ENABLED), true) == false
 			for index in PROFILE_OPTIONS.size():
-				persisted = persisted and config.get_value("preset.0.options", str(PROFILE_OPTIONS[index])) == USER_PROFILE[index]
+				var stored: Variant = config.get_value("preset.0.options", str(PROFILE_OPTIONS[index]), null)
+				persisted = persisted and typeof(stored) == typeof(USER_PROFILE[index]) and stored == USER_PROFILE[index]
 			break
 		await get_tree().process_frame
 	var override_refused := true
@@ -196,5 +250,7 @@ func _probe() -> void:
 	print("CSHARP_EXPORT_PLUGIN_OPTIONS_WORKFLOW defaults=", defaults, " visible=", visible, " warnings=", warning and wrong and clear,
 		" refused=", refused and wrong_profile, " debug=", debug_pack, " release=", release_pack, " isolated=", isolated,
 		" typed=", typed_defaults and edited, " locked=", locked and locked_pack, " persisted=", persisted, " restored=", restored, " unregistered=", unregistered, " released=", released)
+	print("EXPORT_OPTIONS_MATH shapes=", PROFILE_OPTIONS.size() - 3, " authored=", edited and persisted,
+		" effective=", locked and locked_pack, " independent=", typed_defaults and edited and restored)
 	print("CSHARP_EXPORT_PLUGIN_OPTIONS_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)

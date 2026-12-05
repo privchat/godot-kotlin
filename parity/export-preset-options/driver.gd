@@ -3,6 +3,14 @@ extends EditorPlugin
 
 const ENABLED := &"probe/enabled"
 const TITLE := &"probe/title"
+const BASIS := &"probe/basis"
+const PROJECTION := &"probe/projection"
+const ORIGINAL_BASIS := Basis(Vector3(1, 0.25, 0), Vector3(0, 2, 0.5), Vector3(0.5, 0, 3))
+const SELECTED_BASIS := Basis(Vector3(2, 0, -0.25), Vector3(0.5, 3, 0), Vector3(0, 0.25, 4))
+const ORIGINAL_PROJECTION := Projection(
+	Vector4(1, 0, 0.25, 0), Vector4(0, 2, 0, 0), Vector4(0, 0, 3, -1), Vector4(0, 0, -2, 1))
+const SELECTED_PROJECTION := Projection(
+	Vector4(2, 0.5, 0, 0), Vector4(0, 3, -0.25, 0), Vector4(0, 0, 4, -1), Vector4(0, 0, -3, 1))
 const VALID_TITLE := "发行候选 π"
 const EXPECTED_WARNING := "A title is required.\n"
 const SCRIPT_PATH := "res://scripts/kotlin_export_preset_options.kt"
@@ -24,6 +32,9 @@ func _verify_options(platform: EditorExportPlatform, preset: EditorExportPreset,
 	var path := "user://preset-options-%d.pck" % OS.get_process_id()
 	var defaults: bool = (_has_option(preset, ENABLED, TYPE_BOOL) and not _has_option(preset, TITLE, TYPE_STRING)
 		and preset.get(ENABLED) == false and preset.get(TITLE) == "")
+	var math_defaults: bool = _has_option(preset, BASIS, TYPE_BASIS) and _has_option(preset, PROJECTION, TYPE_PROJECTION) \
+		and preset.get(BASIS) == ORIGINAL_BASIS and preset.get(PROJECTION) == ORIGINAL_PROJECTION
+	defaults = defaults and math_defaults
 	var disabled := _export_refused(platform, preset, path)
 	preset.set(ENABLED, true)
 	var visible := _has_option(preset, TITLE, TYPE_STRING)
@@ -34,35 +45,50 @@ func _verify_options(platform: EditorExportPlatform, preset: EditorExportPreset,
 	var wrong_warning: bool = preset.call("_get_property_warning", TITLE) == EXPECTED_WARNING
 	preset.set(TITLE, VALID_TITLE)
 	var warning_cleared: bool = preset.call("_get_property_warning", TITLE) == ""
+	var math_refused := _export_refused(platform, preset, path)
+	preset.set(BASIS, SELECTED_BASIS)
+	preset.set(PROJECTION, SELECTED_PROJECTION)
+	var math_edited: bool = preset.get(BASIS) == SELECTED_BASIS and preset.get(PROJECTION) == SELECTED_PROJECTION
+	var math_independent: bool = clean.get(BASIS) == ORIGINAL_BASIS and clean.get(PROJECTION) == ORIGINAL_PROJECTION
 	var export_error := platform.export_project(preset, true, path, 0, true)
 	var bytes := FileAccess.get_file_as_bytes(path)
-	var packaged := export_error == OK and bytes.size() > 64 and bytes.slice(0, 4).get_string_from_ascii() == "GDPC"
+	var packaged := math_edited and export_error == OK and bytes.size() > 64 and bytes.slice(0, 4).get_string_from_ascii() == "GDPC"
 	var removed := DirAccess.remove_absolute(path) == OK
 	preset.set(ENABLED, false)
 	var hidden := not _has_option(preset, TITLE, TYPE_STRING)
-	var retained: bool = preset.get(TITLE) == VALID_TITLE and clean.get(TITLE) == "" and clean.get(ENABLED) == false
+	var retained: bool = preset.get(TITLE) == VALID_TITLE and clean.get(TITLE) == "" and clean.get(ENABLED) == false \
+		and math_independent
 
 	var persisted := false
+	var math_persisted := false
 	var saved := ConfigFile.new()
 	for frame in range(180):
 		if saved.load("res://export_presets.cfg") == OK and saved.get_value("preset.0.options", "probe/title", "") == VALID_TITLE:
-			persisted = saved.get_value("preset.0.options", "probe/enabled", true) == false
+			var saved_basis: Variant = saved.get_value("preset.0.options", "probe/basis", null)
+			var saved_projection: Variant = saved.get_value("preset.0.options", "probe/projection", null)
+			math_persisted = typeof(saved_basis) == TYPE_BASIS and saved_basis == SELECTED_BASIS \
+				and typeof(saved_projection) == TYPE_PROJECTION and saved_projection == SELECTED_PROJECTION
+			persisted = saved.get_value("preset.0.options", "probe/enabled", true) == false and math_persisted
 			break
 		await get_tree().process_frame
 	print("EXPORT_PRESET_OPTIONS_WORKFLOW defaults=", defaults, " visible=", visible, " warnings=", warning and wrong_warning and warning_cleared,
-		" refused=", disabled and missing and wrong_type, " packed=", packaged, " preserved=", hidden and retained,
+		" refused=", disabled and missing and wrong_type and math_refused, " packed=", packaged, " preserved=", hidden and retained,
 		" persisted=", persisted, " cleaned=", removed)
+	print("PLATFORM_EXPORT_MATH defaults=", math_defaults, " edited=", math_edited, " refused=", math_refused,
+		" independent=", math_independent, " persisted=", math_persisted)
 	return (defaults and disabled and visible and warning and missing and wrong_type and wrong_warning and warning_cleared
-		and packaged and removed and hidden and retained and persisted)
+		and math_refused and packaged and removed and hidden and retained and persisted)
 
 func _verify_rejection(platform: EditorExportPlatform) -> bool:
 	platform.call("configure_bad_reply", true)
 	var rejected := platform.create_preset()
 	var atomic := (not _has_option(rejected, ENABLED, TYPE_BOOL) and not _has_option(rejected, TITLE, TYPE_STRING)
-		and rejected.get(ENABLED) == null and rejected.get(TITLE) == null)
+		and rejected.get(ENABLED) == null and rejected.get(TITLE) == null
+		and rejected.get(BASIS) == null and rejected.get(PROJECTION) == null)
 	platform.call("configure_bad_reply", false)
 	var recovered := platform.create_preset()
-	var recovery: bool = _has_option(recovered, ENABLED, TYPE_BOOL) and recovered.get(ENABLED) == false
+	var recovery: bool = _has_option(recovered, ENABLED, TYPE_BOOL) and recovered.get(ENABLED) == false \
+		and recovered.get(BASIS) == ORIGINAL_BASIS and recovered.get(PROJECTION) == ORIGINAL_PROJECTION
 	print("EXPORT_PRESET_OPTIONS_REJECTION atomic=", atomic, " recovery=", recovery)
 	return atomic and recovery
 

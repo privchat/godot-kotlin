@@ -4140,11 +4140,9 @@ def private_member_long_range_negative(source):
     opened = next(i for i, text in lines if "ContinuationMemberRangeStart.rangeUntil(upper: Long)" in text)
     inlined = next(i for i, text in lines if "// member range inline body" in text)
     resumed = next(i for i, text in lines if "// member range negatives" in text)
-    return {
-        "anchors": [closed, closed + 1, opened, opened + 1, inlined, resumed],
-        "calls": [[function]], "results": ["4:3:4:I:co"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"upper": None, "continuationTrace": "I"})]
+    return inline_member_operator_frame(source, function, [closed, closed + 1, opened, opened + 1,
+                                                          inlined - 1, inlined, resumed],
+                                        "rangeTo", "4:3:4:I:co", formal=("upper", 4))
 
 
 def member_extension_when_membership(source):
@@ -4457,10 +4455,9 @@ def private_member_infix_negative(source):
     merge = next(i for i, text in lines if "ContinuationInfixValue.mergeMember(right: Long)" in text)
     inlined = next(i for i, text in lines if "inline infix body" in text)
     resumed = next(i for i, text in lines if "private infix negative return" in text)
-    return {
-        "anchors": [merge, merge + 1, inlined, resumed], "calls": [[function]], "results": ["12:8:fhi:m"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"right": None, "continuationTrace": "fhi"})]
+    return inline_member_operator_frame(source, function, [merge, merge + 1, inlined - 1, inlined, resumed],
+                                        "inlineMerge", "12:8:fhi:m", "sum", 12, ("right", 5),
+                                        before="fh", after="fhi")
 
 
 def grouped_operator_receivers(source):
@@ -5719,15 +5716,19 @@ def private_member_prefix_frame(source, throwing=False):
         for line, name, caller, code, trace in rows]
 
 
-def inline_scalar_operator_frame(source, function, anchors, operator, result, caller_local, caller_value, formal=None, trace='I'):
+def inline_member_operator_frame(source, function, anchors, operator, result, caller_local=None, caller_value=None,
+                                 formal=None, *, before="", after="I"):
     declaration, body, resumed = anchors[-3:]
     invocation = next(i for i, text in method_lines(source, function) if "val inlined =" in text)
     rows = (
-        (declaration, operator, "", None),
-        (body, operator, "", None),
-        (resumed, function, trace, caller_value),
+        (declaration, operator, before, None),
+        (body, operator, before, None),
+        (resumed, function, after, caller_value),
     )
-    variables = [{caller_local: value, "continuationTrace": trace} for _, _, trace, value in rows]
+    variables = [{"continuationTrace": trace} for _, _, trace, _ in rows]
+    if caller_local is not None:
+        for local, (_, _, _, value) in zip(variables, rows, strict=True):
+            local[caller_local] = value
     if formal:
         name, actual = formal
         for index, local in enumerate(variables):
@@ -5744,7 +5745,7 @@ def inline_scalar_operator_frame(source, function, anchors, operator, result, ca
             [6, STORE, body, operator, STORE, invocation, function],
             [3, STORE, resumed, function],
         ],
-        "unique_locals": [caller_local, *([formal[0]] if formal else [])],
+        "unique_locals": [name for name in (caller_local, formal[0] if formal else None) if name is not None],
     }, [([STORE, line, name], local) for (line, name, _, _), local in zip(rows, variables, strict=True)]
 
 
@@ -5753,7 +5754,7 @@ def private_member_prefix_negative(source):
     labels = ("declaration", "local", "snapshot", "result", "inline declaration", "inline body", "negatives")
     anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// prefix frame " + label))
                for label in labels]
-    return inline_scalar_operator_frame(source, function, anchors, "unaryPlus", "true:14:I:N", "different", True)
+    return inline_member_operator_frame(source, function, anchors, "unaryPlus", "true:14:I:N", "different", True)
 
 
 def private_member_binary_frame(source, shape="wide"):
@@ -5795,7 +5796,7 @@ def private_member_binary_negative(source):
               "inline declaration", "inline body", "negatives")
     anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// binary frame " + label))
                for label in labels]
-    return inline_scalar_operator_frame(source, function, anchors, "plus", "7:5:I:L", "different", 7, ("delta", 3))
+    return inline_member_operator_frame(source, function, anchors, "plus", "7:5:I:L", "different", 7, ("delta", 3))
 
 
 def private_member_arithmetic_frames(source):
@@ -5854,7 +5855,7 @@ def private_member_arithmetic_negative(source):
     anchors = [marked[f"{operator} {stage}"] for operator in ("minus", "times", "div", "rem")
                for stage in ("declaration", "local", "snapshot", "result")]
     anchors.extend((marked["inline declaration"], marked["inline body"], resumed))
-    return inline_scalar_operator_frame(source, function, anchors, "rem", "21:75:5:1:2:I:MTDQ", "reduced", 21, ("modulus", 4))
+    return inline_member_operator_frame(source, function, anchors, "rem", "21:75:5:1:2:I:MTDQ", "reduced", 21, ("modulus", 4))
 
 
 def private_member_ordering_frames(source):
@@ -5917,8 +5918,8 @@ def private_member_ordering_negative(source):
     anchors = [marked[f"{shape} {stage}"] for shape in ("wide", "narrow")
                for stage in ("declaration", "local", "snapshot", "result")]
     anchors.extend((marked["inline declaration"], marked["inline body"], resumed))
-    return inline_scalar_operator_frame(source, function, anchors, "compareTo", "true:true:true:N:WI",
-                                        "lower", True, ("limit", 20), trace="N")
+    return inline_member_operator_frame(source, function, anchors, "compareTo", "true:true:true:N:WI",
+                                        "lower", True, ("limit", 20), after="N")
 
 
 def private_member_lookup_frames(source):

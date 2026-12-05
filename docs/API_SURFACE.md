@@ -354,7 +354,7 @@ TriangleMesh 的 intersectRaySnapshot 和 intersectSegmentSnapshot 返回包含�
 
 MeshLibrary 的网格、导航网格及预览资源可原位替换或清空。官方 beta3 Kotlin 与 C# 验证 GridMap 确实移除几何，既有格子及兄弟资源保留，文本和二进制重载保持空槽，被替换及清空资源的引用均释放。Kotlin 越界项目编号整次拒绝。 [实跑证据](../logs/development/beta3-p0-meshlibrary-null-slots/manifest.json)
 
-导出插件和自定义平台的预设声明可使用 Color、Rect2i 和 Transform3D。导出插件策略可覆盖同样的类型，原生编辑器以对应的 Variant 类型显示配置，锁定期间采用策略值，解锁保留用户保存值。非有限分量和单精度窄化溢出会拒绝整份声明或整份覆盖。
+导出插件和自定义平台的预设声明可使用 16 种定长数学类型，包括各维向量、整数向量、矩形、Color、Quaternion、Plane、AABB、Basis、2D／3D 变换及 Projection。导出插件策略可覆盖同样的类型，原生编辑器以对应的 Variant 类型显示配置，锁定期间采用策略值，解锁保留用户保存值。非有限分量和单精度窄化溢出会拒绝整份声明或整份覆盖。
 
 自定义导出平台在实际 `--export-pack` 请求中分别接收 `_export_pack` 和 `_export_zip`。Kotlin Pack 按预设检查 `kotlin_pack` 能力，再用引擎保存 PCK 或 ZIP。[官方 C# 对照](../logs/development/beta3-p0-portable-data-export/result.json)
 

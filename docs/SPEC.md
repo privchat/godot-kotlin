@@ -134,6 +134,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 属性 setter 内的精确跨文件导航。真实 CodeEdit 在 278 文件工程识别显式或推断属性类型、setter 参数和后备字段赋值，四个目标定位到准确声明行。错误实参、不可见构造参数及遗漏精确候选时拒绝跳转，保留草稿和文件。 [实跑证据](../logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
 
+运算结果的成员补全。真实 CodeEdit 在 807 文件工程补全有作用域证明的中缀、二元及一元运算结果。共四项精确菜单，缺少扩展函数、属性或竞争的精确重载时拒绝补全，保留草稿和磁盘源码。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -175,6 +177,8 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 编辑器场景状态与 Dock 布局保留数学值。Kotlin、官方标准版和签名 C# 的真实场景保存和重开保留 16 种数学值，拒绝无效数学输入。Dock 四阶段保存、恢复、拒绝与恢复原配置核对 Color 和 Transform2D。归档场景状态和布局的原生配置。 [实跑证据](../logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
 
 导出选项保留颜色、矩形和三维变换。Kotlin 导出插件的原生预设与策略覆盖保留 Color、Rect2i 和 Transform3D。拒绝非有限或窄化溢出，原始预设值保持独立。Kotlin、官方标准版与签名 C# 都通过 Debug、Release 等六种 PCK 子进程，核对真实导出内容与校验值。 [实跑证据](../logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
+
+导出选项覆盖十六种数学值。Kotlin、官方标准版与签名 C# 的实际插件导出核对十六种数学值的默认值、作者值及策略覆盖，Debug、Release 等六类 PCK 子进程均通过。真实自定义平台回调验证 Basis 和 Projection 的编辑、配置保留及导出拒绝。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -229,6 +233,8 @@ Watch 拒绝把诊断占位当成变量。官方 beta3 终端断点通过 16 项
 内联标量运算符进入作者调试帧。官方 beta3 实测 unaryPlus、plus 与 rem 三组声明断点、单步进入运算体和跳出到未设断点的调用者。验证作者实参、栈帧、实际求值顺序和跨实例拒绝，原非内联对照共 50 个停点。 [实跑证据](../logs/development/beta3-p0-main-getter-lookup-inline-steps-workspace-math/manifest.json)
 
 内联比较、包含与索引读取的作者调试帧。官方 beta3 验证私有标量 compareTo、contains 和 get 的八个预期远程停点，覆盖声明断点、单步与调用者局部状态。相邻非内联比较和索引回归通过 80 个停点，保持不透明对象比较的拒绝边界。 [实跑证据](../logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
+
+内联区间和中缀调用的作者调试帧。官方 beta3 远程调试通过六个内联 Long 中缀和区间停点，覆盖声明断点、单步进出、准确调用者行、源参数与求值顺序，跨实例调用继续走原行为。33 个相邻回归停点通过。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

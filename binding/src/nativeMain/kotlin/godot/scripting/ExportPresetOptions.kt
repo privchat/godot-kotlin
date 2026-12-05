@@ -69,6 +69,90 @@ class ExportPresetOptions(val options: List<Option>) {
             override val required: Boolean = false,
         ) : Option()
 
+        data class Rect2(
+            override val name: String,
+            val defaultValue: godot.scripting.Rect2,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Vector4(
+            override val name: String,
+            val defaultValue: godot.scripting.Vector4,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Vector4i(
+            override val name: String,
+            val defaultValue: godot.scripting.Vector4i,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Quaternion(
+            override val name: String,
+            val defaultValue: godot.scripting.Quaternion,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Plane(
+            override val name: String,
+            val defaultValue: godot.scripting.Plane,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class AABB(
+            override val name: String,
+            val defaultValue: godot.scripting.AABB,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Transform2D(
+            override val name: String,
+            val defaultValue: godot.scripting.Transform2D,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Basis(
+            override val name: String,
+            val defaultValue: godot.scripting.Basis,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Projection(
+            override val name: String,
+            val defaultValue: godot.scripting.Projection,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Vector2(
+            override val name: String,
+            val defaultValue: godot.scripting.Vector2,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Vector3(
+            override val name: String,
+            val defaultValue: godot.scripting.Vector3,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Vector3i(
+            override val name: String,
+            val defaultValue: godot.scripting.Vector3i,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
         data class Choice(
             override val name: String,
             val defaultValue: Int,
