@@ -55,7 +55,8 @@ def fixture(root, count, *, long=False, nested=False, depth=0, wide_parents=Fals
     run_git(primary, *USER, "commit", "-qm", "original")
     old = run_git(primary, "rev-parse", "HEAD")
     run_git(primary, "worktree", "add", "-qb", BRANCH.removeprefix("refs/heads/"), str(linked), old)
-    run_git(root, "clone", "--no-local", "-q", str(primary), str(source))
+    # Let Git package the fixture's file set before the Pull acceptance checks start.
+    run_git(root, "clone", "--no-local", "-q", str(primary), str(source), timeout=30)
     for name in names:
         (source / name).write_bytes(contents(name, True))
     run_git(source, "add", ".")

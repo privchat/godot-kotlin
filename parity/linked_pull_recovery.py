@@ -40,13 +40,13 @@ CASE_PHASES = {
 }
 
 
-def run_git(root, *args, index=None):
+def run_git(root, *args, index=None, timeout=5):
     env = dict(tool.GIT_ENV, GIT_ALLOW_PROTOCOL="file")
     if index is not None:
         env["GIT_INDEX_FILE"] = str(index)
     result = subprocess.run(
         [tool.GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-C", str(root), *args],
-        env=env, capture_output=True, check=True, timeout=5,
+        env=env, capture_output=True, check=True, timeout=timeout,
     )
     return result.stdout.decode().strip()
 

@@ -1,0 +1,105 @@
+{
+  "source_commit": "5d9725c0812ebe25e396b9a30e2306ed9ae52f2b",
+  "branch": "main",
+  "headless": true,
+  "frozen_failure": {
+    "commit": "5d9725c0812ebe25e396b9a30e2306ed9ae52f2b",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "working_directory": "/private/tmp/godot-main-beta3-unified.MbBQPiRJ/frozen",
+    "steps": [
+      {
+        "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1,
+        "log_sha256": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 151,
+        "log_sha256": "5c1b178f712351f7a127524e710dcdddbe69174101a75c63cf1339aaf7d7d28a"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 95,
+        "log_sha256": "ec1b1ddf099c668477d5f160a512ba3d87c83e2ae16d1f919834a2ee6ce4972a"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 1023,
+        "log_sha256": "b3575b3a147fda052eff6bd68311149c7704cf59bb1426a2128376fb32033c9b"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "clone_budget_seconds": {
+    "before": 5,
+    "after": 30,
+    "controlled_delay": 6
+  },
+  "linked_pull_large": {
+    "cases": 10,
+    "exit": 0,
+    "all_preserved": true
+  },
+  "source_sha256": {
+    "parity/linked_pull_extended.py": "b1ea6a1e13de28678204ee6368edf7d007653b9172ebc690e9ab315911025131",
+    "parity/linked_pull_recovery.py": "f523af25726ab5fb7e7ff79f4a4cf01ce89d1523430b3b137a5545041694a93e"
+  },
+  "raw_zip_sha256": "e3c45a865034ad494967c93b26735aba782b4059796942c4c55aa32decd5a66b",
+  "members": {
+    "slow-git": "3eed263ece1a12040222eeac54ad6228cfd257b5050be3133bf6c02e7c73a433",
+    "source.patch": "241a83f8bda80d8a00a023d0a6b6a57574ec1fad2d70e550faa74991a8418352",
+    "controlled-before.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "normal-large.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "frozen-vcs-whitespace.log": "98825e55ae95c906e8e0002f651defdbadd7b61cc5f3fb2c4b50f1a615b805d5",
+    "frozen-nav.log": "580084a1710cfcdb31c8ddd1dc7df0397336fa2966869cf9f2342dac645f2be4",
+    "controlled-after.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "frozen-ci.log": "d4d53eca76507b1b3be1bba434524d716bd1de5030b29b8e04ba837b126861da",
+    "frozen-ci-results.json": "f13b17dc258a8710d2c71c8c39aaf7779e45972a195d2076b4746472e441dee7",
+    "controlled-after.log": "d57c447052b20d16f34d12bd1e4cd2ae102aa0103aa8aa8402cee757b0d21744",
+    "fixture-delay.py": "b13aa4c1d60c06079232b41c6ed1fe189989ca9bd197c2c2996dc3d98b2530d1",
+    "controlled-before.log": "97d1c21e1c6957f89cf7db8559bf1d43cdc18a3b125ce9e52af936ee7feebffe",
+    "frozen-linked-pull-large.log": "65e3a969145d79dd3682520dd4a056f81d126456e2447ba0adc6e2950e1d78c3",
+    "deliver.py": "3b495c57e50e2f915d3641ac39fa81c6fbe0575d9555f14c47e6adab011819a6",
+    "normal-large.log": "70565f1cba0157946c1def4eaf9e25dec3fc0d9c1aab84f8a479381c5a30f439"
+  }
+}
