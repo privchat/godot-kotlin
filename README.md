@@ -1,69 +1,77 @@
-# Godot Kotlin 开发预览
+# Godot Kotlin
 
-Kotlin/Native + GDExtension，固定 Godot 4.8-beta3。**支持平台：仅 macOS（Apple Silicon）**——2026-11-05 起的范围决定；仓库里的 iOS/Android/Linux/Windows 流水线与其历史验收记录保留，但不在当前支持与验收范围内。当前是可执行的集成预览，不是已经与 C# 全面对等的发布版。项目约定和验收门槛见 [SPEC](docs/SPEC.md)，已交付功能和证据见 [已验收能力](docs/COMPLETED_CAPABILITIES.md)，剩余工作见 [TODO](TODO.md)。
+用 **Kotlin** 在 Godot 中编写游戏逻辑、场景脚本和编辑器工具。项目以 Kotlin/Native 和 GDExtension 将绑定与游戏脚本编译为原生库。游戏运行和导出产物无需 JVM，构建机使用 JDK 和 Gradle。
 
-## 引擎版本策略
+**当前为集成预览，支持 macOS Apple Silicon。** 构建与验收基线为官方 **Godot 4.8-beta3**（引擎提交 `c51ff06e8`），由 [工具锁](tools.lock.json) 固定。可以在这一配置下开发、测试及无头导出游戏。与 Godot C# 的对标以已验证的用户工作流为准，剩余范围见 [C# 能力矩阵](docs/CSHARP_PARITY_MATRIX.md) 和 [TODO](TODO.md)。
 
-仅面向新版本向前推进，不支持 Godot 4.7.2，也不维护旧版兼容分支或旧 ABI 回退。当前可复现基线固定为官方 Godot 4.8-beta3（引擎提交 `c51ff06e8`），扩展最低版本为 4.8。
+- [快速开始](#快速开始)
+- [按模块查看能力](#按模块查看能力)
+- [与 Godot C# 对比](#与-godot-c-对比)
+- [接入自己的工程](#接入自己的工程)
+- [验证与发布](#验证与发布)
 
-后续升级到新的 Godot 发行版本时，同步更新引擎、导出模板、GDExtension 头文件与 API dump，并完成 Debug/Release 和目标平台回归后再提升基线；不承诺未经验证的新版本自动兼容。版本升级不要求保留对旧基线的兼容支持。
+## 快速开始
 
-## 当前可执行流程
-
-在本目录执行（macOS Apple Silicon，完整 Xcode、Python 3、JDK 17+）：
+准备 Apple Silicon Mac、Xcode 工具链、Python 3 和 JDK 17+。把 [工具锁](tools.lock.json) 指定的官方编辑器和导出模板归档放进同一目录，再在仓库根目录执行以下命令。
 
 ```sh
+python3 dev.py setup --from /path/to/archives
 python3 dev.py build
-python3 dev.py build-release
 python3 dev.py run
-python3 dev.py preview
-python3 dev.py check
-python3 dev.py verify-failure
-python3 dev.py verify-deploy-transaction
-python3 dev.py verify-coverage
-python3 dev.py verify-rebuild
-python3 dev.py verify-editor
-python3 dev.py verify-generator
-python3 dev.py export-macos
-python3 dev.py export-macos-release
-python3 dev.py symbolicate
-python3 dev.py build-android
-python3 dev.py export-android
-python3 dev.py export-android-release
-python3 android_emulator.py check
-python3 android_emulator.py probes
 ```
 
-使用电脑时可运行 `python3 ci.py --headless --tools <归档目录>`。该模式保留源码探针、无头编辑器、LLDB、Debug/Release 导出和产物内探针，并在报告中标明跳过窗口验收。虚方法普查需要工具锁指定的 Godot 源码。默认读取项目同级的 godot 目录，也可用 --engine-source 指定已检出的目录。追加 --mono-archive <官方 .NET 归档> 可以在同一轮收集 C# 对照结果。验证发布包可用 `python3 release.py verify --headless --tools <归档目录>`。
+`setup` 校验归档的 SHA-256，`build` 编译并部署 Kotlin 脚本和原生库，`run` 用无头 Godot 运行仓库的基础场景。需要查看项目时用 `python3 dev.py editor`，它会为编辑器发布 Kotlin 源码模型。
 
-- `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。检测到部署库正被某个 Godot 进程映射时**拒绝部署并点名 pid**——不是怕写失败，而是怕写完的状态（见 `verify-editor-rebuild`）。
-- `build-staged`：编辑器开着时的重编译。跑 `deployDebugMacos` 已经依赖的那两个任务（`linkDebugSharedMacosArm64` + `deployScriptSources`，都不碰部署目的地），然后把新库写进同目录的临时文件、`fsync`、`os.replace`：路径换到新 inode，正在跑的 Godot 继续用它已经映射好的那份映像，下一个进程拿到新代码。校验行与 `build` 完全同一条（部署摘要 == 构建产物、dSYM UUID 跟上）。只有 debug 变体走这条路，因为常驻编辑器只映射 debug 库。
-- `build-release`：同一条流水线走 release 变体（`linkReleaseSharedMacosArm64` + `deployReleaseMacos`），把 release dylib 和它的 `.dSYM` 部署到 `addons/godot-kotlin/bin/release/`，SHA-256、`release_uuid`、脚本字节写进 `logs/development/deployment-release.json`。它**不跑 `ensure_editor_import()`**：Godot 编辑器只认 `.gdextension` 的 debug 行，让编辑器去 import 一个 release 目录只会把正在用的 debug 库挤掉。
-- `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
-- `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：56 个会话（包含真实引用凭证负例）——类型化 API、节点创建/释放、数组与 Dictionary 双向跨界、容器里装引擎对象（八种对象拼法双向 + 死对象在两个方向的拒绝）、**`StringName` 与 `GodotObject` 作声明类型**（参数/返回/容器元素/信号参数/元数据，见 `boundary_probe`）、`Callable` 双向跨界与三种生命期、0..4 元信号发射与任意 arity 的闭包接收、**闭包读容器/`Callable`/引擎声明的信号参数**（`SignalArgs` 二十八种取法与 `ContainerRules` 统一实现）、**`obj.method_name` 交出真实 `Callable`、`obj.signal_name` 交出真实 `Signal`，arity 由脚本表回答**（`member_probe`）、**对象/资源/容器作 `@Export`**（`export_probe`：与十三个 GDScript 孪生导出四格对齐、租约的持有与归还、非法写入无损、存盘→销毁原场景→重开后节点引用指向新场景、`CONNECT_PERSIST` 重开后仍发射命中）、**源码侧的形状**（`syntax_probe`：跨行签名与尾随逗号、内联 lambda、字符字面量、三引号串、插值里的引号、表达式体答 `{`、顶层与 `private` 辅助**不挂载**的负例）、**默认参数与按 arity 的重载**（`arity_probe`：默认值的**两半分开验收**——表里公布的元数据经 `get_script_method_list()` 与 `Object.get_method_list()` 内联 `Variant` 数组各读回一次，调用点少给参数时补回声明的字面量由账本 `defaults_applied` 与驱动手数的 `omitted_calls` 逐场相等证明；同名多条只在窗口 `requiredCount..argumentCount` 互不相交时合法；四条通道（`store.call`／直接调用／`obj.method` 的 `Callable`／`callv`）把同一次越界各报成不同样子，所以 11 次 arity 与 3 次值拒绝都按**账本差值**断言、每条各占一个 GDScript 函数帧；`override` 不许重抄祖先的默认值，字面量由 `carryInheritedDefaults` 搬到叶子的表项上）、**发布包里没有源码时的加载通路**（`sourceless_probe`：`_exists` 由编译进二进制的路径注册表回答——注册表有的路径报存在、照常加载并派发到正确的类，注册表没有的路径既不报存在也被 `load()` 计入 `load_unbound`；三条路径必须恰好产生 `exists +3 / exists_registered +2 / exists_missing +1`，否则"碰巧打印了对的布尔"也算过关；A2 再用 `OS.has_feature("template")` 与 `FileAccess.file_exists` 对撞，当场说清自己在哪一行——桌面 `PACKED/FILE_PRESENT/REGISTRY=0/1/1`，导出的 macOS 产物与 iOS 模拟器都是 `1/0/1`）、**内置调试器协议的机器侧**（`debugger_probe`：11 个 `_debug_*` + 5 个 `_profiling_*` 虚方法全部注册，按线程的帧栈 + 零拷贝局部变量；判据读的是**引擎自己造的** `ScriptBacktrace`——帧数/函数/文件/行、嵌套两帧内层在外、工作线程看不见主线程的帧，行号由驱动回读 `.kt` 得出而不是写死；并且 `Logger::log_error` 真把 `Kotlin backtrace (most recent call first):` 打进错误输出，所以"引擎消费了我们的答案"是被观测到的。**断点与单步不在此列**：一次中断只能由语言自己调 `ScriptDebugger::debug()` 发起，而 `ScriptDebugger`/`EngineDebugger` 不是 Object、`gdextension_interface.json` 里没有断点入口 ⇒ 从 GDExtension 不可达，见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §5octoviginties）、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、600 轮造拆后的账本与内存上界、引用跨工作线程的四种取还组合、六种故意残留的退出实测、后台加载线程、异常边界三种武装模式（构造/状态通道/方法调用）加一个内存故障武装模式（模式 4 只给产物符号化用，见 `symbolicate`）、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。GUI 外观与鼠标交互（槽位拖放、数组行编辑、Connections 面板点击）不在其中。
-- `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
-- `verify-deploy-transaction`：**发布本身是一次事务**（矩阵 4.4）。`build-staged` 的三步（换库、换 dSYM、拷 27 份 `.kt`）原先就地各干各的，任一步失败都留下一份"新旧混着"的部署，而加载器三样都读。现在先只 link，再把库/dSYM/脚本字节全部暂存成 `.staged` 兄弟并自证（暂存库摘要＝构建产物、暂存 dSYM 的 UUID＝暂存库的 UUID），然后逐个 rename 让位（`.old` 就是回滚备份），异常时按原样放回、`finally` 清掉全部 `.staged`/`.old`。这条命令量的是**失败时的磁盘状态**，不是成功时的：先跑一次正向控制（`staged_deploy()` 必须换掉库的 inode 且其余逐格不动），再制造两条真实故障——① 把构建出的 `BUILT.dSYM` 挪走（"缺 dSYM"），② 给第一份与最后一份脚本源各追加一行再把最后一份的**部署副本** chmod 成只读（"拷贝失败"）——两条都必须被拒，且拒之后 `deploy_state()` 与正向控制那次**逐格相同**：库摘要与 inode、`lib_uuid`==`dsym_uuid`、dSYM 的 `Info.plist` 摘要、27 份副本各自的摘要、`deployment.json` 摘要、`.staged`/`.old` 残留清单为空。负例②另断**回滚真的写过**而不是"根本没动"：那份被发布步骤改过的副本 `st_mtime_ns` 前进了（发布写过它）而摘要回到原值（回滚写回来了），且拒绝报文点名的是**最后**那份——脚本副本是发布的最后一步，所以它出错就证明两次 rename 都已经跑过。红绿两份日志 `logs/qoder-parity/p0-6-deploy-transaction-{before,after}.log`（改前：缺 dSYM 那次库照发、`dsym`/`dsym_uuid` 变 `None`；副本不可写那次旧代码**根本不拷脚本**，两处源与副本各说各话），汇总 `logs/development/deploy-transaction-{evidence.json,negatives.log}`；跑完 finally 恢复权限/源/dSYM 并 `build()`，再断部署摘要回到基线。它验的是 macOS debug 这条部署路径，release 与 Android 仍走 Gradle 的 `Copy`。
-- `verify-coverage`：**覆盖率报告逐成员对账**（矩阵 1.16）。报告原先只按类记 total/generated/coveredByProperty 与跳过原因→条数，于是"清单"其实是四个数字：数字相等证明不了两个面是同一个面。现在 `logs/development/api-coverage.json` 逐条列出 **753 个成员**（声明类、引擎名、规范签名、`generated`/`coveredByProperty`/`skipped` 状态、具名原因、以及生成器写下的那一行 Kotlin 拼写），类级与 `totals` 的数字都是这份清单的汇总；生成器在同一趟里用 `reconcile` 重新推导一遍，并把报告里登记为 generated 的拼写与真正 emit 出来的那一批按**多重集**比对，对不上就构建失败（报文以 `the coverage report does not describe this build:` 开头逐条点名）。报告另带两条摘要：`manifest.input` 是 dump 里每个声明成员一行规范文本的 SHA-256，`manifest.generated` 是每个产出 `.kt`（除 `engine-api-stats.kt`——它自己携带这条摘要，不能把自己装进去）的 SHA-256；后者被编进二进制的 `EngineApiStats.MANIFEST`，`api_probe` 打印 `API_STATS=… manifest=62d080317a85654c`，所以**产物在自报它是从哪份源码建出来的**。这条命令用自己的 Python 读取器从 dump 与盘上源码把两条摘要各重算一遍（规范行规则在两侧各写一次，任何一侧漏看一个能决定跳过的字段都会对不上），再跑五条负例：① 给一个产出源追加一行注释（四个计数一动不动，只有摘要变）；② `totals.methodsGenerated += 1`；③ 从清单里删掉 Timer 的一个成员；④ 把报告改成非 JSON——这正是本 harness 第一次跑时生成器自己产出的形状（一个散文字段带着 Kotlin 的 `+` 被写进了 JSON）；⑤ 把生成器 splice 成"emit 了 Timer 的方法却不登记"，这一条必须让**构建**失败而不是让本命令失败。五条都被抓住，`finally` 把三个文件逐字节放回并断 `godot-api.gradle.kts` 的 sha256，再 `build()` 断两条摘要回到基线，最后跑 `api_probe` 断产物打印的 `manifest=` 与报告相等。证据 `logs/development/coverage-{evidence.json,negatives.log}`、`logs/development/coverage-generator-negative.log`。
-- `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
-- `verify-editor-rebuild`：**编辑器不关时的重编译**（矩阵 4.5/4.6），六个阶段全在真实进程上量，汇总在 `logs/development/editor-rebuild-evidence.json`：① 基线进程答 `pong`；② 起一个常驻 headless 编辑器并等它把部署库 inode 映射上，此时 `dev.py build` 必须**拒绝**（并断拒绝没改动磁盘上的任何字节）；③ 改码后 `linkDebugSharedMacosArm64` + `deployScriptSources` 照跑，断 `build/bin` 里的库变了而 `addons/.../debug/` 里的库**哈希与 inode 都没变**、新 `.kt` 已在 `res://scripts/`；④ 用 `scene/editor_rebuild_probe.gd` 起一个 600 帧的活进程，它写下 ready 旗后本脚本执行 `os.replace` 换库，驱动每 30 帧读回 `ping / late_method / late_disk / late_registered / bumps` 并**跟自己的第一格比**：21 格只允许一种答案（`ping=pong late_method=false late_disk=true late_registered=false`），新 `.kt` 在盘上但旧映像的注册表不认它、`load()` 计入 `load_unbound`、新方法 `has_method()` 为假，实例自己的计数照常 +1，退出 0 且七项清理账本归零；同时断编辑器进程还活着、`lsof -F i` 里它仍映射着**旧 inode**；⑤ 新进程在换过 inode 的库上把每一条答案反过来说一遍（`pong-staged-deploy`、`late_method=true`、`late_registered=true` 并真挂载调用），部署哈希逐字节等于构建哈希；⑥ 把危险搬回来：另一个编辑器映射当前 inode，直接跑工程自己的 `deployDebugMacos`（就地 `Copy`）——Gradle 退出 0、inode 不变、哈希变了、编辑器 0 条诊断——然后**下一个进程被 SIGKILL**，按 pid 对上的 `.ips` 写着 `EXC_BAD_ACCESS / SIGKILL (Code Signature Invalid)` 与 `termination {namespace: CODESIGNING, indicator: Invalid Page}`；恢复也是量的：杀掉映射者后同一条就地写（恢复源码使 Copy 不被 up-to-date 跳过）把同一个 inode 带回基线字节，探针重新答 `pong`。负例：跳过 Copy 修不好——第一次跑到这里时 `build()` 因为源未变被判 up-to-date、没重写文件，下一个进程照样 `-9`。它验的是"进程不换映像 + 路径换映像"，不验运行中的场景把新代码接管过来（那条从来就不发生，见矩阵 4.6）。
-- `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
-- `verify-generator`：把六十六条"挂载契约表达不出来"的声明逐条写成临时 `.kt` 放进脚本源目录，跑 `:generateScriptTables`，断退出码非 0、输出里有 `<文件>.kt:<行>: <规则>`、**该案例在自己文件里的拒绝行数正好是声明的那个数**（顺手拒掉旁边几行普通代码不是更窄的规则）、已部署的 dylib 与 `test-project/scripts/*.kt` **逐字节不变**；同批**七条表正向控制**（合法单文件脚本、合法继承链、合法的默认值＋三窗口重载、`override` 继承默认值、链上窗口不相交、三层链只写一个 `open` 而中层的 `override` **隐式开放**、`final override` 那一层自己仍进表——每条都用 `N methods, M properties, inherits …` 的计数把关）、**五条改写正向控制**（`accepted-ownership-rewrite` 18 行、`accepted-generic-helper-ownership` 11 行、`accepted-shadow-scope` 4 行、`accepted-expression-tail` 13 行、`accepted-nonlocal-return-local` 10 行 ＝ **56 行**编译副本断言：限定名 `kotlin.collections.mutableListOf<RefCounted>()`、`import … as …` 别名、推断类型、函数引用、泛型 helper 的 `(xs as MutableList<T>).add(v)`、续行 `.also`/`.apply`（含跨行的 `also { }` 块）、lambda 局部的 `return@also`/嵌套 `return@forEach`/嵌套 `fun` 里的裸 `return`、以及普通 `ArrayList<Long>`/`HashMap<String,Long>()`/`listOf(1L) + listOf(2L)`/`listOf(1L).toMutableList()`/自定义中缀/`xs.forEach { return 0 }` 辅助代码——对 `binding/build/generated/godotScriptSources/` 里的**编译副本**逐行断 must/must_not，并先断副本行数与原文相同）与一条经 `dev.py build` 的全流水线拒绝。每条日志留在 `logs/development/generator-*.log`，汇总在 `logs/development/generator-refusals.json`（**123 格**）。请勿与并行编辑脚本源的操作同时执行。
-- `export-macos`：用官方导出模板导出 `binding/build/macos/KotlinPreview.app`，**并在产物里跑验收**：先做一次负例（临时把 `.gdextension` 指向不存在的库——导出照样退出 0，只有日志说得出真相，finally 还原并断逐字节相同），再断导出日志零诊断、`Contents/Frameworks` 里有 dylib、其 `LC_UUID` 等于 `deployment.json` 里那条、`codesign --verify --deep --strict` 通过且带 `disable-library-validation`、PCK **不收任何 `.kt` 源**（P1-8b 起 `include_filter="scripts/*.kt"` 把路径放进导出集合——引擎按导出路径过滤全局类缓存，路径不在集合里 `@GlobalClass` 就会在产物里消失——再由 `addons/godot-kotlin` 的导出插件对每份 `.kt` 调 `skip()`，导出日志的 `GODOT_KOTLIN_EXPORT skipped_kt_sources=N` 必须等于部署的源文件数（现为 36，纯辅助文件同样跳过）；导出断言照旧：`Storing File:` 里见到一份 `scripts/*.kt` 就失败，同时要求工程里确实部署着 31 份 `.kt`（P1-9/10/11 加了 `tool_store.kt`、`rpc_store.kt`、`generic_store.kt` 与纯辅助的 `generic_helpers.kt`），否则"扫出 0 份"什么也没证明；包里只剩 `.gdc`/`.gd.remap`，路径字符串仍在、源码文本不在）与 `project.binary`；然后以产物自己的二进制跑游戏预览（与源码工程同一场景**逐行比对引擎诊断**，不手写白名单）和 iOS 同一份十三场探针清单（`export_probe`、`debugger_probe` 已进 `dev.PROBES`，本轮 PCK 440,776 B），每场要 `failures=0`、`PROBE_CLEANUP … failures=0` 与 `probe-result.json` 七项清理账本归零。汇总在 `logs/development/macos-export.json`（含模板 zip 与官方 TPZ 的 SHA-256、包体与 PCK 字节、预览秒数、`packed_script_sources`/`deployed_script_sources`、逐场 `engine_error_lines`）。它验的是打包进程，不验双击打开的窗口外观。
-- `export-macos-release`：同一套断言搬到 `--export-release` 与 `macOS Release` 预设上，产物是 `binding/build/macos-release/KotlinPreview.app`。两个变体由两条不同的选择链决定，命令把它们都钉住：**打包侧**读 `EditorExportPlatform::get_features`（`--export-release` 给出 `template`+`release`+`template_release`，`gdextension_export_plugin.h:130-143` 消费），**运行侧**读 `OS::has_feature` + `find_extension_library` 的最长标签匹配（`gdextension_library_loader.cpp:83-115`），所以 `.gdextension` 里 `[libraries]` 的 debug 与 release 两行必须同时在磁盘上，各由 `build`/`build-release` 部署。除 `export-macos` 的全部内容外，还断：产物 dylib 的 `LC_UUID` 等于 `deployment-release.json.release_uuid`、**且不等于** debug 那条（release 打包拿错库就是这条在报错）、PCK 与 debug 产物**逐字节相同**（`--export-release` 只换原生库，不该改动打包器）、`export_presets.cfg` 里两个 macOS 预设除 `name`/`export_path` 外逐键一致（差异只允许是预设名与输出路径，按 `name` 值配对，不按节号）。负例的形状随变体不同：release 的断言键在**拷贝步**的 `Can't open file:`／`Failed to open …`，并断 `Contents/Frameworks` 是空的——debug 那边是编辑器自己 `dlopen` 的 `Can't open dynamic library`，两边都退出 0。探针清单与 debug 完全同一份，但**引擎诊断行数口径变了**：`GDScriptFunction::_get_call_error`（`gdscript_vm.cpp:121-176`）整段在 `#ifdef DEBUG_ENABLED` 里，release 模板不生成 arity/类型/空实例的 `SCRIPT ERROR:` 文本，而 `error_macros.h` 的 `ERR_FAIL_*` 不看调试开关，所以 loader 的行照旧——全场合计 debug 50 行（P1-5 之前 46）、release 13 行，差出来的 37 行全部是 `_get_call_error`，`RELEASE_ERROR_LINES` 逐场写死，新场景没有测量值就 KeyError；`debugger_probe` 的 case F 正是这条口径的一个实例（debug 2 行＝case E 的 `push_error` ＋ case F 的 `SCRIPT ERROR:`，release 只剩 1 行），而**引擎消费我们帧的那条路不看调试开关**（`core/object/script_language.cpp:565-582`、`core/error/error_macros.cpp:126`、`core/io/logger.cpp:72-76`），所以 `   Kotlin backtrace (most recent call first):` 连同缩进在 release 产物里照印。拒绝本身仍由每场自己的账本证明，不靠引擎文本。汇总在 `logs/development/macos-release-export.json`（另含 `other_variant_uuid`/`other_variant_pck_sha256` 两条交叉值、逐场 `engine_error_lines`）。实测：release 二进制 70,231,072 B（debug 72,615,104 B）、app 73,715 KB（debug 79,090 KB）、PCK 两边同为 519,152 B（P5-3 后；P1-5 之前 440,776 B） 且 SHA-256 相同、产物预览 1.01 s、十三场 `failures=0` 与清理账本全零。它同样不验双击打开的窗口外观，也不验 Gatekeeper 公证。
-- `symbolicate`：把两个已导出的 `.app` 各自崩一次，再用**按 UUID 对上的** `.dSYM` 把帧偏移解回 Kotlin 源码行。崩溃输入是 `fault_probe.kt` 的模式 4——读地址 `0x1000`（`0x1000L.toCPointer<ByteVar>()` 再取第 0 字节），**故意不用异常**：M2-C 证过的 `userBoundary` 会把抛出到 C 边界的 Kotlin 异常变成拒绝，拒绝不产生崩溃报告。debug 产物退出 `-6`（Godot `handle_crash` 打印后 abort）、release 产物退出 `-11`（直接 SIGSEGV）。归因链要求三段 UUID 相等：`~/Library/Logs/DiagnosticReports/*.ips` 里 `usedImages[].uuid` ＝ `deployment{,-release}.json` 记的库 UUID ＝ `dwarfdump --uuid` 读部署目录里那份 DWARF；ReportCrash 异步落盘，所以跑前先快照目录、跑后只认新出现且带该 UUID 的那一份，出现两份就拒绝归因。然后 `atos -o <DWARF> -arch arm64 -l <base>` 解 `base + imageOffset`。**判据长在行号而不是函数名**：随包镜像自己就把每一帧点了名（实测 debug 10/10、release 3/3，Kotlin/Native 不带 `-g` 也保留符号表），报告里缺的是源码行（两变体各 0 条 `sourceLine`）；行号也不写死——运行时从部署出去的 `.kt` 里按文本找 `return kotlin_crash()` 与 `return page[0L].toString()` 当前落在第几行，再要求 DWARF 答同一个数（名字能穿过一次改动不变，行会变）。两个变体的必现帧清单不同是优化器决定的：release 把 `kotlin_crash` 内联进了 `kotlin_ping`、把 `siCall` 折进 C thunk，所以 debug 要求三条（含 `godot.binding.siCall`）、release 要求两条（含生成的 `faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$…`）。**负例**：`atos` 不校验递进去的 UUID，拿错变体的 DWARF 解同一批地址照样给答案，但给的是 `MainGCThread::PerformFullGC`／`ScriptCallFrame#returnObjectList` 一类的错误故事，不含 `FaultProbe` 一个字；两条库 UUID 相同则整场失败。汇总在 `logs/development/product-symbolication.json`，逐变体另留 `-product-crash.log` 与 `-symbolicate-{dsym-uuid,other-dsym-uuid,atos,wrong-dsym}.log`。`[未验证]` 别人机器上崩的报告（需要发布流程留存并配对 `.dSYM`）、iOS 真机与 Android 的符号化（模拟器崩溃不走 macOS `.ips`）、公证/正式签名后的产物。
-- `build-android`：把 `androidNativeArm64` 的 debug 与 release 两个变体各链接一次、各部署一次到 `addons/godot-kotlin/bin/{debug,release}/libgodot_kotlin_binding.so`，并读 ELF 自己的话（架构、`.debug_info` 有无、`game_library_init` 符号、`kfun:` 条数）写进 `logs/development/deployment-android.json`。Android 的两个 `.so` **都没有 `.note.gnu.build-id`**（`objdump -h` 实测），所以 macOS 那条 `LC_UUID` 归因链在这里只能换成文件 SHA-256。
-- `export-android` / `export-android-release`：`build-android` 之后用官方 `android_debug.apk` / `android_release.apk` 模板导出 `binding/build/{android,android-release}/KotlinPreview.apk`，断"打进包里的 `.so` 就是刚才 `build-android` 记录的那一份"（哈希不等当场拒绝——Android 侧没有 build-id 可事后找回），再断命令行通道、双变体交叉一致、签名者身份与**导出负例**。工具链缺件、签名与"命令行只能走 `assets/_cl_`"的三条原因见下面的 Android 章节。
+想先看一个完整小游戏，可以构建并自动游玩 [Kotlin Dodge](examples/kotlin-dodge/README.md)。它演示角色输入、碰撞、动画、音效、场景切换、HUD 和本地最高分。
 
-编辑器可以一直开着：改完码用 `build-staged`，它不写正在被映射的那个 inode，而是把新库放到同目录的临时文件再 `os.replace`，于是路径上是新映像、正在跑的进程还是它启动时那份。`build` 在检测到映射者时拒绝就地部署并点名 pid；这条拒绝保护的不是"写会不会失败"——实测**写入从不失败**（同一 inode、Gradle 退出 0、编辑器一条诊断也不打）——而是写完之后的状态：下一个映射该路径的进程会被页面校验器 SIGKILL（`.ips` 里 `CODESIGNING / Invalid Page`），`verify-editor-rebuild` 的第 ⑥ 阶段把这个形状在工程自己的 `deployDebugMacos` 上复现并量出恢复路径。两者都由 `verify-editor-rebuild` 验收，机制本身另由 `mapped_write_spike.py` 在最小 C 程序上单独量过（`logs/development/mapped-inplace-write.json`）。没有原生库热替换：每次运行都是新 Godot 进程，活进程不会接管新机器码，场景也不会把运行态搬到新一代映像上——`verify-rebuild` 验的是新进程执行新代码并把部署物恢复到原哈希，与上面两条分开。
+```sh
+python3 demo.py build
+python3 demo.py play
+```
 
-没有 JAVA_HOME 时命令会尝试本机 Homebrew 的 openjdk@17；其他安装位置请设置 JAVA_HOME。构建使用本机 Gradle/Kotlin 缓存，首次可能下载官方工具链。Godot 应放在 `tools/Godot.app`（引擎二进制不入库）。
+## 按模块查看能力
 
-## 脚本源码
+下表覆盖当前能力模块。每行列出已验收的代表性入口，具体签名、调用边界和失败行为见对应文档。
 
-编辑 `binding/src/scripts/kotlin` 中的 Kotlin 文件，部署后的 `test-project/scripts` 是副本，不要在副本修改业务代码。路径注册表由生成器产生，文件名不必等于类名；未编译路径加载失败，不回退到其他脚本。当前只支持该目录顶层文件。
+| 模块 | 开发者现在可以做什么 | 能力详情 |
+| --- | --- | --- |
+| **原生脚本与生命周期** | 在场景节点、资源和工具对象上挂载 `.kt`。使用 `_ready`、`_process`、`_physics_process` 和已绑定的虚方法。按资源路径加载脚本和实例化场景。 | [脚本 ABI](docs/M2_SCRIPT_LANGUAGE_ABI.md) |
+| **Kotlin 语言与脚本声明** | 使用脚本继承、全局类、导出属性、信号、RPC、默认参数、变参和已支持的重载形状。从 Kotlin 与 GDScript 调用已注册脚本方法。公开签名和导出默认值须满足生成器规则。 | [源码与生成](docs/CSHARP_PARITY_MATRIX.md#2-kotlin-源码与生成) |
+| **Godot API 与数据交换** | 调用类型化节点、资源、单例和服务器。传递数学值、`StringName`、`NodePath`、RID、枚举、位标志、打包数组、类型化列表与字典。通过 `Callable`、信号与其他脚本交互。现有生成清单包含 1,058 类、15,700 个方法和 4,264 个属性。 | [API 清单及缺口](docs/API_SURFACE.md) |
+| **场景、输入与 UI** | 管理节点树、切换和实例化场景。读取输入动作，处理 2D／3D 输入回调。使用 Controls、布局容器、按钮、列表、图表节点及快捷键。已验收 OptionButton／PopupMenu 类型化元数据写入、选中值读取与清理。 | [示例游戏](examples/kotlin-dodge/README.md)、[API 清单](docs/API_SURFACE.md) |
+| **2D／3D 玩法与渲染** | 使用变换、相机、灯光、碰撞信号、射线／点／形状查询、导航路径、AStar、TileMapLayer、GridMap、网格、材质、纹理和已验证的着色器入口。 | [引擎 API 覆盖](docs/CSHARP_PARITY_MATRIX.md#1-类型化-godot-api自动生成)、[逐项验收](docs/COMPLETED_CAPABILITIES.md) |
+| **动画与音视频** | 驱动 AnimationPlayer、AnimationTree、状态机和混合参数。写入已覆盖的 VALUE 与 METHOD 关键帧。播放音效、操作已绑定的音频流并管理资源。调用已验收的视频扩展入口。真实视频像素和 GPU 读回另见待验项。 | [API 清单](docs/API_SURFACE.md)、[GPU 与视频待办](TODO.md#第二组--环境与引擎入口) |
+| **资源、文件和通信** | 用 `ResourceLoader`／`ResourceSaver` 加载保存场景与资源。用 `FileAccess`／`DirAccess` 处理 `res://`、`user://` 和已覆盖的类型化 Variant。使用已验收的可线程化加载、多人联机数据包、信号和 RPC 通路。 | [已验收能力](docs/COMPLETED_CAPABILITIES.md)、[API 清单](docs/API_SURFACE.md) |
+| **Inspector 与场景编辑** | 编辑标量、节点及资源引用、枚举、位标志和已支持的容器。保存并重新打开场景，使用属性回退及撤销／重做。在已覆盖的属性上使用自定义编辑器、资源选择和类型化剪贴板。 | [编辑器集成](docs/CSHARP_PARITY_MATRIX.md#3-编辑器集成)、[导出属性契约](docs/SPEC.md#集成架构与契约) |
+| **编辑器插件、导入与导出扩展** | 编写工具脚本和插件，通过已验证入口扩展菜单、主屏幕、场景树、Inspector、导入器、场景后处理、glTF 和导出选项。注册受支持的 Gizmo 工厂、语法高亮器及 CPU 资源预览。每种入口的回调、线程和注销范围见验收清单。 | [虚方法调用点](docs/API_SURFACE.md#已复核的虚方法调用点)、[资源预览](docs/KOTLIN_RESOURCE_PREVIEW.md) |
+| **Kotlin 源码分析与导航** | 在编辑器使用补全、跳转和声明提示。分析已授权的 Gradle 源集、未保存标签页和匹配到的 Native KLIB 源码。核对实参重载、作用域和源码坐标。候选不完整、有歧义或结果已过期时，导航会拒绝跳转。 | [内部编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器)、[编译器工具配置](binding/compiler-tools/editor-completion/README.md) |
+| **断点、Watch 与性能分析** | 使用 Godot 调试流程检查作者源码位置、调用栈、局部变量和 Watch。在已覆盖的语句及续行单步。观察标准集合、整数区间和资源句柄快照。进行脚本性能采样。可用开发签名副本做 LLDB 和已验证的 DAP 附着。 | [调试验收](docs/CSHARP_PARITY_MATRIX.md#5-调试)、[IDE 附着证据](logs/development/beta3-ide-attach/README.md) |
+| **Git 与项目工具** | 在原生编辑器检查工作树、历史、暂存与未保存缓冲区差异。执行经授权的 Fetch、Pull、冲突选择、关联工作树刷新和已覆盖的子模块操作。某些事务需要校验索引、引用和目标路径。 | [Git 工作流](logs/development/vcs-workflow.md)、[恢复条件](docs/LINKED_PULL_RECOVERY.md) |
+| **所有权与可靠性** | 用借用句柄访问节点，用拥有句柄管理 RefCounted 资源。在已覆盖的容器、信号、回调及资源交接中验证释放、过期引用拒绝、异常处理和线程切换。原生库、部署脚本和 dSYM 可用摘要与 UUID 核对来源。 | [安全与生命周期](docs/CSHARP_PARITY_MATRIX.md#6-安全与生命周期)、[ABI 说明](docs/M2_SCRIPT_LANGUAGE_ABI.md) |
+| **构建、部署和发布** | 用 Gradle 构建、从编辑器触发构建、分阶段替换下一次启动要用的库。在 macOS Apple Silicon 输出 Debug／Release、无源码 PCK 和独立应用。Kotlin Pack 提供数据包和独立应用导出，并可从工具菜单无头试跑。 | [构建与开发循环](docs/CSHARP_PARITY_MATRIX.md#4-构建与开发循环)、[Kotlin Pack 实跑](logs/development/custom-standalone-app.json) |
 
-**编译用的不是这个目录**：`generateScriptTables` 另出一份**改写副本**到 `binding/build/generated/godotScriptSources/`，`nativeMain` 编译的是副本。改写做两件事，都是**同行**的，所以零行号漂移。① 给承载引用的 `@Export var`（声明类型是 `RefCounted`，或元素/值类型是 `RefCounted` 的容器）**追加所有权访问器**：于是 `style = other` 这条普通 Kotlin 字段写在**赋值那一瞬**先取新凭证→装字段→再还旧凭证，与引擎的 `Object::set` 共用同一份逻辑（机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5untriginties）。② 把**元素类型确实是 `RefCounted` 的**可变容器工厂拼写换成持有者工厂——`mutableListOf`/`arrayListOf` → `godot.binding.OwnedContainers.listOf`，`mutableMapOf`/`linkedMapOf`/`hashMapOf` → `…mapOf`，以及四个**只读**工厂 `listOf`/`emptyList`/`mapOf`/`emptyMap` → 同一个持有者工厂（Kotlin 的只读 `List`/`Map` 只是编译期视图，`listOf(1,2)` 在 Kotlin/Native 里就是 `ArrayList`，`(xs as MutableList<T>).add(v)` 会成功 ⇒ 只读类型不是不可变的证据；机制见 §5duotriginties，类型定向那一遍见 §5tretriginties，绑定解析与值来源不动点见 §5tretriginties 的子项 C 续更正，完整表达式来源证明见 §5quattuortriginties，inline 后缀里的**非局部 `return`** 与状态构造器的**播种**见 §5quinquatriginties）。第②件是容器那一半的**唯一**可行解：`packAlias = mutableListOf(); pack = packAlias; packAlias.add(x)` 这条变更发生在作者自己留着的裸引用上，装在字段旁边的包装器够不着它，而"复制一份进绑定的存储"会破坏别名语义（`pack === packAlias` 不再成立）。所以让**作者手里那个对象本身**就是持有者：它的每个变更都走 take → mutate → give back，元素寿命跟随 containment——与 C# 的 `Array<Resource>` 同一个形状。**这一遍是类型定向的，不是按名字的**：一次工厂调用的生效元素类型 = 它自己的 `<…>` 实参，否则 = 它初始化那个声明/赋值上的注解，只有确实是 `RefCounted` 的站点才被改写或拒绝。所以**普通辅助代码保持标准 Kotlin**——`ArrayList<String>(n)`、`HashMap<String,Long>()`、`val xs: ArrayList<Long> = arrayListOf()` 既不改写也不拒绝，声明类型与调用绑定一个都不动（`verify-generator` 里那四条改写正向控制把 46 行编译副本断言钉成常设测量，其中大部分是"确实**没有**被改写"）。**这不是一条约定，而是一条被强制的谓词**：声明面（规则 I）要求任何声明成"`RefCounted` 的可变容器"的 `val`/`var`、参数、返回类型、`as`/`is` 类型测试，其值必须由被改写的覆盖工厂产生；赋值面（规则 II）要求对引用容器导出的每一次写，其**整个右侧表达式**都能被追踪到一个这一遍造出来的持有容器——由 `Provenance.owning` 回答，接受分支只有四条（该名字在它的声明作用域内且已被不动点证明；没有作用域声明它时该拼写的**每一个**声明都被证明；这次调用本身被创建遍改写成了持有容器；调用绑定到本源集一个函数体里**每一个交出的值**都被证明的函数），而**声明类型从来不是接受依据**（只读 `List`/`Map` 只是编译期视图，`listOf(1,2)` 在 Kotlin/Native 里就是 `ArrayList`，所以 `listOf`/`emptyList`/`mapOf`/`emptyMap` 也被改写）。名字与函数的归属由**不动点**回答（一个名字的每条入口——声明初始化、每次赋值、作为形参时的每个调用点实参——都持有才算；函数的每个 `return`/表达式体都持有才算），归属本身是**作用域精确的绑定解析**（按 `scope|name`/`owner|name` 键入，不按拼写）。**一个表达式答的是它最后一个运算**：主表达式（整个首调用，或单个裸名字）必须覆盖整个表达式，否则其后每个后缀都必须答其接收者——只有 `also`/`apply`，且本源集没有同名函数声明；`plus`/`minus`/`filter`/`map`/`toMutableList()`/中缀都交出新的原始容器，所以 `mutableListOf<RefCounted>() + rawFactory<RefCounted>()` 被拒，而 `mutableListOf<RefCounted>()⏎.also { it.addAll(source) }` 是合法且拥有的形状（永久正例 w19）。**而一个函数体答的是它每一条无标签 `return`**：传给 inline 函数的 lambda 里一个裸 `return` 在标准 Kotlin 里是从**外层函数**非局部返回的，所以 `mutableListOf<RefCounted>().also { return rawFactory<RefCounted>() }` 交出去的是那个原始列表、被改写的那个持有容器从没离开过函数体——`answersOf` 现在记录体内每一条无标签 `return`（`return@label` 仍算 lambda 局部），答接收者的后缀也只有在它的 lambda **跑到结尾**时才算答其接收者（`tailEscape`），两条都在赋值那一行拒绝（永久正例 w20 量的是同一根的另一条通道：生成的状态构造器给每个可写导出**播种**它的声明默认值，而这条赋值走该属性自己的访问器，所以承引用容器播的是持有拼写）。运行期另有一道防线：`ExportedRefs.take` 在 take/改字段/拆旧 claim **之前**拒绝承引用属性上的原始 `List`/`Map`（新格 `prop_write_raw_refused`，长期为 0），失败保留旧字段/票据/身份且不复制。两条都在**它自己那一行**构建失败、报文点名 `文件:行` 并给出补救，于是 `kotlin.collections.` 限定名与 `import … as …` 别名被认出来改写，`::mutableListOf`、外部函数返回的原始容器、加宽到 `Any`、视图、无声明类型的裸名字、以及作者同名工厂在 `RefCounted` 位置上撞名都被拒绝；拒绝在任何写入之前抛出，所以一次拒绝留下**零份**生成源码——不可能编译或部署一棵半改写的树，字段、旧凭证与旧 claim 一个都不动。`MutableSet` 两边都不在：可导出对象拼写是封闭集 `{Node, Node2D, RefCounted}` 且只组成 `List`/`Map`，类型系统已经 barred 一个 set 去背引用属性。任务内 `check(副本行数 == 原文行数)` 把任何行号漂移变成构建失败——调试器声明表、编译错误报告与崩溃符号化读的都是这批行号。所以：**改业务代码仍然只改 `binding/src/scripts/kotlin`**，`build/generated/` 是构建产物（不入库、可随时删）；加载器拿到的是作者原字节，引擎那张表也从原文解析，三者在每一个行号上一致。当前 27 个脚本文件里有 2 个、共 4 个属性会被追加访问器，5 个文件里共 21 处持有容器工厂调用会被换掉（生成器每次运行都把这行打在 `logs/development/build.log` 里）。
+## 与 Godot C# 对比
+
+对照基线为同一 Godot 提交的官方 .NET 编辑器。**共享实测**指两端在同一场景或同一引擎入口核对过具体行为。**有界支持**指 Kotlin 已有可用入口，覆盖范围以探针为准。这张表面向开发选择，签名级差异、首次通过的提交及原始日志见 [逐项能力矩阵](docs/CSHARP_PARITY_MATRIX.md)、[已验收能力](docs/COMPLETED_CAPABILITIES.md) 和 [待办清单](TODO.md)。
+
+| 开发工作流 | godot-kotlin | Godot C# | 对项目决策的影响 |
+| --- | --- | --- | --- |
+| **运行时与依赖** | Kotlin/Native 原生 GDExtension。编辑器分析在独立工具进程内运行。 | 官方 .NET 版编辑器、.NET SDK 和托管程序集。 | 使用各自支持的运行时和第三方库。Kotlin 的 JVM 专用依赖无法直接用于游戏产物。 |
+| **核心游戏脚本** | **共享实测。** 已对照节点生命周期、场景交互、输入、2D／3D 物理、动画及资源文件读写。 | 官方托管脚本和同一引擎工作流。 | 可用 Kotlin 开发这些核心玩法。迁移既有项目时仍需按使用的签名核对。 |
+| **类型化 API、回调与容器** | **部分共享实测。** 生成常用类及成员，另有手写绑定。复杂 Variant、特殊指针和部分虚方法有独立边界。 | 官方托管 API，由 Godot 的 .NET 绑定和生成器提供。 | 依赖特殊渲染、XR、回调和复合容器前先查 [API 清单](docs/API_SURFACE.md) 的对应入口。 |
+| **Inspector、导出属性和信号** | **部分共享实测。** `@Export`、`@Signal`、`@GlobalClass` 及支持的属性类型。容器的可空性、资源所有权和错误拒绝按声明生效。 | `[Export]`、`[Signal]`、`[GlobalClass]` 及 .NET 绑定的 Variant 类型规则。 | 复杂 Inspector 属性逐项查证。以非空容器为例，Kotlin 会拒绝无法赋给非空元素的空槽。 |
+| **源码分析与补全** | **有界支持。** 内置 CodeEdit 可通过 Kotlin PSI 与 K2 查询类型、补全和定位声明。默认使用 Native K2/FIR，独立 Analysis API 路径已有专项验收。 | Godot 官方文档建议用外部 .NET IDE 获得补全、导航和调试。 | Kotlin 项目使用 Gradle 项目模型和 Kotlin 工具链。实际窗口悬停与复杂项目边界另见 TODO。 |
+| **调试与性能分析** | **有界支持。** Godot 终端和远程断点、单步、Watch、性能采样及开发签名 LLDB 附着。复杂续行与 IDE 窗口仍有待验路径。 | 官方 .NET 外部 IDE 调试工作流。 | 若团队依赖特定 IDE、混合栈显示或某类内联位置，先按实际调试场景复验。 |
+| **编辑器扩展** | **部分共享实测。** 菜单、Inspector、导入后处理、导出、资源预览及部分编辑器虚方法。 | 托管工具脚本与官方编辑器 API，部分交互同样依赖底层引擎入口。 | 两端共有的入口也有无头、GUI、GPU 和线程边界。真实拖拽和设备像素结果单独验收。 |
+| **构建和代码更新** | **有界支持。** 生成脚本表后重新编译原生库，可分阶段部署。已验收若干编辑器状态迁移和受影响标签刷新。 | .NET SDK／MSBuild 构建程序集，使用官方 .NET 编辑器的重载工作流。 | 运行中游戏换码及按脚本粒度自动重建和重载，需以具体环境证据为准。 |
+| **版本控制** | 提供 Kotlin 项目集成的 Git 适配器、差异面板和经授权的项目工具。 | Godot 的编辑器 VCS 由插件提供，独立于 C# 脚本支持。 | Git 的适用协议、冲突布局及恢复条件应按插件核对。 |
+| **导出平台与发布** | **macOS Apple Silicon 已验收。** Debug／Release 和 Kotlin Pack 可本地无头导出与运行。其他平台仅保留历史验证。 | 官方 .NET 版覆盖桌面和文档列出的移动平台，移动状态与限制以官方文档为准。 | 若项目要在其他平台交付，先确定对应工具链与目标验收。macOS Developer ID 签名、公证和私有 Actions 产物仍待核验。 |
+
+官方工作流说明见 [Godot C#/.NET](https://docs.godotengine.org/en/latest/tutorials/scripting/c_sharp/index.html)、[C# 编辑与调试](https://docs.godotengine.org/en/latest/tutorials/scripting/c_sharp/c_sharp_basics.html) 和 [编辑器版本控制](https://docs.godotengine.org/en/latest/tutorials/best_practices/version_control_systems.html)。
+
+## 接入自己的工程
+
+在 Kotlin 源目录写一个脚本，构建部署后将 `.kt` 挂到相应的 Godot 节点。仓库内置测试工程的作者源码位于 `binding/src/scripts/kotlin`，`test-project/scripts` 是构建部署后的副本。
 
 ```kotlin
 package game
@@ -82,224 +90,39 @@ class Mover : Node2D() {
 }
 ```
 
-把生成并部署的脚本挂在实际 Node2D 上。`Node`/`Node2D` 包装器是借用句柄，不延长节点寿命；每次 API 访问按实例 ID 检查存活及原生类型。通过 `getChild` / `getChild2D` 访问已有子节点，或使用 `getNode("../Enemy")` / `getNode2D("Shape")` 按路径访问；可空版本为 `getNodeOrNull` / `getNode2DOrNull`，后者在原生节点类型不符时也返回 null；生成的 `godot.binding.asPlayer()` / `asEnemy()` 可借用对应的真实 Kotlin 实例，错误脚本类型返回 null。Kotlin 方法与属性调用在引擎主线程执行；`.kt` 资源加载由 `ResourceLoader.load_threaded_request` 派发到 WorkerThreadPool 线程（实测 `load_off=10 load_main=0`，`scene/threaded_load.gd`），扩展的共享表、计数与引用释放路径都在一把进程级互斥锁下，因此两种线程都安全。不要在 Kotlin 侧起自己的线程调用引擎 API。
-
-新节点用 `Godot.instantiate("Label")` / `Godot.instantiate2D("Sprite2D")` 创建（走 `ClassDB.instantiate`，因此执行 `_initialize()` 与 `_postinitialize()`），未挂父前由调用方拥有；`addChild` / `removeChild` / `free` / `queueFree` 与 `name`、`path`、`childCount`、`parent`、`globalPosition`、`scale`、`rotation`、`visible` 已实测。重复 `free` 抛出“Godot object N is no longer alive”，不触碰已释放内存。`RefCounted` 派生对象（`Resource`、`LabelSettings`、`Gradient` 等）用 `Godot.instantiateRef("LabelSettings", this)` 创建：4.8 的 `ClassDB.instantiate` 把答案包在 Variant 的 `Ref` 里，所以绑定在该 Variant 还活着时取一条引用，返回的包装器确实持有它（实测 `count=1 owns=true`）。数组与 Dictionary 现在在边界内（见下条），`Callable` 也在（见闭包那节），容器里装对象也在（`List<Node|Node2D|RefCounted>` 与 `Map<String, ·>`，见对象容器那条），`StringName` 与不承诺类的 `GodotObject` 也在（见边界补全那条）；仍不在的是嵌套容器与 `List<Callable>`/`List<StringName>`。**引擎 API 现在由 pinned dump 生成**（下一段），但它是**一份有清单的子集**，不是完整 Godot API。
-
-按实例 ID 判存活要用 `Godot.isAlive(id)`，不要用 `is_instance_valid(id)`：4.8 的 `VariantUtilityFunctions::is_instance_valid` 对任何非 OBJECT 的 Variant 直接返回 false，传整数 ID 时**活对象也答死**（4.8-beta2 与 4.8-beta3 实测同一对象均答 `VALID_OBJ=true VALID_ID=false`；beta3 源码 `core/variant/variant_utility.cpp:1134-1139` 逐行相同）。`Godot.isAlive` 走引擎的活对象表 `ObjectDB::get_instance`。
-
-引擎自身的 API 面由 `binding/godot-api.gradle.kts` 从 pinned 的 `godot-api/4.8-beta3/extension_api.json`（1069 类）生成，**没有任何手写镜像表**：`verifyEngineApi` 先把 `src/nativeMain` 里 43 条手写 `(class, name, hash)` 与 dump 逐条比对（不符就构建失败），`generateEngineApi` 再产出 `godot.api` 的 9 类 / 171 方法 / 90 属性（`Object`、`RefCounted`、`Node`、`Node2D` 四条扩展面挂在已有包装上；`Resource`、`CanvasItem`、`Control`、`Label`、`Timer` 五个类由生成器产出并附 `asResource()`/`asLabel()` 这类运行时下转）。所以脚本里直接写 `Godot.instantiate("Timer").asTimer()` 之后 `timer.waitTime = 2.5`、`timer.oneShot = true`、`timer.start(-1.0)`、`label.horizontalAlignment = 1`（引擎的枚举属性按它自己的 INT 跨界）、`branch.findChild("leaf", true, false)`、`Godot.instantiateRef("LabelSettings", this).asResource().resourceName = "hero"`（`asResource()` 是引擎自己的 `is_class` 测试，不是声明的 casts）。生成的调用走 Variant 路径而不是 `ptrcall`：`ptrcall` 只读固定个数的槽、不填引擎声明的默认值，把默认值抄进函数体是一次静默的语义改动。答案类型不符会**抛错而不是转换**（`Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT`），一个类打错也抛（`Godot object N is not a Label`）。**这份面是被双向量过的**：`scene/api_probe.gd` 对每个值先用生成的 Kotlin 成员读一次，再用 GDScript 自己的属性/方法对同一只对象读一次，两格必须相等；跑完打印的 `API_STATS` 由 `dev.py` 与 `logs/development/api-coverage.json` 逐格比对，所以"用一张表建产物、用另一张表验收"会直接失败。覆盖率报告**逐成员**记录 753 条：每条给出声明类、引擎名、规范签名、状态（`generated` / `coveredByProperty` / `skipped`）、跳过或属性覆盖的**具名原因**，以及生成时写下的那一行 Kotlin 拼写；类级与 `totals` 的数字都是这份清单的**汇总**，生成器在同一趟里用 `reconcile` 把它们重新推导一遍（对不上就构建失败，报文以 `the coverage report does not describe this build:` 开头逐条点名）。报告还带两条摘要：`manifest.input` 是 dump 里每个声明成员一行规范文本的 SHA-256，`manifest.generated` 是每个产出 `.kt`（除 `engine-api-stats.kt`，它自己携带这条摘要）的 SHA-256；后者被编进二进制的 `EngineApiStats.MANIFEST`，所以 `api_probe` 打印的 `manifest=` 是**产物在自报它是从哪份源码建出来的**——四个计数相等证明不了这件事。`dev.py verify-coverage` 用自己的 Python 读取器从 dump 与盘上源码把两条摘要各重算一遍，并跑负例（改一个产出源、把 `totals` 加一、从清单里删一条成员、把报告改成非 JSON、以及让生成器"产出却不登记"）。当前跳过的主体是 `Vector2`/`Color`/`Rect2`/`Transform2D`/`NodePath`/`Packed*`/`Variant` 这些类型族、`virtual` 方法、static 方法，以及 1069 类里还没建包装的那些。
-
-导出属性支持 Long、Double、String、Boolean，默认值须为字面量。数值 range 是 Inspector 提示，不是业务校验器。INT→Double 仅接受 ±2^53 范围内的整数；拒绝 NaN、Infinity、FLOAT→INT、字符串数值解析及其他跨类型写入。Godot Node2D 的向量是固定快照的 float32 精度。
-
-方法边界类型支持 Long、Double、Boolean、String、Node、Node2D、RefCounted、Callable，以及十四种容器拼写：`List<Long>`、`List<Double>`、`List<Boolean>`、`List<String>`、把这四种当值类型的 `Map<String, Long|Double|Boolean|String>`，再加上 `List<Node>`、`List<Node2D>`、`List<RefCounted>` 与把这三种当值类型的 `Map<String, Node|Node2D|RefCounted>`。`fun touch(target: Node2D): Node2D` 这类声明会生成按类型读取/写回的调用（对象在 Kotlin 侧同样是借用实例 ID，参数在调用期内有效）。传入非声明类的对象、`null` 或已释放的节点按 `INVALID_ARGUMENT` 拒绝，GDScript 侧报“Object-derived class of argument N … is not a subclass”，Kotlin 运行时继续正常工作；返回已释放对象的包装器到引擎侧读为 `null`。对象类型现在也能作 `@Export` 属性（`desktop:export_probe` 实测）。
-
-容器的规则都是实测的（`scene/array_probe.gd` A-b..A-q，200 轮共 800 次跨界加 DOUBLE/BOOL 两组）：**读是快照**——传进 `[10,20,30]` 拿到 60 后把 GDScript 那个数组 `clear()`，脚本字段里记着的仍是 `last_total=60 last_size=3`，绑定没有留下任何引擎数组；**全有或全无**——`[1, "two"]` 交给 `List<Long>` 是拒绝而不是截断，`{1: 2}` 交给 `Map<String, Long>` 也一样；**元素规则是封闭的一句**——容器带的东西只有"四个标量"或"一个声明的对象类"两种形状：嵌套容器（`List<List<Long>>`、`Map<String, List<Long>>`）、`List<Callable>`、非文本键在生成器处就拒；对象元素现在能进来，但一个坏元素（`List<Node2D>` 里一个普通 `Node`、`List<Node>` 里一个 INT 或 `Resource`）拒的是**整个容器**，方法体一次不跑。元素规则是同名标量参数规则逐元素套用：`List<Double>` 接受 INT 并按 `doubleArg` 加宽（`2^53+1` 实测落成 `9007199254740992.0`，方法参数没有 range 提示可校验，这条代价是写下来测过的而不是回避掉的），`List<Boolean>` 只接受 BOOL——`[1]` 不算 true，GDScript 的真值判断不是这条边界的转换规则；**返回值不是调用方的**——`kotlin_scale(input, 2)` 回 `[2,4,6]`，之后 `input.append(99)` 动不了它，反过来改答案也动不了 `input`。4.8 不导出任何容器专用 proc：读用 `variant_get_indexed`（自带 `r_oob`，所以不需要 `array_size`；越界那次引擎照样 placement-construct 一只 NIL，故每次读都要先 destroy 复用的槽）和 `variant_get_keyed`（键来自 `variant_call(dict, "keys")`，`p_argcount==0` 时引擎不碰 `p_args`，NULL 合法）；写仍是 §5bis 的 `variant_construct` + `append` + `variant_set_keyed`，交回引擎用 `variant_duplicate(slot, r_ret, 0)`。三个计数把拒绝的地点分开：A-h 那九个参数是 `err_invalid_argument` 九次、`container_fail` 三次（`List<Node2D>` 里那个活节点元素现在**能被携带**，拒它的是声明的元素规则，所以只抬前者；只有"引擎交回的元素根本不在携带集合里"才抬 `container_fail`），A-m..A-p 新增的十次拒绝里只有 `{1: 2.0}` 那只整数键抬 `container_fail`；整场跑完 `err_invalid_argument=19`、`container_fail=4`、`obj_gone=0`，A-z 额外断言这两个总数，少跑一个用例就会露出来。两条注意：`Map<String, Long>` 的声明文本里就带着切参数用的逗号，所以生成器按尖括号深度切分、查表前归一空白；而 ARRAY-vs-ARRAY 的拒绝被 GDScript 描述成"expected typed array"（`gdscript_vm.cpp:138-143` 只有这一句措辞），**报错文本不可当判据**。容器现在也能作 `@Export` 属性（`desktop:export_probe` 实测：六种拼法、元素级拒绝保留旧值与旧租约、重开后类型化容器解析回新场景节点）。信号发射不再限一个 Long（见下条）：容器与 `Callable` 作为**发射侧**的信号参数仍由生成器在声明处拒绝——方法参数能带的类型比信号参数能发的多；接收侧读得出来（`SignalArgs` 的容器与 `callable(i)` 取法见 `desktop:signal_args_probe`）。
-
-对象容器这条把**对象到底怎么读**改了根。4.8-beta2 在对象死亡时**不**清 `Variant::ObjData::obj`，也没有任何登记表能把死亡通知到指向它的那些 Variant，所以一个还活着的数组里可以装着**悬垂指针**，而"从 Variant 拿指针再问 id"本身就是一次 use-after-free 读；唯一不解引用的访问器是 `variant_get_object_instance_id`（只读 `_get_obj().id`，对已释放对象仍有效，非 OBJECT 答 `0` 而 `0` 从来不是合法 ID）。三条通道（方法对象参数、信号对象参数、容器对象元素）现在都只读 ID，再走 `ObjectDB::get_instance` 判活。对象死了就是**拒绝**：数组里一个已 `free()` 的节点 → 整个参数被拒（`obj_gone=1 container_fail=1 err_invalid_argument=1`，方法体一次不跑，dispatcher 之后照常应答）；返回一个死元素 → 容器回滚、写 NIL，GDScript 读到 `null`（`obj_gone=1 container_fail=1`，且**不打印任何 ERROR**，因为写路径不经过声明处校验——这条判据只能长在账本上）。`RefCounted` 元素的移交语义是实测出来的：`Variant(Object*)` 对引用计数主人跑 `init_ref()` ⇒ **每个元素恰好一条引擎引用**，那条引用归引擎的容器，Kotlin 侧的包装器仍是借用；实测 `base=1` 的资源在 walk 里读到 `:2`，容器被丢弃后回到 `:1`，`owned_open=2 == owned_released=2`。**不要从驱动侧数引用**：GDScript 读一个元素（`arr[0]`、`dict["k"]`）返回的是 Variant 拷贝，它自己就带一条引用（实测 `base+2`），所以引用判据只能从**参数通道**取。实测驱动 `scene/object_list_probe.gd` A–L：`OBJLIST_RESULT failures=0`、退出码 0、尾态 `created=10 freed=9 instances_alive=0 container_fail=3 obj_gone=2 err_invalid_argument=6 arg_reads=22 boundary=0`。
-
-对象边界还能再往前一步：**"不承诺类"本身成了一种可声明的类型**。`GodotObject` 只带实例 id 加一次 `ObjectDB` 重验证（`Godot.objectOf(id)` 就是 C# 的 `GodotObject.InstanceFromId`），`isAlive`/`className` 是引擎的答案，`asNodeOrNull`/`asNode2DOrNull`/`asRefCountedOrNull` 才是脚本问类的地方；`List<GodotObject>`/`Map<String, GodotObject>` 的元素规则因此只剩"id 有没有主人"，所以 `Node2D`、`LabelSettings`、普通 `Node` 能进同一个数组并按发射顺序原样读回。返回通道有它自己的规矩：活的 id 交回**那只对象本身**（GDScript 断言 `looked == alpha`，不是断言打印文本），死的 id 交回 NIL ⇒ `dead == null`，一次调用同时测两半。`StringName` 是另一条边界：写入必须走 `variant_construct(TYPE_STRING_NAME, …, String)` 而不是元数据通路那个 Latin-1 intern 缓存——被 mangle 的名字不报错，只是和谁都不相等，所以驱动**比对文本**（`&"待机"` 必须原样到 GDScript）而不只比 kind；读侧 STRING 与 STRING_NAME 都接受，拒绝另计一格 `name_fail`。`Godot.connect/connectArgs` 的 target 也因此从 `Node` 放宽到 `GodotObject`（引擎的 `Object::connect` 本来就不要求节点）：装在 `Resource` 上的 Kotlin 脚本现在能连自己声明的信号，实测 `conn=1 connected=true`。驱动 `scene/boundary_probe.gd` A–O：`BOUNDARY_RESULT failures=0`、退出码 0、尾态 `name_fail=0 obj_gone=0 container_fail=1 err_invalid_argument=7 sig_emits=3 sig_reads=7 boundary=1 conn_open=3 conn_disconnected=3 conn_live=0`。
-`RefCounted` 包装器有两种状态，`ownsReference` 说明是哪一种：**借用**（方法参数与返回值给你的，不延长对象寿命，对象死后读它报"no longer alive"）和**持有**（`Godot.instantiateRef` 或 `retainFor(owner)` 给你的，一条引用，登记在提出请求的那个脚本实例名下）。登记使用逐条唯一凭证，宿主以当前 Kotlin 脚本对象的身份校验；卸载或换装脚本会使旧凭证失效，即使新脚本仍挂在同一个节点、持有同一个资源，旧包装器也不能释放新引用。`ownsReference` 查询凭证当前状态，`release()` 只能认领自己的凭证一次。未挂载、已卸载或已被替换的脚本不能拥有引用或 Callable。
-
-每条持有的引用都属主明确，因此忘记 `release()` 是可查的账目不平而不是永久泄漏：脚本实例随主人释放时，`siFree` 把它名下还没归还的引用统一还掉（计入 `owned_dropped_on_free`）。**闭合的环无法自动解开**：两个实例各持对方一条引用、外部无人持有时，GDScript 与本层都不自动回收 RefCounted 引用环，必须从还能到达的那一端显式 `release()`，或者让环的一侧保持借用。账本在退出快照里可读（`owned_open / owned_released / owned_dropped_on_free / owned_gone / owned_live`），`owned_live` 与 `owned_open == owned_released + owned_dropped_on_free` 是验收断言（`scene/refcount_probe.gd` R-a..R-h 实测 `owned[owned_open=4 owned_released=3 owned_dropped_on_free=1 owned_gone=0 owned_live=0]`）。 **导出容器里的元素按同一条规则、在变更那一刻持有**：`@Export var pack: List<RefCounted>` 的列表/字典是持有者容器，`add`/`put`/`set`/`addAll`/`putAll`/`remove`/`clear`、`iterator().remove()`、`subList(…).clear()`、`Map.Entry.setValue`、`keys.remove`/`values.remove` 乃至 `sort()` 都在调用**内部**取还凭证，所以 `alias.add(fresh)` 之后立刻 `fresh.release()` 是安全的、`alias.remove(x)` 之后 x 立即可以死，**不需要先读一次属性**；容器不再被任何属性指名之后（`pack = listOf()`）它就停止为那个属性持有（七格账本 `prop_container_take/release/attach/detach/raw/unheld` 与 `prop_take_dead`）。**已经死掉的元素不是被静默跳过的**：`take` 用 `candidate is RefCounted && id != 0L && !isRefCounted(id)` 认出它（不是 `isAlive`，否则会打死节点导出），容器路径抛出、由派发边界接住，访问器路径答 null 而生成的 setter 做 `?: return`——两条都计 `prop_take_dead`，且同一次变更里的活元素与字段的旧值/旧凭证都不受牵连。
-
-脚本的基类现在会被强制：生成器从 `class X : Node2D()` / `: GodotScript()` 解析出基类（P3-2a 起任一非单例包装类都可作基类：`: CharacterBody2D()`、`: Control()`、`: Node3D()`、`: Resource()` 自定义资源），`_get_instance_base_type` 按类作答，`_instance_create` 校验主人类型；`: Node2D()` 的脚本挂到 `Resource` 上会被拒绝（`base_refused=1`、`last_create_error=-5`），引擎侧只表现为"没有实例"，因为 4.8 的 `Object::set_script` 对 null 答案静默处理，拒绝只能由语言自己做。挂 `: GodotScript()` 脚本的 `Resource` 也是本绑定第一次让脚本实例跑在引用计数主人上，从而让我们自己的类触发 `refcount_incremented/decremented`（实测 `ref_inc=4 ref_dec=7`）。
-
-**脚本类现在可以继承脚本类**（`class ChainChild : ChainMiddle()`），合并发生在**声明层**而不是类型层：Kotlin 作者本来就写 `open`/`override`，生成器不需要解析类型就知道哪一层的声明作数。三趟流水线（`parseScriptFile` 只读头 → `resolveChain` 沿 `parent` 走到根 → `buildScript` + `mergeInherited` 就近优先合并）把祖先的方法、`@Export`、`@Signal` 并进叶子的表里，**运行时一行没改**：叶子拿到的是同一张扁平表，仍然发 `state.user.<name>(args)`，虚分派交给 Kotlin 自己的 vtable。引擎基类从**链根**取（根是 `GodotScript` → `Object`，根是 `Node2D` → `Node2D`），所以"Node 系才能导出 Node 属性"这条规则跟着根走，中间层写 `: ChainBase()` 不会绕过它。祖先的 `private` 辅助方法不进任何表，因此"子类里同名私有方法遮蔽父类调用"这种形状在构造上就是安全的（`chain_probe` G 组实测三处方法列表都搜不到 `chain_secret`）。链的十条边界（缺基类、基类非 `open`、环、改名重声明、`override` final、同名不同 arity、继承的导出形状冲突、导出重声明漏 `override`、`override` final 导出、`abstract`/`sealed` 脚本类）全部是生成期点名拒绝并有负例，见下条。
-
-生成器**先分词、再按声明语法分析**（`script-tables.gradle.kts` 的 `tokenize` 与 `Cursor`/`parseScriptFile`/`buildScript`；跨文件合并另有 `resolveChain` 与 `mergeInherited`），逐行文本规则已经退役：`stripComments`、`maskStrings`、`splitParameters`、`canonicalType` 和"每一行至多一个 `{` 或 `}`"都不存在了。因此内联 lambda（`listOf(1L, 2L).map { value -> value * seed }`）、单引号字符字面量、三引号串、插值里带引号、跨多行的参数列表（含 Kotlin 允许的尾随逗号）、跨多行的 `@Export(range = "…")` 与 `@Signal`、整个值是 `{` 的表达式体、以及顶层和 `private` 辅助声明，都是合法脚本。辅助声明编译进同一个二进制但**不挂载**：`scene/syntax_probe.gd` 因此同时断"`kotlin_hidden` 与 `syntaxTag` 三处列表里都没有"和"`kotlin_brace()` 答 `{`"。它仍然**不是**类型解析——分析器只回答"这里声明了什么"（类、基类、成员注解、签名、arity），方法体里的调用由同一个 Kotlin 编译器负责，因为同一份 `.kt` 就编进这个二进制，体内一个不解析的调用是编译失败而不是生成期猜测。**换读者的判据是对拍**：19 份既有脚本源在旧逐行解析器与新分词解析器下产出的表逐字节相同（`diff -rq` 到 IDENTICAL），第 20 份用来证明新形状真跑得起来；引入继承链时同一把尺子再量一次——加链文件之前的 20 份源在 HEAD 版生成器与新的三趟流水线下产出的表（含注册表）`diff -rq` 到 **IDENTICAL**，此后才加入第 21~23 份（`chain_base/middle/child.kt`）用来证明合并真跑得起来；引入默认参数与 arity 重载时量第三次——加 arity 源之前的 23 份表 `cmp` 逐字节相同、注册表只多三条 arity 映射，此后才加第 24~26 份（`arity_store/base/child.kt`）。脚本源里现在**可以**写内联 lambda，但表项本身仍一律生成**具名函数**（#17 的结论：M2-F 实测到内联 lambda 是断点死区，`file:line` 请求会落到 `$init_global` 并停在注释行）——这两件事不冲突，前者是用户能写什么，后者是我们替用户生成什么。
-
-落在挂载契约上的拒绝项（不是扫描器的方便）由 `python3 dev.py verify-generator` 逐条实测，共**六十四条**：主构造函数参数、`@Exportt` 这类拼错的注解、`@Tool` 这类未知注解、一个文件里两个脚本类、`List<List<Long>>`、`Int`/`Float`、vararg、泛型类、泛型方法、`init` 块、`companion object`、未闭合块注释、插值文本作导出默认值；**所有权面的二十七条**（一个引用容器导出指名的容器必须**本身**就是持有者，所以凡是这一遍证明不出来的值来源都在赋值那一行拒绝，字段、旧凭证与旧 claim 一个都不动）——`::mutableListOf` 这样的可调用引用、`toMutableList()` 扩展、`HashMap()` 构造、`ArrayList()` 构造、`val items: ArrayList<RefCounted> = arrayListOf()` 这种改写会破坏声明类型的具体头、`val source: Any = mutableListOf<RefCounted>()` 这种加宽到非容器的头、外部函数返回 `MutableList<RefCounted>`、作者同名工厂与 stdlib 工厂在 `RefCounted` 元素位置上撞名、`pack = alias.subList(0, alias.size)` 这种视图、`as`/`is` 一个 `RefCounted` 可变容器、有一条入口通向原始容器的裸名字（`private var pending = listOf()` 之后 `pending = tmpRawRoute<RefCounted>()`）、限定名只读工厂（`object Fake { fun listOf(): List<RefCounted> = rawFactory<RefCounted>() }`）、只读返回包装、泛型 helper 交出原始容器、以及**表达式尾**六条——`mutableListOf<RefCounted>() + rawFactory<RefCounted>()`（`plus` 逐元素拷进一个新的原始容器：**左操作数被拥有不等于整个表达式被拥有**）、`-`、换行接 `.toMutableList()`、自定义中缀、经局部变量传播、经 helper 返回传播、以及**非局部返回**五条——`inline` 后缀 `also`/`apply` 的 lambda 里一个裸 `return` 在标准 Kotlin 里是从**外层函数**非局部返回（于是真正离开的是 lambda 交出的那个原始列表，而声明的 `List<RefCounted>` 对接收者和那个原始列表都成立，所以读类型永远看不出来：这正是评审自己的反例）、显式标签 `return@tmpEscapedLabel`（写在外层函数名上，是读者最容易误当成局部的那一种拼法）、写在外层 lambda 上的标签被嵌套 lambda `return@outer` 返回、以及同一形状直接写在赋值那一行（那里什么都没装进去，但后缀已经不再可证明地答其接收者）；继承链的九条（没有基类、基类不是 `open`、链成环、重声明继承成员却不写 `override`、`override` 一个 final 成员、继承来的导出形状冲突、导出重声明漏 `override`、`override` 一个 final 的继承导出、`abstract`/`sealed` 脚本类）；**默认参数与重载**这一族的十四条（默认值不在末尾、默认值是对象/容器/`StringName`、默认值是表达式、默认值是插值串、字面量与声明类型不符（BOOL 位写非字面量、INT 位写小数）、`@Signal` 参数带默认值、同名两条的 arity 窗重叠、同名同 arity、同名同签名、链上窗口重叠、`override` 重抄祖先的默认值）；以及**两份文件声明同一个类名**（同时报两处 `文件:行`——引擎的脚本类注册表按类名键控、名字不带包，这是矩阵 2.3 的结论）。每条放一个临时文件进 `binding/src/scripts/kotlin/`，断四件事：退出码非 0、输出里有 `<文件>.kt:<行>: <规则措辞>`、**该案例在自己文件里的拒绝行数正好是声明的那个数**、已部署的 dylib 与 `test-project/scripts/*.kt` 逐字节不变。同批配套判据缺一不可：**五条表正向控制**（合法单文件脚本；合法链 `TmpAcceptedChainChild(3 methods, 2 properties, inherits …)`；`TmpAcceptedDefaults(8 methods, 0 properties)`——四个标量族各一个尾随默认值、一个名字三条窗口、一个由默认参数造出的第二条窗口；`TmpAcceptedInheritedChild(4 methods, 0 properties, inherits …)`——`override` 不重抄默认值、叶子另开一条窗口；`TmpAcceptedChainWindowsChild(3 methods, 0 properties, inherits …)`——根 1..2 带默认、叶 3..3）、**五条改写正向控制**——`TmpAcceptedOwnershipRewrite(6 methods, 2 properties)`（限定名 `kotlin.collections.mutableListOf<RefCounted>()`、`import … as makeList` 别名、推断类型的 `private var alias = mutableListOf<RefCounted>()`、`val maker = ::tmpReadOnly` 函数引用、以及 `ArrayList<Long>()`/`HashMap<String,Long>()`/`ArrayList<String>(n)` 这类普通辅助代码；18 行 must/must_not）、`TmpAcceptedGenericHelperOwnership`（泛型 helper 的 `(xs as MutableList<T>).add(v)` 既不改写也不拒绝；11 行）、`TmpAcceptedShadowScope`（不在作用域内的同名成员不污染本类自己的 `listOf()`；4 行）、`TmpAcceptedExpressionTail(6 methods, 1 properties)`（续行 `.also`/`.apply` 被改写，而 `listOf(1L) + listOf(2L)`、`listOf(1L).toMutableList()`、`mutableListOf(1L) tmpMergedWith listOf(2L)` 三处普通非导出代码原样不动；13 行）、`TmpAcceptedNonlocalReturnLocal(4 methods, 1 properties)`（`return@also`、嵌套 lambda 自己的 `return@forEach`、嵌套 `fun` 体里的裸 `return`、以及一个 `forEach` 从 helper 自己返回的普通辅助函数——四种**局部**的拼法都仍答其接收者，所以照样被改写；其中那条最常写的跨行 `.also { … }` 块，正是 `expressionEnd` 曾经在闭括号自己那一行把表达式截断、于是按排版而不是按值把它们全拒掉的形状；10 行）——五条都对编译副本逐行断 must/must_not（合计 **56 行**），并先断副本行数与原文相同；这是"普通代码保持标准 Kotlin"的常设测量，不是一次性负例；以及**一次全流水线拒绝**（`default-not-trailing` 那条再经 `dev.py build` 走一遍，证明 `deployDebugMacos` 也停）。没有正向控制，"把每个新文件都拒掉"也能骗过上面六十四条；没有改写正向控制，"把所有可变容器拼写都拒掉"也能骗过所有权面那二十七条；没有 `own_refusal_lines`，"顺手把点名那行旁边的普通代码一起拒了"也能冒充更窄的规则。仍不支持：泛型边界、`@Tool`/`@GlobalClass`/`@Rpc`、计算属性、`Callable`/`StringName` 作 `@Export`。不要把剩下的这些误认为 Kotlin 语言本身的限制——它们是引擎挂载契约的边界，逐条写在该文件头注里。
-
-用户代码抛出的异常不会终止进程。引擎能进入用户代码的入口只有四个——方法分发（含生命周期覆写）、实例创建（构造器与属性初始化器）、`instance_state` 快照、信号闭包（自定义 `Callable` 的 `call_func`）——每个都在一把 `Throwable` 守卫后：方法回"无此方法"、实例创建回失败并记 `last_create_error=-4`、快照回 `state-error`、闭包回"无此方法"（引擎打印一条调用错误后继续投递其余连接，object.cpp:1380-1386），同时打印一行 `[godot-kotlin] Kotlin script <类>.<站点> failed: <消息>` 并把站点计入 `boundary_sites=` 直方图（`scene/fault_probe.gd` 四种武装模式实测，`GODOT_KOTLIN_FAULT=1/2/3`；`scene/closure_probe.gd` 的 G 用例实测抛异常闭包留下 `boundary=1 boundary_sites=Callable.kotlin_damaged:1`）。属性通道不需要守卫：`@Export` 只接受 plain field，读写落到生成的字段访问函数，那里没有用户代码。异常之后的同一个实例仍可正常应答。
-
-源码信号可写为 `@Signal fun damaged(amount: Long)`，注解、声明与参数列表都可以跨行（`syntax_probe` 的 `kotlin_spanned_signal` 就是一行一个参数）；函数体调用 `emitSignal(::damaged, amount)`，名称与参数从该函数签名生成，不再手写信号表。发射支持 **0 到 4 个参数**，类型是四个标量加 `Node`/`Node2D`/`RefCounted`：`emitSignal` 是 `KFunction0..KFunction4` 上的泛型重载，收的是 `::信号名` 这个**声明本身的引用**，于是 arity 与每个参数类型在 Kotlin 编译期就定死——这条检查只能放在声明处，因为 4.8 的 `Object::emit_signalp`（core/object/object.cpp:1256-1340）把发射者的 `p_args/p_argcount` 原样交给连接列表，从不核对信号声明，引擎不会替脚本把关。参数是**快照**：每个参数写进自己的 Variant，对象参数带的是实例 ID 而非指针，处理方读到的是引擎那份拷贝（实测 `scene/signal_probe.gd` E：监听方 `get_instance_id()` 与发射的一致；F：`LabelSettings` 参数量程 `before=1 inside=3 after=1`，`Variant(Object)` 对引用计数对象的 `init_ref`（core/variant/variant.cpp:2541-2549）既不吞也不留引用）。`emitSignal` 挂在 `GodotScript` 而不是 `Node` 上：`emit_signalp` 是 `Object` 的方法，挂在 `Resource` 上的脚本同样能声明和发射信号，绑定不另加引擎没有的限制。账本分三格，因为"没人听"在引擎看来和"没这个信号"是同一个返回码：`sig_emits` 是被至少一条连接收到的发射，`sig_emit_quiet` 是**声明了但尚无连接**的发射（4.8 只在第一次 `connect` 时才建 `SignalData`，object.cpp:1274-1281 与 1600-1616，所以 `emit_signal` 对这种情形回 `ERR_UNAVAILABLE`；只有按声明表判定 `declaresSignal` 才能把它和真错误分开——实测 `sig_emits=5 sig_emit_quiet=1`），`sig_emit_refused` 是写不出 Variant 的参数（实测：对一个已 `free()` 的 `Node2D` 参数**拒绝并计数**，不把生命周期 bug 伪装成"成功发了一个 null"，H 组 `sig_emit_refused=1`、监听方一次不跑、`boundary=0`）。超过四个参数或声明了容器/`Callable`，在生成器那一关就失败并说明规则，不会退化成一条看不懂的 overload 解析错误。
-
-Kotlin 闭包可以直接连到引擎信号：`Godot.connect(target, "kotlin_damaged", owner) { v -> total += v }` 返回连接 id，配套 `Godot.disconnect(id)`、`Godot.isConnected(id)`、`Godot.callConnection(id, value)`；不连信号只要一个句柄时用 `Godot.makeCallable(owner, "label") { v -> ... }`，它直接回一个 `godot.scripting.Callable`。闭包变成一个真正的引擎 `Callable`（`callable_custom_create2`），GDScript 的连接面板与 `get_signal_connection_list` 看到的是普通连接，`emit_signal` 走同一条守卫后的入口。四条规则都是实测的（`scene/closure_probe.gd` A–Z）：
-- **句柄是 id，不是引用**：`callable_userdata` 里放的是连接 id（一个穿着指针的整数，本层从不解引用），因此"回调在其宿主消失之后才落下"是注册表未命中，不是 use-after-free；过期 id 答 `called=false` 并计 `conn_miss`。
-- **连接归宿主脚本实例所有**：`siFree` 先向引擎显式 `disconnect`，再交还我们自己的那条 `Callable` 引用，所以"连接方先死"是安全路径。发射体先死时绑定**从不**向已释放对象调方法，引擎自清的连接落成一次静默未命中。
-- **`call_func` 必须自己写回 `GDExtensionCallError`，成功也要写**：`CallableCustomExtension::call` 把该结构声明为未初始化并无条件拷回（core/extension/gdextension_interface.cpp:166-174）。删掉这次写回实测到的症状是一条本该健康的 `emit_signal` 报 `Method expected 1 argument(s), but called with 1`。
-- **参数在越界前检查（老那条一个 Long 的通道）**：`connect { v -> ... }` 的闭包只在**恰好带一个引擎 INT** 的发射里进入；0 个参数时在进入闭包前拒绝，计 `conn_bad_arg`，闭包一次不跑（`scene/closure_probe.gd` G1）。这条通道保留原样，两个参数以上的发射它只取第一个——它不是被新通道改写过的旧 API。
-- **任意 arity 的接收是 `Godot.connectArgs(target, "body_entered", owner) { args -> ... }`**，闭包收一个 `godot.scripting.SignalArgs`：`size`/`kind(i)`/`isNil(i)` 加 `long`/`double`/`boolean`/`string`/`node`/`node2D`/`refCounted` 七个取值器。配套的 `Godot.callConnectionArgs(id, *values)` 从 Kotlin 侧延迟触发，`Godot.makeCallableArgs(owner, "label") { args -> ... }` 造一个 GDScript 可以拿任意参数调的句柄，`Callable.callWith(*values)`（含零个）则调 GDScript 交来的 callable。
-
-接收侧没有编译期检查可用：连接是按**名字**建立的，而被连的信号多半是 GDScript 或引擎声明的（`Timer.timeout()` 零个参数、`Area2D.body_entered(Node)` 一个对象），`Object::emit_signalp` 又把发射者的参数数组原样交给连接列表，所以 arity 与类型只能落在取值器上——问错形状就抛异常、计 `sig_arg_refused` 并把站点计入 `boundary_sites`，而不是回一个静默的 0。参数与发射侧同一条快照规则：进入闭包前逐个读成 Kotlin 值，对象参数带实例 ID，因此闭包**不需要** `Callable` 那种 `endCall` 伙伴，字段里存的文本在发射帧结束后照样读得回（实测 `scene/signal_args_probe.gd` C：同一次 `kotlin_recall()` 两次调用结果相同）。`ARRAY`/`Dictionary`/`Callable` 这类参数读不出值也不报错，`kind(0)` 会说"ARRAY"，只有取值器被问错时才拒（实测 F：`sig_arg_refused=1 boundary=1 boundary_sites=Callable.gd_tricky:1`，实例之后照常应答）。`sig_reads` 只计**引擎交来的**参数，Kotlin 侧的 `callConnectionArgs` 与 `callWith` 不抬它（实测 J 增量为 0，I 那次两个监听者的二元发射增量 4）；但它也不区分"从信号来的"还是"从 `Callable.call()` 来的"——手发句柄被 GDScript 直接调用走的是同一个入口，实测整场 `sig_reads=15` = C 2 + D 4 + D2 1 + E 2 + I 发射 4 + I 直调 2（F 的 ARRAY 不计，legacy 连接一次也不计，它用的是另一条只读第 0 个 INT 的路）。`double(i)` 接受 INT 并按 `doubleArg` 的加宽规则读（实测 `widened=3.0`），`long(i)` 不接受 FLOAT——把 0.5 读成 0 是静默截断。对象参数实测 `object_ids` 与发射的两个 `get_instance_id()` 一致、`owned_open=0`，`LabelSettings` 的引擎引用计数在 GDScript 侧发射前后都是 1（闭包内读到 1：引擎那层的 `Variant` 归属由它自己管，本层不留也不吞）。
-
-账本 `conn[…]` 也在退出快照里可读，三条断言是 `conn_created == conn_disconnected + conn_dropped_on_free + conn_handout_drops`、`conn_engine_freed == conn_created`（`free_func` 只在最后一条引用死亡时落下，被拒的连接也算，所以 `conn_refused_connect` 单独计）与退出时 `conn_live == conn_handout_live == 0`。闭包那场实测 `conn[conn_created=6 conn_open=5 conn_disconnected=3 conn_dropped_on_free=2 conn_refused_connect=1 conn_live=0 conn_calls=8 conn_miss=1 conn_dead_owner=0 conn_bad_arg=1 conn_engine_freed=6 conn_bind_fail=0]`（`scene/closure_probe.gd`），跨界那场实测 `conn[conn_created=4 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_live=0 conn_calls=3 conn_miss=0 conn_bad_arg=0 conn_engine_freed=4 conn_bind_fail=0 conn_handouts=4 conn_handout_drops=4 conn_handout_live=0 conn_slot_bad=0 cb_held=2 cb_held_drops=2 cb_hold_fail=0 cb_held_live=0 cb_borrowed=8 cb_invoke=7 cb_invoke_fail=1 cb_stale=2]`（`scene/callable_probe.gd`）。
-
-`Callable` 现在是一个真正的**边界类型**，双向都过得去：GDScript 能把扩展造出的那个 `Callable` 存进自己的变量、跨帧保存、`call()`、`is_valid()`、`==`；Kotlin 也能收 GDScript 的 `Callable` 当参数并调用它（公开包装是 `godot.scripting.Callable`）。三种生命期分别可证，规则也各不相同：
-- **借**（方法参数给你的）：槽里就是调用方参数数组里那个 Variant，不延长任何东西的寿命，只活到**那一帧**结束——内层嵌套分发结束不能把它抹掉，所以帧账是 `ScriptCallFrame.borrowIds` 一份、`CallableBridge.endCall(frameIds)` 只摘本帧的 id（实测负例：清全部会让外层误判过期，`first=true valid=false second=false`）。
-- **留存**（`retainFor(owner)`）：`VariantSlot.permanent()` 拷出一份自有存储，登记在请求它的那个脚本实例名下，`release()` 或 `siFree` 归还，计 `cb_held`/`cb_held_drops`。
-- **手发**（`Godot.makeCallable` / 返回给引擎的那个）：我们的 `CallableCustom`，经 `variant_get_ptr_from_type_constructor(CALLABLE)` 让 Variant 自己拿走一条引用，注册在宿主实例名下，随 `release()`/`siFree` 结束。宿主先死时**引擎**会先问 `is_valid()` 再决定调不调（core/variant/callable.cpp:44-70，答 `CALL_ERROR_INSTANCE_IS_NULL`），所以那条句柄被硬调也只留下引擎的一次拒绝，闭包不跑。
-
-三条 ABI 事实是这一层的形状来源，全部实测而不是从 `extension_api.json` 读的：`Callable` 是 16 字节（`alignas(8) StringName` + `union{uint64_t; CallableCustom*}`），所以跨界槽必须是 `CALLABLE_WORDS=2` 且高字要重读（`conn_slot_bad` 就是这条的哨兵）；`Variant` 的槽大小**随 `real_t` 变**（float 24 / double 40），所以绑定在 SCENE 初始化向引擎查 `get_native_struct_size("CaretInfo")` 当见证（实测 `CaretInfo=40 variant=24 slot=32 real_t=float`），双精度构建直接**拒绝注册** Kotlin；4.8-beta2 的 `Object::disconnect` 返回 **void**，GDScript 里 `disconnect(...) == OK` 现在会解析失败。缺口状态更新：`obj.method_name` 在 Kotlin 脚本对象上**现在**产出真实 `Callable`（`obj.signal_name` 产出真实 `Signal`）——属性通道在 `@Export` 之后按"信号先于方法"回退，`get_method_argument_count()` 由脚本表回答、未声明即让 ClassDB 回答（实测 `desktop:member_probe`，机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5octiesdecies）；曾经唯一的写法 `Callable(obj, "method")` 仍然可用。仍存的缺口是 **callable 不能作 `@Export` 属性或容器元素**（作方法参数、返回值、信号闭包/`callWith` 的参数与属性句柄已经通了）。
-
-反复造拆不会攒下东西。`scene/stress_probe.gd` 把 600 轮（节点 `instantiate2D`+`free`、`LabelSettings` `instantiateRef`+`release`、闭包 `connect`+`callConnection`+`disconnect`）、100 次脚本实例换装、200 个孤儿节点和 8 条"宿主直接释放"的连接放在**同一场进程**里跑，断言的是每段循环前后的账本**增量**与尾态闭合等式，实测尾态 `conn[conn_created=608 conn_open=608 conn_disconnected=600 conn_dropped_on_free=8 conn_live=0 conn_engine_freed=608]`、`owned[owned_open=600 owned_released=600 owned_live=0]`、`pending_release=0`、`instances_alive=2`（= 基线的两个常驻实例）、`script_refs_held == instances_alive`、`boundary=0`，引擎对象数增量 2、节点数增量 0。内存的测法比数字更重要：把 `probe_state()`（每次 `new()` 一个 Script 资源）和 `/bin/ps` 采样留在窗口里时，200 轮和 1000 轮都"涨"约 2.8 MiB，与轮数无关——那是驱动自己的流量；干净窗口里 400 轮实测 `rss_kib=-272.0 static=0.0`，即循环本身没有可测的累积。待释放队列由语言 `_frame` 排空，一帧 `process_frame` 不够，驱动改用有界 8 帧轮询，排不空照样失败。（"干净释放后正常退出"仍不等于"任意残留扩展对象都能安全退出"，见 TODO #32。）
-
-一条引用可以跨过线程，账本只认属主、不认线程。`scene/thread_ref.gd` 用 `WorkerThreadPool` 跑了四种组合，每种都同时读引擎自己的 `get_reference_count()`：worker 线程自己造、自己还（40 轮，`ref_take==ref_release`、对象数回基线）；主线程创建的对象由 worker 取引用、主线程还；worker 取完**不还**，等属主脚本实例在主线程死亡时由 `siFree` 收走（对象先靠这两条引用活过 GDScript 自己放引用，恰在属主死时死掉，`owned_dropped_on_free=2`）；以及反过来主线程取、worker 还。尾态 `owned_open=46 == owned_released=44 + owned_dropped_on_free=2`、`owned_live=0`、`pending_release=0`、`boundary=0`。踩到的坑记两条：`Callable.bind(对象)` 本身就持有一条引用、寿命跟着线程池里的任务走，所以驱动改成用可自控生死的成员变量传对象；`kotlin_*` 计数是**每脚本实例**一份，而 `probe_state()` 是进程级的，混在一条断言里会假失败。**并发**取还（主线程与 worker 同时动同一个属主）尚未测过——现在的四个用例都是"主线程 join、worker 干活"的串行交错。
-
-忘了 `free()` 的游戏会怎样退出，是单独实测过的六种残留（`scene/leak_probe.gd`，`GODOT_KOTLIN_LEAK=none|plain|kotlin|instance|reference|closure`，每种一个独立进程）。**用户遗留的对象**与**扩展拥有的残留**分得开：`plain`（GDScript 自己 `Node2D.new()` 不释放）和 `kotlin`（`Godot.instantiate2D` 造出不释放）在本层账本里与干净的控制组**一字不差**——绑定根本看不见它们，只有引擎的退出报告看得见（`WARNING: 1 ObjectDB instance was leaked at exit` 加一条 `CanvasItem` 的 RID 泄漏）。`instance`/`reference`/`closure` 才是扩展拥有的：主人不入树又不释放，`siFree` 就永远不来，于是 `instances_alive=1`、`owned_live=1`、`conn_live=1`，而且残留的脚本实例还把自己的 `Script` 资源钉住，引擎额外报一条 `ERROR: 1 resources still in use at exit`。六种全部退出码 0、`boundary=0`、不崩。安全性来自关闭顺序而不是清账：引擎从不删除残留对象（`ObjectDB::cleanup` 只报），`ResourceCache::clear` 只清表，我们的退出快照在 `deinitialize` 时点已经不可能再被回调触碰；`instanceStates` 因此**不再**在关闭时清空（旧的"随场景一起消失"假设被这两行实测推翻，留着它会掩盖真实残留）。逐帧的 `Performance.OBJECT_COUNT` 不能当判据（第一个 process_frame 无条件 +2），判据是引擎退出报告的条数与账本尾态，两者都由 `dev.py` 逐数核对。仍**未证明**：存在一条用户可达路径让带脚本实例的对象在 `deinitialize` 之后才被销毁；编辑器与导出路径、数千次遗忘的累积、Release 与移动端都只做了 macOS debug 一轮。
-
-## 测试与诊断
-日志与部署清单在 `logs/development`。测试要求退出码和结果标记同时成功，缺结果、超时、崩溃和非预期引擎错误都失败。h/j 等负例的预期错误逐条列在 dev.py 中，不能忽略全部 ERROR。
-
-默认扩展自动拥有并注册一个资源 loader，在语言 finish 时移除和释放，deinitialize 幂等兜底。`GODOT_KOTLIN_MANUAL_LOADER=1` 仅供旧 ABI 探针自行注册/移除 loader；正常项目不设置它。
-
-普通脚本在编辑器由 Godot 原生占位实例承载属性，不创建 Kotlin 游戏对象；按运行后才实例化 Kotlin。当前尚不支持 @Tool 工具脚本。测试专用的假继承 Script 资源也只在手动探针模式使用。
-
-源码调试的现有支持：Godot 加载库内的断点、调用栈、部分基元值。需匹配 dSYM，并满足引擎允许调试 attach 的条件；对象字段展开尚有限制。现行调试规则见 [SPEC](docs/SPEC.md)，实测范围见 [已验收能力](docs/COMPLETED_CAPABILITIES.md)。
-
-Android/iOS 构建与真机验收分开记录。生成 ARM64 库不代表 APK/IPA 已能运行；Android 的两个变体 APK 已在 arm64 模拟器上完成打包、安装与产品内验收（见下面的 Android 章节），iOS 真机的设备/签名仍未验收。**崩溃符号化**：macOS 两个变体已实测（`symbolicate`），Android 只有"按名字解"的输入（`.so` 无 build-id、release 无 DWARF），iOS 真机待验。
-
-## iOS 模拟器
-
-> 不在当前范围（用户决定 macOS only，2026-11-05）。以下为历史记录，流水线保留但不进当前验收。
-
-本机已验证 iOS 27.2 / iPhone 18 Pro / ARM64，无需开发者账号或签名：
+把 [扩展和编辑器插件模板](test-project/addons/godot-kotlin) 配置到自己的 Godot 项目中。自定义项目可以用绝对路径指定工程、源码和构建目录。
 
 ```sh
-python3 ios_simulator.py run
-python3 ios_simulator.py check
-python3 ios_simulator.py probes
+./binding/gradlew -p binding \
+  -Pgodot.project=/path/to/game \
+  -Pgodot.scripts=/path/to/game/kotlin \
+  -Pgodot.buildDir=/path/to/game/kotlin-build \
+  deployDebugMacos
 ```
 
-验收覆盖两个独立脚本、类型化 Kotlin 互调、源码声明的信号发射、导出属性保存重读，以及按钮控制的逐帧移动和复位。
+Gradle 会将脚本部署到工程的 `scripts/`，并将库部署到 `addons/godot-kotlin/bin/`。可参考 [Kotlin Dodge 的工程设置](examples/kotlin-dodge/README.md) 配置 Kotlin Build 面板。要在 Godot 内编辑 Kotlin 文件，可以启用 `godot_kotlin/editor/use_builtin_editor`。编辑器宿主、源码目录授权和外部编辑器优先级见 [编译器工具设置](binding/compiler-tools/editor-completion/README.md)。
 
-`run` 构建、导出、安装后保持示例打开并保存模拟器截图；`check` 从应用自己的数据容器读取新生成的结果 JSON，要求 iOS/ARM64/failures=0，再通过 Simulator 结束进程。UIKit 进程可能在 SceneTree.quit 后继续存在，因此不以控制台连接结束作为通过条件。可用 `--device UDID` 指定其他已有模拟器。
+## 验证与发布
 
-目前该命令依赖本机已准备好的 `tools/ios-template.zip` 与 `tools/godot-simulator-source`。官方 4.8-beta2 模板的模拟器 plist 声明 ARM64/x86_64，但实际归档为 x86_64，故从相同发布提交 `cafc17a192acf67903910a68aeb3c076c0907a4b` 构建 ARM64 切片。引擎源码未修改，仅使用以下构建配置：
+| 操作 | 仓库根目录命令 |
+| --- | --- |
+| 无头本地回归 | `python3 dev.py check --headless` |
+| 源码分析与导航 | `python3 parity/editor_tooling.py --compiler` |
+| Kotlin/Native 与运行时依赖检查 | `python3 dev.py verify-native-only` |
+| Godot 断点与单步 | `python3 dev.py verify-debugger-break` |
+| 脚本性能分析 | `python3 parity/script_profiler.py` |
+| macOS Debug／Release 导出 | `python3 dev.py export-macos` ／ `python3 dev.py export-macos-release` |
+| 固定输入的统一无头验收 | `python3 ci.py --headless --tools /path/to/archives` |
 
-```sh
-PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
-  /opt/homebrew/bin/python3.13 -m SCons -C tools/godot-simulator-source \
-  platform=ios target=template_debug arch=arm64 simulator=yes \
-  optimize=none debug_symbols=no accesskit=no -j8
-```
+统一验收可追加 `--engine-source` 指定与工具锁一致的 Godot 源码，`--mono-archive` 纳入官方 .NET 对照，`--analysis-api-dir` 纳入固定的 Analysis API 探针。无头结果涵盖引擎回调与产物运行，窗口交互、GPU、签名及公证有各自的验收要求。已完成的专项和冻结提交的整轮结果均列在 [已验收能力](docs/COMPLETED_CAPABILITIES.md#官方-beta3-无头回归历史)。
 
-Release 产物（`python3 ios_simulator.py probes --release`，P4-1）另需同一提交的 release 模拟器切片，同样只换配置：
+Kotlin Pack 独立应用使用 Apple Silicon 导出模板。官方引擎已验收导出全部资源。需要选择场景、资源或包含排除规则时，使用对应的 [beta3 资源筛选补丁](patches/godot-4.8-beta3/editor-export-preset-resource-selection.patch)。配置可运行预设后，可从 **Project → Tools → Run Kotlin Pack App (Headless)** 验证包内场景。 [独立应用实跑](logs/development/custom-standalone-app.json) · [筛选模式验收](logs/development/p5-229-standalone.json)
 
-```sh
-PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
-  /opt/homebrew/bin/python3.13 -m SCons -C tools/godot-simulator-source \
-  platform=ios target=template_release arch=arm64 simulator=yes \
-  debug_symbols=no accesskit=no -j14
-```
+### 参考文档
 
-构建依赖为 Python 3.13、SCons 和 zstandard；后两者安装在 `tools/python-build`。原模板从 Godot 官方发布附件下载，完整 TPZ SHA-256 与官方 digest 一致，记录在 `logs/development/ios-template-source.json`。`ios_simulator.py` 只替换 debug 模拟器切片并修正其架构声明，设备切片不变；生成模板的输入哈希另有记录。
-
-`iOS Simulator` 预设中的 `SIMULATOR` 只是导出器要求的非空 Team 字段占位，Xcode 构建显式关闭签名并清空 Team；不会访问开发者账号。此预设只用于开发验收，包含开发期 Kotlin 源文件，不是发布配置。
-
-`probes` 以十三个独立 iOS 进程运行桌面同一份十三场探针的断言：`defect_probe`、`callable_probe`、`object_list_probe`、`signal_args_probe`、`boundary_probe`、`member_probe`、`api_probe`、`syntax_probe`、`chain_probe`、`arity_probe`、`sourceless_probe`、`export_probe`、`debugger_probe`（场景按 `GODOT_KOTLIN_PROBE` 的后缀分发，不再维护写死的白名单；`export_probe` 原先在名单外，因为它自己退出、不调 `probe_result.finish`，七格清理账本从来没被读过——现在它的 `_finish` 走共同尾部，于是和其余十二场同一份名单）。模拟器装的同样是**导出产物**（`KotlinPreview.app/KotlinPreview.pck`，`Storing File:` 里只有 `.gdc`/`.gd.remap`，包字节里没有 `package game` 这行源码），所以 `SOURCELESS_EXISTS player=true` 在 iOS 上也是注册表独自答出来的，不是磁盘上那份文件蒙对的。按本次启动的 PID 读取 Apple 统一日志，要求原始成功标记、无非预期错误，以及应用生成的新结果 JSON 同时成立。**统一日志会把长消息截断**（`logs/development/ios-api_probe.log` 里的 `<…>` 是通道自己的标记），所以 `dev.py` 要独立复核的那一格计数不由场景打在 `API_TAIL_STATE` 那条约三千字符的行里，而是另打一条短标记 `API_ARITY_REFUSED=`；这条通道在模拟器上是被观测到的（`ios-api_probe.log:54`），不是被跳过。每场结束先让调用帧返回，再释放场景、排空待释放队列；实例、持有引用和 Callable 登记必须归零，Callable 创建与实际释放计数相等。最后由 Simulator 结束剩余 UIKit 进程；这验证场景级清理，不等于验证 iOS 系统终止时的完整引擎 shutdown。证据保存在 `logs/development/ios-probes.json` 和各场日志。
-
-## Android 模拟器/设备
-
-> 不在当前范围（用户决定 macOS only，2026-11-05）。以下为历史记录，流水线保留但不进当前验收。
-
-本机已验证 Android 16（API 36）/ `google_apis` arm64-v8a / 无窗口软件渲染，无需开发者账号或正式签名：
-
-```sh
-python3 android_emulator.py check    # 两个变体各一次：游戏预览跑在产品里 + 缺库的负例产品
-python3 android_emulator.py probes   # check 的全部，再加十三场探针 × 两个变体
-```
-
-### 工具链放在哪里，为什么
-
-`android_toolchain()` 只按名字检查外部件，缺哪个就点名哪个（清单来自引擎自己的 `AndroidSDKManager::ANDROID_SDK_PACKAGES`，`editor/export/android_sdk_manager.cpp:53-59`，即 `_is_android_sdk_setup` 在允许导出前逐条走的那四件：`platform-tools`、`build-tools/36.1.0`、`platforms/android-36`、`cmdline-tools/latest`）。它不修改用户编辑器设置。
-
-```sh
-export ANDROID_HOME=$PWD/tools/android-sdk ANDROID_AVD_HOME=$PWD/tools/android-avd
-"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" \
-  "build-tools;36.1.0" "platforms;android-36" "cmdline-tools/latest" \
-  "system-images;android-36;google_apis;arm64-v8a"
-"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n kotlin-arm64 \
-  -k "system-images;android-36;google_apis;arm64-v8a" -d pixel_8
-"$ANDROID_HOME/emulator/emulator" -avd kotlin-arm64 -no-window -no-audio -no-boot-anim \
-  -no-snapshot -gpu swiftshader_indirect
-```
-
-SDK 实体必须住在**没有空格**的路径 `tools/android-sdk`，而 Godot 的导出器读的是编辑器设置里的 `export/android/android_sdk_path`，默认落在 `~/Library/Application Support/Godot/android-sdk`。两边靠一条符号链接指向同一目录，`android_toolchain()` 在两者漂移时拒绝运行。这不是洁癖：Android 命令行工具自己的 launcher 用 `dirname $0`（`pwd -P` 解析）拼 JVM classpath，路径里的空格会把 `…/Application Support/Godot/android-sdk` 拆成 `ClassNotFoundException: Support.Godot.android-sdk…`。同理需要两条链接与一个键：`~/Library/Application Support/Godot/java-sdk-17` → 本机 openjdk@17（本项目只用 17 LTS），`~/Library/Application Support/Godot/keystores/debug.keystore`（debug 导出签名用）。整个 `tools/` 不入库。
-
-### 发布签名：本仓库测的是通路，不是身份
-
-`sign_apk` 要么读预设里的 keystore 行，要么读 `GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}` 三件套（`platform/android/export/export_plugin.h:50-52`），两边都没有就是 `Could not find release keystore, unable to export.` 加 `ERR_FILE_CANT_OPEN`（export_plugin.cpp:3101-3118）。预设行留空（不提交任何签名身份），导出命令用 `tools/keystores/release-test.keystore`（别名 `gdk-release-test`）这把一次性本地键走 env 三件套。它证明的是**发布模板这条通路**能打包、能装、能跑，正式签名与上架属于发布方，不在本项目的验收里。两变体的签名者因此必须不同并且各自被记录：debug 是模板自带的 `CN=Godot, OU=Godot Engine, O=Stichting Godot`，release 是本地测试键。装到不同签名键上会 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，脚本先卸载再装并在记录里标 `reinstalled_for_new_key`——卸载连带清掉 `files/`，正好保证读到的 JSON 是这一次启动写的。
-
-### 打进包里的库：只有哈希能对账
-
-`save_apk_so`（export_plugin.cpp:798-830）要求文件名以 `lib` 开头，把 `.gdextension` 的 `arm64` 标签对预设启用的 ABI（`ABI("arm64-v8a", "arm64")`，ibid:703）匹配，用 `FileAccess::get_file_as_bytes` 读字节、**不压缩**存成 `lib/arm64-v8a/libgodot_kotlin_binding.so`。macOS 那条 `LC_UUID` 归因链在这里没有对应物：**两个变体的 `.so` 都没有 `.note.gnu.build-id`**（`objdump -h` 实测），所以产品↔构建只能靠文件 SHA-256，`export_android()` 因此在打包前拒绝"部署目录里那份不等于 `build-android` 记录的那份"。debug `.so` 11,741,888 B（带 `.debug_info`/`.debug_line`，`kfun:` 6656 条）、release 5,713,248 B（两者皆无，`kfun:` 2161 条）——这也是 B6d 的符号化链在 Android 上只能降级成"按名字解"的实测原因。**没有 build-id 意味着哈希对账也认不出"旧库"**：一份早于 P0-1 链接的 `.so`（`kfun:` 6005 条）配上同一轮留下的 `deployment-android.json`，两边哈希完全自洽，`export_android` 那条比较一声不响地放过，设备上的回答是 `SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)'`（`logs/qoder-parity/p0-5-android-stale-library.log`）。所以 `prepare` 里先 `build()`＋`build_android()`＋`export_android()` 再导变体产物，和 `ios_simulator.build()` 同一形状——下游没有任何东西能分清"打进本次库的产物"与"打进上次库的产物"。
-
-### 场景名的唯一通道，所以一场一个 APK
-
-`GodotActivity.kt:120-146` 会为已导出（sanitized）的 Activity 剥掉 `command_line_params` intent extra，`am start --es …` 到不了安装好的产品。能进去的只有导出器写进包里的 `assets/_cl_`：`get_command_line_flags`（export_plugin.cpp:3001-3075）把预设的 `command_line/extra_args` 与引擎自己生成的旗标（`--xr_mode_regular --xr-mode off --fullscreen --background_color #000000`，来自 XR 模式/沉浸模式/背景色设置）一起写进去，`++` 是 `main.cpp:2044` 的 "adding_user_args"，它把后面的 token 留在 `OS.get_cmdline_user_args()` 一侧而不是当引擎选项解析。导出摘要逐字断 `command_line_params` 等于"我们写的 + 引擎生成的"，产品侧断 `PROBE_REQUEST channel=argv scene=<本场>`——证明它确实从包里的命令行读到了场景名。**因此十三场各导一个 APK**（`--probe=<scene>` 打进 `assets/_cl_`），而不是一个 APK 启动十三次。
-
-### 运行验收的判据
-
-与 macOS 同形：产品自己加载扩展并跑账，不在桌面工程里代跑。`am start` 对坏产品也返回成功，所以判据不看启动命令的退出码，而是三样同时成立——logcat（`-v threadtime -s godot:V Godot:V Konan_main:V AndroidRuntime:E DEBUG:V tombstoned:V`，原始件另存 `-logcat.log`）里有 `PROBE_REQUEST channel=argv`、本场 `<MARKER> failures=0`、`PROBE_CLEANUP … failures=0` 三行**来自同一个 PID**；`/data/user/0/io.godotkotlin.preview/files/probe-result.json`（引擎的 `user://`，经 `adb root` 读）与期望 dict 逐格相等（`platform "Android"`、`arm64 true`、七格清理账本全 0、`callables_balanced true`）；无非预期引擎诊断。release 场用与 macOS release 同一张 `RELEASE_ERROR_LINES`（同为非 DEBUG 引擎）；实测不同就在 dev.py 里记一张 `ANDROID_RELEASE_ERROR_LINES` 并说明原因，不放宽计数、不扩白名单。
-
-`Konan_main:V` 那条不是可选的：绑定自己的诊断走 Kotlin 的 `println`（`binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt:269`），Kotlin/Native 在 Android 上把它送到以**打印线程名**命名的标签下，也就是 `Konan_main`，既不是 `godot` 也不是 `Godot`。缺这一条的后果是静默的——`debugger_probe` case F 要数的那条 `[godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom` 根本不在捕获里，`dev.py` 于是报"0 throw diagnostics"，看起来像产品缺陷。实测 96 份已归档的设备捕获里 `[godot-kotlin]` 行数为 **0**（`logs/qoder-parity/p0-8-android-logcat-dropped-kotlin-diagnostics.log`）。所以 `logcat()` 现在先抓一份**不带过滤器**的同缓冲区参照件，再抓过滤件，然后由 `dropped_kotlin_tags()` 逐行比对：参照件里任何一条含 `[godot-kotlin]` 的行只要不在过滤件里，就以它所在的标签名当场失败。这条自 policing 的检查让"过滤器又把某个标签丢了"下一次是响的，不是又一次静默。缓冲区轮转在这里不构成风险：`run_scene` 每次启动前都 `logcat -c`，每次读到的只有本场的行。
-
-`check` 另跑一次游戏预览：GUI 那次用的是**不带 `--acceptance-exit`** 的 APK（`simulator_acceptance.gd` 只在该旗标或 `failures>0` 时退出，窗口要留着），判据是 `SIMULATOR_RESULT failures=0` + 新写的 `simulator-result.json` + 恰好两条 `is_editable_instance` 诊断 + **一张真实 framebuffer**（按 PNG 的 IHDR 宽高判定，不用字节数——2400×1080 的静止画面 PNG 只有 53 KB，用体积阈值会把真帧判成失败）+ 焦点窗口名指向 `io.godotkotlin.preview/com.godot.game.GodotAppLauncher`。首次进沉浸模式系统会弹"Viewing full screen / Got it"确认窗，脚本用 uiautomator dump 找到按钮坐标点掉后再拍干净帧，两张都留档（`-with-system-ui.png` 与 `-acceptance.png`）。焦点这条判据**在同一次验收里自带负例**：拍完判决帧、`am force-stop` 之后再抓一张，同一套 `screencap`/`dumpsys` 必须交回一张**被拒绝**的帧（实测 2026-11-04 焦点是 `com.google.android.apps.nexuslauncher/…NexusLauncherActivity`）。这一步不是装饰——"焦点指向产品"如果不会被反过来验一次，就无法证伪，一场拍到桌面的运行也能绿。判据因此是无条件的一条：判决帧的焦点必须含 `io.godotkotlin.preview`，停止后的帧必须不含。
-
-### 实测数字（2026-11-05，`emulator-5554` / Android 16 API 36 / arm64-v8a / swiftshader_indirect）
-
-- **26 场设备会话**（13 场探针 × 两个变体）全绿，加两个变体各一次游戏预览验收与各一次缺库负例：`logs/development/android-probes.json`（`android-check.json` 是只跑验收与负例的那一半）。场数随 `dev.PROBES` 一起长：11（B6e）→ 12（**[#65]** `export_probe`）→ 13（**[#60]** `debugger_probe`）。
-- 引擎诊断逐场行数与 macOS **同表且同值**：debug `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 2, syntax 0, chain 0, arity 17, sourceless 2, export 1, debugger 2, math 1}` 合计 **50**（P1-5 的 V 组两条 + P1-6 的 N 组一条拒绝 + P2-1 新场 `math_probe` 的一条，P1-5 之前合计 46），release `{defect 0, callable 0, object_list 0, signal_args 4, boundary 1, member 1, api 2, syntax 0, chain 0, arity 1, sourceless 2, export 1, debugger 1}` 合计 **13**；`logs/development/macos{-release,}-export.json` 的 `engine_error_lines` 逐格相同。差出来的 37 行全部出自 `GDScriptFunction::_get_call_error`（`gdscript_vm.cpp:121-176` 整段在 `#ifdef DEBUG_ENABLED` 里），不是逐场各有一个原因。
-- APK：debug **39,609,450 B**（打包 `.so` 11,741,888 B，sha256 `19c478fc7bb33da0…`）、release **31,990,411 B**（`.so` 5,713,248 B，`46828bbc00d311e2…`），191 条工程资产在两变体折叠相同（`assets_sha256` 同为 `0c240476bc85207d…`）。
-- 每场 `seconds`（`am start` → 设备写出 `probe-result.json`，不含安装）：debug 2.29–3.33 s，release 1.76–2.43 s；桌面产物同一方向（debug 1.04 s / release 1.01 s）。这是"含引擎启动与整场断言"的口径，不是感知启动时间。
-- 帧：两变体各一张 2400×1080、约 53 KB 的真实 framebuffer，焦点各为 `Window{… io.godotkotlin.preview/com.godot.game.GodotAppLauncher}`。
-
-负例两层都有：导出侧（manifest 指向不存在的库 → 退出 0、包里是一个 0 字节且名字被破坏过的文件、日志点名它）与设备侧（装上它，等 20 s，断引擎亲口说 `Can't open dynamic library: addons/godot-kotlin/<entry_dir>/libNOT_BUILT_kotlin_binding.so`、加载器解释这个占位文件 `dlopen failed`、扩展管理器报 `Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'`，并且**任何一条通过行都不许出现**、两个结果文件都不许存在）。注意"负例不是崩溃"：坏产品照样坐着打印，`am start` 成功；debug 的驱动到不了 `_ready`，release 的驱动会跑 `_ready` 并逐条失败（实测 8 条 `SIMULATOR_FAIL`），那是失败报告而不是判决，所以它不在禁止清单里，被禁止的是**通过**的行长与结果文件。
-
-## 调试 Kotlin 脚本（P5-1）
-
-官方编辑器二进制不允许调试器附加，`python3 dev.py verify-ide-debug` 会生成本地副本 `tools/Godot-debuggable.app`（保留原 entitlement、加 `get-task-allow`、ad-hoc 签名，只用于开发）并跑一遍验收会话。手动使用：
-
-```sh
-lldb -o "command script import ~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py" \
-     -o "breakpoint set --file player.kt --line 40" -o run \
-     -- tools/Godot-debuggable.app/Contents/MacOS/Godot --path test-project
-```
-
-在 Kotlin 异常抛出处停：`breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib`。VS Code（CodeLLDB）用仓库里的 `.vscode/launch.json`（图形界面未在本机实测）。
-
-内置脚本编辑器可启用 [Kotlin/Native K2 类型分析](binding/compiler-tools/editor-completion/README.md)。编译器在独立本机进程中分析当前未保存的脚本，并读取最近一次构建的依赖，结果用于补全和跨文件跳转。用 `python3 parity/editor_tooling.py --compiler` 无头复跑。
-
-Godot 终端调试器可在已解析的实参、局部初始化、链式调用、Elvis 回退和内联 lambda 的续行处暂停。位置由锁定版本的 Kotlin/Native 编译器在类型检查后生成。编译器插件只在构建主机运行，Godot 产物仍是原生库。用 `python3 dev.py verify-debugger-break` 无头复跑，续行的局部变量以最近一次语句的快照显示。
-
-`python3 parity/script_profiler.py` 验证主线程与工作线程的 Kotlin 派发采样。可选的 Godot 4.8-beta2 补丁补充 Errors 混合语言栈和内置 GDScript 高亮器复制行为。将两个补丁应用到固定引擎源码后，运行 `python3 parity/editor_tooling.py --mixed-errors-engine <补丁引擎可执行文件>` 可无头复跑。见 [Errors 补丁](patches/godot-4.8-beta2/debugger-mixed-language-errors.patch) 和 [高亮器补丁](patches/godot-4.8-beta2/gdscript-highlighter-clone-script.patch)。
-
-## 示例游戏与在自己的工程里使用（P5-3）
-
-`examples/kotlin-dodge` 是一个用 Kotlin 写的完整小游戏（输入、运动、碰撞、动画、音效、UI、存档、切场景），见其 README。绑定构建可以指向任意 Godot 工程：
-
-```sh
-binding/gradlew -p binding -Pgodot.project=<工程目录> -Pgodot.scripts=<Kotlin 源目录> -Pgodot.buildDir=<构建目录> deployDebugMacos
-```
-
-源目录里的 `.kt` 部署到 `<工程>/scripts/`，库部署到 `<工程>/addons/godot-kotlin/bin/`；插件、导出插件、构建面板与 `.gdextension` 从 `test-project/addons/godot-kotlin` 复制（`demo.py` 即这样做）。
-
-已知引擎缺陷：Godot 4.8-beta2 编辑器对**全新工程**的首次 `--import` 可能在导入完成后退出时崩溃（`_gen_extensions_docs` 在 `cleanup_doc` 之后执行），再导入一次即可；`dev.py`/`demo.py` 的导入步骤遇到这一签名会说明并重跑一次（`logs/qoder-parity/p5-3-first-import-crash.log`）。
-
-## Kotlin Pack 独立 macOS 应用
-
-Kotlin Pack 的示例宿主为 `kotlin_custom_export_platform_host.kt`，同目录的 `kotlin_custom_export_platform.kt` 和 `pipeline_log.kt` 一同参与构建。项目可通过常规编辑器插件配置加载宿主。预设使用 `Kotlin Pack` 平台、`kotlin_pack,kotlin_macos_app` 自定义功能、导出全部资源和默认脚本导出模式。配置入口场景后，可选择 Debug 或 Release 导出到新的绝对 `.app` 路径。模板由 `dev.py setup` 安装，应用携带对应配置的原生库并使用临时签名。
-
-在从 `c51ff06e8` 构建的编辑器应用 [资源选择补丁](patches/godot-4.8-beta3/editor-export-preset-resource-selection.patch) 后，独立应用预设可选择场景或资源，也可设置包含及排除规则。选定模式下须保留入口场景、动态加载所需资源和 Kotlin 的 `.gdextension` 清单。原生 macOS 导出器使用脱离项目的预设副本，保留原生模板与签名选项。若筛选遗漏入口场景，暂存产物在发布前被拒绝。官方编辑器继续接受导出全部资源的预设。筛选补丁和模板校验已迁移到 beta3，筛选导出的运行验收待复跑。
-
-可通过 `python3 parity/custom_standalone_app.py --selection-engine <补丁编辑器二进制>` 无头验证官方路径与筛选路径。
-
-将该预设设为平台的可运行预设并保存 `.app` 导出路径后，**Project → Tools → Run Kotlin Pack App (Headless)** 可验证并无头启动已有应用。该命令用于本地试跑，限制 300 帧和 30 秒。可通过 `python3 parity/custom_standalone_app.py --launch-app <应用路径>` 复跑。原有 `kotlin_pack` 数据包模式仍可使用。
-
-## 已知限制（macOS，2026-11-06）
-
-逐行状态以 `docs/MACOS_SIGNOFF.md` 为准（由 `docs/macos_signoff.py` 生成），这里只列使用时会碰到的：
-
-- **只构建 Kotlin/Native**：产品是原生 GDExtension 库，游戏进程里没有 JVM。`verifyNativeOnly`（每次编译前）拒绝 JVM 专用注解/API、JVM 目标与 JVM 运行时依赖；`value class` 不需要 `@JvmInline`。
-- **引擎 API 覆盖**：生成面 212 类/4250 方法（含全部运行期单例与常用 2D/3D 游戏类；生成的引擎方法接受 `Callable` 参数，`Callable` 返回值仍跳过）；其余 ClassDB 类经 `GodotObject` 通用调用（`call`/`get`/`set`）可达，但没有类型化包装。
-- **边界类型**：`Callable`/`GodotSignal` 的导出、容器元素与信号参数，数学类型与无符号整数的容器，Resource/脚本类容器导出，嵌套与带构造参数的枚举均已支持（P5-85…P5-100）。仍拒绝（声明处点名）：可空或无符号的 `vararg` 元素、两层以上嵌套的枚举、带作者访问器的引用容器导出、setter 内含 `return` 的引用导出。
-- **调试**：Godot 调试器在方法入口与函数体语句行停，step/next 按语句行计（编译副本里的同行钩子，行号不变）；无花括号的单行 `if`/`for`/`while`/`else` 体与 `when` 分支体以 `kotlin.run { … }` 包裹后也是断点位（语义不变）；跨多行的无花括号体、`when` 分支条件行、续行不是断点位。帧的局部变量含参数、已完成的 `val`/`var`、解构名、循环变量、lambda 显式参数与函数体引用的隐式 `it`（委托与无初值声明不列）；Debug 导出产品同样可在 `-d` 下断点（Release 模板无调试器）；复合表达式经引擎 `Expression` 只读求值；成员表含类型无法静态命名的字段与 `by lazy`（显示值或“未初始化”，不触发初始化），`lateinit` 不列。与 GDScript 混合的栈上，Errors 页只显示 GDScript 帧（引擎只取首个有栈的语言）。
-- **编辑**：默认用外部编辑器打开 Gradle 的 Kotlin 源文件。项目设置 `godot_kotlin/editor/use_builtin_editor=true` 可改用 Godot 内置脚本页，补全 Kotlin 关键字和已编译脚本的公开成员。内置页读取项目中的部署副本，重新构建会用 Gradle 源文件更新该副本。
-- **热重载**：编辑器内重载迁移导出属性；运行中的游戏进程不能换码——引擎只在编辑器进程开启扩展重载（`reload_limit_probe` 实证）。
-- **Inspector**：非可空声明的对象容器（`List<Node>`、`List<LabelSettings>`）不收空槽，编辑器里 Add Element 的空槽在运行时被拒——要空槽请声明 `List<W?>`。
-- **导出的 .app 与鼠标**：`dev.py verify-macos-app` 经 LaunchServices 启动两种产品到真实窗口并经引擎输入入口点击/拖放 Kotlin 控件；OS 级指针事件需要驱动进程有 macOS“发送事件”权限（本机未授予，属用户的安全设置）。
-- **范围外**：iOS/Android/Linux/Windows 的历史验收记录保留，但不在当前支持范围（2026-11-05 决定仅 macOS）。
-- **外部前置**：双精度引擎（需 SCons）与真实 .NET C# 对照（需 .NET）未在本机安装。
-
+- [SPEC](docs/SPEC.md) · 版本、架构、语言契约与验收规则。
+- [已验收能力](docs/COMPLETED_CAPABILITIES.md) · 各能力的原始探针及行为边界。
+- [C# 能力矩阵](docs/CSHARP_PARITY_MATRIX.md) · 逐项比较，包括部分覆盖和引擎入口限制。
+- [macOS 核销表](docs/MACOS_SIGNOFF.md) · 当前支持平台的复验命令和证据。
+- [TODO](TODO.md) · 剩余缺口、待复验环境和发布条件。
+- [原开发预览附录](https://github.com/privchat/godot-kotlin/blob/aba8573203747497025573813f4cd9e953add478/README.md) · iOS、Android 等历史试验配置及早期探针说明。当前支持范围以本 README 和 SPEC 为准。
