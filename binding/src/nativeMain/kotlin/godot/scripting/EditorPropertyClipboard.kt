@@ -15,3 +15,13 @@ fun EditorInspector.Companion.getPropertyClipboardResource(owner: GodotScript): 
     ) ?: return null
     return Resource.wrap(id).also { it.referenceTicket = ticket }
 }
+
+
+/** Copies the supported clipboard Variant and retains nested RefCounted objects for [owner]. */
+fun EditorInspector.Companion.getPropertyClipboardSnapshot(owner: GodotScript): Any? {
+    if (!Thread.isMainThread() || !Engine.isEditorHint()) return null
+    return EngineCall.ownedVariant(
+        owner, 0L, "EditorInspector", "get_property_clipboard", 1460262497L, 0,
+        preservePacked = true,
+    )
+}

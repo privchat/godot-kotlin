@@ -31,6 +31,13 @@ def compare(engine, project, env, languages):
         result.get(lang, {}).get("exit") == 0 and result[lang]["trace"] == expected
         and not result[lang]["diagnostics"] for lang in languages
     )
+    composite = "INSPECTOR_CLIPBOARD_COMPOSITE typed=true detached=true explicit=true owner_exit=true legacy=true"
+    for lang in languages:
+        item = result.get(lang, {})
+        if "log" in item:
+            item["composite"] = reference.prefixed(
+                (reference.LOGS / item["log"]).read_text(), "INSPECTOR_CLIPBOARD_COMPOSITE ")
+        result["passed"] = result["passed"] and item.get("composite") == [composite]
     if "kotlin" in languages and "exit" in result.get("kotlin", {}):
         item = result["kotlin"]
         lines = (reference.LOGS / item["log"]).read_text().splitlines()

@@ -1752,8 +1752,11 @@ public final class SourceLookupShape {
         }
 
         private static boolean computedCallable(KtExpression callee) {
+            // A qualified call such as panel?.provider() can itself supply the
+            // next callee. Its value root is checked by the same receiver proof.
             return callee instanceof KtParenthesizedExpression || callee instanceof KtArrayAccessExpression
-                    || callee instanceof KtCallExpression || nonNullAssertion(callee);
+                    || callee instanceof KtCallExpression || callee instanceof KtQualifiedExpression
+                    || nonNullAssertion(callee);
         }
 
         private boolean computedInvoke(KtCallExpression call, KtExpression callee, int depth) {

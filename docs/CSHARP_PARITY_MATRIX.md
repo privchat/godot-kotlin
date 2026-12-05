@@ -454,6 +454,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 索引和嵌套调用所得函数值的补全与跳转。真实 CodeEdit 支持索引、非空断言和调用返回的函数值。807 文件工程四项精确菜单、45 项前缀回归和四处精确跳转通过。缺少更精确的 get、invoke 或目标扩展时拒绝错误结果，保留草稿和磁盘源码。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
 
+限定调用返回函数值的补全与跳转。真实 CodeEdit 在 9 和 809 文件工程验证限定调用、安全调用和三段连续调用的结果。809 文件条件四项菜单全通过，48 项前缀回归和四处精确跳转通过。缺少关键候选时拒绝错误结果并保留草稿。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -498,9 +500,13 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 
 导出选项覆盖十六种数学值。Kotlin、官方标准版与签名 C# 的实际插件导出核对十六种数学值的默认值、作者值及策略覆盖，Debug、Release 等六类 PCK 子进程均通过。真实自定义平台回调验证 Basis 和 Projection 的编辑、配置保留及导出拒绝。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
+Inspector 复合剪贴板快照。Kotlin 与官方 C# 均经原生 Inspector 验证嵌套带类型字典、PackedByteArray、精确 Int64、共享资源引用、源容器变更后的快照、显式释放及宿主退出清理。原有资源粘贴回归通过。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
+
 官方 C# 对照记录实际运行产物。导出选项对照记录实跑的标准引擎、部署的 Kotlin 动态库、构建产物和工具锁的 SHA-256。验收首尾产物一致，Kotlin 与官方 C# 导出专项通过。 [实跑证据](../logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
 
 独立目录启动验收与报告追溯。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
+纹理输入指纹与双配置应用实跑。实际 SVG 更新改变 PCK 和运行时纹理。导出指纹覆盖资源文件，验收复核输入和部署库。当前候选的 Debug 与 Release 应用各通过 64 个 PCK 场景，PCK 摘要一致，原生库 UUID 不同，包内 Kotlin 源码为零。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -561,6 +567,8 @@ Watch 拒绝把诊断占位当成变量。官方 beta3 终端断点通过 16 项
 内联索引写入和原地累加的作者调试帧。官方 beta3 验证 6 个私有内联索引写入和 Long 原地累加停点，覆盖声明断点、单步进入、跳回准确的调用者行、参数及副作用顺序。44 个相邻停点通过。 [实跑证据](../logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
 
 私有值类型内联加法与比较的作者调试帧。官方 beta3 验证六个停点，包括声明断点、单步进入和跳回准确调用者行。加法保留私有结果类型，比较只显示不可展开的参数标记。43 个相邻运算和写回停点通过。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
+FileAccess 字典的原生 FLOAT 键 Watch。官方 beta3 真实文件往返、断点和 13 项 Watch 通过。保留负零位模式、NaN 载荷、正负无穷和双精度键的原生语义。相邻作者字典的 23 项 Watch 验证其拒绝规则。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

@@ -13538,32 +13538,24 @@ def export_log_errors(output):
     return diagnostic_spans(output, DIAGNOSTIC_MARKER, WARNING_MARKER)
 
 
-PACKED_STATE_SUFFIXES = (".gd", ".tscn", ".tres", ".cfg", ".godot", ".gdextension")
-
-
 def project_state():
-    """A fingerprint of everything the export packs besides the extension library.
-
-    The cross-variant compares need the other product to describe *this* project, and the library hash alone does
-    not say that: editing a `.gd` scene driver changes both PCKs while leaving every library hash untouched, so
-    the first export of a fresh source state would accuse the variant flag of what the working tree did. Measured
-    exactly that way (397,348 → 397,668 → 397,524 B across three edits) before this fingerprint existed.
-
-    `.godot/` is excluded because it is not packed and it is rewritten by every editor invocation. Measured both
-    ways: the exported PCK holds zero `res://.godot/` entries (strings over the 403,532 B package), while a single
-    `export-macos` + `export-macos-release` pair wrote `.godot/editor/project_metadata.cfg`,
-    `.godot/extension_list.cfg` and a new `.godot/editor/export-…-editor_rebuild_probe.scn-folding-….cfg` — so the
-    fingerprint had already moved by the time the second variant compared against the first, and both sides
-    reported `cross_variant_checks = skipped`. The guard then protected nothing in precisely the case it exists
-    for (a source state no other export has described). Excluding the cache keeps the compare live without
-    weakening it: a packed `.gd` still moves the fingerprint, an editor that merely opens the project does not.
-    """
-    cache = PROJECT / ".godot"
-    fold = hashlib.sha256()
-    for path in sorted(p for p in PROJECT.rglob("*") if p.is_file() and p.suffix in PACKED_STATE_SUFFIXES
-                       and cache not in p.parents):
-        fold.update(str(path.relative_to(PROJECT)).encode() + b"\0" + path.read_bytes() + b"\0")
-    return fold.hexdigest()
+    """Fingerprint export inputs so each PCK is compared against the same project revision."""
+    native_products = PROJECT / "addons/godot-kotlin/bin"
+    digest = hashlib.sha256()
+    for current, directories, filenames in os.walk(PROJECT):
+        parent = Path(current)
+        # The generated import/cache data is recreated by the editor. Native products
+        # have a separate per-variant deployment fingerprint.
+        directories[:] = sorted(name for name in directories
+                                if parent / name not in (PROJECT / ".godot", native_products))
+        for name in sorted(filenames):
+            source = parent / name
+            if not source.is_file():
+                continue
+            with source.open("rb") as contents:
+                digest.update(os.fsencode(source.relative_to(PROJECT)) + b"\0")
+                digest.update(hashlib.file_digest(contents, "sha256").digest())
+    return digest.hexdigest()
 
 
 # P4-4 — the Linux and Windows desktop products, cross-built and exported from this macOS host.
@@ -13702,6 +13694,10 @@ def export_macos(release=False):
     template = TEMPLATE_DIR / "macos.zip"
     template_tpz_sha256, template_zip_sha256 = verify_macos_export_template(template)
     deployment = json.loads((LOGS / manifest_name).read_text())
+    deployed_library = RELEASE_DEPLOYED if release else DEPLOYED
+    deployed_sha = deployment["dylib_sha256"]
+    if digest(deployed_library) != deployed_sha:
+        raise RuntimeError("deployed macOS library differs from the recorded build")
     # A release product that carries the debug library would pass every behavioural scene below — the two
     # binaries do the same work — while being the wrong artifact. The two UUIDs are only comparable once both
     # variants have been built here, and the check is skipped, not silently weakened, when they have not.
@@ -13920,6 +13916,8 @@ def export_macos(release=False):
                            "package means the variant flag reached into the packer")
     if digest(template) != template_zip_sha256:
         raise RuntimeError("the verified macOS template changed during export")
+    if project_state() != state or digest(deployed_library) != deployed_sha:
+        raise RuntimeError("the macOS export inputs changed during acceptance")
     summary = LOGS / (tag + "-export.json")
     summary.write_text(json.dumps({
         "preset": preset,
@@ -15328,6 +15326,10 @@ def main():
                       "editor-vcs-native-history-framing", timeout=75).strip())
         print(execute([sys.executable, "parity/editor_vcs_history_framing.py", "--oversized-entry"],
                       "editor-vcs-native-history-budget", timeout=75).strip())
+        with tempfile.TemporaryDirectory(prefix="godot-kotlin-inspector-clipboard-") as scratch:
+            print(execute([sys.executable, "parity/inspector-clipboard-resource/run.py",
+                           str(Path(scratch) / "result"), "--language", "kotlin"],
+                          "editor-inspector-clipboard", timeout=150).strip())
         # P5-342: the skipped-virtual denominator split into engine-cited lists, re-derived from the pinned engine tree.
         verify_virtual_census()
         # Selection-only checks: no compiler and no engine, so they run before the expensive probe.
@@ -16311,6 +16313,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_scalar_key_locals.py"),
                        "--log", str(LOGS / "debugger-scalar-key-locals-engine.log")],
                       "debugger-scalar-key-locals", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_file_float_keys.py"),
+                       "--log", str(LOGS / "debugger-file-float-keys-engine.log")],
+                      "debugger-file-float-keys", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_color_key_locals.py"),
                        "--log", str(LOGS / "debugger-color-key-locals-engine.log")],
                       "debugger-color-key-locals", timeout=75).strip())

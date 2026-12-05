@@ -36,6 +36,27 @@ func released(id: int) -> bool:
 		await get_tree().process_frame
 	return not is_instance_id_valid(id)
 
+func composite_clipboard(source: MeshInstance3D) -> Dictionary:
+	var group: Dictionary[StringName, Variant] = {
+		&"mesh": source.mesh,
+		&"packed": PackedByteArray([0, 128, 255]),
+		&"label": &"原始值",
+	}
+	var result: Dictionary[StringName, Variant] = {
+		&"mesh": source.mesh, &"groups": [group], &"revision": 9007199254740993,
+	}
+	EditorInspector.set_property_clipboard(result)
+	return result
+
+func clear_composite_source(source: MeshInstance3D, values: Dictionary) -> void:
+	var nested: Dictionary = values[&"groups"][0]
+	nested[&"mesh"] = null
+	nested[&"packed"] = PackedByteArray([9])
+	nested[&"label"] = &"改写"
+	values.clear()
+	EditorInspector.set_property_clipboard(null)
+	source.mesh = null
+
 func verify() -> void:
 	var filesystem := EditorInterface.get_resource_filesystem()
 	for frame in 300:
@@ -99,6 +120,21 @@ func verify() -> void:
 	await frames()
 	print("INSPECTOR_PASTE_ENGINE_REFERENCE live_after_cleanup=", is_instance_id_valid(paste_id))
 
+	var supported := owner.has_method("copy_composite")
+	var copy_id := put_mesh(source, 321)
+	var sample := composite_clipboard(source)
+	var native_typed: bool = sample.get_typed_key_builtin() == TYPE_STRING_NAME and sample[&"groups"][0].get_typed_key_builtin() == TYPE_STRING_NAME
+	var legacy_nested: bool = not owner.has_method("legacy_refused") or owner.call("legacy_refused") == true
+	var composite_typed: bool = (supported and native_typed and owner.call("copy_composite") == copy_id
+		and owner.call("composite_exact") == true)
+	clear_composite_source(source, sample)
+	await frames()
+	var detached: bool = (composite_typed and is_instance_id_valid(copy_id) and owner.call("composite_exact") == true
+		and owner.call("composite_tag") == 321)
+	if supported:
+		owner.call("release_composite")
+	var composite_explicit := await released(copy_id)
+
 	var owner_id := put_mesh(source, 276)
 	EditorInspector.set_property_clipboard(source.mesh)
 	var held_on_exit: bool = owner.call("copy_value") == owner_id
@@ -107,8 +143,16 @@ func verify() -> void:
 	EditorInterface.inspect_object(null)
 	await frames(8)
 	held_on_exit = held_on_exit and is_instance_id_valid(owner_id) and owner.call("copied_tag") == 276
+	var composite_exit_id := put_mesh(source, 392)
+	var final_sample := composite_clipboard(source)
+	var held_composite: bool = supported and owner.call("copy_composite") == composite_exit_id
+	clear_composite_source(source, final_sample)
+	await frames()
+	held_composite = held_composite and is_instance_id_valid(composite_exit_id) and owner.call("composite_tag") == 392
 	owner.free()
 	var owner_release := await released(owner_id)
+	var composite_owner_exit := await released(composite_exit_id)
+	composite_owner_exit = composite_owner_exit and held_composite
 	EditorInterface.inspect_object(null)
 	source.free()
 
@@ -116,4 +160,7 @@ func verify() -> void:
 	print("CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=", clipboard, " exact=", exact, " retained=", retained,
 		" scalar=", scalar, " nil=", nil, " node=", node, " ref=", ref, " explicit=", explicit,
 		" pasted=", pasted, " held_on_exit=", held_on_exit, " owner_release=", owner_release)
+	print("INSPECTOR_CLIPBOARD_COMPOSITE typed=", composite_typed, " detached=", detached,
+		" explicit=", composite_explicit, " owner_exit=", composite_owner_exit, " legacy=", legacy_nested)
+	passed = passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
 	get_tree().quit(0 if passed else 1)
