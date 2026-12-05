@@ -653,9 +653,9 @@ internal class ScriptCallFrame(
     fun debugCollectionArgument(index: Int, type: GDExtensionVariantType, read: () -> Any?): CValue {
         debugCollections?.get(index)?.let { return snapshotDebugCollection(it) }
         if (isNilArg(index)) return CValue.Nil
-        val size = debugCollectionSize(index, type) ?: return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
-        if (size > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
-        val value = read() ?: return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+        val size = debugCollectionSize(index, type) ?: return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
+        if (size > MAX_DEBUG_COLLECTION_ITEMS) return debugDisplayPlaceholder(DEBUG_COLLECTION_TOO_LARGE)
+        val value = read() ?: return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
         return snapshotDebugCollection(value)
     }
 

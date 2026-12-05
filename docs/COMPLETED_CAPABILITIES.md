@@ -443,6 +443,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 推断返回值的作者成员补全。真实 CodeEdit 在小型和 807 文件工程补全表达式体成员的推断返回值，含跨文件父接口选择。缺少父接口、扩展函数或扩展属性时拒绝补全，保留草稿和磁盘源码。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
 
+推断属性接收者的跨文件导航。真实 CodeEdit 在 278 文件超预算工程定位四个精确目标，涵盖 this 初始化器、表达式体 getter、跨文件构造器及扩展重载源码行。类型错误或遗漏精确扩展、父类型时拒绝跳转，保留缓冲区及磁盘文件。 [实跑证据](../logs/development/beta3-p0-main-property-lookup-watch-diagnostics-import-math/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -478,6 +480,8 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 伴随资源导入保留数学覆盖项。EditorImportPlugin.importCompanion 同步重导入时保留六种原生数学值。Kotlin、官方标准版与签名 C# 的九项行为一致，子资源逐字节相同。无效数学覆盖在子导入器派发前拒绝，既有产物、来源信息及回调清理已核对。正式 C# 回归新增场景格式导入和五份场景产物摘要。 [实跑证据](../logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
 
 场景后处理的数学选项进入正式对照。普通场景后导入与高级场景节点设置都实测六种数学值的默认值、编辑后重导入、溢出原子拒绝和注销。两条真实 glTF 工作流与伴随导入已加入正式 C# 对照，记录退出码和场景产物 SHA-256。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
+
+文件导入面板支持十种新增数学选项。EditorImportPlugin 由六种扩展到十六种原生数学值，真实导入面板核对类型、默认值和编辑后重导入。Kotlin、签名 C# 和官方标准版生成的三个 PNG 逐字节相同，错型及 Plane 窄化溢出被拒绝。其余四条正式导入对照也通过。 [实跑证据](../logs/development/beta3-p0-main-property-lookup-watch-diagnostics-import-math/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -528,6 +532,8 @@ API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有
 调试器保留打包数组字典键。官方 beta3 无头调试在两个 Kotlin 停点通过 29 项 Watch。保留空的及内容相同的不同原生 Packed 类型、文件快照型别和类型化字典值，拒绝超预算、含无效文本或缺少键型别的原始列表。 [实跑证据](../logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
 
 调试器保留复合 Array 与 Dictionary 键。官方 beta3 无头调试在两个 Kotlin 停点通过 32 项 Watch。保留 FileAccess 独立快照和作者键的原生类型、嵌套内容、顺序和类型标签，拒绝键别名、超预算以及含对象、脚本或信号引用的复合值。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
+
+Watch 拒绝把诊断占位当成变量。官方 beta3 终端断点通过 16 项 Watch。不可读取的集合和含不可读取成员的快照在复合表达式中拒绝求值，直接查看仍显示原因。相同内容的真实字符串和完整集合可以继续求值。 [实跑证据](../logs/development/beta3-p0-main-property-lookup-watch-diagnostics-import-math/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
@@ -1941,6 +1947,126 @@ EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各�
 
 ## 逐项历史验收
 
+### 补充验收记录
+
+- [x] **主线联合复验 · 显式泛型回调、集合变参、GraphNode 端口与 Git 分支**。干净提交 `8dfd799d5` 的官方 beta3 无头复验通过。四项改动、关联 tracker、两项原有调试边界及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。GraphNode 的 C# 和 Kotlin 六项行为一致。 [实跑证据](../logs/development/beta3-p0-main-generic-collections-graph-branch/manifest.json)
+- [x] **主线联合复验 · 中缀回调、值类型变参、标签图标与 Git 分叉**。干净提交 `5b9d923d7` 的官方 beta3 无头复验通过。四项改动、Git 发布拒绝对照及第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。标签图标的 C# 与 Kotlin 八项行为一致。 [实跑证据](../logs/development/beta3-p0-main-infix-rest-tab-tracker/manifest.json)
+- [x] **主线联合复验 · 函数类型导航、索引回调、实参调试与随机音频**。干净提交 `e4b21ac5d` 的官方 beta3 无头复验通过。三组源码导航、四组固定参数探针、随机音频和第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。随机音频的 C# 与 Kotlin 八项行为一致。 [实跑证据](../logs/development/beta3-p0-main-indexed-fixed-randomizer/manifest.json)
+- [x] **主线联合复验 · 信号回调跳转、引擎调用参数调试与网格表面往返**。干净提交 `c47c238fb` 的官方 beta3 无头复验通过。信号回调跳转、五组调试参数、网格表面与第二标签隔离均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。网格复验覆盖超宽骨号及有限浮点溢出，错值在替换前拒绝。C# 与 Kotlin 的六项网格工作流结果一致。 [实跑证据](../logs/development/beta3-p0-main-direct-callback-bindings-mesh/manifest.json)
+- [x] **主线联合复验 · 捕获重抛导航、成员判断调试、精灵空帧与 Git 重命名**。干净提交 `e97738829` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-rethrow-contains-sprite-renames/manifest.json)
+- [x] **主线联合复验 · 复合结果补全、一元运算调试、图标清空与冲突预览**。干净提交 `577ddc261` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-branch-sign-icons-conflict/manifest.json)
+- [x] **主线联合复验 · 方法结果补全、自定义值调试、建模材质与 Git 冲突**。干净提交 `40815d330` 的官方 beta3 无头复验通过。四项改动、原生 Git 普通差异、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-method-not-material-conflict/manifest.json)
+- [x] **主线联合复验 · 属性链补全、默认值调试、三维导航与原生 Git 差异**。干净提交 `64607e775` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-receiver-default-navigation-metadata/manifest.json)
+- [x] **主线联合复验 · 上下文导航、成员判断调试、CSG 网格和 Git 差异**。干净提交 `13183d1aa` 的官方 beta3 无头联合复验通过。上下文扩展导航、when 调用方调试行、CSG 网格资源、暂存和未暂存末尾换行标记、第二标签隔离与场景 UID 六项均退出 0，原生库与编辑器工具摘要不变。 [实跑证据](../logs/development/beta3-p0-main-context-membership-csg-eof/manifest.json)
+- [x] **碰撞写入、中缀调试、常量默认值和 Git 主线联合复验**。干净提交 `4af80959e` 构建一次。两个真实 Git 菜单、私有中缀单步、GridMap 写入、CodeEdit 默认值导航和场景 UID 门禁全部退出 0，原生库及编辑器组件前后摘要一致。[原始证据](../logs/development/beta3-p0-main-infix-gridmap-default-git/manifest.json)
+- [x] **P0-02 · 整数比较默认参数的精确导航**。函数头的默认参数使用有符号十进制整数的常量大小比较时，已证明的接收者仍可做精确导航。官方 beta3 CodeEdit 在 272 文件中从一项准确跳转恢复到四项，保留缺方法、插值、调用及需要的候选不完整时的拒绝，未保存文本与磁盘保全。正式默认参数专项通过。 [实跑证据](../logs/development/beta3-p0-constant-default-navigation/manifest.json)
+- [x] **P0-04 · MeshLibrary 型化碰撞形状写入**。MeshLibrary.replaceItemShapePlacements 在主线程一次替换现有条目的碰撞形状，参数为最多 4,096 条带有限变换的 Shape3D 放置。空列表清空，无效行整批拒绝。官方 beta3 普通版、.NET 与 Kotlin 验证 GridMap 真实射线命中、替换、清空、兄弟格保全、资源重载及引用释放。旧型化读快照与相邻门禁均通过。 [实跑证据](../logs/development/beta3-p0-gridmap-shape-write/manifest.json)
+- [x] **P0-03 · 私有中缀运算的独立帧**。同实例私有非内联的单 Long 入参、Long 返回成员扩展中缀函数支持独立调试帧。官方 beta3 验证普通和反引号中缀、显式调用、右值和正文异常、调用方变量恢复及跨实例和内联拒绝。四组专项与七组相邻回归均退出 0。 [实跑证据](../logs/development/beta3-p0-private-member-infix-frames/manifest.json)
+- [x] **P0-06 · Git 引号路径与末行标记**。CRLF 内容显示只转义差异行，保留 Git 路径的原引号转义与缺末尾换行标记。官方 beta3 的本地分支和关联工作树预览真实菜单均从退出 1 转为 0，索引与工作区保全、编辑缓冲和原生 Git 空白回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-patch-metadata/manifest.json)
+- [x] **P0-03 · 索引写回中间停点快照**。编译器已证明的单索引自定义值 `+=` 写回会在进入 setter 前刷新调用方已初始化的标量快照。官方 beta3 远程调试确认中间值由错误的 200 修正为 204，最终值保持 206，八个正式停点和三个独立复验停点、求值顺序与正负门禁均通过。 [实跑证据](../logs/development/beta3-p0-indexed-writeback-snapshot/manifest.json)
+- [x] **带标签继承、调试、贴图与 Git 主线联合复验**。干净提交 `d99817da7` 构建一次后，原生 Git 六种视图、加法三种写回、材质与 Decal 贴图、CodeEdit 继承与场景 UID 门禁均退出 0。验收前后原生库和编辑器组件摘要一致。[原始证据](../logs/development/beta3-p0-main-super-vcs-operator-texture/manifest.json)
+- [x] **P0-04 · 材质和 Decal 贴图槽清空**。BaseMaterial3D 与 Decal 的贴图槽支持传空清除。官方 beta3 普通版、.NET 与 Kotlin 无头核对替换、其他槽及 Decal 范围保全、属性通知、资源保存重载和引用释放。Kotlin 拒绝两个超出 Int32 的槽枚举并保全原值，网格材质和 CPU 纹理交接回归通过。 [实跑证据](../logs/development/beta3-p0-render-texture-clear/manifest.json)
+- [x] **P0-06 · 原生 Git 面板的行尾空白**。Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified 视图可辨别行尾 CR、空格和 Tab。受影响的差异块用转义显示，字面反斜杠可区分。官方 beta3 六项显示验收、原始差异数据与索引／引用／工作区保全、编辑器整组 19 项及脚本缓冲区比较均通过。 [实跑证据](../logs/development/beta3-p0-native-vcs-whitespace/manifest.json)
+- [x] **P0-03 · 私有自定义值加法的独立帧**。同实例私有非内联的成员扩展 `plus(Long)` 可为返回同文件最终私有类型的运算建立独立调试帧。官方 beta3 远程调试验证 10 个普通停点、15 个单步停点、1 个负控和 8 个写回停点，覆盖左右求值、异常和局部／属性／索引写回，七组邻接回归通过。 [实跑证据](../logs/development/beta3-p0-private-script-value-plus-frames/manifest.json)
+- [x] **P0-02 · 带当前类标签的父类型导航**。已证明的当前类可在 `super@当前类` 与 `super<直接父接口>@当前类` 中用作导航标签。官方 beta3 CodeEdit 在 5 和 275 个文件验证父类泛型重载与指定接口 Int 重载，未知标签、菱形歧义与候选缺失时拒绝，未保存文本及磁盘内容保全。正式继承专项通过。 [实跑证据](../logs/development/beta3-p0-labelled-super-navigation/manifest.json)
+- [x] **P0-03 · 私有加法赋值独立帧**。同实例私有非内联成员扩展 `plusAssign(Long): Unit` 支持独立调试帧。官方 beta3 远程调试验证 `+=` 和显式调用的 10 个普通停点和 15 个单步停点。右值异常不进入运算符，正文异常步出恢复调用方局部，跨实例和内联仅停调用方。六组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-plusassign-frames/manifest.json)
+- [x] **P0-02 · 当前类标签的成员重载导航**。超预算项目中的 `this@当前类` 可导航到已证明的实例成员和跨文件扩展重载。官方 beta3 CodeEdit 在 4 和 274 个源码文件中验证同文件及跨文件的精确 Int 重载，未知标签与漏掉精确候选时拒绝跳转，未保存文本和磁盘保全。正式函数作用域专项通过。 [实跑证据](../logs/development/beta3-p0-direct-this-label-navigation/manifest.json)
+- [x] **P0-04 · 播放列表和同步音频槽清空**。AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。官方 beta3 三方对照验证播放停止、同一实例使用保留音轨恢复混音、时长、资源往返和引用释放。Kotlin 与 C# 四个 PCM 数值一致，越界拒绝及两个相邻音频门禁通过。 [实跑证据](../logs/development/beta3-p0-stream-slot-clear/manifest.json)
+- [x] **P0-06 · 分支和 tracker 的 CRLF 差异显示**。本地分支比较和关联工作树 tracker 预览可区分 CRLF、LF 和字面反斜杠。官方 beta3 两个真实 Tools 菜单均由退出 1 转为 0，比对提交期间保全索引、引用和工作区。未保存缓冲区、差异上限、过滤及适配器释放回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-branch-tracker-crlf/manifest.json)
+- [x] **瓦片与导航主线组合复验**。干净提交 `0d071830c` 组合已经核验的原生库和编辑器组件。瓦片、Inspector 和两种索引规模的 when 导航均退出 0。首轮导航夹具缺少编译库，补齐后通过，夹具现在会提前报告缺件。[原始证据](../logs/development/beta3-p0-main-tile-when-navigation/manifest.json)
+- [x] **P0-02 · when 接收者的 Elvis 导航**。when 声明的局部接收者可从已完整索引的安全访问 Elvis 与直接回退调用推断。官方 beta3 CodeEdit 在 6 和 786 个源码文件中各验证四处精确跳转。更精确的回退超出单文件预算时，拒绝误跳到宽类型重载，保留未保存文本和磁盘。已登记无头常规门禁。 [实跑证据](../logs/development/beta3-p0-when-elvis-subject-navigation/manifest.json)
+- [x] **本批主线同构建复验**。干净提交 `512bf0007` 通过 15 条命令。私有索引写入和区间调试、网格材质与 Inspector 清空、Git CRLF 差异、第二标签隔离和顶层工厂补全均通过。原生库与编辑器组件的前后摘要一致。[原始记录](../logs/development/beta3-p0-main-inspector-material-codeedit/manifest.json)
+- [x] **P0-04 · 瓦片导航、遮挡和物理材质清空**。TileData 的导航和遮挡多边形与 TileSet 的物理层材质可传空清除。官方 beta3 普通版、.NET 与 Kotlin 验证实际导航区域移除、碰撞体摩擦和弹性回落、翻转缓存清理、相邻瓦片保全、资源往返及引用释放。运行中的空遮挡槽保留，官方序列化省略全空槽。Kotlin 五项索引越界负控及四组门禁通过。 [实跑证据](../logs/development/beta3-p0-tile-resource-slots/manifest.json)
+- [x] **P0-06 · Git 缓冲区 CRLF 差异显示**。Godot Script Editor 的 Git 缓冲区比较可区分 CRLF、LF 和字面反斜杠。真实 Tools 菜单复验确认未保存文本、光标及撤销重做保持原样，索引、引用和磁盘字节一致。纯 LF 显示、末尾缺换行、大缓冲区和分支比较回归通过。 [实跑证据](../logs/development/beta3-p0-vcs-buffer-crlf/manifest.json)
+- [x] **P0-03 · 私有区间运算独立帧**。同实例私有、非内联的成员扩展 `rangeTo` 和 `rangeUntil` 在接收 Long 上界并返回标准 LongRange 时支持独立调试帧。官方 beta3 无头验证普通断点 10 停、声明单步 15 停及负控 1 停，覆盖分组、显式调用、操作数异常、调用方局部恢复，跨实例及内联无伪停。六组邻接回归通过。 [实跑证据](../logs/development/beta3-p0-private-long-range-frames/manifest.json)
+- [x] **P0-01 · 顶层工厂属性补全**。当前缓冲区顶层不可变属性从括号内的工厂调用推断接收者。官方 beta3 CodeEdit 在超预算项目中保留正确前缀菜单，拒绝实参数量错误和更精确工厂超出索引预算时的错误回退。磁盘内容未改，委托、局部补全及限定局部导航复验通过。 [实跑证据](../logs/development/beta3-p0-top-level-factory-menu/manifest.json)
+- [x] **P0-04 · 表面材质清空与回落**。Mesh、MeshInstance3D 和 ImporterMesh 的表面材质写入支持传空。官方 beta3 普通版、.NET 与 Kotlin 无头核对实例材质回落、ImporterMesh 重建、相邻表面保全、资源往返和引用释放。Kotlin 另核验越界拒绝，MeshLibrary、混合形状及索引写入调试回归通过。 [实跑证据](../logs/development/beta3-p0-surface-material-slots/manifest.json)
+- [x] **P0-05 · 原地清空检查器目标**。EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各自的检查器。官方 beta3 普通版、.NET 与 Kotlin 无头实跑的 14 项状态一致。清除会解除旧目标的信号连接，两处检查器互不影响，保留场景节点并可重新选择，关闭场景后编辑器扩展释放。 [实跑证据](../logs/development/beta3-p0-editor-inspector-clear/manifest.json)
+- [x] **MeshLibrary、索引调试与编辑器联合复验**。从干净提交 06748e997 构建原生库和编辑器组件。资源槽清空、139 个场景 UID、contains/get 两组、第二标签、预算内外 if/try 导航及局部变量补全均通过，11 条命令退出 0。[同构建证据](../logs/development/beta3-p0-meshlibrary-lookup-codeedit-integrated/manifest.json)
+- [x] **P0-03 · 私有单索引写入独立帧**。同实例私有、非内联的单标量索引 `set` 支持独立调试帧。官方 beta3 无头验证 14 个预期停点，索引和右值各求值一次，帧内可读两个具名实参、旧值及真实写入结果，正常与异常步出均返回调用方。跨实例和内联负例无伪停，八组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-index-set-frames/manifest.json)
+- [x] **第二标签补全与缓冲区隔离**。真实 CodeEdit 验证第二标签的首次补全与未保存修订均生效，磁盘内容保持一致。保持请求文本和前缀相同，仅修改未保存草稿，连续四次交替返回正确候选。[四次修订复验](../logs/development/beta3-second-tab-overlay-repeat/manifest.json) · [补全](../logs/development/beta3-p0-round174-elvis-animation-oversized/manifest.json) · [隔离](../logs/development/beta3-p0-round175-overlay-cache-icons/manifest.json) 合入后复验了同一标签的四次未保存修改、大小项目 try 跳转和可变字体缓存，均退出 0。[联合复验证据](../logs/development/beta3-p0-overlay-try-variation-integrated/manifest.json)
+- [x] **Vector2i 导入选项**。官方标准版与 .NET 版实跑后，三份对应的 Kotlin 与 C# PNG 产物逐字节一致。[实跑及产物校验](../logs/development/beta3-p0-round178-null-vector-recovery/import.json)
+- [x] **Git 恢复边界**。四组恢复专项均按预期退出，覆盖超限拒绝及工作区保全。[原命令与退出码](../logs/development/beta3-p0-round178-null-vector-recovery/manifest.json)
+- [x] **远程调试元组显示**。真实远程断点和单步捕获到原生 Array `origin: ["spawn", 7]`。第 4 步中的旧显示断言已修正，调试专项复验退出 0。[调试日志与退出码](../logs/development/beta3-p0-round179-native-debugger-tuple/manifest.json)
+- [x] **显式泛型调用导航**。官方 beta3 CodeEdit 在超预算项目中通过直接泛型调用和局部推断两个准确跳转，缺类型或候选文件超限仍拒绝。[专项实跑](../logs/development/beta3-p0-round180-explicit-generic-navigation/manifest.json)
+- [x] **音频小节转场的整数边界**。`NEXT_BAR` 在 `_get_bar_beats` 超出 Int32 时按引擎默认值转场。合法边界与官方 .NET 版一致。[双引擎实跑](../logs/development/beta3-p0-round181-audio-interactive-bar-width/manifest.json)
+- [x] **视频音频采样率的整数边界**。`VideoStreamPlayback._get_mix_rate` 超出 Int32 时使用音频输出采样率。真实 `VideoStreamPlayer` 验证帧接收、合法值对照和清理。[双引擎实跑](../logs/development/beta3-p0-round182-video-mix-rate/manifest.json)
+- [x] **Int64 索引的 Double 分组**。Inspector 通过精确键值、撤销重做和资源往返验证，方法探针覆盖有效参数、拒绝和返回副本。[双引擎实跑](../logs/development/beta3-p0-round183-indexed-weight-profiles/manifest.json)
+- [x] **远程调试无符号数组**。保存后调用的 `UIntArray` 接收者及 `UShortArray`、`UByteArray` 参数通过断点和快照验收，超限数组显示省略提示。[无头实跑](../logs/development/beta3-p0-round184-debug-unsigned-arrays/manifest.json)
+- [x] **顶层泛型工厂导航**。超预算 CodeEdit 验证直接使用及局部推断的准确重载，保留缺类型和遗漏更具体候选的拒绝。[无头实跑](../logs/development/beta3-p0-round185-generic-factory-navigation/manifest.json)
+- [x] **语法高亮器的原生语言列表**。`_get_supported_languages` 的 Kotlin 列表经原生 `PackedStringArray` 返回并报告准确类型，自动选择和实例清理通过。[双引擎实跑](../logs/development/beta3-p0-round186-highlighter-language-list/manifest.json)
+- [x] **Git 缓冲区末尾换行显示**。真实 Script Editor 区分新增和删除末尾换行，索引、磁盘和未保存缓冲区均保全。[无头实跑](../logs/development/beta3-p0-round187-vcs-buffer-final-newline/manifest.json)
+- [x] **导入器的原生扩展名列表**。资源与场景导入器均返回 `PackedStringArray` 并报告正确类型，三份 PNG 的 C# 对照与实例清理通过。[双引擎实跑](../logs/development/beta3-p0-round188-importer-native-extension-lists/manifest.json)
+- [x] **一元运算接收者导航**。超预算 CodeEdit 准确定位 `+`、`-`、`!` 的结果成员，错误操作数和遗漏更具体重载时拒绝。[无头实跑](../logs/development/beta3-p0-round193-unary-receiver-navigation/manifest.json)
+- [x] **远程调试 ULongArray**。六个停点通过，完整无符号值以十进制文本显示。验证参数修改、回调入口快照和超限提示。[无头实跑](../logs/development/beta3-p0-round194-debug-unsigned-long-arrays/manifest.json)
+- [x] **场景树配置警告返回类型**。真实场景树回调返回 `PackedStringArray`，反射类型、警告显示清除和实例释放均通过。[双引擎实跑](../logs/development/beta3-p0-round195-packed-configuration-warnings/manifest.json)
+- [x] **Double 分组的正式 C# 对照**。Int64 与 String 键的分组通过精确值往返对照，记录二进制重载的内层字典类型差异。[双引擎实跑](../logs/development/beta3-p0-round196-weight-group-csharp-reference/manifest.json)
+- [x] **远程调试 PackedArray 回调**。原生 PackedInt64 接收者与 PackedVector2 参数在六个停点正确显示，超限提示和四项回归均通过。[无头实跑](../logs/development/beta3-p0-round198-debug-packed-array-receivers/manifest.json)
+- [x] **TextServer 运行段方向**。合法方向与官方 .NET 版一致，越界返回使用引擎默认从左到右，64 位索引和释放均通过。[双引擎实跑](../logs/development/beta3-p0-round199-text-run-direction/manifest.json)
+- [x] **可变属性自增自减导航**。超预算 CodeEdit 验证前缀 `++` 与后缀 `--` 局部推断的准确跳转，不可变目标及遗漏更具体运算符时拒绝。[无头实跑](../logs/development/beta3-p0-round200-update-receiver-navigation/manifest.json)
+- [x] **材质着色器模式的整数边界**。`DrawableTexture2D` 对越界模式使用引擎默认行为，合法模式、保存和释放通过双引擎复验。[无头实跑](../logs/development/beta3-p0-round201-material-shader-mode/manifest.json)
+- [x] **提前复验的双配置无头导出**。材质候选 Debug 和 Release 均退出 0，各运行 64 个打包场景。双包解压签名和内容摘要通过。[验收与包摘要](../logs/development/beta3-p0-round203-csharp-and-export-preflight/manifest.json)
+- [x] **官方 C# 无头对照整组复验**。候选 d8d50044 的 174 项对照和 36 个共享场景均通过，纹理枚举已复验。[完整日志](../logs/development/beta3-p0-round204-official-csharp-no-window/manifest.json)
+- [x] **中缀调用接收者导航**。超预算 CodeEdit 对直接和局部推断的中缀结果精确跳转，错误操作数及遗漏更具体重载时拒绝。[无头实跑](../logs/development/beta3-p0-round205-infix-receiver-navigation/manifest.json)
+- [x] **Git 追加和截断的换行差异**。比较面板保留同文本行的换行变化，真实 CodeEdit 验证追加、截断和 3,000 行文件。[无头实跑](../logs/development/beta3-p0-round206-git-moved-line-termination/manifest.json)
+- [x] **资源保存器的原生扩展名列表**。注册发现、空列表、Kotlin 反射类型、注销和既有保存及 UID 用例均通过。[双引擎实跑](../logs/development/beta3-p0-round207-resource-saver-packed-extensions/manifest.json)
+- [x] **双层 Int64 键的 Int32 分组**。支持普通和可空单元，Inspector 精确编辑、越界拒绝、撤销重做和资源值往返通过。[双引擎实跑](../logs/development/beta3-p0-round208-indexed-int32-groups/manifest.json)
+- [x] **翻译解析器的原生扩展名列表**。Localization 的五项模板工作流通过，Kotlin 反射类型正确，四份 POT 正文与 .NET 对照一致。[双引擎实跑](../logs/development/beta3-p0-round209-translation-packed-extensions/manifest.json)
+- [x] **索引更新结果导航**。超预算 CodeEdit 验证前缀和局部推断的准确重载，缺少 `set` 或候选不完整时拒绝。[无头实跑](../logs/development/beta3-p0-round211-indexed-update-navigation/manifest.json)
+- [x] **TextServer 字体支持列表的原生返回**。语言和文字系统覆盖列表返回 `PackedStringArray`，反射、无效 RID 及注销释放通过。[双引擎实跑](../logs/development/beta3-p0-round212-text-server-packed-overrides/manifest.json)
+- [x] **String 键的 Resource 行**。导出属性、方法传递、Inspector 选择及保存重载通过，实测 `LabelSettings`、可空槽和整次拒绝。[双引擎实跑](../logs/development/beta3-p0-round213-string-key-resource-rows/manifest.json)
+- [x] **3D Gizmo 优先级边界**。官方 beta3 无头 3D 编辑器验收 Gizmo 插件优先级。Int32 上下限保持排序，越界值按引擎默认优先级 0 排序。注销并关闭场景后 12 个实例全部释放，原有工厂回归通过。[无头实跑](../logs/development/beta3-p0-round214-gizmo-priority/manifest.json)
+- [x] **Analysis API 属性导航尾组**。按原断言复验八项真实 CodeEdit 导航。四个成员属性串行用例共耗时 117.4 秒，通过调整后的整组时限。后续四组均按原时限退出 0。[无头实跑](../logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)
+- [x] **双层 Resource 字典的 String 键**。双层 Resource 字典的每层键可独立使用 String、NodePath 或 StringName。官方 beta3 标准版与 .NET 版验证主题字体、Button 与 Label 的继承、Inspector 撤销重做、资源重载及释放。两种写入入口均通过越界键和错型整次拒绝。[双引擎实跑](../logs/development/beta3-p0-round216-theme-resource-groups/manifest.json) · [同一提交的 Gizmo 与主题联合复验](../logs/development/beta3-p0-round217-gizmo-theme-integrated/manifest.json)
+- [x] **setter 后备字段的跨行断点**。官方 beta3 远程调试验收 setter 中跨行前置 `++field` 与 `--field`。单步与显式断点均停在作者的操作数行。栈帧、局部值和前置后置结果正确，三项既有复合写入回归通过。[远程调试实跑](../logs/development/beta3-p0-round217-debug-backing-field-updates/manifest.json)
+- [x] **Git 子模块四父目录恢复与交换**。在四个独立且有未变更跟踪文件可核验的父目录中，Godot 项目工具支持恢复缺失子树和正反向交换普通文件。总量上限为 96，每父目录上限为 32。无头实测保留 Git 状态与交换文件的原 inode，迟到占位、父目录替换、缺少见证和超限均拒绝。[15 项无头实跑](../logs/development/beta3-p0-submodule-four-parent-ordinary-96/manifest.json)
+- [x] **Elvis 回退接收者导航**。超预算项目中的真实 CodeEdit 验证 `(preferredTarget ?: fallbackTarget).aimPoint()` 的成员导航。两侧都参与确定静态接收者类型，窄类型、宽类型与工厂回退分别跳到准确重载。错型或缺少回退候选时拒绝，编辑缓冲区和磁盘均保全。[无头实跑](../logs/development/beta3-p0-round218-elvis-fallback-navigation/manifest.json)
+- [x] **导出定制缓存的 UInt64 哈希**。导出自定义回调保留完整 UInt64 哈希。官方 beta3 Kotlin 与 .NET 导出均复用同一哈希的缓存，并为低 32 位相同而高位不同的哈希选择不同缓存。PCK 内的资源和场景与当前配置一致，原始资源保持不变，实例与持有引用均释放。[双引擎导出实跑](../logs/development/beta3-p0-round219-export-hash-uint64/manifest.json)
+- [x] **条件表达式接收者导航**。超预算项目中，直接用 `if` 或 `when` 表达式作为成员调用接收者时，CodeEdit 可按 Kotlin 的共同静态类型跳到正确声明。实测覆盖窄类型、公共基类和分支工厂。没有回退分支、类型不兼容或所需候选缺失时拒绝，保留缓冲区与磁盘内容。原分支作用域回归通过。[无头实跑](../logs/development/beta3-p0-conditional-receiver-navigation/manifest.json)
+- [x] **String 键的可空 Resource 方法字典**。Kotlin 方法参数与返回值支持 `Map<String, R?>`，保留原生字典的 String 键及 Resource 类标签。官方 beta3 双引擎实测 Sprite2D 纹理切换、空值、越界拒绝和释放，也通过旧版保存的 259 项场景重载。已有导出属性和非空方法保持原有字典契约。[双引擎实跑](../logs/development/beta3-p0-round220-nullable-string-resource-map/manifest.json)
+- [x] **异常回退表达式的接收者导航**。官方 beta3 CodeEdit 可在超预算项目中导航 `try`/`catch` 结果的成员。加载结果和回退结果按 Kotlin 共同类型定位。返回类型冲突、缺少 catch 重载或 finally 清理依赖时拒绝。原异常作用域、条件接收者和缓冲区保全回归通过。[无头实跑](../logs/development/beta3-p0-try-receiver-navigation/manifest.json)
+- [x] **可视化着色器节点的默认选项**。可视化着色器新增节点时，`VisualShaderNodeCustom._get_property_default_index` 按原生 Int32 校验。超宽整数使用默认选项 0。官方 beta3 无头编辑器验证合法选项、双向越界、保存回读、两项原有着色器回归及 22 个实例释放。[无头实跑](../logs/development/beta3-p0-round222-visual-shader-default-index/manifest.json) 官方 .NET 对照中四次有效 Int32 选择及保存重载均通过。[C# 无头对照](../logs/development/beta3-p0-round222-visual-shader-csharp-control/manifest.json)
+- [x] **自定义相机格式的混合参数**。自定义 `CameraFeed._set_format` 可接收 `CameraFeedFormatParameters`，将文本、数值、布尔、空值及有界嵌套容器作为脱离引擎引用的参数快照。官方 beta3 标准版和 .NET 版通过合成相机的实际 `set_format` 验证参数应用与注册释放。Kotlin 在用户回调前整次拒绝七类无效参数。实体摄像头与 GPU 继续待验。[双引擎实跑](../logs/development/beta3-p0-round223-camera-format-parameters/manifest.json)
+- [x] **局部变量前置更新的跨行断点**。官方 beta3 远程调试可在局部变量前置 `++` 和 `--` 的跨行操作数停住。六个预期停点、写回前的局部值和自定义运算副作用顺序通过。原局部更新、普通一元运算、后备字段、属性和索引回归共五项通过。[远程调试实跑](../logs/development/beta3-p0-split-local-prefix-debugger/manifest.json)
+- [x] **同一候选的着色器、相机与调试联合专项**。干净提交 edc76e09 通过原生构建和 Kotlin/Native 门禁。官方 beta3 使用同一次部署的库完成三个无头专项，均退出 0。[联合验收](../logs/development/beta3-p0-round224-shader-camera-debug-integrated/manifest.json)
+- [x] **区间成员条件的分支导航**。官方 beta3 CodeEdit 在超预算项目中核对 `in`／`!in` 的 `contains` 和自定义区间构建候选。直接调用、带主语的 when 和推断局部变量跳转正确；操作数错型或关键候选遗漏时拒绝，保持缓冲区和磁盘内容。[无头实跑](../logs/development/beta3-p0-membership-branch-navigation/manifest.json)
+- [x] **glTF 蒙皮和骨骼的整数键字典**。`GLTFSkin` 与 `GLTFSkeleton` 提供三组整数键字典读写。写入在同一遍采集中校验与编码，越界或无效名称整次拒绝，保留既有文本接口。官方 beta3 标准版与 .NET 版实测改写骨骼映射后，GLB 动画轨道改绑到目标骨骼，重导入恢复两骨蒙皮。[双引擎实跑](../logs/development/beta3-p0-round225-gltf-index-dictionaries/manifest.json)
+- [x] **大小比较条件的分支导航**。官方 beta3 CodeEdit 在超预算项目核对 `<`、`<=`、`>`、`>=` 的 `compareTo` 闭包。直接条件、无主语 when 和推断局部变量定位到准确成员；错误操作数或缺少更具体候选时拒绝，原成员条件回归通过。[无头实跑](../logs/development/beta3-p0-comparison-branch-navigation/manifest.json)
+- [x] **翻译模板拒绝重复表头**。翻译定制回调先对返回行建立快照，再拒绝会产生第二个 POT 表头的无上下文空消息。官方 beta3 的 Generate POT 实测，畸形结果整次拒绝并保留原始条目；带上下文的空消息和主动清空仍按原意处理。六份生成文件通过 `msgfmt`，六个插件实例全部释放。[无头实跑](../logs/development/beta3-p0-round226-translation-row-guard/manifest.json)
+- [x] **同一候选的 glTF、翻译和源码导航联合专项**。干净提交 5bdcee31 通过原生构建、Kotlin/Native 门禁和官方引擎签名校验。同一部署库串行运行三个无头专项，均退出 0。[联合验收和 POT 产物](../logs/development/beta3-p0-round227-gltf-pot-codeedit-integrated/manifest.json)
+- [x] **立即执行的 onEach 回调调试快照**。官方 beta3 远程调试在立即执行的集合 `onEach`／`onEachIndexed` 回调内刷新局部值。实测 Iterable、对象数组、LongArray 和 Map 的 13 个回调停点，以及两个外层停点。接收者身份、执行顺序、提前返回和惰性 Sequence 行为均通过。[远程调试实跑](../logs/development/beta3-p0-eager-on-each-debugger/manifest.json)
+- [x] **TextServer 字形 span 的 OpenType 标签**。两个 TextServer 字形排版入口接受数值 OpenType 标签和文本名称，保留原有字典接口。官方 beta3 标准版和 .NET 版使用引擎内置回退字体，更新连字后均从 12 个字形变为 8 个。非法范围或含 NUL 的名称整次拒绝，原排版、元数据及 RID 释放通过。[双引擎实跑](../logs/development/beta3-p0-round228-text-span-features/manifest.json)
+- [x] **P0-04 · 可变字体坐标查找**。Font.findVariationWithCoordinates 支持数字 OpenType 轴标签和文本轴名。官方 beta3 标准版与 .NET 版实跑确认等价轴值及钳位值复用缓存、不同轴值及间距产生相应 RID，清空字体缓存后所有借用 RID 均失效。非法轴标签、名称或浮点值整次拒绝，原缓存保持不变。 [实跑证据](../logs/development/beta3-p0-font-variation-lookup/manifest.json)
+- [x] **P0-04 · TriangleMesh 命中快照**。TriangleMesh 的 intersectRaySnapshot 和 intersectSegmentSnapshot 返回包含交点、法线及面编号的独立快照，未命中或输入无效时返回 null。官方 beta3 Kotlin 与 C# 在真实 BVH 上命中两个不同的面，并验证重建、释放后快照保留及原字典入口。 [实跑证据](../logs/development/beta3-p0-triangle-mesh-hits/manifest.json)
+- [x] **P0-04 · 整数键资源列表与 Inspector**。资源列表支持 Int 和 Long 键。Int 键在真实 Inspector 中通过上下界、网格替换和撤销重做。Long 键保留完整 64 位精度，沿用仅存储策略。官方 beta3 Kotlin 与 C# 验证 MeshLibrary／GridMap 应用、文本和二进制资源重载、快照与释放，Kotlin 对错型整次拒绝。 [实跑证据](../logs/development/beta3-p0-indexed-resource-rows/manifest.json)
+- [x] **P0-04 · MeshLibrary 资源槽原位清空**。MeshLibrary 的网格、导航网格及预览资源可原位替换或清空。官方 beta3 Kotlin 与 C# 验证 GridMap 确实移除几何，既有格子及兄弟资源保留，文本和二进制重载保持空槽，被替换及清空资源的引用均释放。Kotlin 越界项目编号整次拒绝。 [实跑证据](../logs/development/beta3-p0-meshlibrary-null-slots/manifest.json)
+- [x] **P0-05 · 自定义导出平台运行状态**。自定义导出平台的本地设备运行回调校验 Error 返回值。真实 Remote Deploy 菜单中，正负 2³²、48 和 −1 均报告失败，可以恢复到正常成功。有效成功和失败与官方 C# 对照一致，注销后菜单、图标及脚本实例均释放。测试设备只返回状态。 [实跑证据](../logs/development/beta3-p0-local-device-export-status/manifest.json) 已纳入常规无头回归，复跑确认旧产物把两种超宽值误报成功时门禁退出 1，修复产物退出 0。[门禁证据](../logs/development/beta3-p0-local-device-status-gate/manifest.json)
+- [x] **P0-05 · 导出平台图标交接**。自定义导出平台的 _get_logo 可交接回调内创建的 EditorIconResult。官方 beta3 Kotlin 与 C# 在项目导出添加菜单验证图标尺寸、替换、空图标恢复及注销释放。Kotlin 另验证未采用图标释放、过期交接和错误资源类型拒绝。 [实跑证据](../logs/development/beta3-p0-export-platform-logo-handoff/manifest.json) 已纳入常规无头回归，独立入口及回归调用均退出 0。[门禁证据](../logs/development/beta3-p0-export-platform-logo-gate/manifest.json)
+- [x] **P0-05 · 自定义节点注册允许空图标**。EditorPlugin.addCustomType 支持省略图标的节点类型。官方 beta3 普通版、Kotlin 和 .NET 在真实创建节点流程中验证空图标、显式图标、注销、场景重开、重新注册与引用释放，13 项结果一致。 [实跑证据](../logs/development/beta3-p0-editor-custom-type-optional-icon/manifest.json)
+- [x] **P0-05 · 音频播放工厂引用交接**。AudioStream._instantiate_playback 支持用 AudioPlaybackHandoff 交出当前脚本实例持有的播放引用。官方 beta3 无头以 Dummy 音频驱动和内存 WAV 验证五个临时播放实例在工厂存活时释放，与 C# 对照一致。借用引用保留，重复交接、外部所有者及旧实例凭证均拒绝，原生计数归零。音频回归和场景 UID 门禁均通过。 [实跑证据](../logs/development/beta3-p0-audio-playback-handoff/manifest.json)
+- [x] **P0-05 · CPU 纹理回调图像交接**。Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImageHandoff 交出当前脚本实例持有的 CPU Image。官方 beta3 Kotlin 与 C# 验证七份 RGBA8 图像及 PNG 往返、无效图层和纹理存活时的图像释放。Kotlin 拒绝借用图像的交接，同构建音频交接与场景 UID 门禁通过。 [实跑证据](../logs/development/beta3-p0-cpu-texture-image-handoff/manifest.json)
+- [x] **P0-05 · 同步资源加载引用交接**。ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交接当前加载器持有的资源引用。官方 beta3 验证忽略及复用缓存、七个资源在加载器仍存活时释放，与显式释放托管引用及 Variant 的 C# 对照一致。备用加载器、非法资源回收、工作线程拒绝并保留原租约，以及既有线程状态回归均通过。 [实跑证据](../logs/development/beta3-p0-resource-load-handoff/manifest.json)
+- [x] **AnimationTree 内置计时属性保全**。`AnimationNode._get_parameter_list` 拒绝与 `current_length`、`current_position` 或 `current_delta` 冲突的回调结果。官方 beta3 的实际 AnimationTree 中，三个内置计时属性各保留一个只读 Float 描述。原 `gain`、`observer`、普通重复项拒绝和子节点清理均通过。[无头实跑](../logs/development/beta3-p0-round229-animation-timing-parameters/manifest.json) 官方 .NET 验证三个计时属性的只读元数据、正常参数和树释放。[C# 无头对照](../logs/development/beta3-p0-round229-animation-timing-csharp-control/manifest.json)
+- [x] **回调结果的直接链式成员导航**。官方 beta3 CodeEdit 在超预算项目中定位直接链式调用的 Kotlin 回调结果成员。实测尾随和括号内 lambda、准确重载及可空 `let`。类型错误、真实编译歧义或缺少关键工厂与投影候选时拒绝，原推断回调和缓冲区保全通过。[无头实跑](../logs/development/beta3-p0-direct-callback-receiver-navigation/manifest.json)
+- [x] **同一候选的排版、动画属性和回调导航**。干净提交 2529fc0e 通过原生构建及 Kotlin/Native 门禁。同一库串行完成三个官方 beta3 无头专项，均退出 0。[联合验收](../logs/development/beta3-p0-round230-span-animation-codeedit-integrated/manifest.json)
+- [x] **P0-01 · 委托值成员补全**。官方 beta3 CodeEdit 验证局部显式、局部推断、标准 lazy 和当前缓冲区顶层委托的成员补全，确认保留行尾注释。拒绝不兼容类型、私有成员和缺失的超预算 getValue，既有深链接收者补全通过。[实跑证据](../logs/development/beta3-p0-delegated-member-completion/manifest.json)
+- [x] **P0-01 · 推断局部变量前缀补全**。超预算项目的前缀补全会核对工厂推断和复制局部变量的接收者类型。官方 beta3 CodeEdit 在保留正确菜单的同时，拒绝参数个数不匹配和精确工厂缺失时的回退候选。现有委托补全与局部重载导航复验通过。 [实跑证据](../logs/development/beta3-p0-inferred-local-menu/manifest.json)
+- [x] **P0-02 · 推断 try 局部变量的成员跳转**。大型项目的本地不可变变量可从 try/catch/finally 推断接收者并跳到准确重载。官方 beta3 CodeEdit 验证精确类型、宽类型与括号形态，拒绝错误类型或缺失 catch／finally 依赖，未保存缓冲区和磁盘内容保持原样。预算内和直接 try 接收者回归通过。 [实跑证据](../logs/development/beta3-p0-inferred-try-local-navigation/manifest.json)
+- [x] **P0-02 · 分组局部初始化器重载解析**。超出常规索引预算时，括号包裹的调用和构造器仍由 Kotlin 编译器确定局部变量类型与成员重载。官方 beta3 CodeEdit 保留正确跳转，并拒绝分组内错误实参及缺失精确重载依赖。嵌套遮蔽、缓冲区与磁盘保全通过。 [实跑证据](../logs/development/beta3-p0-grouped-local-initializer-navigation/manifest.json)
+- [x] **P0-02 · when 声明变量的工厂调用导航**。超出索引预算时，when 内声明的由工厂调用推断类型的局部变量可安全导航。官方 beta3 CodeEdit 保持正确重载跳转，并拒绝错误参数或缺失工厂候选。现有类型判断、分支遮蔽、歧义拒绝和磁盘保全复验通过。 [实跑证据](../logs/development/beta3-p0-when-declared-factory-subject/manifest.json)
+- [x] **P0-02 · 限定和可空 when 局部变量导航**。when 声明变量支持限定工厂、导入链和可空安全调用的重载跳转。官方 beta3 CodeEdit 在超预算项目保持三个正确目标，并拒绝错误实参和无法核验的精确工厂。常用局部变量和已通过的普通工厂调用复验保持绿色。 [实跑证据](../logs/development/beta3-p0-qualified-when-subject-navigation/manifest.json)
+- [x] **P0-02 · when 局部变量的条件和异常分支导航**。when 声明的局部接收者可从完整 if 和 try/catch/finally 分支推断类型。官方 beta3 CodeEdit 在超预算项目从无法跳转改为到达准确重载，仍拒绝错误条件与缺失 catch／finally 依赖。预算内及原有直接局部变量回归通过。 [实跑证据](../logs/development/beta3-p0-when-branch-subject-navigation/manifest.json)
+- [x] **P0-03 · 成员扩展前缀续行断点**。成员扩展运算符的跨行加号、减号和逻辑非保留作者操作数停点。官方 beta3 远程调试验证 11 个停点、从前缀行单步进入操作数、短路、副作用顺序及局部值。普通前缀、局部更新、扩展中缀和后备字段回归通过。 [实跑证据](../logs/development/beta3-p0-member-extension-prefix-debugger/manifest.json)
+- [x] **P0-03 · 私有前缀运算符独立帧**。同实例、私有、非内联的标量前缀运算符支持独立调试栈帧。官方 beta3 无头远程调试验证正常和异常单步进出、作者局部值、查询成员时的调用者行保全，以及跨实例和内联调用拒绝伪停点。五组相邻回归均通过。 [实跑证据](../logs/development/beta3-p0-private-prefix-operator-frames/manifest.json)
+- [x] **P0-03 · 私有二元 plus 独立帧**。同实例私有、最终、非内联的成员扩展 plus 支持独立调试帧和具名标量实参。官方 beta3 远程调试验证 Int／Long 重载、实参与局部值、右侧一次求值、正常与异常单步退出，并确认跨实例和内联调用无伪停。六组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-plus-operator-frames/manifest.json)
+- [x] **P0-03 · 四种私有算术运算独立帧**。同实例、私有、非内联的成员扩展减、乘、除、取余支持独立调试帧。官方 beta3 无头远程调试确认 40 个预期停点、实参与局部值、右侧一次求值、单步退出和除零恢复。跨实例及内联调用无伪停，八组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-arithmetic-operator-frames/manifest.json)
+- [x] **P0-03 · 私有标量比较独立帧**。同实例、私有、非内联的标量 compareTo 支持独立调试帧。官方 beta3 无头验证四种比较、跨行右操作数和 Long／Int 重载，共 44 个预期停点。局部值、求值顺序、正常及异常单步退出、跨实例和内联拒绝伪停均通过，六组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-scalar-comparison-frames/manifest.json)
+- [x] **P0-03 · 私有包含及索引读取独立帧**。同实例私有、非内联的标量 contains 和单标量索引 get 支持独立调试帧。官方 beta3 无头验证 36 个预期停点，包括两种重载、跨行操作数、局部值、求值顺序和异常步出。跨实例与内联无伪停，七组相邻回归通过。 [实跑证据](../logs/development/beta3-p0-private-membership-index-frames/manifest.json)
+- [x] **合入后专项复验**。从干净提交 95f8d766 一次构建 Kotlin/Native 和编辑器组件。使用同一构建，官方 beta3 验证设备状态与清理、11 个成员扩展调试停点、第二标签四次未保存修改和字体缓存。八个命令均退出 0。[统一产物与日志](../logs/development/beta3-p0-device-debugger-overlay-font-integrated/manifest.json)
+- [x] **TriangleMesh、独立调试帧和导出编辑器联合复验**。从干净提交 37d478f11 构建同一原生库和编辑器组件，运行 TriangleMesh、私有前缀三组调试、本地设备状态、第二标签及图标交接。十条命令均退出 0，实跑前后产物摘要一致。[统一证据](../logs/development/beta3-p0-mesh-private-prefix-export-overlay-integrated/manifest.json)
+- [x] **音频、图像、资源、调试与编辑器联合复验**。从干净提交 36e34de30 构建同一原生库和编辑器组件，16 条命令全部退出 0。覆盖两个交接门禁、整数键资源与真实 Inspector、私有算术帧、138 个场景 UID、第二标签四次未保存修改和限定 when 导航。[同构建产物与日志](../logs/development/beta3-p0-audio-texture-resource-arithmetic-codeedit-integrated/manifest.json)
+- [x] **比较调试与资源加载联合复验**。从干净提交 48b35859e 构建同一原生库和编辑器组件。真实远程调试核对 44 个停点、24 个独立帧及负控。同步资源交接、线程加载、原有错误域和 139 个场景 UID 均通过，11 条命令全部退出 0。[同构建证据](../logs/development/beta3-p0-resource-compare-integrated/manifest.json)
+
 原待办中已完成的工作流及其证据索引。
 
 - [x] **源码分析和导航**。显式导入值与枚举补全、悬停失效清理、库附件中的泛型和回调构造器精确跳转及错配拒绝。[补全与悬停证据](../logs/development/beta3-editor-workflows-consolidated/README.md) · [构造器导航证据](../logs/development/beta3-bounded-container-navigation-git/README.md)
@@ -3011,6 +3137,38 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 - [x] **历史发布包（P5-223）**。`godot-kotlin-0.1.0+727fd8ad.tar.gz` 核对 2,976 个文件，解包后重新构建并运行示例。见 [发布包记录](../logs/development/p5-223-release-verify.json)。
 
 ## 官方 beta3 无头回归历史
+
+### 前序冻结提交的补充验收记录
+
+**统一回归**。从干净副本固定同一 SHA，完成官方 beta3 十步无头回归并归档退出码。冻结 bc505487 的安装、构建、Kotlin/Native 门禁与第 4 步整组 check 已退出 0。后续对照仍按正式整轮核验。[前四步退出码及日志](../logs/development/beta3-formal-stage4-completed/manifest.json)
+
+- 新冻结 `e866d8d63` 的第 4 步因全局类预期遗漏 VisualShader 测试类退出 1。补齐精确类名、基类与路径后，干净导入验证四个 Kotlin 全局类，VisualShader 默认值专项复验也退出 0。[首次失败与专项复验](../logs/development/beta3-formal-stage4-visual-shader-global-class/manifest.json)
+
+- 冻结 `d31c05758` 第 4 步退出 1。上下文派发、作用域、实参三组通过，预算组的 800 前缀干扰项场景中首个 p5260Pick 补全为空，后续带未保存草稿的同接收者补全与准确跳转通过。保留原断言并重放该预算组。[失败原始证据](../logs/development/beta3-formal-stage4-prefix-budget-failure/manifest.json)
+
+- 第 4 步预算专项修复后用原断言无头复验通过。短缓冲此前在候选闭包阶段提前拒绝，未进入 Kotlin 编译；修复后真实成员、扩展和属性均保留。整轮仍需在新冻结提交验证。[追踪](../logs/development/beta3-p0-bound-prefix-menu-budget/diagnosis.json) · [专项复验](../logs/development/beta3-p0-bound-prefix-menu-budget/manifest.json)
+
+- 冻结 `87a9d1236` 第 4 步的限定函数值与匿名上下文扩展两组导航退出 1，原因是 PSI 给 invoke 输出了仅用于普通 call 的接收者标记，Python 宿主因而拒绝证明。同一组原断言在本轮主线无头复验全部通过，十步整轮待继续核销。 [失败原文与修复证据](../logs/development/beta3-formal-function-invoke-proof/manifest.json)
+
+- 第 4 步的算术导航包装器原时限为 180 秒，专项复验实际 247.3 秒退出 0。修复后正式冻结版中的整组 89 项编辑器用例均退出 0。[整组原始证据](../logs/development/beta3-formal-stage4-caret-group/manifest.json) · [正式第 4 步原始记录](../logs/development/beta3-formal-step4-arithmetic-regression/manifest.json) 第二标签四次未保存修订的结果见「最近已验收」。[算术与实参边界证据](../logs/development/beta3-p0-round210-arithmetic-deadline-arity-preflight/manifest.json)
+
+- 同一冻结候选第 4 步的 Git 子模块恢复整组 178 项均退出 0。其余门禁仍按正式整轮核验。[Git 恢复整组证据](../logs/development/beta3-formal-stage4-vcs-recovery-group/manifest.json)
+
+- 正式第 4 步的 Git 高级操作、传输协议和四个关联工作树文件分片已通过。四分片共 138 项。[退出码与原始日志](../logs/development/beta3-formal-stage4-linked-file-shards/manifest.json)
+
+- 正式关联工作树补过 6 项重型文件操作、21 项 HTTPS、24 项 SSH 和 32 项 Git daemon。异步导航 27 项、模块可见性 9 项及次级构造器 7 项也均通过。[原始退出记录](../logs/development/beta3-formal-stage4-linked-transport-and-navigation/manifest.json)
+
+- 正式第 4 步的 240 个作者位置远程调试用例中，游戏进程与接收器均退出 0。无头原生断点表、插件生命周期和 Debug／Release 编辑器导出专项也已通过。第 4 步最终退出 0。[原始证据](../logs/development/beta3-formal-stage4-debugger-and-editor-pipeline/manifest.json)
+
+- 正式第 5 至 7 步的 Debug、Release 导出与无头示例项目均退出 0。两个产物各通过 64 个打包场景，所有权计数归零，已直接核对 PCK、引擎和应用内动态库摘要。[产物清单及原始日志](../logs/development/beta3-formal-dual-export-and-demo/manifest.json)
+
+- 正式第 8 步官方 .NET 对照整组退出 0，记录 210 条通过标记及 Kotlin／C# 原始对照日志。Analysis API 与 Arity 门禁继续验收。[整组证据](../logs/development/beta3-formal-csharp-reference-completed/manifest.json)
+
+- 正式第 9 步在 115 个 CodeEdit 用例通过后，属性导航外层 100 秒时限耗尽，整轮退出 1，当次未进入第 10 步。保留原冻结提交和原始日志。[首次整轮原始记录](../logs/development/beta3-formal-analysis-stage9-timeout/manifest.json)
+
+- 同一冻结提交按主线已修正的 400 秒外层时限补验。四项成员属性串行组 113.8 秒退出 0，其余四组异步导航及 Arity 0、16、17 均退出 0。冻结提交十步的功能用例已验齐，最近主线的单次整轮核销仍待完成。[续跑退出码及原始证据](../logs/development/beta3-formal-analysis-tail-and-arity/manifest.json)
+
+- Analysis API 的四个属性导航串行用例已按原断言实跑。整组复验 117.4 秒退出 0，原 100 秒上限已修正。[超时与复验](../logs/development/beta3-p0-round215-analysis-property-deadline/manifest.json)
 
 冻结 `87a9d1236` 的正式第 4 步大型 Kotlin 项目套件退出 0。源码第二标签的首次补全和未保存修订均通过，磁盘不变。 [原始记录](../logs/development/beta3-formal-87a9-codeedit-graph/manifest.json)
 

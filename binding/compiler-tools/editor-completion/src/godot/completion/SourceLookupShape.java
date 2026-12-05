@@ -606,10 +606,12 @@ public final class SourceLookupShape {
                     }
                     var declared = property.getTypeReference();
                     var value = property.getDelegateExpression();
-                    if (declared != null ? !type(declared) : value == null) return false;
+                    if (declared != null && !type(declared)) return false;
                     if (value != null) {
                         delegateOperators(property);
                         if (declared == null && !memberDelegateValue(value)) return false;
+                    } else if (declared == null && !inferredMemberProperty(property)) {
+                        return false;
                     }
                 } else if ((initialization || genericOwner() || delegatedOwner) && declaration instanceof KtSecondaryConstructor secondary) {
                     var parameters = secondary.getValueParameters();
@@ -622,6 +624,20 @@ public final class SourceLookupShape {
                 }
             }
             return true;
+        }
+
+        private boolean inferredMemberProperty(KtProperty property) {
+            if (property.isVar() || property.getSetter() != null) return false;
+            var initializer = property.getInitializer();
+            var getter = property.getGetter();
+            if (getter != null) {
+                if (initializer != null || getter.hasBlockBody()) return false;
+                initializer = getter.getBodyExpression();
+            }
+            // Keep the initializer or expression-bodied getter in the same dependency proof.
+            // FIR determines the inferred receiver type, including a possible inherited member.
+            return initializer != null && initializer.getTextLength() <= MAX_ENVELOPE
+                    && (containsUse(initializer, use) || expression(initializer, false, 0));
         }
 
         private boolean inferredMemberResult(KtNamedFunction member) {
@@ -1716,6 +1732,7 @@ public final class SourceLookupShape {
             int nested = depth + 1;
             if (value instanceof KtNameReferenceExpression reference) return name(reference, selector);
             if (value instanceof KtConstantExpression) return true;
+            if (!selector && value instanceof KtThisExpression) return receiver(value);
             if (value instanceof KtParenthesizedExpression group) return expression(group.getExpression(), false, nested);
             if (!selector && value instanceof KtBlockExpression block) return block(block, nested);
             if (!selector && value instanceof KtForExpression loop) return forLoop(loop, nested);

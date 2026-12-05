@@ -21879,6 +21879,19 @@ func _kotlin_budget_psi_inheritance() -> void:
 		"LeftBranch.kt", "fun pick(value: Int)", row + 2, "pick")
 	var extension_ok := await _budget_lambda_target(editor, base, prefix + extension,
 		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 1, "decorate")
+	var inferred_initializer := """class ActiveChild : ModelBridge<Int>() {
+    val target = this
+    fun inspect(): Int = this.target.decorate(3)
+}
+"""
+	var inferred_getter := inferred_initializer.replace("val target =", "val target get() =")
+	var inferred_external := inferred_initializer.replace("val target = this", "val target = OtherModel()").replace("decorate(3)", "select(3)")
+	var inferred_initializer_ok := await _budget_lambda_target(editor, base, prefix + inferred_initializer,
+		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 2, "decorate")
+	var inferred_getter_ok := await _budget_lambda_target(editor, base, prefix + inferred_getter,
+		"ZInheritedExact.kt", "fun RootModel<Int>.decorate", row + 2, "decorate")
+	var inferred_external_ok := await _budget_lambda_target(editor, base, prefix + inferred_external,
+		"OtherModel.kt", "fun select(value: Int)", row + 2, "select")
 	var refusals: Array[bool] = []
 	for fixture in [
 		[inherited.replace("select(3)", "select(null)"), "select", row + 1],
@@ -21900,6 +21913,9 @@ func _kotlin_budget_psi_inheritance() -> void:
 	editor.text = prefix + extension
 	var omitted := await _p5295_lookup_refused(editor, base, "decorate", row + 1,
 		editor.get_line(row + 1).find("decorate") + 1)
+	editor.text = prefix + inferred_getter
+	var inferred_omitted := await _p5295_lookup_refused(editor, base, "decorate", row + 2,
+		editor.get_line(row + 2).find("decorate") + 1)
 	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
 	_check(restore != null, "could not restore the inherited extension")
 	if restore != null:
@@ -21911,9 +21927,12 @@ func _kotlin_budget_psi_inheritance() -> void:
 		" labelled_super=", labelled_super_ok, " current_override=", override_ok, " overridden_parent=", overridden_parent_ok, " local_shadow=", shadow_ok,
 		" restored_inherited=", restored_ok, " inherited_property=", property_ok, " qualified_super=", qualified_super_ok,
 		" labelled_qualified_super=", labelled_qualified_super_ok, " exact_extension=", extension_ok, " incompatible_refused=", refusals[0], " ambiguous_refused=", refusals[1],
-		" invalid_super_refused=", refusals[2], " ambiguous_labelled_super_refused=", refusals[3], " omitted_extension_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
+		" invalid_super_refused=", refusals[2], " ambiguous_labelled_super_refused=", refusals[3], " omitted_extension_refused=", omitted,
+		" inferred_initializer=", inferred_initializer_ok, " inferred_getter=", inferred_getter_ok,
+		" inferred_external=", inferred_external_ok, " inferred_omitted_refused=", inferred_omitted, " disk=", unchanged, " over_budget=", indexed)
 	_check(this_ok and implicit_ok and super_ok and override_ok and overridden_parent_ok and shadow_ok and restored_ok
-		and property_ok and qualified_super_ok and labelled_super_ok and labelled_qualified_super_ok and extension_ok and not refusals.has(false) and omitted and unchanged and indexed,
+		and property_ok and qualified_super_ok and labelled_super_ok and labelled_qualified_super_ok and extension_ok and not refusals.has(false) and omitted
+		and inferred_initializer_ok and inferred_getter_ok and inferred_external_ok and inferred_omitted and unchanged and indexed,
 		"generic inheritance selected an incorrect declaration or ignored a missing candidate")
 	editor.text = original
 	editor.tag_saved_version()

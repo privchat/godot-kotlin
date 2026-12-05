@@ -16325,6 +16325,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_compound_dictionary_keys.py"),
                        "--log", str(LOGS / "debugger-compound-dictionary-keys-engine.log")],
                       "debugger-compound-dictionary-keys", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_watch_placeholders.py"),
+                       "--log", str(LOGS / "debugger-watch-placeholders-engine.log")],
+                      "debugger-watch-placeholders", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

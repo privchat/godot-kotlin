@@ -10,10 +10,30 @@ const EXTENT := &"crop_extent"
 const DEFAULT_MATH := {
 	"offset": Vector2(0.25, -0.5), "direction": Vector3(-1, 0.5, 0.25),
 	"anchor": Vector3i(-2147483648, 0, 2147483647), "region": Rect2i(1, 2, 3, 4), "tint": Color.RED,
+	"bounds": Rect2(0.25, -0.5, 4, 2),
+	"weights": Vector4(-0.5, 0.25, 1, -2),
+	"grid": Vector4i(-2147483648, -3, 2, 2147483647),
+	"rotation": Quaternion(0, 0, 0, 1),
+	"clip_plane": Plane(1, 0, 0, -2.5),
+	"volume": AABB(Vector3(1, 2, 3), Vector3(4, 5, 6)),
+	"canvas": Transform2D(Vector2(1, 0), Vector2(0, 2), Vector2(3, -4)),
+	"axes": Basis(Vector3(1, 0.25, 0), Vector3(0, 2, 0.5), Vector3(0.5, 0, 3)),
+	"pose": Transform3D(Vector3(1, 0.25, 0), Vector3(0, 2, 0.5), Vector3(0.5, 0, 3), Vector3(2, -4, 6.25)),
+	"frustum": Projection(Vector4(1, 0, 0.25, 0), Vector4(0, 2, 0, 0), Vector4(0, 0, 3, -1), Vector4(0, 0, -2, 1)),
 }
 const EDITED_MATH := {
 	"offset": Vector2(-0.75, 0.5), "direction": Vector3(0.5, -0.25, -1),
 	"anchor": Vector3i(2147483647, 1, -2147483648), "region": Rect2i(-1, 6, 2, 3), "tint": Color.LIME,
+	"bounds": Rect2(-1.5, 2.25, 3, 7),
+	"weights": Vector4(2, -0.25, 0.5, 1),
+	"grid": Vector4i(2147483647, 5, -7, -2147483648),
+	"rotation": Quaternion(0.5, -0.5, 0.5, 0.5),
+	"clip_plane": Plane(0, -1, 0, 1.25),
+	"volume": AABB(Vector3(-5, 0.5, -2), Vector3(6, 4, 2)),
+	"canvas": Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(-2, 2.5)),
+	"axes": Basis(Vector3(2, 0, -0.25), Vector3(0.5, 3, 0), Vector3(0, 0.25, 4)),
+	"pose": Transform3D(Vector3(2, 0, -0.25), Vector3(0.5, 3, 0), Vector3(0, 0.25, 4), Vector3(-1, 2.5, -4)),
+	"frustum": Projection(Vector4(2, 0.5, 0, 0), Vector4(0, 3, -0.25, 0), Vector4(0, 0, 4, -1), Vector4(0, 0, -3, 1)),
 }
 var importer: EditorImportPlugin
 var scene_importer: EditorSceneFormatImporter
@@ -81,7 +101,7 @@ func run() -> void:
 	var refused: bool = saved and invalid != null and not invalid.get_value("remap", "valid", true) \
 		and importer.call(&"import_calls") == attempts and not prior.is_empty() and FileAccess.get_file_as_bytes(path) == prior
 	var bad_math := EDITED_MATH.duplicate()
-	bad_math["offset"] = Vector2(INF, 0.5)
+	bad_math["clip_plane"] = Plane(1, 0, 0, INF)
 	var kotlin := SCRIPT.ends_with(".kt")
 	var entered: int = importer.call(&"import_entries") if kotlin else -1
 	var saved_nonfinite := reimport(filesystem, cfg, Vector2i(4, 5), bad_math)
@@ -213,6 +233,16 @@ func has_math_options() -> bool:
 					"crop_extent": &"EditorPropertyVector2i", "offset": &"EditorPropertyVector2",
 					"direction": &"EditorPropertyVector3", "anchor": &"EditorPropertyVector3i",
 					"region": &"EditorPropertyRect2i", "tint": &"EditorPropertyColor",
+					"bounds": &"EditorPropertyRect2",
+					"weights": &"EditorPropertyVector4",
+					"grid": &"EditorPropertyVector4i",
+					"rotation": &"EditorPropertyQuaternion",
+					"clip_plane": &"EditorPropertyPlane",
+					"volume": &"EditorPropertyAABB",
+					"canvas": &"EditorPropertyTransform2D",
+					"axes": &"EditorPropertyBasis",
+					"pose": &"EditorPropertyTransform3D",
+					"frustum": &"EditorPropertyProjection",
 				}
 				for row in live.find_children("*", "EditorProperty", true, false):
 					var key := String(row.get_edited_property())

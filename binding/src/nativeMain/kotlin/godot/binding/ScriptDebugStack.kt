@@ -272,8 +272,19 @@ internal class ScriptStackFrame(
                     probe.destroy()
                 }
             }
-            val inputs = localInputs.map { it.second } + members.mapIndexed { index, name ->
-                if (code.mayReferenceDebuggerName(name, ::isUnicodeContinuation) || null in positions || localInputs.size + index in positions)
+            fun references(name: String, position: Int): Boolean =
+                position in positions || null in positions || code.mayReferenceDebuggerName(name, ::isUnicodeContinuation)
+            val localValues = localInputs.mapIndexed { position, (name, value) ->
+                if (!references(name, position)) CValue.Nil
+                else {
+                    // A snapshot with an unavailable part is not a trustworthy Expression operand.
+                    // Refuse it before evaluating any member getters.
+                    if (value.hasDebuggerPlaceholder()) return null
+                    value
+                }
+            }
+            val inputs = localValues + members.mapIndexed { index, name ->
+                if (references(name, localInputs.size + index))
                     memberValue(name)?.let { CValue.Prop(it) } ?: CValue.Nil
                 else CValue.Nil
             }
@@ -334,6 +345,16 @@ internal class ScriptStackFrame(
             text
         }
     }
+}
+
+private fun CValue.hasDebuggerPlaceholder(): Boolean = when (this) {
+    is CValue.Text -> isDebuggerPlaceholder
+    is CValue.Items -> items.any { it.hasDebuggerPlaceholder() }
+    is CValue.Entries -> entries.any { (_, value) -> value.hasDebuggerPlaceholder() }
+    is CValue.FileDictionary -> entries.any { (key, value) ->
+        key.hasDebuggerPlaceholder() || value.hasDebuggerPlaceholder()
+    }
+    else -> false
 }
 
 private val debuggerExpressionPositions = Regex("\\$([0-9]+)")
@@ -517,6 +538,7 @@ private fun debugCompoundKey(value: Any, depth: Int, budget: DebugCollectionBudg
 
 private fun CValue.matchesDebugDictionaryBuiltin(builtin: VariantType): Boolean {
     if (builtin == VariantType.NIL) return true
+    if (this is CValue.Text && isDebuggerPlaceholder) return false
     val type = when (this) {
         is CValue.Flag -> GDEXTENSION_VARIANT_TYPE_BOOL
         is CValue.Number -> GDEXTENSION_VARIANT_TYPE_INT
@@ -637,12 +659,12 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
     return when (value) {
         is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
         is List<*> -> {
-            if (value::class !in inspectableListClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            if (value::class !in inspectableListClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             if (!budget.enter(depth, value.size)) return null
             CValue.Items(value.map { debugCollectionItem(it, depth + 1, budget) ?: return null })
         }
         is Map<*, *> -> {
-            if (value !is FileDictionarySnapshot && value::class !in inspectableMapClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            if (value !is FileDictionarySnapshot && value::class !in inspectableMapClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             debugDictionary(value, depth, budget)
         }
         else -> null

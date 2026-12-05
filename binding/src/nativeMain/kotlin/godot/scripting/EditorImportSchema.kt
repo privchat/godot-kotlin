@@ -20,6 +20,16 @@ sealed interface EditorImportValue {
     data class Vector3i(override val value: godot.scripting.Vector3i) : Math
     data class Rect2i(override val value: godot.scripting.Rect2i) : Math
     data class Color(override val value: godot.scripting.Color) : Math
+    data class Rect2(override val value: godot.scripting.Rect2) : Math
+    data class Vector4(override val value: godot.scripting.Vector4) : Math
+    data class Vector4i(override val value: godot.scripting.Vector4i) : Math
+    data class Quaternion(override val value: godot.scripting.Quaternion) : Math
+    data class Plane(override val value: godot.scripting.Plane) : Math
+    data class AABB(override val value: godot.scripting.AABB) : Math
+    data class Transform2D(override val value: godot.scripting.Transform2D) : Math
+    data class Basis(override val value: godot.scripting.Basis) : Math
+    data class Transform3D(override val value: godot.scripting.Transform3D) : Math
+    data class Projection(override val value: godot.scripting.Projection) : Math
 }
 
 /** Declarations for `EditorImportPlugin._get_import_options` and `EditorSceneFormatImporter._get_import_options`.
@@ -52,4 +62,14 @@ class EditorImportValues internal constructor(private val values: Map<StringName
     fun vector3i(name: StringName): Vector3i? = (values[name] as? EditorImportValue.Vector3i)?.value
     fun rect2i(name: StringName): Rect2i? = (values[name] as? EditorImportValue.Rect2i)?.value
     fun color(name: StringName): Color? = (values[name] as? EditorImportValue.Color)?.value
+    fun rect2(name: StringName): Rect2? = (values[name] as? EditorImportValue.Rect2)?.value
+    fun vector4(name: StringName): Vector4? = (values[name] as? EditorImportValue.Vector4)?.value
+    fun vector4i(name: StringName): Vector4i? = (values[name] as? EditorImportValue.Vector4i)?.value
+    fun quaternion(name: StringName): Quaternion? = (values[name] as? EditorImportValue.Quaternion)?.value
+    fun plane(name: StringName): Plane? = (values[name] as? EditorImportValue.Plane)?.value
+    fun aabb(name: StringName): AABB? = (values[name] as? EditorImportValue.AABB)?.value
+    fun transform2D(name: StringName): Transform2D? = (values[name] as? EditorImportValue.Transform2D)?.value
+    fun basis(name: StringName): Basis? = (values[name] as? EditorImportValue.Basis)?.value
+    fun transform3D(name: StringName): Transform3D? = (values[name] as? EditorImportValue.Transform3D)?.value
+    fun projection(name: StringName): Projection? = (values[name] as? EditorImportValue.Projection)?.value
 }

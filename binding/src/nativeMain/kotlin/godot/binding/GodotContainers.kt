@@ -108,7 +108,7 @@ internal data class DictionaryClasses(
  * reason: an id whose object is already gone has no pointer to write, so the whole container is refused.
  */
 internal sealed class CValue {
-    class Text(val value: String) : CValue()
+    class Text(val value: String, val isDebuggerPlaceholder: Boolean = false) : CValue()
 
     /** `name` and `class_name` are StringNames in the engine's own dicts, not Strings. */
     class Name(val value: String) : CValue()
@@ -3484,11 +3484,7 @@ internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.sc
             GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(value)?.let { CValue.Decimal(it) }
             GDEXTENSION_VARIANT_TYPE_STRING -> variantText(value)?.let { CValue.Text(it) }
             GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(value)?.let { CValue.Name(it) }
-            GDEXTENSION_VARIANT_TYPE_VECTOR2, GDEXTENSION_VARIANT_TYPE_VECTOR2I,
-            GDEXTENSION_VARIANT_TYPE_VECTOR3, GDEXTENSION_VARIANT_TYPE_VECTOR3I,
-            GDEXTENSION_VARIANT_TYPE_RECT2I, GDEXTENSION_VARIANT_TYPE_COLOR ->
-                MathKind.of(type)?.let { readMathPropValue(value, it) }?.let { CValue.Prop(it) }
-            else -> null
+            else -> type?.let { MathKind.of(it) }?.let { readMathPropValue(value, it) }?.let { CValue.Prop(it) }
         }
         decoded?.let(::editorImportValue)
     } ?: return null

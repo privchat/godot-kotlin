@@ -230,6 +230,8 @@ internal const val MAX_DEBUG_COLLECTION_TEXT = 4096L
 internal const val DEBUG_COLLECTION_UNAVAILABLE = "<collection unavailable>"
 internal const val DEBUG_COLLECTION_TOO_LARGE = "<collection exceeds debug limit>"
 
+internal fun debugDisplayPlaceholder(text: String): CValue.Text = CValue.Text(text, isDebuggerPlaceholder = true)
+
 private fun scalarAccessorItem(value: Any?): CValue? = when (value) {
     null -> CValue.Nil
     is Byte, is Short, is Int, is Long -> CValue.Number((value as Number).toLong())
@@ -280,11 +282,11 @@ internal inline fun snapshotCollection(
     val budget = DebugCollectionBudget(depthLimit)
     return try {
         val value = capture(budget)
-        if (budget.exceeded) CValue.Text(tooLarge) else value ?: CValue.Text(unavailable)
+        if (budget.exceeded) debugDisplayPlaceholder(tooLarge) else value ?: debugDisplayPlaceholder(unavailable)
     } catch (_: ConcurrentModificationException) {
-        CValue.Text(unavailable)
+        debugDisplayPlaceholder(unavailable)
     } catch (_: IndexOutOfBoundsException) {
-        CValue.Text(unavailable)
+        debugDisplayPlaceholder(unavailable)
     }
 }
 
@@ -323,9 +325,9 @@ internal fun snapshotDebugArray(value: Any?): CValue? {
 }
 
 internal fun snapshotNestedDebugArrayOrTuple(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? {
-    debugArrayView(value)?.let { return it.capture(depth, budget) ?: CValue.Text(DEBUG_COLLECTION_UNAVAILABLE) }
+    debugArrayView(value)?.let { return it.capture(depth, budget) ?: debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE) }
     if (value is Pair<*, *> || value is Triple<*, *, *>)
-        return captureAccessorItem(value, depth, budget) ?: CValue.Text("<tuple unavailable>")
+        return captureAccessorItem(value, depth, budget) ?: debugDisplayPlaceholder("<tuple unavailable>")
     return null
 }
 
@@ -348,7 +350,7 @@ internal fun debugUnsignedInteger(value: ULong, budget: DebugCollectionBudget): 
 
 /** The generated reader yields only detached values; a bad engine argument refuses the entire snapshot. */
 internal fun snapshotDebugRest(count: Long, elementSize: ((Int) -> Long?)?, read: (Int) -> Any?): CValue {
-    if (count > MAX_DEBUG_COLLECTION_ITEMS) return CValue.Text(DEBUG_COLLECTION_TOO_LARGE)
+    if (count > MAX_DEBUG_COLLECTION_ITEMS) return debugDisplayPlaceholder(DEBUG_COLLECTION_TOO_LARGE)
     return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE) { budget ->
         val size = count.toInt()
         if (!budget.enter(0, size)) return@snapshotCollection null
@@ -437,7 +439,7 @@ private fun <E> packedAccessorValue(
     // Charge nested packed values to the enclosing snapshot before copying or widening.
     val allowance = budget ?: DebugCollectionBudget()
     if (!allowance.enter(depth, items.size) || items.any { it is String && !allowance.text(it.length) }) {
-        return CValue.Text("<packed array exceeds debug limit>")
+        return debugDisplayPlaceholder("<packed array exceeds debug limit>")
     }
     return PackedArray.snapshot(type, items.map(widen)).containerValue()
 }

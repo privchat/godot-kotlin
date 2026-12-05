@@ -13,7 +13,7 @@ package godot.scripting
  * The values include: `Long` (int), `Double` (float), `Boolean`, `String` (String or StringName),
  * `null` (Nil, e.g. `nodes/root_script` when no script is set), and a nested `SceneImportOptions` for a
  * string-keyed Dictionary (bounded depth). The top-level `nodes/root_script` may hold a Script whose path is
- * detached during the callback. Options also preserve Vector2, Vector2i, Vector3, Vector3i, Rect2i and Color.
+ * detached during the callback. Options also preserve the fixed-size Godot math types exposed by [EditorImportValue.Math].
  * Other objects, arrays and unsupported or nonfinite math values refuse the whole argument (the call ends with an invalid-argument error, as for every refused parameter).
  */
 class SceneImportOptions internal constructor(private val values: Map<String, Any?>) {
@@ -41,6 +41,16 @@ class SceneImportOptions internal constructor(private val values: Map<String, An
     fun vector3i(key: String): Vector3i? = values[key] as? Vector3i
     fun rect2i(key: String): Rect2i? = values[key] as? Rect2i
     fun color(key: String): Color? = values[key] as? Color
+    fun rect2(key: String): Rect2? = values[key] as? Rect2
+    fun vector4(key: String): Vector4? = values[key] as? Vector4
+    fun vector4i(key: String): Vector4i? = values[key] as? Vector4i
+    fun quaternion(key: String): Quaternion? = values[key] as? Quaternion
+    fun plane(key: String): Plane? = values[key] as? Plane
+    fun aabb(key: String): AABB? = values[key] as? AABB
+    fun transform2D(key: String): Transform2D? = values[key] as? Transform2D
+    fun basis(key: String): Basis? = values[key] as? Basis
+    fun transform3D(key: String): Transform3D? = values[key] as? Transform3D
+    fun projection(key: String): Projection? = values[key] as? Projection
 
     /** The Godot kind of each value, for diagnostics. */
     fun kind(key: String): String? = if (key !in values) null else when (values[key]) {
@@ -57,6 +67,16 @@ class SceneImportOptions internal constructor(private val values: Map<String, An
         is Vector3i -> "Vector3i"
         is Rect2i -> "Rect2i"
         is Color -> "Color"
+        is Rect2 -> "Rect2"
+        is Vector4 -> "Vector4"
+        is Vector4i -> "Vector4i"
+        is Quaternion -> "Quaternion"
+        is Plane -> "Plane"
+        is AABB -> "AABB"
+        is Transform2D -> "Transform2D"
+        is Basis -> "Basis"
+        is Transform3D -> "Transform3D"
+        is Projection -> "Projection"
         else -> "?"
     }
 

@@ -135,6 +135,16 @@ private fun readEditorImportMath(property: PropValue): EditorImportValue.Math? {
         is Vector3iValue -> EditorImportValue.Vector3i(property.value)
         is Rect2iValue -> EditorImportValue.Rect2i(property.value)
         is ColorValue -> EditorImportValue.Color(property.value)
+        is Rect2Value -> EditorImportValue.Rect2(property.value)
+        is Vector4Value -> EditorImportValue.Vector4(property.value)
+        is Vector4iValue -> EditorImportValue.Vector4i(property.value)
+        is QuaternionValue -> EditorImportValue.Quaternion(property.value)
+        is PlaneValue -> EditorImportValue.Plane(property.value)
+        is AABBValue -> EditorImportValue.AABB(property.value)
+        is Transform2DValue -> EditorImportValue.Transform2D(property.value)
+        is BasisValue -> EditorImportValue.Basis(property.value)
+        is Transform3DValue -> EditorImportValue.Transform3D(property.value)
+        is ProjectionValue -> EditorImportValue.Projection(property.value)
         else -> null
     }
 }
