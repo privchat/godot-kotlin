@@ -57,6 +57,22 @@ func clear_composite_source(source: MeshInstance3D, values: Dictionary) -> void:
 	EditorInspector.set_property_clipboard(null)
 	source.mesh = null
 
+func native_replay_matches(copy_id: int) -> bool:
+	var root: Variant = EditorInspector.get_property_clipboard()
+	if not root is Dictionary or root.get_typed_key_builtin() != TYPE_STRING_NAME:
+		return false
+	var groups: Variant = root.get(&"groups")
+	if not groups is Array or groups.size() != 1:
+		return false
+	var nested: Variant = groups[0]
+	if not nested is Dictionary or nested.get_typed_key_builtin() != TYPE_STRING_NAME:
+		return false
+	var mesh: Variant = root.get(&"mesh")
+	return (mesh is Resource and mesh.get_instance_id() == copy_id and nested.get(&"mesh") == mesh
+		and typeof(nested.get(&"label")) == TYPE_STRING_NAME and nested[&"label"] == &"原始值"
+		and typeof(nested.get(&"packed")) == TYPE_PACKED_BYTE_ARRAY
+		and nested[&"packed"] == PackedByteArray([0, 128, 255]) and root.get(&"revision") == 9007199254740993)
+
 func verify() -> void:
 	var filesystem := EditorInterface.get_resource_filesystem()
 	for frame in 300:
@@ -131,8 +147,17 @@ func verify() -> void:
 	await frames()
 	var detached: bool = (composite_typed and is_instance_id_valid(copy_id) and owner.call("composite_exact") == true
 		and owner.call("composite_tag") == 321)
+	var replay_supported := owner.has_method("replay_composite")
+	var replay_guarded := owner.has_method("generated_replay_refused") and owner.has_method("reject_released_replay")
+	var replay_legacy: bool = not owner.has_method("generated_replay_refused") or owner.call("generated_replay_refused") == true
+	var replay_exact: bool = (replay_supported and owner.call("replay_composite") == true and native_replay_matches(copy_id))
+	var rejected: bool = not owner.has_method("reject_released_replay") or owner.call("reject_released_replay") == true
+	var replay_preserved: bool = replay_exact and native_replay_matches(copy_id)
 	if supported:
 		owner.call("release_composite")
+	await frames()
+	var replay_retained: bool = replay_exact and is_instance_id_valid(copy_id)
+	EditorInspector.set_property_clipboard(null)
 	var composite_explicit := await released(copy_id)
 
 	var owner_id := put_mesh(source, 276)
@@ -162,5 +187,10 @@ func verify() -> void:
 		" pasted=", pasted, " held_on_exit=", held_on_exit, " owner_release=", owner_release)
 	print("INSPECTOR_CLIPBOARD_COMPOSITE typed=", composite_typed, " detached=", detached,
 		" explicit=", composite_explicit, " owner_exit=", composite_owner_exit, " legacy=", legacy_nested)
-	passed = passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
+	print("INSPECTOR_CLIPBOARD_REPLAY exact=", replay_exact, " retained=", replay_retained,
+		" preserved=", replay_preserved, " cleared=", composite_explicit)
+	if replay_guarded:
+		print("INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=", replay_legacy, " released=", rejected)
+	passed = (passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
+		and replay_exact and replay_retained and replay_preserved and replay_legacy and rejected)
 	get_tree().quit(0 if passed else 1)

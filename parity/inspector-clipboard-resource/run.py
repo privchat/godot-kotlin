@@ -37,12 +37,17 @@ def compare(engine, project, env, languages):
         if "log" in item:
             item["composite"] = reference.prefixed(
                 (reference.LOGS / item["log"]).read_text(), "INSPECTOR_CLIPBOARD_COMPOSITE ")
-        result["passed"] = result["passed"] and item.get("composite") == [composite]
+            item["replay"] = reference.prefixed(
+                (reference.LOGS / item["log"]).read_text(), "INSPECTOR_CLIPBOARD_REPLAY ")
+        replay = "INSPECTOR_CLIPBOARD_REPLAY exact=true retained=true preserved=true cleared=true"
+        result["passed"] = result["passed"] and item.get("composite") == [composite] and item.get("replay") == [replay]
     if "kotlin" in languages and "exit" in result.get("kotlin", {}):
         item = result["kotlin"]
         lines = (reference.LOGS / item["log"]).read_text().splitlines()
         item["legacy_refused"] = "INSPECTOR_CLIPBOARD_LEGACY resource_refused=true" in lines
-        result["passed"] = result["passed"] and item["legacy_refused"] and item["cleanup"] == reference.EXPECTED_KOTLIN_CLEANUP
+        item["replay_guard"] = "INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=true released=true" in lines
+        result["passed"] = (result["passed"] and item["legacy_refused"] and item["replay_guard"]
+                            and item["cleanup"] == reference.EXPECTED_KOTLIN_CLEANUP)
     return result
 
 

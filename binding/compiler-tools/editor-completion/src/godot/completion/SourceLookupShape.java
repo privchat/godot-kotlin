@@ -736,7 +736,8 @@ public final class SourceLookupShape {
                 } else if (statement instanceof KtDestructuringDeclaration declaration) {
                     if (!expression(declaration.getInitializer(), false, depth) || !destructure(declaration)) return false;
                 } else if (statement instanceof KtNamedFunction function) {
-                    if (!namedLocalScope || !localFunction(function, depth)) return false;
+                    namedLocalScope = true;
+                    if (!localFunction(function, depth)) return false;
                 } else if (!expression(statement, false, depth)) {
                     return false;
                 }
@@ -1204,9 +1205,8 @@ public final class SourceLookupShape {
                         && call.getTypeArguments().isEmpty()
                         && (authoredLambdaBody || owner != null || delegateValue
                             || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
-                            || (binding(factory.getReferencedName()) != null
-                                ? !boundCallable(factory)
-                                : !importedReceiver(factory) && !unimportedFactory(factory)))) return false;
+                            || (binding(factory.getReferencedName()) == null
+                                && !importedReceiver(factory) && !unimportedFactory(factory)))) return false;
                 if (!expression(call, false, depth + 1)) return false;
                 receiverChain = true;
                 return true;
@@ -1251,12 +1251,13 @@ public final class SourceLookupShape {
             // Explicit dispatch has a value receiver even when the instance has no local name.
             if (value instanceof KtThisExpression explicitThis) return explicitThisReceiver(explicitThis);
             if (value instanceof KtSuperExpression parent) return inheritance && currentOwnerReceiver(parent);
-            // An implicit invoke on a lexical value cannot turn into a package lookup.
-            // The expression proof still visits the arguments and includes invoke overloads.
+            // A call through a bound value or an authored local function cannot
+            // become a package qualifier. The expression proof still visits its arguments.
             if (value instanceof KtCallExpression call) {
                 var callee = call.getCalleeExpression();
                 if (computedCallable(callee)) return boundReceiverRoot(callee, depth + 1);
-                return callee instanceof KtNameReferenceExpression reference && boundCallable(reference);
+                return callee instanceof KtNameReferenceExpression reference
+                        && binding(reference.getReferencedName()) != null;
             }
             if (value instanceof KtParenthesizedExpression group)
                 return boundReceiverRoot(group.getExpression(), depth + 1);
@@ -1309,11 +1310,6 @@ public final class SourceLookupShape {
             // The expression walk independently checks callback scopes, arguments and overload dependencies.
             if (!(selector instanceof KtNameReferenceExpression || selector instanceof KtCallExpression)) return false;
             return boundReceiverRoot(qualified.getReceiverExpression(), depth + 1);
-        }
-
-        private boolean boundCallable(KtNameReferenceExpression callee) {
-            var bound = binding(callee.getReferencedName());
-            return bound != null && !bound.namedFunction();
         }
 
         private boolean boundWhenResult(KtWhenExpression choice, int depth) {

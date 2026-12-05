@@ -15326,6 +15326,8 @@ def main():
                       "editor-vcs-native-history-framing", timeout=75).strip())
         print(execute([sys.executable, "parity/editor_vcs_history_framing.py", "--oversized-entry"],
                       "editor-vcs-native-history-budget", timeout=75).strip())
+        print(execute([sys.executable, "parity/editor_vcs_hunk_labels.py"],
+                      "editor-vcs-native-hunk-labels", timeout=75).strip())
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-inspector-clipboard-") as scratch:
             print(execute([sys.executable, "parity/inspector-clipboard-resource/run.py",
                            str(Path(scratch) / "result"), "--language", "kotlin"],
@@ -16331,6 +16333,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_packed_dictionary_keys.py"),
                        "--log", str(LOGS / "debugger-packed-dictionary-keys-engine.log")],
                       "debugger-packed-dictionary-keys", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_packed_key_values.py"),
+                       "--log", str(LOGS / "debugger-packed-key-values-engine.log")],
+                      "debugger-packed-key-values", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_compound_dictionary_keys.py"),
                        "--log", str(LOGS / "debugger-compound-dictionary-keys-engine.log")],
                       "debugger-compound-dictionary-keys", timeout=75).strip())

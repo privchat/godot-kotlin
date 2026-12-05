@@ -446,7 +446,7 @@ private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budg
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
-    is ArrayDictionaryKey, is DictionaryVariantKey -> debugCompoundKey(value, depth, budget)
+    is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
     is List<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
@@ -491,11 +491,6 @@ private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollection
 private fun debugPackedKeyFits(array: PackedArray, depth: Int, budget: DebugCollectionBudget): Boolean =
     budget.enter(depth, array.size) && array.values.all { it !is String || debugKeyTextIsValid(it, budget) }
 
-private fun debugPackedDictionaryKey(key: PackedArrayKey, depth: Int, budget: DebugCollectionBudget): CValue? {
-    // PackedArrayKey owns a detached list and retains the Variant type for empty arrays and identical contents.
-    return if (debugPackedKeyFits(key.array, depth, budget)) key.array.containerValue() else null
-}
-
 /** Validate the detached graph before the serialization helpers can consult an owner or Script handle. */
 private fun debugCompoundKeyFits(value: Any?, depth: Int, budget: DebugCollectionBudget): Boolean = when (value) {
     is ArrayDictionaryKey -> {
@@ -532,6 +527,7 @@ private fun debugCompoundKey(value: Any, depth: Int, budget: DebugCollectionBudg
     return when (value) {
         is ArrayDictionaryKey -> value.containerKey()
         is DictionaryVariantKey -> value.containerKey()
+        is PackedArrayKey -> value.array.containerValue()
         else -> null
     }
 }
@@ -608,7 +604,7 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 CValue.Decimal(decimal)
             }
             is PackedArrayKey -> {
-                val packed = debugPackedDictionaryKey(source, depth + 1, budget) ?: return null
+                val packed = debugCompoundKey(source, depth + 1, budget) ?: return null
                 if (!packedArrays.add(source)) return null
                 packed
             }
@@ -698,7 +694,7 @@ internal fun debugValue(value: Any?): CValue {
         val id = value.instanceId
         return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil
     }
-    if (value is ArrayDictionaryKey || value is DictionaryVariantKey) {
+    if (value is ArrayDictionaryKey || value is DictionaryVariantKey || value is PackedArrayKey) {
         return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->
             debugCompoundKey(value, 0, budget)
         }

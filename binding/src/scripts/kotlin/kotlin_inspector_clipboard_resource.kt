@@ -13,6 +13,7 @@ import godot.scripting.StringName
 import godot.scripting.Tool
 import godot.scripting.getPropertyClipboardResource
 import godot.scripting.getPropertyClipboardSnapshot
+import godot.scripting.setPropertyClipboardSnapshot
 
 @Tool
 class KotlinInspectorClipboardResource : Node() {
@@ -62,6 +63,33 @@ class KotlinInspectorClipboardResource : Node() {
     }
 
     fun composite_tag(): Long = compositeResource()?.getMeta(StringName("clip_tag")) as? Long ?: -1L
+
+    fun replay_composite(): Boolean {
+        val snapshot = composite ?: return false
+        EditorInspector.setPropertyClipboardSnapshot(snapshot)
+        return true
+    }
+
+    fun generated_replay_refused(): Boolean {
+        val snapshot = composite ?: return false
+        return try {
+            EditorInspector.setPropertyClipboard(snapshot)
+            false
+        } catch (expected: IllegalStateException) {
+            expected.message?.contains("has no Variant spelling") == true
+        }
+    }
+
+    fun reject_released_replay(): Boolean {
+        val snapshot = composite ?: return false
+        compositeResource()?.release()
+        return try {
+            EditorInspector.setPropertyClipboardSnapshot(snapshot)
+            false
+        } catch (expected: IllegalStateException) {
+            expected.message?.contains("Variant serialization") == true
+        }
+    }
 
     fun release_composite() {
         compositeResource()?.release()

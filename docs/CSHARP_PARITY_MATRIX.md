@@ -456,6 +456,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 限定调用返回函数值的补全与跳转。真实 CodeEdit 在 9 和 809 文件工程验证限定调用、安全调用和三段连续调用的结果。809 文件条件四项菜单全通过，48 项前缀回归和四处精确跳转通过。缺少关键候选时拒绝错误结果并保留草稿。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
+具名局部工厂结果的补全。真实 CodeEdit 在 9 和 809 文件工程支持具名局部工厂的直接调用、局部别名及后续函数捕获结果。四项精确补全、51 项前缀回归和局部函数导航及拒绝回归通过。缺少关键候选时拒绝错误结果并保留草稿。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -501,6 +503,8 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 导出选项覆盖十六种数学值。Kotlin、官方标准版与签名 C# 的实际插件导出核对十六种数学值的默认值、作者值及策略覆盖，Debug、Release 等六类 PCK 子进程均通过。真实自定义平台回调验证 Basis 和 Projection 的编辑、配置保留及导出拒绝。 [实跑证据](../logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
 Inspector 复合剪贴板快照。Kotlin 与官方 C# 均经原生 Inspector 验证嵌套带类型字典、PackedByteArray、精确 Int64、共享资源引用、源容器变更后的快照、显式释放及宿主退出清理。原有资源粘贴回归通过。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
+
+Inspector 复合剪贴板的写回。Kotlin 与签名官方 C# 在原生 Inspector 原样写回带类型的嵌套字典、打包值和资源引用，来源释放后由剪贴板保持引用，清空后释放。Kotlin 拒绝已释放的引用并保留现有内容。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
 
 官方 C# 对照记录实际运行产物。导出选项对照记录实跑的标准引擎、部署的 Kotlin 动态库、构建产物和工具锁的 SHA-256。验收首尾产物一致，Kotlin 与官方 C# 导出专项通过。 [实跑证据](../logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
 
@@ -569,6 +573,8 @@ Watch 拒绝把诊断占位当成变量。官方 beta3 终端断点通过 16 项
 私有值类型内联加法与比较的作者调试帧。官方 beta3 验证六个停点，包括声明断点、单步进入和跳回准确调用者行。加法保留私有结果类型，比较只显示不可展开的参数标记。43 个相邻运算和写回停点通过。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
 
 FileAccess 字典的原生 FLOAT 键 Watch。官方 beta3 真实文件往返、断点和 13 项 Watch 通过。保留负零位模式、NaN 载荷、正负无穷和双精度键的原生语义。相邻作者字典的 23 项 Watch 验证其拒绝规则。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
+
+原生 PackedArrayKey 值的 Watch。官方 beta3 真实 FileAccess 断点通过 13 项 Watch，直接预览原生 Packed 类型、文本、Float32 精度、NaN 和正负零。相邻打包字典键 29 项 Watch 通过。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
@@ -671,6 +677,8 @@ Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified �
 原生 Git 历史保留控制字符。原生 Godot Git 面板保留含控制字符的有效提交标题、正文和作者，以及单行和空消息的相邻记录。标准版与签名 .NET 版均正确显示四条记录和选中提交的差异，索引、引用及工作区均保留原字节。 [实跑证据](../logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
 
 原生 Git 历史跳过超预算项。有单条提交超过读取预算时，官方标准版和签名 .NET 版的原生 Git 面板均保留前后四条可读取提交的原文和选中差异。索引、引用与工作区保留原字节，并清理临时文件。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
+Git 历史差异支持含 Unicode 分隔符的标题。同一真实提交含行分隔符、段落分隔符和下一行字符的差异标题。官方标准版和 .NET 版均原样读取四个文件的变更行并在原生 Git 面板显示。工作文件、索引和引用保持原字节。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
 
 Git 二进制、权限、空文件和删除路径差异。原生暂存和未暂存视图为二进制、权限和空文件变更显示正确路径标题，删除文本显示原路径及实际删行。官方 beta3 在 Split、Unified 实跑 14 个视图，覆盖 Unicode 路径；不为元数据伪造文本差异，工作区、索引和引用保全。相邻编辑器 19 项全部退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-metadata-only/manifest.json)
 

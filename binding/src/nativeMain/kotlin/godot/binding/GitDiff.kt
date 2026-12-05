@@ -18,7 +18,8 @@ private fun gitLine(old: Int, new: Int, text: String, status: Char) = CValue.Ent
 
 private const val noFinalNewline = "\\ No newline at end of file"
 
-private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*$")
+// The label after the second @@ is source text. Only the numeric header is structural.
+private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@(?: |$)")
 
 private data class ParsedPatchLine(val old: Int, val new: Int, val content: String, val status: Char, val noNewline: Boolean)
 
@@ -107,7 +108,7 @@ internal fun gitPatch(patch: String, commitHistory: Boolean, editorPresentation:
             line.startsWith("--- ") -> oldFile = patchPath(line.substring(4), "a/") ?: return null
             line.startsWith("+++ ") -> newFile = patchPath(line.substring(4), "b/") ?: return null
             line.startsWith("@@ ") -> {
-                val fields = header.matchEntire(line)?.groupValues ?: return null
+                val fields = header.find(line)?.groupValues ?: return null
                 val from = fields[1].toIntOrNull() ?: return null
                 val removed = fields[2].ifEmpty { "1" }.toIntOrNull() ?: return null
                 val to = fields[3].toIntOrNull() ?: return null

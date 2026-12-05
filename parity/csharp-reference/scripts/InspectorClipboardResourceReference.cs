@@ -87,6 +87,15 @@ public partial class InspectorClipboardResourceReference : Node
 
     public long composite_tag() => _compositeResource?.GetMeta("clip_tag").AsInt64() ?? -1;
 
+    public bool replay_composite()
+    {
+        if (_composite == null)
+            return false;
+        using Variant replay = _composite;
+        EditorInspector.SetPropertyClipboard(replay);
+        return true;
+    }
+
     public void release_composite()
     {
         _composite?.Dispose();

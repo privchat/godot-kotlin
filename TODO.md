@@ -34,6 +34,14 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 具名局部工厂结果的补全**。真实 CodeEdit 在 9 和 809 文件工程支持具名局部工厂的直接调用、局部别名及后续函数捕获结果。四项精确补全、51 项前缀回归和局部函数导航及拒绝回归通过。缺少关键候选时拒绝错误结果并保留草稿。 [实跑证据](logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
+- [x] **P0-03 · 原生 PackedArrayKey 值的 Watch**。官方 beta3 真实 FileAccess 断点通过 13 项 Watch，直接预览原生 Packed 类型、文本、Float32 精度、NaN 和正负零。相邻打包字典键 29 项 Watch 通过。 [实跑证据](logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
+- [x] **P0-04／05／07 · Inspector 复合剪贴板的写回**。Kotlin 与签名官方 C# 在原生 Inspector 原样写回带类型的嵌套字典、打包值和资源引用，来源释放后由剪贴板保持引用，清空后释放。Kotlin 拒绝已释放的引用并保留现有内容。 [实跑证据](logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
+- [x] **P0-06 · Git 历史差异支持含 Unicode 分隔符的标题**。同一真实提交含行分隔符、段落分隔符和下一行字符的差异标题。官方标准版和 .NET 版均原样读取四个文件的变更行并在原生 Git 面板显示。工作文件、索引和引用保持原字节。 [实跑证据](logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
 - [x] **P0-01／02 · 限定调用返回函数值的补全与跳转**。真实 CodeEdit 在 9 和 809 文件工程验证限定调用、安全调用和三段连续调用的结果。809 文件条件四项菜单全通过，48 项前缀回归和四处精确跳转通过。缺少关键候选时拒绝错误结果并保留草稿。 [实跑证据](logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
 - [x] **P0-03 · FileAccess 字典的原生 FLOAT 键 Watch**。官方 beta3 真实文件往返、断点和 13 项 Watch 通过。保留负零位模式、NaN 载荷、正负无穷和双精度键的原生语义。相邻作者字典的 23 项 Watch 验证其拒绝规则。 [实跑证据](logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
@@ -41,13 +49,5 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [x] **P0-04／05／07 · Inspector 复合剪贴板快照**。Kotlin 与官方 C# 均经原生 Inspector 验证嵌套带类型字典、PackedByteArray、精确 Int64、共享资源引用、源容器变更后的快照、显式释放及宿主退出清理。原有资源粘贴回归通过。 [实跑证据](logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
 - [x] **导出验收 · 纹理输入指纹与双配置应用实跑**。实际 SVG 更新改变 PCK 和运行时纹理。导出指纹覆盖资源文件，验收复核输入和部署库。当前候选的 Debug 与 Release 应用各通过 64 个 PCK 场景，PCK 摘要一致，原生库 UUID 不同，包内 Kotlin 源码为零。 [实跑证据](logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
-
-- [x] **P0-01／02 · 索引和嵌套调用所得函数值的补全与跳转**。真实 CodeEdit 支持索引、非空断言和调用返回的函数值。807 文件工程四项精确菜单、45 项前缀回归和四处精确跳转通过。缺少更精确的 get、invoke 或目标扩展时拒绝错误结果，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
-
-- [x] **P0-03 · 私有值类型内联加法与比较的作者调试帧**。官方 beta3 验证六个停点，包括声明断点、单步进入和跳回准确调用者行。加法保留私有结果类型，比较只显示不可展开的参数标记。43 个相邻运算和写回停点通过。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
-
-- [x] **P0-06 · 原生 Git 历史跳过超预算项**。有单条提交超过读取预算时，官方标准版和签名 .NET 版的原生 Git 面板均保留前后四条可读取提交的原文和选中差异。索引、引用与工作区保留原字节，并清理临时文件。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
-
-- [x] **P0-14 · 独立目录启动验收与报告追溯**。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
 
 较早批次和原始验收链接见[已具备能力](docs/COMPLETED_CAPABILITIES.md#逐项历史验收)。

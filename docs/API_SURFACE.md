@@ -544,6 +544,8 @@ Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImag
 
 `EditorInspector.getPropertyClipboardSnapshot(owner)` 在编辑器主线程复制受支持的剪贴板 Variant，包括带类型标签的字典、嵌套数组和打包数组。嵌套 RefCounted 由脚本实例持有，同一快照内的重复引用共用一份所有权。覆盖剪贴板或修改原容器后仍可读取快照，显式释放或脚本退出会归还引用。
 
+`EditorInspector.setPropertyClipboardSnapshot(value)` 在编辑器主线程把受支持的 Variant 快照写回原生剪贴板。保留带类型标签的嵌套容器和打包值。剪贴板持有自己的资源引用，清空后释放。不受支持的值或已释放的资源引用在替换当前内容前被拒绝。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
+
 `EditorProperty.setObjectAndProperty(null, StringName(""))` 可解绑自定义属性行的旧目标。`setBottomEditor(null)` 和 `setLabelReference(null)` 清除原生布局指针。由调用方移除并释放旧控件，再绑定新的目标或控件。
 
 `EditorPlugin.attachInspectorUndoRedoHook` 在原生 Inspector 编辑时读取拟修改字段及值。插件可在现有本地场景 UndoRedo 动作中为同一对象暂存标量和数学伴随字段。重复、错型或主字段冲突拒绝整组伴随操作，主编辑按 Inspector 规则提交。退出插件时关闭原生登记并释放回调。[官方对照](../logs/development/beta3-p0-inspector-undo-redo-hook/result.json)
