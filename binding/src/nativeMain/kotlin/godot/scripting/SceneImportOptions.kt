@@ -10,11 +10,11 @@ package godot.scripting
  * file. Here every value is copied out during the call, so there is nothing to write through and nothing that refers
  * into the engine's map once the call returns; a Kotlin importer reads, and answers with the scene it builds.
  *
- * The values are the measured set only: `Long` (int), `Double` (float), `Boolean`, `String` (String or StringName),
+ * The values include: `Long` (int), `Double` (float), `Boolean`, `String` (String or StringName),
  * `null` (Nil, e.g. `nodes/root_script` when no script is set), and a nested `SceneImportOptions` for a
  * string-keyed Dictionary (bounded depth). The top-level `nodes/root_script` may hold a Script whose path is
- * detached during the callback. Other objects, arrays and math values refuse the whole
- * argument (the call ends with an invalid-argument error, as for every refused parameter).
+ * detached during the callback. Options also preserve Vector2, Vector2i, Vector3, Vector3i, Rect2i and Color.
+ * Other objects, arrays and unsupported or nonfinite math values refuse the whole argument (the call ends with an invalid-argument error, as for every refused parameter).
  */
 class SceneImportOptions internal constructor(private val values: Map<String, Any?>) {
     internal class RootScript(val path: String)
@@ -35,8 +35,14 @@ class SceneImportOptions internal constructor(private val values: Map<String, An
     fun bool(key: String): Boolean? = values[key] as? Boolean
     fun string(key: String): String? = values[key] as? String
     fun nested(key: String): SceneImportOptions? = values[key] as? SceneImportOptions
+    fun vector2(key: String): Vector2? = values[key] as? Vector2
+    fun vector2i(key: String): Vector2i? = values[key] as? Vector2i
+    fun vector3(key: String): Vector3? = values[key] as? Vector3
+    fun vector3i(key: String): Vector3i? = values[key] as? Vector3i
+    fun rect2i(key: String): Rect2i? = values[key] as? Rect2i
+    fun color(key: String): Color? = values[key] as? Color
 
-    /** The kind of each value, for diagnostics: `int`, `float`, `bool`, `String`, `Nil`, `Dictionary` or `Script`. */
+    /** The Godot kind of each value, for diagnostics. */
     fun kind(key: String): String? = if (key !in values) null else when (values[key]) {
         null -> "Nil"
         is Long -> "int"
@@ -45,6 +51,12 @@ class SceneImportOptions internal constructor(private val values: Map<String, An
         is String -> "String"
         is SceneImportOptions -> "Dictionary"
         is RootScript -> "Script"
+        is Vector2 -> "Vector2"
+        is Vector2i -> "Vector2i"
+        is Vector3 -> "Vector3"
+        is Vector3i -> "Vector3i"
+        is Rect2i -> "Rect2i"
+        is Color -> "Color"
         else -> "?"
     }
 

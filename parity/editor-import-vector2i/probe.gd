@@ -120,13 +120,30 @@ func run() -> void:
 	var cleanup := await released(watched)
 	if distinct_scope:
 		var scene_cleaned := await released(scene_watch)
-		print("KOTLIN_SCENE_VECTOR2I_REFUSAL atomic=", scene_atomic, " cleanup=", scene_cleaned)
+		print("KOTLIN_SCENE_IMPORT_MATH_SCHEMA_REFUSAL atomic=", scene_atomic, " cleanup=", scene_cleaned)
 		print("KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=", scene_packed, " typed=", scene_typed)
 		cleanup = cleanup and scene_atomic and scene_cleaned
+	cleanup = await release_pending_scans(filesystem) and cleanup
 	print("CSHARP_EDITOR_IMPORT_VECTOR2I default=", default, " first=", first, " vector=", vector,
 		" inspector=", inspector, " refused=", refused, " recovered=", recovered, " cleanup=", cleanup)
 	result(default and first and vector and inspector and refused and recovered and cleanup
 		and importer_packed and importer_typed and (not distinct_scope or (scene_packed and scene_typed)))
+
+func release_pending_scans(filesystem: EditorFileSystem) -> bool:
+	# PNG output and plugin unregistration can queue a scan in the full reference project.
+	# Scan explicitly and allow deferred filesystem work to settle before quitting.
+	filesystem.scan()
+	var idle_frames := 0
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		if filesystem.is_scanning():
+			idle_frames = 0
+		else:
+			idle_frames += 1
+			if idle_frames >= 3:
+				return true
+	return false
 
 func packed_extensions(plugin: Object, method: StringName, expected: String) -> bool:
 	var extensions: Variant = plugin.call(method)

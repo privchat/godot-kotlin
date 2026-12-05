@@ -81,6 +81,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 提前退出分支中的接收者补全**。真实 CodeEdit 在小型及 807 文件工程补全 if／when 表达式仍可返回的接收者，即使其他分支抛异常或直接返回。遗漏参与推断的精确重载、扩展函数或属性时拒绝补全，保留草稿和磁盘源文件。 [实跑证据](logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
+
+- [x] **P0-03 · 调试器保留浮点几何字典键**。官方 beta3 无头调试在两个 Kotlin 停点通过 30 项 Watch，覆盖 FileAccess 快照和作者字典、几何键与内置类型标签，以及 Float32 舍入和正负零导致的键冲突拒绝。 [实跑证据](logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
+
+- [x] **P0-04／05／07 · 场景格式导入保留数学选项**。EditorSceneFormatImporter 在原生场景导入设置发布和读取 Vector2、Vector2i、Vector3、Vector3i、Rect2i 与 Color。Kotlin、官方标准版和签名 C# 的共享场景行为一致，五份场景产物及 Float32 溢出、选项更新和注销清理已核对。文件导入数学选项也已纳入正式 C# 对照。 [实跑证据](logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
+
 - [x] **P0-01／02 · 函数值与 invoke 返回值补全**。真实 CodeEdit 在小型与 807 文件工程分别通过三项补全。扩展函数、扩展属性或参与解析的精确 invoke 重载超出索引预算时拒绝补全，保留未保存草稿和磁盘源文件。 [实跑证据](logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
 
 - [x] **P0-03 · 调试器保留整数几何字典键**。官方 beta3 无头调试在 FileAccess 字节往返的真实 Kotlin 停点通过九项 Watch。Vector2i、Vector3i、Vector4i 和 Rect2i 保留类型及 32 位坐标，包括整数边界和错误键拒绝。 [实跑证据](logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)

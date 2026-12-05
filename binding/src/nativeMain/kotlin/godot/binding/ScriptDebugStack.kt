@@ -2,14 +2,12 @@
 
 package godot.binding
 
+import godot.api.VariantType
 import godot.gdext.*
-import godot.scripting.Color
+import godot.scripting.FileDictionarySnapshot
 import godot.scripting.NodePath
-import godot.scripting.Rect2i
 import godot.scripting.StringName
-import godot.scripting.Vector2i
-import godot.scripting.Vector3i
-import godot.scripting.Vector4i
+import godot.scripting.float32KeyBits
 import kotlinx.cinterop.*
 import platform.posix.*
 
@@ -457,8 +455,34 @@ private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollection
     }
 }
 
+private fun CValue.matchesDebugDictionaryBuiltin(builtin: VariantType): Boolean {
+    if (builtin == VariantType.NIL) return true
+    val type = when (this) {
+        is CValue.Flag -> GDEXTENSION_VARIANT_TYPE_BOOL
+        is CValue.Number -> GDEXTENSION_VARIANT_TYPE_INT
+        is CValue.Decimal -> GDEXTENSION_VARIANT_TYPE_FLOAT
+        is CValue.Text -> GDEXTENSION_VARIANT_TYPE_STRING
+        is CValue.Name -> GDEXTENSION_VARIANT_TYPE_STRING_NAME
+        is CValue.Prop -> value.type
+        is CValue.Packed -> type
+        is CValue.PackedTexts -> GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY
+        is CValue.Items -> packedType ?: GDEXTENSION_VARIANT_TYPE_ARRAY
+        is CValue.Entries, is CValue.FileDictionary -> GDEXTENSION_VARIANT_TYPE_DICTIONARY
+        else -> return false
+    }
+    return type.toLong() == builtin.value
+}
+
+private data class DebugRealKey(val kind: MathKind, val components: List<Int>)
+
 private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectionBudget): CValue? {
     if (!budget.enter(depth, value.size)) return null
+    val fileSnapshot = value as? FileDictionarySnapshot
+    val keyBuiltin = fileSnapshot?.keyType ?: VariantType.NIL
+    val valueBuiltin = fileSnapshot?.valueType ?: VariantType.NIL
+    // A Watch snapshots builtins. It must never recreate an Object- or Script-owned schema.
+    if (keyBuiltin == VariantType.OBJECT || valueBuiltin == VariantType.OBJECT ||
+        fileSnapshot?.keyScript != null || fileSnapshot?.valueScript != null) return null
     // Resolve aliases before inspecting values. Godot shares String and StringName
     // key identity and normalizes NodePath, while Kotlin stores their original spellings.
     val numbers = HashSet<Long>()
@@ -466,8 +490,9 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     val names = HashSet<String>()
     val paths = HashSet<String>()
     val arrays = HashSet<List<String>>()
-    val colors = HashSet<List<Float>>()
-    val keyed = value.entries.map { entry ->
+    val reals = HashSet<DebugRealKey>()
+    val sourceEntries = fileSnapshot?.debugEntries() ?: value.entries
+    val keyed = sourceEntries.map { entry ->
         val key = when (val source = entry.key) {
             is String -> {
                 if (!budget.text(source.length) || !names.add(source)) return null
@@ -497,19 +522,6 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 if (!decimal.isFinite() || !decimals.add(identity)) return null
                 CValue.Decimal(decimal)
             }
-            // These final value types preserve both their Variant tag and every signed 32-bit component.
-            is Vector2i -> CValue.Prop(Vector2iValue(source))
-            is Vector3i -> CValue.Prop(Vector3iValue(source))
-            is Vector4i -> CValue.Prop(Vector4iValue(source))
-            is Rect2i -> CValue.Prop(Rect2iValue(source))
-            is Color -> {
-                // The engine stores RGBA as Float32 and considers both signs of zero the same key.
-                val channels = listOf(source.r.toFloat(), source.g.toFloat(), source.b.toFloat(), source.a.toFloat())
-                if (channels.any { !it.isFinite() }) return null
-                val identity = channels.map { if (it == 0f) 0f else it }
-                if (!colors.add(identity)) return null
-                CValue.Prop(ColorValue(source))
-            }
             is List<*> -> {
                 val items = debugArrayKeyTexts(source, depth + 1, budget) ?: return null
                 if (!arrays.add(items)) return null
@@ -517,16 +529,31 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
             }
             is Boolean -> CValue.Flag(source)
             null -> CValue.Nil
-            else -> return null
+            else -> {
+                val (kind, parts) = mathComponents(source) ?: return null
+                if (!kind.integer) {
+                    // Authored Doubles can overflow the Variant's Float32 components. File snapshots
+                    // already came through that wire format and may carry native NaN or infinity keys.
+                    if (fileSnapshot == null && parts.any { !it.toFloat().isFinite() }) return null
+                    if (!reals.add(DebugRealKey(kind, parts.map(::float32KeyBits)))) return null
+                }
+                CValue.Prop(mathPropOf(kind, parts))
+            }
         }
+        if (!key.matchesDebugDictionaryBuiltin(keyBuiltin)) return null
         key to entry
     }
     val entries = keyed.map { (key, entry) ->
-        key to (debugCollectionItem(entry.value, depth + 1, budget) ?: return null)
+        val item = debugCollectionItem(entry.value, depth + 1, budget) ?: return null
+        if (!item.matchesDebugDictionaryBuiltin(valueBuiltin)) return null
+        key to item
     }
-    return if (entries.all { (key, _) -> key is CValue.Text })
+    return if (keyBuiltin == VariantType.NIL && valueBuiltin == VariantType.NIL &&
+        entries.all { (key, _) -> key is CValue.Text }) {
         CValue.Entries(entries.map { (key, item) -> (key as CValue.Text).value to item })
-    else CValue.FileDictionary(entries)
+    } else {
+        CValue.FileDictionary(entries, keyBuiltin.value, valueBuiltin.value)
+    }
 }
 
 private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
@@ -538,7 +565,7 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
             CValue.Items(value.map { debugCollectionItem(it, depth + 1, budget) ?: return null })
         }
         is Map<*, *> -> {
-            if (value::class !in inspectableMapClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
+            if (value !is FileDictionarySnapshot && value::class !in inspectableMapClasses) return CValue.Text(DEBUG_COLLECTION_UNAVAILABLE)
             debugDictionary(value, depth, budget)
         }
         else -> null

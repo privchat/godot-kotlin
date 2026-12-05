@@ -54,7 +54,7 @@ private fun validImportText(text: String): Boolean =
     text.length <= 4096 && '\u0000' !in text
 
 private fun checkedImportSchema(
-    schema: EditorImportSchema, maximumUsage: Long, allowMath: Boolean = false,
+    schema: EditorImportSchema, maximumUsage: Long,
 ): List<Pair<EditorImportSchema.Option, CValue>>? {
     if (schema.options.size > MAX_VALUE_ROW_SIZE) return null
     val names = HashSet<String>()
@@ -63,12 +63,12 @@ private fun checkedImportSchema(
             option.hint.value !in 0L until PropertyHint.MAX.value || !validImportText(option.hintString) ||
             option.usage !in 0L..maximumUsage
         ) return null
-        option to (editorImportCell(option.defaultValue, allowMath) ?: return null)
+        option to (editorImportCell(option.defaultValue, allowMath = true) ?: return null)
     }
 }
 
 internal fun editorImportSchemaItems(schema: EditorImportSchema): List<CValue.Entries>? =
-    checkedImportSchema(schema, UInt.MAX_VALUE.toLong(), allowMath = true)?.map { (option, value) ->
+    checkedImportSchema(schema, UInt.MAX_VALUE.toLong())?.map { (option, value) ->
         CValue.Entries(listOf(
             "name" to CValue.Text(option.name),
             "default_value" to value,
@@ -84,19 +84,17 @@ internal fun publishSceneImportSchema(
     append: (VariantType, String, Any, PropertyHint, String, Long) -> Unit,
 ): Boolean {
     val rows = checkedImportSchema(schema, Int.MAX_VALUE.toLong()) ?: return false
-    for ((option, _) in rows) {
+    for ((option, cell) in rows) {
         val (type, value) = when (val default = option.defaultValue) {
             is EditorImportValue.Toggle -> VariantType.BOOL to default.value
             is EditorImportValue.Integer -> VariantType.INT to default.value
             is EditorImportValue.Decimal -> VariantType.FLOAT to default.value
             is EditorImportValue.Text -> VariantType.STRING to default.value
             is EditorImportValue.Name -> VariantType.STRING_NAME to default.value
-            is EditorImportValue.Vector2i,
-            is EditorImportValue.Vector2,
-            is EditorImportValue.Vector3,
-            is EditorImportValue.Vector3i,
-            is EditorImportValue.Rect2i,
-            is EditorImportValue.Color -> return false
+            is EditorImportValue.Math -> {
+                val kind = ((cell as CValue.Prop).value as MathPropValue).kind
+                VariantType(kind.variantType.toLong()) to default.value
+            }
         }
         append(type, option.name, value, option.hint, option.hintString, option.usage)
     }
@@ -109,17 +107,15 @@ internal fun editorImportCell(value: EditorImportValue, allowMath: Boolean = fal
     is EditorImportValue.Decimal -> value.value.takeIf(Double::isFinite)?.let { CValue.Decimal(it) }
     is EditorImportValue.Text -> value.value.takeIf(::validImportText)?.let { CValue.Text(it) }
     is EditorImportValue.Name -> value.value.text.takeIf(::validImportText)?.let { CValue.Name(it) }
-    is EditorImportValue.Vector2i -> if (allowMath) editorImportMath(Vector2iValue(value.value)) else null
-    is EditorImportValue.Vector2 -> if (allowMath) editorImportMath(Vector2Value(value.value)) else null
-    is EditorImportValue.Vector3 -> if (allowMath) editorImportMath(Vector3Value(value.value)) else null
-    is EditorImportValue.Vector3i -> if (allowMath) editorImportMath(Vector3iValue(value.value)) else null
-    is EditorImportValue.Rect2i -> if (allowMath) editorImportMath(Rect2iValue(value.value)) else null
-    is EditorImportValue.Color -> if (allowMath) editorImportMath(ColorValue(value.value)) else null
+    is EditorImportValue.Math -> if (allowMath) {
+        mathComponents(value.value)?.let { (kind, components) ->
+            if (validEditorImportMath(kind, components)) CValue.Prop(mathPropOf(kind, components)) else null
+        }
+    } else null
 }
 
-private fun editorImportMath(value: MathPropValue): CValue.Prop? =
-    value.takeIf { math -> math.kind.integer || math.components().all { it.toFloat().isFinite() } }
-        ?.let { CValue.Prop(it) }
+private fun validEditorImportMath(kind: MathKind, components: DoubleArray): Boolean =
+    kind.integer || components.all { it.toFloat().isFinite() }
 
 internal fun editorImportValue(value: CValue): EditorImportValue? = when (value) {
     is CValue.Flag -> EditorImportValue.Toggle(value.value)
@@ -127,14 +123,20 @@ internal fun editorImportValue(value: CValue): EditorImportValue? = when (value)
     is CValue.Decimal -> value.value.takeIf(Double::isFinite)?.let { EditorImportValue.Decimal(it) }
     is CValue.Text -> value.value.takeIf(::validImportText)?.let { EditorImportValue.Text(it) }
     is CValue.Name -> value.value.takeIf(::validImportText)?.let { EditorImportValue.Name(StringName(it)) }
-    is CValue.Prop -> when (val property = value.value) {
-        is Vector2iValue -> if (editorImportMath(property) != null) EditorImportValue.Vector2i(property.value) else null
-        is Vector2Value -> if (editorImportMath(property) != null) EditorImportValue.Vector2(property.value) else null
-        is Vector3Value -> if (editorImportMath(property) != null) EditorImportValue.Vector3(property.value) else null
-        is Vector3iValue -> if (editorImportMath(property) != null) EditorImportValue.Vector3i(property.value) else null
-        is Rect2iValue -> if (editorImportMath(property) != null) EditorImportValue.Rect2i(property.value) else null
-        is ColorValue -> if (editorImportMath(property) != null) EditorImportValue.Color(property.value) else null
+    is CValue.Prop -> readEditorImportMath(value.value)
+    else -> null
+}
+
+
+private fun readEditorImportMath(property: PropValue): EditorImportValue.Math? {
+    if (property !is MathPropValue || !validEditorImportMath(property.kind, property.components())) return null
+    return when (property) {
+        is Vector2iValue -> EditorImportValue.Vector2i(property.value)
+        is Vector2Value -> EditorImportValue.Vector2(property.value)
+        is Vector3Value -> EditorImportValue.Vector3(property.value)
+        is Vector3iValue -> EditorImportValue.Vector3i(property.value)
+        is Rect2iValue -> EditorImportValue.Rect2i(property.value)
+        is ColorValue -> EditorImportValue.Color(property.value)
         else -> null
     }
-    else -> null
 }

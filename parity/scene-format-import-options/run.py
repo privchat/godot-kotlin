@@ -17,13 +17,13 @@ def compare(engine, project, env, languages):
     name = "scene-format-import-options"
     scripts = {"csharp": "SceneFormatImportOptionsReference.cs", "kotlin": "kotlin_scene_format_options.kt"}
     expected = [
-        "CSHARP_SCENE_FORMAT_IMPORT_OPTIONS_SHARED types=true first=true duplicate=true wide=true visible=true "
+        "CSHARP_SCENE_FORMAT_IMPORT_OPTIONS_SHARED types=true first=true duplicate=true wide=true overflow=true visible=true "
         "hidden=true changed=true cleanup=true",
         "CSHARP_SCENE_FORMAT_IMPORT_OPTIONS_RESULT failures=0",
     ]
 
     def prepare(workspace):
-        for name in ("visible", "hidden", "duplicate", "wide_flags"):
+        for name in ("visible", "hidden", "duplicate", "wide_flags", "overflow"):
             (workspace / f"{name}.r156scene").write_text("scene\n")
         (workspace / "park.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>')
 
@@ -37,7 +37,7 @@ def compare(engine, project, env, languages):
         trial["artifacts"] = sorted(path.name for path in
             (reference.WORK / f"{name}-{language}" / ".godot/imported").glob("*.r156scene-*.scn"))
         trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected
-            and not trial["diagnostics"] and len(trial["artifacts"]) == 4)
+            and not trial["diagnostics"] and len(trial["artifacts"]) == 5)
         if language == "kotlin":
             trial["passed"] = trial["passed"] and trial["cleanup"] == reference.EXPECTED_KOTLIN_CLEANUP
     result["passed"] = all(result[language]["passed"] for language in languages)

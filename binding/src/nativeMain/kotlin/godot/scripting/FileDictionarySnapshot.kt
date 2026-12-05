@@ -140,6 +140,10 @@ class FileDictionarySnapshot internal constructor(
         }
     }
 
+    // Called on the exact binding-owned class after the debugger checks its item budget.
+    // The public entries view rebuilds and hashes every element before returning.
+    internal fun debugEntries(): Iterable<Map.Entry<Any?, Any?>> = Iterable { snapshot.entries.iterator() }
+
     override val entries: Set<Map.Entry<Any?, Any?>> get() = snapshot.map { Entry(it.key, it.value) }.toSet()
 
     private class Entry(override val key: Any?, override val value: Any?) : Map.Entry<Any?, Any?> {

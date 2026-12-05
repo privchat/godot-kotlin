@@ -3499,9 +3499,8 @@ internal fun readEditorImportValues(self: GDExtensionConstVariantPtr?): godot.sc
  * P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary as a [godot.scripting.SceneImportOptions]
  * deep copy. The walk is the bounded nested read the generated engine-API answers already use
  * ([ContainerNesting.allowing], at most [MAX_CONTAINER_NESTING] levels), applied to this one declared parameter type; the copy then
- * keeps only the value kinds P5-192 measured in real imports (int, float, bool, String/StringName, Nil, a string-keyed
- * Dictionary). The top-level nodes/root_script may hold a Script. Copy its Resource path without retaining
- * the Script. An Array, another object, a math value, a non-text key or a walk failure refuses the whole argument
+ * keeps the measured scalar values, bounded string-keyed dictionaries and the typed editor import math values. The top-level nodes/root_script may hold a Script. Copy its Resource path without retaining
+ * the Script. An Array, another object, an unsupported math value, a non-text key or a walk failure refuses the whole argument
  * (`container_fail`). No other parameter type reads nested containers: this reader is reached only through the
  * `SceneImportOptions` spelling.
  */
@@ -3529,6 +3528,7 @@ private fun sceneOptionsFrom(
             is CValue.Flag -> value.value
             is CValue.Text -> value.value
             is CValue.Nil -> null
+            is CValue.Prop -> (editorImportValue(value) as? godot.scripting.EditorImportValue.Math)?.value ?: return null
             is CValue.Entries -> sceneOptionsFrom(value.entries) ?: return null
             is CValue.Instance -> {
                 if (!topLevel || key != "nodes/root_script" || !NodeAccess.isClassOf(value.value, "Script")) return null

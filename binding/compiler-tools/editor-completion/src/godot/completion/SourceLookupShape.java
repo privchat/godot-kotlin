@@ -79,6 +79,7 @@ import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtWhenConditionInRange;
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern;
 import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
+import org.jetbrains.kotlin.psi.KtWhenEntry;
 import org.jetbrains.kotlin.psi.KtWhenExpression;
 import org.jetbrains.kotlin.psi.KtWhileExpressionBase;
 import org.jetbrains.kotlin.psi.ValueArgument;
@@ -905,6 +906,24 @@ public final class SourceLookupShape {
                     && binary.getOperationToken() == KtTokens.ELVIS && binary.getRight() == value;
         }
 
+        private static boolean conditionalArm(KtExpression expression) {
+            KtExpression arm = expression;
+            if (arm.getParent() instanceof KtBlockExpression block && block.getStatements().size() == 1)
+                arm = block;
+            var parent = arm.getParent();
+            if (parent instanceof KtWhenEntry entry) return entry.getExpression() == arm;
+            return parent != null && parent.getParent() instanceof KtIfExpression conditional
+                    && (conditional.getThen() == arm || conditional.getElse() == arm);
+        }
+
+        private static boolean terminatingArm(KtExpression arm) {
+            if (arm instanceof KtBlockExpression block && block.getStatements().size() == 1)
+                arm = block.getStatements().get(0);
+            return arm instanceof KtThrowExpression
+                    || arm instanceof KtReturnExpression returned && returned.getTargetLabel() == null
+                        && returned.getReturnedExpression() == null;
+        }
+
         private static boolean caughtRethrow(KtThrowExpression thrown) {
             // A catch containing only this rethrow has no local declaration that can
             // shadow its exception binding. The catch type still enters the proof.
@@ -1196,9 +1215,17 @@ public final class SourceLookupShape {
                                 && returned.getReturnedExpression() == null
                             || boundReceiverRoot(fallback, depth + 1));
             }
-            if (value instanceof KtIfExpression conditional)
-                return boundReceiverRoot(conditional.getThen(), depth + 1)
-                        && boundReceiverRoot(conditional.getElse(), depth + 1);
+            if (value instanceof KtIfExpression conditional) {
+                var then = conditional.getThen();
+                var alternate = conditional.getElse();
+                boolean thenTerminates = terminatingArm(then);
+                boolean alternateTerminates = terminatingArm(alternate);
+                // Only value-producing arms determine the receiver. The expression proof
+                // still visits every condition and the operands of terminating arms.
+                return (!thenTerminates || !alternateTerminates)
+                        && (thenTerminates || boundReceiverRoot(then, depth + 1))
+                        && (alternateTerminates || boundReceiverRoot(alternate, depth + 1));
+            }
             if (value instanceof KtWhenExpression choice) return boundWhenResult(choice, depth + 1);
             if (value instanceof KtTryExpression attempt) {
                 var catches = attempt.getCatchClauses();
@@ -1225,7 +1252,9 @@ public final class SourceLookupShape {
             try {
                 var subject = choice.getSubjectVariable();
                 return (subject == null || bindReceiverResultLocal(subject))
-                        && entries.stream().allMatch(entry -> boundReceiverRoot(entry.getExpression(), depth));
+                        && entries.stream().anyMatch(entry -> !terminatingArm(entry.getExpression()))
+                        && entries.stream().allMatch(entry -> terminatingArm(entry.getExpression())
+                            || boundReceiverRoot(entry.getExpression(), depth));
             } finally {
                 frames.pop();
             }
@@ -1674,10 +1703,11 @@ public final class SourceLookupShape {
                     return authoredLambdaLabel.equals(returned.getLabelName())
                             && (result == null || expression(result, false, nested));
                 return returned.getTargetLabel() == null
-                        && (result == null ? elvisFallback(returned) : expression(result, false, nested));
+                        && (result == null ? elvisFallback(returned) || conditionalArm(returned)
+                            : expression(result, false, nested));
             }
             if (!selector && value instanceof KtThrowExpression thrown
-                    && (elvisFallback(thrown) || caughtRethrow(thrown))) {
+                    && (elvisFallback(thrown) || caughtRethrow(thrown) || conditionalArm(thrown))) {
                 return expression(thrown.getThrownExpression(), false, nested);
             }
             if (!selector && value instanceof KtTryExpression attempt) return tryScope(attempt, nested);

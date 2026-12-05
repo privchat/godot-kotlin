@@ -56,6 +56,18 @@ class KotlinFileIntegralKeys : Node() {
         }
     }
 
+    fun debug_floating_dictionary_boundaries(): Boolean {
+        val distinct = linkedMapOf<Any, Long>(
+            Vector2(0.1, 1.0) to 1L, Vector2(0.0, 1.0) to 2L, Vector3(0.0, 1.0, 0.0) to 3L,
+        )
+        val roundedAlias = linkedMapOf(Vector2(0.1, 1.0) to 1L, Vector2(0.1f.toDouble(), 1.0) to 2L)
+        val signedZeroAlias = linkedMapOf(Rect2(0.0, 0.0, 2.0, 3.0) to 1L, Rect2(-0.0, 0.0, 2.0, 3.0) to 2L)
+        val overflow = mapOf(Vector3(1e100, 0.0, 0.0) to 4L)
+        val nanKey = mapOf(Vector2(Double.NaN, 0.0) to 5L)
+        return distinct.size == 3 && roundedAlias.size == 2 && signedZeroAlias.size == 2 &&
+            overflow.size == 1 && nanKey.size == 1
+    }
+
     fun rejects_duplicate_math_keys(target: String): Boolean {
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {

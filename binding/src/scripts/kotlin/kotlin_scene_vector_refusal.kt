@@ -7,7 +7,7 @@ import godot.scripting.Godot
 import godot.scripting.Node
 import godot.scripting.SceneImportOptions
 import godot.scripting.Tool
-import godot.scripting.Vector2i
+import godot.scripting.Vector2
 
 @Tool
 class KotlinSceneVectorRefusal : EditorSceneFormatImporter() {
@@ -16,7 +16,7 @@ class KotlinSceneVectorRefusal : EditorSceneFormatImporter() {
     fun _get_import_options(path: String): EditorImportSchema = EditorImportSchema(
         if (path.endsWith(".r190scene")) listOf(
             EditorImportSchema.Option("sibling", EditorImportValue.Toggle(true)),
-            EditorImportSchema.Option("crop_extent", EditorImportValue.Vector2i(Vector2i(2, 3))),
+            EditorImportSchema.Option("crop_extent", EditorImportValue.Vector2(Vector2(Double.MAX_VALUE, 3.0))),
         ) else emptyList(),
     )
 

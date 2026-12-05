@@ -9,13 +9,17 @@ sealed interface EditorImportValue {
     data class Decimal(val value: Double) : EditorImportValue
     data class Text(val value: String) : EditorImportValue
     data class Name(val value: StringName) : EditorImportValue
-    /** Two native signed Int32 components for EditorImportPlugin options. */
-    data class Vector2i(val value: godot.scripting.Vector2i) : EditorImportValue
-    data class Vector2(val value: godot.scripting.Vector2) : EditorImportValue
-    data class Vector3(val value: godot.scripting.Vector3) : EditorImportValue
-    data class Vector3i(val value: godot.scripting.Vector3i) : EditorImportValue
-    data class Rect2i(val value: godot.scripting.Rect2i) : EditorImportValue
-    data class Color(val value: godot.scripting.Color) : EditorImportValue
+    sealed interface Math : EditorImportValue {
+        val value: Any
+    }
+
+    /** Two native signed Int32 components. */
+    data class Vector2i(override val value: godot.scripting.Vector2i) : Math
+    data class Vector2(override val value: godot.scripting.Vector2) : Math
+    data class Vector3(override val value: godot.scripting.Vector3) : Math
+    data class Vector3i(override val value: godot.scripting.Vector3i) : Math
+    data class Rect2i(override val value: godot.scripting.Rect2i) : Math
+    data class Color(override val value: godot.scripting.Color) : Math
 }
 
 /** Declarations for `EditorImportPlugin._get_import_options` and `EditorSceneFormatImporter._get_import_options`.

@@ -436,6 +436,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 函数值与 invoke 返回值补全。真实 CodeEdit 在小型与 807 文件工程分别通过三项补全。扩展函数、扩展属性或参与解析的精确 invoke 重载超出索引预算时拒绝补全，保留未保存草稿和磁盘源文件。 [实跑证据](../logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
 
+提前退出分支中的接收者补全。真实 CodeEdit 在小型及 807 文件工程补全 if／when 表达式仍可返回的接收者，即使其他分支抛异常或直接返回。遗漏参与推断的精确重载、扩展函数或属性时拒绝补全，保留草稿和磁盘源文件。 [实跑证据](../logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -465,6 +467,8 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 清除指定骨骼分组的纹理。`SkeletonProfile.setTexture(groupIdx, null)` 清除一个分组的纹理并释放旧引用，保留相邻分组，向 BoneMap 转发变更。原生 Inspector 属性、只读配置保护和两种资源格式保存重载通过。Kotlin 与官方 C# 的 13 项结果一致。 [实跑证据](../logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)
 
 类型化导入选项保留数学值。EditorImportPlugin 可在原生导入面板读取和修改 Vector2、Vector2i、Vector3、Vector3i、Rect2i 与 Color。Kotlin、官方标准版和签名 C# 对照生成的三个 PNG 逐字节一致。无效类型或非有限分量保留上次成功产物，超出 Float32 的声明拒绝发布，验证注销清理及高级场景导入边界。 [实跑证据](../logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
+
+场景格式导入保留数学选项。EditorSceneFormatImporter 在原生场景导入设置发布和读取 Vector2、Vector2i、Vector3、Vector3i、Rect2i 与 Color。Kotlin、官方标准版和签名 C# 的共享场景行为一致，五份场景产物及 Float32 溢出、选项更新和注销清理已核对。文件导入数学选项也已纳入正式 C# 对照。 [实跑证据](../logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -507,6 +511,8 @@ API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有
 调试器保留 Translation 文本数组键。真实 Translation.messages 工作流在两个作者断点通过 15 项 Watch 检查。键和单元内容纳入共享预算，重复、嵌套、不可安全读取的数组或无效文本使整份预览拒绝展开。项目翻译数据保持正常。 [实跑证据](../logs/development/beta3-p0-main-callback-results-array-watch-profile-texture/manifest.json)
 
 调试器保留整数几何字典键。官方 beta3 无头调试在 FileAccess 字节往返的真实 Kotlin 停点通过九项 Watch。Vector2i、Vector3i、Vector4i 和 Rect2i 保留类型及 32 位坐标，包括整数边界和错误键拒绝。 [实跑证据](../logs/development/beta3-p0-main-lexical-invoke-integral-watch-import-math/manifest.json)
+
+调试器保留浮点几何字典键。官方 beta3 无头调试在两个 Kotlin 停点通过 30 项 Watch，覆盖 FileAccess 快照和作者字典、几何键与内置类型标签，以及 Float32 舍入和正负零导致的键冲突拒绝。 [实跑证据](../logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

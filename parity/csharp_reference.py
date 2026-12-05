@@ -823,6 +823,62 @@ def compare_typed_editor_import(binary, project, env, dev):
     return result
 
 
+def compare_editor_import_math_options(engine, project, env, dev, languages=("csharp", "kotlin")):
+    name = "editor-import-vector2i"
+    scripts = {"csharp": "EditorImportVectorReference.cs", "kotlin": "kotlin_editor_import_vector.kt"}
+    expected = [
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_EXTENSIONS packed=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I default=true first=true vector=true inspector=true refused=true recovered=true cleanup=true",
+        "CSHARP_EDITOR_IMPORT_VECTOR2I_RESULT failures=0",
+    ]
+
+    def prepare(workspace):
+        (workspace / "tiles.r190crop").write_text("fixture\n")
+        (workspace / "park.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>')
+        if (workspace / "scripts/kotlin_scene_vector_refusal.kt").exists():
+            (workspace / "scene.r190scene").write_text("fixture\n")
+
+    probe = (ROOT / "parity/editor-import-vector2i/probe.gd").read_text()
+    scene = ROOT / "test-project/scripts/kotlin_scene_vector_refusal.kt"
+    extra = (scene.name,) if scene.is_file() else ()
+    result = run_editor_asset_workflow(engine, project, env, dev, name, scripts, prepare,
+        editor_flags=("--disable-crash-handler",), languages=languages, probe_source=probe, extra_kotlin_scripts=extra)
+    record_editor_artifacts(result, name, "artifact-*.png")
+    for language in languages:
+        trial = result.get(language)
+        if not trial or trial.get("warmup_exit") != 0 or "trace" not in trial:
+            return result
+        raw = (LOGS / trial["log"]).read_text()
+        expected_error = "ERROR: Error importing 'res://tiles.r190crop'."
+        before, begin, tail = raw.partition("VECTOR2I_EXPECTED_INVALID_BEGIN")
+        interval, end, after = tail.partition("VECTOR2I_EXPECTED_INVALID_END")
+        trial["expected_refusal"] = bool(begin and end) and interval.count(expected_error) == 2
+        trial["diagnostics"] = dev.export_log_errors(before + after)
+        trial["expected_refusal_diagnostics"] = dev.export_log_errors(interval)
+        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected and trial["expected_refusal"]
+            and trial["expected_refusal_diagnostics"] == [expected_error, expected_error]
+            and not trial["diagnostics"] and len(trial["artifacts"]) == 3)
+        if language == "kotlin":
+            trial["metadata"] = prefixed(raw, "KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA")
+            trial["math_refusal"] = prefixed(raw, "KOTLIN_EDITOR_IMPORT_MATH_REFUSAL")
+            trial["scene_refusal"] = prefixed(raw, "KOTLIN_SCENE_IMPORT_MATH_SCHEMA_REFUSAL")
+            trial["scene_extensions"] = prefixed(raw, "KOTLIN_SCENE_VECTOR2I_EXTENSIONS")
+            wanted = dict(EXPECTED_KOTLIN_CLEANUP)
+            if extra:
+                wanted.update(instance_create="2", instance_free="2")
+                trial["passed"] = (trial["passed"]
+                    and trial["scene_refusal"] == ["KOTLIN_SCENE_IMPORT_MATH_SCHEMA_REFUSAL atomic=true cleanup=true"]
+                    and trial["scene_extensions"] == ["KOTLIN_SCENE_VECTOR2I_EXTENSIONS packed=true typed=true"])
+            trial["passed"] = (trial["passed"] and trial["cleanup"] == wanted
+                and trial["metadata"] == ["KOTLIN_EDITOR_IMPORT_VECTOR2I_METADATA typed=true"]
+                and trial["math_refusal"] == ["KOTLIN_EDITOR_IMPORT_MATH_REFUSAL before_dispatch=true schema_atomic=true"])
+    result["passed"] = all(result[language]["passed"] for language in languages)
+    if result["passed"] and len(languages) == 2:
+        result["artifacts_match"] = result["csharp"]["artifacts"] == result["kotlin"]["artifacts"]
+        result["passed"] = result["artifacts_match"]
+    return result
+
+
 def compare_editor_import(binary, project, env, dev):
     cs = WORK / "import-csharp"
     kt = WORK / "import-kotlin"
@@ -5800,12 +5856,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
                         help="local copy of the official Godot .NET archive")
+    parser.add_argument("--only-editor-import-math", action="store_true",
+                        help="run only the shared typed editor import math comparison")
     args = parser.parse_args()
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
     report = {"work": str(WORK), "passed": False}
-    save_report(report)
+    if not args.only_editor_import_math:
+        save_report(report)
     report["provenance"] = provenance(archive)
     binary, report["editor"] = unpack(archive, report["provenance"])
     sdk = subprocess.check_output([str(DOTNET), "--version"], text=True).strip()
@@ -5822,17 +5881,26 @@ def main():
     restored = sorted(p.name for p in (WORK / "nuget-packages").iterdir()) if (WORK / "nuget-packages").exists() else []
     report["nuget_restored_from_editor_nupkgs"] = restored
     if code != 0:
-        save_report(report)
+        if not args.only_editor_import_math:
+            save_report(report)
         raise SystemExit(f"dotnet build failed (exit {code}); see {LOGS / 'csharp-reference-build.log'}")
     # A fresh headless editor needs time for deferred work before exiting the first import.
     code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import", "--quit-after", "120"],
                          LOGS / "csharp-reference-import.log", env=env, timeout=600)
     steps.append({"step": "godot --headless --import --quit-after 120", "exit": code, "seconds": secs})
-    save_report(report)
+    if not args.only_editor_import_math:
+        save_report(report)
     if code != 0:
         raise SystemExit(f"Godot .NET import failed (exit {code}); see csharp-reference-import.log")
     sys.path.insert(0, str(ROOT))
     import dev  # the Kotlin side, exactly as dev.py check runs it
+    if args.only_editor_import_math:
+        result = compare_editor_import_math_options(binary, project, env, dev)
+        report.update(editor_import_math_options=result, passed=result["passed"])
+        target = LOGS / "csharp-reference-editor-import-math.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_EDITOR_IMPORT_MATH {'passed' if result['passed'] else 'FAILED'} -> {target}")
+        return 0 if result["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:
         cs_log = LOGS / f"csharp-reference-{scene}.log"
@@ -6426,6 +6494,9 @@ def main():
     typed_editor_import_report = compare_typed_editor_import(binary, project, env, dev)
     report["typed_editor_import"] = typed_editor_import_report
     print(f"typed_editor_import: {'passed' if typed_editor_import_report['passed'] else 'FAILED'}")
+    editor_import_math_report = compare_editor_import_math_options(binary, project, env, dev)
+    report["editor_import_math_options"] = editor_import_math_report
+    print(f"editor_import_math_options: {'passed' if editor_import_math_report['passed'] else 'FAILED'}")
     shape_cast_snapshots_report = compare_shape_cast_snapshots(binary, project, env, dev)
     report["shape_cast_snapshots"] = shape_cast_snapshots_report
     print(f"shape_cast_snapshots: {'passed' if shape_cast_snapshots_report['passed'] else 'FAILED'}")
@@ -6512,7 +6583,7 @@ def main():
     report["passed"] = report["passed"] and input_action_bindings_report["passed"]
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
-    report["passed"] = report["passed"] and typed_editor_import_report["passed"]
+    report["passed"] = report["passed"] and typed_editor_import_report["passed"] and editor_import_math_report["passed"]
     report["passed"] = report["passed"] and inspector_undo_redo_hook_report["passed"]
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
     report["passed"] = report["passed"] and editor_dock_relocation_report["passed"]
