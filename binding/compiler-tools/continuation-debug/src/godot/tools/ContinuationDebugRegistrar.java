@@ -1019,8 +1019,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var returnType = operator.getReturnType();
             var name = operator.getName().asString();
             boolean unitSet = name.equals("set") && returnType.equals(context.getIrBuiltIns().getUnitType());
-            // Keep the frame local to the inlined body. These operators have no callback or writeback
-            // target, and the IR body proof below preserves the local return and its finally.
+            // Keep the frame local to the inlined body. These operators take no callback,
+            // and the IR body proof below preserves local returns and finally.
             boolean scalarInlineOperator = isDebuggerScalar(returnType) && switch (name) {
                 case "unaryMinus", "unaryPlus", "not", "plus", "minus", "times", "div", "rem" -> true;
                 // privateMemberOperator has already proved the single formal shape.
@@ -1029,10 +1029,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 default -> false;
             };
             boolean longRange = isLongRangeMemberOperator(operator);
-            // The bound and right operand are proven Longs. The completed range remains in Kotlin.
-            boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator);
+            boolean longPlusAssign = isLongPlusAssign(operator);
+            // Unit mutations run inside the author body; there is no returned value to write back.
+            boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
+                unitSet || longPlusAssign;
             if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !longRange && !isLongPlusAssign(operator) &&
+                (!unitSet && !longRange && !longPlusAssign &&
                  !isScriptValuePlus(operator) &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
@@ -2185,7 +2187,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean explicitMembership = call.getOrigin() == null && isScalarMemberContains(callee);
             if ((!range && !assignment && !valuePlus && !infix && !valueCompare && !explicitMembership) ||
                 privateMemberOperator(callee) == null ||
-                (callee.isInline() && !range && !infix) || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
+                (callee.isInline() && !range && !infix && !assignment) || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
             var left = arguments.get(1);

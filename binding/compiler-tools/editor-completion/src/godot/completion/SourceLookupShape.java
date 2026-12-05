@@ -1200,7 +1200,8 @@ public final class SourceLookupShape {
             if (receiver instanceof KtCallExpression call) {
                 if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
-                if (call.getTypeArguments().isEmpty()
+                if (!(call.getCalleeExpression() instanceof KtParenthesizedExpression)
+                        && call.getTypeArguments().isEmpty()
                         && (authoredLambdaBody || owner != null || delegateValue
                             || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
                             || (binding(factory.getReferencedName()) != null
@@ -1252,8 +1253,11 @@ public final class SourceLookupShape {
             if (value instanceof KtSuperExpression parent) return inheritance && currentOwnerReceiver(parent);
             // An implicit invoke on a lexical value cannot turn into a package lookup.
             // The expression proof still visits the arguments and includes invoke overloads.
-            if (value instanceof KtCallExpression call)
-                return call.getCalleeExpression() instanceof KtNameReferenceExpression callee && boundCallable(callee);
+            if (value instanceof KtCallExpression call) {
+                var callee = call.getCalleeExpression();
+                if (callee instanceof KtParenthesizedExpression group) return boundReceiverRoot(group, depth + 1);
+                return callee instanceof KtNameReferenceExpression reference && boundCallable(reference);
+            }
             if (value instanceof KtParenthesizedExpression group)
                 return boundReceiverRoot(group.getExpression(), depth + 1);
             if (value instanceof KtBlockExpression block)
@@ -1747,6 +1751,17 @@ public final class SourceLookupShape {
             return expression(value, false, depth);
         }
 
+        private boolean groupedInvoke(KtCallExpression call, KtParenthesizedExpression callee, int depth) {
+            if (!call.getTypeArguments().isEmpty() || !call.getLambdaArguments().isEmpty()
+                    || call.getValueArguments().size() > 16 || !boundReceiverRoot(callee, 0)
+                    || !expression(callee, false, depth)) return false;
+            for (var argument : call.getValueArguments()) {
+                if (argument.getSpreadElement() != null || !expression(argument.getArgumentExpression(), false, depth))
+                    return false;
+            }
+            return true;
+        }
+
         private boolean expression(KtExpression value, boolean selector, int depth) {
             if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
             if (authoredLambdaBody && (value instanceof KtWhileExpressionBase
@@ -1820,7 +1835,10 @@ public final class SourceLookupShape {
             }
             if (value instanceof KtCallExpression call) {
                 names.add("invoke");
-                if (!(call.getCalleeExpression() instanceof KtNameReferenceExpression callee)) return false;
+                var calleeExpression = call.getCalleeExpression();
+                if (!selector && calleeExpression instanceof KtParenthesizedExpression group)
+                    return groupedInvoke(call, group, nested);
+                if (!(calleeExpression instanceof KtNameReferenceExpression callee)) return false;
                 if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) {
                     if (selector) return authoredLambdaCall(call, callee, nested, false);

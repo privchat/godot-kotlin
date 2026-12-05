@@ -669,33 +669,62 @@ private fun escapeGodotPipeArgument(argument: String): String = buildString {
 
 internal fun vcsRows(rows: List<CValue>) = CValue.Items(rows, GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong())
 
+private const val maxGitHistoryBytes = 1_048_576
+private const val gitHistoryFieldCount = 5
+
 private fun gitHistory(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
-    val count = args?.get(0)?.reinterpret<LongVar>()?.pointed?.value?.coerceIn(0, 500) ?: return
-    if (count == 0L) return
+    val count = args?.get(0)?.reinterpret<LongVar>()?.pointed?.value?.coerceIn(0, 500)?.toInt() ?: return
+    if (count == 0) return
     val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return
-    // An unborn branch has no history. Git inserts a newline between format records; %B preserves the body.
+    // An unborn branch has no history.
     if (runGit(project, "rev-parse", "--verify", "HEAD") == null) return
-    val output = gitRead(instance, "log", "--no-show-signature", "--no-color", "-n", count.toString(),
-        "--format=format:%x1e%H%x1f%an%x1f%at%x1f%ai%x1f%B", "HEAD", "--") ?: return
-    val rows = ArrayList<CValue>()
-    for (record in output.removePrefix("\u001e").split('\u001e')) {
-        val fields = record.split('\u001f', limit = 5)
-        if (fields.size != 5 || !gitOid.matches(fields[0])) {
+    val text = boundedGitHistory(project, count) ?: run {
+        report("KotlinGitStatus could not read bounded Git history")
+        return
+    }
+    val maximumFields = count * gitHistoryFieldCount
+    val fields = if (text.endsWith('\u0000')) text.dropLast(1).split('\u0000', limit = maximumFields + 1)
+        else emptyList()
+    if (fields.size !in gitHistoryFieldCount..maximumFields || fields.size % gitHistoryFieldCount != 0) {
+        report("KotlinGitStatus refused malformed history framing")
+        return
+    }
+    val rows = ArrayList<CValue>(fields.size / gitHistoryFieldCount)
+    for (start in fields.indices step gitHistoryFieldCount) {
+        val oid = fields[start]
+        val timestamp = fields[start + 2].toLongOrNull()
+        val zone = fields[start + 3].takeLast(5)
+        if (!gitOid.matches(oid) || timestamp == null || !gitTimezone.matches(zone)) {
             report("KotlinGitStatus refused malformed history")
             return
         }
-        val timestamp = fields[2].toLongOrNull() ?: return
-        val zone = fields[3].takeLast(5)
-        if (!gitTimezone.matches(zone)) return
         val minutes = (zone.substring(1, 3).toLong() * 60 + zone.substring(3).toLong()) *
             if (zone.startsWith('-')) -1 else 1
         rows.add(CValue.Entries(listOf(
-            "id" to CValue.Text(fields[0]), "author" to CValue.Text(fields[1]),
+            "id" to CValue.Text(oid), "author" to CValue.Text(fields[start + 1]),
             "unix_timestamp" to CValue.Number(timestamp), "offset_minutes" to CValue.Number(minutes),
-            "message" to CValue.Text(fields[4].trimEnd('\n')),
+            "message" to CValue.Text(fields[start + 4]),
         )))
     }
     fillVirtualArray(result, rows)
+}
+
+/** Git's NUL framing preserves literal separators in names and messages. OS.execute's line pipe drops NULs. */
+private fun boundedGitHistory(project: String, count: Int): String? = memScoped {
+    val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
+    val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
+    val directory = mkdtemp("$canonicalTemp/kotlin-git-history-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
+    val output = "$directory/log"
+    try {
+        val logged = runGitResult(project, "log", "--no-show-signature", "--no-notes", "--no-color", "--encoding=UTF-8",
+            "--max-count=$count", "-z", "--format=tformat:%H%x00%an%x00%at%x00%ai%x00%B", "HEAD", "--",
+            captureFile = output)
+        if (logged?.code != 0L) return null
+        readCanonicalLocalText(output, maxGitHistoryBytes)
+    } finally {
+        unlink(output)
+        rmdir(directory)
+    }
 }
 
 private val gitOid = Regex("(?:[a-f0-9]{40}|[a-f0-9]{64})")

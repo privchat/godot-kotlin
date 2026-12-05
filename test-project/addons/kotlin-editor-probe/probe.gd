@@ -19149,6 +19149,14 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var binary_result_ok := await _await_compiler_options(editor, binary_result, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var unary_result := call_header + "    (+panel).p5260Pick" + arithmetic_provider
 	var unary_result_ok := await _await_compiler_options(editor, unary_result, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var grouped_invoke_header := "package p5234.budget\nfun inspectGrouped(factory: P5260CallFactory, alternate: P5260CallFactory, panel: P5260CallableHolder, preferred: P5260Subject, flag: Boolean) {\n"
+	var grouped_invoke_suffix := invoke_suffix + "class P5260CallableHolder(val transform: (P5260Subject) -> P5260Subject)\n"
+	var grouped_invoke := grouped_invoke_header + "    (factory)(preferred).p5260Pick" + grouped_invoke_suffix
+	var grouped_invoke_ok := await _await_compiler_options(editor, grouped_invoke, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var conditional_invoke := grouped_invoke_header + "    (if (flag) factory else alternate)(preferred).p5260Pick" + grouped_invoke_suffix
+	var conditional_invoke_ok := await _await_compiler_options(editor, conditional_invoke, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var property_invoke := grouped_invoke_header + "    (panel.transform)(preferred).p5260Pick" + grouped_invoke_suffix
+	var property_invoke_ok := await _await_compiler_options(editor, property_invoke, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
@@ -19163,7 +19171,8 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		" terminating_if=", terminating_if_ok, " terminating_when=", terminating_when_ok,
 		" labeled_extension=", labeled_extension_ok, " labeled_owner=", labeled_owner_ok, " explicit_super=", explicit_super_ok,
 		" inferred_sibling=", inferred_sibling_ok, " inferred_active=", inferred_active_ok, " inferred_unrelated=", inferred_unrelated_ok,
-		" infix_result=", infix_result_ok, " binary_result=", binary_result_ok, " unary_result=", unary_result_ok)
+		" infix_result=", infix_result_ok, " binary_result=", binary_result_ok, " unary_result=", unary_result_ok,
+		" grouped_invoke=", grouped_invoke_ok, " conditional_invoke=", conditional_invoke_ok, " property_invoke=", property_invoke_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
 		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
 		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok \
@@ -19172,7 +19181,8 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		and terminating_if_ok and terminating_when_ok \
 		and labeled_extension_ok and labeled_owner_ok and explicit_super_ok \
 		and inferred_sibling_ok and inferred_active_ok and inferred_unrelated_ok \
-		and infix_result_ok and binary_result_ok and unary_result_ok
+		and infix_result_ok and binary_result_ok and unary_result_ok \
+		and grouped_invoke_ok and conditional_invoke_ok and property_invoke_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

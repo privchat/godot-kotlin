@@ -583,6 +583,14 @@ def prefixed(text, prefix):
     return [line for line in text.splitlines() if line.startswith(prefix)]
 
 
+def kotlin_runtime_hashes(dev):
+    return {
+        "engine_sha256": sha256(dev.ENGINE),
+        "deployed_library_sha256": sha256(dev.DEPLOYED),
+        "built_library_sha256": sha256(dev.BUILT) if dev.BUILT.is_file() else None,
+    }
+
+
 def save_report(report):
     (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -5988,7 +5996,9 @@ def main():
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
-    report = {"work": str(WORK), "passed": False}
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    report = {"work": str(WORK), "base_commit": head.stdout.strip() if head.returncode == 0 else None,
+              "tools_lock_sha256": sha256(ROOT / "tools.lock.json"), "passed": False}
     if full_reference:
         save_report(report)
     report["provenance"] = provenance(archive)
@@ -6011,7 +6021,7 @@ def main():
             save_report(report)
         raise SystemExit(f"dotnet build failed (exit {code}); see {LOGS / 'csharp-reference-build.log'}")
     # A fresh headless editor needs time for deferred work before exiting the first import.
-    code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import", "--quit-after", "120"],
+    code, _, secs = run([str(binary), "--headless", "--disable-crash-handler", "--path", str(project), "--import", "--quit-after", "120"],
                          LOGS / "csharp-reference-import.log", env=env, timeout=600)
     steps.append({"step": "godot --headless --import --quit-after 120", "exit": code, "seconds": secs})
     if full_reference:
@@ -6020,6 +6030,23 @@ def main():
         raise SystemExit(f"Godot .NET import failed (exit {code}); see csharp-reference-import.log")
     sys.path.insert(0, str(ROOT))
     import dev  # the Kotlin side, exactly as dev.py check runs it
+    starting_hashes = kotlin_runtime_hashes(dev)
+    report["kotlin_runtime"] = {
+        "engine_version": subprocess.check_output([str(dev.ENGINE), "--headless", "--version"], text=True).strip(),
+        "begin": starting_hashes,
+        "deployed_matches_build": starting_hashes["deployed_library_sha256"] == starting_hashes["built_library_sha256"],
+    }
+
+    def finish_runtime_report():
+        try:
+            ending_hashes = kotlin_runtime_hashes(dev)
+        except OSError as error:
+            report["kotlin_runtime"]["read_error"] = str(error)
+            ending_hashes = None
+        stable = starting_hashes == ending_hashes
+        report["kotlin_runtime"].update(end=ending_hashes, unchanged=stable)
+        report["passed"] = report["passed"] and stable
+
     if args.only_editor_import_math:
         file_import = compare_editor_import_math_options(binary, project, env, dev)
         scene_import = compare_scene_format_import_options(binary, project, env, dev)
@@ -6031,6 +6058,7 @@ def main():
                       advanced_scene_options=advanced_scene,
                       passed=all(case["passed"] for case in (file_import, scene_import, companion_import,
                                                             scene_post_import, advanced_scene)))
+        finish_runtime_report()
         target = LOGS / "csharp-reference-editor-import-math.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_EDITOR_IMPORT_MATH {'passed' if report['passed'] else 'FAILED'} -> {target}")
@@ -6040,6 +6068,7 @@ def main():
         plugin = compare_editor_export_plugin_options(binary, project, env, dev)
         report.update(export_preset_options=preset, editor_export_plugin_options=plugin,
                       passed=preset["passed"] and plugin["passed"])
+        finish_runtime_report()
         target = LOGS / "csharp-reference-editor-export-options.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_EDITOR_EXPORT_OPTIONS {'passed' if report['passed'] else 'FAILED'} -> {target}")
@@ -6752,6 +6781,7 @@ def main():
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
     report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"] and sprite_blank_frames_report["passed"] and packed_mesh_surfaces_report["passed"] and randomizer_null_streams_report["passed"] and tab_null_icons_report["passed"] and graph_port_resources_report["passed"] and codeedit_gutter_resources_report["passed"] and option_button_resources_report["passed"] and skeleton_damping_curves_report["passed"] and meshdata_metadata_report["passed"] and packed_morph_transfer_report["passed"] and physics_shape_data_report["passed"] and method_key_snapshots_report["passed"]
+    finish_runtime_report()
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "

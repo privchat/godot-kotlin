@@ -34,16 +34,18 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 括号表达式调用结果的补全**。真实 CodeEdit 在 7 和 807 文件工程验证括号内函数值、条件选择的函数值和属性函数值。四项精确补全、42 项前缀回归和四处精确跳转通过。缺少扩展函数、属性或更精确的 invoke 声明时拒绝相关结果，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
+
+- [x] **P0-03 · 内联索引写入和原地累加的作者调试帧**。官方 beta3 验证 6 个私有内联索引写入和 Long 原地累加停点，覆盖声明断点、单步进入、跳回准确的调用者行、参数及副作用顺序。44 个相邻停点通过。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
+
+- [x] **P0-06 · 原生 Git 历史保留控制字符**。原生 Godot Git 面板保留含控制字符的有效提交标题、正文和作者，以及单行和空消息的相邻记录。标准版与签名 .NET 版均正确显示四条记录和选中提交的差异，索引、引用及工作区均保留原字节。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
+
+- [x] **P0-07 · 官方 C# 对照记录实际运行产物**。导出选项对照记录实跑的标准引擎、部署的 Kotlin 动态库、构建产物和工具锁的 SHA-256。验收首尾产物一致，Kotlin 与官方 C# 导出专项通过。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
+
 - [x] **P0-01／02 · 运算结果的成员补全**。真实 CodeEdit 在 807 文件工程补全有作用域证明的中缀、二元及一元运算结果。共四项精确菜单，缺少扩展函数、属性或竞争的精确重载时拒绝补全，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
 - [x] **P0-03 · 内联区间和中缀调用的作者调试帧**。官方 beta3 远程调试通过六个内联 Long 中缀和区间停点，覆盖声明断点、单步进出、准确调用者行、源参数与求值顺序，跨实例调用继续走原行为。33 个相邻回归停点通过。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
 - [x] **P0-04／05／07 · 导出选项覆盖十六种数学值**。Kotlin、官方标准版与签名 C# 的实际插件导出核对十六种数学值的默认值、作者值及策略覆盖，Debug、Release 等六类 PCK 子进程均通过。真实自定义平台回调验证 Basis 和 Projection 的编辑、配置保留及导出拒绝。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
-
-- [x] **P0-01／02 · 属性 setter 内的精确跨文件导航**。真实 CodeEdit 在 278 文件工程识别显式或推断属性类型、setter 参数和后备字段赋值，四个目标定位到准确声明行。错误实参、不可见构造参数及遗漏精确候选时拒绝跳转，保留草稿和文件。 [实跑证据](logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
-
-- [x] **P0-03 · 内联比较、包含与索引读取的作者调试帧**。官方 beta3 验证私有标量 compareTo、contains 和 get 的八个预期远程停点，覆盖声明断点、单步与调用者局部状态。相邻非内联比较和索引回归通过 80 个停点，保持不透明对象比较的拒绝边界。 [实跑证据](logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
-
-- [x] **P0-04／05／07 · 导出选项保留颜色、矩形和三维变换**。Kotlin 导出插件的原生预设与策略覆盖保留 Color、Rect2i 和 Transform3D。拒绝非有限或窄化溢出，原始预设值保持独立。Kotlin、官方标准版与签名 C# 都通过 Debug、Release 等六种 PCK 子进程，核对真实导出内容与校验值。 [实跑证据](logs/development/beta3-p0-main-setter-navigation-inline-lookup-export-math/manifest.json)
 
 较早批次和原始验收链接见[已具备能力](docs/COMPLETED_CAPABILITIES.md#逐项历史验收)。

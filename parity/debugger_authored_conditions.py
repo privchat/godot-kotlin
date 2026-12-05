@@ -1585,11 +1585,9 @@ def private_member_plusassign_negative(source):
     declaration = next(i for i, text in lines if "fun ContinuationMemberCell.plusAssign(value: Long)" in text)
     inlined = next(i for i, text in lines if "inline assignment body" in text)
     resumed = next(i for i, text in lines if "assignment negative resume" in text)
-    return {
-        "anchors": [declaration, declaration + 1, inlined, resumed],
-        "calls": [[function]], "results": ["12:8:i:m"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"value": None, "continuationTrace": "i"})]
+    return inline_member_operator_frame(source, function, [declaration, declaration + 1, inlined - 1, inlined, resumed],
+                                        "plusAssign", "12:8:i:m", formals=(("value", 5),),
+                                        invocation_marker="inlined += 5L", after="i")
 
 
 def stored_lambda_snapshot(source):
@@ -4142,7 +4140,7 @@ def private_member_long_range_negative(source):
     resumed = next(i for i, text in lines if "// member range negatives" in text)
     return inline_member_operator_frame(source, function, [closed, closed + 1, opened, opened + 1,
                                                           inlined - 1, inlined, resumed],
-                                        "rangeTo", "4:3:4:I:co", formal=("upper", 4))
+                                        "rangeTo", "4:3:4:I:co", formals=(("upper", 4),))
 
 
 def member_extension_when_membership(source):
@@ -4456,7 +4454,7 @@ def private_member_infix_negative(source):
     inlined = next(i for i, text in lines if "inline infix body" in text)
     resumed = next(i for i, text in lines if "private infix negative return" in text)
     return inline_member_operator_frame(source, function, [merge, merge + 1, inlined - 1, inlined, resumed],
-                                        "inlineMerge", "12:8:fhi:m", "sum", 12, ("right", 5),
+                                        "inlineMerge", "12:8:fhi:m", "sum", 12, formals=(("right", 5),),
                                         before="fh", after="fhi")
 
 
@@ -5717,9 +5715,9 @@ def private_member_prefix_frame(source, throwing=False):
 
 
 def inline_member_operator_frame(source, function, anchors, operator, result, caller_local=None, caller_value=None,
-                                 formal=None, *, before="", after="I"):
+                                 *, formals=(), invocation_marker="val inlined =", before="", after="I"):
     declaration, body, resumed = anchors[-3:]
-    invocation = next(i for i, text in method_lines(source, function) if "val inlined =" in text)
+    invocation = next(i for i, text in method_lines(source, function) if invocation_marker in text)
     rows = (
         (declaration, operator, before, None),
         (body, operator, before, None),
@@ -5729,10 +5727,8 @@ def inline_member_operator_frame(source, function, anchors, operator, result, ca
     if caller_local is not None:
         for local, (_, _, _, value) in zip(variables, rows, strict=True):
             local[caller_local] = value
-    if formal:
-        name, actual = formal
-        for index, local in enumerate(variables):
-            local[name] = actual if index < 2 else None
+    for index, local in enumerate(variables):
+        local.update((name, actual if index < 2 else None) for name, actual in formals)
     return {
         "anchors": anchors[:-2],
         "step_after": [declaration],
@@ -5745,7 +5741,7 @@ def inline_member_operator_frame(source, function, anchors, operator, result, ca
             [6, STORE, body, operator, STORE, invocation, function],
             [3, STORE, resumed, function],
         ],
-        "unique_locals": [name for name in (caller_local, formal[0] if formal else None) if name is not None],
+        "unique_locals": ([caller_local] if caller_local is not None else []) + [name for name, _ in formals],
     }, [([STORE, line, name], local) for (line, name, _, _), local in zip(rows, variables, strict=True)]
 
 
@@ -5796,7 +5792,7 @@ def private_member_binary_negative(source):
               "inline declaration", "inline body", "negatives")
     anchors = [next(i for i, text in enumerate(source, 1) if text.rstrip().endswith("// binary frame " + label))
                for label in labels]
-    return inline_member_operator_frame(source, function, anchors, "plus", "7:5:I:L", "different", 7, ("delta", 3))
+    return inline_member_operator_frame(source, function, anchors, "plus", "7:5:I:L", "different", 7, formals=(("delta", 3),))
 
 
 def private_member_arithmetic_frames(source):
@@ -5855,7 +5851,7 @@ def private_member_arithmetic_negative(source):
     anchors = [marked[f"{operator} {stage}"] for operator in ("minus", "times", "div", "rem")
                for stage in ("declaration", "local", "snapshot", "result")]
     anchors.extend((marked["inline declaration"], marked["inline body"], resumed))
-    return inline_member_operator_frame(source, function, anchors, "rem", "21:75:5:1:2:I:MTDQ", "reduced", 21, ("modulus", 4))
+    return inline_member_operator_frame(source, function, anchors, "rem", "21:75:5:1:2:I:MTDQ", "reduced", 21, formals=(("modulus", 4),))
 
 
 def private_member_ordering_frames(source):
@@ -5919,7 +5915,7 @@ def private_member_ordering_negative(source):
                for stage in ("declaration", "local", "snapshot", "result")]
     anchors.extend((marked["inline declaration"], marked["inline body"], resumed))
     return inline_member_operator_frame(source, function, anchors, "compareTo", "true:true:true:N:WI",
-                                        "lower", True, ("limit", 20), after="N")
+                                        "lower", True, formals=(("limit", 20),), after="N")
 
 
 def private_member_lookup_frames(source):
@@ -6036,11 +6032,11 @@ def private_member_index_set_negative(source):
     marked = {text.split("// indexed set frame ", 1)[1]: line for line, text in enumerate(source, 1)
               if "// indexed set frame " in text}
     resumed = marked["negatives"]
-    return {
-        "anchors": [marked[stage] for stage in ("declaration", "local", "snapshot", "store", "inline", "negatives")],
-        "calls": [[function]], "results": ["37:35:I:SW"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"continuationTrace": "I", "previous": None, "assigned value": None})]
+    anchors = [marked[stage] for stage in ("declaration", "local", "snapshot", "store")]
+    anchors.extend((marked["inline"] - 1, marked["inline"], resumed))
+    return inline_member_operator_frame(source, function, anchors, "set", "37:35:I:SW",
+                                        formals=(("slot", 2), ("value", 3)),
+                                        invocation_marker="inlineBoard[2] = 3L")
 
 
 def selector_chain_locals(source):
