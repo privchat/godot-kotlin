@@ -16319,6 +16319,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_floating_geometry_key_locals.py"),
                        "--log", str(LOGS / "debugger-floating-geometry-key-locals-engine.log")],
                       "debugger-floating-geometry-key-locals", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_packed_dictionary_keys.py"),
+                       "--log", str(LOGS / "debugger-packed-dictionary-keys-engine.log")],
+                      "debugger-packed-dictionary-keys", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "text-predicates", "--log", str(LOGS / "debugger-text-predicates-engine.log")],
                       "debugger-text-predicates", timeout=150).strip())

@@ -13,37 +13,6 @@ import dev
 from parity import csharp_reference as reference
 
 
-def compare(engine, project, env, languages):
-    name = "scene-format-import-options"
-    scripts = {"csharp": "SceneFormatImportOptionsReference.cs", "kotlin": "kotlin_scene_format_options.kt"}
-    expected = [
-        "CSHARP_SCENE_FORMAT_IMPORT_OPTIONS_SHARED types=true first=true duplicate=true wide=true overflow=true visible=true "
-        "hidden=true changed=true cleanup=true",
-        "CSHARP_SCENE_FORMAT_IMPORT_OPTIONS_RESULT failures=0",
-    ]
-
-    def prepare(workspace):
-        for name in ("visible", "hidden", "duplicate", "wide_flags", "overflow"):
-            (workspace / f"{name}.r156scene").write_text("scene\n")
-        (workspace / "park.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>')
-
-    probe = (ROOT / "parity/scene-format-import-options/probe.gd").read_text()
-    result = reference.run_editor_asset_workflow(engine, project, env, dev, name, scripts, prepare,
-        editor_flags=("--disable-crash-handler",), languages=languages, probe_source=probe)
-    for language in languages:
-        trial = result.get(language)
-        if not trial or "trace" not in trial:
-            return result
-        trial["artifacts"] = sorted(path.name for path in
-            (reference.WORK / f"{name}-{language}" / ".godot/imported").glob("*.r156scene-*.scn"))
-        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected
-            and not trial["diagnostics"] and len(trial["artifacts"]) == 5)
-        if language == "kotlin":
-            trial["passed"] = trial["passed"] and trial["cleanup"] == reference.EXPECTED_KOTLIN_CLEANUP
-    result["passed"] = all(result[language]["passed"] for language in languages)
-    return result
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new output directory")
@@ -94,7 +63,7 @@ def main():
             reference.LOGS / "official-engine-codesign.log")
         report["kotlin_engine_codesign_exit"] = codesign
         kotlin_provenance = report["kotlin_built_deploy_match"] and codesign == 0
-    report["cases"] = compare(engine, project, env, languages)
+    report["cases"] = reference.compare_scene_format_import_options(engine, project, env, dev, languages)
     report["passed"] = report["cases"]["passed"] and kotlin_provenance
     (output / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report))

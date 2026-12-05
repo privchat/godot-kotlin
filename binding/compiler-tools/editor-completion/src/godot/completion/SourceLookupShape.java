@@ -283,7 +283,7 @@ public final class SourceLookupShape {
         private int localFunctionDepth;
         private boolean write;
         private boolean instanceReceiver;
-        private boolean topLevelExtensionReceiver;
+        private String topLevelExtensionLabel;
         private Binding selectedBinding;
         private Binding selectedTypeBinding;
         private PsiElement envelope;
@@ -328,10 +328,10 @@ public final class SourceLookupShape {
             scope.effects = function.hasModifier(KtTokens.SUSPEND_KEYWORD) || !function.getContextParameters().isEmpty();
             if (owner != null && !scope.ownerSignature()) return null;
             if (extensionReceiver != null) {
-                if (!scope.type(extensionReceiver)) return null;
+                if (function.getName() == null || !scope.type(extensionReceiver)) return null;
                 // Retain the written receiver for FIR dispatch of unqualified and explicit calls.
                 // Any context argument types join the same closure below.
-                scope.topLevelExtensionReceiver = true;
+                scope.topLevelExtensionLabel = function.getName();
                 scope.receiverChain = true;
             }
             if (function.getTypeReference() != null && !scope.type(function.getTypeReference())) return null;
@@ -589,9 +589,14 @@ public final class SourceLookupShape {
             if (owner.getDeclarations().size() > 32) return false;
             for (var declaration : owner.getDeclarations()) {
                 if (declaration instanceof KtNamedFunction member) {
+                    var result = member.getTypeReference();
+                    // A block-bodied function declares Unit when it has no return type.
+                    // Expression bodies must still supply their written result type for this proof.
+                    boolean knownResult = result == null
+                            ? member.getBodyExpression() instanceof KtBlockExpression : type(result);
                     if (member.getReceiverTypeReference() != null || !member.getTypeParameters().isEmpty()
                             || !member.getContextReceivers().isEmpty() || member.getContextParameters().size() > 8
-                            || !type(member.getTypeReference()) || member.getValueParameters().size() > 16) return false;
+                            || !knownResult || member.getValueParameters().size() > 16) return false;
                     for (var parameter : member.getContextParameters()) {
                         if (!authoredContext(parameter) || !type(parameter.getTypeReference())) return false;
                     }
@@ -1094,13 +1099,15 @@ public final class SourceLookupShape {
         private boolean receiver(KtExpression receiver, int depth) {
             if (depth > 6) return false;
             if (receiver instanceof KtThisExpression explicitThis) {
-                if (topLevelExtensionReceiver)
-                    return !authoredLambdaBody && explicitThis.getTargetLabel() == null;
-                return currentOwnerReceiver(explicitThis);
+                if (!explicitThisReceiver(explicitThis)) return false;
+                receiverChain = true;
+                return true;
             }
             if (receiver instanceof KtSuperExpression parent) {
                 var qualifier = parent.getSuperTypeQualifier();
-                return inheritance && currentOwnerReceiver(parent) && (qualifier == null || type(qualifier));
+                if (!inheritance || !currentOwnerReceiver(parent) || (qualifier != null && !type(qualifier))) return false;
+                receiverChain = true;
+                return true;
             }
             if (receiver instanceof KtParenthesizedExpression group) return receiver(group.getExpression(), depth + 1);
             if (receiver instanceof KtIfExpression conditional && conditional.getElse() == null) return false;
@@ -1189,6 +1196,9 @@ public final class SourceLookupShape {
                 var localBinding = binding(local.getReferencedName());
                 return localBinding != null && !localBinding.namedFunction();
             }
+            // Explicit dispatch has a value receiver even when the instance has no local name.
+            if (value instanceof KtThisExpression explicitThis) return explicitThisReceiver(explicitThis);
+            if (value instanceof KtSuperExpression parent) return inheritance && currentOwnerReceiver(parent);
             // An implicit invoke on a lexical value cannot turn into a package lookup.
             // The expression proof still visits the arguments and includes invoke overloads.
             if (value instanceof KtCallExpression call)
@@ -1294,6 +1304,12 @@ public final class SourceLookupShape {
         private boolean bindReceiverResultLocal(KtProperty property) {
             return !property.isVar() && property.getInitializer() != null && property.getModifierList() == null
                     && bindName(property.getNameIdentifier());
+        }
+
+        private boolean explicitThisReceiver(KtThisExpression receiver) {
+            if (topLevelExtensionLabel == null) return currentOwnerReceiver(receiver);
+            return !authoredLambdaBody && (receiver.getTargetLabel() == null
+                    || topLevelExtensionLabel.equals(receiver.getLabelName()));
         }
 
         private boolean currentOwnerReceiver(KtExpressionWithLabel receiver) {
@@ -1418,7 +1434,7 @@ public final class SourceLookupShape {
 
         private boolean qualifiedFactory(KtQualifiedExpression access, int depth) {
             if (!(access instanceof KtDotQualifiedExpression) || authoredLambdaBody || owner != null
-                    || delegateValue || topLevelExtensionReceiver || effects || namedLocalScope
+                    || delegateValue || topLevelExtensionLabel != null || effects || namedLocalScope
                     || !(access.getSelectorExpression() instanceof KtCallExpression call)
                     || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
                     || factory == use || !call.getTypeArguments().isEmpty() || !call.getLambdaArguments().isEmpty()
@@ -1449,7 +1465,7 @@ public final class SourceLookupShape {
         }
 
         private boolean unimportedFactory(KtNameReferenceExpression reference) {
-            if (topLevelExtensionReceiver || effects || namedLocalScope) return false;
+            if (topLevelExtensionLabel != null || effects || namedLocalScope) return false;
             String name = reference.getReferencedName();
             // The imported proof owns explicitly bound names, including ambiguous imports.
             if (!SIMPLE_NAME.matcher(name).matches() || hasExplicitImport(name)) return false;

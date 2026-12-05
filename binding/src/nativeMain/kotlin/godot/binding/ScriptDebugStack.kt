@@ -6,6 +6,7 @@ import godot.api.VariantType
 import godot.gdext.*
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.NodePath
+import godot.scripting.PackedArrayKey
 import godot.scripting.StringName
 import godot.scripting.float32KeyBits
 import kotlinx.cinterop.*
@@ -438,21 +439,34 @@ private fun debugPathKey(path: NodePath): String? = memScoped {
     }
 }
 
+private fun debugKeyTextIsValid(text: String, budget: DebugCollectionBudget): Boolean {
+    if (!budget.text(text.length) || '\u0000' in text) return false
+    if (text.any(Char::isSurrogate)) {
+        try {
+            text.encodeToByteArray(throwOnInvalidSequence = true)
+        } catch (_: kotlin.text.CharacterCodingException) {
+            return false
+        }
+    }
+    return true
+}
+
 private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollectionBudget): List<String>? {
     // Translation.messages exposes Array keys as detached text lists. Never walk an author-defined list.
     if (key::class !in inspectableListClasses || !budget.enter(depth, key.size)) return null
     return key.map { item ->
         val text = item as? String ?: return null
-        if (!budget.text(text.length) || '\u0000' in text) return null
-        if (text.any(Char::isSurrogate)) {
-            try {
-                text.encodeToByteArray(throwOnInvalidSequence = true)
-            } catch (_: kotlin.text.CharacterCodingException) {
-                return null
-            }
-        }
+        if (!debugKeyTextIsValid(text, budget)) return null
         text
     }
+}
+
+private fun debugPackedDictionaryKey(key: PackedArrayKey, depth: Int, budget: DebugCollectionBudget): CValue? {
+    // PackedArrayKey owns a detached list and retains the Variant type for empty arrays and identical contents.
+    val array = key.array
+    if (!budget.enter(depth, array.size)) return null
+    for (item in array.values) if (item is String && !debugKeyTextIsValid(item, budget)) return null
+    return array.containerValue()
 }
 
 private fun CValue.matchesDebugDictionaryBuiltin(builtin: VariantType): Boolean {
@@ -490,6 +504,7 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     val names = HashSet<String>()
     val paths = HashSet<String>()
     val arrays = HashSet<List<String>>()
+    val packedArrays = HashSet<PackedArrayKey>()
     val reals = HashSet<DebugRealKey>()
     val sourceEntries = fileSnapshot?.debugEntries() ?: value.entries
     val keyed = sourceEntries.map { entry ->
@@ -521,6 +536,11 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 val identity = if (decimal == 0.0) 0.0 else decimal
                 if (!decimal.isFinite() || !decimals.add(identity)) return null
                 CValue.Decimal(decimal)
+            }
+            is PackedArrayKey -> {
+                val packed = debugPackedDictionaryKey(source, depth + 1, budget) ?: return null
+                if (!packedArrays.add(source)) return null
+                packed
             }
             is List<*> -> {
                 val items = debugArrayKeyTexts(source, depth + 1, budget) ?: return null

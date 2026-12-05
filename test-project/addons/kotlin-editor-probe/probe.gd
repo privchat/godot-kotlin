@@ -19124,6 +19124,14 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var terminating_if_ok := await _await_compiler_options(editor, terminating_if, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var terminating_when := branch_prefix + "    (when { flag -> panel.current; else -> { return } })" + branch_suffix
 	var terminating_when_ok := await _await_compiler_options(editor, terminating_when, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var labeled_extension := "package p5234.budget\nfun P5260Subject.inspectExplicit() {\n    this@inspectExplicit.p5260Pick\n}\n"
+	var labeled_extension_ok := await _await_compiler_options(editor, labeled_extension, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var explicit_owner := "package p5234.budget\nclass P5260CompletionOwner : P5260CompletionProvider {\n    fun inspectExplicit(preferred: P5260Subject) {\n"
+	var explicit_provider := "\n    }\n}\ninterface P5260CompletionProvider {\n    fun produce(value: P5260Subject): P5260Subject = value\n    fun p5260PickExact() = 260\n}\n"
+	var labeled_owner := explicit_owner + "        this@P5260CompletionOwner.p5260Pick" + explicit_provider
+	var labeled_owner_ok := await _await_compiler_options(editor, labeled_owner, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var explicit_super := explicit_owner + "        super<P5260CompletionProvider>.produce(preferred).p5260Pick" + explicit_provider
+	var explicit_super_ok := await _await_compiler_options(editor, explicit_super, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
@@ -19135,13 +19143,15 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		" typed_call=", typed_call_ok, " spread_call=", spread_call_ok,
 		" trailing_result=", trailing_result_ok, " named_result=", named_result_ok,
 		" operator_result=", operator_result_ok, " function_result=", function_result_ok,
-		" terminating_if=", terminating_if_ok, " terminating_when=", terminating_when_ok)
+		" terminating_if=", terminating_if_ok, " terminating_when=", terminating_when_ok,
+		" labeled_extension=", labeled_extension_ok, " labeled_owner=", labeled_owner_ok, " explicit_super=", explicit_super_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
 		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
 		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok \
 		and elvis_return_ok and elvis_throw_ok and destructured_if_ok and destructured_try_ok and typed_call_ok and spread_call_ok \
 		and trailing_result_ok and named_result_ok and operator_result_ok and function_result_ok \
-		and terminating_if_ok and terminating_when_ok
+		and terminating_if_ok and terminating_when_ok \
+		and labeled_extension_ok and labeled_owner_ok and explicit_super_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

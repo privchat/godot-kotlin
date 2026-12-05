@@ -63,7 +63,7 @@ private fun checkedImportSchema(
             option.hint.value !in 0L until PropertyHint.MAX.value || !validImportText(option.hintString) ||
             option.usage !in 0L..maximumUsage
         ) return null
-        option to (editorImportCell(option.defaultValue, allowMath = true) ?: return null)
+        option to (editorImportCell(option.defaultValue) ?: return null)
     }
 }
 
@@ -101,17 +101,15 @@ internal fun publishSceneImportSchema(
     return true
 }
 
-internal fun editorImportCell(value: EditorImportValue, allowMath: Boolean = false): CValue? = when (value) {
+internal fun editorImportCell(value: EditorImportValue): CValue? = when (value) {
     is EditorImportValue.Toggle -> CValue.Flag(value.value)
     is EditorImportValue.Integer -> CValue.Number(value.value)
     is EditorImportValue.Decimal -> value.value.takeIf(Double::isFinite)?.let { CValue.Decimal(it) }
     is EditorImportValue.Text -> value.value.takeIf(::validImportText)?.let { CValue.Text(it) }
     is EditorImportValue.Name -> value.value.text.takeIf(::validImportText)?.let { CValue.Name(it) }
-    is EditorImportValue.Math -> if (allowMath) {
-        mathComponents(value.value)?.let { (kind, components) ->
-            if (validEditorImportMath(kind, components)) CValue.Prop(mathPropOf(kind, components)) else null
-        }
-    } else null
+    is EditorImportValue.Math -> mathComponents(value.value)?.let { (kind, components) ->
+        if (validEditorImportMath(kind, components)) CValue.Prop(mathPropOf(kind, components)) else null
+    }
 }
 
 private fun validEditorImportMath(kind: MathKind, components: DoubleArray): Boolean =

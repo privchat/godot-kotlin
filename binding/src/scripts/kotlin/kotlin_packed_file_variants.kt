@@ -56,6 +56,16 @@ class KotlinPackedFileVariants : Node() {
         return "typed=" + typed + " ordinary=" + ordinary + " keys=" + keys
     }
 
+    fun debug_packed_dictionary_boundaries(): Boolean {
+        val budgetEdge = mapOf(PackedArray.int32(List(63) { 1L }).asDictionaryKey() to 1L)
+        val overItems = mapOf(PackedArray.int32(List(64) { 1L }).asDictionaryKey() to 2L)
+        val overText = mapOf(PackedArray.strings(listOf("x".repeat(4097))).asDictionaryKey() to 3L)
+        val invalidText = mapOf(PackedArray.strings(listOf("\uD800")).asDictionaryKey() to 4L)
+        val rawPacked = mapOf(PackedArray.int32(listOf(1L)) to 5L)
+        return budgetEdge.size == 1 && overItems.size == 1 && overText.size == 1 &&
+            invalidText.size == 1 && rawPacked.size == 1
+    }
+
     fun rejects_invalid_keys(target: String): Boolean {
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {

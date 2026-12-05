@@ -4,6 +4,22 @@ extends EditorPlugin
 const SCRIPT := "@SCRIPT@"
 const MANIFEST := "res://manifest.r153manifest"
 const PAYLOAD := "res://payload.r153payload"
+const DEFAULT_MATH := {
+	"offset": Vector2(0.25, -0.5),
+	"extent": Vector2i(2, 3),
+	"direction": Vector3(-1, 0.5, 0.25),
+	"anchor": Vector3i(-2147483648, 0, 2147483647),
+	"region": Rect2i(1, 2, 3, 4),
+	"tint": Color.RED,
+}
+const COMPOSED_MATH := {
+	"offset": Vector2(-0.75, 0.5),
+	"extent": Vector2i(4, 7),
+	"direction": Vector3(0.5, -0.25, -1),
+	"anchor": Vector3i(2147483647, 1, -2147483648),
+	"region": Rect2i(-1, 6, 2, 3),
+	"tint": Color.LIME,
+}
 var importer: EditorImportPlugin
 
 func _enter_tree() -> void:
@@ -34,7 +50,7 @@ func run() -> void:
 		get_tree().quit(1)
 		return
 	var before: int = importer.call("child_calls")
-	var initial := imported_name(PAYLOAD) == "body:initial:1.0" and before == 1
+	var initial := imported_name(PAYLOAD) == "body:initial:1.0" and before == 1 and verify_math(config(PAYLOAD), DEFAULT_MATH)
 	var late: bool = importer.call("outside_scope")
 	var observed: Array[PackedStringArray] = []
 	var collect := func(paths: PackedStringArray): observed.append(paths)
@@ -47,7 +63,7 @@ func run() -> void:
 	print("COMPANION_KOTLIN_LEGACY_LIMIT=", importer.has_method("legacy_limit") and language_control)
 	var saved := config(PAYLOAD)
 	var artifact_path: String = saved.get_value("remap", "path", "") if saved != null else ""
-	var metadata: bool = verify_metadata(saved)
+	var metadata: bool = verify_metadata(saved) and verify_math(saved, COMPOSED_MATH)
 	var artifact: bool = not artifact_path.is_empty() and imported_name(PAYLOAD) == "body:配套:2.5" \
 		and imported_name(MANIFEST) == "compose"
 	var before_child := FileAccess.get_file_as_bytes(PAYLOAD + ".import")
@@ -64,7 +80,8 @@ func run() -> void:
 	var reference := weakref(importer)
 	unregister()
 	var cleanup := await release_ref(reference)
-	var reload := verify_metadata(config(PAYLOAD)) and imported_name(PAYLOAD) == "body:配套:2.5"
+	var reloaded_config := config(PAYLOAD)
+	var reload := verify_metadata(reloaded_config) and verify_math(reloaded_config, COMPOSED_MATH) and imported_name(PAYLOAD) == "body:配套:2.5"
 	var passed := initial and late and native_signals and composed and language_control and metadata and artifact \
 		and quiet_rejection and cleanup and reload
 	print("CSHARP_EDITOR_COMPANION_IMPORT_SHARED initial=", initial, " late=", late, " signals=", native_signals,
@@ -80,6 +97,15 @@ func config(path: String) -> ConfigFile:
 func imported_name(path: String) -> String:
 	var resource := ResourceLoader.load(path, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
 	return resource.resource_name if resource != null else ""
+
+func verify_math(cfg: ConfigFile, expected: Dictionary) -> bool:
+	if cfg == null:
+		return false
+	for key in expected:
+		var value: Variant = cfg.get_value("params", key, null)
+		if typeof(value) != typeof(expected[key]) or value != expected[key]:
+			return false
+	return true
 
 func verify_metadata(cfg: ConfigFile) -> bool:
 	if cfg == null or typeof(cfg.get_value("params", "caption", null)) != TYPE_STRING_NAME \

@@ -81,6 +81,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 显式 this 和 super 接收者补全**。真实 CodeEdit 在小型和 807 文件工程补全带标签的类与扩展接收者，以及显式父接口调用的返回值。缺少精确父接口、扩展函数或属性时拒绝补全，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
+
+- [x] **P0-03 · 调试器保留打包数组字典键**。官方 beta3 无头调试在两个 Kotlin 停点通过 29 项 Watch。保留空的及内容相同的不同原生 Packed 类型、文件快照型别和类型化字典值，拒绝超预算、含无效文本或缺少键型别的原始列表。 [实跑证据](logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
+
+- [x] **P0-04／05／07 · 伴随资源导入保留数学覆盖项**。EditorImportPlugin.importCompanion 同步重导入时保留六种原生数学值。Kotlin、官方标准版与签名 C# 的九项行为一致，子资源逐字节相同。无效数学覆盖在子导入器派发前拒绝，既有产物、来源信息及回调清理已核对。正式 C# 回归新增场景格式导入和五份场景产物摘要。 [实跑证据](logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
+
 - [x] **P0-01／02 · 提前退出分支中的接收者补全**。真实 CodeEdit 在小型及 807 文件工程补全 if／when 表达式仍可返回的接收者，即使其他分支抛异常或直接返回。遗漏参与推断的精确重载、扩展函数或属性时拒绝补全，保留草稿和磁盘源文件。 [实跑证据](logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
 
 - [x] **P0-03 · 调试器保留浮点几何字典键**。官方 beta3 无头调试在两个 Kotlin 停点通过 30 项 Watch，覆盖 FileAccess 快照和作者字典、几何键与内置类型标签，以及 Float32 舍入和正负零导致的键冲突拒绝。 [实跑证据](logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
