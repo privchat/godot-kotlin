@@ -80,6 +80,7 @@ func run() -> void:
 	var reference := weakref(importer)
 	unregister()
 	var cleanup := await release_ref(reference)
+	cleanup = await settle_scan(fs) and cleanup
 	var reloaded_config := config(PAYLOAD)
 	var reload := verify_metadata(reloaded_config) and verify_math(reloaded_config, COMPOSED_MATH) and imported_name(PAYLOAD) == "body:配套:2.5"
 	var passed := initial and late and native_signals and composed and language_control and metadata and artifact \
@@ -89,6 +90,21 @@ func run() -> void:
 		" cleanup=", cleanup, " reload=", reload)
 	print("CSHARP_EDITOR_COMPANION_IMPORT_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)
+
+func settle_scan(filesystem: EditorFileSystem) -> bool:
+	# The source edits and importer removal can queue work after reimport_files returns.
+	filesystem.scan()
+	var idle_frames := 0
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		if filesystem.is_scanning():
+			idle_frames = 0
+		else:
+			idle_frames += 1
+			if idle_frames >= 3:
+				return true
+	return false
 
 func config(path: String) -> ConfigFile:
 	var result := ConfigFile.new()

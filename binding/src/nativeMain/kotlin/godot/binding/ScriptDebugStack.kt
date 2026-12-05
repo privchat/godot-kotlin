@@ -4,7 +4,12 @@ package godot.binding
 
 import godot.api.VariantType
 import godot.gdext.*
+import godot.scripting.ArrayDictionaryKey
+import godot.scripting.DictionaryVariantKey
+import godot.scripting.EmptyCallable
 import godot.scripting.FileDictionarySnapshot
+import godot.scripting.PackedArray
+import godot.scripting.RID
 import godot.scripting.NodePath
 import godot.scripting.PackedArrayKey
 import godot.scripting.StringName
@@ -420,6 +425,7 @@ private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budg
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
+    is ArrayDictionaryKey, is DictionaryVariantKey -> debugCompoundKey(value, depth, budget)
     is List<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
@@ -461,12 +467,52 @@ private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollection
     }
 }
 
+private fun debugPackedKeyFits(array: PackedArray, depth: Int, budget: DebugCollectionBudget): Boolean =
+    budget.enter(depth, array.size) && array.values.all { it !is String || debugKeyTextIsValid(it, budget) }
+
 private fun debugPackedDictionaryKey(key: PackedArrayKey, depth: Int, budget: DebugCollectionBudget): CValue? {
     // PackedArrayKey owns a detached list and retains the Variant type for empty arrays and identical contents.
-    val array = key.array
-    if (!budget.enter(depth, array.size)) return null
-    for (item in array.values) if (item is String && !debugKeyTextIsValid(item, budget)) return null
-    return array.containerValue()
+    return if (debugPackedKeyFits(key.array, depth, budget)) key.array.containerValue() else null
+}
+
+/** Validate the detached graph before the serialization helpers can consult an owner or Script handle. */
+private fun debugCompoundKeyFits(value: Any?, depth: Int, budget: DebugCollectionBudget): Boolean = when (value) {
+    is ArrayDictionaryKey -> {
+        if (value.elementType == VariantType.OBJECT || value.elementClassName.isNotEmpty() ||
+            value.elementScript != null || !budget.canEnter(depth, value.sizeWithChildren.toLong())) false
+        else {
+            val items = value.elements
+            budget.enter(depth, items.size) && items.all { debugCompoundKeyFits(it, depth + 1, budget) }
+        }
+    }
+    is DictionaryVariantKey -> {
+        if (value.keyType == VariantType.OBJECT || value.valueType == VariantType.OBJECT ||
+            value.keyClassName.isNotEmpty() || value.valueClassName.isNotEmpty() ||
+            value.keyScript != null || value.valueScript != null ||
+            !budget.canEnter(depth, value.sizeWithChildren.toLong())) false
+        else {
+            val entries = value.variantEntries
+            budget.enter(depth, entries.size) && entries.all { (key, item) ->
+                debugCompoundKeyFits(key, depth + 1, budget) && debugCompoundKeyFits(item, depth + 1, budget)
+            }
+        }
+    }
+    is PackedArray -> debugPackedKeyFits(value, depth, budget)
+    is PackedArrayKey -> debugPackedKeyFits(value.array, depth, budget)
+    is String -> debugKeyTextIsValid(value, budget)
+    is StringName -> debugKeyTextIsValid(value.text, budget)
+    is NodePath -> debugKeyTextIsValid(value.path, budget)
+    null, is Boolean, is Byte, is Short, is Int, is Long, is Float, is Double, is RID -> true
+    else -> value === EmptyCallable || mathComponents(value) != null
+}
+
+private fun debugCompoundKey(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
+    if (!debugCompoundKeyFits(value, depth, budget)) return null
+    return when (value) {
+        is ArrayDictionaryKey -> value.containerKey()
+        is DictionaryVariantKey -> value.containerKey()
+        else -> null
+    }
 }
 
 private fun CValue.matchesDebugDictionaryBuiltin(builtin: VariantType): Boolean {
@@ -503,7 +549,8 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     val decimals = HashSet<Double>()
     val names = HashSet<String>()
     val paths = HashSet<String>()
-    val arrays = HashSet<List<String>>()
+    val arrays = HashSet<ArrayDictionaryKey>()
+    val dictionaries = HashSet<DictionaryVariantKey>()
     val packedArrays = HashSet<PackedArrayKey>()
     val reals = HashSet<DebugRealKey>()
     val sourceEntries = fileSnapshot?.debugEntries() ?: value.entries
@@ -542,9 +589,19 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
                 if (!packedArrays.add(source)) return null
                 packed
             }
+            is ArrayDictionaryKey -> {
+                val wrapped = debugCompoundKey(source, depth + 1, budget) ?: return null
+                if (!arrays.add(source)) return null
+                wrapped
+            }
+            is DictionaryVariantKey -> {
+                val wrapped = debugCompoundKey(source, depth + 1, budget) ?: return null
+                if (!dictionaries.add(source)) return null
+                wrapped
+            }
             is List<*> -> {
                 val items = debugArrayKeyTexts(source, depth + 1, budget) ?: return null
-                if (!arrays.add(items)) return null
+                if (!arrays.add(ArrayDictionaryKey(items))) return null
                 CValue.Items(items.map { CValue.Text(it) })
             }
             is Boolean -> CValue.Flag(source)
@@ -617,6 +674,11 @@ internal fun debugValue(value: Any?): CValue {
     if (value is BorrowedDebugObject) {
         val id = value.instanceId
         return if (id != 0L) CValue.Prop(EncodedDebugObjectId(id)) else CValue.Nil
+    }
+    if (value is ArrayDictionaryKey || value is DictionaryVariantKey) {
+        return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->
+            debugCompoundKey(value, 0, budget)
+        }
     }
     snapshotDebugTuple(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }

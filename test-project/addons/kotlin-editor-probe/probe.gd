@@ -19132,6 +19132,14 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var labeled_owner_ok := await _await_compiler_options(editor, labeled_owner, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var explicit_super := explicit_owner + "        super<P5260CompletionProvider>.produce(preferred).p5260Pick" + explicit_provider
 	var explicit_super_ok := await _await_compiler_options(editor, explicit_super, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var inferred_sibling := explicit_owner.replace("    fun inspectExplicit", "    fun inferred(value: P5260Subject) = super<P5260CompletionProvider>.produce(value)\n    fun inspectExplicit")
+	inferred_sibling += "        this.inferred(preferred).p5260Pick" + explicit_provider
+	var inferred_sibling_ok := await _await_compiler_options(editor, inferred_sibling, 4, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var inferred_active := explicit_owner.replace(") {\n", ") = ") + "super<P5260CompletionProvider>.produce(preferred).p5260Pick"
+	inferred_active += explicit_provider.replace("\n    }\n}", "\n}")
+	var inferred_active_ok := await _await_compiler_options(editor, inferred_active, 2, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var inferred_unrelated := labeled_owner.replace("    fun inspectExplicit", "    fun identity(value: P5260Subject) = value\n    fun inspectExplicit")
+	var inferred_unrelated_ok := await _await_compiler_options(editor, inferred_unrelated, 4, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
@@ -19144,14 +19152,16 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		" trailing_result=", trailing_result_ok, " named_result=", named_result_ok,
 		" operator_result=", operator_result_ok, " function_result=", function_result_ok,
 		" terminating_if=", terminating_if_ok, " terminating_when=", terminating_when_ok,
-		" labeled_extension=", labeled_extension_ok, " labeled_owner=", labeled_owner_ok, " explicit_super=", explicit_super_ok)
+		" labeled_extension=", labeled_extension_ok, " labeled_owner=", labeled_owner_ok, " explicit_super=", explicit_super_ok,
+		" inferred_sibling=", inferred_sibling_ok, " inferred_active=", inferred_active_ok, " inferred_unrelated=", inferred_unrelated_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
 		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
 		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok \
 		and elvis_return_ok and elvis_throw_ok and destructured_if_ok and destructured_try_ok and typed_call_ok and spread_call_ok \
 		and trailing_result_ok and named_result_ok and operator_result_ok and function_result_ok \
 		and terminating_if_ok and terminating_when_ok \
-		and labeled_extension_ok and labeled_owner_ok and explicit_super_ok
+		and labeled_extension_ok and labeled_owner_ok and explicit_super_ok \
+		and inferred_sibling_ok and inferred_active_ok and inferred_unrelated_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

@@ -13,34 +13,6 @@ import dev
 from parity import csharp_reference as reference
 
 
-def compare(engine, project, env, languages):
-    name = "scene-post-import-options"
-    scripts = {"csharp": "ScenePostImportOptionsReference.cs", "kotlin": "kotlin_scene_post_import_options.kt"}
-    expected = ["CSHARP_SCENE_POST_IMPORT_OPTIONS baseline=true defaults=true duplicate=true wide=true "
-                "edited=true released=true removed=true"]
-
-    def prepare(workspace):
-        asset = json.loads((ROOT / "parity/csharp-scene-subresources/scene.gltf").read_text())
-        for label in ("valid", "duplicate", "wide"):
-            asset["nodes"][0]["name"] = "Post" + label.capitalize()
-            (workspace / f"post-{label}.gltf").write_text(json.dumps(asset) + "\n")
-
-    probe = (ROOT / "parity/scene-post-import-options/probe.gd").read_text()
-    result = reference.run_editor_asset_workflow(engine, project, env, dev, name, scripts, prepare,
-        editor_flags=("--disable-crash-handler",), languages=languages, probe_source=probe)
-    reference.record_editor_artifacts(result, name, ".godot/imported/*.gltf-*.scn")
-    for language in languages:
-        trial = result.get(language)
-        if not trial or "trace" not in trial:
-            return result
-        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected
-            and not trial["diagnostics"] and len(trial["artifacts"]) == 3)
-        if language == "kotlin":
-            trial["passed"] = trial["passed"] and trial["cleanup"] == reference.EXPECTED_KOTLIN_CLEANUP
-    result["passed"] = all(result[language]["passed"] for language in languages)
-    return result
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new output directory")
@@ -91,7 +63,7 @@ def main():
             reference.LOGS / "official-engine-codesign.log")
         report["kotlin_engine_codesign_exit"] = codesign
         kotlin_provenance = report["kotlin_built_deploy_match"] and codesign == 0
-    report["cases"] = compare(engine, project, env, languages)
+    report["cases"] = reference.compare_scene_post_import_options(engine, project, env, dev, languages)
     report["passed"] = report["cases"]["passed"] and kotlin_provenance
     (output / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report))

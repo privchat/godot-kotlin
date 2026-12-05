@@ -589,20 +589,17 @@ public final class SourceLookupShape {
             if (owner.getDeclarations().size() > 32) return false;
             for (var declaration : owner.getDeclarations()) {
                 if (declaration instanceof KtNamedFunction member) {
-                    var result = member.getTypeReference();
-                    // A block-bodied function declares Unit when it has no return type.
-                    // Expression bodies must still supply their written result type for this proof.
-                    boolean knownResult = result == null
-                            ? member.getBodyExpression() instanceof KtBlockExpression : type(result);
                     if (member.getReceiverTypeReference() != null || !member.getTypeParameters().isEmpty()
                             || !member.getContextReceivers().isEmpty() || member.getContextParameters().size() > 8
-                            || !knownResult || member.getValueParameters().size() > 16) return false;
+                            || member.getValueParameters().size() > 16) return false;
                     for (var parameter : member.getContextParameters()) {
                         if (!authoredContext(parameter) || !type(parameter.getTypeReference())) return false;
                     }
                     for (var param : member.getValueParameters()) {
                         if (param.isVarArg() || param.hasDefaultValue() || !type(param.getTypeReference())) return false;
                     }
+                    var result = member.getTypeReference();
+                    if (result == null ? !inferredMemberResult(member) : !type(result)) return false;
                 } else if (declaration instanceof KtProperty property) {
                     if (property.getReceiverTypeReference() != null || !property.getContextParameters().isEmpty()) {
                         return false;
@@ -625,6 +622,26 @@ public final class SourceLookupShape {
                 }
             }
             return true;
+        }
+
+        private boolean inferredMemberResult(KtNamedFunction member) {
+            var body = member.getBodyExpression();
+            // A block body declares Unit. The active member's expression gets
+            // its own scope walk; a sibling's inferred result needs its own parameters.
+            if (body instanceof KtBlockExpression) return true;
+            if (body == null || body.getTextLength() > MAX_ENVELOPE) return false;
+            if (PsiTreeUtil.isAncestor(body, use, false)) return true;
+
+            frames.push(new TreeMap<>());
+            try {
+                for (var parameter : member.getContextParameters()) {
+                    var name = parameter.getNameIdentifier();
+                    if (!"_".equals(name.getText()) && !bind(name, parameter.getTypeReference())) return false;
+                }
+                return bindParameters(member.getValueParameters()) && expression(body, false, 0);
+            } finally {
+                frames.pop();
+            }
         }
 
         private boolean bind(PsiElement name, KtTypeReference type) {

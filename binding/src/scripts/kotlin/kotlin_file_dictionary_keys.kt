@@ -166,6 +166,26 @@ class KotlinFileDictionaryKeys : Node() {
         }
     }
 
+    fun debug_compound_dictionary_boundaries(): Boolean {
+        val forward = DictionaryVariantKey.create(listOf("a" to 1L, "b" to 2L), VariantType.STRING, VariantType.INT)
+        val reverse = DictionaryVariantKey.create(listOf("b" to 2L, "a" to 1L))
+        val asArray = ArrayDictionaryKey(listOf(forward), VariantType.DICTIONARY)
+        val mixed = linkedMapOf<Any, String>(
+            forward to "forward", reverse to "reverse", asArray to "array",
+            ArrayDictionaryKey(listOf(1L, null)) to "integer", ArrayDictionaryKey(listOf(1.0, null)) to "float",
+        )
+        val budgetEdge = mapOf(ArrayDictionaryKey(List(63) { 1L }, VariantType.INT) to "fits")
+        val overItems = mapOf(ArrayDictionaryKey(List(64) { 1L }, VariantType.INT) to "over")
+        val overText = mapOf(ArrayDictionaryKey(listOf("x".repeat(4097))) to "over")
+        val invalidText = ArrayDictionaryKey(listOf("\uD800"))
+        val aliased = linkedMapOf<Any, Long>(listOf("id") to 1L, ArrayDictionaryKey(listOf("id"), VariantType.STRING) to 2L)
+        val liveObjects = ArrayDictionaryKey(listOf(this), VariantType.OBJECT)
+        val liveSignals = mapOf(ArrayDictionaryKey(listOf(GodotSignal(instanceId, "ready"))) to "signal")
+        return budgetEdge.size == 1 && mixed.size == 5 && overItems.size == 1 && overText.size == 1 &&
+            invalidText.elements.size == 1 && aliased.size == 2 && liveObjects.elements.single() === this &&
+            liveSignals.size == 1
+    }
+
     fun rejects_key_writes(target: String): Boolean {
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {

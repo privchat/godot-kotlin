@@ -913,6 +913,45 @@ def compare_scene_format_import_options(engine, project, env, dev, languages=("c
     return result
 
 
+def compare_editor_companion_import(engine, project, env, dev, languages=("csharp", "kotlin")):
+    name = "editor-companion-import"
+    scripts = {"csharp": "EditorCompanionImportReference.cs", "kotlin": "kotlin_editor_companion_import.kt"}
+    expected = [
+        "CSHARP_EDITOR_COMPANION_IMPORT_SHARED initial=true late=true signals=true composed=true "
+        "metadata=true artifact=true rejected=true cleanup=true reload=true",
+        "CSHARP_EDITOR_COMPANION_IMPORT_RESULT failures=0",
+    ]
+
+    def prepare(workspace):
+        (workspace / "manifest.r153manifest").write_text("idle\n")
+        (workspace / "payload.r153payload").write_text("body\n")
+
+    probe = (ROOT / "parity/editor-companion-import/probe.gd").read_text()
+    result = run_editor_asset_workflow(engine, project, env, dev, name, scripts, prepare,
+        editor_flags=("--disable-crash-handler",), languages=languages, probe_source=probe)
+    for language in languages:
+        trial = result.get(language)
+        if not trial or "trace" not in trial:
+            return result
+        log = (LOGS / trial["log"]).read_text()
+        legacy = "COMPANION_KOTLIN_LEGACY_LIMIT=true" in log
+        trial["raw_kotlin_variant_limit"] = legacy
+        workspace = WORK / f"{name}-{language}"
+        resources = sorted((workspace / ".godot/imported").glob("payload.r153payload-*.res"))
+        settings = workspace / "payload.r153payload.import"
+        trial["artifacts"] = [{"name": asset.name, "size": asset.stat().st_size, "sha256": sha256(asset)}
+                              for asset in [*resources, settings] if asset.is_file()]
+        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected and not trial["diagnostics"]
+            and legacy == (language == "kotlin") and len(resources) == 1 and settings.is_file())
+        if language == "kotlin":
+            trial["passed"] = trial["passed"] and trial["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(result[language]["passed"] for language in languages)
+    if result["passed"] and len(languages) == 2:
+        result["resources_match"] = result["csharp"]["artifacts"][0] == result["kotlin"]["artifacts"][0]
+        result["passed"] = result["resources_match"]
+    return result
+
+
 def compare_editor_import(binary, project, env, dev):
     cs = WORK / "import-csharp"
     kt = WORK / "import-kotlin"
@@ -4167,6 +4206,37 @@ def run_editor_asset_workflow(
     return result
 
 
+def compare_scene_post_import_options(engine, project, env, dev, languages=("csharp", "kotlin")):
+    name = "scene-post-import-options"
+    scripts = {"csharp": "ScenePostImportOptionsReference.cs", "kotlin": "kotlin_scene_post_import_options.kt"}
+    expected = ["CSHARP_SCENE_POST_IMPORT_OPTIONS baseline=true defaults=true duplicate=true wide=true "
+                "edited=true released=true removed=true"]
+
+    def prepare(workspace):
+        asset = json.loads((ROOT / "parity/csharp-scene-subresources/scene.gltf").read_text())
+        for label in ("valid", "duplicate", "wide", "overflow"):
+            asset["nodes"][0]["name"] = "Post" + label.capitalize()
+            (workspace / f"post-{label}.gltf").write_text(json.dumps(asset) + "\n")
+
+    probe = (ROOT / "parity/scene-post-import-options/probe.gd").read_text()
+    result = run_editor_asset_workflow(engine, project, env, dev, name, scripts, prepare,
+        editor_flags=("--disable-crash-handler",), languages=languages, probe_source=probe)
+    record_editor_artifacts(result, name, ".godot/imported/*.gltf-*.scn")
+    for language in languages:
+        trial = result.get(language)
+        if not trial or "trace" not in trial:
+            return result
+        raw = (LOGS / trial["log"]).read_text()
+        trial["math"] = prefixed(raw, "SCENE_POST_IMPORT_MATH ")
+        trial["passed"] = (trial["exit"] == 0 and trial["trace"] == expected
+            and trial["math"] == ["SCENE_POST_IMPORT_MATH defaults=true edited=true overflow_atomic=true unregistered=true"]
+            and not trial["diagnostics"] and len(trial["artifacts"]) == 4)
+        if language == "kotlin":
+            trial["passed"] = trial["passed"] and trial["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(result[language]["passed"] for language in languages)
+    return result
+
+
 def compare_advanced_scene_options(binary, project, env, dev, languages=("csharp", "kotlin")):
     scripts = {"kotlin": "kotlin_advanced_scene_options.kt", "csharp": "AdvancedSceneOptionsReference.cs"}
 
@@ -4179,7 +4249,17 @@ def compare_advanced_scene_options(binary, project, env, dev, languages=("csharp
     record_editor_artifacts(result, name, ".godot/imported/scene.gltf-*.scn")
     expected = ["CSHARP_ADVANCED_SCENE_OPTIONS open=true hidden=true shown=true refresh=true "
                 "saved=true sibling_untouched=true duplicate=true wide=true recovered=true removed=true"]
+    expected_math = [
+        "ADVANCED_SCENE_MATH defaults=true edited=true overflow_atomic=true recovered=true unregistered=true"
+    ]
+    for language in languages:
+        trial = result.get(language)
+        if not trial or "log" not in trial:
+            return result
+        raw = (LOGS / trial["log"]).read_text()
+        trial["math"] = prefixed(raw, "ADVANCED_SCENE_MATH ")
     result["passed"] = all(result.get(lang, {}).get("exit") == 0 and result[lang]["trace"] == expected
+                           and result[lang]["math"] == expected_math
                            and not result[lang]["diagnostics"] and len(result[lang]["artifacts"]) == 1
                            for lang in languages)
     if "kotlin" in languages:
@@ -5891,7 +5971,7 @@ def main():
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
                         help="local copy of the official Godot .NET archive")
     parser.add_argument("--only-editor-import-math", action="store_true",
-                        help="run only the shared file and scene import math comparisons")
+                        help="run only the shared import and scene post-import math comparisons")
     args = parser.parse_args()
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
@@ -5931,8 +6011,14 @@ def main():
     if args.only_editor_import_math:
         file_import = compare_editor_import_math_options(binary, project, env, dev)
         scene_import = compare_scene_format_import_options(binary, project, env, dev)
+        companion_import = compare_editor_companion_import(binary, project, env, dev)
+        scene_post_import = compare_scene_post_import_options(binary, project, env, dev)
+        advanced_scene = compare_advanced_scene_options(binary, project, env, dev)
         report.update(editor_import_math_options=file_import, scene_format_import_options=scene_import,
-                      passed=file_import["passed"] and scene_import["passed"])
+                      editor_companion_import=companion_import, scene_post_import_options=scene_post_import,
+                      advanced_scene_options=advanced_scene,
+                      passed=all(case["passed"] for case in (file_import, scene_import, companion_import,
+                                                            scene_post_import, advanced_scene)))
         target = LOGS / "csharp-reference-editor-import-math.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_EDITOR_IMPORT_MATH {'passed' if report['passed'] else 'FAILED'} -> {target}")
@@ -6406,6 +6492,9 @@ def main():
     advanced_scene_options_report = compare_advanced_scene_options(binary, project, env, dev)
     report["advanced_scene_options"] = advanced_scene_options_report
     print(f"advanced_scene_options: {'passed' if advanced_scene_options_report['passed'] else 'FAILED'}")
+    scene_post_import_options_report = compare_scene_post_import_options(binary, project, env, dev)
+    report["scene_post_import_options"] = scene_post_import_options_report
+    print(f"scene_post_import_options: {'passed' if scene_post_import_options_report['passed'] else 'FAILED'}")
     scene_subresources_report = compare_editor_scene_subresources(binary, project, env, dev)
     report["editor_scene_subresources"] = scene_subresources_report
     print(f"editor_scene_subresources: {'passed' if scene_subresources_report['passed'] else 'FAILED'}")
@@ -6536,6 +6625,9 @@ def main():
     scene_format_import_report = compare_scene_format_import_options(binary, project, env, dev)
     report["scene_format_import_options"] = scene_format_import_report
     print(f"scene_format_import_options: {'passed' if scene_format_import_report['passed'] else 'FAILED'}")
+    companion_import_report = compare_editor_companion_import(binary, project, env, dev)
+    report["editor_companion_import"] = companion_import_report
+    print(f"editor_companion_import: {'passed' if companion_import_report['passed'] else 'FAILED'}")
     shape_cast_snapshots_report = compare_shape_cast_snapshots(binary, project, env, dev)
     report["shape_cast_snapshots"] = shape_cast_snapshots_report
     print(f"shape_cast_snapshots: {'passed' if shape_cast_snapshots_report['passed'] else 'FAILED'}")
@@ -6623,7 +6715,8 @@ def main():
     report["passed"] = report["passed"] and tile_map_region_snapshots_report["passed"]
     report["passed"] = report["passed"] and shape_cast_snapshots_report["passed"]
     report["passed"] = (report["passed"] and typed_editor_import_report["passed"]
-                        and editor_import_math_report["passed"] and scene_format_import_report["passed"])
+                        and editor_import_math_report["passed"] and scene_format_import_report["passed"]
+                        and companion_import_report["passed"] and scene_post_import_options_report["passed"])
     report["passed"] = report["passed"] and inspector_undo_redo_hook_report["passed"]
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
     report["passed"] = report["passed"] and editor_dock_relocation_report["passed"]

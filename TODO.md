@@ -81,6 +81,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 推断返回值的作者成员补全**。真实 CodeEdit 在小型和 807 文件工程补全表达式体成员的推断返回值，含跨文件父接口选择。缺少父接口、扩展函数或扩展属性时拒绝补全，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
+
+- [x] **P0-03 · 调试器保留复合 Array 与 Dictionary 键**。官方 beta3 无头调试在两个 Kotlin 停点通过 32 项 Watch。保留 FileAccess 独立快照和作者键的原生类型、嵌套内容、顺序和类型标签，拒绝键别名、超预算以及含对象、脚本或信号引用的复合值。 [实跑证据](logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
+
+- [x] **P0-04／05／07 · 场景后处理的数学选项进入正式对照**。普通场景后导入与高级场景节点设置都实测六种数学值的默认值、编辑后重导入、溢出原子拒绝和注销。两条真实 glTF 工作流与伴随导入已加入正式 C# 对照，记录退出码和场景产物 SHA-256。 [实跑证据](logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
+
 - [x] **P0-01／02 · 显式 this 和 super 接收者补全**。真实 CodeEdit 在小型和 807 文件工程补全带标签的类与扩展接收者，以及显式父接口调用的返回值。缺少精确父接口、扩展函数或属性时拒绝补全，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
 
 - [x] **P0-03 · 调试器保留打包数组字典键**。官方 beta3 无头调试在两个 Kotlin 停点通过 29 项 Watch。保留空的及内容相同的不同原生 Packed 类型、文件快照型别和类型化字典值，拒绝超预算、含无效文本或缺少键型别的原始列表。 [实跑证据](logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)

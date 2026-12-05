@@ -441,6 +441,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 显式 this 和 super 接收者补全。真实 CodeEdit 在小型和 807 文件工程补全带标签的类与扩展接收者，以及显式父接口调用的返回值。缺少精确父接口、扩展函数或属性时拒绝补全，保留草稿和磁盘源码。 [实跑证据](../logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
 
+推断返回值的作者成员补全。真实 CodeEdit 在小型和 807 文件工程补全表达式体成员的推断返回值，含跨文件父接口选择。缺少父接口、扩展函数或扩展属性时拒绝补全，保留草稿和磁盘源码。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -474,6 +476,8 @@ AStar 代价回调遵守原生 Float32 位宽。官方 beta3 无头实测 AStar2
 场景格式导入保留数学选项。EditorSceneFormatImporter 在原生场景导入设置发布和读取 Vector2、Vector2i、Vector3、Vector3i、Rect2i 与 Color。Kotlin、官方标准版和签名 C# 的共享场景行为一致，五份场景产物及 Float32 溢出、选项更新和注销清理已核对。文件导入数学选项也已纳入正式 C# 对照。 [实跑证据](../logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
 
 伴随资源导入保留数学覆盖项。EditorImportPlugin.importCompanion 同步重导入时保留六种原生数学值。Kotlin、官方标准版与签名 C# 的九项行为一致，子资源逐字节相同。无效数学覆盖在子导入器派发前拒绝，既有产物、来源信息及回调清理已核对。正式 C# 回归新增场景格式导入和五份场景产物摘要。 [实跑证据](../logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
+
+场景后处理的数学选项进入正式对照。普通场景后导入与高级场景节点设置都实测六种数学值的默认值、编辑后重导入、溢出原子拒绝和注销。两条真实 glTF 工作流与伴随导入已加入正式 C# 对照，记录退出码和场景产物 SHA-256。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
 
 API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有验收依据的可空参数，维持 166 个类型化数组成员的原有检查。56 个回退、同一方法的其他参数变化和未批准成员变化均被捕获。完整覆盖率门禁退出 0，引擎实跑产物的 API 摘要与生成清单一致。 [实跑证据](../logs/development/beta3-p0-api-nullable-coverage-gate/manifest.json)
 
@@ -522,6 +526,8 @@ API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有
 调试器保留浮点几何字典键。官方 beta3 无头调试在两个 Kotlin 停点通过 30 项 Watch，覆盖 FileAccess 快照和作者字典、几何键与内置类型标签，以及 Float32 舍入和正负零导致的键冲突拒绝。 [实跑证据](../logs/development/beta3-p0-main-terminating-arms-float-watch-scene-math/manifest.json)
 
 调试器保留打包数组字典键。官方 beta3 无头调试在两个 Kotlin 停点通过 29 项 Watch。保留空的及内容相同的不同原生 Packed 类型、文件快照型别和类型化字典值，拒绝超预算、含无效文本或缺少键型别的原始列表。 [实跑证据](../logs/development/beta3-p0-main-explicit-receivers-packed-watch-companion/manifest.json)
+
+调试器保留复合 Array 与 Dictionary 键。官方 beta3 无头调试在两个 Kotlin 停点通过 32 项 Watch。保留 FileAccess 独立快照和作者键的原生类型、嵌套内容、顺序和类型标签，拒绝键别名、超预算以及含对象、脚本或信号引用的复合值。 [实跑证据](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 

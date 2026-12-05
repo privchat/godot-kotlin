@@ -564,6 +564,6 @@ Texture2D._get_image 和 TextureLayered._get_layer_data 支持通过 TextureImag
 
 `@Tool EditorScenePostImportPlugin._get_import_options(path)` 也可返回 `EditorImportSchema`。同一套预检在 Godot 的原生 void 回调内验证并注册选项。场景后处理阶段可通过 `getOptionValue` 读取默认值或 `.import` 中保存的覆盖值。原有 void 回调与 `addImportOption`、`addImportOptionAdvanced` 可继续使用。
 
-`@Tool EditorScenePostImportPlugin._get_internal_import_options(category)` 可为单个场景子资源类别返回 `EditorImportSchema`，类别参数可用 `EditorScenePostImportPlugin.InternalImportCategory`、`Int` 或 `Long`。编辑器会将验证通过的选项交给高级导入设置，原生可见性规则和重新导入仍照常运行。重复名称或无效描述会拒绝本次整份类别声明。
+`@Tool EditorScenePostImportPlugin._get_internal_import_options(category)` 可为单个场景子资源类别返回 `EditorImportSchema`，类别参数可用 `EditorScenePostImportPlugin.InternalImportCategory`、`Int` 或 `Long`。编辑器会将验证通过的选项交给高级导入设置，原生可见性规则和重新导入仍照常运行。重复名称或无效描述会拒绝本次整份类别声明。 两条场景后处理路径均支持六种数学选项。普通导入在 _post_process 读取保存的覆盖，高级节点导入在 _internal_process 读取，并通过重开原生 Inspector 核对持久化。 [官方无头对照](../logs/development/beta3-p0-main-inferred-members-compound-watch-post-import-math/manifest.json)
 
 自定义 `EditorSceneFormatImporter._import_scene` 的 `SceneImportOptions.rootScriptPath` 读取顶层 `nodes/root_script` 的 Script 资源路径。路径在回调内复制，可随选项快照保留。未设置时为 `null`，无资源路径的 Script 为 ""，`kind("nodes/root_script")` 为 `Script`。Godot 仍负责将所选 Script 挂到打包场景根节点。其他对象和嵌套对象继续拒绝。 [官方无头对照](../logs/development/beta3-p0-scene-import-root-script/manifest.json)

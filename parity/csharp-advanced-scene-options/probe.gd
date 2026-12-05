@@ -4,6 +4,22 @@ extends EditorPlugin
 const SOURCE := "res://scene.gltf"
 const ENABLED := "author/advanced_enabled"
 const SCORE := "author/advanced_score"
+const DEFAULT_MATH := {
+	"offset": Vector2(0.25, -0.5),
+	"extent": Vector2i(2, 3),
+	"direction": Vector3(-1, 0.5, 0.25),
+	"anchor": Vector3i(-2147483648, 0, 2147483647),
+	"region": Rect2i(1, 2, 3, 4),
+	"tint": Color.RED,
+}
+const EDITED_MATH := {
+	"offset": Vector2(-0.75, 0.5),
+	"extent": Vector2i(4, 7),
+	"direction": Vector3(0.5, -0.25, -1),
+	"anchor": Vector3i(2147483647, 1, -2147483648),
+	"region": Rect2i(-1, 6, 2, 3),
+	"tint": Color.LIME,
+}
 
 
 func _enter_tree() -> void:
@@ -81,12 +97,43 @@ func _range_hint(object: Object) -> bool:
 	return false
 
 
+func _math_absent(data: Object) -> bool:
+	for key in DEFAULT_MATH:
+		if _has(data, "author/advanced_" + key):
+			return false
+	return true
+
+
+func _math_properties(data: Object, expected: Dictionary) -> bool:
+	var found := {}
+	for row: Dictionary in data.get_property_list():
+		found[row.name] = row.type
+	for key in expected:
+		var property: String = "author/advanced_" + key
+		if found.get(property) != typeof(expected[key]) or data.get(property) != expected[key]:
+			return false
+	return true
+
+
+func _math_metadata(node: Node, expected: Dictionary) -> bool:
+	for key in DEFAULT_MATH:
+		var property: String = "author_advanced_" + key
+		if expected.is_empty():
+			if node.has_meta(property):
+				return false
+		else:
+			var value: Variant = node.get_meta(property) if node.has_meta(property) else null
+			if typeof(value) != typeof(expected[key]) or value != expected[key]:
+				return false
+	return true
+
+
 func _options_absent() -> bool:
 	var dialog := await _open()
 	if dialog == null:
 		return false
 	var data: Object = await _target(dialog)
-	var absent := data != null and not _has(data, ENABLED) and not _has(data, SCORE)
+	var absent := data != null and not _has(data, ENABLED) and not _has(data, SCORE) and _math_absent(data)
 	dialog.hide()
 	return absent
 
@@ -101,16 +148,21 @@ func _probe() -> void:
 	var refresh := false
 	var saved := false
 	var sibling_untouched := false
+	var math_defaults := false
+	var math_saved := false
 	if dialog != null:
 		var data: Object = await _target(dialog)
 		hidden = data != null and _has(data, ENABLED) and not _has(data, SCORE)
+		math_defaults = data != null and _math_properties(data, DEFAULT_MATH)
 		if hidden:
 			data.set(ENABLED, true)
 			await get_tree().process_frame
-			shown = _range_hint(data) and data.get(SCORE) == 13
+			shown = _range_hint(data) and data.get(SCORE) == 13 and math_defaults
 			refresh = extension.call("kotlin_refresh_seen") == true
 		if shown:
 			data.set(SCORE, 27)
+			for key in EDITED_MATH:
+				data.set("author/advanced_" + key, EDITED_MATH[key])
 			data = null
 			dialog.confirmed.emit()
 			dialog.hide()
@@ -121,19 +173,23 @@ func _probe() -> void:
 				var target := scene.get_node_or_null("Target")
 				var sibling := scene.get_node_or_null("Sibling")
 				saved = target != null and target.has_meta("author_advanced_score") and target.get_meta("author_advanced_score") == 27
-				sibling_untouched = sibling != null and not sibling.has_meta("author_advanced_score")
+				math_saved = target != null and _math_metadata(target, EDITED_MATH)
+				saved = saved and math_saved
+				sibling_untouched = sibling != null and not sibling.has_meta("author_advanced_score") and _math_metadata(sibling, {})
 				scene.free()
 		dialog.hide()
 	extension.call("set_schema_mode", 1)
 	var duplicate := await _options_absent()
 	extension.call("set_schema_mode", 2)
 	var wide := await _options_absent()
+	extension.call("set_schema_mode", 3)
+	var overflow := await _options_absent()
 	extension.call("set_schema_mode", 0)
 	var recovered := false
 	var recovered_dialog := await _open()
 	if recovered_dialog != null:
 		var data: Object = await _target(recovered_dialog)
-		recovered = data != null and _has(data, ENABLED) and _range_hint(data) and data.get(SCORE) == 27
+		recovered = data != null and _has(data, ENABLED) and _range_hint(data) and data.get(SCORE) == 27 and _math_properties(data, EDITED_MATH)
 		recovered_dialog.hide()
 	remove_scene_post_import_plugin(extension)
 	extension.set_script(null)
@@ -150,9 +206,11 @@ func _probe() -> void:
 	var removed := false
 	if reopened != null:
 		var data: Object = await _target(reopened)
-		removed = data != null and not _has(data, ENABLED) and not _has(data, SCORE)
+		removed = data != null and not _has(data, ENABLED) and not _has(data, SCORE) and _math_absent(data)
 		reopened.hide()
 	print("CSHARP_ADVANCED_SCENE_OPTIONS open=", dialog != null, " hidden=", hidden, " shown=", shown,
 		" refresh=", refresh, " saved=", saved, " sibling_untouched=", sibling_untouched,
 		" duplicate=", duplicate, " wide=", wide, " recovered=", recovered, " removed=", removed)
-	get_tree().quit(0 if hidden and shown and refresh and saved and sibling_untouched and duplicate and wide and recovered and removed else 1)
+	print("ADVANCED_SCENE_MATH defaults=", math_defaults, " edited=", math_saved, " overflow_atomic=", overflow,
+		" recovered=", recovered, " unregistered=", removed)
+	get_tree().quit(0 if overflow and hidden and shown and refresh and saved and sibling_untouched and duplicate and wide and recovered and removed else 1)

@@ -15,6 +15,16 @@ public partial class AdvancedSceneOptionsReference : EditorScenePostImportPlugin
 
     private readonly record struct Option(string Name, Variant Default, PropertyHint Hint, string HintString, long Usage = 6);
 
+    private static Dictionary<string, Variant> MathDefaults() => new()
+    {
+        ["offset"] = new Vector2(0.25f, -0.5f),
+        ["extent"] = new Vector2I(2, 3),
+        ["direction"] = new Vector3(-1, 0.5f, 0.25f),
+        ["anchor"] = new Vector3I(int.MinValue, 0, int.MaxValue),
+        ["region"] = new Rect2I(1, 2, 3, 4),
+        ["tint"] = Colors.Red,
+    };
+
     public override void _GetInternalImportOptions(int category)
     {
         if (category != NodeCategory)
@@ -24,14 +34,19 @@ public partial class AdvancedSceneOptionsReference : EditorScenePostImportPlugin
         Option[] rows = _schemaMode switch {
             1 => new[] { enabled, score, enabled },
             2 => new[] { enabled, score with { Usage = 2_147_483_648L } },
+            3 => new[] { enabled, score, new Option("author/advanced_offset", new Vector2(float.PositiveInfinity, 0), PropertyHint.None, "") },
             _ => new[] { enabled, score },
         };
         var names = new HashSet<string>();
         foreach (var row in rows)
-            if (!names.Add(row.Name) || row.Usage is < 0 or > int.MaxValue)
+            if (!names.Add(row.Name) || row.Usage is < 0 or > int.MaxValue ||
+                (row.Default.VariantType == Variant.Type.Vector2 && !float.IsFinite(row.Default.AsVector2().X)))
                 return;
         foreach (var row in rows)
             AddImportOptionAdvanced(row.Default.VariantType, row.Name, row.Default, row.Hint, row.HintString, (int)row.Usage);
+        if (_schemaMode == 0)
+            foreach (var (key, value) in MathDefaults())
+                AddImportOptionAdvanced(value.VariantType, "author/advanced_" + key, value);
     }
 
     public override Variant _GetInternalOptionVisibility(int category, bool forAnimation, string option)
@@ -59,5 +74,7 @@ public partial class AdvancedSceneOptionsReference : EditorScenePostImportPlugin
         var score = GetOptionValue(Score);
         if (score.VariantType == Variant.Type.Int)
             node.SetMeta("author_advanced_score", score);
+        foreach (var key in MathDefaults().Keys)
+            node.SetMeta("author_advanced_" + key, GetOptionValue("author/advanced_" + key));
     }
 }
