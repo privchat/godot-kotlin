@@ -15326,6 +15326,8 @@ def main():
                       "editor-vcs-native-conflict-preview", timeout=75).strip())
         print(execute([sys.executable, "parity/editor_vcs_history_framing.py"],
                       "editor-vcs-native-history-framing", timeout=75).strip())
+        print(execute([sys.executable, "parity/editor_vcs_history_framing.py", "--oversized-entry"],
+                      "editor-vcs-native-history-budget", timeout=75).strip())
         # P5-342: the skipped-virtual denominator split into engine-cited lists, re-derived from the pinned engine tree.
         verify_virtual_census()
         # Selection-only checks: no compiler and no engine, so they run before the expensive probe.

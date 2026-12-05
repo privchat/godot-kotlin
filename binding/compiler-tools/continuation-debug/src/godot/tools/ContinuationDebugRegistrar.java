@@ -1024,18 +1024,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean scalarInlineOperator = isDebuggerScalar(returnType) && switch (name) {
                 case "unaryMinus", "unaryPlus", "not", "plus", "minus", "times", "div", "rem" -> true;
                 // privateMemberOperator has already proved the single formal shape.
-                // The compareTo overload for an opaque script value stays outside this inline rule.
                 case "compareTo", "contains", "get" -> isDebuggerScalar(operator.getParameters().get(2).getType());
                 default -> false;
             };
             boolean longRange = isLongRangeMemberOperator(operator);
             boolean longPlusAssign = isLongPlusAssign(operator);
-            // Unit mutations run inside the author body; there is no returned value to write back.
+            boolean privateValuePlus = isScriptValuePlus(operator);
+            // Only the exact proven private value types opt in. The returned or compared
+            // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
-                unitSet || longPlusAssign;
+                unitSet || longPlusAssign || privateValuePlus || isScriptValueCompare(operator);
             if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !longRange && !longPlusAssign &&
-                 !isScriptValuePlus(operator) &&
+                (!unitSet && !longRange && !longPlusAssign && !privateValuePlus &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
@@ -2187,7 +2187,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean explicitMembership = call.getOrigin() == null && isScalarMemberContains(callee);
             if ((!range && !assignment && !valuePlus && !infix && !valueCompare && !explicitMembership) ||
                 privateMemberOperator(callee) == null ||
-                (callee.isInline() && !range && !infix && !assignment) || callee.isSuspend() || !callee.getTypeParameters().isEmpty())
+                (callee.isInline() && !range && !infix && !assignment && !valuePlus && !valueCompare) ||
+                callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
             var left = arguments.get(1);

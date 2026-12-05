@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import zipfile
 
@@ -46,6 +47,10 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
         require(result["commit"] == commit and result["engine_commit"] == tool_lock["engine_commit"]
                 and result["mode"] == "headless" and result["state"] == "finished" and result["passed"] is True,
                 "CI result does not match requested run")
+        detailed = "tools_lock_sha256" in result
+        if detailed:
+            require(result["tools_lock_sha256"] == hashlib.sha256(bundle.read("tools.lock.json")).hexdigest(),
+                    "CI tool lock fingerprint differs from packaged input")
         steps = result["steps"]
         required_commands = ("dev.py setup --from", "dev.py build", "dev.py verify-native-only", "dev.py check --headless",
                              "dev.py export-macos", "dev.py export-macos-release", "demo.py check --headless",
@@ -56,8 +61,14 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
             actual = step["command"]
             require(actual == command or actual.startswith(command + " "), f"unexpected step for {command}")
         for step in steps:
-            require(step["exit"] == 0 and "logs/" + Path(step["log"]).name in hashes,
-                    f"failed or missing step: {step['command']}")
+            member = "logs/" + Path(step["log"]).name
+            require(step["exit"] == 0 and member in hashes, f"failed or missing step: {step['command']}")
+            if detailed:
+                argv = step["argv"]
+                require(isinstance(argv, list) and len(argv) >= 4 and argv[1] == "-u"
+                        and shlex.join(argv[2:]) == step["command"], f"CI command differs from argv: {member}")
+                require(step.get("log_sha256") == hashes[member],
+                        f"CI log fingerprint differs from packaged output: {member}")
         return len(steps)
 
 

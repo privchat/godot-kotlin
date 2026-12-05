@@ -1532,11 +1532,8 @@ def private_member_value_plus_negative(source):
     declaration = next(i for i, text in lines if "fun ContinuationMemberAmount.plus(value: Long)" in text)
     inlined = next(i for i, text in lines if "inline value addition body" in text)
     resumed = next(i for i, text in lines if "value addition negative resume" in text)
-    return {
-        "anchors": [declaration, declaration + 1, inlined, resumed],
-        "calls": [[function]], "results": ["12:8:i:p"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"value": None, "continuationTrace": "i"})]
+    return inline_member_operator_frame(source, function, [declaration, declaration + 1, inlined - 1, inlined, resumed],
+                                        "plus", "12:8:i:p", formals=(("value", 5),), after="i")
 
 
 def private_member_plusassign_frames(source, step=False):
@@ -5452,11 +5449,9 @@ def private_member_object_comparison_negative(source):
     declaration = next(i for i, text in lines if "MemberOrdering.compareTo(other: MemberOrdering)" in text)
     inlined = next(i for i, text in lines if "inline object comparison" in text)
     resumed = next(i for i, text in lines if "private object comparison negative return" in text)
-    return {
-        "anchors": [declaration, declaration + 1, declaration + 2, inlined, resumed],
-        "calls": [[function]], "results": ["true:true:i:m"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"other": None, "inspected": None, "continuationTrace": "i"})]
+    anchors = [declaration, declaration + 1, declaration + 2, inlined - 1, inlined, resumed]
+    return inline_member_operator_frame(source, function, anchors, "compareTo", "true:true:i:m",
+                                        "ordered", True, formals=(("other", "<not available>"),), after="i")
 
 
 def split_literal_null(source):

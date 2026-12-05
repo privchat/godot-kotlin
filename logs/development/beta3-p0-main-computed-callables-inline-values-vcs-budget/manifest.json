@@ -1,0 +1,346 @@
+{
+  "base_commit": "7dc3bbd067f11b61c31735a9ea0b6a0e561e198c",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "source_sha256": {
+    "binding/compiler-tools/continuation-debug/src/godot/tools/ContinuationDebugRegistrar.java": "def8893caa4e01c8924bc33ce9c8c29ca9169ead51741dd662530123532bec43",
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "7d07a4c15e9c8b9f492e88c99d35d828accc63d7ffe2d8211a7368dd6b2a57b2",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "a7a77e6c0e1c8664d080fd8347a91dfbe8ee3baa78bc162ecb831407cc78ed99",
+    "ci.py": "af5113febc8368902351fd12cd192cc7a00d32cd651219b30db89fa3d8d4e569",
+    "dev.py": "f622829aa22521a1e1ebd68f460d83d8232e255ea9a7862de00b320da4006aca",
+    "parity/debugger_authored_conditions.py": "95ebb572810c707a71e5662bfb2c367a02e119c694d4a90d603736c4f5070d23",
+    "parity/editor_vcs_history_framing.py": "7e5a780b657ea83efbc977782914ea7218c6d36c0b0d690e692de76034f7dd39",
+    "parity/verify_ci_artifact.py": "4b80c41da970120d0dc4eca83ac9e32c54fde99d09aec90b587deecf46ceb92a",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "caaa9f2e41f86adf68080460f879343a952f44d8ca7dd4594057052e9e39a38a"
+  },
+  "products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "a81c5f25a1380fdb10fad2f54d1edcab0c9112b2ab36daf70c8f59d2b21cc1fa",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "2ab93788e6b65f5f3da668666196dc68a15df536c18193765a54dc3295d80868"
+  },
+  "exits": {
+    "candidate.build": 0,
+    "private-member-value-plus-negative": 0,
+    "private-member-object-comparison-negative": 0,
+    "private-member-value-plus-step": 0,
+    "private-member-object-comparison-step": 0,
+    "private-member-value-plus-writebacks": 0,
+    "callable-results": 0,
+    "vcs-history": 0,
+    "vcs-history-budget": 0,
+    "vcs-conflict-control": 0,
+    "overlay-control": 0,
+    "replay-full": 0,
+    "replay-lookup": 0,
+    "sequence": 0,
+    "path-proof": 0,
+    "ci-package-proof": 0,
+    "official-preflight": 0,
+    "official-setup-retry": 0
+  },
+  "codeedit": {
+    "passed": true,
+    "results": [
+      {
+        "profile": "small",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+        "compiler_jar_sha256": "a81c5f25a1380fdb10fad2f54d1edcab0c9112b2ab36daf70c8f59d2b21cc1fa",
+        "disk_preserved": true,
+        "source_count": 7,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=indexed_value_invoke actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=asserted_value_invoke actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=returned_value_invoke actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=false exact=4 omitted_extension=false omitted_property=false omitted_transform=false closed=true disk=true failures=0"
+        ],
+        "log": "small.engine.log"
+      },
+      {
+        "profile": "large",
+        "passed": true,
+        "engine_exit": 0,
+        "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+        "native_sha256": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+        "compiler_jar_sha256": "a81c5f25a1380fdb10fad2f54d1edcab0c9112b2ab36daf70c8f59d2b21cc1fa",
+        "disk_preserved": true,
+        "source_count": 807,
+        "trace": [
+          "PREFIX_MENU_OPTIONS case=bound_control actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=indexed_value_invoke actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=asserted_value_invoke actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OPTIONS case=returned_value_invoke actual=[\"p5260PickExact\", \"p5260PickExtension\", \"p5260PickFallback\", \"p5260PickProperty\"] exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZExtension.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZProperty.kt exact=true intact=true",
+          "PREFIX_MENU_OMITTED file=ZZZZZZExactTransform.kt exact=true intact=true",
+          "PREFIX_MENU_RESULT over_budget=true exact=4 omitted_extension=true omitted_property=true omitted_transform=true closed=true disk=true failures=0"
+        ],
+        "log": "large.engine.log"
+      }
+    ]
+  },
+  "codeedit_replays": {
+    "full": {
+      "passed": true,
+      "results": [
+        {
+          "profile": "large",
+          "passed": true,
+          "engine_exit": 0,
+          "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+          "native_sha256": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+          "compiler_jar_sha256": "a81c5f25a1380fdb10fad2f54d1edcab0c9112b2ab36daf70c8f59d2b21cc1fa",
+          "disk_preserved": true,
+          "source_count": 802,
+          "trace": [
+            "PREFIX_MENU_RESULT over_budget=true exact=1 omitted_extension=false omitted_property=false closed=true disk=true failures=0"
+          ],
+          "log": "large.engine.log"
+        }
+      ]
+    },
+    "lookup": {
+      "passed": true,
+      "results": [
+        {
+          "profile": "large",
+          "passed": true,
+          "engine_exit": 0,
+          "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+          "native_sha256": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+          "compiler_jar_sha256": "a81c5f25a1380fdb10fad2f54d1edcab0c9112b2ab36daf70c8f59d2b21cc1fa",
+          "disk_preserved": true,
+          "source_count": 278,
+          "trace": [
+            "COMPUTED_INVOKE_NAVIGATION_CASE case=baseline_control exact=true refused=false buffer=true target=res://scripts/ZLookupExact.kt line=fun Subject.lookupResult(value: Int): Int = value",
+            "COMPUTED_INVOKE_NAVIGATION_CASE case=indexed_value exact=true refused=false buffer=true target=res://scripts/ZLookupExact.kt line=fun Subject.lookupResult(value: Int): Int = value",
+            "COMPUTED_INVOKE_NAVIGATION_CASE case=asserted_value exact=true refused=false buffer=true target=res://scripts/ZLookupExact.kt line=fun Subject.lookupResult(value: Int): Int = value",
+            "COMPUTED_INVOKE_NAVIGATION_CASE case=returned_value exact=true refused=false buffer=true target=res://scripts/ZLookupExact.kt line=fun Subject.lookupResult(value: Int): Int = value",
+            "COMPUTED_INVOKE_NAVIGATION_OMITTED file=ZLookupExact.kt refused=true buffer=true",
+            "COMPUTED_INVOKE_NAVIGATION_OMITTED file=ZInvokeExact.kt refused=true buffer=true",
+            "COMPUTED_INVOKE_NAVIGATION_OMITTED file=ZGetExact.kt refused=true buffer=true",
+            "COMPUTED_INVOKE_NAVIGATION_RESULT exact=4 over_budget=true unknown_refused=true omitted_refused=true buffer=true closed=true failures=0"
+          ],
+          "log": "large.engine.log"
+        }
+      ]
+    }
+  },
+  "debugger_stop_counts": {
+    "private-member-value-plus-negative": 3,
+    "private-member-object-comparison-negative": 3,
+    "private-member-value-plus-step": 15,
+    "private-member-object-comparison-step": 20,
+    "private-member-value-plus-writebacks": 8
+  },
+  "official_setup_report": {
+    "commit": "",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "working_directory": "/private/tmp/godot-main-dec05-nineteenth.10uu6TWb/official-setup/verified-acceptance",
+    "steps": [
+      {
+        "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1,
+        "log_sha256": "5f65ab331e2bfa0939982f1fbc0ff9145a32917a29f7794f8ec20f196a0af5bd"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": true,
+    "state": "finished",
+    "planned_steps": 1
+  },
+  "setup_attempts": {
+    "restricted_exit": 1,
+    "standard_signature_verification_exit": 0
+  },
+  "vcs_reference": {
+    "base": "7dc3bbd067f11b61c31735a9ea0b6a0e561e198c",
+    "sources_sha256": {
+      "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "a7a77e6c0e1c8664d080fd8347a91dfbe8ee3baa78bc162ecb831407cc78ed99",
+      "parity/editor_vcs_history_framing.py": "7e5a780b657ea83efbc977782914ea7218c6d36c0b0d690e692de76034f7dd39",
+      "tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4"
+    },
+    "raw_git": {
+      "total": 5,
+      "skipped_sizes": [
+        1260236
+      ],
+      "selected": 4,
+      "fields": 20,
+      "exact": true
+    },
+    "old_standard": {
+      "exit": 1,
+      "log": "old.log",
+      "witnesses": [
+        "VCS_HISTORY_FRAMING rows=0 ordered=false exact=false timestamps=false selected_diff=false",
+        "VCS_HISTORY_FRAMING_PRESERVATION index=true refs=true worktree=true temporary_clean=true"
+      ]
+    },
+    "dotnet": {
+      "engine": "/tmp/godot-export-all-math.PhYxRL5H/plugin-dotnet/work/editor/Godot_mono.app/Contents/MacOS/Godot",
+      "sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "version": "4.8.beta3.mono.official.c51ff06e8",
+      "argv": [
+        "python3",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/editor_vcs_history_framing.py",
+        "--oversized-entry",
+        "--engine",
+        "/tmp/godot-export-all-math.PhYxRL5H/plugin-dotnet/work/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--expected-version",
+        "4.8.beta3.mono.official.c51ff06e8"
+      ],
+      "exit": 0,
+      "kotlin_sha256": "2504653332a3e95d9d14bb8f6c7e2f15bf3ca36e4df8bcb3f5ebda72c90aa182",
+      "codesign_exit": 0,
+      "diagnostics": [],
+      "witnesses": [
+        "[godot-kotlin] KotlinGitStatus omitted 1 Git history entries beyond the byte budget",
+        "VCS_HISTORY_FRAMING rows=4 ordered=true exact=true timestamps=true selected_diff=true",
+        "VCS_HISTORY_FRAMING_PRESERVATION index=true refs=true worktree=true temporary_clean=true",
+        "VCS_HISTORY_BUDGET oversized_omitted=true neighbors_exact=true"
+      ],
+      "cleanup": true,
+      "log": "candidate-dotnet.log"
+    }
+  },
+  "vcs_history_trace": [
+    "[godot-kotlin] KotlinGitStatus omitted 1 Git history entries beyond the byte budget",
+    "VCS_HISTORY_FRAMING rows=4 ordered=true exact=true timestamps=true selected_diff=true",
+    "VCS_HISTORY_FRAMING_PRESERVATION index=true refs=true worktree=true temporary_clean=true",
+    "VCS_HISTORY_BUDGET oversized_omitted=true neighbors_exact=true"
+  ],
+  "members": {
+    "private-member-object-comparison-negative.log": "af2f1e87fcdf6dd147a2b3efe1102d374713a108b752d5165126feff3309f804",
+    "official-setup-retry.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "overlay-control.log": "400fe4d9c26bfdd42ad5683f27bbc6a2e5ce3c20b33e6281bc63298dd51ea4c7",
+    "official-setup-retry.log": "aca78324373759df76b6926c6ccbedd91188b28be2b5bbd391da4b4d544507e2",
+    "vcs-history.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "private-member-value-plus-step.engine.log": "d43db0a8222ce425644a0aab132c904b6738c38479da04b5ce129bbcd5f1ab1c",
+    "source.patch": "efd73ad8fbe2acacb683c57197cbdf2c23d3559f67102bf42726c7a0fd62b07a",
+    "vcs-history-budget.log": "6c47694332ffc25f57a844e1020152141bbd86da0536786f27755c0077fedec5",
+    "ci-package-proof.py": "0d2d607ee457465297bd78c9dc3513ab1f97adebe9e3f18c86ced4b92743f40c",
+    "verify.zsh": "8f62c932ee32a523141d73cad6441f2f4fd953ae880e600d1230033a7f606a1e",
+    "publish.zsh": "960d7b1110b875549c9c7ce613d512eca33536b99296a055c0f2aad115b6f7b1",
+    "private-member-object-comparison-negative.engine.log": "a5ee14c15b21efdde71c99eb9628cd270a568f9eae3c976a02eb4f8a2bf49f1e",
+    "path-proof.log": "1af41c272983d9ae397bbcc163e70c5bac54a0b157e0a7929e35b23bc2cd6037",
+    "official-preflight.log": "fac0efa8d6b7a26804384a92f208ba83b4b50dd0ff2695f78f24c74bf481053f",
+    "before.sha256": "3d587ba9ccc06e83299fdbb510e802afe9f83b4c81df83a88215e2fc6fe30cd3",
+    "ci-path-proof.log": "bf2a0063dd46bed4188472392fc7c7224282f1069fa3ea73215c0750349a7c06",
+    "overlay-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "private-member-value-plus-writebacks.engine.log": "9971b0c2278a51ae329e5b492008a6080d29bdae5f796bf6635bba4631f3d329",
+    "callable-results.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "official-preflight.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "private-member-value-plus-negative.engine.log": "00c30a2757ae55b09e745efb63536bc550f406871349bf38f037323f67e2ee31",
+    "private-member-object-comparison-step.log": "c0b184691fa2449ae38b433a65820ad186a3653ad99311584682f2d04958f604",
+    "overlay-control.engine.log": "a6f1a923542e85f6af4ed04a461447022e842f959e0b8f0f45230f6a23f4aee1",
+    "replay-lookup.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "private-member-object-comparison-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "private-member-value-plus-writebacks.log": "d4b37eabac4e8d691ce69e66a3e242050bb167ae601feffdd300f6e941aae840",
+    "private-member-value-plus-step.log": "cb75e9a3f6f14bd1559b4d415ced173038c43c494d83d8d7b4a79f4c90bffc77",
+    "private-member-object-comparison-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "path-proof.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "replay-lookup.log": "ee93ade74e384e673976d6ffa5db6070b8e351fc7dac5091d30a060638d7fbfd",
+    "vcs-conflict-control.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.zsh": "5324c85714fd1b503164f8b65fb8738ce22dbedbb867e7815daca49f7ad0c5d7",
+    "official-setup.log": "26051b91e9c9a8399a516137dda958a68f4ee0fec16bdccd88b5e02d06d8098c",
+    "ci-package-proof.log": "bc10e005570a675f41681ec64bdc361b88bd7a6040350136a6a070ba89a57022",
+    "private-member-value-plus-step.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "replay-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "replay-full.log": "96b641c52aabbff4a79cc0849b965d5dd372e888e26a7d37e96e68fff836e132",
+    "official-setup.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "ci-package-proof.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "ci-candidate.log": "09c4912f24bffdc9b974427bcd67d5d1547d35b5510217c96aa80f0ee1914946",
+    "private-member-object-comparison-step.engine.log": "8293a03a0d1859518b2f7963c82d45e43aced6196ec2e273667f3ffdaa936dc4",
+    "vcs-conflict-control.log": "05ff41fa6a20475b22eef4928ac71079c169ef5cad7f57b0a3bc8cbdef8eb524",
+    "callable-results.log": "5776320e594a236b9dbedf51339f8baf11be7dd057a5805a842d47b65affc82b",
+    "private-member-value-plus-negative.log": "7c1f703be750cd2c6cad21d35b7c5e80b008baa9cccc40464218256af3300a60",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "ci-old.log": "bde1309a419067c33d136797476c3c65828aefdd7c6392892d5569102510fa11",
+    "private-member-value-plus-negative.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-history-budget.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "ci-path-proof.py": "0d522e7e53175047fae5fd8d4edb60121ceeb962ead50da221511fcbbf2f7a0f",
+    "after.sha256": "3d587ba9ccc06e83299fdbb510e802afe9f83b4c81df83a88215e2fc6fe30cd3",
+    "deliver.py": "bda98087944dd99c02c399f5a5a628c0c21feae78650a8664890882125bb76a1",
+    "candidate.build.log": "15c3607d9d54c5c2bea0d3a2ba19d56ea65942285f35f1161ce17abf05545f0c",
+    "private-member-value-plus-writebacks.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-history.log": "769f051d019d7f517559fa3b143a473a2aa1fd655baa6e9c3b86cfe36f921ce7",
+    "navigation/main/small.engine.log": "c08e810220cd485fd722ad1a17fee6cde3077855d3d1532bc98bf9dcef76baff",
+    "navigation/main/result.json": "9bbd2d5daba2f5279a06fc5ba4d4ecf4dbc36e42671ddd112d041bdf328fbcb3",
+    "navigation/main/large.engine.log": "85c5ca1fa3f5e700327553b67bd6341a6e6dcc9b57f69f15369532b1f9336f43",
+    "navigation/main-full/result.json": "96b641c52aabbff4a79cc0849b965d5dd372e888e26a7d37e96e68fff836e132",
+    "navigation/main-full/large.engine.log": "2bc13ebc3278fc92ac23455f7d2b207b6fc2f6963d1eb9d95c95d64bf0f58698",
+    "navigation/main-lookup/result.json": "ee93ade74e384e673976d6ffa5db6070b8e351fc7dac5091d30a060638d7fbfd",
+    "navigation/main-lookup/large.engine.log": "99818e4d9c8708f6b71d53246bdba02ba890658e29d904d2744e12f283eed177",
+    "navigation/baseline/small.engine.log": "df7820b34d52548ccecab4830a4d2504a281388066f37877f265d0e9ff19e807",
+    "navigation/baseline/result.json": "17cdc0292a6c653b56eac84031e96082d6c64966c195a07ec9c72e0b1e44e7a5",
+    "navigation/baseline/large.engine.log": "61ff4b533a5b3c0b54d550689c1bad7f168c17ced600269b968ec7b111ac2336",
+    "navigation/reference/small.engine.log": "e784b550f25700770cf419da44ea63646c47ec850d8381e72d4a6d16b6c33c3f",
+    "navigation/reference/result.json": "bdae889125f207b1bb506639c324e4d7108440a7f66d7a0b0f5227dfdc051e8d",
+    "navigation/reference/large.engine.log": "19dd4031e13d02393e2e821337f636392282e0fc10d88bc409efeaefb3c5c394",
+    "navigation/fixture/run-menu.py": "37af355da498cacdd38c33478b18f09532d9b6a738c0cf89892f1c6c1bb6d08f",
+    "navigation/fixture/menu-probe.gd": "b23a2d203ffc33d246e4bcd829b49fd9751216d3d354d86fb8ef448bb5b00d85",
+    "navigation/lookup-fixture/probe.gd": "ee7478a3c4f6d65d46adf8086d3316aec4f766432304f0bd7b568881797cd282",
+    "navigation/lookup-fixture/run.py": "f92cecc3ae695461400adf159015ee1f9c8654548a2c5199253984a1d69caa35",
+    "debug/baseline/control-private-member-value-plus-writebacks.log": "5993d23f87d7eedb131206a36fe71dce000ce0f4e4ffe0d598bf7e1e52b6a194",
+    "debug/baseline/control-private-member-object-comparison-step.log": "f1c1e885fc4686331858b2acbfb187753cead2fe46be8a8fd634ba73c571de0a",
+    "debug/baseline/control-private-member-value-plus-step.verdict": "e34b6d98a07b416607aa2d8a0e04fb1c1cc4279bb5edb8b54368e79728daca1b",
+    "debug/baseline/before.sha256": "c6671486e50d88930316c89c33f57a5ab3c3a35a8f40f5e92a2e6284a622e366",
+    "debug/baseline/before-private-member-value-plus-negative.verdict": "0c1c97bff7dbfccf189981a6318a7d5acbf8b1e1803534d033a48e84c846dcaa",
+    "debug/baseline/before-private-member-value-plus-negative.log": "13d11d057c7f945ca7f3271439db598a861804af4dcc01e61d4757194dd2eb89",
+    "debug/baseline/control-private-member-value-plus-writebacks.verdict": "0c6b910d0d82255be4954b47c16f0f935e9e668782cb3d372de0b66a5c9f57ea",
+    "debug/baseline/before-private-member-object-comparison-negative.log": "85411ae3282415dfcbc7c17aff6d33679843794b7b8a49e1f52d22dfee823d37",
+    "debug/baseline/control-private-member-object-comparison-step.verdict": "f0b70d4f232997856c6190b03548ac61243e09d092c2229715c0076979d3d1fe",
+    "debug/baseline/before-private-member-object-comparison-negative.verdict": "78907f6afaf9d0f34eea9ca18db236fb4aba3e3cedae110ecf21e93fca471342",
+    "debug/baseline/control-private-member-value-plus-step.log": "f22de20cbb61586b4d68e0e6e535a136796f6d80bc845213c13ff37c60427d0d",
+    "vcs/reference/old.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "vcs/reference/candidate-dotnet.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs/reference/raw-git.json": "3793f0dd7deb88e8058d8cfe74e376efacd5d7599bed33075c1b5cd8a652685c",
+    "vcs/reference/candidate-dotnet.sha256": "f7381a9040a70a5646d0e29c8642c71d0d7e579ea596651aedf73ece187f832e",
+    "vcs/reference/old.log": "06009240c626c33f8686a48a281fd83688dae83bff6faafb991c6af383b7b316",
+    "vcs/reference/dotnet-signature.log": "d6cf1ea368f5c84016802755427a0d54d211e6bf1269e484154b6c23a9d83dc0",
+    "vcs/reference/reference-manifest.json": "eef9bae63422eb342c510372687964a5421586b099697408ac97d62ca2e8c602",
+    "vcs/reference/candidate-dotnet.log": "1b1ab3568c936e12f7056dd326f12f18aa5189cc7a56699e9209f1bbf64fbea2",
+    "ci/path-proof/ci-candidate.json": "c56c49dd276492e4932b030849b7fc2a82becb8edfb1ecfa4615023edb3139f3",
+    "ci/path-proof/ci-candidate.log": "454709d791d6ecd00933b6a26a96c3199a63ba36258096061b341656916957a8",
+    "ci/path-proof/ci-old.log": "30e49400850a216d6e96ddd1490b2d658207738e426e8adfefa74f74e75a1a0a",
+    "ci/path-proof/ci-old.json": "949fe28b6ce867c7433f026794b4d9cc1a31e5e5d767a9fb14801495290df854",
+    "ci/path-proof/candidate runner/tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "ci/path-proof/candidate runner/ci.py": "af5113febc8368902351fd12cd192cc7a00d32cd651219b30db89fa3d8d4e569",
+    "ci/path-proof/candidate runner/dev.py": "9bf542fe7cada4740d4dee197f988c4660710416316480d97ac8a738e820f1d3",
+    "ci/path-proof/old runner/tools.lock.json": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "ci/path-proof/old runner/ci.py": "79e930da4a496e31e1d2327f65aad86fa619fe7a7cac3af6bc5c580ce65ccda8",
+    "ci/path-proof/old runner/dev.py": "9bf542fe7cada4740d4dee197f988c4660710416316480d97ac8a738e820f1d3",
+    "ci/path-proof/old runner/logs/development/ci-results.json": "949fe28b6ce867c7433f026794b4d9cc1a31e5e5d767a9fb14801495290df854",
+    "ci/path-proof/old runner/logs/development/ci-dev-setup.log": "49541171791fcdbc85921eb8bd8f719d8a0ae7bd91bf95f1c76ca750799ad50c",
+    "ci/path-proof/candidate runner/logs/development/ci-results.json": "c56c49dd276492e4932b030849b7fc2a82becb8edfb1ecfa4615023edb3139f3",
+    "ci/path-proof/candidate runner/logs/development/ci-dev-build.log": "15cae195a35b22d7cf3d6344c059ad9af54bb4c09561a4391b4fc4a2be89a08d",
+    "ci/path-proof/candidate runner/logs/development/ci-dev-setup.log": "a5e8c1878166418b212fae395a173f600fce3473829e3385ad92b6216682cde3",
+    "ci/official-setup/ci-results.json": "426b05f5b443494b421bb109ee65645ce9b33f9a8665d86f15311d7e2c87f475",
+    "ci/official-setup/setup.json": "aa5fd7377e19bcb684858ac6781accd6cc506fe7aa54b896cc4d208c7457a135",
+    "ci/official-setup/ci-dev-setup.log": "5f65ab331e2bfa0939982f1fbc0ff9145a32917a29f7794f8ec20f196a0af5bd",
+    "ci/restricted-signature-check/ci-results.json": "eaf2a2f5bb8ab8a08e53eaf913cd2a5786a57efadc18947aba7527ea0dddaa0b",
+    "ci/restricted-signature-check/ci-dev-setup.log": "601f5cf7a7e195bea934e794ad311eb8b8fa373ce68ceb2926d670fcc5165b06",
+    "navigation/fixture/engine-signature.log": "6d9e310ca3d3f7fc1ddc348aee0ee9b8e1c53eb4ff9337bb60c71c81a93ec4b6"
+  },
+  "raw_zip_sha256": "b92c431e436cfce5bc1d2adf3897dd03af0ef5352034baa3ee05c73114548ab4"
+}

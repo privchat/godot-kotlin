@@ -9,8 +9,10 @@ logs/development/ci-results.json, which is the record a reviewer reads. The iOS-
 Linux/Windows pipelines need host assets this list does not install (see tools.lock.json "not_covered_by_setup").
 """
 import argparse
+import hashlib
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -49,7 +51,9 @@ def main():
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
         parser.error(f"Analysis API jar directory not found: {args.analysis_api_dir}")
     source = args.engine_source.resolve()
-    lock = json.loads((ROOT / "tools.lock.json").read_text())
+    tools = Path(args.tools).expanduser().resolve()
+    lock_data = (ROOT / "tools.lock.json").read_bytes()
+    lock = json.loads(lock_data)
     source_head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"],
                                  capture_output=True, text=True)
     if source_head.returncode or source_head.stdout.strip() != lock["engine_commit"]:
@@ -61,7 +65,7 @@ def main():
 
         engine_commit(source)
         try:
-            archives = find_locked_archives(Path(args.tools).expanduser().resolve(), lock)
+            archives = find_locked_archives(tools, lock)
             for key, path in archives.items():
                 print(f"{key}: verified {path.name}")
             if args.mono_archive is not None:
@@ -85,7 +89,13 @@ def main():
     os.environ.setdefault("GODOT_KOTLIN_BUILD_TIMEOUT", "7200")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     steps = STEPS
-    results = {"commit": head, "engine_commit": lock["engine_commit"], "steps": []}
+    results = {
+        "commit": head,
+        "engine_commit": lock["engine_commit"],
+        "tools_lock_sha256": hashlib.sha256(lock_data).hexdigest(),
+        "working_directory": str(ROOT),
+        "steps": [],
+    }
     if args.headless:
         steps = [step + ["--headless"] if step in (["dev.py", "check"], ["demo.py", "check"]) else step
                  for step in STEPS if step != ["dev.py", "verify-macos-app"]]
@@ -109,7 +119,7 @@ def main():
     results.update(passed=False, state="running", planned_steps=len(steps))
     save_results()
     for step in steps:
-        command = [sys.executable, "-u"] + [part.replace("{tools}", args.tools) for part in step]
+        command = [sys.executable, "-u", *(str(tools) if part == "{tools}" else part for part in step)]
         if step[0] == "parity/csharp_reference.py":
             name = "ci-csharp-reference"
         elif step[0] == "parity/editor_tooling.py":
@@ -118,16 +128,19 @@ def main():
             name = "ci-editor-arity-bounds"
         else:
             name = "ci-" + "-".join(step[:2]).replace(".py", "")
-        started = time.time()
-        details = {"command": " ".join(step), "log": f"logs/development/{name}.log"}
-        results["active_step"] = {**details, "started_unix_seconds": round(started)}
+        started = time.monotonic()
+        details = {"command": shlex.join(command[2:]), "argv": command, "log": f"logs/development/{name}.log"}
+        results["active_step"] = {**details, "started_unix_seconds": round(time.time())}
         save_results()
         print(f"{details['command']}: started", flush=True)
-        with open(ROOT / details["log"], "w") as out:
+        log_path = ROOT / details["log"]
+        with log_path.open("w") as out:
             code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
+        with log_path.open("rb") as recorded:
+            log_hash = hashlib.file_digest(recorded, "sha256").hexdigest()
         results.pop("active_step")
-        elapsed = round(time.time() - started)
-        results["steps"].append({**details, "exit": code, "seconds": elapsed})
+        elapsed = round(time.monotonic() - started)
+        results["steps"].append({**details, "exit": code, "seconds": elapsed, "log_sha256": log_hash})
         print(f"{details['command']}: exit {code} ({elapsed} s)", flush=True)
         save_results()
         if code != 0:

@@ -58,13 +58,15 @@ func _verify() -> void:
 '''
 
 
-def history(project):
+def history(project, oversized_entry=False):
     cases = [
         ("History root", "", "Fixture", "Root payload"),
         ("Control\x1f title", "Body \x1e middle \x1f 雪", "Literal \x1f 作者", "Control payload 雪"),
         ("One-line record", "", "Fixture", "One-line payload"),
         ("", "", "Fixture", "Empty subject payload"),
     ]
+    if oversized_entry:
+        cases.insert(2, ("Oversized diagnostic", "build diagnostic row\n" * 60_000, "Fixture", "Large payload"))
     rows = []
     for offset, (title, body, author, contents) in enumerate(cases):
         (project / "history.txt").write_text(contents + "\n")
@@ -76,11 +78,15 @@ def history(project):
             "GIT_COMMITTER_DATE": f"{stamp} +0545",
         }
         message = title + ("\n\n" + body if body else "")
+        message_file = project.parent / "commit-message.txt"
+        message_file.write_text(message)
         subprocess.run(
             ["/usr/bin/git", "-C", str(project), "-c", f"user.name={author}",
-             "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty-message", "-qm", message],
+             "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty-message", "-qF", str(message_file)],
             env=env, check=True, capture_output=True,
         )
+        if title == "Oversized diagnostic":
+            continue
         rows.append(dict(id=git(project, "rev-parse", "HEAD").strip(), title=title, body=body,
                          author=author, time=stamp, zone="+05:45"))
     return list(reversed(rows))
@@ -100,6 +106,7 @@ def main():
     parser.add_argument("--engine", type=Path, default=ROOT / "tools/Godot.app/Contents/MacOS/Godot")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     parser.add_argument("--expected-version", default=EXPECTED_VERSION)
+    parser.add_argument("--oversized-entry", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-history-framing-") as scratch:
         root = Path(scratch).resolve()
@@ -109,7 +116,7 @@ def main():
         capture.mkdir()
         prepare(project, args.extension_dir, False)
         git(project, "init", "-qb", "main")
-        (project / "history-expected.json").write_text(json.dumps(history(project)) + "\n")
+        (project / "history-expected.json").write_text(json.dumps(history(project, args.oversized_entry)) + "\n")
         (project / "addons/probe/probe.gd").write_text(PROBE)
         paths = [project / ".git", project / "history.txt"]
         before = snapshot(paths)
@@ -122,6 +129,10 @@ def main():
             print("VCS_HISTORY_FRAMING_PRESERVATION index=true refs=true worktree=true temporary_clean=true")
         assert "VCS_HISTORY_FRAMING rows=4 ordered=true exact=true timestamps=true selected_diff=true" in result["output"]
         assert "KotlinGitStatus factory: allocated=1 freed=1 live=0" in result["output"]
+        budget = "KotlinGitStatus omitted 1 Git history entries beyond the byte budget"
+        assert (budget in result["output"]) == args.oversized_entry
+        if args.oversized_entry:
+            print("VCS_HISTORY_BUDGET oversized_omitted=true neighbors_exact=true")
         assert "ERROR:" not in result["output"]
 
 

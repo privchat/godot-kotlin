@@ -677,8 +677,8 @@ private fun gitHistory(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
     if (count == 0) return
     val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return
     // An unborn branch has no history.
-    if (runGit(project, "rev-parse", "--verify", "HEAD") == null) return
-    val text = boundedGitHistory(project, count) ?: run {
+    val head = runGit(project, "rev-parse", "--verify", "HEAD")?.trim()?.takeIf(gitOid::matches) ?: return
+    val text = boundedGitHistory(project, head, count) ?: run {
         report("KotlinGitStatus could not read bounded Git history")
         return
     }
@@ -710,18 +710,48 @@ private fun gitHistory(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
 }
 
 /** Git's NUL framing preserves literal separators in names and messages. OS.execute's line pipe drops NULs. */
-private fun boundedGitHistory(project: String, count: Int): String? = memScoped {
+private fun boundedGitHistory(project: String, head: String, count: Int): String? = memScoped {
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
     val directory = mkdtemp("$canonicalTemp/kotlin-git-history-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
     val output = "$directory/log"
-    try {
+    val input = "$directory/objects"
+    fun capture(vararg selection: String): String? {
         val logged = runGitResult(project, "log", "--no-show-signature", "--no-notes", "--no-color", "--encoding=UTF-8",
-            "--max-count=$count", "-z", "--format=tformat:%H%x00%an%x00%at%x00%ai%x00%B", "HEAD", "--",
-            captureFile = output)
+            "-z", "--format=tformat:%H%x00%an%x00%at%x00%ai%x00%B", *selection, "--", captureFile = output)
         if (logged?.code != 0L) return null
-        readCanonicalLocalText(output, maxGitHistoryBytes)
+        return readCanonicalLocalText(output, maxGitHistoryBytes)?.takeIf { it.endsWith('\u0000') }
+    }
+    try {
+        capture("--max-count=$count", head)?.let { return it }
+        // The full result did not fit. Keep the immutable selection and only read entries with room to fit.
+        val ids = runGit(project, "rev-list", "--max-count=$count", head, "--")
+            ?.removeSuffix("\n")?.split('\n', limit = count + 1) ?: return null
+        if (ids.size !in 1..count || ids.any { !gitOid.matches(it) } || ids.toSet().size != ids.size ||
+            !writeTextFile(input, ids.joinToString("\n", postfix = "\n"))) return null
+        val checked = runGitResult(project, "cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)",
+            inputFile = input)?.takeIf { it.code == 0L }?.output
+            ?.removeSuffix("\n")?.split('\n', limit = count + 1) ?: return null
+        if (checked.size != ids.size) return null
+        val selected = ArrayList<String>()
+        var remaining = maxGitHistoryBytes.toLong()
+        for ((index, line) in checked.withIndex()) {
+            val row = line.split(' ', limit = 4)
+            if (row.size != 3 || row[0] != ids[index] || row[1] != "commit") return null
+            val bytes = row[2].toLongOrNull()?.takeIf { it > 0 } ?: return null
+            // UTF-8 conversion can expand a commit; reserve framing and recoding room before starting Git.
+            val framing = 128L
+            if (remaining < framing || bytes > (remaining - framing) / 4) continue
+            selected.add(ids[index])
+            remaining -= bytes * 4 + framing
+        }
+        if (selected.isEmpty()) return null
+        val text = capture("--no-walk=unsorted", *selected.toTypedArray()) ?: return null
+        val omitted = ids.size - selected.size
+        if (omitted > 0) report("KotlinGitStatus omitted $omitted Git history entries beyond the byte budget")
+        text
     } finally {
+        unlink(input)
         unlink(output)
         rmdir(directory)
     }

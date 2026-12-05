@@ -34,6 +34,14 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 索引和嵌套调用所得函数值的补全与跳转**。真实 CodeEdit 支持索引、非空断言和调用返回的函数值。807 文件工程四项精确菜单、45 项前缀回归和四处精确跳转通过。缺少更精确的 get、invoke 或目标扩展时拒绝错误结果，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
+- [x] **P0-03 · 私有值类型内联加法与比较的作者调试帧**。官方 beta3 验证六个停点，包括声明断点、单步进入和跳回准确调用者行。加法保留私有结果类型，比较只显示不可展开的参数标记。43 个相邻运算和写回停点通过。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
+- [x] **P0-06 · 原生 Git 历史跳过超预算项**。有单条提交超过读取预算时，官方标准版和签名 .NET 版的原生 Git 面板均保留前后四条可读取提交的原文和选中差异。索引、引用与工作区保留原字节，并清理临时文件。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
+- [x] **P0-14 · 独立目录启动验收与报告追溯**。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
+
 - [x] **P0-01／02 · 括号表达式调用结果的补全**。真实 CodeEdit 在 7 和 807 文件工程验证括号内函数值、条件选择的函数值和属性函数值。四项精确补全、42 项前缀回归和四处精确跳转通过。缺少扩展函数、属性或更精确的 invoke 声明时拒绝相关结果，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
 
 - [x] **P0-03 · 内联索引写入和原地累加的作者调试帧**。官方 beta3 验证 6 个私有内联索引写入和 Long 原地累加停点，覆盖声明断点、单步进入、跳回准确的调用者行、参数及副作用顺序。44 个相邻停点通过。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
@@ -41,11 +49,5 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [x] **P0-06 · 原生 Git 历史保留控制字符**。原生 Godot Git 面板保留含控制字符的有效提交标题、正文和作者，以及单行和空消息的相邻记录。标准版与签名 .NET 版均正确显示四条记录和选中提交的差异，索引、引用及工作区均保留原字节。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
 
 - [x] **P0-07 · 官方 C# 对照记录实际运行产物**。导出选项对照记录实跑的标准引擎、部署的 Kotlin 动态库、构建产物和工具锁的 SHA-256。验收首尾产物一致，Kotlin 与官方 C# 导出专项通过。 [实跑证据](logs/development/beta3-p0-main-callable-menus-inline-mutations-vcs-history/manifest.json)
-
-- [x] **P0-01／02 · 运算结果的成员补全**。真实 CodeEdit 在 807 文件工程补全有作用域证明的中缀、二元及一元运算结果。共四项精确菜单，缺少扩展函数、属性或竞争的精确重载时拒绝补全，保留草稿和磁盘源码。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
-
-- [x] **P0-03 · 内联区间和中缀调用的作者调试帧**。官方 beta3 远程调试通过六个内联 Long 中缀和区间停点，覆盖声明断点、单步进出、准确调用者行、源参数与求值顺序，跨实例调用继续走原行为。33 个相邻回归停点通过。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
-
-- [x] **P0-04／05／07 · 导出选项覆盖十六种数学值**。Kotlin、官方标准版与签名 C# 的实际插件导出核对十六种数学值的默认值、作者值及策略覆盖，Debug、Release 等六类 PCK 子进程均通过。真实自定义平台回调验证 Basis 和 Projection 的编辑、配置保留及导出拒绝。 [实跑证据](logs/development/beta3-p0-main-operator-menus-inline-ranges-export-all-math/manifest.json)
 
 较早批次和原始验收链接见[已具备能力](docs/COMPLETED_CAPABILITIES.md#逐项历史验收)。
