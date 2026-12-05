@@ -58,15 +58,30 @@ func _run() -> void:
 	var released := not is_instance_id_valid(source_id)
 	var region := NavigationRegion3D.new()
 	region.navigation_mesh = mesh
+	var map := root.world_3d.navigation_map
+	var previous_iteration := NavigationServer3D.map_get_iteration_id(map)
 	root.add_child(region)
-	for _frame in range(4):
-		await physics_frame
-		await process_frame
-	var map := region.get_navigation_map()
 	var start := Vector3(1, 0.25, 2)
 	var finish := Vector3(7, 0.25, 2)
-	var path := NavigationServer3D.map_get_path(map, start, finish, true)
-	var walks := path.size() >= 2 and path[0].distance_to(start) < 0.6 and path[-1].distance_to(finish) < 0.6
+	var owner := region.get_rid()
+	# Publishing an async navigation iteration can take more than four frames.
+	# Confirm that this region is published before testing the route between the tiles.
+	var deadline := Time.get_ticks_msec() + 5000
+	var ready := false
+	while Time.get_ticks_msec() < deadline:
+		if (NavigationServer3D.map_get_iteration_id(map) != previous_iteration
+			and NavigationServer3D.map_get_closest_point_owner(map, start) == owner):
+			ready = true
+			break
+		await physics_frame
+		await process_frame
+	var walks := false
+	if ready:
+		var path := NavigationServer3D.map_get_path(map, start, finish, true)
+		walks = path.size() >= 2 and path[0].distance_to(start) < 0.6 and path[-1].distance_to(finish) < 0.6
+	else:
+		print("NAV_INDEXED_SOURCE_SYNC timeout iteration=", NavigationServer3D.map_get_iteration_id(map),
+			" previous=", previous_iteration, " region=", NavigationServer3D.region_get_iteration_id(owner))
 	var saved := _roundtrip(mesh)
 	var failures := 0 if staged and rejected and baked and detached and released and walks and saved else 1
 	print("NAV_INDEXED_SOURCE staged=", staged, " baked=", baked, " detached=", detached, " released=", released,

@@ -1278,6 +1278,8 @@ CSG 网格位置与独立资源引用。CSGShape3D.getMeshes(owner) 在主线程
 
 三维导航源的类型化索引三角形。Kotlin 可一次追加经核验的顶点与局部三角形索引。官方普通版、.NET 和 Kotlin 的工序结果一致，验证两批索引偏移、真实烘焙及跨接缝寻路、两格式重载和资源释放。Kotlin 八类无效输入整批拒绝，原几何保持，三项正式门禁均通过。 [实跑证据](../logs/development/beta3-p0-nav-indexed-source/manifest.json)
 
+三维导航的共享探针先等待异步地图迭代发布并核对区域身份，再检查接缝两侧的真实路径。旧探针固定等四帧，Kotlin 与原生 GDScript 均复现过空路径。修复后 Kotlin、原生 GDScript 与签名官方 C# 共 19 次路径检查通过，无几何区域按超时规则失败。 [实跑证据](../logs/development/beta3-p0-main-nav-map-synchronization/manifest.json)
+
 干净提交 `64607e775` 的官方 beta3 无头复验通过。四项改动、第二标签隔离和场景 UID 校验均退出 0。Kotlin/Native 门禁通过，原生库及两个编辑器工具摘要一致。 [实跑证据](../logs/development/beta3-p0-main-receiver-default-navigation-metadata/manifest.json)
 
 干净提交 `13183d1aa` 的官方 beta3 无头联合复验通过。上下文扩展导航、when 调用方调试行、CSG 网格资源、暂存和未暂存末尾换行标记、第二标签隔离与场景 UID 六项均退出 0，原生库与编辑器工具摘要不变。 [实跑证据](../logs/development/beta3-p0-main-context-membership-csg-eof/manifest.json)

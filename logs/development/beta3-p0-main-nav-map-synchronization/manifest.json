@@ -1,0 +1,1076 @@
+{
+  "source_commit": "222a9d6e4a28b425d9e0d9eb268b6514342a525d",
+  "branch": "main",
+  "headless": true,
+  "frozen_failure": {
+    "commit": "222a9d6e4a28b425d9e0d9eb268b6514342a525d",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "working_directory": "/private/tmp/godot-main-beta3-unified.CJLQUWzD/frozen",
+    "steps": [
+      {
+        "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1,
+        "log_sha256": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 147,
+        "log_sha256": "d887a70e8f5d09b38bea3f5f185f4e6d9745dfb1cfe0866d4e0967de1524b6cd"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 103,
+        "log_sha256": "68d88a5a43b3d7b4ea735ae136ce4a0d4b05ecd22d863c8c9cad05df2dea6120"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 35,
+        "log_sha256": "f003d63026c717228e71f5d30579f9e65137c2db46eb035a6a640091ebf5d412"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "probe_sha256": "6f4df52adc6d8dbdb664dda7a91b7f33d6321d138010d6e0425b6025ffb142f9",
+  "official_inputs": {
+    "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd": "6f4df52adc6d8dbdb664dda7a91b7f33d6321d138010d6e0425b6025ffb142f9",
+    "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "/tmp/godot-main-dec05-regression-gates.qbSwSnIE/csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+    "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "26a6fa1b4a90bcc03be8db4993ca9c911d2564ef76ae1c31e73f169de21d0b98"
+  },
+  "signed_dotnet_exit": 0,
+  "failed_old_cases": [
+    "before-kotlin-4",
+    "before-kotlin-7"
+  ],
+  "initial_failed_after_four_frames": {
+    "kotlin": 3,
+    "stock": 1
+  },
+  "passed_updated_cases": 19,
+  "cases": [
+    {
+      "label": "before-kotlin-0",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.251,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-0",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.251,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-0",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.256,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-0",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.254,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-1",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.252,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-1",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.246,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-1",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.251,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-1",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.248,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-2",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.254,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-2",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.253,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "331c846c5edfa4be46165658c7293b7e4b9ab060242c15b4d9ef4f4af7db4954",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-2",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.27,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-2",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.27,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-3",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.255,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-3",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.255,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-3",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.254,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-3",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.251,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-4",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 1,
+      "seconds": 0.25,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=false saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=1"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-4",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.247,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-4",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.25,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-4",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.25,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-5",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.255,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-5",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.253,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-5",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.253,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-5",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.253,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-6",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.255,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-6",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.253,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-6",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.253,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-6",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.251,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-kotlin-7",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd"
+      ],
+      "exit": 1,
+      "seconds": 0.254,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=false saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=1"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-7",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.248,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "before-stock-7",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/before.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.25,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-stock-7",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 0,
+      "seconds": 0.246,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-kotlin-normal",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--script",
+        "/Users/brian/projects/MMORPG/godot-kotlin/parity/nav-indexed-source/probe.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.249,
+      "trace": [
+        "NAV_INDEXED_SOURCE_NATIVE refused=true intact=true",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "adcc7282e8cc69fe2a3806ba1b6daaafff8991c1cb6946ea4b9ed44ec10328f9",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-csharp-fast",
+      "argv": [
+        "/tmp/godot-main-dec05-regression-gates.qbSwSnIE/csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-dec05-regression-gates.qbSwSnIE/csharp-work/project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/csharp.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.243,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "log_sha256": "8352b7d5fc8ad6711a1e6c1285cdf374e0329d0f177adaff1ca736c12526c630",
+      "engine_version": "Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "after-csharp-normal",
+      "argv": [
+        "/tmp/godot-main-dec05-regression-gates.qbSwSnIE/csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-dec05-regression-gates.qbSwSnIE/csharp-work/project",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/csharp.gd"
+      ],
+      "exit": 0,
+      "seconds": 0.337,
+      "trace": [
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=true saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=0"
+      ],
+      "engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+      "log_sha256": "8352b7d5fc8ad6711a1e6c1285cdf374e0329d0f177adaff1ca736c12526c630",
+      "engine_version": "Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    },
+    {
+      "label": "disabled-map",
+      "argv": [
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--disable-crash-handler",
+        "--path",
+        "/tmp/godot-main-beta3-unified.CJLQUWzD/frozen/test-project",
+        "--fixed-fps",
+        "240",
+        "--script",
+        "/tmp/godot-main-beta3-nav-sync.ljdoLY5h/map-disabled.gd",
+        "--",
+        "--stock"
+      ],
+      "exit": 1,
+      "seconds": 5.219,
+      "trace": [
+        "NAV_INDEXED_SOURCE_SYNC timeout iteration=2 previous=0 region=1",
+        "NAV_INDEXED_SOURCE staged=true baked=true detached=true released=true path=false saved=true",
+        "NAV_INDEXED_SOURCE_RESULT failures=1"
+      ],
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "log_sha256": "3f8f4c4bbe7855c7621f64b39da3f7cd0e88b72992cab1192dc2510d3ccf769a",
+      "engine_version": "Godot Engine v4.8.beta3.official.c51ff06e8 - https://godotengine.org",
+      "diagnostics": []
+    }
+  ],
+  "raw_zip_sha256": "1eb1b562701b04343d7acb2ee563f195d76ac4e74d51bde0c275f5b0cacb186d",
+  "members": {
+    "csharp-signature.log": "7923ee8347765ee775d6eb5bcf89b240365fd68acb17a488a7c15d120178742d",
+    "verify.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "verify.log": "f677105d72c502abd320e273a2c5bc842a42ebccf79cb59040c7fb66cbc35f2f",
+    "disabled-map.log": "3f8f4c4bbe7855c7621f64b39da3f7cd0e88b72992cab1192dc2510d3ccf769a",
+    "first.log": "a1476150a1c2788a13bd7af98386dd901c2980a894014aba6b8fcab509559823",
+    "after-csharp-normal.log": "8352b7d5fc8ad6711a1e6c1285cdf374e0329d0f177adaff1ca736c12526c630",
+    "csharp.gd": "acb3f78788c623fdedc113211ead91448b61d6e77bc3f87b28c0bf6daadf1563",
+    "source.patch": "c486c226186ea73d4745d54e84efd0f20608aa46237df73f927d3e69cccf3cab",
+    "before-kotlin-5.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-kotlin-normal.log": "adcc7282e8cc69fe2a3806ba1b6daaafff8991c1cb6946ea4b9ed44ec10328f9",
+    "after-kotlin-6.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-stock-1.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "frozen-nav.log": "f388e8215182e3d4bbea0cd91513c69a34f1f38cac985e0cbc49699ca4e27e14",
+    "after-stock-0.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "after-kotlin-7.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "before-kotlin-4.log": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+    "before-kotlin-6.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-kotlin-5.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-stock-2.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "frozen-ci.log": "4530dcf13aeeac392acadf667ea59f78f5794ff0f1154512f3f28e5a8dd5d1e8",
+    "results.json": "8bcf121338e022212fea040638200797011584590f84f6ed088203ca01094640",
+    "after-stock-3.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "after-kotlin-4.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "before-kotlin-7.log": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+    "before-kotlin-3.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-stock-7.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "after-kotlin-0.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-kotlin-1.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-stock-6.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-kotlin-2.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "frozen-ci-results.json": "81916cbbb30885b119669cea1a00aee03a7378936c845ed4f3471db0967e9273",
+    "before-kotlin-0.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-stock-4.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "after-kotlin-3.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "after-kotlin-2.log": "331c846c5edfa4be46165658c7293b7e4b9ab060242c15b4d9ef4f4af7db4954",
+    "after-stock-5.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-kotlin-1.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "map-disabled.gd": "acea6ab7cb8721ecf735fd0e2223e8b159d7a867d6b410db7415dee26b0e312d",
+    "before.gd": "266f240687c47eb09f70b2897e35d5ff0094dd2c646e4184fc647bf81c0d823a",
+    "after-csharp-fast.log": "8352b7d5fc8ad6711a1e6c1285cdf374e0329d0f177adaff1ca736c12526c630",
+    "before-stock-7.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-stock-6.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "verify.py": "96afdccc3211fa6949f0c4c6d6fea6472669c296501e49599bd8e43c11454986",
+    "before-stock-4.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-stock-5.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "deliver.py": "9f33d158c28727154aa8daf71ab7ba1ed181a8df8b8149c09d8a7f06f6504978",
+    "before-stock-1.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-stock-0.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-stock-2.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "before-stock-3.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/verify.log": "6dab4c5f244dcace2b3b807dcf5c99c8f9104c448e46a82d462c3c249f69d181",
+    "initial/disabled-map.log": "493aa9eda3882e3a0e4f604503276390e186ddac814ac67bacd1ddb6d6ff9a42",
+    "initial/before-kotlin-5.log": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+    "initial/before-kotlin-4.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "initial/before-kotlin-6.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "initial/before-kotlin-7.log": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+    "initial/before-kotlin-3.log": "74dd71aaaa6570b7a92abd2fddfcc085bebb901b1b3a5b5972a16478facc9213",
+    "initial/before-kotlin-2.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "initial/before-kotlin-0.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "initial/before-kotlin-1.log": "b0d137c35da789301943ff214c63a6466b7e81c8434acc65681da0ce519e4a82",
+    "initial/before-stock-7.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-6.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-4.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-5.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-1.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-0.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-2.log": "90576e7b44ea9153d02139bd757ca08219747f03ac4204ab76b2421b7f8517f1",
+    "initial/before-stock-3.log": "493aa9eda3882e3a0e4f604503276390e186ddac814ac67bacd1ddb6d6ff9a42",
+    "probe.gd": "6f4df52adc6d8dbdb664dda7a91b7f33d6321d138010d6e0425b6025ffb142f9"
+  }
+}
