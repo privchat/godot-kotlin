@@ -1,0 +1,146 @@
+{
+  "source_commit": "0cdb6f5a32a45f7d629e7be7eef3ec1e6fe0ae41",
+  "branch": "main",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "headless": true,
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "fda7b084c40dbfccf5413a6042cda4ccad6a5b711a77d4d9080307eac1f3f94e"
+  },
+  "frozen_failure": {
+    "commit": "0cdb6f5a32a45f7d629e7be7eef3ec1e6fe0ae41",
+    "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+    "working_directory": "/private/tmp/godot-main-beta3-unified.ENw9Eax4/frozen",
+    "steps": [
+      {
+        "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 1,
+        "log_sha256": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 153,
+        "log_sha256": "5c06cceb08fdc696783f4d653677b859264b0c5735de4c9e1ea826b067280920"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 103,
+        "log_sha256": "69c1bacce0424f8dac95df920700be8d28dfa6e8986a002e4107f315da52c99c"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 751,
+        "log_sha256": "f3020754e5fc106ad543b1db1f8eefde826522ad2b46d8114fb56d976cd7b8b9"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 10
+  },
+  "assertions": {
+    "untracked_preview_files": 2,
+    "view_modes_per_file": 2,
+    "unauthorized_hidden": true,
+    "empty_index_text": true,
+    "long_utf8_preserved": true
+  },
+  "exit_codes": {
+    "candidate.build": 0,
+    "zero_pipe": 0,
+    "vcs-whitespace": 0,
+    "vcs-combined-conflict": 0,
+    "vcs-bounded-history": 0,
+    "vcs-long-utf8": 0,
+    "vcs-index-panel": 0,
+    "mono-signature": 0,
+    "vcs-long-utf8-mono": 0,
+    "vcs-whitespace-mono": 0,
+    "sequence": 0,
+    "old-whitespace": 1
+  },
+  "engine_and_products": {
+    "tools/Godot.app/Contents/MacOS/Godot": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+    "binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib": "208def5ce2aae1b98b60e33c1434aab53862dcd00a8c152753a3eb6e79c8600c",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "208def5ce2aae1b98b60e33c1434aab53862dcd00a8c152753a3eb6e79c8600c",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "fb9808fcc2f29ae2834638e79c91cb5f68d7d0823e1c8542c32277ede08ff012",
+    "binding/build/compiler-tools/godot-continuation-debug.jar": "2ab93788e6b65f5f3da668666196dc68a15df536c18193765a54dc3295d80868"
+  },
+  "dotnet_engine_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b",
+  "raw_zip_sha256": "b90669694f17178d7bff2afbbcd958cfbad3f10ec7fb9284943e95e2a25cef0c",
+  "members": {
+    "zero_pipe.gd": "b0367a27e3a461b78400c81c98629fbb966e9d853afb37fdbe7b5d64c7cb4fce",
+    "vcs-whitespace.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-long-utf8.log": "3c45d6d03a046f352740685a2ac397f4f5b3c2fb30a0887fd254ca7fd6e68240",
+    "zero_pipe.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-index-panel.log": "48364a866c7396d84685831d5e8857224c43ca30af851de6536b63da16851f1d",
+    "vcs-whitespace-mono.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "mono-signature.log": "29c800098836101a4584d53216f46401267386081a040165d9d56acceefb6a88",
+    "vcs-bounded-history.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-long-utf8-mono.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-long-utf8.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "source.patch": "2fab965d7a035dd194e97d42d4b328c24358574679d2c466bbf61c2273e8abdc",
+    "vcs-whitespace-mono.log": "80b56e32d4a70cce5c280d3b9d9ae05247e1bd7dfda75d4ca23c2e86f955ffa3",
+    "verify.zsh": "ee22ec1fda33368e1f7928cf73b5da6b926d16c9b6acfe399511332efb6310f1",
+    "publish.zsh": "ff7b7c4c896b0ffd7c21d2b2503214ad24732f0b0245049035295280a00a60b7",
+    "vcs-bounded-history.log": "6750bff720590cbcddbbb4fee31bd7abcd41bef8678d999a6426230386b1e7d6",
+    "vcs-index-panel.engine.log": "16f1a8c8c100ba905780fa1ef7d09a9dc9ab9fdfcc72e1742b11a88bf42cf860",
+    "frozen-ci.log": "a64f4d56d629c4d898b62ce45df46e4e143c3f4b9b93ab6f666b3cd3c6c79df2",
+    "before.sha256": "f3feb17107c7ac2402aa3926fb52ef4779fd8fadfc32f2a83d5c35f96b76e96d",
+    "frozen-ci-results.json": "aca723922e0adb128c0cf7e59aa5c43d227c10049c442351211105c904b2d6f3",
+    "vcs-long-utf8-mono.log": "166b6a2e8d7b181801cd5ae1c7f32056e837875d5906597b3ed7c658a34315fe",
+    "vcs-index-panel.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-combined-conflict.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "vcs-whitespace.log": "bdf0074425f780def01b355da1c13255d60eda4ade828714b6041cfaaf557163",
+    "build.zsh": "5324c85714fd1b503164f8b65fb8738ce22dbedbb867e7815daca49f7ad0c5d7",
+    "old-whitespace.log": "45ba19e0fa561a7e35d927dab92d492b57a35f6c1872a1be839c9987e1f04b14",
+    "frozen-whitespace.log": "95696887c0957da73e189522200e4f93da7e9bd543d17fe0ccac783740a462be",
+    "old-whitespace.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "vcs-combined-conflict.log": "ac9814d7854022eb4d6745f0d5670702bcb80cc820ca3b88bdbf78da80b0a38c",
+    "whitespace-mono.py": "e8389d3fd1ca1dbec41d0cdfe7e403f657410fc37da1476b23c83fe1c9c6e097",
+    "sequence.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "zero_pipe.log": "359ad98987c2d6d9fd0056e6be253d7e23317c467f4c0112ee3b5554d49b1d8a",
+    "mono.sha256": "ee401d2d4af476844e512512ab30ec5958b51898d5228076ec59745c3c13ebea",
+    "mono-signature.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "after.sha256": "f3feb17107c7ac2402aa3926fb52ef4779fd8fadfc32f2a83d5c35f96b76e96d",
+    "deliver.py": "4d40c5ff71ef399a2fb2e5415ceef1f9de83206a9302050677ab31b1ec5a33fd",
+    "candidate.build.log": "1f5051303239ae0055b3a6ddae7d208fb54d0a98aeed43e6df32992c4d73a3d6",
+    "candidate.build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

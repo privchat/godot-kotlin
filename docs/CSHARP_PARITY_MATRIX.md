@@ -704,6 +704,8 @@ Git 历史差异支持含 Unicode 分隔符的标题。同一真实提交含行�
 
 未保存缓冲区与 Git 索引比较保留长行 UTF-8。官方标准版和 .NET 版通过真实编辑器中的公有差异查询核对跨读取块的 UTF-8，拒绝无效 UTF-8 和 NUL，接受空索引文本。原生历史面板及编辑缓冲区面板回归通过，文件、索引与引用保持原字节。 [实跑证据](../logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
 
+未跟踪文本差异在空补丁时仍可预览。macOS 的 base64 对空 Git 输出写出单个换行。修复后可区分成功的空补丁和命令失败。官方标准版和 .NET 版均验证授权后的原生并排与统一视图、无授权隐藏、CRLF、尾部空白与无末尾换行。空索引文本、长行 UTF-8、冲突与历史专项通过。 [实跑证据](../logs/development/beta3-p0-main-empty-git-diff/manifest.json)
+
 Git 二进制、权限、空文件和删除路径差异。原生暂存和未暂存视图为二进制、权限和空文件变更显示正确路径标题，删除文本显示原路径及实际删行。官方 beta3 在 Split、Unified 实跑 14 个视图，覆盖 Unicode 路径；不为元数据伪造文本差异，工作区、索引和引用保全。相邻编辑器 19 项全部退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-metadata-only/manifest.json)
 
 原生 Git 冲突的工作区差异预览。非空的未合并工作区差异按实际索引阶段比较，优先选共同祖先，无祖先时选择现有一侧。官方 beta3 原生面板实跑双方修改、双方新增和两种修改／删除的 Split 与 Unified，引擎从折叠为标题或空内容恢复到八个有效视图。工作区、索引、合并状态和引用保全，空白及相邻 19 项检查均退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-conflict-preview/manifest.json)

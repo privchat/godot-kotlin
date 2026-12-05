@@ -785,6 +785,8 @@ private fun readGitPatch(project: String, vararg args: String): String? =
     runGitResult(project, *args, outputFormat = GitOutput.PATCH)?.takeIf { it.code == 0L }?.output
 
 private fun decodeGitOutput(encoded: String, format: GitOutput): String? {
+    // macOS base64 writes a lone LF for empty stdout. Keep an empty Git diff distinct from a failed query.
+    if (encoded.isEmpty() || encoded == "\n") return ""
     val bytes = runCatching { Base64.Mime.decode(encoded) }.getOrNull() ?: return null
     if (0.toByte() in bytes) return null
     return runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrElse {
@@ -1337,8 +1339,7 @@ private fun indexedBufferDiff(project: String, path: String, text: String): Inde
     val blob = runGit(project, "rev-parse", "--verify", ":0:$relative")?.trim()?.takeIf(gitOid::matches) ?: return null
     val size = runGit(project, "cat-file", "-s", blob)?.trim()?.toIntOrNull() ?: return null
     if (size !in 0..256_000) return null
-    val format = if (size == 0) GitOutput.TEXT else GitOutput.UTF8
-    val indexed = runGitResult(project, "cat-file", "blob", blob, outputFormat = format)
+    val indexed = runGitResult(project, "cat-file", "blob", blob, outputFormat = GitOutput.UTF8)
         ?.takeIf { it.code == 0L }?.output ?: return null
     // Check the decoded bytes against the size of the pinned blob.
     if (indexed.encodeToByteArray().size != size) return null
