@@ -1953,7 +1953,6 @@ def compare_option_metadata_snapshots(binary, project, env, dev):
     driver = ROOT / "parity/option-button-resources/typed.gd"
     reference = project / "option_metadata_snapshot_probe.gd"
     reference.write_text(driver.read_text().replace("kotlin_option_button_resources.kt", "OptionButtonResourcesReference.cs"))
-    workflow = "OPTION_METADATA_SNAPSHOT authored=true selected=true payload=true cleared=true released=true"
     result = {}
     for lang, engine, workspace, probe in (
             ("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
@@ -1963,11 +1962,7 @@ def compare_option_metadata_snapshots(binary, project, env, dev):
             log, env=env, timeout=45)
         trace = prefixed(output, "OPTION_METADATA_SNAPSHOT")
         diagnostics = dev.engine_diagnostic_lines(output)
-        expected = [workflow]
-        if lang == "kotlin":
-            expected.append("OPTION_METADATA_SNAPSHOT_GUARD rejected=true")
-        passed = (code == 0 and trace == expected and not diagnostics
-                  and not re.search(r"Leaked instance|leaked at exit", output))
+        passed = code == 0 and dev.option_metadata_snapshots_passed(output, shared=lang == "csharp")
         result[lang] = {"exit": code, "seconds": seconds, "trace": trace,
                         "diagnostics": diagnostics, "log": log.name, "passed": passed}
         if lang == "kotlin":

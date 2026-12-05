@@ -7274,6 +7274,12 @@ def verify_editor_gui():
     print("verify-editor-gui: connected and assigned through the editor GUI, saved, and run")
 
 
+def verify_debugger_signed_ranges():
+    print(execute([sys.executable, str(ROOT / "parity/debugger_signed_ranges.py"),
+                   "--log", str(LOGS / "debugger-signed-ranges-engine.log")],
+                  "debugger-signed-ranges", timeout=75).strip())
+
+
 def verify_debugger_try_continuations():
     """A complete source try stays inside its original argument, Elvis or short-circuit branch."""
     run_scene("try_continuation_probe", "try-continuation-probe", expected="TRY_CONTINUATION_RESULT failures=0")
@@ -10944,6 +10950,28 @@ def verify_option_button_resources():
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"OptionButton resources failed; see logs/development/{name}.log")
     print("OptionButton: native empty icons and owned metadata preserve item selection and shortcuts")
+
+
+OPTION_METADATA_SNAPSHOT_WORKFLOW = "OPTION_METADATA_SNAPSHOT authored=true selected=true payload=true cleared=true released=true"
+OPTION_METADATA_SNAPSHOT_GUARD = "OPTION_METADATA_SNAPSHOT_GUARD rejected=true"
+
+
+def option_metadata_snapshots_passed(output, *, shared=False):
+    expected = [OPTION_METADATA_SNAPSHOT_WORKFLOW]
+    if not shared:
+        expected.append(OPTION_METADATA_SNAPSHOT_GUARD)
+    trace = [line for line in output.splitlines() if line.startswith("OPTION_METADATA_SNAPSHOT")]
+    return (trace == expected and not engine_diagnostic_lines(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_option_metadata_snapshots():
+    name = "option-metadata-snapshots"
+    output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/option-button-resources/typed.gd")], name, timeout=45)
+    if not option_metadata_snapshots_passed(output):
+        raise RuntimeError(f"OptionButton typed metadata failed; see logs/development/{name}.log")
+    print("OptionButton: typed metadata writes, native shortcut, refusal, and cleanup passed")
 
 
 CODEEDIT_GUTTER_RESOURCES_WORKFLOW = (
@@ -15053,6 +15081,7 @@ def main():
         verify_graph_port_resources()
         verify_codeedit_gutter_resources()
         verify_option_button_resources()
+        verify_option_metadata_snapshots()
         verify_skeleton_damping_curves()
         verify_meshdata_metadata()
         verify_packed_morph_transfer()
@@ -15370,6 +15399,10 @@ def main():
                       "editor-vcs-native-hunk-labels", timeout=75).strip())
         print(execute([sys.executable, "parity/editor_vcs_long_utf8.py"],
                       "editor-vcs-native-long-utf8", timeout=75).strip())
+        execute([sys.executable, "parity/editor_vcs_buffer_panel.py",
+                 "--evidence", str(LOGS / "editor-vcs-buffer-panel-engine.log")],
+                "editor-vcs-buffer-panel", timeout=150)
+        print("editor-vcs-buffer-panel: passed")
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-inspector-clipboard-") as scratch:
             print(execute([sys.executable, "parity/inspector-clipboard-resource/run.py",
                            str(Path(scratch) / "result"), "--language", "kotlin"],
@@ -16381,6 +16414,7 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_standard_sets.py"),
                        "--log", str(LOGS / "debugger-standard-sets-engine.log")],
                       "debugger-standard-sets", timeout=75).strip())
+        verify_debugger_signed_ranges()
         print(execute([sys.executable, str(ROOT / "parity/debugger_text_builder.py"),
                        "--log", str(LOGS / "debugger-text-builder-engine.log")],
                       "debugger-text-builder", timeout=75).strip())

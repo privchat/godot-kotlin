@@ -1,0 +1,72 @@
+{
+  "tested_base_commit": "aba8573203747497025573813f4cd9e953add478",
+  "commit_parent": "763369e714feded358a44dfa46b7eaaedeea82f8",
+  "intervening_paths": [
+    "README.md"
+  ],
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "source_sha256": {
+    "dev.py": "d4bdd775a12bdfae8ce1ac594184ec5b36fc5461ae8e8f8c3d5fc48ca7651746",
+    "parity/csharp_reference.py": "d4d748c685851f62b8ea27a61196df307157775a7ec5e9e338c89ba010426ef2"
+  },
+  "checks": {
+    "signed_range_watches": 18,
+    "typed_menu_metadata": {
+      "kotlin": 0,
+      "csharp": 0
+    },
+    "git_editor_buffer_panel": 0
+  },
+  "kotlin_runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "4ff4966d998bcec37db8272ab4e6ec88cf7b9f01bb69c5a3eb945752150b3a89",
+      "built_library_sha256": "4ff4966d998bcec37db8272ab4e6ec88cf7b9f01bb69c5a3eb945752150b3a89"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "4ff4966d998bcec37db8272ab4e6ec88cf7b9f01bb69c5a3eb945752150b3a89",
+      "built_library_sha256": "4ff4966d998bcec37db8272ab4e6ec88cf7b9f01bb69c5a3eb945752150b3a89"
+    },
+    "unchanged": true
+  },
+  "csharp_engine": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "raw_zip_sha256": "f45832c2e7829b65f96dc7c1445409f1a45dbe93d5855f745925148a15bab511",
+  "members": {
+    "native-gates.log": "e65d12fcd31bbb7523e7be90f21dd8053eb32fb45f962a686c64af341ce46ee0",
+    "native-gates.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "formal-option-metadata.log": "3302544131312fce2b45b8ab44926e24c0200f17559abf5abbe51fddfac52653",
+    "formal-option-metadata.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "formal-target.py": "2854fdfb78f5274055854b450d6c322476e2738fdff7aa636e30b8cf9ac54c71",
+    "dev-logs/option-metadata-snapshots.log": "0ed05b14764a86f0af416ba6af1dfb7b7a2c1995e7054384666ab1299e14d836",
+    "dev-logs/editor-vcs-buffer-panel.log": "3b24258ea5d49486067c4d92db983392fd9b73c2eea41f3ba78c47e25ad1bed6",
+    "dev-logs/editor-vcs-buffer-panel-engine.log": "16f1a8c8c100ba905780fa1ef7d09a9dc9ab9fdfcc72e1742b11a88bf42cf860",
+    "dev-logs/debugger-signed-ranges-engine.log": "c6cf1d561900ed843006c23022f0c31eb1d7c0d9922628cb3e36976f924729e3",
+    "dev-logs/debugger-signed-ranges.log": "e14cca212a08baf7a8b68d1bbe12d47c9ff32bfc1131966c2d31217d72f1f278",
+    "dev-logs/debugger-signed-ranges-engine.sha256": "ec10a5e181a261de3b0f325f1feb714fab2394840f27b44cc05bef6ab0aec324",
+    "formal-logs/csharp-reference-codesign.log": "ccdef1be1a42185404b599af3f7cddda878ede479dc17991e8161ff3b80db545",
+    "formal-logs/csharp-reference-import.log": "3bce6f15ea431631a7d46bfa4e3e6b61f40862d0e1aead077f03fbdbd7f8ac67",
+    "formal-logs/csharp-reference-option-button-resources-kotlin.log": "4b9b33f9c9eff6c4476e047c1064ea2d771b896a71c1441f22ab0b8239834cc6",
+    "formal-logs/csharp-reference-option-metadata.json": "8cca6559e3b525bcf0e5fd5ed4293363a783d5d4b960cc426cada76c906f0394",
+    "formal-logs/csharp-reference-option-button-resources-csharp.log": "3a79d63b134b5ecdc620ea2decf1f91c22bcbb4c5d821dc429905816a2e13d96",
+    "formal-logs/csharp-reference-option-metadata-snapshots-csharp.log": "da276bbce2a93c5b986d6c0d3053509afd144bc07b8207d3c52c50a3aa7853ce",
+    "formal-logs/csharp-reference-option-metadata-snapshots-kotlin.log": "e98ed524bed9c3b60f20a18e32a2d85c586df743898c20a70a32a9d4ffd8cb3e",
+    "formal-logs/csharp-reference-build.log": "f264a2a2d08d3d683a64a2d76e51da89793053ac9d002a7419f0f0831829a52f",
+    "tested-source.patch": "3c5448ec8932393991c20cb346e769a9323f6859b636e200b13f023b6f11c4ae",
+    "committed-source.patch": "85569ed8eafb4da071bd992cf40c8ac09f6fd9b40d8c8c94afa2fe12481c5759"
+  }
+}
