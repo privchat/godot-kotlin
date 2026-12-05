@@ -57,6 +57,7 @@ import org.jetbrains.kotlin.psi.KtPostfixExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProjectionKind;
 import org.jetbrains.kotlin.psi.KtProperty;
+import org.jetbrains.kotlin.psi.KtPropertyAccessor;
 import org.jetbrains.kotlin.psi.KtPsiFactory;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtReturnExpression;
@@ -378,12 +379,13 @@ public final class SourceLookupShape {
                 scope.instanceReceiver = false;
                 return scope.constructorUse(constructor) ? scope : null;
             }
-            var getter = container instanceof KtProperty property ? property.getGetter() : null;
-            var getterBody = getter == null ? null : getter.getBodyExpression();
-            boolean inGetter = containsUse(getterBody, use);
+            var accessor = container instanceof KtProperty
+                    ? PsiTreeUtil.getParentOfType(use, KtPropertyAccessor.class, true, KtProperty.class) : null;
+            var accessorBody = accessor == null ? null : accessor.getBodyExpression();
+            boolean inAccessor = containsUse(accessorBody, use);
             // Unlike a property initializer, an accessor cannot see non-property
             // primary constructor parameters. FIR resolves actual members of the owner.
-            if (owner != null && !inGetter && !scope.bindParameters(owner.getPrimaryConstructorParameters())) return null;
+            if (owner != null && !inAccessor && !scope.bindParameters(owner.getPrimaryConstructorParameters())) return null;
             if (container instanceof KtSuperTypeCallEntry parent) {
                 if (owner == null || !owner.getSuperTypeListEntries().contains(parent)) return null;
                 scope.instanceReceiver = false;
@@ -418,7 +420,18 @@ public final class SourceLookupShape {
                 return containsUse(delegate, use) && scope.delegatedExpression(delegate, 0) && scope.visitedUse
                         ? scope : null;
             }
-            return scope.initializerUse(inGetter ? getterBody : property.getInitializer()) ? scope : null;
+            if (inAccessor && accessor.isSetter() && !scope.bindSetterParameter(accessor.getParameter(), declared))
+                return null;
+            return scope.initializerUse(inAccessor ? accessorBody : property.getInitializer()) ? scope : null;
+        }
+
+        private boolean bindSetterParameter(KtParameter parameter, KtTypeReference propertyType) {
+            if (parameter == null || parameter.isVarArg() || parameter.hasDefaultValue()) return false;
+            var declared = parameter.getTypeReference();
+            var type = declared == null ? propertyType : declared;
+            // An untyped setter parameter takes the property's type. FIR infers that
+            // type from the authored initializer when neither declaration spells it.
+            return type == null ? bindName(parameter.getNameIdentifier()) : bind(parameter.getNameIdentifier(), type);
         }
 
         private static boolean containsUse(PsiElement scope, KtNameReferenceExpression use) {
@@ -632,9 +645,9 @@ public final class SourceLookupShape {
         }
 
         private boolean inferredMemberProperty(KtProperty property) {
-            if (property.isVar() || property.getSetter() != null) return false;
             var initializer = property.getInitializer();
             var getter = property.getGetter();
+            if (property.isVar() ? initializer == null || getter != null : property.getSetter() != null) return false;
             if (getter != null) {
                 if (initializer != null || getter.hasBlockBody()) return false;
                 initializer = getter.getBodyExpression();

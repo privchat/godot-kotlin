@@ -14,6 +14,10 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
     private const string Resolution = "publication/resolution";
     private const string Format = "publication/format";
 
+    private const string Accent = "publication/accent";
+    private const string Crop = "publication/crop";
+    private const string Pose = "publication/pose";
+
     public override string _GetName() => "Publication Options Plugin";
     public override bool _SupportsPlatform(EditorExportPlatform platform) => platform?.HasMeta("publication_options_fixture") == true;
 
@@ -30,6 +34,10 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
             MakeOption(Quality, Variant.Type.Float, 0.25, false, PropertyHint.Range, "0.0,1.0,0.25"),
             MakeOption(Resolution, Variant.Type.Vector2I, new Vector2I(1280, 720), false),
             MakeOption(Format, Variant.Type.Int, 1L, false, PropertyHint.Enum, "Fast,Balanced,Compact"),
+            MakeOption(Accent, Variant.Type.Color, new Color(1.5f, 0.25f, 0.5f), false),
+            MakeOption(Crop, Variant.Type.Rect2I, new Rect2I(-2, 3, 4, 5), false),
+            MakeOption(Pose, Variant.Type.Transform3D,
+                new Transform3D(new Vector3(1, 0.25f, 0), new Vector3(0, 2, 0), new Vector3(0, 0, 3), new Vector3(2, -4, 6.25f)), false),
         };
     }
 
@@ -45,7 +53,9 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
     public override Dictionary _GetExportOptionsOverrides(EditorExportPlatform platform) =>
         _SupportsPlatform(platform) && GetOption(Lock).AsBool()
             ? new Dictionary { [Enabled] = true, [Title] = "锁定 β", [Build] = 9223372036854775806L,
-                [Quality] = 0.5, [Resolution] = new Vector2I(640, 360), [Format] = 0L }
+                [Quality] = 0.5, [Resolution] = new Vector2I(640, 360), [Format] = 0L,
+                [Accent] = new Color(0.75f, 0.75f, 0.25f), [Crop] = new Rect2I(0, 1, 8, 2),
+                [Pose] = new Transform3D(new Vector3(1, 0.5f, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1), new Vector3(1, 2, 8.5f)) }
             : new Dictionary();
 
     public override bool _GetExportOptionVisibility(EditorExportPlatform platform, string option) =>
@@ -75,7 +85,17 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
             return;
         var value = FormattableString.Invariant(
             $"{Mode(debug)}:{title}|{build.AsInt64()}|{(int)(quality.AsDouble() * 100)}|{size.X}x{size.Y}|{format.AsInt64()}");
-        AddFile("res://publication/options.txt", Encoding.UTF8.GetBytes(value), false);
+        var accent = GetOption(Accent);
+        var cropValue = GetOption(Crop);
+        var poseValue = GetOption(Pose);
+        if (accent.VariantType != Variant.Type.Color || cropValue.VariantType != Variant.Type.Rect2I ||
+            poseValue.VariantType != Variant.Type.Transform3D)
+            return;
+        var crop = cropValue.AsRect2I();
+        var pose = poseValue.AsTransform3D();
+        var details = FormattableString.Invariant(
+            $"|{(int)(accent.AsColor().R * 100)}|{crop.Position.X},{crop.Position.Y}/{crop.Size.X}x{crop.Size.Y}|{(int)(pose.Basis.X.Y * 100)},{(int)(pose.Origin.Z * 100)}");
+        AddFile("res://publication/options.txt", Encoding.UTF8.GetBytes(value + details), false);
     }
 
     public void dispose_reference() => Dispose();

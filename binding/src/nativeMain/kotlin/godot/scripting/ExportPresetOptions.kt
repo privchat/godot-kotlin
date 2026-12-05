@@ -48,6 +48,27 @@ class ExportPresetOptions(val options: List<Option>) {
             override val required: Boolean = false,
         ) : Option()
 
+        data class Color(
+            override val name: String,
+            val defaultValue: godot.scripting.Color,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Rect2i(
+            override val name: String,
+            val defaultValue: godot.scripting.Rect2i,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
+        data class Transform3D(
+            override val name: String,
+            val defaultValue: godot.scripting.Transform3D,
+            override val updateVisibility: Boolean = false,
+            override val required: Boolean = false,
+        ) : Option()
+
         data class Choice(
             override val name: String,
             val defaultValue: Int,

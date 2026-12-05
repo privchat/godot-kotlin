@@ -64,7 +64,7 @@ probe/enabled=false
 
 
 def command(engine, workspace):
-    return [str(engine), "--headless", "--editor", "--path", str(workspace),
+    return [str(engine), "--headless", "--editor", "--disable-crash-handler", "--path", str(workspace),
             "--max-fps", "60", "--quit-after", "960"]
 
 

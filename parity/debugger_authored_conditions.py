@@ -5719,13 +5719,13 @@ def private_member_prefix_frame(source, throwing=False):
         for line, name, caller, code, trace in rows]
 
 
-def inline_scalar_operator_frame(source, function, anchors, operator, result, caller_local, caller_value, formal=None):
+def inline_scalar_operator_frame(source, function, anchors, operator, result, caller_local, caller_value, formal=None, trace='I'):
     declaration, body, resumed = anchors[-3:]
     invocation = next(i for i, text in method_lines(source, function) if "val inlined =" in text)
     rows = (
         (declaration, operator, "", None),
         (body, operator, "", None),
-        (resumed, function, "I", caller_value),
+        (resumed, function, trace, caller_value),
     )
     variables = [{caller_local: value, "continuationTrace": trace} for _, _, trace, value in rows]
     if formal:
@@ -5916,11 +5916,9 @@ def private_member_ordering_negative(source):
     resumed = marked["negatives"]
     anchors = [marked[f"{shape} {stage}"] for shape in ("wide", "narrow")
                for stage in ("declaration", "local", "snapshot", "result")]
-    return {
-        "anchors": [*anchors, marked["inline declaration"], marked["inline body"], resumed],
-        "calls": [[function]], "results": ["true:true:true:N:WI"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"continuationTrace": "N", "rank": None, "limit": None})]
+    anchors.extend((marked["inline declaration"], marked["inline body"], resumed))
+    return inline_scalar_operator_frame(source, function, anchors, "compareTo", "true:true:true:N:WI",
+                                        "lower", True, ("limit", 20), trace="N")
 
 
 def private_member_lookup_frames(source):
@@ -5978,12 +5976,24 @@ def private_member_lookup_negative(source):
     resumed = marked["negatives"]
     anchors = [marked[f"{kind} {stage}"] for kind in ("in", "not in", "get")
                for stage in ("declaration", "local", "snapshot", "result")]
-    # The return-line breakpoint precedes both inline operations in its string template.
+    contains, indexed = (marked[f"inline {operation}"] - 1 for operation in ("in", "get"))
+    # Both operators run in one template. The first stop is the caller, then each
+    # declaration steps into its author body without exposing the caller's locals.
+    rows = [(resumed, function, "", None, None, 54)]
+    for declaration, author, trace, key, index in (
+            (contains, "contains", "", 1, None), (indexed, "get", "I", None, 3)):
+        rows.extend((line, author, trace, key, index, None) for line in (declaration, declaration + 1))
     return {
-        "anchors": [*anchors, marked["inline in"], marked["inline get"], resumed],
+        "anchors": [*anchors, resumed, contains, indexed],
+        "step_after": [contains, indexed],
         "calls": [[function]], "results": ["true:true:54:true:8:IJ:CWG"],
-        "record_full_stack": True, "expected_full_stacks": [[3, STORE, resumed, function]],
-    }, [([STORE, resumed, function], {"continuationTrace": "", "bound": None, "grid index": None})]
+        "record_full_stack": True,
+        "expected_full_stacks": [[3, STORE, line, author] if author == function else
+                                 [6, STORE, line, author, STORE, resumed, function]
+                                 for line, author, *_ in rows],
+        "unique_locals": ["key", "index", "indexed"],
+    }, [([STORE, line, author], {"continuationTrace": trace, "key": key, "index": index, "indexed": caller})
+        for line, author, trace, key, index, caller in rows]
 
 
 def private_member_index_set(source):

@@ -9,6 +9,9 @@ import godot.scripting.PackedStringArray
 import godot.scripting.StringName
 import godot.scripting.Tool
 import godot.scripting.Vector2i
+import godot.scripting.Color
+import godot.scripting.Rect2i
+import godot.scripting.Transform3D
 
 @Tool
 class KotlinExportPluginOptions : EditorExportPlugin() {
@@ -21,6 +24,10 @@ class KotlinExportPluginOptions : EditorExportPlugin() {
     private val qualityOption = StringName("publication/quality")
     private val resolutionOption = StringName("publication/resolution")
     private val formatOption = StringName("publication/format")
+
+    private val accentOption = StringName("publication/accent")
+    private val cropOption = StringName("publication/crop")
+    private val poseOption = StringName("publication/pose")
 
     fun kotlin_state(): String = "script=KotlinExportPluginOptions"
     fun _get_name(): String = "Publication Options Plugin"
@@ -47,12 +54,20 @@ class KotlinExportPluginOptions : EditorExportPlugin() {
             ExportPresetOptions.Option.Decimal(qualityOption.text, 0.25, ExportPresetOptions.DecimalRange(0.0, 1.0, 0.25)),
             ExportPresetOptions.Option.Vector2i(resolutionOption.text, Vector2i(1280, 720)),
             ExportPresetOptions.Option.Choice(formatOption.text, 1, listOf("Fast", "Balanced", "Compact")),
+            ExportPresetOptions.Option.Color(accentOption.text, Color(1.5, 0.25, 0.5)),
+            ExportPresetOptions.Option.Rect2i(cropOption.text, Rect2i(-2, 3, 4, 5)),
+            ExportPresetOptions.Option.Transform3D(
+                poseOption.text, Transform3D(1.0, 0.25, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0, 2.0, -4.0, 6.25),
+            ),
         )
         val malformed = when (replyMode) {
             1L -> enabled
             3L -> ExportPresetOptions.Option.Choice("publication/broken", 0, listOf("bad,choice"))
             4L -> ExportPresetOptions.Option.Decimal("publication/broken", Double.NaN)
             5L -> ExportPresetOptions.Option.Decimal("publication/broken", 0.5, ExportPresetOptions.DecimalRange(1.0, 0.0, 0.25))
+            6L -> ExportPresetOptions.Option.Transform3D(
+                "publication/broken", Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, Double.MAX_VALUE),
+            )
             else -> null
         }
         return ExportPresetOptions(if (malformed == null) options else options + malformed)
@@ -67,12 +82,18 @@ class KotlinExportPluginOptions : EditorExportPlugin() {
             2L -> listOf(enabled, title, ExportPresetOverrides.Entry.Text("publication/../invalid", "wrong"))
             3L -> listOf(enabled, ExportPresetOverrides.Entry.Text(titleOption.text, "x".repeat(4097)))
             4L -> listOf(enabled, title, ExportPresetOverrides.Entry.Decimal(qualityOption.text, Double.POSITIVE_INFINITY))
+            5L -> listOf(enabled, title, ExportPresetOverrides.Entry.Color(accentOption.text, Color(Double.MAX_VALUE, 0.0, 0.0)))
             else -> listOf(
                 enabled, title,
                 ExportPresetOverrides.Entry.Integer(buildOption.text, 9223372036854775806L),
                 ExportPresetOverrides.Entry.Decimal(qualityOption.text, 0.5),
                 ExportPresetOverrides.Entry.Vector2i(resolutionOption.text, Vector2i(640, 360)),
                 ExportPresetOverrides.Entry.Integer(formatOption.text, 0L),
+                ExportPresetOverrides.Entry.Color(accentOption.text, Color(0.75, 0.75, 0.25)),
+                ExportPresetOverrides.Entry.Rect2i(cropOption.text, Rect2i(0, 1, 8, 2)),
+                ExportPresetOverrides.Entry.Transform3D(
+                    poseOption.text, Transform3D(1.0, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 2.0, 8.5),
+                ),
             )
         }
         return ExportPresetOverrides(values)
@@ -95,7 +116,12 @@ class KotlinExportPluginOptions : EditorExportPlugin() {
         val size = getOption(resolutionOption) as? Vector2i ?: return
         val format = getOption(formatOption) as? Long ?: return
         if (build < 0L || quality !in 0.0..1.0 || size.x <= 0 || size.y <= 0 || format !in 0L..2L) return
-        val description = "${mode(debug)}:$value|$build|${(quality * 100).toInt()}|${size.x}x${size.y}|$format"
+        val accent = getOption(accentOption) as? Color ?: return
+        val crop = getOption(cropOption) as? Rect2i ?: return
+        val pose = getOption(poseOption) as? Transform3D ?: return
+        val description = "${mode(debug)}:$value|$build|${(quality * 100).toInt()}|${size.x}x${size.y}|$format" +
+            "|${(accent.r * 100).toInt()}|${crop.position.x},${crop.position.y}/${crop.size.x}x${crop.size.y}" +
+            "|${(pose.basis.x.y * 100).toInt()},${(pose.origin.z * 100).toInt()}"
         addFile("res://publication/options.txt", description.encodeToByteArray().map { it.toUByte().toLong() }, false)
     }
 

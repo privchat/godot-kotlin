@@ -1023,6 +1023,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // target, and the IR body proof below preserves the local return and its finally.
             boolean scalarInlineOperator = isDebuggerScalar(returnType) && switch (name) {
                 case "unaryMinus", "unaryPlus", "not", "plus", "minus", "times", "div", "rem" -> true;
+                // privateMemberOperator has already proved the single formal shape.
+                // The compareTo overload for an opaque script value stays outside this inline rule.
+                case "compareTo", "contains", "get" -> isDebuggerScalar(operator.getParameters().get(2).getType());
                 default -> false;
             };
             if ((operator.isInline() && !scalarInlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||

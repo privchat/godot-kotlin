@@ -4532,7 +4532,8 @@ def compare_editor_export_plugin_options(binary, project, env, dev):
         settings = workspace / "project.godot"
         settings.write_text(settings.read_text().replace('[application]', '[application]\nrun/main_scene="res://payload.tscn"', 1))
 
-    result = run_editor_asset_workflow(binary, project, env, dev, "export-plugin-options", scripts, prepare)
+    result = run_editor_asset_workflow(binary, project, env, dev, "export-plugin-options", scripts, prepare,
+                                       editor_flags=("--disable-crash-handler",))
     if not all("exit" in result.get(lang, {}) for lang in scripts):
         return result
     workflow = ("CSHARP_EXPORT_PLUGIN_OPTIONS_WORKFLOW defaults=true visible=true warnings=true refused=true "
@@ -5973,14 +5974,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
                         help="local copy of the official Godot .NET archive")
-    parser.add_argument("--only-editor-import-math", action="store_true",
+    subset = parser.add_mutually_exclusive_group()
+    subset.add_argument("--only-editor-import-math", action="store_true",
                         help="run only the shared import and scene post-import math comparisons")
+    subset.add_argument("--only-editor-export-options", action="store_true",
+                        help="run only the shared export preset and plugin option comparisons")
     args = parser.parse_args()
+    full_reference = not (args.only_editor_import_math or args.only_editor_export_options)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
     report = {"work": str(WORK), "passed": False}
-    if not args.only_editor_import_math:
+    if full_reference:
         save_report(report)
     report["provenance"] = provenance(archive)
     binary, report["editor"] = unpack(archive, report["provenance"])
@@ -5998,14 +6003,14 @@ def main():
     restored = sorted(p.name for p in (WORK / "nuget-packages").iterdir()) if (WORK / "nuget-packages").exists() else []
     report["nuget_restored_from_editor_nupkgs"] = restored
     if code != 0:
-        if not args.only_editor_import_math:
+        if full_reference:
             save_report(report)
         raise SystemExit(f"dotnet build failed (exit {code}); see {LOGS / 'csharp-reference-build.log'}")
     # A fresh headless editor needs time for deferred work before exiting the first import.
     code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import", "--quit-after", "120"],
                          LOGS / "csharp-reference-import.log", env=env, timeout=600)
     steps.append({"step": "godot --headless --import --quit-after 120", "exit": code, "seconds": secs})
-    if not args.only_editor_import_math:
+    if full_reference:
         save_report(report)
     if code != 0:
         raise SystemExit(f"Godot .NET import failed (exit {code}); see csharp-reference-import.log")
@@ -6025,6 +6030,15 @@ def main():
         target = LOGS / "csharp-reference-editor-import-math.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_EDITOR_IMPORT_MATH {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_editor_export_options:
+        preset = compare_export_preset_options(binary, project, env, dev)
+        plugin = compare_editor_export_plugin_options(binary, project, env, dev)
+        report.update(export_preset_options=preset, editor_export_plugin_options=plugin,
+                      passed=preset["passed"] and plugin["passed"])
+        target = LOGS / "csharp-reference-editor-export-options.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_EDITOR_EXPORT_OPTIONS {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:

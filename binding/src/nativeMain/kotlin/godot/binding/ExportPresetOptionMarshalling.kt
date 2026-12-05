@@ -7,7 +7,6 @@ import godot.gdext.GDEXTENSION_VARIANT_TYPE_BOOL
 import godot.gdext.GDEXTENSION_VARIANT_TYPE_FLOAT
 import godot.gdext.GDEXTENSION_VARIANT_TYPE_INT
 import godot.gdext.GDEXTENSION_VARIANT_TYPE_STRING
-import godot.gdext.GDEXTENSION_VARIANT_TYPE_VECTOR2I
 import godot.scripting.ExportPresetOptions
 import godot.scripting.ExportPresetOverrides
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -35,6 +34,12 @@ private data class ExportOptionValue(
     val hintString: String = "",
 )
 
+private fun exportMath(value: Any): ExportOptionValue? {
+    val (kind, components) = mathComponents(value) ?: return null
+    if (!kind.integer && components.any { !it.toFloat().isFinite() }) return null
+    return ExportOptionValue(kind.variantType.toLong(), CValue.Prop(mathPropOf(kind, components)))
+}
+
 private fun exportOptionValue(option: ExportPresetOptions.Option): ExportOptionValue? {
     return when (option) {
         is ExportPresetOptions.Option.Toggle ->
@@ -45,8 +50,10 @@ private fun exportOptionValue(option: ExportPresetOptions.Option): ExportOptionV
             } else null
         is ExportPresetOptions.Option.Integer ->
             ExportOptionValue(GDEXTENSION_VARIANT_TYPE_INT.toLong(), CValue.Number(option.defaultValue))
-        is ExportPresetOptions.Option.Vector2i ->
-            ExportOptionValue(GDEXTENSION_VARIANT_TYPE_VECTOR2I.toLong(), CValue.Prop(Vector2iValue(option.defaultValue)))
+        is ExportPresetOptions.Option.Vector2i -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Color -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Rect2i -> exportMath(option.defaultValue)
+        is ExportPresetOptions.Option.Transform3D -> exportMath(option.defaultValue)
         is ExportPresetOptions.Option.Decimal -> {
             val value = option.defaultValue
             if (!value.isFinite()) return null
@@ -109,7 +116,10 @@ internal fun exportPresetOverrideValues(value: ExportPresetOverrides): CValue.En
                 if (!entry.value.isFinite()) return null
                 CValue.Decimal(entry.value)
             }
-            is ExportPresetOverrides.Entry.Vector2i -> CValue.Prop(Vector2iValue(entry.value))
+            is ExportPresetOverrides.Entry.Vector2i -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Color -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Rect2i -> exportMath(entry.value)?.default ?: return null
+            is ExportPresetOverrides.Entry.Transform3D -> exportMath(entry.value)?.default ?: return null
             is ExportPresetOverrides.Entry.Text -> {
                 if (!validExportOptionText(entry.value)) return null
                 CValue.Text(entry.value)

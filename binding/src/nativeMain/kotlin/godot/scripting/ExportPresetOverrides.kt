@@ -14,5 +14,8 @@ class ExportPresetOverrides(val entries: List<Entry>) {
         data class Integer(override val name: String, val value: Long) : Entry()
         data class Decimal(override val name: String, val value: Double) : Entry()
         data class Vector2i(override val name: String, val value: godot.scripting.Vector2i) : Entry()
+        data class Color(override val name: String, val value: godot.scripting.Color) : Entry()
+        data class Rect2i(override val name: String, val value: godot.scripting.Rect2i) : Entry()
+        data class Transform3D(override val name: String, val value: godot.scripting.Transform3D) : Entry()
     }
 }
