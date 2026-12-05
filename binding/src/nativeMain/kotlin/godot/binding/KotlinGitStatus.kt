@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlin.io.encoding.ExperimentalEncodingApi::class)
 
 package godot.binding
 
@@ -14,6 +14,7 @@ import godot.gdext.*
 import godot.scripting.GodotObject
 import godot.scripting.StringName
 import kotlinx.cinterop.*
+import kotlin.io.encoding.Base64
 import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
 import platform.posix.ENOENT
@@ -592,12 +593,14 @@ private fun runGitResult(
     temporaryIndex: String? = null,
     captureFile: String? = null,
     inputFile: String? = null,
+    encodePatch: Boolean = false,
     preparedRefs: PreparedGitRefs? = null,
     gitDirectory: String = "$project/.git",
     protocol: String = transport?.protocol.orEmpty(),
     transportOptions: List<String> = transport?.gitOptions.orEmpty(),
 ): GitResult? = memScoped {
     if ((captureFile != null && inputFile != null) ||
+        (encodePatch && (captureFile != null || inputFile != null || preparedRefs != null)) ||
         (preparedRefs != null && (captureFile != null || inputFile != null || query.isNotEmpty()))) return null
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
@@ -623,6 +626,10 @@ private fun runGitResult(
         val executable = if (captureFile == null && inputFile == null) "/usr/bin/env" else "/bin/sh"
         val arguments = when {
             preparedRefs != null -> preparedRefs.arguments() + argv
+            encodePatch -> listOf(
+                "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "/bin/bash", "--noprofile", "--norc",
+                "-o", "pipefail", "-c", "\"$@\" | /usr/bin/base64", "godot-kotlin-git", "/usr/bin/env",
+            ) + argv
             captureFile != null -> listOf(
                 "-c", "output=$1; shift; ulimit -f 2048 || exit 125; exec \"$@\" > \"\$output\"",
                 "godot-kotlin-git", captureFile, "/usr/bin/env",
@@ -647,7 +654,8 @@ private fun runGitResult(
             if (error.error != GDEXTENSION_CALL_OK) return null
             val code = (readSignalArgument(result.pointer, mutableListOf()) as? SArg.Number)?.value ?: return null
             val text = (walkIndexed(this, output.pointer)?.singleOrNull() as? CValue.Text)?.value ?: return null
-            GitResult(code, text)
+            val decoded = if (encodePatch && code == 0L) decodeGitPatchOutput(text) ?: return null else text
+            GitResult(code, decoded)
         } finally {
             result.destroy()
         }
@@ -766,6 +774,33 @@ private val patchFlags = listOf(
     "--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= ",
 )
 
+// Godot OS.execute uses fixed byte chunks for its text pipe. Encode patch bytes
+// before that boundary, then decode complete UTF-8 without splitting a character.
+private fun readGitPatch(project: String, vararg args: String): String? =
+    runGitResult(project, *args, encodePatch = true)?.takeIf { it.code == 0L }?.output
+
+private fun decodeGitPatchOutput(encoded: String): String? {
+    val bytes = runCatching { Base64.Mime.decode(encoded) }.getOrNull() ?: return null
+    if (0.toByte() in bytes) return null
+    return runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrElse {
+        // Retain the engine pipe's Latin-1 fallback for an actually non-UTF-8
+        // line without applying it to other valid lines in the same patch.
+        buildString {
+            var start = 0
+            fun appendLine(end: Int) {
+                val utf8 = runCatching {
+                    bytes.decodeToString(startIndex = start, endIndex = end, throwOnInvalidSequence = true)
+                }.getOrNull()
+                if (utf8 != null) append(utf8)
+                else for (index in start until end) append(bytes[index].toUByte().toInt().toChar())
+                start = end
+            }
+            for (index in bytes.indices) if (bytes[index] == 10.toByte()) appendLine(index + 1)
+            if (start < bytes.size) appendLine(bytes.size)
+        }
+    }
+}
+
 private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val id = stringFromSlot(args?.get(0)) ?: return
     val area = args?.get(1)?.reinterpret<LongVar>()?.pointed?.value
@@ -774,7 +809,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     val files = when (area) {
         0L -> {
             if (!gitOid.matches(id)) return
-            val patch = gitRead(instance, *commitHistoryQuery(id)) ?: return
+            val patch = readGitPatch(project, *commitHistoryQuery(id)) ?: return
             gitPatch(patch, commitHistory = true, editorPresentation = true)
         }
         1L, 2L -> {
@@ -783,7 +818,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
                 else listOf("--ignore-submodules=all")
             val query = listOf("diff") + areaFlags + patchFlags
             val path = listOf("--", id)
-            val patch = gitRead(instance, *(query + path).toTypedArray()) ?: return
+            val patch = readGitPatch(project, *(query + path).toTypedArray()) ?: return
             if (area == 2L && patch.isEmpty()) {
                 worktreeGitlinkDiff(project, id)
                     ?: if (hasUntrackedPreviewGrant(project) || linkedUntrackedSelection(project) == id)
@@ -793,7 +828,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
                         it.startsWith("diff --cc ") || it.startsWith("diff --combined ") ||
                             it.startsWith("* Unmerged path ")
                     }) {
-                    conflictWorktreePatch(instance, query, id) ?: return
+                    conflictWorktreePatch(instance, project, query, id) ?: return
                 } else patch
                 gitPatch(preview, commitHistory = false, editorPresentation = true)
             }
@@ -808,14 +843,16 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
 }
 
 /** Compare the edited worktree to the first index stage with a real two-way delta. */
-private fun conflictWorktreePatch(instance: GDExtensionClassInstancePtr?, query: List<String>, path: String): String? {
+private fun conflictWorktreePatch(
+    instance: GDExtensionClassInstancePtr?, project: String, query: List<String>, path: String,
+): String? {
     val selection = listOf("--", path)
     val unmerged = gitRead(instance, "ls-files", "--unmerged", *selection.toTypedArray()) ?: return null
     val comparisons = conflictComparisonStages(unmerged, path) ?: return null
     // An author can resolve the text to match an existing stage without staging it.
     // Try the next available baseline before presenting an empty conflict preview.
     for (against in comparisons) {
-        val patch = gitRead(instance, *(query + against + selection).toTypedArray()) ?: return null
+        val patch = readGitPatch(project, *(query + against + selection).toTypedArray()) ?: return null
         if (patch.lineSequence().any { it.startsWith("diff --git ") }) return patch
     }
     return ""
@@ -850,7 +887,7 @@ private fun publicCommitHistoryDiff(id: String?): List<Pair<String, CValue>> {
         if (id == null || !gitOid.matches(id) || !MainThread.isCurrent()) return@runCatching null
         val project = readableGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))?.takeIf(::permitsStatus)
             ?: return@runCatching null
-        val patch = runGit(project, *commitHistoryQuery(id)) ?: run {
+        val patch = readGitPatch(project, *commitHistoryQuery(id)) ?: run {
             report("KotlinGitStatus local Git query failed: show")
             return@runCatching null
         }

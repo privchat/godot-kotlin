@@ -447,12 +447,29 @@ private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budg
     return containerValue(value)
 }
 
+private const val DEBUG_TEXT_UNAVAILABLE = "<text unavailable>"
+private const val DEBUG_TEXT_TOO_LARGE = "<text exceeds debug limit>"
+
+private fun debugMutableText(value: CharSequence, budget: DebugCollectionBudget): CValue? {
+    // Do not ask an author-defined CharSequence for its length, characters or formatter.
+    if (value !is StringBuilder) return debugDisplayPlaceholder(DEBUG_TEXT_UNAVAILABLE)
+    val length = value.length
+    if (!budget.text(length)) return null
+    // Copy only the bounded range even if the author's builder later grows.
+    val text = buildString(length) {
+        for (index in 0 until length) append(value[index])
+    }
+    return if (value.length == length && debugTextIsValid(text)) CValue.Text(text)
+        else debugDisplayPlaceholder(DEBUG_TEXT_UNAVAILABLE)
+}
+
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
     is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
     is List<*>, is Set<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
+    is CharSequence -> debugMutableText(value, budget)
     is godot.scripting.StringName -> if (budget.text(value.text.length)) CValue.Name(value.text) else null
     is godot.scripting.NodePath -> if (budget.text(value.path.length)) containerValue(value) else null
     else -> snapshotNestedDebugArrayOrTuple(value, depth, budget)
@@ -469,8 +486,11 @@ private fun debugPathKey(path: NodePath): String? = memScoped {
     }
 }
 
-private fun debugKeyTextIsValid(text: String, budget: DebugCollectionBudget): Boolean {
-    if (!budget.text(text.length) || '\u0000' in text) return false
+private fun debugKeyTextIsValid(text: String, budget: DebugCollectionBudget): Boolean =
+    budget.text(text.length) && debugTextIsValid(text)
+
+private fun debugTextIsValid(text: String): Boolean {
+    if ('\u0000' in text) return false
     if (text.any(Char::isSurrogate)) {
         try {
             text.encodeToByteArray(throwOnInvalidSequence = true)
@@ -706,6 +726,11 @@ internal fun debugValue(value: Any?): CValue {
     if (value is ArrayDictionaryKey || value is DictionaryVariantKey || value is PackedArrayKey) {
         return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->
             debugCompoundKey(value, 0, budget)
+        }
+    }
+    if (value is CharSequence && value !is String) {
+        return snapshotCollection(DEBUG_TEXT_UNAVAILABLE, DEBUG_TEXT_TOO_LARGE) { budget ->
+            debugMutableText(value, budget)
         }
     }
     snapshotDebugTuple(value)?.let { return it }

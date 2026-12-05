@@ -27,6 +27,21 @@ public partial class AnimationTrackValuesReference : Node
             animation.TrackGetKeyCount(first) == 2 && animation.TrackGetKeyValue(second, 0).AsString() == "first";
     }
 
+    public bool author_value_snapshots(Animation source, Animation destination)
+    {
+        using Variant initial = source.TrackGetKeyValue(0, 0);
+        using Variant updated = source.TrackGetKeyValue(0, 1);
+        return destination.TrackInsertKey(0, 0.0, initial) == 0 &&
+            destination.TrackInsertKey(0, 0.25, initial, 0.5f) == 1 &&
+            SetSecondValue(destination, updated) && destination.TrackGetKeyTransition(0, 1) == 0.5f;
+    }
+
+    private static bool SetSecondValue(Animation destination, Variant updated)
+    {
+        destination.TrackSetKeyValue(0, 1, updated);
+        return destination.TrackGetKeyCount(0) == 2;
+    }
+
     private bool PayloadOk()
     {
         if (_packet.VariantType != Variant.Type.Dictionary)

@@ -963,33 +963,29 @@ public final class SourceLookupShape {
                     && binary.getOperationToken() == KtTokens.ELVIS && binary.getRight() == value;
         }
 
-        private static boolean conditionalArm(KtExpression expression) {
+        private static KtExpression lastBranchStatement(KtBlockExpression block) {
+            var statements = block.getStatements();
+            return statements.isEmpty() || statements.size() > 16 ? null : statements.get(statements.size() - 1);
+        }
+
+        private static boolean branchExit(KtExpression expression) {
             KtExpression arm = expression;
-            if (arm.getParent() instanceof KtBlockExpression block && block.getStatements().size() == 1)
+            if (arm.getParent() instanceof KtBlockExpression block) {
+                if (lastBranchStatement(block) != arm) return false;
                 arm = block;
+            }
             var parent = arm.getParent();
             if (parent instanceof KtWhenEntry entry) return entry.getExpression() == arm;
+            if (parent instanceof KtCatchClause clause) return clause.getCatchBody() == arm;
             return parent != null && parent.getParent() instanceof KtIfExpression conditional
                     && (conditional.getThen() == arm || conditional.getElse() == arm);
         }
 
         private static boolean terminatingArm(KtExpression arm) {
-            if (arm instanceof KtBlockExpression block && block.getStatements().size() == 1)
-                arm = block.getStatements().get(0);
+            if (arm instanceof KtBlockExpression block) arm = lastBranchStatement(block);
             return arm instanceof KtThrowExpression
                     || arm instanceof KtReturnExpression returned && returned.getTargetLabel() == null
                         && returned.getReturnedExpression() == null;
-        }
-
-        private static boolean caughtRethrow(KtThrowExpression thrown) {
-            // A catch containing only this rethrow has no local declaration that can
-            // shadow its exception binding. The catch type still enters the proof.
-            return thrown.getThrownExpression() instanceof KtNameReferenceExpression reference
-                    && thrown.getParent() instanceof KtBlockExpression body
-                    && body.getStatements().size() == 1
-                    && body.getParent() instanceof KtCatchClause clause && clause.getCatchBody() == body
-                    && clause.getCatchParameter() != null
-                    && reference.getReferencedName().equals(clause.getCatchParameter().getName());
         }
 
         private static boolean safeInitializer(KtExpression value) {
@@ -1329,10 +1325,7 @@ public final class SourceLookupShape {
 
         private boolean boundCatchResult(KtCatchClause clause, int depth) {
             var body = clause.getCatchBody();
-            if (body instanceof KtBlockExpression block && block.getStatements().size() == 1
-                    && block.getStatements().get(0) instanceof KtThrowExpression thrown && caughtRethrow(thrown))
-                return true;
-            return boundBranchResult(body, depth);
+            return terminatingArm(body) || boundBranchResult(body, depth);
         }
 
         private boolean boundBranchResult(KtExpression body, int depth) {
@@ -1798,11 +1791,11 @@ public final class SourceLookupShape {
                     return authoredLambdaLabel.equals(returned.getLabelName())
                             && (result == null || expression(result, false, nested));
                 return returned.getTargetLabel() == null
-                        && (result == null ? elvisFallback(returned) || conditionalArm(returned)
+                        && (result == null ? elvisFallback(returned) || branchExit(returned)
                             : expression(result, false, nested));
             }
             if (!selector && value instanceof KtThrowExpression thrown
-                    && (elvisFallback(thrown) || caughtRethrow(thrown) || conditionalArm(thrown))) {
+                    && (elvisFallback(thrown) || branchExit(thrown))) {
                 return expression(thrown.getThrownExpression(), false, nested);
             }
             if (!selector && value instanceof KtTryExpression attempt) return tryScope(attempt, nested);

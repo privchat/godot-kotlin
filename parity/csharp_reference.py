@@ -2595,6 +2595,24 @@ def compare_animation_track_values(binary, project, env, dev):
     return result
 
 
+def compare_animation_value_snapshots(binary, project, env, dev):
+    driver = ROOT / "parity/animation-track-values/snapshot.gd"
+    reference = project / "animation_value_snapshot_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_animation_track_values.kt", "AnimationTrackValuesReference.cs"))
+    report = {}
+    for language, engine, workspace, probe in (
+            ("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-animation-value-snapshots-{language}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=60)
+        report[language] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "ANIMATION_VALUE_SNAPSHOT"),
+                            "diagnostics": dev.export_log_errors(output), "log": log.name,
+                            "passed": code == 0 and dev.animation_value_snapshots_passed(output, shared=language == "csharp")}
+    report["passed"] = all(case["passed"] for case in report.values())
+    return report
+
+
 def compare_animation_node_extension(binary, project, env, dev):
     driver = ROOT / "parity/animation-node-extension/probe.gd"
     reference = project / "animation_node_extension_probe.gd"
@@ -6049,9 +6067,11 @@ def main():
                         help="run only the shared export preset and plugin option comparisons")
     subset.add_argument("--only-property-snapshots", action="store_true",
                         help="run only typed Object metadata and Inspector clipboard comparisons")
+    subset.add_argument("--only-animation-values", action="store_true",
+                        help="run only Animation VALUE track reads and typed snapshot writes")
     args = parser.parse_args()
     full_reference = not (args.only_editor_import_math or args.only_editor_export_options
-                          or args.only_property_snapshots)
+                          or args.only_property_snapshots or args.only_animation_values)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6141,6 +6161,16 @@ def main():
         target = LOGS / "csharp-reference-property-snapshots.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_PROPERTY_SNAPSHOTS {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_animation_values:
+        old_keys = compare_animation_track_values(binary, project, env, dev)
+        snapshots = compare_animation_value_snapshots(binary, project, env, dev)
+        report.update(animation_track_values=old_keys, animation_value_snapshots=snapshots,
+                      passed=old_keys["passed"] and snapshots["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-animation-values.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_ANIMATION_VALUES {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:
@@ -6376,6 +6406,9 @@ def main():
     animation_track_values_report = compare_animation_track_values(binary, project, env, dev)
     report["animation_track_values"] = animation_track_values_report
     print(f"animation_track_values: {'passed' if animation_track_values_report['passed'] else 'FAILED'}")
+    animation_value_snapshots_report = compare_animation_value_snapshots(binary, project, env, dev)
+    report["animation_value_snapshots"] = animation_value_snapshots_report
+    print(f"animation_value_snapshots: {'passed' if animation_value_snapshots_report['passed'] else 'FAILED'}")
     callable_result_value_report = compare_callable_result_value(binary, project, env, dev)
     report["callable_result_value"] = callable_result_value_report
     print(f"callable_result_value: {'passed' if callable_result_value_report['passed'] else 'FAILED'}")
@@ -6846,6 +6879,7 @@ def main():
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
     report["passed"] = report["passed"] and inspector_clipboard_report["passed"]
     report["passed"] = report["passed"] and typed_metadata_report["passed"]
+    report["passed"] = report["passed"] and animation_value_snapshots_report["passed"]
     report["passed"] = report["passed"] and editor_dock_relocation_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_export_archives_report["passed"]

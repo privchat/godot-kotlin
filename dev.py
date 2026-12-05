@@ -11717,6 +11717,19 @@ def animation_track_values_passed(output, shared=False):
             and not re.search(r"Leaked instance|leaked at exit", output))
 
 
+def animation_value_snapshots_passed(output, shared=False):
+    expected = ["ANIMATION_VALUE_SNAPSHOT authored=true replaced=true saved=true reloaded=true played=true"]
+    if not shared:
+        expected.append("ANIMATION_VALUE_SNAPSHOT_GUARD rejected=true")
+    trace = [line for line in output.splitlines() if line.startswith(("ANIMATION_VALUE_SNAPSHOT ",
+                                                                    "ANIMATION_VALUE_SNAPSHOT_GUARD "))]
+    counters = [line for line in output.splitlines() if line.startswith("[godot-kotlin] script counters:")]
+    if not shared and len(counters) != 1:
+        return False
+    return (trace == expected and all("owned_live=0" in line for line in counters) and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
 def verify_animation_track_values():
     name = "animation-track-values"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -11724,6 +11737,12 @@ def verify_animation_track_values():
     if not animation_track_values_passed(output):
         raise RuntimeError(f"Animation owned track reads failed; see logs/development/{name}.log")
     print("Animation track values: discrete resources, packed snapshots, invalid input and owner cleanup passed")
+    name = "animation-value-snapshots"
+    authored = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
+                        "--script", str(ROOT / "parity/animation-track-values/snapshot.gd")], name, timeout=60)
+    if not animation_value_snapshots_passed(authored):
+        raise RuntimeError(f"Animation VALUE snapshot write failed; see logs/development/{name}.log")
+    print("Animation VALUE snapshots: insertion, replacement, save, reload and playback passed")
 
 
 CALLABLE_RESULT_VALUE_TRACE = [
@@ -15349,6 +15368,8 @@ def main():
                       "editor-vcs-native-history-budget", timeout=75).strip())
         print(execute([sys.executable, "parity/editor_vcs_hunk_labels.py"],
                       "editor-vcs-native-hunk-labels", timeout=75).strip())
+        print(execute([sys.executable, "parity/editor_vcs_long_utf8.py"],
+                      "editor-vcs-native-long-utf8", timeout=75).strip())
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-inspector-clipboard-") as scratch:
             print(execute([sys.executable, "parity/inspector-clipboard-resource/run.py",
                            str(Path(scratch) / "result"), "--language", "kotlin"],
@@ -16360,6 +16381,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_standard_sets.py"),
                        "--log", str(LOGS / "debugger-standard-sets-engine.log")],
                       "debugger-standard-sets", timeout=75).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_text_builder.py"),
+                       "--log", str(LOGS / "debugger-text-builder-engine.log")],
+                      "debugger-text-builder", timeout=75).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_compound_dictionary_keys.py"),
                        "--log", str(LOGS / "debugger-compound-dictionary-keys-engine.log")],
                       "debugger-compound-dictionary-keys", timeout=75).strip())

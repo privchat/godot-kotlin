@@ -8,6 +8,7 @@ import godot.binding.MAX_CONTAINER_NESTING
 import godot.binding.NodeAccess
 import godot.binding.SArg
 import godot.binding.containerValue
+import godot.binding.serializedVariantSArg
 
 /**
  * Reads a key while retaining a top-level Resource or Callable for [owner].
@@ -31,6 +32,25 @@ fun Animation.valueTrackInterpolateOwned(
     return EngineCall.ownedVariant(owner, instanceId, "Animation", "value_track_interpolate", 747269075L, 3,
         SArg.Number(track), SArg.Decimal(time), SArg.Flag(backward), preservePacked = true)
 }
+
+/** Inserts a supported Variant snapshot in a VALUE track, preserving packed and typed dictionary values. */
+fun Animation.insertValueTrackSnapshot(track: Long, time: Double, value: Any?, transition: Double = 1.0): Long? {
+    if (!Thread.isMainThread() || !time.isFinite() || !transition.toFloat().isFinite() || !hasValueTrack(track)) return null
+    return EngineCall.long(instanceId, "Animation", "track_insert_key", 808952278L, 4,
+        SArg.Number(track), SArg.Decimal(time), serializedVariantSArg(value), SArg.Decimal(transition)).takeIf { it >= 0L }
+}
+
+/** Replaces only the key's value in a VALUE track. Invalid coordinates are refused before writing. */
+fun Animation.replaceValueTrackSnapshot(track: Long, key: Long, value: Any?): Boolean {
+    if (!Thread.isMainThread() || !hasValueTrack(track) || key !in 0 until trackGetKeyCount(track)) return false
+    EngineCall.void(instanceId, "Animation", "track_set_key_value", 2060538656L, 3,
+        SArg.Number(track), SArg.Number(key), serializedVariantSArg(value))
+    return true
+}
+
+private fun Animation.hasValueTrack(track: Long): Boolean =
+    NodeAccess.isClassOf(instanceId, "Animation") && track in 0 until getTrackCount() &&
+        trackGetType(track) == Animation.TrackType.VALUE
 
 /** One method-track key, independent of the Animation that supplied it. */
 data class AnimationMethodTrackKey(

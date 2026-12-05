@@ -6,6 +6,9 @@ import godot.scripting.FileDictionarySnapshot
 import godot.scripting.Node
 import godot.scripting.PackedArray
 import godot.scripting.RefCounted
+import godot.scripting.StringName
+import godot.scripting.insertValueTrackSnapshot
+import godot.scripting.replaceValueTrackSnapshot
 import godot.scripting.trackGetOwnedKeyValue
 import godot.scripting.valueTrackInterpolateOwned
 
@@ -60,6 +63,38 @@ class KotlinAnimationTrackValues : Node() {
         return badCalls.all { call -> runCatching(call).exceptionOrNull() is IllegalArgumentException } &&
             animation.getTrackCount() == 2L && animation.trackGetKeyCount(0L) == 2L &&
             animation.trackGetKeyValue(0L, 0L) == "edited" && animation.trackGetKeyValue(1L, 0L) == "first"
+    }
+
+    fun author_value_snapshots(source: Animation, destination: Animation): Boolean {
+        val initial = source.trackGetOwnedKeyValue(this, 0L, 0L) as? FileDictionarySnapshot ?: return false
+        val updated = source.trackGetOwnedKeyValue(this, 0L, 1L) as? FileDictionarySnapshot ?: return false
+        val initialResource = initial[StringName("gradient")] as? RefCounted ?: return false
+        val updatedResource = updated[StringName("gradient")] as? RefCounted ?: return false
+        try {
+            return destination.insertValueTrackSnapshot(0L, 0.0, initial) == 0L &&
+                destination.insertValueTrackSnapshot(0L, 0.25, initial, 0.5) == 1L &&
+                destination.replaceValueTrackSnapshot(0L, 1L, updated) &&
+                destination.trackGetKeyTransition(0L, 1L) == 0.5
+        } finally {
+            initialResource.release()
+            updatedResource.release()
+        }
+    }
+
+    fun value_snapshot_refusals(source: Animation, destination: Animation): Boolean {
+        val snapshot = source.trackGetOwnedKeyValue(this, 0L, 0L) as? FileDictionarySnapshot ?: return false
+        val held = snapshot[StringName("gradient")] as? RefCounted ?: return false
+        val count = destination.trackGetKeyCount(0L)
+        val legacy = runCatching { destination.trackInsertKey(0L, 0.5, snapshot) }.isFailure &&
+            runCatching { destination.trackSetKeyValue(0L, 1L, snapshot) }.isFailure
+        val bounds = destination.insertValueTrackSnapshot(0L, Double.NaN, snapshot) == null &&
+            destination.insertValueTrackSnapshot(1L, 0.0, snapshot) == null &&
+            !destination.replaceValueTrackSnapshot(0L, count, snapshot)
+        held.release()
+        return legacy && bounds && !held.ownsReference && held.isAlive &&
+            runCatching { destination.replaceValueTrackSnapshot(0L, 1L, snapshot) }.isFailure &&
+            destination.trackGetKeyCount(0L) == count &&
+            destination.trackGetKeyCount(1L) == 0L
     }
 
     fun payload_ok(): Boolean {

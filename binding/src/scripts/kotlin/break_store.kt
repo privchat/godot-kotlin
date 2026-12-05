@@ -11232,6 +11232,22 @@ class BreakStore : GodotScript() {
         return customReads.toString() // ordinary collection debugger stop
     }
 
+    fun kotlin_debug_text_builder_boundaries(): String {
+        var authorReads = 0
+        val exact = StringBuilder("β".repeat(4096))
+        val oversized = StringBuilder("x".repeat(4097))
+        val malformed = StringBuilder().append('\uD800')
+        val custom: CharSequence = object : CharSequence {
+            override val length: Int get() { authorReads++; return 1 }
+            override fun get(index: Int): Char { authorReads++; return 'z' }
+            override fun subSequence(startIndex: Int, endIndex: Int): CharSequence { authorReads++; return "z" }
+            override fun toString(): String { authorReads++; return "custom" }
+        }
+        val nested = listOf(StringBuilder("雪"), StringBuilder("β"))
+        check(custom !== exact)
+        return "$authorReads:${exact.length}:${oversized.length}:${malformed.length}:${nested.size}" // debug StringBuilder boundary locals
+    }
+
     private var scalarContainerSteps = 0
     private var customDebugContainerReads = 0
     private var mutateDebugContainer = false
