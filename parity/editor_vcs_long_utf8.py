@@ -35,6 +35,16 @@ func _verify() -> void:
                         history = expected_old in rendered and expected_new in rendered
     var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
     var result: Dictionary = adapter.commit_history_diff(FileAccess.get_file_as_string("res://expected-commit.txt"))
+    var buffer: Dictionary = adapter.indexed_buffer_diff("res://long.txt", expected_old + "\n")
+    var invalid: Dictionary = adapter.indexed_buffer_diff("res://invalid.txt", "replacement")
+    var nul: Dictionary = adapter.indexed_buffer_diff("res://nul.txt", "replacement")
+    var empty: Dictionary = adapter.indexed_buffer_diff("res://empty.txt", "")
+    var index_exact := false
+    if buffer.get("ok", false) and buffer["hunks"].size() == 1:
+        var rows: Array = buffer["hunks"][0]["diff_lines"]
+        index_exact = rows.size() == 2 and rows[0]["content"] == expected_new and rows[1]["content"] == expected_old
+    var binary_refused: bool = not invalid.get("ok", true) and not nul.get("ok", true)
+    var empty_ok: bool = empty.get("ok", false) and empty["hunks"].is_empty()
     adapter.free()
     var exact: bool = result.get("ok", false) and result["files"].size() == 2
     if exact:
@@ -48,7 +58,8 @@ func _verify() -> void:
                 found = lines.size() == 2 and lines[0]["content"] == expected_old and lines[1]["content"] == expected_new
         exact = found
     print("VCS_LONG_UTF8 history=", history, " raw_exact=", exact, " headless=", DisplayServer.get_name() == "headless")
-    get_tree().quit(0 if history and exact and DisplayServer.get_name() == "headless" else 1)
+    print("VCS_INDEX_UTF8 exact=", index_exact, " binary_refused=", binary_refused, " empty=", empty_ok)
+    get_tree().quit(0 if history and exact and index_exact and binary_refused and empty_ok and DisplayServer.get_name() == "headless" else 1)
 '''
 
 
@@ -78,6 +89,10 @@ def main() -> None:
             git(project, "add", "--", "long.txt", "unrelated.txt")
             git(project, "commit", "-qm", "Base" if state == "before" else "Change wide UTF-8 source line")
         oid = git(project, "rev-parse", "HEAD").strip()
+        fixtures = {"invalid.txt": b"invalid\xff UTF-8\n", "nul.txt": b"binary\x00 payload\n", "empty.txt": b""}
+        for name, data in fixtures.items():
+            (project / name).write_bytes(data)
+        git(project, "add", "--", *fixtures)
         original = git(project, "show", "--format=", oid, "--", "long.txt")
         deleted = next(line for line in original.split("\n") if line.startswith("-aa"))
         inserted = next(line for line in original.split("\n") if line.startswith("+aa"))
@@ -85,7 +100,7 @@ def main() -> None:
         assert inserted.encode()[65533:65536] == "橋".encode()
         (project / "addons/probe/probe.gd").write_text(PROBE)
         (project / "expected-commit.txt").write_text(oid)
-        paths = [project / ".git", project / "long.txt", project / "unrelated.txt"]
+        paths = [project / ".git", project / "long.txt", project / "unrelated.txt", *(project / name for name in fixtures)]
         before = fingerprint(paths)
         try:
             result = run(args.engine, project, "--editor", "--disable-crash-handler", "--dap-port", "0", "--lsp-port", "0",
@@ -95,6 +110,7 @@ def main() -> None:
             print("VCS_LONG_UTF8_PRESERVATION untouched=true")
         output = result["output"]
         assert "VCS_LONG_UTF8 history=true raw_exact=true headless=true" in output
+        assert "VCS_INDEX_UTF8 exact=true binary_refused=true empty=true" in output
         assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output
         assert "ERROR:" not in output
 

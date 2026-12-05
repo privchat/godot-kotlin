@@ -977,6 +977,7 @@ public final class SourceLookupShape {
             var parent = arm.getParent();
             if (parent instanceof KtWhenEntry entry) return entry.getExpression() == arm;
             if (parent instanceof KtCatchClause clause) return clause.getCatchBody() == arm;
+            if (parent instanceof KtTryExpression attempt) return attempt.getTryBlock() == arm;
             return parent != null && parent.getParent() instanceof KtIfExpression conditional
                     && (conditional.getThen() == arm || conditional.getElse() == arm);
         }
@@ -1297,7 +1298,13 @@ public final class SourceLookupShape {
             if (value instanceof KtWhenExpression choice) return boundWhenResult(choice, depth + 1);
             if (value instanceof KtTryExpression attempt) {
                 var catches = attempt.getCatchClauses();
-                return catches.size() <= 8 && boundBranchResult(attempt.getTryBlock(), depth + 1)
+                var body = attempt.getTryBlock();
+                // A terminating try body contributes no value. At least one catch
+                // must then produce a receiver; the expression walk still proves the body.
+                return catches.size() <= 8
+                        && (terminatingArm(body)
+                            ? catches.stream().anyMatch(clause -> !terminatingArm(clause.getCatchBody()))
+                            : boundBranchResult(body, depth + 1))
                         && catches.stream().allMatch(clause -> boundCatchResult(clause, depth + 1));
             }
             if (!(value instanceof KtQualifiedExpression qualified)) return false;

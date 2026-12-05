@@ -1949,6 +1949,35 @@ def compare_option_button_resources(binary, project, env, dev):
     return result
 
 
+def compare_option_metadata_snapshots(binary, project, env, dev):
+    driver = ROOT / "parity/option-button-resources/typed.gd"
+    reference = project / "option_metadata_snapshot_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_option_button_resources.kt", "OptionButtonResourcesReference.cs"))
+    workflow = "OPTION_METADATA_SNAPSHOT authored=true selected=true payload=true cleared=true released=true"
+    result = {}
+    for lang, engine, workspace, probe in (
+            ("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-option-metadata-snapshots-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
+            log, env=env, timeout=45)
+        trace = prefixed(output, "OPTION_METADATA_SNAPSHOT")
+        diagnostics = dev.engine_diagnostic_lines(output)
+        expected = [workflow]
+        if lang == "kotlin":
+            expected.append("OPTION_METADATA_SNAPSHOT_GUARD rejected=true")
+        passed = (code == 0 and trace == expected and not diagnostics
+                  and not re.search(r"Leaked instance|leaked at exit", output))
+        result[lang] = {"exit": code, "seconds": seconds, "trace": trace,
+                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+        if lang == "kotlin":
+            cleanup = kotlin_instance_cleanup(output)
+            result[lang]["cleanup"] = cleanup
+            result[lang]["passed"] &= cleanup == EXPECTED_KOTLIN_CLEANUP
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_codeedit_gutter_resources(binary, project, env, dev):
     driver = ROOT / "parity/codeedit-gutter-resources/probe.gd"
     reference = project / "codeedit_gutter_resources_probe.gd"
@@ -6069,9 +6098,11 @@ def main():
                         help="run only typed Object metadata and Inspector clipboard comparisons")
     subset.add_argument("--only-animation-values", action="store_true",
                         help="run only Animation VALUE track reads and typed snapshot writes")
+    subset.add_argument("--only-option-metadata", action="store_true",
+                        help="run only OptionButton resource and typed metadata comparisons")
     args = parser.parse_args()
     full_reference = not (args.only_editor_import_math or args.only_editor_export_options
-                          or args.only_property_snapshots or args.only_animation_values)
+                          or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6171,6 +6202,16 @@ def main():
         target = LOGS / "csharp-reference-animation-values.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_ANIMATION_VALUES {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_option_metadata:
+        resources = compare_option_button_resources(binary, project, env, dev)
+        snapshots = compare_option_metadata_snapshots(binary, project, env, dev)
+        report.update(option_button_resources=resources, option_metadata_snapshots=snapshots,
+                      passed=resources["passed"] and snapshots["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-option-metadata.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_OPTION_METADATA {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:
@@ -6340,6 +6381,9 @@ def main():
     print(f"skeleton_damping_curves: {'passed' if skeleton_damping_curves_report['passed'] else 'FAILED'}")
     option_button_resources_report = compare_option_button_resources(binary, project, env, dev)
     report["option_button_resources"] = option_button_resources_report
+    option_metadata_snapshots_report = compare_option_metadata_snapshots(binary, project, env, dev)
+    report["option_metadata_snapshots"] = option_metadata_snapshots_report
+    print(f"option_metadata_snapshots: {'passed' if option_metadata_snapshots_report['passed'] else 'FAILED'}")
     print(f"option_button_resources: {'passed' if option_button_resources_report['passed'] else 'FAILED'}")
     codeedit_gutter_resources_report = compare_codeedit_gutter_resources(binary, project, env, dev)
     report["codeedit_gutter_resources"] = codeedit_gutter_resources_report
@@ -6879,7 +6923,8 @@ def main():
     report["passed"] = report["passed"] and inspector_property_batch_report["passed"]
     report["passed"] = report["passed"] and inspector_clipboard_report["passed"]
     report["passed"] = report["passed"] and typed_metadata_report["passed"]
-    report["passed"] = report["passed"] and animation_value_snapshots_report["passed"]
+    report["passed"] = (report["passed"] and animation_value_snapshots_report["passed"]
+                        and option_metadata_snapshots_report["passed"])
     report["passed"] = report["passed"] and editor_dock_relocation_report["passed"]
     report["passed"] = report["passed"] and editor_export_files_report["passed"]
     report["passed"] = report["passed"] and editor_export_archives_report["passed"]

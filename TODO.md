@@ -34,6 +34,14 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · try 提前退出后由 catch 产生结果的补全和跳转**。真实 CodeEdit 在 9 和 809 文件工程验证 try 主体返回或抛出、catch 继续抛出或提供结果。较大工程四项精确补全、四处定义跳转与 60 项前缀回归通过。拒绝错误实参、越域局部值和缺失候选，保留草稿。 [实跑证据](logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
+
+- [x] **P0-03 · 标准 Kotlin 整数区间和等差数列的作者 Watch**。官方 beta3 在真实作者断点验证 18 项 Watch，包含 Long 极值、空区间、递减步长和嵌套区间。超出 64 项时拒绝快照，源程序正常返回结果。官方 GDScript 对照通过 16 项。 [实跑证据](logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
+
+- [x] **P0-04／05／07 · OptionButton 和 PopupMenu 元数据快照写入**。Kotlin 与签名官方 C# 经真实弹出菜单快捷键触发选项，保存 StringName 字典键、嵌套打包值、精确 Int64 和资源引用。越界或引用失效的写入被拒绝，清空后资源回收。已接入正式 C# 对照门禁。 [实跑证据](logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
+
+- [x] **P0-06 · 未保存缓冲区与 Git 索引比较保留长行 UTF-8**。官方标准版和 .NET 版通过真实编辑器中的公有差异查询核对跨读取块的 UTF-8，拒绝无效 UTF-8 和 NUL，接受空索引文本。原生历史面板及编辑缓冲区面板回归通过，文件、索引与引用保持原字节。 [实跑证据](logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
+
 - [x] **P0-01／02 · 先清理再提前退出的分支补全**。真实 CodeEdit 在 9 和 809 文件工程验证 if、when 和 catch 分支先清理再返回或抛出。大工程四项菜单、四处定义跳转与 57 项前缀回归通过。拒绝越域局部值、错误实参和缺失候选，保留草稿。 [实跑证据](logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
 
 - [x] **P0-03 · StringBuilder 的作者 Watch**。官方 beta3 在真实缓冲池及边界断点通过 27 项 Watch。预览保留清空前后的实际文本、Unicode 和嵌套文本。超预算或无效内容显示拒绝，自定义 CharSequence 的访问器没有调用。 [实跑证据](logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
@@ -41,13 +49,5 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 - [x] **P0-04／05／07 · Animation VALUE 键的复合值写入**。Kotlin 与官方 C# 通过类型化关键帧插入、替换、保存、重载和 AnimationPlayer 离散播放。保留字典类型、打包数组、资源引用和关键帧过渡，拒绝错误轨道或已释放资源。已接入正式 C# 对照门禁。 [实跑证据](logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
 
 - [x] **P0-06 · 原生 Git 差异保留跨缓冲区的 UTF-8**。超过 65,534 字节的真实文本行将汉字分在 Godot 的两个读取块。官方标准版和 .NET 版实际 Git 历史面板和公有差异查询均保留完整原文。工作文件、索引和引用保留原字节。 [实跑证据](logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
-
-- [x] **P0-01／02 · 分支内具名工厂结果的补全**。真实 CodeEdit 在 9 和 809 文件工程验证 if、when 和 try 分支内具名局部工厂的结果。大工程四项精确菜单、四处定义跳转和 54 项前缀回归通过。拒绝跨分支使用局部函数及缺少关键候选的结果，保留草稿。 [实跑证据](logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
-
-- [x] **P0-03 · 标准 Kotlin Set 的有界 Watch**。官方 beta3 在真实贴图应用的作者断点中验证九项 Watch。两个目标的实例 ID 与集合迭代顺序一致。65 个目标超出预算时显示拒绝信息，全部贴图仍正常应用。 [实跑证据](logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
-
-- [x] **P0-04／05／07 · Object 类型化元数据快照和写回**。Kotlin 与签名官方 C# 使用原生 Object 元数据核对嵌套字典类型、打包字节、精确 Int64 和共享资源。包含源容器修改后读取、写回、清空释放及所有者退出。Kotlin 写入前拒绝已释放的引用。 [实跑证据](logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
-
-- [x] **P0-07 · 正式对照纳入属性快照**。正式 C# 门禁涵盖 Object 元数据与 Inspector 剪贴板两种属性快照。本轮锁定引擎的专项入口跑通两类工作流，保留独立 Kotlin Inspector 回归，核对起止引擎和原生库摘要。 [实跑证据](logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
 
 较早批次和原始验收链接见[已具备能力](docs/COMPLETED_CAPABILITIES.md#逐项历史验收)。

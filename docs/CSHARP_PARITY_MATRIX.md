@@ -462,6 +462,8 @@ try/catch 结果的成员补全。真实 CodeEdit 在预算外项目中按 Kotli
 
 先清理再提前退出的分支补全。真实 CodeEdit 在 9 和 809 文件工程验证 if、when 和 catch 分支先清理再返回或抛出。大工程四项菜单、四处定义跳转与 57 项前缀回归通过。拒绝越域局部值、错误实参和缺失候选，保留草稿。 [实跑证据](../logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
 
+try 提前退出后由 catch 产生结果的补全和跳转。真实 CodeEdit 在 9 和 809 文件工程验证 try 主体返回或抛出、catch 继续抛出或提供结果。较大工程四项精确补全、四处定义跳转与 60 项前缀回归通过。拒绝错误实参、越域局部值和缺失候选，保留草稿。 [实跑证据](../logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
+
 大型项目普通扩展函数的源码导航。279 文件的真实 CodeEdit 跳转从 2/5 提升到 5/5，覆盖显式 this 和继承属性链。隐式与上下文接收者仍通过，私有、歧义和精确声明遗漏仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-extension-unsigned-scene-options/manifest.json)
 
 高级导入子资源选项使用结构化声明。实际 glTF 高级导入验证显示、保存、重导入与同级保全。重复键及超宽用法整表拒绝，恢复和注销通过。Kotlin 与官方 C# 十项结果一致。 [实跑证据](../logs/development/beta3-p0-main-gradle-spread-accessors-scene-options/manifest.json)
@@ -517,6 +519,8 @@ Object 类型化元数据快照和写回。Kotlin 与签名官方 C# 使用原�
 正式对照纳入属性快照。正式 C# 门禁涵盖 Object 元数据与 Inspector 剪贴板两种属性快照。本轮锁定引擎的专项入口跑通两类工作流，保留独立 Kotlin Inspector 回归，核对起止引擎和原生库摘要。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
 
 Animation VALUE 键的复合值写入。Kotlin 与官方 C# 通过类型化关键帧插入、替换、保存、重载和 AnimationPlayer 离散播放。保留字典类型、打包数组、资源引用和关键帧过渡，拒绝错误轨道或已释放资源。已接入正式 C# 对照门禁。 [实跑证据](../logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
+
+OptionButton 和 PopupMenu 元数据快照写入。Kotlin 与签名官方 C# 经真实弹出菜单快捷键触发选项，保存 StringName 字典键、嵌套打包值、精确 Int64 和资源引用。越界或引用失效的写入被拒绝，清空后资源回收。已接入正式 C# 对照门禁。 [实跑证据](../logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
 
 独立目录启动验收与报告追溯。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
 
@@ -589,6 +593,8 @@ FileAccess 字典的原生 FLOAT 键 Watch。官方 beta3 真实文件往返、�
 标准 Kotlin Set 的有界 Watch。官方 beta3 在真实贴图应用的作者断点中验证九项 Watch。两个目标的实例 ID 与集合迭代顺序一致。65 个目标超出预算时显示拒绝信息，全部贴图仍正常应用。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
 
 StringBuilder 的作者 Watch。官方 beta3 在真实缓冲池及边界断点通过 27 项 Watch。预览保留清空前后的实际文本、Unicode 和嵌套文本。超预算或无效内容显示拒绝，自定义 CharSequence 的访问器没有调用。 [实跑证据](../logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
+
+标准 Kotlin 整数区间和等差数列的作者 Watch。官方 beta3 在真实作者断点验证 18 项 Watch，包含 Long 极值、空区间、递减步长和嵌套区间。超出 64 项时拒绝快照，源程序正常返回结果。官方 GDScript 对照通过 16 项。 [实跑证据](../logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
 
 复合 Watch 的 Unicode 标识符边界。复用 Godot 的 Unicode 标识符规则。汉字前后缀、组合附标和辅助平面码点都能正确区分。3 个实际停点和 41 次 Watch 通过，原本 3 次无关 getter 读取降为 0。 [实跑证据](../logs/development/beta3-p0-main-qualified-factory-unicode-watch-edit-node/manifest.json)
 
@@ -695,6 +701,8 @@ Godot 原生 Git 面板在暂存、未暂存和提交历史的 Split／Unified �
 Git 历史差异支持含 Unicode 分隔符的标题。同一真实提交含行分隔符、段落分隔符和下一行字符的差异标题。官方标准版和 .NET 版均原样读取四个文件的变更行并在原生 Git 面板显示。工作文件、索引和引用保持原字节。 [实跑证据](../logs/development/beta3-p0-main-named-local-results-packed-watch-clipboard-replay-git-hunks/manifest.json)
 
 原生 Git 差异保留跨缓冲区的 UTF-8。超过 65,534 字节的真实文本行将汉字分在 Godot 的两个读取块。官方标准版和 .NET 版实际 Git 历史面板和公有差异查询均保留完整原文。工作文件、索引和引用保留原字节。 [实跑证据](../logs/development/beta3-p0-main-cleanup-exits-builder-watch-animation-values-git-utf8/manifest.json)
+
+未保存缓冲区与 Git 索引比较保留长行 UTF-8。官方标准版和 .NET 版通过真实编辑器中的公有差异查询核对跨读取块的 UTF-8，拒绝无效 UTF-8 和 NUL，接受空索引文本。原生历史面板及编辑缓冲区面板回归通过，文件、索引与引用保持原字节。 [实跑证据](../logs/development/beta3-p0-main-terminal-try-signed-ranges-option-metadata-index-utf8/manifest.json)
 
 Git 二进制、权限、空文件和删除路径差异。原生暂存和未暂存视图为二进制、权限和空文件变更显示正确路径标题，删除文本显示原路径及实际删行。官方 beta3 在 Split、Unified 实跑 14 个视图，覆盖 Unicode 路径；不为元数据伪造文本差异，工作区、索引和引用保全。相邻编辑器 19 项全部退出 0。 [实跑证据](../logs/development/beta3-p0-vcs-native-metadata-only/manifest.json)
 

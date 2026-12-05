@@ -11248,6 +11248,17 @@ class BreakStore : GodotScript() {
         return "$authorReads:${exact.length}:${oversized.length}:${malformed.length}:${nested.size}" // debug StringBuilder boundary locals
     }
 
+    fun kotlin_debug_signed_range_boundaries(): String {
+        val exact = Long.MIN_VALUE..(Long.MIN_VALUE + 63)
+        val fullSpan = Long.MIN_VALUE..Long.MAX_VALUE
+        val empty = 5L..4L
+        val descending = 5 downTo 1 step 2
+        val nearMax = (Long.MAX_VALUE - 4)..Long.MAX_VALUE step 2L
+        val nested = listOf(1..2, 5L downTo 1L step 2L)
+        check(fullSpan.first == Long.MIN_VALUE && nearMax.last == Long.MAX_VALUE)
+        return "${exact.count()}:${empty.isEmpty()}:${descending.count()}:${nested.size}" // debug signed range boundary locals
+    }
+
     private var scalarContainerSteps = 0
     private var customDebugContainerReads = 0
     private var mutateDebugContainer = false

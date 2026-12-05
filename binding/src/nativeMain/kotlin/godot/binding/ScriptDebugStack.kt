@@ -436,6 +436,9 @@ private val inspectableListClasses = setOf(
 private val inspectableSetClasses = setOf(
     HashSet::class, LinkedHashSet::class, emptySet<Any?>()::class, setOf(Unit)::class,
 )
+private val inspectableSignedProgressionClasses = setOf(
+    IntRange::class, LongRange::class, IntProgression::class, LongProgression::class,
+)
 private val inspectableMapClasses = setOf(
     HashMap::class, LinkedHashMap::class, OwnedMap::class,
     emptyMap<String, Any?>()::class, mapOf("" to Unit)::class,
@@ -466,7 +469,7 @@ private fun debugMutableText(value: CharSequence, budget: DebugCollectionBudget)
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
     is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
-    is List<*>, is Set<*>, is Map<*, *> -> debugCollection(value, depth, budget)
+    is List<*>, is Set<*>, is Map<*, *>, is IntProgression, is LongProgression -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
     is CharSequence -> debugMutableText(value, budget)
@@ -675,9 +678,25 @@ private fun debugDictionary(value: Map<*, *>, depth: Int, budget: DebugCollectio
     }
 }
 
+private fun debugSignedProgression(value: Iterable<Number>, depth: Int, budget: DebugCollectionBudget): CValue? {
+    if (value::class !in inspectableSignedProgressionClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
+    if (!budget.enter(depth, 0)) return null
+    val items = ArrayList<CValue>()
+    val iterator = value.iterator()
+    // Never calculate a range size by subtracting signed endpoints. The Kotlin iterator
+    // knows when it is at its final element; this loop visits at most the preview budget.
+    while (iterator.hasNext()) {
+        if (!budget.enter(depth, 1)) return null
+        items.add(CValue.Number(iterator.next().toLong()))
+    }
+    return CValue.Items(items)
+}
+
 private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
         is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
+        is IntProgression -> debugSignedProgression(value, depth, budget)
+        is LongProgression -> debugSignedProgression(value, depth, budget)
         is List<*> -> {
             if (value::class !in inspectableListClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             if (!budget.enter(depth, value.size)) return null
@@ -699,7 +718,7 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
 
 private fun debugValueFallback(value: Any?): String? = when (value) {
     null -> null
-    is List<*>, is Set<*>, is Map<*, *> -> DEBUG_COLLECTION_UNAVAILABLE
+    is List<*>, is Set<*>, is Map<*, *>, is IntProgression, is LongProgression -> DEBUG_COLLECTION_UNAVAILABLE
     is Pair<*, *>, is Triple<*, *, *> -> "<tuple unavailable>"
     is Throwable -> value::class.simpleName ?: "Throwable"
     is Enum<*> -> value.name
@@ -736,7 +755,7 @@ internal fun debugValue(value: Any?): CValue {
     snapshotDebugTuple(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }
     snapshotDebugPackedArray(value)?.let { return it }
-    if (value is List<*> || value is Set<*> || value is Map<*, *>) {
+    if (value is List<*> || value is Set<*> || value is Map<*, *> || value is IntProgression || value is LongProgression) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
         return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->

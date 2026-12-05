@@ -19193,6 +19193,12 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 	var when_cleanup_exit_ok := await _await_compiler_options(editor, when_cleanup_exit, 8, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var catch_cleanup_exit := branch_prefix + "    (try { panel.current } catch (failure: IllegalStateException) {\n        panel.resolve(3)\n        throw failure\n    })" + branch_suffix
 	var catch_cleanup_exit_ok := await _await_compiler_options(editor, catch_cleanup_exit, 5, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var try_throw_result := branch_prefix + "    (try {\n        val cause = IllegalStateException()\n        throw cause\n    } catch (failure: IllegalStateException) { panel.current })" + branch_suffix
+	var try_throw_result_ok := await _await_compiler_options(editor, try_throw_result, 5, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var try_return_result := branch_prefix + "    (try {\n        panel.resolve(3)\n        return\n    } catch (failure: IllegalStateException) { panel.current })" + branch_suffix
+	var try_return_result_ok := await _await_compiler_options(editor, try_return_result, 5, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
+	var try_mixed_result := branch_prefix + "    (try {\n        throw IllegalStateException()\n    } catch (invalid: IllegalArgumentException) { throw invalid } catch (failure: IllegalStateException) { panel.current })" + branch_suffix
+	var try_mixed_result_ok := await _await_compiler_options(editor, try_mixed_result, 4, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed, " grouped=", grouped_ok, " property_chain=", chained_ok,
 		" method_exact=", method_ok, " method_fallback=", fallback_ok,
 		" elvis=", elvis_ok, " if_result=", conditional_ok, " when_result=", choice_ok,
@@ -19213,7 +19219,8 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		" safe_qualified_invoke=", safe_qualified_invoke_ok, " dot_qualified_invoke=", dot_qualified_invoke_ok, " safe_nested_invoke=", safe_nested_invoke_ok,
 		" named_local_result=", named_local_result_ok, " copied_local_result=", copied_local_result_ok, " sibling_local_result=", sibling_local_result_ok,
 		" if_local_result=", if_local_result_ok, " when_local_result=", when_local_result_ok, " try_local_result=", try_local_result_ok,
-		" if_cleanup_exit=", if_cleanup_exit_ok, " when_cleanup_exit=", when_cleanup_exit_ok, " catch_cleanup_exit=", catch_cleanup_exit_ok)
+		" if_cleanup_exit=", if_cleanup_exit_ok, " when_cleanup_exit=", when_cleanup_exit_ok, " catch_cleanup_exit=", catch_cleanup_exit_ok,
+		" try_throw_result=", try_throw_result_ok, " try_return_result=", try_return_result_ok, " try_mixed_result=", try_mixed_result_ok)
 	return completed and grouped_ok and chained_ok and method_ok and fallback_ok and elvis_ok \
 		and conditional_ok and choice_ok and braced_if_ok and braced_when_ok and try_ok \
 		and asserted_ok and indexed_ok and cast_ok and safe_cast_ok and scoped_if_ok and scoped_when_ok and scoped_try_ok \
@@ -19228,7 +19235,8 @@ fun inspectP5260Chain(panel: P5260Panel?) {
 		and safe_qualified_invoke_ok and dot_qualified_invoke_ok and safe_nested_invoke_ok \
 		and named_local_result_ok and copied_local_result_ok and sibling_local_result_ok \
 		and if_local_result_ok and when_local_result_ok and try_local_result_ok \
-		and if_cleanup_exit_ok and when_cleanup_exit_ok and catch_cleanup_exit_ok
+		and if_cleanup_exit_ok and when_cleanup_exit_ok and catch_cleanup_exit_ok \
+		and try_throw_result_ok and try_return_result_ok and try_mixed_result_ok
 
 func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var decoys := PackedStringArray()

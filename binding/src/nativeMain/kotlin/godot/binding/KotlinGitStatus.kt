@@ -574,6 +574,8 @@ private fun runGit(
 ): String? = runGitResult(project, *query, pinRepository = pinRepository, transport = transport,
     temporaryIndex = temporaryIndex, gitDirectory = gitDirectory)?.takeIf { it.code == 0L }?.output
 
+private enum class GitOutput { TEXT, PATCH, UTF8 }
+
 private data class GitResult(val code: Long, val output: String)
 
 private data class PreparedGitRefs(val transaction: String, val tracking: String, val branch: String) {
@@ -593,14 +595,15 @@ private fun runGitResult(
     temporaryIndex: String? = null,
     captureFile: String? = null,
     inputFile: String? = null,
-    encodePatch: Boolean = false,
+    outputFormat: GitOutput = GitOutput.TEXT,
     preparedRefs: PreparedGitRefs? = null,
     gitDirectory: String = "$project/.git",
     protocol: String = transport?.protocol.orEmpty(),
     transportOptions: List<String> = transport?.gitOptions.orEmpty(),
 ): GitResult? = memScoped {
+    val encodedOutput = outputFormat != GitOutput.TEXT
     if ((captureFile != null && inputFile != null) ||
-        (encodePatch && (captureFile != null || inputFile != null || preparedRefs != null)) ||
+        (encodedOutput && (captureFile != null || inputFile != null || preparedRefs != null)) ||
         (preparedRefs != null && (captureFile != null || inputFile != null || query.isNotEmpty()))) return null
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
@@ -626,7 +629,7 @@ private fun runGitResult(
         val executable = if (captureFile == null && inputFile == null) "/usr/bin/env" else "/bin/sh"
         val arguments = when {
             preparedRefs != null -> preparedRefs.arguments() + argv
-            encodePatch -> listOf(
+            encodedOutput -> listOf(
                 "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "/bin/bash", "--noprofile", "--norc",
                 "-o", "pipefail", "-c", "\"$@\" | /usr/bin/base64", "godot-kotlin-git", "/usr/bin/env",
             ) + argv
@@ -654,7 +657,9 @@ private fun runGitResult(
             if (error.error != GDEXTENSION_CALL_OK) return null
             val code = (readSignalArgument(result.pointer, mutableListOf()) as? SArg.Number)?.value ?: return null
             val text = (walkIndexed(this, output.pointer)?.singleOrNull() as? CValue.Text)?.value ?: return null
-            val decoded = if (encodePatch && code == 0L) decodeGitPatchOutput(text) ?: return null else text
+            val decoded = if (encodedOutput && code == 0L) {
+                decodeGitOutput(text, outputFormat) ?: return null
+            } else text
             GitResult(code, decoded)
         } finally {
             result.destroy()
@@ -777,12 +782,13 @@ private val patchFlags = listOf(
 // Godot OS.execute uses fixed byte chunks for its text pipe. Encode patch bytes
 // before that boundary, then decode complete UTF-8 without splitting a character.
 private fun readGitPatch(project: String, vararg args: String): String? =
-    runGitResult(project, *args, encodePatch = true)?.takeIf { it.code == 0L }?.output
+    runGitResult(project, *args, outputFormat = GitOutput.PATCH)?.takeIf { it.code == 0L }?.output
 
-private fun decodeGitPatchOutput(encoded: String): String? {
+private fun decodeGitOutput(encoded: String, format: GitOutput): String? {
     val bytes = runCatching { Base64.Mime.decode(encoded) }.getOrNull() ?: return null
     if (0.toByte() in bytes) return null
     return runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrElse {
+        if (format != GitOutput.PATCH) return null
         // Retain the engine pipe's Latin-1 fallback for an actually non-UTF-8
         // line without applying it to other valid lines in the same patch.
         buildString {
@@ -1331,8 +1337,10 @@ private fun indexedBufferDiff(project: String, path: String, text: String): Inde
     val blob = runGit(project, "rev-parse", "--verify", ":0:$relative")?.trim()?.takeIf(gitOid::matches) ?: return null
     val size = runGit(project, "cat-file", "-s", blob)?.trim()?.toIntOrNull() ?: return null
     if (size !in 0..256_000) return null
-    val indexed = runGit(project, "cat-file", "blob", blob) ?: return null
-    // OS.execute's pipe is text; a NUL or invalid UTF-8 can lose bytes in transport.
+    val format = if (size == 0) GitOutput.TEXT else GitOutput.UTF8
+    val indexed = runGitResult(project, "cat-file", "blob", blob, outputFormat = format)
+        ?.takeIf { it.code == 0L }?.output ?: return null
+    // Check the decoded bytes against the size of the pinned blob.
     if (indexed.encodeToByteArray().size != size) return null
     val hunks = gitBufferDiff(indexed, text) ?: return null
     return IndexedBufferComparison(hunks, unterminatedLine(indexed), unterminatedLine(text))
