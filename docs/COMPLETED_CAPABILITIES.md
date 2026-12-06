@@ -3222,6 +3222,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 ## 官方 beta3 无头回归历史
 
+冻结 `0d0c56017` 的默认源码工作流在 18 秒观察窗内有函数引用未送达。锁定引擎的延迟对照让同一真实重载在 21440 毫秒跳到准确声明。探针现按现有编辑器请求时限观察补全、跳转和悬停，歧义拒绝、坐标与草稿检查保留。 [实跑证据](../logs/development/beta3-p0-main-reference-observation/manifest.json)
+
 冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [十步证据和产物摘要](../logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
 
 此轮之前的失败位置及专项复验。

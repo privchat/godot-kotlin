@@ -10454,8 +10454,10 @@ def verify_editor_source_workflow():
     # Let compiler workers run without a competing unbounded editor frame loop.
     command = [str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60"]
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "ksourceworkflow"
+    # This session contains several sequential references and two refusal windows.
+    # Its outer budget must leave room for the existing host and delivery deadlines.
     output = execute(command,
-                     "editor-source-workflow", env=env, timeout=240)
+                     "editor-source-workflow", env=env, timeout=420)
     marker = (
         "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true "
         "generic_lambda=true hover=true hover_cleared=true wrong_body_refused=true disk_unchanged=true"

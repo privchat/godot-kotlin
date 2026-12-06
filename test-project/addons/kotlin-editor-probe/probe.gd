@@ -9558,11 +9558,12 @@ func _analysis_arity_bounds() -> void:
 	print("KOTLIN_ANALYSIS_ARITY_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, row: int, expected_row: int) -> bool:
+func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, row: int, expected_row: int,
+		timeout_ms: int = 18000) -> bool:
 	editor.set_caret_line(0, false)
 	editor.text = source
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
-	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
+	return await _until_ms(func(): return editor.get_caret_line() == expected_row, timeout_ms)
 
 func _kotlin_binary_alias_chain() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
@@ -16120,6 +16121,8 @@ fun inspect(step: (Int) -> Int): Int {
 	return delegated and ordinary and explicit and function_parameter and shifted and rejected
 
 func _default_kotlin_source_workflow() -> void:
+	# Observe completion, lookup and delivery for the whole editor request window.
+	var observation_ms := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	await _frames(15)
 	var path := "res://scripts/debug_store.kt"
 	var scripts := EditorInterface.get_script_editor()
@@ -16135,23 +16138,23 @@ func _default_kotlin_source_workflow() -> void:
 fun String.sourceWorkflowExtension(): Int = length
 fun sample() = "kotlin".sourceWorkflow
 """
-		var completed := await _await_compiler_options(editor, completion, 2, "sourceWorkflow", ["sourceWorkflowExtension"], 24000)
+		var completed := await _await_compiler_options(editor, completion, 2, "sourceWorkflow", ["sourceWorkflowExtension"], observation_ms)
 		var trailing := """package test.project
 fun sample(): String {
     fun sourceWorkflow(value: Int, render: (Int) -> String): String = render(value)
     return sourceWorkflow(7) { it.toString() }
 }
 """
-		var jumped := await _analysis_probe_lookup(editor, trailing, "sourceWorkflow", 3, 2)
+		var jumped := await _analysis_probe_lookup(editor, trailing, "sourceWorkflow", 3, 2, observation_ms)
 		var only_lambda := """package test.project
 fun sample(): String {
     fun sourceWorkflow(render: (Int) -> String): String = render(7)
     return sourceWorkflow { it.toString() }
 }
 """
-		var jumped_without_parentheses := await _analysis_probe_lookup(editor, only_lambda, "sourceWorkflow", 3, 2)
+		var jumped_without_parentheses := await _analysis_probe_lookup(editor, only_lambda, "sourceWorkflow", 3, 2, observation_ms)
 		var generic_trailing := trailing.replace("fun sourceWorkflow(value: Int, render: (Int)", "fun <T> sourceWorkflow(value: T, render: (T)")
-		var generic_jumped := await _analysis_probe_lookup(editor, generic_trailing, "sourceWorkflow", 3, 2)
+		var generic_jumped := await _analysis_probe_lookup(editor, generic_trailing, "sourceWorkflow", 3, 2, observation_ms)
 		editor.text = only_lambda
 		editor.cancel_code_completion()
 		editor.set_caret_line(0, false)
@@ -16163,13 +16166,13 @@ fun sample(): String {
 			var label := panel.get_child(0) as Label
 			return (label != null and label.text.begins_with("fun sourceWorkflow(render: (Int) -> String)")
 				and label.text.ends_with("res://scripts/debug_store.kt:3") and editor.get_caret_line() == 0)
-		, 18000)
+		, observation_ms)
 		var wrong_body := only_lambda.replace("it.toString()", "it + 1")
 		editor.text = wrong_body
 		var hover_cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
 		var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
-		_check(await _callable_reference_workflow(editor, path), "Kotlin callable reference navigation or hover failed")
+		_check(await _callable_reference_workflow(editor, path, observation_ms), "Kotlin callable reference navigation or hover failed")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
@@ -16182,7 +16185,7 @@ fun sample(): String {
 	print("KOTLIN_SOURCE_WORKFLOW_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _callable_reference_workflow(editor: CodeEdit, path: String) -> bool:
+func _callable_reference_workflow(editor: CodeEdit, path: String, observation_ms: int) -> bool:
 	var source := """package test.project
 
 fun sourceReference(value: Int) = value + 1
@@ -16199,10 +16202,18 @@ val bound = ReferenceTarget()::sourceAction
 val unbound = ReferenceTarget::sourceValue
 val extension = String::sourceExtension
 """
-	var selected := await _analysis_probe_lookup(editor, source, "sourceReference", 11, 3)
-	var bound := await _analysis_probe_lookup(editor, source, "sourceAction", 12, 7)
-	var unbound := await _analysis_probe_lookup(editor, source, "sourceValue", 13, 6)
-	var extension := await _analysis_probe_lookup(editor, source, "sourceExtension", 14, 9)
+	var outcomes: Array[bool] = []
+	for item in [["sourceReference", 11, 3], ["sourceAction", 12, 7],
+			["sourceValue", 13, 6], ["sourceExtension", 14, 9]]:
+		var started := Time.get_ticks_msec()
+		var landed := await _analysis_probe_lookup(editor, source, item[0], item[1], item[2], observation_ms)
+		outcomes.append(landed)
+		print("KOTLIN_CALLABLE_REFERENCE_TIMING symbol=", item[0], " arrived=", landed, " landed_row=", editor.get_caret_line(),
+			" elapsed_ms=", Time.get_ticks_msec() - started, " observation_ms=", observation_ms)
+	var selected := outcomes[0]
+	var bound := outcomes[1]
+	var unbound := outcomes[2]
+	var extension := outcomes[3]
 	editor.text = source
 	editor.cancel_code_completion()
 	editor.set_caret_line(0, false)
@@ -16214,7 +16225,7 @@ val extension = String::sourceExtension
 		var label := panel.get_child(0) as Label
 		return (label != null and label.text.begins_with("val sourceValue: String")
 			and label.text.ends_with(path + ":7") and editor.get_caret_line() == 0)
-	, 18000)
+	, observation_ms)
 	var ambiguous := source.replace("chosen: (String) -> Int =", "chosen =")
 	editor.text = ambiguous
 	var hover_cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)

@@ -1,0 +1,47 @@
+{
+  "source_commit": "0d0c560173d199a8509a8e4a1a39c11b938ae80d",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "formal_step_exits": [
+    0,
+    0,
+    0,
+    1
+  ],
+  "uninstrumented_recheck_exit": 1,
+  "workflow_outer_deadline_seconds": 420,
+  "controlled_result": {
+    "old_exit": 2,
+    "patched_exit": 0,
+    "source_row_zero_based": 3,
+    "elapsed_ms": 21440,
+    "old_observation_ms": 18000,
+    "new_observation_ms": 31000,
+    "engine_deadline_ms": 30000,
+    "scope": "Delay only a real, nonempty exact reference response until 21 seconds. Same Kotlin helper, engine and library."
+  },
+  "evidence_sha256": "af00ade3a4c0652501dc81869985f335f182114325ef6cc8edf5550e3f0c036e",
+  "entries_sha256": {
+    "failure/ci-results.json": "85c69d7b62bb2279d796e84f679cdc0425e642f8b1a0ed784f4f02075b449c9d",
+    "failure/editor-source-workflow.log": "474c2af406a08e85b923bdcd49a109fa086ed13185f7cca75904c5e85c20c5e4",
+    "failure/unified.log": "50da7bc42ab4ab800df8a99eca5147d975cd6ea6580e611b486997faff06bfb1",
+    "control/host": "eb1778e80af7ddeed74c16ee39685b38311d7bd432f49f9f5cbdb78f87b16ec9",
+    "control/verify.py": "91e5cf0acbf6c59972f3935f1a16425fc5284722800eafbfbdd7548c24a67047",
+    "fix.patch": "bce37ab9cc58791b2cfa050427af95335039d9439a53747c7d40f6378327e09f",
+    "before/exit": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+    "before/host.log": "9a90fd2c1e79a9373194822a3c33dfa936a25db6ca1fca2241eb044b951f2b5b",
+    "before/engine.log": "766ea2bd22e1f6721bdd5506c506e7202a1fc813bac8586d6121debc30371da4",
+    "after/exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "after/host.log": "96bb8214565923da610bae11831081eb25a56e8b9d7bc337cd8048878eef0ca0",
+    "after/engine.log": "b4a69a23289ebffedefbc03bd7fcab5d24b6cddaa261c8609de7d926d519fb03",
+    "final-delayed/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "final-delayed/host.log": "887f53848e9c3d8171e0a2efb71054c940c8864ad3bb32e66e4b97977f7447ea",
+    "final-delayed/engine.log": "2eccdf4d36053408376e3fc77e7bb8323c9fc8643acec7047fc67896c0be647d",
+    "uninstrumented/editor-source-workflow.log": "cdeca7cfa004d7a557f79aba98ce88d966a34603f2abedca7badd5cdf54178a5",
+    "uninstrumented/exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "uninstrumented-partial-timing-patch/editor-constructor-reference.log": "1e8dbc0d97bd37594ead24b61c73917678abb69c3032e82a6accee63172c88f8",
+    "uninstrumented-partial-timing-patch/editor-source-workflow.log": "5f9a9e5b692bdcaaad1d4b43d385e8d2555b862dab0a0bcfc6eed5f171476301",
+    "uninstrumented-partial-timing-patch/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "uninstrumented-partial-timing-patch/editor-reference-completion.log": "847194aaefacf13c32bc5a15cfbbc088af7e5cdc6528532c3c40ea9454a1244e"
+  }
+}

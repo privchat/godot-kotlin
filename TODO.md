@@ -31,6 +31,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 默认源码工作流的函数引用交付**。冻结 `0d0c56017` 的默认源码工作流在 18 秒观察窗内有函数引用未送达。锁定引擎的延迟对照让同一真实重载在 21440 毫秒跳到准确声明。探针现按现有编辑器请求时限观察补全、跳转和悬停，歧义拒绝、坐标与草稿检查保留。 [实跑证据](logs/development/beta3-p0-main-reference-observation/manifest.json)
+
 - [x] **P0-01／02 · 推断表达式体局部函数导航**。超预算 CodeEdit 支持省略返回类型的表达式体局部函数导航。三个用例精确定位成员、上下文扩展和捕获的重载。更窄候选遗漏时仍拒绝，并保留草稿与磁盘。 [实跑证据](logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
 
 - [x] **P0-03 · 字符和无符号区间 Watch**。在 Godot 终端调试器读取有界 Char、UInt 和可精确表示的 ULong 区间及步进序列。覆盖倒序、空区间、边界值和嵌套容器。超预算、非法字符及超出 Godot INT 范围的 ULong 整项显示拒绝。三个停点、36 个 Watch 检查且程序结果不变。 [实跑证据](logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
