@@ -8093,16 +8093,23 @@ func _kotlin_scene_phase() -> void:
 		rounds.append({"first": first, "edited": edited, "bad": bad, "kotlin": during.split("\n"), "teardown": teardown,
 			"after_off": _pipeline_log().substr(mark_off).strip_edges(), "still_loadable": _imported_tree(source),
 			"twin_tree": _imported_tree("res://scenes3d/twin.kscn2")})
-	# Direct calls on an importer of the probe's own: the measured shapes read; an Array, a math value, a non-text key
-	# and a non-Dictionary are each refused whole (err_invalid_argument +4; container_fail +4 — the non-text key is
-	# counted by the dictionary walk and by the copy, the String never reaches the copy). The source now holds one
-	# line ("Off1"), so the good call's scene is its root alone.
+	# The supported Vector2 option reaches the callback without changing the caller's dictionary.
+	# Arrays, nonfinite math, non-text keys and non-Dictionaries still fail before the callback returns a node.
 	var direct := EditorSceneFormatImporter.new()
 	direct.set_script(load("res://scripts/kotlin_scene_importer.kt"))
 	var invalid_before := _probe_count("err_invalid_argument")
 	var fail_before := _probe_count("container_fail")
-	var refusals := [_scene_import_direct(direct, {"x": [1]}), _scene_import_direct(direct, {"x": Vector2(1, 2)}),
+	var refusals := [_scene_import_direct(direct, {"x": [1]}), _scene_import_direct(direct, {"x": Vector2(INF, 2)}),
 		_scene_import_direct(direct, {1: 2}), _scene_import_direct(direct, "text")]
+	var bad_invalid := _probe_count("err_invalid_argument") - invalid_before
+	var bad_container := _probe_count("container_fail") - fail_before
+	var math_options := {"nodes/root_name": &"DirectMath", "x": Vector2(1, 2)}
+	var math_result = _scene_import_direct(direct, math_options)
+	var math_tree := ""
+	if math_result is Node3D:
+		math_tree = str(math_result.name)
+	if math_result is Node:
+		math_result.free()
 	var good_options := {"nodes/root_name": &"Direct", "animation/fps": 24, "nodes/root_scale": 2.5, "animation/import": false,
 		"nodes/root_script": null, "_subresources": {"kotlin": {"rename": {"ChildB": "ChildDirect"}}}}
 	var good = _scene_import_direct(direct, good_options)
@@ -8110,13 +8117,17 @@ func _kotlin_scene_phase() -> void:
 	if good is Node:
 		good_tree = ",".join([good.name] + good.get_children().map(func(c): return str(c.name)))
 		good.free()
-	var direct_result := {"refusals": refusals, "invalid": _probe_count("err_invalid_argument") - invalid_before,
-		"container_fail": _probe_count("container_fail") - fail_before, "good_tree": good_tree,
-		"options_untouched": good_options["_subresources"] == {"kotlin": {"rename": {"ChildB": "ChildDirect"}}}}
+	var direct_result := {"refusals": refusals, "invalid": bad_invalid, "container_fail": bad_container,
+		"math_tree": math_tree, "math_options_untouched": math_options == {"nodes/root_name": &"DirectMath", "x": Vector2(1, 2)},
+		"good_tree": good_tree, "options_untouched": good_options["_subresources"] == {"kotlin": {"rename": {"ChildB": "ChildDirect"}}}}
 	direct = null
 	var direct_log := _pipeline_log()
 	print("EDITOR_SCENE_DIRECT ", direct_result)
-	_check(refusals == [null, null, null, null] and direct_result["invalid"] == 4 and direct_result["container_fail"] == 4
+	_check(refusals == [null, null, null, null] and bad_invalid == 4 and bad_container == 4
+			and _probe_count("err_invalid_argument") == invalid_before + bad_invalid
+			and _probe_count("container_fail") == fail_before + bad_container
+			and math_tree == "DirectMath" and direct_result["math_options_untouched"]
+			and direct_log.contains("nodes=1 root=DirectMath keys=2")
 			and good_tree == "Direct" and direct_result["options_untouched"]
 			and direct_log.contains("nodes=1 root=Direct keys=6 fps=24 scale=2.5 import=false script_nil=true subresources=Dictionary renames=[ChildB]"),
 		"direct _import_scene calls: %s" % str(direct_result))

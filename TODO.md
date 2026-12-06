@@ -35,12 +35,15 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
   - 冻结提交 `166d3c708` 已通过编译器图。第 4 步在三组旧拒绝断言和接收者链外层超时停止。已校准断言和时限，四组原生导航与接收者链专项全部通过。 [失败和复验](logs/development/beta3-p0-main-receiver-contracts/manifest.json)
   - 冻结提交 `4b9290880` 的前三步通过。第 4 步完成接收者链和 Git 工作流后，七项缓冲区专项超过原 240 秒总时限。补跑基线复现四项误拒绝，已修复宿主漏传的 Native opt-in 并调整专项总时限。七项复验全通过，本提交待十步复验。 [失败和复验](logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
   - 冻结提交 `cd03d1d53` 的第 4 步通过七项缓冲区专项、144 项关联工作树文件用例和编辑器热重载，随后被旧调试断言拦截。已对齐整数键 Map 的结构化预期，完整断点专项与远程 Watch 的读取、拒绝用例均通过。 [失败和复验](logs/development/beta3-p0-main-reified-int-map-watch/manifest.json)
+  - 冻结提交 `052394f24` 的第 4 步通过完整断点验证，在场景导入器遇到有限 Vector2 的旧拒绝预期。校准后，场景导入器和该步骤后续九个无头检查均通过专项复验。新冻结提交待十步回归。 [失败和复验](logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
   - 正式无头回归入口已纳入菜单类型化元数据、18 项整数区间 Watch 和 Git 缓冲区差异面板。三个入口已分别复跑，通过了官方 .NET 元数据对照。 [门禁证据](logs/development/beta3-p0-main-regression-gate-coverage/manifest.json)
   - 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过。崩溃地址与锁定源码对照后指向 Godot `EditorHelp` 文档再生成线程。触发条件和 Kotlin 扩展影响待核实；macOS 拒绝调试附加，无扩展对照没有取得有效退出码。[地址核对与对照限制](logs/development/beta3-p0-export-shutdown-symbolication/manifest.json)[复验与原始故障](logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
 - [ ] **发布整体验收产物并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-04／05／07 · 场景导入选项的有限向量**。真实 Kotlin 场景导入器接收有限 Vector2，保持来源字典，释放返回节点。非有限 Vector2、原生 Array、非文本键与非 Dictionary 仍拒绝。两轮导入、重导入和注销均通过。 [实跑证据](logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
 
 - [x] **P0-03 · reified 续行与整数键 Map 局部值**。真实 Godot 终端调试器核对 21 个停点、停点顺序和局部值。三处整数键 Map 精确报告 `{ 1: ["text"] }`。远程 Watch 的 4 个读取和 4 个边界停点通过。 [实跑证据](logs/development/beta3-p0-main-reified-int-map-watch/manifest.json)
 
