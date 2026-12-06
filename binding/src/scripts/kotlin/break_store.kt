@@ -11259,6 +11259,21 @@ class BreakStore : GodotScript() {
         return "${exact.count()}:${empty.isEmpty()}:${descending.count()}:${nested.size}" // debug signed range boundary locals
     }
 
+    fun kotlin_debug_char_unsigned_range_boundaries(): String {
+        val characters = 'β' downTo 'α'
+        val exact = 0u..63u
+        val unsigned = UInt.MAX_VALUE downTo (UInt.MAX_VALUE - 4u) step 2
+        val longLimit = Long.MAX_VALUE.toULong()
+        val longValues = (longLimit - 2uL)..longLimit
+        val overflow = longLimit..(longLimit + 1uL)
+        val fullSpan = UInt.MIN_VALUE..UInt.MAX_VALUE
+        val malformed = '\uD800'..'\uD801'
+        val empty = 5uL..4uL
+        val nested = listOf('雪'..'雪', 9uL downTo 5uL step 2L)
+        check(overflow.last == longLimit + 1uL && fullSpan.last == UInt.MAX_VALUE)
+        return "${characters.first}:${exact.count()}:${unsigned.count()}:${empty.isEmpty()}:${nested.size}" // debug char and unsigned range boundary locals
+    }
+
     private var scalarContainerSteps = 0
     private var customDebugContainerReads = 0
     private var mutateDebugContainer = false

@@ -1,5 +1,11 @@
 # Godot Kotlin 已具备能力
 
+- 超预算 CodeEdit 支持省略返回类型的表达式体局部函数导航。三个用例精确定位成员、上下文扩展和捕获的重载。更窄候选遗漏时仍拒绝，并保留草稿与磁盘。 [实跑证据](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
+- 在 Godot 终端调试器读取有界 Char、UInt 和可精确表示的 ULong 区间及步进序列。覆盖倒序、空区间、边界值和嵌套容器。超预算、非法字符及超出 Godot INT 范围的 ULong 整项显示拒绝。三个停点、36 个 Watch 检查且程序结果不变。 [实跑证据](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
+- Kotlin 与官方 .NET 从公开 RenderSceneData getter 对照相机变换、相机投影、逐视图偏移和投影、均匀缓冲区 RID。覆盖 UINT32 最大视图索引、无覆盖时的默认值与 RID 所有权。该探针使用 CPU 所有的 RID 检查句柄往返。 [实跑证据](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
 - Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)
 
 - 超预算 CodeEdit 已验收非空断言直接接收者和推断局部变量的准确成员导航。可空接收者、无法解析的实参或遗漏更具体工厂候选时拒绝。 [专项验收](../logs/development/beta3-p0-psi-non-null-receivers/result.json)

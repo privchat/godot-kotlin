@@ -20660,12 +20660,19 @@ fun inspect(input: CallbackTopic): String {
     return captured.render(7)
 }
 """
+	var inferred := one.replace("): String = value.render(7)", ") = value.render(7)")
+	var inferred_nested := source.replace(
+		"fun format(candidate: CallbackLabel): String {\n            return if (flags.enabled) candidate.choose(7) else captured.render(\"word\")\n        }",
+		"fun format(candidate: CallbackLabel) = if (flags.enabled) candidate.choose(7) else captured.render(\"word\")")
 	var outcomes: Array[bool] = []
 	for row in [
 		[control, "CallbackLabel.kt", "fun render(value: Int)", "captured.render(7)", "render"],
 		[one, "CallbackLabel.kt", "fun render(value: Int)", "value.render(7)", "render"],
 		[source, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "candidate.choose(7)", "choose"],
 		[source, "CallbackLabel.kt", "fun render(value: String)", "captured.render", "render"],
+		[inferred, "CallbackLabel.kt", "fun render(value: Int)", "value.render(7)", "render"],
+		[inferred_nested, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "candidate.choose(7)", "choose"],
+		[inferred_nested, "CallbackLabel.kt", "fun render(value: String)", "captured.render", "render"],
 	]:
 		var body := str(row[0])
 		var line := body.left(body.find(str(row[3]))).count("\n")
@@ -20696,6 +20703,7 @@ fun inspect(input: CallbackTopic): String {
 		file.store_string("// " + "x".repeat(16384) + "\n" + content)
 		file.close()
 	var omitted := await _authored_callback_nav_refused(editor, root, source, "candidate.choose(7)", "choose")
+	var inferred_omitted := await _authored_callback_nav_refused(editor, root, inferred_nested, "candidate.choose(7)", "choose")
 	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
 	_check(restore != null, "failed to restore the more specific extension")
 	if restore != null:
@@ -20706,8 +20714,10 @@ fun inspect(input: CallbackTopic): String {
 	print("KOTLIN_BUDGET_NAMED_LOCAL_SCOPE straight_line=", outcomes[0], " expression_body=", outcomes[1],
 		" contextual_extension=", outcomes[2], " nested_capture=", outcomes[3], " sibling=", sibling,
 		" shadow=", shadow, " private_refused=", invisible, " escaped_parameter_refused=", out_of_scope,
-		" omitted_narrow_refused=", omitted, " disk=", unchanged, " over_budget=", budget)
-	_check(not outcomes.has(false) and sibling and shadow and invisible and out_of_scope and omitted and unchanged and budget,
+		" inferred_expression=", outcomes[4], " inferred_contextual_extension=", outcomes[5],
+		" inferred_nested_capture=", outcomes[6], " omitted_narrow_refused=", omitted,
+		" inferred_omitted_narrow_refused=", inferred_omitted, " disk=", unchanged, " over_budget=", budget)
+	_check(not outcomes.has(false) and sibling and shadow and invisible and out_of_scope and omitted and inferred_omitted and unchanged and budget,
 		"named local helper navigation used an unproved source declaration")
 	editor.text = original
 	editor.tag_saved_version()

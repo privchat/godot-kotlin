@@ -1,0 +1,68 @@
+{
+  "patch_base": "c8b3ab7fdce717e2c8f62872b74bbf3011310626",
+  "frozen_engine_source": "fd46249e46810fe30b4e39d2d625246b37a93ab6",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "codeedit": [
+    {
+      "variant": "baseline",
+      "exit": 1,
+      "seconds": 169.3,
+      "marker": "straight_line=true expression_body=true contextual_extension=true nested_capture=true sibling=true shadow=true private_refused=true escaped_parameter_refused=true inferred_expression=false inferred_contextual_extension=false inferred_nested_capture=false omitted_narrow_refused=true inferred_omitted_narrow_refused=true disk=true over_budget=true"
+    },
+    {
+      "variant": "patched",
+      "exit": 0,
+      "seconds": 113.8,
+      "marker": "straight_line=true expression_body=true contextual_extension=true nested_capture=true sibling=true shadow=true private_refused=true escaped_parameter_refused=true inferred_expression=true inferred_contextual_extension=true inferred_nested_capture=true omitted_narrow_refused=true inferred_omitted_narrow_refused=true disk=true over_budget=true"
+    }
+  ],
+  "terminal_debugger": {
+    "old_assertion_exit": 1,
+    "fixed_exit": 0,
+    "sessions": 3,
+    "watch_values": 36,
+    "runtime_preserved": true
+  },
+  "render_scene_data": {
+    "kotlin_engine_exit": 0,
+    "csharp_engine_exit": 0,
+    "shared_marker": "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true defaults=true camera=true eye_offsets=true view_projections=true uniform=true",
+    "kotlin_rejections": 11,
+    "csharp_binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "evidence_sha256": "41311a3591d2a2933139eca20ba27a7146566ac97f4f15c04b389f5fa913feb0",
+  "entries_sha256": {
+    "kotlin/red-build.log": "b5ed7338e257423964ecf9a0ec41b4417d0c28741212bd828e4a4c63e17ef1b6",
+    "kotlin/red.log": "f0404caae87e754c8843bbd6fb834f5fc1a96264f4df1aa3c822c34153ea4e3f",
+    "kotlin/red.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "kotlin/red-engine.log": "d60f052cf15e95ca47930e1b2736cf84fb420620f4ed22212fdebe780b0bcbb0",
+    "kotlin/red-engine.sha256": "3b4fa567e0e63b1a5dc9635d790ef25b6fe92edce68eecccbc4e8ca96c81c454",
+    "kotlin/red-library.sha256": "eec44e779836e73c4e233573f30c3cc891808d4ea72dc31ed300919cdce07b1a",
+    "kotlin/green-build.log": "3ed0225582ea6aedb2701b116d9c41e00da4049c3f76e7aa279652ab3fb08e43",
+    "kotlin/green.log": "d3e7e16ce488d607c4b25a6c0742ad8769453eef0776c1170a71358ca4963416",
+    "kotlin/green.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "kotlin/green-engine.log": "eb522b6c4cbe31e477fb8418d3f2a9edf9241f2e3057c14cec936e1ac083b9df",
+    "kotlin/green-engine.sha256": "52d94bd1e64329007b571b2797dadd09512e67484d9d912b1e118f94916f1dc6",
+    "kotlin/render-widths-kotlin.log": "376fc95d32c3b24cf93286ccecf808355b1d2784fa99234872b009256f340213",
+    "kotlin/render-widths-kotlin.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codeedit/baseline-driver.log": "f0c45b79ced13a8cff9dc5e178b9634ad9253b36e2d37a739757e8513874d85d",
+    "codeedit/baseline-engine.log": "2c306fb62d3ea7fdda23271cb6e2ea80c9dab37e3cde076ec3e97a5243377313",
+    "codeedit/baseline.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "codeedit/fix.patch": "a0653e751ce0234c8f6b275f961368ed2a7adca95a3f9690f9a0c2427528e9a6",
+    "codeedit/helper-hashes.txt": "7f78eaf680412f75e0f073d4537d6975fdb16b9340f619272700be51aa05e0e9",
+    "codeedit/input-hashes.txt": "6e59464c1ac5548d77580d543db81adba9e3b08bcc1e877bde2a713513ea5c14",
+    "codeedit/patched-driver.log": "4dadd88f146b394d03fb38e76087b8efcc276f4036c09f73cdb8b1206e213796",
+    "codeedit/patched-engine.log": "4c3f83e68a324ae42f5c4bf539fdff3b1f33f6bb743a3c310db62ef418b715d2",
+    "codeedit/patched.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "codeedit/psi-baseline.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "codeedit/psi-patched.log": "64af46e67974e0404238d189205b72bab499d4749b35dcee1c79ef1be09c6d95",
+    "codeedit/manifest.json": "0977f9f8c9926ef5b947e4abdd7022709543678ab875f6dbed80251ea2a7c6b1",
+    "csharp/commands.json": "f0ea30dd04e54a07fd3c27cf37532d22723ec7092fdf87eeffd0386d29306209",
+    "csharp/summary.json": "0032117f01fdf400e4466fa872e6c7808a2d3c161349a1eb60d24f2ea14d4b85",
+    "csharp/render-scene.log": "6983abc916bd3eae93c2082d553765ccbbb54de7345ea84b910732921d730747",
+    "csharp/signature.log": "16736062f0b08c64bb5f01d47f4fc45158441b21a6a01b3017b1989fea602c72",
+    "csharp/build.log": "4fe940688e70e772cb807a3d2e252e43d25c0346f3c96f9dd5b9350c1458a7e6",
+    "fix.patch": "a180f15420800625e5f31cbd9e6a3592a92628e2e58a010c42e65285ee4bc62c"
+  }
+}

@@ -35,9 +35,21 @@ EDGE = (SCRIPT, "kotlin_debug_signed_range_boundaries", "// debug signed range b
     ("p nested[0][1]", "2"), ("p nested[1][1]", "3"),
 ))
 
+CHAR_UNSIGNED = (SCRIPT, "kotlin_debug_char_unsigned_range_boundaries", "// debug char and unsigned range boundary locals", (
+    ("p typeof(characters)", "28"), ("p characters[0]", "β"), ("p characters[1]", "α"),
+    ("p exact.size()", "64"), ("p exact[63]", "63"),
+    ("p unsigned[0]", "4294967295"), ("p unsigned[2]", "4294967291"),
+    ("p longValues[0]", "9223372036854775805"), ("p longValues[2]", "9223372036854775807"),
+    ("p overflow", "<collection unavailable>"), ("p overflow[0]", ""),
+    ("p fullSpan", "<collection exceeds debug limit>"), ("p fullSpan[0]", ""),
+    ("p malformed", "<collection unavailable>"), ("p malformed[0]", ""),
+    ("p empty.is_empty()", "true"), ("p nested[0][0]", "雪"), ("p nested[1][2]", "5"),
+))
+
+
 def verify(workspace: Path, log: Path, baseline: bool) -> None:
     anchors = []
-    cases = (BASE,) if baseline else (BASE, EDGE)
+    cases = (BASE,) if baseline else (BASE, EDGE, CHAR_UNSIGNED)
     for source, name, marker, watches in cases:
         lines = (workspace / "test-project" / source).read_text().splitlines()
         line, = [i for i, text in enumerate(lines, 1) if marker in text]
@@ -55,6 +67,7 @@ def verify(workspace: Path, log: Path, baseline: bool) -> None:
         driver = BASE_DRIVER
         if not baseline:
             driver += '    passed = passed and store.call("kotlin_debug_signed_range_boundaries") == "64:true:3:2"\n'
+            driver += '    passed = passed and store.call("kotlin_debug_char_unsigned_range_boundaries") == "β:64:3:true:2"\n'
         driver += "    store.free()\n"
         driver += "    print(\"DEBUG_SIGNED_RANGE_RUNTIME preserved=\", passed)\n    quit(0 if passed else 1)\n"
         (project / "driver.gd").write_text(driver)

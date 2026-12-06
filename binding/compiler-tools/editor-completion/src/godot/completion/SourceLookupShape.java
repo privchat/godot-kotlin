@@ -750,11 +750,14 @@ public final class SourceLookupShape {
             var result = function.getTypeReference();
             var name = function.getNameIdentifier();
             var parameters = function.getValueParameters();
-            if (authoredLambdaBody || localFunctionDepth >= 2 || body == null || result == null || name == null
+            if (authoredLambdaBody || localFunctionDepth >= 2 || body == null || name == null
                     || !SIMPLE_NAME.matcher(name.getText()).matches() || function.getModifierList() != null
                     || function.getReceiverTypeReference() != null || !function.getTypeParameters().isEmpty()
                     || !function.getContextReceivers().isEmpty() || !function.getContextParameters().isEmpty()
-                    || parameters.size() > 16 || !type(result)) return false;
+                    || parameters.size() > 16) return false;
+            // An expression body contributes its inferred result's dependencies during the normal walk.
+            // FIR must still resolve that result within the proved scope.
+            if (result == null ? function.hasBlockBody() : !type(result)) return false;
 
             frames.push(new TreeMap<>());
             ++localFunctionDepth;

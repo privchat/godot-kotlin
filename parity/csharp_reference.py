@@ -3930,7 +3930,8 @@ def compare_render_text_extension_widths(binary, project, env, dev):
     return compare_native_extension_widths(
         "render-text", "RENDER_TEXT_WIDTHS",
         {"kotlin_render_scene_width": "RenderSceneWidthReference", "kotlin_text_run_width": "TextRunWidthReference"},
-        "views=true sizes=true directions=true arguments=true recovered=true released=true", 11,
+        "views=true sizes=true directions=true arguments=true recovered=true released=true "
+        "defaults=true camera=true eye_offsets=true view_projections=true uniform=true", 11,
         binary, project, env, dev)
 
 

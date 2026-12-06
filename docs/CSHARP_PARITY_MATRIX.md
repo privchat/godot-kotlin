@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+Kotlin 与官方 .NET 从公开 RenderSceneData getter 对照相机变换、相机投影、逐视图偏移和投影、均匀缓冲区 RID。覆盖 UINT32 最大视图索引、无覆盖时的默认值与 RID 所有权。该探针使用 CPU 所有的 RID 检查句柄往返。 [共享引擎实跑](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
 冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [十步证据和产物摘要](../logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
 
 官方 beta3 CodeEdit 在 399 个磁盘编译输入的源码域中重新验收未保存标签跳转。编辑器 Native 编译使用与 Gradle 相同的 opt-in 后，四项准确跳转和三项边界拒绝通过，草稿与磁盘均保留。本批为 Kotlin 专项。 [实跑证据](../logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)

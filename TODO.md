@@ -31,6 +31,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-01／02 · 推断表达式体局部函数导航**。超预算 CodeEdit 支持省略返回类型的表达式体局部函数导航。三个用例精确定位成员、上下文扩展和捕获的重载。更窄候选遗漏时仍拒绝，并保留草稿与磁盘。 [实跑证据](logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
+- [x] **P0-03 · 字符和无符号区间 Watch**。在 Godot 终端调试器读取有界 Char、UInt 和可精确表示的 ULong 区间及步进序列。覆盖倒序、空区间、边界值和嵌套容器。超预算、非法字符及超出 Godot INT 范围的 ULong 整项显示拒绝。三个停点、36 个 Watch 检查且程序结果不变。 [实跑证据](logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
+- [x] **P0-05／07 · RenderSceneData 公开回调**。Kotlin 与官方 .NET 从公开 RenderSceneData getter 对照相机变换、相机投影、逐视图偏移和投影、均匀缓冲区 RID。覆盖 UINT32 最大视图索引、无覆盖时的默认值与 RID 所有权。该探针使用 CPU 所有的 RID 检查句柄往返。 [实跑证据](logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
+
 - [x] **官方 beta3 十步无头回归和产物核对**。冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [逐步退出码、日志与产物摘要](logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
 
 - [x] **P0-04／05／07 · 场景导入选项的有限向量**。真实 Kotlin 场景导入器接收有限 Vector2，保持来源字典，释放返回节点。非有限 Vector2、原生 Array、非文本键与非 Dictionary 仍拒绝。两轮导入、重导入和注销均通过。 [实跑证据](logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
