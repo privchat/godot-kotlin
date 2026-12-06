@@ -3222,6 +3222,8 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 ## 官方 beta3 无头回归历史
 
+冻结 `6868f71cf` 的第 4 步在标准库和第三方库源码重载探针失败，大型依赖图通过。两个探针的观察窗口原为 19.5 秒，已对齐编辑器的 30 秒请求时限并留出分帧交付时间。无头对照将宿主真实结果延至旧观察窗之后，四个重载仍打开正确的只读声明，声明坐标和源码保全检查通过。生产请求时限未改，整轮回归待复验。 [原始失败与无头对照](../logs/development/beta3-p0-main-binary-overload-observation/manifest.json)
+
 冻结 `4266741f7` 的十步执行在第 4 步停止。四路并行期间，普通文本标签位于未保存 Kotlin 标签之后时，CodeEdit 等完请求窗口仍未跳转。反向排列通过。隔离复跑两种排列均命中正确声明。七项标签专项现独立运行，编辑器限制为 60 帧，保留完整项目、请求时限、准确声明断言及超限拒绝。四个跳转正例、三个拒绝和草稿及磁盘保全全部通过。本次调整仅涉及验收调度，更新候选的十步结果待复验。 [原始失败和专项复验](../logs/development/beta3-p0-main-isolated-overlay-gate/manifest.json)
 
 冻结 `0d0c56017` 的默认源码工作流在 18 秒观察窗内有函数引用未送达。锁定引擎的延迟对照让同一真实重载在 21440 毫秒跳到准确声明。探针现按现有编辑器请求时限观察补全、跳转和悬停，歧义拒绝、坐标与草稿检查保留。 [实跑证据](../logs/development/beta3-p0-main-reference-observation/manifest.json)

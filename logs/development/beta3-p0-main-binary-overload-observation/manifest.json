@@ -1,0 +1,46 @@
+{
+  "tested_frozen_commit": "6868f71cff9e0dac733c0affb74bb321a10c03ac",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "probe_sha256": "4b483eff4a4fb028a27560c00451002594af6509f3f21cd122b04d456ca04f7c",
+  "baseline_failed_ci_step": {
+    "command": "dev.py check --headless",
+    "group": "editor-compiler-graph",
+    "exit": 1
+  },
+  "focused_scope": "stdlib chunked transformer and plain overloads, escaped third-party Int and String overloads",
+  "focused_command": "GODOT_KOTLIN_EDITOR_PROBE_FOCUS=binary_overloads python3 parity/editor_tooling.py --compiler --skip-compiler-context --only kcompilercompletion (delayed host wrapper, archived)",
+  "focused_exit": 0,
+  "engine_request_ms": 30000,
+  "previous_test_window_ms": 19500,
+  "new_test_window_ms": 31000,
+  "code_edit_delivery_elapsed_ms": {
+    "stdlib": [
+      21907,
+      21616
+    ],
+    "attachment": [
+      21511,
+      21513
+    ]
+  },
+  "host_release": [
+    {
+      "host_ms": 16336,
+      "released_ms": 21011
+    },
+    {
+      "host_ms": 16918,
+      "released_ms": 21006
+    },
+    {
+      "host_ms": 16497,
+      "released_ms": 21005
+    },
+    {
+      "host_ms": 17168,
+      "released_ms": 21006
+    }
+  ],
+  "archive_sha256": "0711977109ec75ecb03695ccef974285e25a88a2926e1b2dc2f44b7db9d3562e"
+}

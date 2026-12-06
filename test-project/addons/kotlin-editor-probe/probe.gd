@@ -395,6 +395,8 @@ func _enter_tree() -> void:
 			call_deferred("_p5295_overload_jump_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_late_buffer":
 			call_deferred("_kotlin_compiler_graph_focus", true)
+		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "binary_overloads":
+			call_deferred("_kotlin_compiler_binary_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_graph":
 			call_deferred("_kotlin_compiler_graph_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_context":
@@ -16710,6 +16712,28 @@ fun List<String>.p5231Choose(value: String) = 2
 		" source_library=", library_preview, " same_package_unrelated_files=320 gradle_manifest=true")
 	return large_index and overload and library_preview
 
+func _kotlin_compiler_binary_focus() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	var original := FileAccess.get_file_as_string(path)
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "binary overload CodeEdit unavailable")
+	if editor != null:
+		var original_buffer := editor.text
+		_check(await _p5232_binary_lookup(editor), "binary Kotlin library lookup did not open the exact stdlib overloads")
+		_check(await _p5233_attached_library_lookup(editor), "third-party Kotlin library lookup did not open the exact attached overloads")
+		editor.text = original_buffer
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the binary overload probe")
+	_check(FileAccess.get_file_as_string(path) == original, "binary overload lookup modified the source file")
+	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 func _p5232_binary_lookup(editor: CodeEdit) -> bool:
 	var source := """package test.project
 import godot.scripting.GodotScript
@@ -16723,9 +16747,12 @@ class DebugStore : GodotScript() {
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
+	var elapsed := []
+	var observation_ms := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	editor.text = source
 	for row in [5, 6]:
 		var column := source.split("\n")[row].find("chunked") + 1
+		var started := Time.get_ticks_msec()
 		editor.symbol_lookup.emit("chunked", row, column)
 		var opened := await _until_ms(func():
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -16737,12 +16764,14 @@ class DebugStore : GodotScript() {
 			var declaration := code.get_line(code.get_caret_line())
 			return declaration.contains("Iterable<T>.chunked(size: Int") \
 				and declaration.contains("transform:") == (row == 5)
-		, 19500)
+		, observation_ms)
+		elapsed.append(Time.get_ticks_msec() - started)
 		results.append(opened)
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_SOURCE transform_overload=", results[0], " plain_overload=", results[1])
+	print("KOTLIN_COMPILER_BINARY_OVERLOAD_TIMING source=", "stdlib", " elapsed_ms=", elapsed)
 	return results == [true, true]
 
 func _p5290_binary_hyphen_lookup() -> void:
@@ -17831,9 +17860,12 @@ class DebugStore : GodotScript() {
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
+	var elapsed := []
+	var observation_ms := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	editor.text = source
 	for row in [6, 7]:
 		var column := source.split("\n")[row].find("p5233Format") + 1
+		var started := Time.get_ticks_msec()
 		editor.symbol_lookup.emit("p5233Format", row, column)
 		var opened := await _until_ms(func():
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -17847,13 +17879,15 @@ class DebugStore : GodotScript() {
 				return code.get_line(line).contains("`cafe\u0301`(value: Int)")
 			return code.get_line(line) == "fun String." and code.get_line(line + 1).strip_edges() == "`cafe\u0301`(" \
 				and code.get_line(line + 2).strip_edges() == "value: String,"
-		, 19500)
+		, observation_ms)
+		elapsed.append(Time.get_ticks_msec() - started)
 		results.append(opened)
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1],
 		" multiline_utf16=", results[1], " escaped_overloads=", results == [true, true], " decomposed_overloads=", results == [true, true])
+	print("KOTLIN_COMPILER_BINARY_OVERLOAD_TIMING source=", "attachment", " elapsed_ms=", elapsed)
 	return results == [true, true]
 
 func _p5247_attached_library_properties(editor: CodeEdit) -> bool:
