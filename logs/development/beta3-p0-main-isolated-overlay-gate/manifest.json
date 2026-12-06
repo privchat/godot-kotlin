@@ -1,0 +1,71 @@
+{
+  "tested_engine_and_product_commit": "4266741f75e9b1dc32d2360981c5aceee80c5b4a",
+  "harness_base_commit": "96efee2821949d57418e8fff73ea5a9bda75f7d0",
+  "harness_file_sha256": {
+    "dev.py": "e987a0d1f1226ca22084b1a2284df1efa3a25cb3af82c055baac892fe37f5779",
+    "parity/editor_overlay_bounds.py": "6695be3e13ce06475dea739ac5bdeef6883d461100b80f0faf1455fbfccd49ad",
+    "parity/editor_overload_jump.py": "17f91906dc1cad7aa678b5faa50ade6f4580111f5f697409a6f31b0cd6466866"
+  },
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "1ddf5bd2d27304d9b6af954710f5b2d011471596bde8f991c7312dfab2fbdff3",
+  "failing_ci_step": {
+    "command": "dev.py check --headless",
+    "exit": 1,
+    "group": "editor-overlay-bounds"
+  },
+  "targeted_command": "python3 -u parity/editor_overlay_bounds.py --log-dir <evidence>",
+  "targeted_exit": 0,
+  "targeted_editor_max_fps": 60,
+  "cases": [
+    {
+      "case": "overlay-count-within",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-count-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-count-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false"
+      }
+    },
+    {
+      "case": "overlay-count-over",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-count-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-count-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false"
+      }
+    },
+    {
+      "case": "overlay-size-within",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-size-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-size-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false"
+      }
+    },
+    {
+      "case": "overlay-size-over",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-size-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-size-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false"
+      }
+    },
+    {
+      "case": "overlay-marker",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-marker expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-marker expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false"
+      }
+    },
+    {
+      "case": "overlay-unpaired",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-unpaired expect=tab actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-unpaired expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false"
+      }
+    },
+    {
+      "case": "overlay-text-before-dirty",
+      "rows": {
+        "before": "KOTLIN_OVERLOAD_JUMP case=overlay-text-before-dirty expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false",
+        "after": "KOTLIN_OVERLOAD_JUMP case=overlay-text-before-dirty expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false"
+      }
+    }
+  ],
+  "archive_sha256": "846b085a92b29e616927bedc1db16f6ad72fdfe8887b49aaffcdd2a35fada0b5"
+}

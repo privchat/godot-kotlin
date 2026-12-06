@@ -15592,6 +15592,10 @@ def main():
                                "--evidence", str(LOGS / (name + ".json"))).strip())
         print(editor_suite("parity/editor_vcs_group_ssh.py", "editor-vcs-submodule-group-ssh", 180,
                            "--evidence", str(LOGS / "editor-vcs-submodule-group-ssh.json")).strip())
+        # The overlay cases compile the real project within the editor request deadline.
+        # Run them before the independent engine suites can contend for compiler CPU.
+        print(editor_suite("parity/editor_overlay_bounds.py", "editor-overlay-bounds", 420)
+              .rstrip().splitlines()[-1])
         with ThreadPoolExecutor(max_workers=4) as suites:
             # Keep the aggregate's existing pool slot. Each disjoint stage has
             # its own ceiling, and every original per-engine deadline still applies.
@@ -15619,9 +15623,6 @@ def main():
                                          "editor-vcs-linked-retire", 360)
             linked_pending = suites.submit(editor_suite, "parity/editor_vcs_linked_pending.py",
                                           "editor-vcs-linked-pending", 420)
-            # Seven serial editor sessions took about 35 seconds each in the frozen run.
-            # Keep the existing lookup deadlines and allow room for all seven sessions.
-            overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 420)
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             binary_punctuation = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-punctuation", 360,
                                                "--spelling", "punctuation", "--log-dir", str(LOGS / "binary-punctuation"))
@@ -15707,7 +15708,6 @@ def main():
             print(linked_export.result().rstrip().splitlines()[-1])
             print(linked_retire.result().rstrip().splitlines()[-1])
             print(linked_pending.result().rstrip().splitlines()[-1])
-            print(overlay.result().rstrip().splitlines()[-1])
             binary_plus.result()
             print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
             binary_punctuation.result()

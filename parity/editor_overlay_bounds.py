@@ -41,7 +41,7 @@ def main():
                     before[source] = hashlib.sha256(source.read_bytes()).hexdigest()
                 return 0
             output = probe.launch(scratch, engine, case, capture_sources, "", [case],
-                                  probe.HOST, {case: expected}, False, failures)
+                                  probe.HOST, {case: expected}, False, failures, max_fps=60)
             unchanged = all(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
                             for path, digest in before.items())
             if not unchanged:

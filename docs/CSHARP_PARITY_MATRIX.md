@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+冻结 `4266741f7` 的十步执行在第 4 步停止。四路并行期间，普通文本标签位于未保存 Kotlin 标签之后时，CodeEdit 等完请求窗口仍未跳转。反向排列通过。隔离复跑两种排列均命中正确声明。七项标签专项现独立运行，编辑器限制为 60 帧，保留完整项目、请求时限、准确声明断言及超限拒绝。四个跳转正例、三个拒绝和草稿及磁盘保全全部通过。本次调整仅涉及验收调度，更新候选的十步结果待复验。 [原始失败和专项复验](../logs/development/beta3-p0-main-isolated-overlay-gate/manifest.json)
+
 Kotlin 与官方 .NET 从公开 RenderSceneData getter 对照相机变换、相机投影、逐视图偏移和投影、均匀缓冲区 RID。覆盖 UINT32 最大视图索引、无覆盖时的默认值与 RID 所有权。该探针使用 CPU 所有的 RID 检查句柄往返。 [共享引擎实跑](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
 
 冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [十步证据和产物摘要](../logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)

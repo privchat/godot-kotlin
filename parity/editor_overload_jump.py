@@ -343,7 +343,7 @@ def mirrored_host(scratch, host, label):
     return mirror
 
 
-def launch(scratch, engine, name, build, roots, cases, host, expectations, measure_only, failures):
+def launch(scratch, engine, name, build, roots, cases, host, expectations, measure_only, failures, *, max_fps=None):
     project = scratch / f"project-{name}"
     subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
     files = build(project)
@@ -364,8 +364,10 @@ def launch(scratch, engine, name, build, roots, cases, host, expectations, measu
                      "GODOT_KOTLIN_COMPLETION_LOOKUP"):
         env.pop(variable, None)
     began = time.monotonic()
-    result = subprocess.run([engine, "--headless", "--editor", "--path", str(project), "--log-file", str(scratch / (name + ".log"))],
-                            capture_output=True, text=True, timeout=900, env=env)
+    command = [engine, "--headless", "--editor", "--path", str(project), "--log-file", str(scratch / (name + ".log"))]
+    if max_fps is not None:
+        command.extend(("--max-fps", str(max_fps)))
+    result = subprocess.run(command, capture_output=True, text=True, timeout=900, env=env)
     elapsed = time.monotonic() - began
     output = result.stdout + result.stderr
     print(f"[{name}] rc={result.returncode} elapsed={elapsed:.1f}s corpus_files={files} cases={','.join(cases)}")
