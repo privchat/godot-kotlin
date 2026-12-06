@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [十步证据和产物摘要](../logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
+
 官方 beta3 CodeEdit 在 399 个磁盘编译输入的源码域中重新验收未保存标签跳转。编辑器 Native 编译使用与 Gradle 相同的 opt-in 后，四项准确跳转和三项边界拒绝通过，草稿与磁盘均保留。本批为 Kotlin 专项。 [实跑证据](../logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
 
 Inspector 资源转换产物可保存和重载。两轮中拒绝转换均保留原资源，临时对象在插件仍启用时释放。 [专项验收](../logs/development/beta3-p0-editor-converter-ownership/result.json)

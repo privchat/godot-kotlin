@@ -855,11 +855,13 @@ ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交�
 
 ## 验收与发布
 
+冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [十步证据和产物摘要](../logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
+
 独立目录启动验收与报告追溯。从项目外提供相对工具路径，官方 beta3 安装、签名核对和工具预检通过。CI 报告记录实际参数、工具锁及逐步日志摘要。独立本地验收包验证拒绝摘要或命令不一致。 [实跑证据](../logs/development/beta3-p0-main-computed-callables-inline-values-vcs-budget/manifest.json)
 
 纹理输入指纹与双配置应用实跑。实际 SVG 更新改变 PCK 和运行时纹理。导出指纹覆盖资源文件，验收复核输入和部署库。当前候选的 Debug 与 Release 应用各通过 64 个 PCK 场景，PCK 摘要一致，原生库 UUID 不同，包内 Kotlin 源码为零。 [实跑证据](../logs/development/beta3-p0-main-qualified-invoke-file-watch-composite-clipboard-exports/manifest.json)
 
-冻结 `dc8bb92e0` 的同一次官方 beta3 十步无头回归全部退出 0。第 9 步通过 115 项编辑器检查及 8 项异步导航，第 10 步通过 0、16、17 实参与回退边界。最近 main 的统一验收仍待固定新提交复验。 [十步退出码与原始日志](../logs/development/beta3-formal-dc8-all-ten-steps/manifest.json)
+冻结 `dc8bb92e0` 的同一次官方 beta3 十步无头回归全部退出 0。第 9 步通过 115 项编辑器检查及 8 项异步导航，第 10 步通过 0、16、17 实参与回退边界。[十步退出码与原始日志](../logs/development/beta3-formal-dc8-all-ten-steps/manifest.json)
 
 后续正式回归的 Analysis API 独立编辑器检查采用两路并行，单项时限、断言及同一探针内部会话顺序保持原样。用相同 beta3 产物对照四项实跑，串行 307 秒，两路 165 秒；选中和拒绝标记一致。 [串行与两路实跑](../logs/development/beta3-formal-analysis-two-workers/manifest.json)
 

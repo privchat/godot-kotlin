@@ -27,21 +27,11 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 第三组 · 待执行的验收与发布
 
-- [ ] **统一回归**。本地功能缺口收尾后，在同一个干净候选 SHA 上完成锁定的官方 beta3 十步无头回归。归档 Kotlin/Native 门禁、官方 .NET 对照、Debug／Release 导出和同一候选的产物摘要。冻结提交 `dc8bb92e0` 的十步已全部退出 0，最近 main 仍待整轮复验。 [十步证据](logs/development/beta3-formal-dc8-all-ten-steps/manifest.json) · [导出证据](logs/development/beta3-formal-dc8-exports-demo/manifest.json) · [验收规则](docs/SPEC.md#验收与发布) · [历史结果](docs/COMPLETED_CAPABILITIES.md#官方-beta3-无头回归历史)
-  - 冻结提交 `0cdb6f5a3` 的归档预检、部署构建和 Kotlin/Native 门禁通过。第 4 步因授权后的未跟踪文本差异为空而退出 1。已定位并修复，修复候选待跑十步。 [原始失败和专项复验](logs/development/beta3-p0-main-empty-git-diff/manifest.json)
-  - 冻结提交 `222a9d6e4` 的前三步通过，第 4 步在导航源探针复现异步地图尚未发布时查询返回空路径。共享探针已按地图迭代同步，19 次专项通过。 [失败与复验证据](logs/development/beta3-p0-main-nav-map-synchronization/manifest.json)
-  - 冻结提交 `5d9725c08` 的第 4 步已通过导航与 Git 预览，随后在大批量 Pull 测试夹具的本地克隆触发 5 秒超时。夹具的本地克隆时限调整为 30 秒，10 个大批量 Pull 实例及可控慢克隆的回滚复验通过。 [失败与复验](logs/development/beta3-p0-main-linked-pull-fixture-clone/manifest.json)
-  - 冻结提交 `fd1853e27` 的第 4 步已通过大批量 Pull，随后复现二进制别名补全缺失。已修复并通过原编译器图及拒绝专项，修复提交待整轮复验。 [失败和复验](logs/development/beta3-p0-main-binary-alias-scope/manifest.json)
-  - 冻结提交 `166d3c708` 已通过编译器图。第 4 步在三组旧拒绝断言和接收者链外层超时停止。已校准断言和时限，四组原生导航与接收者链专项全部通过。 [失败和复验](logs/development/beta3-p0-main-receiver-contracts/manifest.json)
-  - 冻结提交 `4b9290880` 的前三步通过。第 4 步完成接收者链和 Git 工作流后，七项缓冲区专项超过原 240 秒总时限。补跑基线复现四项误拒绝，已修复宿主漏传的 Native opt-in 并调整专项总时限。七项复验全通过，本提交待十步复验。 [失败和复验](logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
-  - 冻结提交 `cd03d1d53` 的第 4 步通过七项缓冲区专项、144 项关联工作树文件用例和编辑器热重载，随后被旧调试断言拦截。已对齐整数键 Map 的结构化预期，完整断点专项与远程 Watch 的读取、拒绝用例均通过。 [失败和复验](logs/development/beta3-p0-main-reified-int-map-watch/manifest.json)
-  - 冻结提交 `052394f24` 的第 4 步通过完整断点验证，在场景导入器遇到有限 Vector2 的旧拒绝预期。校准后，场景导入器和该步骤后续九个无头检查均通过专项复验。新冻结提交待十步回归。 [失败和复验](logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
-  - 正式无头回归入口已纳入菜单类型化元数据、18 项整数区间 Watch 和 Git 缓冲区差异面板。三个入口已分别复跑，通过了官方 .NET 元数据对照。 [门禁证据](logs/development/beta3-p0-main-regression-gate-coverage/manifest.json)
-  - 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过。崩溃地址与锁定源码对照后指向 Godot `EditorHelp` 文档再生成线程。触发条件和 Kotlin 扩展影响待核实；macOS 拒绝调试附加，无扩展对照没有取得有效退出码。[地址核对与对照限制](logs/development/beta3-p0-export-shutdown-symbolication/manifest.json)[复验与原始故障](logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
-- [ ] **发布整体验收产物并确认远端 SHA**。统一验收通过后更新 SPEC、能力矩阵、已具备能力及剩余待办，发布验收产物并核对对应远端提交。
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **官方 beta3 十步无头回归和产物核对**。冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [逐步退出码、日志与产物摘要](logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
 
 - [x] **P0-04／05／07 · 场景导入选项的有限向量**。真实 Kotlin 场景导入器接收有限 Vector2，保持来源字典，释放返回节点。非有限 Vector2、原生 Array、非文本键与非 Dictionary 仍拒绝。两轮导入、重导入和注销均通过。 [实跑证据](logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
 

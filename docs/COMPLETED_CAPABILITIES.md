@@ -3216,6 +3216,21 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 ## 官方 beta3 无头回归历史
 
+冻结提交 `fd46249e4` 使用锁定的官方 Godot 4.8-beta3 完成十步无头验收，全部退出 0。包含 Kotlin/Native 门禁，Debug 和 Release 各 64 个产物内场景，Kotlin Dodge 实跑，官方 .NET 对照的 36 个共享探针与报告中 209 项标为通过的专项，以及 115 项编辑器检查、8 项异步导航和 0／16／17 实参边界。两个游戏产物的 PCK 摘要一致，均无 Kotlin 源码。 [十步证据和产物摘要](../logs/development/beta3-formal-fd46249-all-ten-steps/manifest.json)
+
+此轮之前的失败位置及专项复验。
+
+- 冻结提交 `0cdb6f5a3` 的归档预检、部署构建和 Kotlin/Native 门禁通过。第 4 步因授权后的未跟踪文本差异为空而退出 1。已定位并修复，修复候选待跑十步。 [原始失败和专项复验](../logs/development/beta3-p0-main-empty-git-diff/manifest.json)
+- 冻结提交 `222a9d6e4` 的前三步通过，第 4 步在导航源探针复现异步地图尚未发布时查询返回空路径。共享探针已按地图迭代同步，19 次专项通过。 [失败与复验证据](../logs/development/beta3-p0-main-nav-map-synchronization/manifest.json)
+- 冻结提交 `5d9725c08` 的第 4 步已通过导航与 Git 预览，随后在大批量 Pull 测试夹具的本地克隆触发 5 秒超时。夹具的本地克隆时限调整为 30 秒，10 个大批量 Pull 实例及可控慢克隆的回滚复验通过。 [失败与复验](../logs/development/beta3-p0-main-linked-pull-fixture-clone/manifest.json)
+- 冻结提交 `fd1853e27` 的第 4 步已通过大批量 Pull，随后复现二进制别名补全缺失。已修复并通过原编译器图及拒绝专项，修复提交待整轮复验。 [失败和复验](../logs/development/beta3-p0-main-binary-alias-scope/manifest.json)
+- 冻结提交 `166d3c708` 已通过编译器图。第 4 步在三组旧拒绝断言和接收者链外层超时停止。已校准断言和时限，四组原生导航与接收者链专项全部通过。 [失败和复验](../logs/development/beta3-p0-main-receiver-contracts/manifest.json)
+- 冻结提交 `4b9290880` 的前三步通过。第 4 步完成接收者链和 Git 工作流后，七项缓冲区专项超过原 240 秒总时限。补跑基线复现四项误拒绝，已修复宿主漏传的 Native opt-in 并调整专项总时限。七项复验全通过，本提交待十步复验。 [失败和复验](../logs/development/beta3-p0-main-overlay-native-opt-ins/manifest.json)
+- 冻结提交 `cd03d1d53` 的第 4 步通过七项缓冲区专项、144 项关联工作树文件用例和编辑器热重载，随后被旧调试断言拦截。已对齐整数键 Map 的结构化预期，完整断点专项与远程 Watch 的读取、拒绝用例均通过。 [失败和复验](../logs/development/beta3-p0-main-reified-int-map-watch/manifest.json)
+- 冻结提交 `052394f24` 的第 4 步通过完整断点验证，在场景导入器遇到有限 Vector2 的旧拒绝预期。校准后，场景导入器和该步骤后续九个无头检查均通过专项复验。新冻结提交待十步回归。 [失败和复验](../logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
+- 正式无头回归入口已纳入菜单类型化元数据、18 项整数区间 Watch 和 Git 缓冲区差异面板。三个入口已分别复跑，通过了官方 .NET 元数据对照。 [门禁证据](../logs/development/beta3-p0-main-regression-gate-coverage/manifest.json)
+- 提交 0e099884 的干净构建、Native 门禁、资源字典和串行导出专项通过。首次并行实跑中 Godot 在写完 PCK 后退出 -6。同一库和原参数串行复验通过。崩溃地址与锁定源码对照后指向 Godot `EditorHelp` 文档再生成线程。触发条件和 Kotlin 扩展影响待核实；macOS 拒绝调试附加，无扩展对照没有取得有效退出码。[地址核对与对照限制](../logs/development/beta3-p0-export-shutdown-symbolication/manifest.json)[复验与原始故障](../logs/development/beta3-p0-round221-resource-export-integrated/manifest.json)
+
 冻结 `052394f24` 的第 4 步通过完整调试器 gate 后遇到场景导入器的旧 Vector2 断言。专项复验确认有限值进入回调，非有限值和其他三类错误形状各拒绝一次。调用方选项与脚本实例账本均保留，后续九个无头检查通过。 [失败和复验](../logs/development/beta3-p0-main-scene-import-vector-contract/manifest.json)
 
 冻结 `cd03d1d53` 的第 4 步通过缓冲区与后续 Git、编辑器生命周期用例，调试器在第 21 个 reified 续行停点后暴露旧整数键 Map 预期。修订断言后完整终端调试器专项通过。远程 Watch 核对读取与无效键拒绝。 [失败和复验](../logs/development/beta3-p0-main-reified-int-map-watch/manifest.json)
@@ -3314,7 +3329,7 @@ AudioStreamPlaylist 和 AudioStreamSynchronized 的音轨槽可传空清除。�
 
 同一冻结提交的第 9 步又通过 40 项，累计 80 项，覆盖精确别名、绑定接收者、运算符、协程和构造器。二进制与前一检查点一致，整步仍在运行。 [本批原始日志](../logs/development/beta3-formal-dc8-analysis-tail/manifest.json)
 
-冻结 `dc8bb92e0` 的同一次官方 beta3 十步无头回归全部退出 0。第 9 步通过 115 项编辑器检查及 8 项异步导航，第 10 步通过 0、16、17 实参与回退边界。最近 main 的统一验收仍待固定新提交复验。 [十步退出码与原始日志](../logs/development/beta3-formal-dc8-all-ten-steps/manifest.json)
+冻结 `dc8bb92e0` 的同一次官方 beta3 十步无头回归全部退出 0。第 9 步通过 115 项编辑器检查及 8 项异步导航，第 10 步通过 0、16、17 实参与回退边界。[十步退出码与原始日志](../logs/development/beta3-formal-dc8-all-ten-steps/manifest.json)
 
 后续正式回归的 Analysis API 独立编辑器检查采用两路并行，单项时限、断言及同一探针内部会话顺序保持原样。用相同 beta3 产物对照四项实跑，串行 307 秒，两路 165 秒；选中和拒绝标记一致。 [串行与两路实跑](../logs/development/beta3-formal-analysis-two-workers/manifest.json)
 
