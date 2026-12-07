@@ -11274,6 +11274,23 @@ class BreakStore : GodotScript() {
         return "${characters.first}:${exact.count()}:${unsigned.count()}:${empty.isEmpty()}:${nested.size}" // debug char and unsigned range boundary locals
     }
 
+    fun kotlin_debug_floating_range_boundaries(): String {
+        var reads = 0
+        val closedFloat = 1.25f..2.5f
+        val closedDouble = -3.5..-1.25
+        val openFloat = 2.25f..<3.5f
+        val openDouble = 0.125..<0.125
+        val nonfinite = 1.5..Double.POSITIVE_INFINITY
+        val nested = listOf(5.5..4.25, 2.25..<2.5)
+        val custom = object : ClosedFloatingPointRange<Double> {
+            override val start: Double get() { reads++; return 1.0 }
+            override val endInclusive: Double get() { reads++; return 2.0 }
+            override fun lessThanOrEquals(a: Double, b: Double): Boolean { reads++; return a <= b }
+        }
+        check(custom !== closedDouble && nonfinite.endInclusive == Double.POSITIVE_INFINITY)
+        return "$reads:${1.25f in closedFloat}:${-1.25 in closedDouble}:${3.5f in openFloat}:${openDouble.isEmpty()}:${nested.size}" // debug floating range boundary locals
+    }
+
     private var scalarContainerSteps = 0
     private var customDebugContainerReads = 0
     private var mutateDebugContainer = false

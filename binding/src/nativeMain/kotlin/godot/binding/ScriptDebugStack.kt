@@ -441,14 +441,19 @@ private val inspectableProgressionClasses = setOf(
     CharRange::class, CharProgression::class,
     UIntRange::class, UIntProgression::class, ULongRange::class, ULongProgression::class,
 )
+private val inspectableFloatingRangeClasses = setOf(
+    (0f..1f)::class, (0.0..1.0)::class,
+    (0f..<1f)::class, (0.0..<1.0)::class,
+)
 private val inspectableMapClasses = setOf(
     HashMap::class, LinkedHashMap::class, OwnedMap::class,
     emptyMap<String, Any?>()::class, mapOf("" to Unit)::class,
 )
 
-private fun isDebugProgression(value: Any?): Boolean =
+private fun isDebugRange(value: Any?): Boolean =
     value is IntProgression || value is LongProgression || value is CharProgression ||
-        value is UIntProgression || value is ULongProgression
+        value is UIntProgression || value is ULongProgression ||
+        value is ClosedFloatingPointRange<*> || value is OpenEndRange<*>
 
 private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budget: DebugCollectionBudget): CValue? {
     if (!budget.enter(depth, items.size)) return null
@@ -477,7 +482,8 @@ private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollection
     is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
     is List<*>, is Set<*>, is Map<*, *>,
     is IntProgression, is LongProgression, is CharProgression,
-    is UIntProgression, is ULongProgression -> debugCollection(value, depth, budget)
+    is UIntProgression, is ULongProgression,
+    is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> debugCollection(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
     is CharSequence -> debugMutableText(value, budget)
@@ -715,11 +721,37 @@ private fun debugProgression(value: Iterable<*>, depth: Int, budget: DebugCollec
     return CValue.Items(items)
 }
 
+private fun debugFloatingBound(value: Comparable<*>): Double? = when (value) {
+    is Float -> value.toDouble().takeIf { it.isFinite() }
+    is Double -> value.takeIf { it.isFinite() }
+    else -> null
+}
+
+private fun debugFloatingRange(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
+    // The range interfaces permit author-defined endpoints and emptiness checks.
+    if (value::class !in inspectableFloatingRangeClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
+    if (!budget.enter(depth, 3)) return null
+    val (start, end, empty) = when (value) {
+        is ClosedFloatingPointRange<*> -> Triple(value.start, value.endInclusive, value.isEmpty())
+        is OpenEndRange<*> -> Triple(value.start, value.endExclusive, value.isEmpty())
+        else -> return null
+    }
+    val first = debugFloatingBound(start) ?: return null
+    val last = debugFloatingBound(end) ?: return null
+    val endKey = if (value is OpenEndRange<*>) "end_exclusive" else "end_inclusive"
+    return CValue.Entries(listOf(
+        "start" to CValue.Decimal(first),
+        endKey to CValue.Decimal(last),
+        "empty" to CValue.Flag(empty),
+    ))
+}
+
 private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
         is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
         is IntProgression, is LongProgression, is CharProgression,
         is UIntProgression, is ULongProgression -> debugProgression(value as Iterable<*>, depth, budget)
+        is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> debugFloatingRange(value, depth, budget)
         is List<*> -> {
             if (value::class !in inspectableListClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             if (!budget.enter(depth, value.size)) return null
@@ -743,7 +775,8 @@ private fun debugValueFallback(value: Any?): String? = when (value) {
     null -> null
     is List<*>, is Set<*>, is Map<*, *>,
     is IntProgression, is LongProgression, is CharProgression,
-    is UIntProgression, is ULongProgression -> DEBUG_COLLECTION_UNAVAILABLE
+    is UIntProgression, is ULongProgression,
+    is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> DEBUG_COLLECTION_UNAVAILABLE
     is Pair<*, *>, is Triple<*, *, *> -> "<tuple unavailable>"
     is Throwable -> value::class.simpleName ?: "Throwable"
     is Enum<*> -> value.name
@@ -780,7 +813,7 @@ internal fun debugValue(value: Any?): CValue {
     snapshotDebugTuple(value)?.let { return it }
     snapshotDebugArray(value)?.let { return it }
     snapshotDebugPackedArray(value)?.let { return it }
-    if (value != null && (value is List<*> || value is Set<*> || value is Map<*, *> || isDebugProgression(value))) {
+    if (value != null && (value is List<*> || value is Set<*> || value is Map<*, *> || isDebugRange(value))) {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
         return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->

@@ -47,9 +47,21 @@ CHAR_UNSIGNED = (SCRIPT, "kotlin_debug_char_unsigned_range_boundaries", "// debu
 ))
 
 
+FLOATING = (SCRIPT, "kotlin_debug_floating_range_boundaries", "// debug floating range boundary locals", (
+    ("p typeof(closedFloat)", "27"), ("p closedFloat.start == 1.25", "true"),
+    ("p closedFloat.end_inclusive == 2.5", "true"), ("p closedFloat.empty", "false"),
+    ("p closedDouble.start == -3.5", "true"), ("p closedDouble.end_inclusive == -1.25", "true"),
+    ("p openFloat.start == 2.25", "true"), ("p openFloat.end_exclusive == 3.5", "true"),
+    ('p openFloat.has("end_inclusive")', "false"), ("p openDouble.empty", "true"),
+    ("p nonfinite", "<collection unavailable>"), ("p nonfinite.start", ""),
+    ("p nested[0].empty", "true"), ("p nested[1].end_exclusive == 2.5", "true"),
+    ("p custom", "<collection unavailable>"), ("p custom.start", ""), ("p reads", "0"),
+))
+
+
 def verify(workspace: Path, log: Path, baseline: bool) -> None:
     anchors = []
-    cases = (BASE,) if baseline else (BASE, EDGE, CHAR_UNSIGNED)
+    cases = (BASE,) if baseline else (BASE, EDGE, CHAR_UNSIGNED, FLOATING)
     for source, name, marker, watches in cases:
         lines = (workspace / "test-project" / source).read_text().splitlines()
         line, = [i for i, text in enumerate(lines, 1) if marker in text]
@@ -68,6 +80,7 @@ def verify(workspace: Path, log: Path, baseline: bool) -> None:
         if not baseline:
             driver += '    passed = passed and store.call("kotlin_debug_signed_range_boundaries") == "64:true:3:2"\n'
             driver += '    passed = passed and store.call("kotlin_debug_char_unsigned_range_boundaries") == "β:64:3:true:2"\n'
+            driver += '    passed = passed and store.call("kotlin_debug_floating_range_boundaries") == "0:true:true:false:true:2"\n'
         driver += "    store.free()\n"
         driver += "    print(\"DEBUG_SIGNED_RANGE_RUNTIME preserved=\", passed)\n    quit(0 if passed else 1)\n"
         (project / "driver.gd").write_text(driver)

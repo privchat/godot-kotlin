@@ -10,6 +10,52 @@ func _projection(scale: float) -> Projection:
 		Vector4(0, 0.25, 3, -1), Vector4(-0.5, 1, -2, 1))
 
 
+func _render_data_defaults(data: RenderData) -> bool:
+	return data.get_render_scene_buffers() == null and data.get_render_scene_data() == null \
+		and not data.get_environment().is_valid() and not data.get_camera_attributes().is_valid()
+
+
+func _probe_render_data(primary: TextServer, csharp: bool) -> Dictionary:
+	var data_script := load("res://scripts/kotlin_render_data_probe.kt") as Script
+	var data: RenderData = data_script.new() as RenderData
+	var stock := RenderDataExtension.new()
+	var defaults := _render_data_defaults(stock) and _render_data_defaults(data)
+	stock.free()
+	var buffers := RenderSceneBuffersExtension.new()
+	var scene := RenderSceneDataExtension.new()
+	var environment := primary.create_shaped_text()
+	var camera := primary.create_shaped_text()
+	var distinct_handles := environment != camera and primary.has(environment) and primary.has(camera)
+	data.call("kotlin_offer", buffers, scene, environment, camera)
+	var returned := data.get_render_scene_buffers()
+	var dispatched := distinct_handles and returned == buffers and data.get_render_scene_data() == scene \
+		and data.get_environment() == environment and data.get_camera_attributes() == camera
+	var wrapper: bool = data.call("kotlin_verify_bound_getters") == true
+	data.call("kotlin_offer", null, null, RID(), RID())
+	var cleared := _render_data_defaults(data) and is_instance_valid(returned)
+	var stale := true
+	if not csharp:
+		var discarded := RenderSceneDataExtension.new()
+		data.call("kotlin_offer", null, discarded, RID(), RID())
+		discarded.free()
+		stale = _render_data_defaults(data)
+	data.call("kotlin_offer", buffers, scene, environment, camera)
+	var data_ref: WeakRef = weakref(data)
+	var buffers_ref: WeakRef = weakref(buffers)
+	var scene_ref: WeakRef = weakref(scene)
+	data.free()
+	buffers = null
+	var preserved: bool = data_ref.get_ref() == null and buffers_ref.get_ref() == returned \
+		and scene_ref.get_ref() == scene and primary.has(environment) and primary.has(camera)
+	scene.free()
+	returned = null
+	primary.free_rid(environment)
+	primary.free_rid(camera)
+	var released := scene_ref.get_ref() == null and not primary.has(environment) and not primary.has(camera)
+	return {"defaults": defaults, "dispatched": dispatched, "wrapper": wrapper, "cleared": cleared,
+		"preserved": preserved, "released": released, "buffers_ref": buffers_ref, "stale": stale}
+
+
 func _probe() -> void:
 	var render_script := load("res://scripts/kotlin_render_scene_width.kt") as Script
 	var text_script := load("res://scripts/kotlin_text_run_width.kt") as Script
@@ -62,6 +108,7 @@ func _probe() -> void:
 		and text.shaped_get_run_direction(RID(), index) == TextServer.DIRECTION_LTR
 	var failures := 0
 	var csharp := "--csharp" in OS.get_cmdline_user_args()
+	var data := _probe_render_data(primary, csharp)
 	if not csharp:
 		var refused: Array[bool] = []
 		for value in [-1, 4294967297, -4294967295]:
@@ -73,6 +120,7 @@ func _probe() -> void:
 		for value in [-1, 4, 4294967298, -4294967294]:
 			text.call("kotlin_direction", value)
 			refused.append(text.shaped_get_run_direction(shaped, index) == TextServer.DIRECTION_LTR)
+		refused.append(data["stale"] == true)
 		print("RENDER_TEXT_WIDTHS_REFUSALS ", refused)
 		for result in refused:
 			failures += int(not result)
@@ -98,11 +146,15 @@ func _probe() -> void:
 		gc.free()
 	await process_frame
 	var released: bool = text_ref.get_ref() == null and render_ref.get_ref() == null \
-		and stock_ref.get_ref() == null and not primary.has(shaped)
+		and stock_ref.get_ref() == null and not primary.has(shaped) and data["released"] \
+		and data["buffers_ref"].get_ref() == null
 	print("RENDER_TEXT_WIDTHS_SHARED views=", views, " sizes=", sizes, " directions=", directions, " arguments=", arguments,
 		" recovered=", recovered, " released=", released, " defaults=", defaults, " camera=", camera,
-		" eye_offsets=", eye_offsets, " view_projections=", view_projections, " uniform=", uniform)
-	for result in [views, sizes, directions, arguments, recovered, released, defaults, camera, eye_offsets, view_projections, uniform]:
+		" eye_offsets=", eye_offsets, " view_projections=", view_projections, " uniform=", uniform,
+		" data_defaults=", data["defaults"], " data_dispatch=", data["dispatched"], " data_wrapper=", data["wrapper"],
+		" data_cleared=", data["cleared"], " data_preserved=", data["preserved"])
+	for result in [views, sizes, directions, arguments, recovered, released, defaults, camera, eye_offsets,
+			view_projections, uniform, data["defaults"], data["dispatched"], data["wrapper"], data["cleared"], data["preserved"]]:
 		failures += int(not result)
 	print("RENDER_TEXT_WIDTHS_RESULT failures=", failures)
 	quit(0 if failures == 0 else 1)

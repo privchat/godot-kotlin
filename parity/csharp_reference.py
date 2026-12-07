@@ -3929,9 +3929,11 @@ def compare_stream_packet_extension_widths(binary, project, env, dev):
 def compare_render_text_extension_widths(binary, project, env, dev):
     return compare_native_extension_widths(
         "render-text", "RENDER_TEXT_WIDTHS",
-        {"kotlin_render_scene_width": "RenderSceneWidthReference", "kotlin_text_run_width": "TextRunWidthReference"},
+        {"kotlin_render_scene_width": "RenderSceneWidthReference", "kotlin_text_run_width": "TextRunWidthReference",
+         "kotlin_render_data_probe": "RenderDataReference"},
         "views=true sizes=true directions=true arguments=true recovered=true released=true "
-        "defaults=true camera=true eye_offsets=true view_projections=true uniform=true", 11,
+        "defaults=true camera=true eye_offsets=true view_projections=true uniform=true "
+        "data_defaults=true data_dispatch=true data_wrapper=true data_cleared=true data_preserved=true", 12,
         binary, project, env, dev)
 
 
@@ -6096,9 +6098,12 @@ def main():
                         help="run only Animation VALUE track reads and typed snapshot writes")
     subset.add_argument("--only-option-metadata", action="store_true",
                         help="run only OptionButton resource and typed metadata comparisons")
+    subset.add_argument("--only-render-text-widths", action="store_true",
+                        help="run only the shared render scene data and shaped text comparisons")
     args = parser.parse_args()
     full_reference = not (args.only_editor_import_math or args.only_editor_export_options
-                          or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata)
+                          or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata
+                          or args.only_render_text_widths)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6208,6 +6213,14 @@ def main():
         target = LOGS / "csharp-reference-option-metadata.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_OPTION_METADATA {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_render_text_widths:
+        widths = compare_render_text_extension_widths(binary, project, env, dev)
+        report.update(render_text_extension_widths=widths, passed=widths["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-render-text-widths.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_RENDER_TEXT_WIDTHS {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:

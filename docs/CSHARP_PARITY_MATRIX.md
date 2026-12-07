@@ -1,5 +1,9 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+官方 beta3 终端调试器可查看标准 Float／Double 浮点区间的起点、包含或排除的终点和空区间状态。覆盖闭区间、半开区间和嵌套值。非有限端点与自定义区间拒绝展开，作者访问器调用次数为 0。四个停点的 53 个 Watch 检查通过，游戏脚本结果与基线一致。 [实跑证据](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)
+
+从 RenderData 的四个公开 getter 对照 Kotlin 和官方 .NET 的 RenderDataExtension。覆盖缓冲资源、借用的场景数据、两个不透明 RID、默认值、清空、过期对象拒绝和释放。探针使用 CPU 对象和 RID 验证回调交接。 [共享引擎实跑](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)
+
 冻结提交 `6126f26be` 在官方 Godot 4.8-beta3 和 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Kotlin/Native 门禁、Debug 和 Release 各 64 个产物内场景、Kotlin Dodge 示例均通过。官方 .NET 对照覆盖 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵 115 项、异步导航 8 项、未保存标签 7 项及 0／16／17 实参边界通过。Debug 和 Release 的 PCK 摘要一致，均无 Kotlin 源码。 [原始日志与产物摘要](../logs/development/beta3-formal-6126f26-all-ten-steps/manifest.json)
 
 冻结 `6868f71cf` 的第 4 步在标准库和第三方库源码重载探针失败，大型依赖图通过。两个探针的观察窗口原为 19.5 秒，已对齐编辑器的 30 秒请求时限并留出分帧交付时间。无头对照将宿主真实结果延至旧观察窗之后，四个重载仍打开正确的只读声明，声明坐标和源码保全检查通过。生产请求时限未改，整轮回归待复验。 [原始失败与无头对照](../logs/development/beta3-p0-main-binary-overload-observation/manifest.json)

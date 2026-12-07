@@ -2384,6 +2384,10 @@ EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各�
 
 ## 近期交付批次
 
+官方 beta3 终端调试器可查看标准 Float／Double 浮点区间的起点、包含或排除的终点和空区间状态。覆盖闭区间、半开区间和嵌套值。非有限端点与自定义区间拒绝展开，作者访问器调用次数为 0。四个停点的 53 个 Watch 检查通过，游戏脚本结果与基线一致。 [实跑证据](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)
+
+从 RenderData 的四个公开 getter 对照 Kotlin 和官方 .NET 的 RenderDataExtension。覆盖缓冲资源、借用的场景数据、两个不透明 RID、默认值、清空、过期对象拒绝和释放。探针使用 CPU 对象和 RID 验证回调交接。 [共享引擎实跑](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)
+
 官方 beta3 验证 K2 同包重载导航、可空泛型 when 绑定调试、其他键的 ULong 行及 9 至 32 文件关联工作树 Pull。 [统一验收](../logs/development/beta3-p0-same-package-parameterized-when-keyed-ulong-extended-pull/README.md)
 
 官方 beta3 验证 K2 导入属性导航、显式类型 when 绑定调试、ULong 键枚举行及 Git 树拼写保全。 [统一验收](../logs/development/beta3-p0-imported-property-typed-when-enum-tree-spelling/README.md)

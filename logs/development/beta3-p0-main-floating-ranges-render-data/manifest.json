@@ -1,0 +1,84 @@
+{
+  "base_commit": "7a4f612ea4ce254b7debc083bef4ebd7281fa23e",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "0e8f9c47b5e64b2405df1a4f532ae60a15e90a88eadc5c70ec5a0761259be626",
+    "binding/src/scripts/kotlin/break_store.kt": "9ae6413d5b23fa4dd4a16944d024e96be501bcd5194acc5c2f93a1c063f895ad",
+    "parity/debugger_signed_ranges.py": "522bde7b189fba43e75b797136443ae60631f764ce067f9e695a923b5c5950b9",
+    "binding/src/scripts/kotlin/kotlin_render_data_probe.kt": "dea47987df0290ef0478d1f59ef82d3a0caeb8e0a21c4a2c02df329696f1a6b7",
+    "parity/csharp-reference/scripts/RenderDataReference.cs": "84679dd89062751218f2ad90e249a970a212540f94f09a94b4a006a7010ccdac",
+    "parity/render-text-extension-widths/probe.gd": "c26c613e860835bf077a805264306dcc5d39fd443d708eba926d57b5e29e13b6",
+    "parity/csharp_reference.py": "6ce750f0255dec2d69dfcdeb4eb39319e8995c87e58d563c1673467ebb0571ff"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "csharp_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "aa6599564657139bd4c71c939708624ef8f6209841cf465646e8122d91628758",
+      "built_library_sha256": "aa6599564657139bd4c71c939708624ef8f6209841cf465646e8122d91628758"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "aa6599564657139bd4c71c939708624ef8f6209841cf465646e8122d91628758",
+      "built_library_sha256": "aa6599564657139bd4c71c939708624ef8f6209841cf465646e8122d91628758"
+    },
+    "unchanged": true
+  },
+  "watch": {
+    "baseline_assertion_exit": 1,
+    "engine_exit_before": 0,
+    "engine_exit_after": 0,
+    "targeted_exit": 0,
+    "stops": 4,
+    "watch_checks": 53,
+    "before": "floating ranges are opaque values",
+    "after": "finite standard Float and Double range bounds"
+  },
+  "render_data": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true defaults=true camera=true eye_offsets=true view_projections=true uniform=true data_defaults=true data_dispatch=true data_wrapper=true data_cleared=true data_preserved=true"
+      ],
+      "refusals": [
+        "RENDER_TEXT_WIDTHS_REFUSALS typed"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-text-widths-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "RENDER_TEXT_WIDTHS_SHARED views=true sizes=true directions=true arguments=true recovered=true released=true defaults=true camera=true eye_offsets=true view_projections=true uniform=true data_defaults=true data_dispatch=true data_wrapper=true data_cleared=true data_preserved=true"
+      ],
+      "refusals": [
+        "RENDER_TEXT_WIDTHS_REFUSALS [true, true, true, true, true, true, true, true, true, true, true, true]"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-render-text-widths-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "archive_sha256": "156245442b838a085772a6daa63b586696e1b43f751f8e565d6842f3e6d56e45"
+}

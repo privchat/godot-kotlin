@@ -1,5 +1,7 @@
 # Engine API surface (macOS, Godot 4.8-beta3)
 
+从 RenderData 的四个公开 getter 对照 Kotlin 和官方 .NET 的 RenderDataExtension。覆盖缓冲资源、借用的场景数据、两个不透明 RID、默认值、清空、过期对象拒绝和释放。探针使用 CPU 对象和 RID 验证回调交接。 [共享引擎实跑](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)
+
 
 `Control` 与 `StyleBox` 的 `_get_minimum_size` 通过真实布局读取。Kotlin 回调在 Float32 边界拒绝两轴的无穷、NaN 和溢出，改用原生零向量，保留 StyleBox 外边距和有效尺寸计算。两版官方 beta3 的 Control、StyleBox、PanelContainer 及再次设置有效尺寸四项输出一致，Kotlin 的两个脚本均释放。 [无头对照](../logs/development/beta3-p0-layout-minimum-size-domain/result.json)
 
