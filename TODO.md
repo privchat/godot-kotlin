@@ -31,6 +31,10 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-03 · 数组和元组内的区间 Watch**。官方 beta3 终端调试器可在 Kotlin 数组及 Pair／Triple 中查看有界整数步进序列和 Float／Double 区间。浮点值保留起止端点与端点开闭，嵌套区间和外层容器共用大小预算。超限数组与自定义区间按预期拒绝展开，作者访问器调用次数为 0。四个停点的 62 项 Watch 检查通过。 [无头证据](logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
+
+- [x] **P0-05／07 · 模拟 XR 触觉回调**。官方 beta3 两端通过模拟 XRInterface 从公开接口与 XRController3D 调用触觉回调。验证动作文本、跟踪器名称及四个 Float64 参数精确交接，无主接口时控制器不派发，恢复原主接口并在注销时清空记录。本项验收覆盖无头回调路由。 [双引擎证据](logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
+
 - [x] **P0-02 · 回调内非空断言导航**。官方 beta3 无头 CodeEdit 在超预算项目中可对作者回调内的 `!!` 接收者或不可变局部初始化器跳转，两处均定位实际 Int 重载。无效断言、缺失重载及越界跳转仍拒绝。完整专项通过 16 个精确跳转和五个预期拒绝，草稿和磁盘内容保全。 [无头证据](logs/development/beta3-p0-main-callback-notnull-navigation/manifest.json)
 
 - [x] **官方 beta3 正式验收**。冻结提交 `dabc11636` 在官方 Godot 4.8-beta3 和 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Kotlin/Native 门禁、Debug 和 Release 各 64 个产物内场景、Kotlin Dodge 示例均通过。官方 .NET 对照覆盖 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵 115 项、异步导航 8 项、未保存标签 7 项及 0／16／17 实参边界通过。Debug 和 Release 的 PCK 摘要一致，均无 Kotlin 源码。回调循环导航、53 项区间 Watch 和 RenderData 四个公开回调在整轮中复验通过。 [原始日志与产物摘要](logs/development/beta3-formal-dabc116-all-ten-steps/manifest.json)

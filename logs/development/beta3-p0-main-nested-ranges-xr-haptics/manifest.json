@@ -1,0 +1,95 @@
+{
+  "base_commit": "5f5c59e039b167e30e1bf6826f217c5542cb23d6",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "cc11ae241b561c4462ee130114bb7c681577f8322764a003b44753329872ef7c",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "cc2fe15f1788b968b02c447c859807275985fa9abe83c890f758d75c70730786",
+    "binding/src/scripts/kotlin/break_store.kt": "13f39babcfc8235437f4acbd267fada2aaaf4db4978f53dd4f62b1419594a0a2",
+    "parity/debugger_signed_ranges.py": "68569f5b1baef2a22209b5b8f0de8d05d5ff91bd01a4d191162778c250eef4bd",
+    "binding/src/scripts/kotlin/kotlin_xr_area.kt": "5df2019132d0c036ab2f36cc0c921f046a422d13972e60e615bc9ce4b7efda12",
+    "parity/csharp-reference/scripts/XrInterfaceExtensionReference.cs": "1d86d079711599aeaf1c153626c9f7fd5c869cdda937818a0ca23c468d7c372b",
+    "parity/xr-interface-extension/probe.gd": "15be7c449a72ed2480ce771bf646c74bace9f4e8e278c8e66f733b983ddd8866",
+    "parity/csharp_reference.py": "b20ecb19a33357525f834d0880842ebb61cab05d0cadd5bbdb7b824a38c7d255"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "csharp_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "ad2c4af757b349c40021ef7ec01a979dd07515c8dc3c14c470908b832c4e3a49",
+      "built_library_sha256": "ad2c4af757b349c40021ef7ec01a979dd07515c8dc3c14c470908b832c4e3a49"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "ad2c4af757b349c40021ef7ec01a979dd07515c8dc3c14c470908b832c4e3a49",
+      "built_library_sha256": "ad2c4af757b349c40021ef7ec01a979dd07515c8dc3c14c470908b832c4e3a49"
+    },
+    "unchanged": true
+  },
+  "watch": {
+    "baseline_assertion_exit": 1,
+    "engine_exit_before": 0,
+    "engine_exit_after": 0,
+    "targeted_exit": 0,
+    "stops": 4,
+    "watch_checks": 62
+  },
+  "xr_interface": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [],
+      "view_inputs": [],
+      "log": "csharp-reference-xr-interface-extension-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.0,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [
+        "XR_NUMERIC_KOTLIN high_refused=true low_refused=true exact_max=true"
+      ],
+      "view_inputs": [
+        "XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=true"
+      ],
+      "log": "csharp-reference-xr-interface-extension-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "archive_sha256": "643e5f94c5912b6baff50004940d575f4d38e66ff9965ae08d7e998e385eb8e0"
+}

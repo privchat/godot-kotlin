@@ -11287,6 +11287,11 @@ class BreakStore : GodotScript() {
             override val endInclusive: Double get() { reads++; return 2.0 }
             override fun lessThanOrEquals(a: Double, b: Double): Boolean { reads++; return a <= b }
         }
+        val tuple = Triple(1..3, 1.25f..<2.75f, listOf('a'..'b'))
+        val array = arrayOf(-1.25..2.5, 5u downTo 1u step 2)
+        val oversizedArray = arrayOf(0..64)
+        val unavailableTuple = Pair(custom, 7)
+        check(tuple.first.first == 1 && array.size == 2 && oversizedArray.size == 1 && unavailableTuple.second == 7)
         check(custom !== closedDouble && nonfinite.endInclusive == Double.POSITIVE_INFINITY)
         return "$reads:${1.25f in closedFloat}:${-1.25 in closedDouble}:${3.5f in openFloat}:${openDouble.isEmpty()}:${nested.size}" // debug floating range boundary locals
     }

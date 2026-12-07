@@ -56,6 +56,38 @@ func _collect_wrappers() -> void:
 	await process_frame
 
 
+func _haptic_routes(interface: XRInterfaceExtension) -> Dictionary:
+	var previous: XRInterface = XRServer.primary_interface
+	var controller := XRController3D.new()
+	var tracker := &"fixture/hand/右"
+	controller.set_tracker(tracker)
+
+	XRServer.primary_interface = null
+	controller.trigger_haptic_pulse("unrouted", 60.0, 0.5, 0.125, 0.0)
+	var initially_unrouted: bool = interface.call("kotlin_haptic_matches", 0, "", &"", PackedFloat64Array())
+
+	var direct := PackedFloat64Array([90.00000000000001, 0.5000000000000001, 0.12500000000000003, 0.06250000000000001])
+	interface.trigger_haptic_pulse("pulse/直", &"fixture/direct", direct[0], direct[1], direct[2], direct[3])
+	var direct_ok: bool = interface.call("kotlin_haptic_matches", 1, "pulse/直", &"fixture/direct", direct)
+
+	var bound := PackedFloat64Array([100.00000000000001, 0.25000000000000006, 0.37500000000000006, 0.18750000000000003])
+	interface.call("kotlin_emit_haptic", "pulse/绑定", &"fixture/bound", bound[0], bound[1], bound[2], bound[3])
+	var bound_ok: bool = interface.call("kotlin_haptic_matches", 2, "pulse/绑定", &"fixture/bound", bound)
+
+	XRServer.primary_interface = interface
+	var routed := PackedFloat64Array([120.00000000000001, 0.7500000000000001, 0.6250000000000001, 0.31250000000000006])
+	controller.trigger_haptic_pulse("pulse/路由", routed[0], routed[1], routed[2], routed[3])
+	var routed_ok: bool = interface.call("kotlin_haptic_matches", 3, "pulse/路由", tracker, routed)
+
+	XRServer.primary_interface = null
+	controller.trigger_haptic_pulse("unrouted-after", 60.0, 0.5, 0.125, 0.0)
+	var finally_unrouted: bool = interface.call("kotlin_haptic_matches", 3, "pulse/路由", tracker, routed)
+	controller.free()
+	XRServer.primary_interface = previous
+	return {"direct": direct_ok, "bound": bound_ok, "routed": routed_ok,
+		"unrouted": initially_unrouted and finally_unrouted, "restored": XRServer.primary_interface == previous}
+
+
 func _probe() -> void:
 	var script := load(SOURCE) as Script
 	var interface := script.new() as XRInterfaceExtension if script and script.can_instantiate() else null
@@ -101,7 +133,9 @@ func _probe() -> void:
 		print("XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=", rejected)
 	var snapshots := _packed_values(interface)
 	var views := _camera_views()
+	var haptics := _haptic_routes(interface)
 	interface.uninitialize()
+	var haptic_reset: bool = interface.call("kotlin_haptic_matches", 0, "", &"", PackedFloat64Array())
 	var stopped := not interface.is_initialized() and interface.get_system_info().is_empty()
 	var reset := not interface.get_anchor_detection_is_enabled() and interface.get_view_count() == 1 \
 		and interface.get_camera_feed_id() == 0 and interface.get_render_target_size() == Vector2.ZERO \
@@ -125,6 +159,9 @@ func _probe() -> void:
 		" play_mode=", play_mode, " anchors=", anchors, " reset=", reset)
 	passed = passed and transform and view_edges and rejected
 	print("XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=", transform, " edges=", view_edges)
+	passed = passed and haptics.direct and haptics.bound and haptics.routed and haptics.unrouted and haptics.restored and haptic_reset
+	print("XR_INTERFACE_EXTENSION_HAPTICS direct=", haptics.direct, " bound=", haptics.bound, " routed=", haptics.routed,
+		" unrouted=", haptics.unrouted, " restored=", haptics.restored, " reset=", haptic_reset)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
 

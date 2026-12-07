@@ -55,6 +55,11 @@ FLOATING = (SCRIPT, "kotlin_debug_floating_range_boundaries", "// debug floating
     ('p openFloat.has("end_inclusive")', "false"), ("p openDouble.empty", "true"),
     ("p nonfinite", "<collection unavailable>"), ("p nonfinite.start", ""),
     ("p nested[0].empty", "true"), ("p nested[1].end_exclusive == 2.5", "true"),
+    ("p tuple[0][2]", "3"), ("p tuple[1].start == 1.25", "true"),
+    ("p tuple[1].end_exclusive == 2.75", "true"), ("p tuple[2][0][1]", "b"),
+    ("p array[0].start == -1.25", "true"), ("p array[1][2]", "1"),
+    ("p oversizedArray", "<collection exceeds debug limit>"),
+    ("p unavailableTuple[0]", ""), ("p unavailableTuple[1]", ""),
     ("p custom", "<collection unavailable>"), ("p custom.start", ""), ("p reads", "0"),
 ))
 

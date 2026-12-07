@@ -2384,6 +2384,10 @@ EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各�
 
 ## 近期交付批次
 
+官方 beta3 终端调试器可在 Kotlin 数组及 Pair／Triple 中查看有界整数步进序列和 Float／Double 区间。浮点值保留起止端点与端点开闭，嵌套区间和外层容器共用大小预算。超限数组与自定义区间按预期拒绝展开，作者访问器调用次数为 0。四个停点的 62 项 Watch 检查通过。 [实跑证据](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
+
+官方 beta3 两端通过模拟 XRInterface 从公开接口与 XRController3D 调用触觉回调。验证动作文本、跟踪器名称及四个 Float64 参数精确交接，无主接口时控制器不派发，恢复原主接口并在注销时清空记录。本项验收覆盖无头回调路由。 [共享引擎实跑](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
+
 官方 beta3 无头 CodeEdit 在超预算项目中可对作者回调内的 `!!` 接收者或不可变局部初始化器跳转，两处均定位实际 Int 重载。无效断言、缺失重载及越界跳转仍拒绝。完整专项通过 16 个精确跳转和五个预期拒绝，草稿和磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-callback-notnull-navigation/manifest.json)
 
 官方 beta3 的无头 CodeEdit 在超预算项目中识别作者回调内的 while 和 do…while，可准确定位成员接收者上的 Int 扩展重载。do…while 条件可解析循环体内声明的局部变量。跨回调跳转、无效条件和缺失精确候选保持拒绝，检查保留原有草稿和磁盘内容。 [真实 CodeEdit 证据](../logs/development/beta3-p0-main-callback-while-navigation/manifest.json)

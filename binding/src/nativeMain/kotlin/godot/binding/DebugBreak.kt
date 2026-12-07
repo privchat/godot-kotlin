@@ -377,6 +377,7 @@ private fun detachedGodotDebugValue(value: Any?, budget: DebugCollectionBudget? 
 }
 
 private fun captureAccessorItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? {
+    if (isDebugRange(value)) return captureDebugRange(value, depth, budget)
     debugArrayView(value)?.let { return it.capture(depth, budget) }
     if (value is List<*> || value is Map<*, *>) return accessorCollection(value, depth, budget)
     // Pair and Triple have final fields. Their children share the same bound as list and map children.

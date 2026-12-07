@@ -1,5 +1,7 @@
 # Engine API surface (macOS, Godot 4.8-beta3)
 
+官方 beta3 两端通过模拟 XRInterface 从公开接口与 XRController3D 调用触觉回调。验证动作文本、跟踪器名称及四个 Float64 参数精确交接，无主接口时控制器不派发，恢复原主接口并在注销时清空记录。本项验收覆盖无头回调路由。 [共享引擎实跑](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
+
 从 RenderData 的四个公开 getter 对照 Kotlin 和官方 .NET 的 RenderDataExtension。覆盖缓冲资源、借用的场景数据、两个不透明 RID、默认值、清空、过期对象拒绝和释放。探针使用 CPU 对象和 RID 验证回调交接。 [共享引擎实跑](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)
 
 

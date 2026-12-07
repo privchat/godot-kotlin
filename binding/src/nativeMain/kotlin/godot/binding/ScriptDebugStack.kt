@@ -450,7 +450,7 @@ private val inspectableMapClasses = setOf(
     emptyMap<String, Any?>()::class, mapOf("" to Unit)::class,
 )
 
-private fun isDebugRange(value: Any?): Boolean =
+internal fun isDebugRange(value: Any?): Boolean =
     value is IntProgression || value is LongProgression || value is CharProgression ||
         value is UIntProgression || value is ULongProgression ||
         value is ClosedFloatingPointRange<*> || value is OpenEndRange<*>
@@ -480,10 +480,10 @@ private fun debugMutableText(value: CharSequence, budget: DebugCollectionBudget)
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
     is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
-    is List<*>, is Set<*>, is Map<*, *>,
+    is List<*>, is Set<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is IntProgression, is LongProgression, is CharProgression,
     is UIntProgression, is ULongProgression,
-    is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> debugCollection(value, depth, budget)
+    is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> captureDebugRange(value, depth, budget)
     is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
     is String -> if (budget.text(value.length)) CValue.Text(value) else null
     is CharSequence -> debugMutableText(value, budget)
@@ -746,12 +746,16 @@ private fun debugFloatingRange(value: Any, depth: Int, budget: DebugCollectionBu
     ))
 }
 
+internal fun captureDebugRange(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
+    is IntProgression, is LongProgression, is CharProgression,
+    is UIntProgression, is ULongProgression -> debugProgression(value as Iterable<*>, depth, budget)
+    is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> debugFloatingRange(value, depth, budget)
+    else -> null
+}
+
 private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
         is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
-        is IntProgression, is LongProgression, is CharProgression,
-        is UIntProgression, is ULongProgression -> debugProgression(value as Iterable<*>, depth, budget)
-        is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> debugFloatingRange(value, depth, budget)
         is List<*> -> {
             if (value::class !in inspectableListClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             if (!budget.enter(depth, value.size)) return null
@@ -817,7 +821,8 @@ internal fun debugValue(value: Any?): CValue {
         // The dynamic call marshaller can invoke size, entries, iterator and
         // toString on author-defined collections. A debugger read must not.
         return snapshotCollection(DEBUG_COLLECTION_UNAVAILABLE, DEBUG_COLLECTION_TOO_LARGE, MAX_CONTAINER_NESTING + 1) { budget ->
-            debugCollection(value, 0, budget)
+            if (isDebugRange(value)) captureDebugRange(value, 0, budget)
+            else debugCollection(value, 0, budget)
         }
     }
     return when (val arg = signalArgument(value)) {

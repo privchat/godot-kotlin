@@ -67,6 +67,37 @@ class KotlinXrArea : XRInterfaceExtension() {
     private var playMode = XRInterface.PlayAreaMode.UNKNOWN
     private var numericMode = 0L
 
+    private var hapticCount = 0L
+    private var hapticAction = ""
+    private var hapticTracker = ""
+    private var hapticValues = emptyList<Double>()
+
+    fun _trigger_haptic_pulse(
+        action: String,
+        tracker: StringName,
+        frequency: Double,
+        amplitude: Double,
+        duration: Double,
+        delay: Double,
+    ) {
+        hapticCount += 1
+        hapticAction = action
+        hapticTracker = tracker.text
+        hapticValues = listOf(frequency, amplitude, duration, delay)
+    }
+
+    fun kotlin_emit_haptic(
+        action: String,
+        tracker: StringName,
+        frequency: Double,
+        amplitude: Double,
+        duration: Double,
+        delay: Double,
+    ) = triggerHapticPulse(action, tracker, frequency, amplitude, duration, delay)
+
+    fun kotlin_haptic_matches(count: Long, action: String, tracker: StringName, values: PackedFloat64Array): Boolean =
+        hapticCount == count && hapticAction == action && hapticTracker == tracker.text && hapticValues == values.values
+
     fun kotlin_xr_numeric_mode(mode: Long) {
         numericMode = mode
     }
@@ -127,6 +158,10 @@ class KotlinXrArea : XRInterfaceExtension() {
         anchorDetection = false
         playMode = XRInterface.PlayAreaMode.UNKNOWN
         numericMode = 0L
+        hapticCount = 0
+        hapticAction = ""
+        hapticTracker = ""
+        hapticValues = emptyList()
     }
 
     fun _get_system_info(): XrSystemInfo {

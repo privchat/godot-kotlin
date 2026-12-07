@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 public partial class XrInterfaceExtensionReference : XRInterfaceExtension
@@ -39,6 +40,28 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
     private PlayAreaMode _playMode;
     private static readonly StringName InterfaceName = new("Kotlin XR test interface");
 
+    private long _hapticCount;
+    private string _hapticAction = "";
+    private string _hapticTracker = "";
+    private double[] _hapticValues = System.Array.Empty<double>();
+
+    public override void _TriggerHapticPulse(
+        string actionName, StringName trackerName, double frequency, double amplitude, double durationSec, double delaySec)
+    {
+        _hapticCount += 1;
+        _hapticAction = actionName;
+        _hapticTracker = trackerName.ToString();
+        _hapticValues = new[] { frequency, amplitude, durationSec, delaySec };
+    }
+
+    public void kotlin_emit_haptic(
+        string action, StringName tracker, double frequency, double amplitude, double duration, double delay) =>
+        TriggerHapticPulse(action, tracker, frequency, amplitude, duration, delay);
+
+    public bool kotlin_haptic_matches(long count, string action, StringName tracker, double[] values) =>
+        _hapticCount == count && _hapticAction == action && _hapticTracker == tracker.ToString()
+        && _hapticValues.AsSpan().SequenceEqual(values);
+
     public override StringName _GetName() => InterfaceName;
     public override uint _GetCapabilities() => 26;
     public override uint _GetViewCount() => _initialized ? 2u : 1u;
@@ -75,6 +98,10 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
         _initialized = false;
         _anchorDetection = false;
         _playMode = default;
+        _hapticCount = 0;
+        _hapticAction = "";
+        _hapticTracker = "";
+        _hapticValues = System.Array.Empty<double>();
     }
 
     public override Godot.Collections.Dictionary _GetSystemInfo() => _initialized ? new() {

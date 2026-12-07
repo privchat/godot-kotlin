@@ -2668,6 +2668,7 @@ def compare_xr_interface_extension(binary, project, env, dev):
         "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
         "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
         "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
         "XR_INTERFACE_EXTENSION_RESULT failures=0",
     ]
     result = {}
@@ -6100,10 +6101,12 @@ def main():
                         help="run only OptionButton resource and typed metadata comparisons")
     subset.add_argument("--only-render-text-widths", action="store_true",
                         help="run only the shared render scene data and shaped text comparisons")
+    subset.add_argument("--only-xr-interface-extension", action="store_true",
+                        help="run only the shared XR interface extension comparison")
     args = parser.parse_args()
     full_reference = not (args.only_editor_import_math or args.only_editor_export_options
                           or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata
-                          or args.only_render_text_widths)
+                          or args.only_render_text_widths or args.only_xr_interface_extension)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6221,6 +6224,14 @@ def main():
         target = LOGS / "csharp-reference-render-text-widths.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_RENDER_TEXT_WIDTHS {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_xr_interface_extension:
+        xr = compare_xr_interface_extension(binary, project, env, dev)
+        report.update(xr_interface_extension=xr, passed=xr["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-xr-interface-extension.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_XR_INTERFACE_EXTENSION {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:
