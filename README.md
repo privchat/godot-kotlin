@@ -89,11 +89,11 @@ python3 demo.py play
 | Git 面板与缓冲区差异 | 检查工作树、历史、索引、逐行差异和未保存文本。通过原生 VCS 面板执行已覆盖的暂存、撤销暂存，以及 Split／Unified 冲突预览。已验证跨读取块的 UTF-8 及经授权的未跟踪文件预览。 | [Git 工作流](logs/development/vcs-workflow.md)、[面板验收](logs/development/beta3-p0-main-regression-gate-coverage/manifest.json)、[冲突预览](logs/development/beta3-p0-vcs-native-conflict-preview/manifest.json) |
 | Git 远端、工作树与冲突 | 执行经授权的 Fetch／Pull，处理已覆盖的快进、分叉合并、重命名和目录冲突。关联工作树支持已验收的定向编辑器刷新和中断恢复。子模块支持经明确授权的部分 HTTPS／SSH 对端与网络配置。超出已验证的冲突布局和路径条件时会拒绝相应操作。 | [Git 工作流](logs/development/vcs-workflow.md)、[恢复条件](docs/LINKED_PULL_RECOVERY.md) |
 | 构建、部署与编辑循环 | 用固定输入生成脚本绑定并通过 Gradle 构建。在编辑器触发重建，分阶段部署下一次启动用的原生库。已有构建失败回滚与受影响标签刷新证据。 | [构建与开发循环](docs/CSHARP_PARITY_MATRIX.md#4-构建与开发循环) |
-| 原生产物、导出与实跑 | macOS Apple Silicon 支持 Debug／Release、无 Kotlin 源码 PCK 和独立应用。产物可以无头运行，支持 Native-only 检查、库摘要校验、dSYM UUID 对照和已验收的崩溃符号化。 | [macOS 核销表](docs/MACOS_SIGNOFF.md)、[正式十步回归与导出产物](logs/development/beta3-formal-6126f26-all-ten-steps/manifest.json) |
+| 原生产物、导出与实跑 | macOS Apple Silicon 支持 Debug／Release、无 Kotlin 源码 PCK 和独立应用。产物可以无头运行，支持 Native-only 检查、库摘要校验、dSYM UUID 对照和已验收的崩溃符号化。 | [macOS 核销表](docs/MACOS_SIGNOFF.md)、[正式十步回归与导出产物](logs/development/beta3-formal-dabc116-all-ten-steps/manifest.json) |
 
 ## 与 Godot C# 对比
 
-对照使用同一 Godot 4.8-beta3 引擎提交的官方 .NET 编辑器。冻结版本 `6126f26be` 的十步无头验收全部通过，其中包括 **36 个共享探针**，Debug 和 Release 导出产物各运行 **64 个场景**。这些结果适用于该冻结版本。后续提交按专项记录。 [十步实跑证据](logs/development/beta3-formal-6126f26-all-ten-steps/manifest.json) · [逐项能力矩阵](docs/CSHARP_PARITY_MATRIX.md)
+对照使用同一 Godot 4.8-beta3 引擎提交的官方 .NET 编辑器。冻结版本 `dabc11636` 的十步无头验收全部通过，其中包括 **36 个共享探针**，Debug 和 Release 导出产物各运行 **64 个场景**。这些结果适用于该冻结版本。后续提交按专项记录。 [十步实跑证据](logs/development/beta3-formal-dabc116-all-ten-steps/manifest.json) · [逐项能力矩阵](docs/CSHARP_PARITY_MATRIX.md)
 
 | 工作流 | godot-kotlin | Godot C# | 迁移时需要核对 |
 | --- | --- | --- | --- |
