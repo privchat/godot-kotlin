@@ -1,0 +1,34 @@
+{
+  "baseline_commit": "7a4f612ea4ce254b7debc083bef4ebd7281fa23e",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "e70ffcbfaadae3af9954a999b15e11e8835752ff0887990c30fd92cf9e6f3caa",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "d173fec59541e0e94ffb63e798a3dcda62829df51c652700cae86c2f593eefb8"
+  },
+  "old_helper_sha256": "71c89ccdec715a8e5196ab4f318e989510360fdc5a98df4d665aa8f96fb148a3",
+  "new_helper_sha256": "85b8b7dd0d0d25b50ca51fb5433f500e7f59680bd6c02781b85221e0816aa7ea",
+  "results": {
+    "focused-red-verified": {
+      "exit": 1,
+      "markers": [
+        "FOCUSED_CALLBACK_LOOP_NAVIGATION control=true while=false do_while=false escaped_loop=true disk=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=1"
+      ]
+    },
+    "focused-green": {
+      "exit": 0,
+      "markers": [
+        "FOCUSED_CALLBACK_LOOP_NAVIGATION control=true while=true do_while=true escaped_loop=true disk=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0"
+      ]
+    },
+    "full-green": {
+      "exit": 0,
+      "markers": [
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true, true, true, true, true, true, true, true, true] invisible=true invalid_condition=true escaped_loop=true omitted=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0"
+      ]
+    }
+  },
+  "archive_sha256": "06acfd695d42019fae216fb4b8ab6d40008298d54175d577a617d938ecd883d7"
+}

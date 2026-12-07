@@ -218,7 +218,7 @@ API 覆盖率门禁核对可空签名。按历史声明逐一核对 56 个已有
 
 性能分析计入已核验的 Kotlin 直接调用。远程分析显示七个声明，包含具名参数三次、已捕获异常一次、同一声明经引擎和 Kotlin 直接调用各一次。外层自耗时排除子调用。保留直接调用断点、旧逐帧和启停行为。 [实跑证据](../logs/development/beta3-p0-main-direct-profiler-method-keys/manifest.json)
 
-回调内迭代变量的源码导航。281 文件项目的真实 CodeEdit 跳转从 1/5 提升到 5/5，覆盖作者回调中的 for、同循环 break 和 continue，以及实际迭代元素的重载。while、标签跳转、缺失精确迭代器等仍拒绝。第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
+回调内迭代变量的源码导航。281 文件项目的真实 CodeEdit 跳转从 1/5 提升到 5/5，覆盖作者回调中的 for、同循环 break 和 continue，以及实际迭代元素的重载。当时尚未覆盖 while。标签跳转和缺失精确迭代器仍拒绝。第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-callback-loop-budget-morph/manifest.json)
 
 带局部早退的回调导航。Kotlin 作者回调允许按当前消费调用的标签局部早退。超预算 CodeEdit 用例从 1/5 提升到 5/5，覆盖早退后的调用、返回表达式内调用和 Unit 裸早退。外层、缺失标签及精确候选缺失仍拒绝，第二标签隔离通过。 [实跑证据](../logs/development/beta3-p0-main-local-return-watch-meshdata/manifest.json)
 
@@ -443,6 +443,8 @@ CodeEdit 可在超预算源码中按已写命名实参和多形参显式类型 l
 GridMap 的 `getMeshes(owner)`、`getBakeMeshes(owner)` 与 MeshLibrary 的 `getItemShapes(owner, id)` 返回带 Transform3D 的类型化资源快照。每行独立取一个引用，可主动释放，未释放的引用随当前 Kotlin 脚本实例销毁。 [所有权验收](../logs/development/beta3-p0-collection-prefix-workflows/README.md)
 
 ## Godot 内置 Kotlin 编辑器
+
+官方 beta3 的无头 CodeEdit 在超预算项目中识别作者回调内的 while 和 do…while，可准确定位成员接收者上的 Int 扩展重载。do…while 条件可解析循环体内声明的局部变量。跨回调跳转、无效条件和缺失精确候选保持拒绝，检查保留原有草稿和磁盘内容。 [真实 CodeEdit 证据](../logs/development/beta3-p0-main-callback-while-navigation/manifest.json)
 
 超预算 CodeEdit 支持省略返回类型的表达式体局部函数导航。三个用例精确定位成员、上下文扩展和捕获的重载。更窄候选遗漏时仍拒绝，并保留草稿与磁盘。 [专项复验](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
 

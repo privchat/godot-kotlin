@@ -20432,6 +20432,11 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
         "done"
     }
 """
+	var callback_while := callback_loop.replace("for (label in items)", "while (flags.enabled == false)").replace(
+		"label.choose(7)", "topic.label.choose(7)\n            break")
+	var callback_do_while := callback_loop.replace(
+		"for (label in items) {\n            if (flags.enabled) continue\n            label.choose(7)\n        }",
+		'do {\n            val label = topic.label\n            if (flags.enabled) continue\n        } while (label.choose(7) == "repeat")')
 	var negated_guard := extension.replace("if (flags.enabled)", "if (!flags.enabled)")
 	var property := source.replace("selected.render(7)", "topic.label.caption")
 	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
@@ -20447,6 +20452,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		[local_return, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[following_return, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[callback_loop, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "label.choose(7)", "choose"],
+		[callback_while, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "topic.label.choose(7)", "choose"],
+		[callback_do_while, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "label.choose(7)", "choose"],
 		[negated_guard, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
 		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
@@ -20457,6 +20464,24 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		matches.append(await _budget_lambda_target(editor, root, authored, row[1], row[2], line, row[4]))
 	var invisible := await _authored_callback_nav_refused(editor, root,
 		source.replace("selected.render(7)", "selected.secret"), "selected.secret", "secret")
+	var invalid_condition := await _authored_callback_nav_refused(editor, root,
+		callback_do_while.replace(' == "repeat"', ""), "label.choose(7)", "choose")
+	var crossing_callback := """package proof.cbnav.user
+import proof.cbnav.model.*
+import proof.cbnav.dispatch.*
+context(ticket: CallbackTicket)
+fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPolicy): String {
+    while (policy.enabled) {
+        return renderer.visit(input, policy) { topic, flags ->
+            if (flags.enabled) break
+            topic.label.choose(7)
+        }
+    }
+    return "finished"
+}
+"""
+	var escaped_loop := await _authored_callback_nav_refused(editor, root,
+		crossing_callback, "topic.label.choose(7)", "choose")
 	var hidden_path := "res://scripts/ZCallbackNarrow.kt"
 	var content := FileAccess.get_file_as_string(hidden_path)
 	var file := FileAccess.open(hidden_path, FileAccess.WRITE)
@@ -20464,7 +20489,7 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	if file != null:
 		file.store_string("// " + "x".repeat(16384) + "\n" + content)
 		file.close()
-	var omitted := await _authored_callback_nav_refused(editor, root, extension, "selected.choose(7)", "choose")
+	var omitted := await _authored_callback_nav_refused(editor, root, callback_while, "topic.label.choose(7)", "choose")
 	var restore := FileAccess.open(hidden_path, FileAccess.WRITE)
 	_check(restore != null, "failed to restore exact callback extension")
 	if restore != null:
@@ -20473,8 +20498,9 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	var budget := DirAccess.get_files_at("res://scripts").size() > 256
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == content
 	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=", matches,
-		" invisible=", invisible, " omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
-	_check(not matches.has(false) and invisible and omitted and unchanged and budget,
+		" invisible=", invisible, " invalid_condition=", invalid_condition, " escaped_loop=", escaped_loop,
+		" omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
+	_check(not matches.has(false) and invisible and invalid_condition and escaped_loop and omitted and unchanged and budget,
 		"authored callback navigation used an unproved source declaration")
 	editor.text = original
 	editor.tag_saved_version()
