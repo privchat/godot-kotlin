@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+冻结提交 `6126f26be` 在官方 Godot 4.8-beta3 和 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Kotlin/Native 门禁、Debug 和 Release 各 64 个产物内场景、Kotlin Dodge 示例均通过。官方 .NET 对照覆盖 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵 115 项、异步导航 8 项、未保存标签 7 项及 0／16／17 实参边界通过。Debug 和 Release 的 PCK 摘要一致，均无 Kotlin 源码。 [原始日志与产物摘要](../logs/development/beta3-formal-6126f26-all-ten-steps/manifest.json)
+
 冻结 `6868f71cf` 的第 4 步在标准库和第三方库源码重载探针失败，大型依赖图通过。两个探针的观察窗口原为 19.5 秒，已对齐编辑器的 30 秒请求时限并留出分帧交付时间。无头对照将宿主真实结果延至旧观察窗之后，四个重载仍打开正确的只读声明，声明坐标和源码保全检查通过。生产请求时限未改，整轮回归待复验。 [原始失败与无头对照](../logs/development/beta3-p0-main-binary-overload-observation/manifest.json)
 
 冻结 `4266741f7` 的十步执行在第 4 步停止。四路并行期间，普通文本标签位于未保存 Kotlin 标签之后时，CodeEdit 等完请求窗口仍未跳转。反向排列通过。隔离复跑两种排列均命中正确声明。七项标签专项现独立运行，编辑器限制为 60 帧，保留完整项目、请求时限、准确声明断言及超限拒绝。四个跳转正例、三个拒绝和草稿及磁盘保全全部通过。本次调整仅涉及验收调度，更新候选的十步结果待复验。 [原始失败和专项复验](../logs/development/beta3-p0-main-isolated-overlay-gate/manifest.json)
