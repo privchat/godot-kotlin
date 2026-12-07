@@ -444,6 +444,8 @@ GridMap 的 `getMeshes(owner)`、`getBakeMeshes(owner)` 与 MeshLibrary 的 `get
 
 ## Godot 内置 Kotlin 编辑器
 
+官方 beta3 无头 CodeEdit 在超预算项目中可对作者回调内的 `!!` 接收者或不可变局部初始化器跳转，两处均定位实际 Int 重载。无效断言、缺失重载及越界跳转仍拒绝。完整专项通过 16 个精确跳转和五个预期拒绝，草稿和磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-callback-notnull-navigation/manifest.json)
+
 官方 beta3 的无头 CodeEdit 在超预算项目中识别作者回调内的 while 和 do…while，可准确定位成员接收者上的 Int 扩展重载。do…while 条件可解析循环体内声明的局部变量。跨回调跳转、无效条件和缺失精确候选保持拒绝，检查保留原有草稿和磁盘内容。 [真实 CodeEdit 证据](../logs/development/beta3-p0-main-callback-while-navigation/manifest.json)
 
 超预算 CodeEdit 支持省略返回类型的表达式体局部函数导航。三个用例精确定位成员、上下文扩展和捕获的重载。更窄候选遗漏时仍拒绝，并保留草稿与磁盘。 [专项复验](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)

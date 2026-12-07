@@ -31,6 +31,8 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 回调内非空断言导航**。官方 beta3 无头 CodeEdit 在超预算项目中可对作者回调内的 `!!` 接收者或不可变局部初始化器跳转，两处均定位实际 Int 重载。无效断言、缺失重载及越界跳转仍拒绝。完整专项通过 16 个精确跳转和五个预期拒绝，草稿和磁盘内容保全。 [无头证据](logs/development/beta3-p0-main-callback-notnull-navigation/manifest.json)
+
 - [x] **官方 beta3 正式验收**。冻结提交 `dabc11636` 在官方 Godot 4.8-beta3 和 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Kotlin/Native 门禁、Debug 和 Release 各 64 个产物内场景、Kotlin Dodge 示例均通过。官方 .NET 对照覆盖 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵 115 项、异步导航 8 项、未保存标签 7 项及 0／16／17 实参边界通过。Debug 和 Release 的 PCK 摘要一致，均无 Kotlin 源码。回调循环导航、53 项区间 Watch 和 RenderData 四个公开回调在整轮中复验通过。 [原始日志与产物摘要](logs/development/beta3-formal-dabc116-all-ten-steps/manifest.json)
 
 - [x] **P0-02 · 作者回调的 while 与 do…while 导航**。官方 beta3 的无头 CodeEdit 在超预算项目中识别作者回调内的 while 和 do…while，可准确定位成员接收者上的 Int 扩展重载。do…while 条件可解析循环体内声明的局部变量。跨回调跳转、无效条件和缺失精确候选保持拒绝，检查保留原有草稿和磁盘内容。 [真实 CodeEdit 证据](logs/development/beta3-p0-main-callback-while-navigation/manifest.json)

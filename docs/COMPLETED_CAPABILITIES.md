@@ -2384,6 +2384,8 @@ EditorInterface.inspectObject(null) 和 EditorInspector.edit(null) 可清空各�
 
 ## 近期交付批次
 
+官方 beta3 无头 CodeEdit 在超预算项目中可对作者回调内的 `!!` 接收者或不可变局部初始化器跳转，两处均定位实际 Int 重载。无效断言、缺失重载及越界跳转仍拒绝。完整专项通过 16 个精确跳转和五个预期拒绝，草稿和磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-callback-notnull-navigation/manifest.json)
+
 官方 beta3 的无头 CodeEdit 在超预算项目中识别作者回调内的 while 和 do…while，可准确定位成员接收者上的 Int 扩展重载。do…while 条件可解析循环体内声明的局部变量。跨回调跳转、无效条件和缺失精确候选保持拒绝，检查保留原有草稿和磁盘内容。 [真实 CodeEdit 证据](../logs/development/beta3-p0-main-callback-while-navigation/manifest.json)
 
 官方 beta3 终端调试器可查看标准 Float／Double 浮点区间的起点、包含或排除的终点和空区间状态。覆盖闭区间、半开区间和嵌套值。非有限端点与自定义区间拒绝展开，作者访问器调用次数为 0。四个停点的 53 个 Watch 检查通过，游戏脚本结果与基线一致。 [实跑证据](../logs/development/beta3-p0-main-floating-ranges-render-data/manifest.json)

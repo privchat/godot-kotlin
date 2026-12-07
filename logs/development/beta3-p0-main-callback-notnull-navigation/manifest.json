@@ -1,0 +1,32 @@
+{
+  "baseline_commit": "5f5c59e039b167e30e1bf6826f217c5542cb23d6",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "19dfdf4f2d537cb7006631bec91ae3e821fca5575001577d5d18519be2cfef88",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "fb25792e3144c07b2dd12c056a0fe06820cf2743c3176045ba49267f53308e0b"
+  },
+  "results": {
+    "red": {
+      "exit": 1,
+      "rows": [
+        "FOCUSED_CALLBACK_NONNULL control=true receiver=false initializer=false invalid_assertion=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=1"
+      ]
+    },
+    "green": {
+      "exit": 0,
+      "rows": [
+        "FOCUSED_CALLBACK_NONNULL control=true receiver=true initializer=true invalid_assertion=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0"
+      ]
+    },
+    "full-green": {
+      "exit": 0,
+      "rows": [
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true] invisible=true invalid_condition=true escaped_loop=true invalid_assertion=true omitted=true disk=true over_budget=true",
+        "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0"
+      ]
+    }
+  },
+  "archive_sha256": "d6b441b4ba9ab0acefeb2d00f6107340e6567bd81e3701a1a302d3eed29d1e50"
+}

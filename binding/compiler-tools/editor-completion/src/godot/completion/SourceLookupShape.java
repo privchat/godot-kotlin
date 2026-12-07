@@ -1773,7 +1773,7 @@ public final class SourceLookupShape {
 
         private boolean expression(KtExpression value, boolean selector, int depth) {
             if (value == null || depth > 12 || ++visited > MAX_REFERENCES) return false;
-            if (authoredLambdaBody && value instanceof KtUnaryExpression
+            if (authoredLambdaBody && value instanceof KtUnaryExpression && !nonNullAssertion(value)
                     && !(value instanceof KtPrefixExpression prefix && prefixOperator(prefix.getOperationToken()) != null))
                 return false;
             int nested = depth + 1;

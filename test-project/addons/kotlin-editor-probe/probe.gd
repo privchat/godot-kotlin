@@ -20437,6 +20437,11 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	var callback_do_while := callback_loop.replace(
 		"for (label in items) {\n            if (flags.enabled) continue\n            label.choose(7)\n        }",
 		'do {\n            val label = topic.label\n            if (flags.enabled) continue\n        } while (label.choose(7) == "repeat")')
+	var assertion_source := extension.replace("policy: CallbackPolicy): String",
+		"policy: CallbackPolicy, nullable: CallbackLabel?): String")
+	var asserted_receiver := assertion_source.replace("selected.choose(7)", "nullable!!.choose(7)")
+	var asserted_initializer := assertion_source.replace("val selected: CallbackLabel = topic.label",
+		"val selected: CallbackLabel = nullable!!")
 	var negated_guard := extension.replace("if (flags.enabled)", "if (!flags.enabled)")
 	var property := source.replace("selected.render(7)", "topic.label.caption")
 	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
@@ -20454,6 +20459,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		[callback_loop, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "label.choose(7)", "choose"],
 		[callback_while, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "topic.label.choose(7)", "choose"],
 		[callback_do_while, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "label.choose(7)", "choose"],
+		[asserted_receiver, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "nullable!!.choose(7)", "choose"],
+		[asserted_initializer, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[negated_guard, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
 		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
@@ -20466,6 +20473,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		source.replace("selected.render(7)", "selected.secret"), "selected.secret", "secret")
 	var invalid_condition := await _authored_callback_nav_refused(editor, root,
 		callback_do_while.replace(' == "repeat"', ""), "label.choose(7)", "choose")
+	var invalid_assertion := await _authored_callback_nav_refused(editor, root,
+		asserted_initializer.replace("nullable!!", "flags.other!!"), "selected.choose(7)", "choose")
 	var crossing_callback := """package proof.cbnav.user
 import proof.cbnav.model.*
 import proof.cbnav.dispatch.*
@@ -20499,8 +20508,9 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(hidden_path) == content
 	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=", matches,
 		" invisible=", invisible, " invalid_condition=", invalid_condition, " escaped_loop=", escaped_loop,
-		" omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
-	_check(not matches.has(false) and invisible and invalid_condition and escaped_loop and omitted and unchanged and budget,
+		" invalid_assertion=", invalid_assertion, " omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
+	_check(not matches.has(false) and invisible and invalid_condition and escaped_loop
+		and invalid_assertion and omitted and unchanged and budget,
 		"authored callback navigation used an unproved source declaration")
 	editor.text = original
 	editor.tag_saved_version()
