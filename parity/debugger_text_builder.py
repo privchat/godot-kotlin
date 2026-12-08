@@ -46,6 +46,10 @@ EDGE = (BOUNDARY, "kotlin_debug_text_builder_boundaries", "// debug StringBuilde
     ("p tuple[2].part", "ok"), ("p tooMuch", "<tuple exceeds debug limit>"), ("p tooMuch[1]", ""),
     ("p invalidTuple[0]", ""), ("p invalidTuple[1]", ""), ("p malformedArray[0]", ""),
     ("p bom", "<text unavailable>"), ("p bomArray[0]", ""),
+    ("p plainText.length()", "3"), ("p plainText[2]", "β"), ("p plainNul", "<text unavailable>"),
+    ("p plainBom", "<text unavailable>"), ("p plainOversized", "<text exceeds debug limit>"),
+    ("p unpaired", "<text unavailable>"), ("p brokenTexts[0]", ""), ("p brokenTuple[1]", ""),
+    ("p plainMixed[1][0]", "🙂"),
     ("p authorReads", "0"),
 ))
 

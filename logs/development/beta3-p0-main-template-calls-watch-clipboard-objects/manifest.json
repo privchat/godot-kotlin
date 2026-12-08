@@ -1,0 +1,220 @@
+{
+  "base_commit": "1c80bbe70456c03fe9f227ee4bcc47a841a88e8a",
+  "scope": "Focused Apple Silicon macOS headless acceptance. The last full ten-step suite and both export variants were verified on f0c6096e5.",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "f11c1d7d0281cddd8a932080f32581bedcf71051e7f32699a30e247bfdd233d4",
+    "binding/godot-api.gradle.kts": "9dd8b406a0f978b5cb3ae3297653abcc52bb1207754c23f2d5b857756fd0e8d6",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "907c4b402af6b8a3e4c8e217e2a95e7da52eeed177d209c332d4c9cf08b32d67",
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "c8441e9bf4a9eaf29356a4bdf8bd9c27d7988f63b4c889876fe440c377b60344",
+    "binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt": "944aa0348c756f677ee6e6aed311c1fa3b3fc783889eb1a3981b6953d568e379",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "d30bb1e5a747cd67e7e60cb3f9306cacfbed77d8a048e84c47c9d16bd4008362",
+    "binding/src/nativeMain/kotlin/godot/binding/SignalArguments.kt": "7f041cd9800c2cd877206286ce3902b22bb4736f241cc34e2871b7500f307615",
+    "binding/src/nativeMain/kotlin/godot/scripting/EditorPropertyClipboard.kt": "88fdf0320ee1089f1cee51976992fdb153463cbdf2f75e0f9d6e88ad9522052f",
+    "binding/src/scripts/kotlin/break_store.kt": "e123e080912f6945768de635b8a1a285b085985d3a1eafb39cc72c5a4e9cdd43",
+    "binding/src/scripts/kotlin/kotlin_inspector_clipboard_resource.kt": "0acf1ccd084ee654c40f9446c8ad4f24ed0a9251337e72fdb7133118650c9c62",
+    "binding/src/scripts/kotlin/kotlin_ui_item_icon_clear.kt": "fa791e9b8f589f3d3169f06e78de2f81eb59255c52dfd93f13c7071cfe3a3b71",
+    "dev.py": "350ae9c2c3b2b4d66e2af6f63ef0e208062242535a1e897e763aab4e7a5bee8b",
+    "parity/csharp-reference/scripts/UiItemIconClearReference.cs": "6544b8b0d07c1266560817d9c19de6324a8d8e0897346539ca4c85bed0bdef2e",
+    "parity/csharp_reference.py": "7765aa58f34cc039591c6cbe3cae02e1fa833412964bb710381ef8abd561634f",
+    "parity/debugger_text_builder.py": "edeb01f57ea73314488a33be3b40d2f8fd9a1f7978d6952cd64c2fef71ee48cc",
+    "parity/inspector-clipboard-resource/probe.gd": "154ce313eb4a343df04ca7e8c817ff79a3abc4dd36c53508eee4e7f8864f2c00",
+    "parity/ui-item-icon-clear/probe.gd": "0a30bdca2f11bd78524d74ac04af23536b6178e1554d4052fae207d325bd568b",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "a5f027750c5b40eefefadd9253645f0f7f7bf21aa4430d20362b1fa6d6b1e7a2"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "build": "python3 -u dev.py build",
+    "editor_helper": "./binding/gradlew -p binding --console=plain editorCompletionPluginJar",
+    "template_navigation": "python3 -B parity/editor_tooling.py --only kbudgetpsitemplatelookup",
+    "text_watch": "python3 -u parity/debugger_text_builder.py --log logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/debugger-engine.log",
+    "clipboard": "python3 -u parity/inspector-clipboard-resource/run.py binding/build/p0-main-template-calls-watch-clipboard-objects/clipboard",
+    "sprite": "parity.csharp_reference.main() --only-ui-item-icons, harness logs and fixtures under binding/build",
+    "coverage": "dev.coverage_problems(report), coverage_input_manifest(report) and coverage_generated_manifest()"
+  },
+  "exit_codes": {
+    "native-build": 0,
+    "template-navigation": 0,
+    "debugger": 0,
+    "clipboard": 0,
+    "sprite": 0,
+    "coverage": 0
+  },
+  "editor_completion_jar_sha256": "648a3efee91111388df6dd432f319aab4965fa99ac631d47630d3cd04ed923f3",
+  "kotlin_runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "0c50b623614b7069a2a40227f9044638cf3498196b130436f781052fa6c14653",
+      "built_library_sha256": "0c50b623614b7069a2a40227f9044638cf3498196b130436f781052fa6c14653"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "0c50b623614b7069a2a40227f9044638cf3498196b130436f781052fa6c14653",
+      "built_library_sha256": "0c50b623614b7069a2a40227f9044638cf3498196b130436f781052fa6c14653"
+    },
+    "unchanged": true
+  },
+  "csharp_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "template_navigation": [
+    "KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP ordinary=true raw=true double=true triple=true alias_template=true alias_plain=true qualified=true literal_refused=true threshold_refused=true escaped_refused=true ambiguous_refused=true shadow_refused=true omitted_refused=true member_read=true cast_read=true wrong_receiver_refused=true safe_cast_call=true raw_cast_call=true wrong_argument_refused=true disk=true over_budget=true",
+    "KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP_RESULT failures=0"
+  ],
+  "text_watch": "DEBUG_TEXT_BUILDER_CONTRACT engine_exit=0 stops=5 watches=47 runtime_preserved=true",
+  "clipboard": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.5,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-clipboard-resource-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.2,
+      "trace": [
+        "CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true nil=true node=true ref=true explicit=true pasted=true held_on_exit=true owner_release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-clipboard-resource-csharp.log",
+      "callbacks": "",
+      "composite": [
+        "INSPECTOR_CLIPBOARD_COMPOSITE typed=true detached=true explicit=true owner_exit=true legacy=true"
+      ],
+      "replay": [
+        "INSPECTOR_CLIPBOARD_REPLAY exact=true retained=true preserved=true cleared=true"
+      ]
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.9,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-clipboard-resource-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true nil=true node=true ref=true explicit=true pasted=true held_on_exit=true owner_release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-clipboard-resource-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "composite": [
+        "INSPECTOR_CLIPBOARD_COMPOSITE typed=true detached=true explicit=true owner_exit=true legacy=true"
+      ],
+      "replay": [
+        "INSPECTOR_CLIPBOARD_REPLAY exact=true retained=true preserved=true cleared=true"
+      ],
+      "legacy_refused": true,
+      "replay_guard": true
+    }
+  },
+  "ui_item_icon_clear": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "UI_ITEM_ICON_CLEAR assigned=true replaced=true cleared=true peers=true preserved=true signaled=true released=true"
+      ],
+      "native": [],
+      "inline_image": [
+        "RICH_TEXT_MASKED_IMAGE attached=true resized=true isolated=true swapped=true released=true cleanup=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-ui-item-icon-clear-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "workflow": [
+        "UI_ITEM_ICON_CLEAR assigned=true replaced=true cleared=true peers=true preserved=true signaled=true released=true"
+      ],
+      "native": [
+        "UI_ITEM_ICON_CLEAR_NATIVE refused=true intact=true"
+      ],
+      "inline_image": [
+        "RICH_TEXT_MASKED_IMAGE attached=true resized=true isolated=true swapped=true released=true cleanup=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-ui-item-icon-clear-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "native_only": {
+    "build_gate": "verifyNativeOnly: 3242 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "debug_linkage": [
+      "\t/Users/brian/projects/MMORPG/godot-kotlin/binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib (compatibility version 0.0.0, current version 0.0.0)",
+      "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)",
+      "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+      "\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)",
+      "\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.1.8)",
+      "\t/usr/lib/libresolv.9.dylib (compatibility version 1.0.0, current version 1.0.0)",
+      "\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.1.8)"
+    ]
+  },
+  "archive_sha256": "8945721f07b59cf243d2068c3e63b18a0af850f45dd27d17280704097a012930",
+  "archive_members_sha256": {
+    "run/clipboard-run.log": "013a6193105a94799705b689debbe2cd2516d9e930fd9f6652b0c9c84a991b2b",
+    "run/clipboard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/codeedit-engine.log": "e4d88474e06a72eb9a5038142caf17693330d2b35548df09f4fcada34c4ae08c",
+    "run/coverage.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/coverage.log": "bb29a6cfff415e8bfe190e305ad46ac498aba4bf2527d419d85432107c998e67",
+    "run/debugger-engine.log": "10cb7e0ce3d50f4eb4704d477641f8283375625eb255bba5e99a79799201a911",
+    "run/debugger-engine.sha256": "92f1c99570ea7b1f9155e2aad2356b28cbfffc38f16a27c209d0e7c40f1e41ca",
+    "run/debugger-run.log": "5113c6033ee69c55428d6525de82ae9493c046c6d32c43e4988957291c8f3aca",
+    "run/debugger.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/editor-helper-build.log": "1d105c000304f110b976c54ac8ef469b2c4a2953fb76d9d7ce942242f78dd449",
+    "run/native-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/native-build.log": "747c418e8a5dd16f080a540015701ca7ad4dfcb9647ec8c96080d211918fb1b1",
+    "run/native-linkage.log": "3e7cf0726efa3891ec236aa91241be0d57a33036e15411080119e75576b352f1",
+    "run/sprite-run.log": "bf5a5b237424ab0cfc1d013b26114624a274daca98a42a60a42d8d9908df3363",
+    "run/sprite.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/template-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/template-navigation.log": "6e83a85b81785064ab5c03a7bcea21824d81f81944303b67f23bfcc3b5e11ee0",
+    "native/build.log": "901e192978c3aa8e7e1bcb62391e6c9328bceb6383534021346775c98aeccbae",
+    "native/deployment.json": "0e008cc39adf0781c14a756c37bb1231aebaad43ae6c7f933c6eabb38f5d2d3d",
+    "clipboard/result.json": "d3b177b3f75ac8fa3ede8aa071a4d8562784b87b0f03e00d07784b7ace64f0d9",
+    "clipboard/csharp-reference-codesign.log": "9d14a164f23a8da496d4f1b9f8e54981e5487b1ce93a21ad738827b18dc73ab5",
+    "clipboard/csharp-reference-inspector-clipboard-resource-csharp-warmup.log": "74979c5cd70d4b099c58725b98157e6cce7314d0efacda33ab49ce2e93af40b4",
+    "clipboard/csharp-reference-inspector-clipboard-resource-csharp.log": "e33ba228aba8a30a9b96f228ee5f54c0960633db7c7a51cda5c5905e2d34efcc",
+    "clipboard/csharp-reference-inspector-clipboard-resource-kotlin-warmup.log": "d937818f6ab6cebf458431529b6fd41a2dff0845c065c9c8afc9b0e8f1b080fc",
+    "clipboard/csharp-reference-inspector-clipboard-resource-kotlin.log": "a955245b2a9c1ec60b1fc30b23f8d059e697eccaa1496f825922c2140bfd224d",
+    "clipboard/dotnet-build.log": "3eb493287635d5d8afa93511cc3c5ceb0ff89ea397f603711f89d621d67b7e0f",
+    "clipboard/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "sprite/csharp-reference-build.log": "4ca6a4a9637b20121d1c89505494686838a9a7927bc8858670147d9e329cb234",
+    "sprite/csharp-reference-codesign.log": "0afaff48af0f364373167f4a18389c5b7980cf396d428430073a548ef369d07b",
+    "sprite/csharp-reference-import.log": "803ba5aa6b70c0278f408d8bfe4cf2bbbd0d8998eff64e836705d030b2f970b8",
+    "sprite/csharp-reference-ui-item-icon-clear-csharp.log": "ed28bd7b5ecc691e31dce0b616629180e1acb6d41e64f0ebb833471ae6ec25b7",
+    "sprite/csharp-reference-ui-item-icon-clear-kotlin.log": "39d033fb3c5674a15e93067ebe5101f3e3fb7fa1ba13a2c5b8306d058b007c05",
+    "sprite/csharp-reference-ui-item-icon-clear.json": "979ae76604bb4da99fe3b348297df8a60e649c0f9fe1e834c6e545b1464956ca"
+  }
+}

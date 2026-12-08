@@ -1,6 +1,9 @@
 @tool
 extends EditorPlugin
 
+class ClipboardScriptResource extends Resource:
+	pass
+
 func _enter_tree() -> void:
 	verify.call_deferred()
 
@@ -44,8 +47,9 @@ func composite_clipboard(source: MeshInstance3D) -> Dictionary:
 	}
 	var groups: Array[Dictionary] = [group]
 	var empty: Array[int] = []
+	var resources: Array[Resource] = [source.mesh, null, source.mesh]
 	var result: Dictionary[StringName, Variant] = {
-		&"mesh": source.mesh, &"groups": groups, &"empty": empty, &"revision": 9007199254740993,
+		&"mesh": source.mesh, &"groups": groups, &"empty": empty, &"resources": resources, &"revision": 9007199254740993,
 	}
 	EditorInspector.set_property_clipboard(result)
 	return result
@@ -55,6 +59,7 @@ func clear_composite_source(source: MeshInstance3D, values: Dictionary) -> void:
 	nested[&"mesh"] = null
 	nested[&"packed"] = PackedByteArray([9])
 	nested[&"label"] = &"改写"
+	values[&"resources"].clear()
 	values.clear()
 	EditorInspector.set_property_clipboard(null)
 	source.mesh = null
@@ -72,6 +77,11 @@ func native_replay_matches(copy_id: int) -> bool:
 	if not nested is Dictionary or nested.get_typed_key_builtin() != TYPE_STRING_NAME:
 		return false
 	var mesh: Variant = root.get(&"mesh")
+	var resources: Variant = root.get(&"resources")
+	if not resources is Array or resources.get_typed_builtin() != TYPE_OBJECT \
+		or resources.get_typed_class_name() != &"Resource" or resources.get_typed_script() != null \
+		or resources.size() != 3 or resources[0] != mesh or resources[1] != null or resources[2] != mesh:
+		return false
 	return (mesh is Resource and mesh.get_instance_id() == copy_id and nested.get(&"mesh") == mesh
 		and typeof(nested.get(&"label")) == TYPE_STRING_NAME and nested[&"label"] == &"原始值"
 		and typeof(nested.get(&"packed")) == TYPE_PACKED_BYTE_ARRAY
@@ -173,14 +183,21 @@ func verify() -> void:
 	var array_value: Variant = EditorInspector.get_property_clipboard()
 	typed_array = typed_array and array_value is Array and array_value.get_typed_builtin() == TYPE_INT \
 		and array_value == [9007199254740993, -9223372036854775807 - 1]
-	var object_schema_refused := true
-	if owner.has_method("refuses_object_array"):
-		var object_array: Array[Resource] = []
-		EditorInspector.set_property_clipboard(object_array)
-		object_schema_refused = owner.call("refuses_object_array") == true \
-			and EditorInspector.get_property_clipboard().get_typed_class_name() == &"Resource"
 	EditorInspector.set_property_clipboard(null)
-	print("INSPECTOR_CLIPBOARD_TYPED_ARRAY top=", typed_array, " object_schema_refused=", object_schema_refused)
+	print("INSPECTOR_CLIPBOARD_TYPED_ARRAY top=", typed_array, " resources=", replay_exact)
+	var script_schema_safe := true
+	if owner.has_method("refuses_script_array"):
+		var refused_id := put_mesh(source, 552)
+		var valid_sibling: Array[Resource] = [source.mesh]
+		var script_array: Array[ClipboardScriptResource] = []
+		EditorInspector.set_property_clipboard([valid_sibling, script_array])
+		var refused: bool = script_array.get_typed_script() != null and owner.call("refuses_script_array") == true
+		valid_sibling.clear()
+		source.mesh = null
+		EditorInspector.set_property_clipboard(null)
+		var sibling_released := await released(refused_id)
+		script_schema_safe = refused and sibling_released
+		print("INSPECTOR_CLIPBOARD_SCRIPT_ARRAY refused=", refused, " sibling_released=", sibling_released)
 
 	var owner_id := put_mesh(source, 276)
 	EditorInspector.set_property_clipboard(source.mesh)
@@ -215,5 +232,5 @@ func verify() -> void:
 		print("INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=", replay_legacy, " released=", rejected)
 	passed = (passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
 		and replay_exact and replay_retained and replay_preserved and replay_legacy and rejected
-		and typed_array and object_schema_refused)
+		and typed_array and script_schema_safe)
 	get_tree().quit(0 if passed else 1)

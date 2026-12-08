@@ -10,6 +10,12 @@ public partial class UiItemIconClearReference : Node
         item.SetIconOverlay(1, texture);
     }
 
+    public void resize_inline_image(RichTextLabel label, StringName key, float width, float height) =>
+        label.UpdateImage(key, RichTextLabel.ImageUpdateMask.Size, null, width, height);
+
+    public void replace_inline_image(RichTextLabel label, StringName key, Texture2D texture) =>
+        label.UpdateImage(key, RichTextLabel.ImageUpdateMask.Texture, texture);
+
     public void settle_managed_references()
     {
         System.GC.Collect();

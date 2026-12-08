@@ -126,7 +126,9 @@ public final class SourceLookupShape {
 
         boolean insideTemplate = PsiTreeUtil.getParentOfType(reference, KtSimpleNameStringTemplateEntry.class,
                 KtBlockStringTemplateEntry.class) != null;
-        boolean isCall = reference.getParent() instanceof KtCallExpression call && call.getCalleeExpression() == reference;
+        var call = reference.getParent() instanceof KtCallExpression candidate && candidate.getCalleeExpression() == reference
+                ? candidate : null;
+        boolean isCall = call != null;
         boolean isSelector = reference.getParent() instanceof KtQualifiedExpression scope
                 && scope.getSelectorExpression() == reference;
         boolean isType = isTypeSegment(reference);
@@ -134,8 +136,12 @@ public final class SourceLookupShape {
                 .anyMatch(directive -> visibleName.equals(directive.getAliasName()));
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
         PsiElement envelope;
-        // Template member reads need the same authored receiver proof as ordinary member reads.
-        boolean lexicalFirst = isType || (insideTemplate && isSelector && !isCall)
+        boolean templateCastCall = insideTemplate && call != null
+                && call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
+                && qualified.getReceiverExpression() instanceof KtParenthesizedExpression group
+                && group.getExpression() instanceof KtBinaryExpressionWithTypeRHS;
+        // Use the authored receiver proof for template property reads and calls on an explicit cast.
+        boolean lexicalFirst = isType || templateCastCall || (insideTemplate && isSelector && !isCall)
                 || PsiTreeUtil.getParentOfType(reference, KtIfExpression.class, KtWhenExpression.class) != null;
         FunctionScope lexical = lexicalFirst ? FunctionScope.forUse(file, reference) : null;
         if (lexical != null) {

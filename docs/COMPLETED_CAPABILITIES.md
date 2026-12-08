@@ -1,5 +1,13 @@
 # Godot Kotlin 已具备能力
 
+- 官方 beta3 的超预算 CodeEdit 在普通模板和原始模板内均可沿经过显式或安全类型转换的接收者，跳到准确的 Int 扩展重载。错型实参和遗漏候选保持拒绝，源文件未变。 [无头证据](../logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/manifest.json)
+
+- 普通字符串和 Char 的 Watch 与嵌套容器共用有界转换规则。官方 beta3 拒绝含 NUL、前导 BOM、孤立代理项或过长文本，保留合法 Unicode 和内部 U+FEFF；五个停点共通过 47 项检查。 [无头证据](../logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/manifest.json)
+
+- 官方 Godot 的 Array[Resource] 原生类约束、空槽和重复资源身份在剪贴板快照及回写中保留。两端通过源数组清空后的独立快照，Kotlin 验证释放后回写拒绝，并验证拒绝脚本约束数组后相邻资源可释放。 [无头证据](../logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/manifest.json)
+
+- Kotlin 的 updateImage 可传入 null 纹理以修改命中键的尺寸。与官方 .NET 对照验证真实布局变化、原图保留、未知键隔离、随后的纹理替换和释放。生成 API 清单核对通过。 [无头证据](../logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/manifest.json)
+
 - 超预算 CodeEdit 在普通字符串及原始字符串内可准确导航到模板表达式中的属性声明，覆盖安全类型转换和空安全接收者。接收者错型、候选缺失时按预期拒绝，源文件保持原样。 [无头证据](../logs/development/beta3-p0-main-template-text-watch-typed-clipboard/manifest.json)
 
 - 官方 beta3 终端调试器可在数组、元组及有界映射快照中查看 StringBuilder。文本共用预算，拒绝畸形文本、前导 BOM 和自定义 CharSequence，访问器调用为零。五个停点的 38 项 Watch 通过。 [无头证据](../logs/development/beta3-p0-main-template-text-watch-typed-clipboard/manifest.json)

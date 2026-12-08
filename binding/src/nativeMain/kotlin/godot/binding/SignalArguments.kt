@@ -77,6 +77,7 @@ internal sealed class SArg {
         val values: List<CValue>,
         val elementBuiltin: Long = 0,
         val packedType: GDExtensionVariantType? = null,
+        val elementClass: String = "",
     ) : SArg()
 
     /**
@@ -257,10 +258,9 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
     is godot.scripting.PackedStringArray -> CValue.PackedTexts(value.values)
     is List<*> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
-        val elementBuiltin = if (fileDictionaryKeys && value is godot.scripting.InspectorTypedArraySnapshot) {
-            value.elementType.value
-        } else 0L
-        CValue.Items(value.map { containerValue(it, nesting + 1, fileDictionaryKeys) ?: return null }, elementBuiltin)
+        val typed = if (fileDictionaryKeys) value as? godot.scripting.InspectorTypedArraySnapshot else null
+        val items = value.map { containerValue(it, nesting + 1, fileDictionaryKeys) ?: return null }
+        CValue.Items(items, typed?.elementType?.value ?: 0L, typed?.elementClassName.orEmpty())
     }
     is Map<*, *> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
@@ -385,7 +385,7 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             null
         }
     }
-    is SArg.Items -> CValue.Items(values, elementBuiltin).build(mem)
+    is SArg.Items -> CValue.Items(values, elementBuiltin, elementClass).build(mem)
 
     is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin, rejectDuplicateKeys, classes)
 
@@ -533,7 +533,8 @@ internal fun readSignalArgument(
             // object".
             liveObjectId(value)?.let { SArg.Object(it) } ?: SArg.Nil
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
-            readVariantArray(value)?.let { SArg.Items(it.items, it.elementBuiltin) } ?: SArg.Unsupported("ARRAY")
+            readVariantArray(value)?.let { SArg.Items(it.items, it.elementBuiltin, elementClass = it.elementClass) }
+                ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
             if (ContainerNesting.fileDictionaryKeys) {
                 readFileDictionary(value)?.let { SArg.Entries(it.entries, it.keyBuiltin, it.valueBuiltin, classes = it.classes) }

@@ -1731,12 +1731,14 @@ def compare_ui_item_icon_clear(binary, project, env, dev):
         workflow = prefixed(output, "UI_ITEM_ICON_CLEAR ")
         completed = prefixed(output, "UI_ITEM_ICON_CLEAR_RESULT ")
         native = prefixed(output, "UI_ITEM_ICON_CLEAR_NATIVE ")
+        inline_image = prefixed(output, "RICH_TEXT_MASKED_IMAGE ")
         diagnostics = dev.engine_diagnostic_lines(output)
         passed = (code == 0 and workflow == [expected] and completed == ["UI_ITEM_ICON_CLEAR_RESULT failures=0"]
+                  and inline_image == [dev.RICH_TEXT_MASKED_IMAGE_WORKFLOW]
                   and not diagnostics and not re.search(r"Leaked instance|leaked at exit", output)
                   and native == (["UI_ITEM_ICON_CLEAR_NATIVE refused=true intact=true"] if lang == "kotlin" else []))
         result[lang] = {"exit": code, "seconds": seconds, "workflow": workflow, "native": native,
-                        "diagnostics": diagnostics, "log": log.name, "passed": passed}
+                        "inline_image": inline_image, "diagnostics": diagnostics, "log": log.name, "passed": passed}
         if lang == "kotlin":
             cleanup = kotlin_instance_cleanup(output)
             result[lang]["cleanup"] = cleanup
@@ -6113,11 +6115,13 @@ def main():
                         help="run only the shared XR interface extension comparison")
     subset.add_argument("--only-sprite-blank-frames", action="store_true",
                         help="run only SpriteFrames and AnimatedTexture blank-slot comparisons")
+    subset.add_argument("--only-ui-item-icons", action="store_true",
+                        help="run only UI item icons and masked inline images")
     args = parser.parse_args()
     full_reference = not (args.only_editor_import_math or args.only_editor_export_options
                           or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata
                           or args.only_render_text_widths or args.only_xr_interface_extension
-                          or args.only_sprite_blank_frames)
+                          or args.only_sprite_blank_frames or args.only_ui_item_icons)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6251,6 +6255,14 @@ def main():
         target = LOGS / "csharp-reference-sprite-blank-frames.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_SPRITE_BLANK_FRAMES {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_ui_item_icons:
+        icons = compare_ui_item_icon_clear(binary, project, env, dev)
+        report.update(ui_item_icon_clear=icons, passed=icons["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-ui-item-icon-clear.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_UI_ITEM_ICONS {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:

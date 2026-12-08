@@ -1174,11 +1174,14 @@ internal fun readVariantArray(value: GDExtensionConstVariantPtr?): CValue.Items?
     val builtin = if (ContainerNesting.arrayTypes) {
         val typeSlot = callNoArgs(this, value, "get_typed_builtin") ?: return@memScoped null
         val type = try { variantReadInt(typeSlot.pointer) } finally { typeSlot.destroy() }
-        // Object arrays also carry a class and sometimes an owning Script. Do not erase that schema.
-        if (type == null || type == GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) return@memScoped null
-        type
+        type ?: return@memScoped null
     } else 0L
-    walkIndexed(this, value)?.let { CValue.Items(it, elementBuiltin = builtin) }
+    val elementClass = if (builtin == GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) {
+        val (name, scriptId) = objectClassMetadata(value, builtin) ?: return@memScoped null
+        if (name.isEmpty() || scriptId != 0L) return@memScoped null
+        name
+    } else ""
+    walkIndexed(this, value)?.let { CValue.Items(it, elementBuiltin = builtin, elementClass = elementClass) }
 }
 
 /** One level deeper into a nested container, or null (a refused element) outside an API answer or past [MAX_CONTAINER_NESTING]. */

@@ -479,9 +479,11 @@ internal fun captureDebugStringBuilder(value: StringBuilder, budget: DebugCollec
     val text = buildString(length) {
         for (index in 0 until length) append(value[index])
     }
-    // The native UTF decoder consumes a leading BOM.
-    return if (value.length == length && text.firstOrNull() != '\uFEFF' && debugTextIsValid(text)) CValue.Text(text) else null
+    return if (value.length == length && debugTextIsValid(text)) CValue.Text(text) else null
 }
+
+internal fun captureDebugText(value: String, budget: DebugCollectionBudget): CValue? =
+    if (budget.text(value.length) && debugTextIsValid(value)) CValue.Text(value) else null
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
@@ -490,8 +492,8 @@ private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollection
     is IntProgression, is LongProgression, is CharProgression,
     is UIntProgression, is ULongProgression,
     is ClosedFloatingPointRange<*>, is OpenEndRange<*> -> captureDebugRange(value, depth, budget)
-    is Char -> if (budget.text(1)) CValue.Text(value.toString()) else null
-    is String -> if (budget.text(value.length)) CValue.Text(value) else null
+    is Char -> captureDebugText(value.toString(), budget)
+    is String -> captureDebugText(value, budget)
     is CharSequence -> debugMutableText(value, budget)
     is godot.scripting.StringName -> if (budget.text(value.text.length)) CValue.Name(value.text) else null
     is godot.scripting.NodePath -> if (budget.text(value.path.length)) containerValue(value) else null
@@ -513,7 +515,8 @@ private fun debugKeyTextIsValid(text: String, budget: DebugCollectionBudget): Bo
     budget.text(text.length) && debugTextIsValid(text)
 
 private fun debugTextIsValid(text: String): Boolean {
-    if ('\u0000' in text) return false
+    // The engine's UTF decoder consumes a leading BOM and stops at NUL.
+    if ('\u0000' in text || text.firstOrNull() == '\uFEFF') return false
     if (text.any(Char::isSurrogate)) {
         try {
             text.encodeToByteArray(throwOnInvalidSequence = true)
@@ -815,9 +818,14 @@ internal fun debugValue(value: Any?): CValue {
             debugCompoundKey(value, 0, budget)
         }
     }
-    if (value is CharSequence && value !is String) {
+    if (value is Char || value is CharSequence) {
         return snapshotCollection(DEBUG_TEXT_UNAVAILABLE, DEBUG_TEXT_TOO_LARGE) { budget ->
-            debugMutableText(value, budget)
+            when (value) {
+                is Char -> captureDebugText(value.toString(), budget)
+                is String -> captureDebugText(value, budget)
+                is CharSequence -> debugMutableText(value, budget)
+                else -> null
+            }
         }
     }
     snapshotDebugTuple(value)?.let { return it }

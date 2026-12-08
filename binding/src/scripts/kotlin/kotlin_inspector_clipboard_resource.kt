@@ -54,11 +54,14 @@ class KotlinInspectorClipboardResource : Node() {
         val root = composite ?: return false
         val groups = root[StringName("groups")] as? InspectorTypedArraySnapshot ?: return false
         val empty = root[StringName("empty")] as? InspectorTypedArraySnapshot ?: return false
+        val resources = root[StringName("resources")] as? InspectorTypedArraySnapshot ?: return false
         val item = groups.singleOrNull() as? FileDictionarySnapshot ?: return false
         val ref = compositeResource() ?: return false
         val packed = item[StringName("packed")] as? PackedArray ?: return false
         return root.keyType == VariantType.STRING_NAME && root.valueType == VariantType.NIL &&
             groups.elementType == VariantType.DICTIONARY && empty.elementType == VariantType.INT && empty.isEmpty() &&
+            resources.elementType == VariantType.OBJECT && resources.elementClassName == "Resource" &&
+            resources.size == 3 && resources[0] === ref && resources[1] == null && resources[2] === ref &&
             item.keyType == VariantType.STRING_NAME && item.valueType == VariantType.NIL &&
             item[StringName("mesh")] === ref && ref.ownsReference &&
             item[StringName("label")] == StringName("原始值") &&
@@ -81,7 +84,7 @@ class KotlinInspectorClipboardResource : Node() {
         return true
     }
 
-    fun refuses_object_array(): Boolean = try {
+    fun refuses_script_array(): Boolean = try {
         EditorInspector.getPropertyClipboardSnapshot(this)
         false
     } catch (failure: IllegalStateException) {

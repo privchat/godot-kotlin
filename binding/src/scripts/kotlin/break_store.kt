@@ -11250,6 +11250,16 @@ class BreakStore : GodotScript() {
         val malformedArray = arrayOf(StringBuilder().append('\uD800'))
         val bom = StringBuilder("\uFEFFhead")
         val bomArray = arrayOf(bom)
+        val plainText = "雪\uFEFFβ"
+        val plainNul = "before\u0000after"
+        val plainBom = "\uFEFFstart"
+        val plainOversized = "β".repeat(4097)
+        val unpaired = '\uD800'
+        val brokenTexts = listOf("valid", plainNul)
+        val brokenTuple = Pair(plainBom, 7)
+        val plainMixed = Pair(plainText, arrayOf("🙂"))
+        check(plainNul.length == 12 && plainOversized.length == 4097 && unpaired.isSurrogate() &&
+            brokenTexts.size == 2 && brokenTuple.second == 7 && plainMixed.first == plainText)
         check(custom !== exact && tuple.first.length == 3 && tooMuch.second.length == 2 &&
             invalidTuple.second == 7 && malformedArray.size == 1 && bomArray.size == 1)
         return "$authorReads:${exact.length}:${oversized.length}:${malformed.length}:${nested.size}" // debug StringBuilder boundary locals

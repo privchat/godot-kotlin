@@ -8,9 +8,10 @@ import godot.api.VariantType
 import godot.binding.EngineCall
 import godot.binding.serializedVariantSArg
 
-/** A detached read-only Inspector Array with its native builtin element type, including when empty. */
+/** A detached read-only Inspector Array with its native builtin type and class constraint, including when empty. */
 class InspectorTypedArraySnapshot internal constructor(
     val elementType: VariantType,
+    val elementClassName: String,
     private val values: List<Any?>,
 ) : AbstractList<Any?>() {
     override val size: Int get() = values.size
@@ -30,7 +31,7 @@ fun EditorInspector.Companion.getPropertyClipboardResource(owner: GodotScript): 
 
 /**
  * Copies the supported clipboard Variant and retains nested RefCounted objects for [owner].
- * Arrays declared with a builtin element type retain that tag. Arrays declared with an object class or Script
+ * Typed arrays retain their builtin tag and native class constraint. Array types constrained by a Script
  * are refused so the returned snapshot cannot silently erase their schema.
  */
 fun EditorInspector.Companion.getPropertyClipboardSnapshot(owner: GodotScript): Any? {

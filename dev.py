@@ -5057,6 +5057,7 @@ POST_TYPED_ARRAY_ARGUMENT_SPELLINGS = {
 # These methods gained one nullable object argument after the array census. Pin the
 # specific argument using the archived declaration so defaults and other types stay fixed.
 POST_TYPED_ARRAY_NULLABLE_ARGUMENTS = {
+    ("RichTextLabel", "update_image"): "image: Texture2D",
     ("AnimatedTexture", "set_frame_texture"): "texture: Texture2D",
     ("AudioStreamPlaylist", "set_list_stream"): "audioStream: AudioStream",
     ("AudioStreamRandomizer", "add_stream"): "stream: AudioStream",
@@ -10832,12 +10833,18 @@ UI_ITEM_ICON_CLEAR_WORKFLOW = (
 )
 
 
+RICH_TEXT_MASKED_IMAGE_WORKFLOW = (
+    "RICH_TEXT_MASKED_IMAGE attached=true resized=true isolated=true swapped=true released=true cleanup=true"
+)
+
+
 def verify_ui_item_icon_clear():
     name = "ui-item-icon-clear"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/ui-item-icon-clear/probe.gd")], name, timeout=45)
     if ("UI_ITEM_ICON_CLEAR_RESULT failures=0" not in output or UI_ITEM_ICON_CLEAR_WORKFLOW not in output
             or "UI_ITEM_ICON_CLEAR_NATIVE refused=true intact=true" not in output
+            or RICH_TEXT_MASKED_IMAGE_WORKFLOW not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Item icon clearing failed; see logs/development/{name}.log")
     print("UI item icons: cleared slots, preserved selection and released references")

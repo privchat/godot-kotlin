@@ -394,7 +394,7 @@ private fun captureAccessorItem(value: Any?, depth: Int, budget: DebugCollection
         return CValue.Items(tuple.map { captureAccessorItem(it, depth + 1, budget) ?: return null })
     }
     val scalar = scalarAccessorItem(value)
-    if (scalar != null) return scalar.takeIf { it !is CValue.Text || budget.text(it.value.length) }
+    if (scalar != null) return if (scalar is CValue.Text) captureDebugText(scalar.value, budget) else scalar
     return detachedGodotDebugValue(value, budget)
         ?: mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }

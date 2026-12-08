@@ -1378,6 +1378,7 @@ private val nullableRefSetters = mapOf(
         "set_item_icon" to (1 to "Texture2D"),
     ),
     "ItemList" to mapOf("set_item_icon" to (1 to "Texture2D")),
+    "RichTextLabel" to mapOf("update_image" to (2 to "Texture2D")),
     "PopupMenu" to mapOf("set_item_icon" to (1 to "Texture2D")),
     "TextEdit" to mapOf("set_line_gutter_icon" to (2 to "Texture2D")),
     "EditorPlugin" to mapOf("set_dock_tab_icon" to (1 to "Texture2D")),
