@@ -17,9 +17,11 @@ func _frames(count: int) -> void:
 func _matches(target: Sprite2D, edited: bool) -> bool:
 	if edited:
 		return target.position == Vector2(1.25, -3.5) and target.modulate == Color(0.25, 0.5, 0.75, 1) \
-			and target.get("labels") == PackedStringArray(["second", "", "完"]) and target.get("revision") == 9007199254740994
+			and target.get("labels") == PackedStringArray(["second", "", "完"]) and target.get("revision") == 9007199254740994 \
+			and target.get("samples") == PackedInt64Array([-9223372036854775807 - 1, 9007199254740995, 9223372036854775807])
 	return target.position == Vector2(1, 2) and target.modulate == Color(0.125, 0.25, 0.5, 1) \
-		and target.get("labels") == PackedStringArray(["first"]) and target.get("revision") == 9007199254740993
+		and target.get("labels") == PackedStringArray(["first"]) and target.get("revision") == 9007199254740993 \
+		and target.get("samples") == PackedInt64Array([9007199254740993])
 
 
 func _external_actions(plugin: EditorInspectorPlugin, target: Sprite2D, manager: EditorUndoRedoManager, scene_id: int) -> Array[bool]:
@@ -108,7 +110,8 @@ func _run() -> void:
 		history_manager.clear_history(scene_id)
 		external = _external_actions(plugin, target, history_manager, scene_id)
 		refused = not plugin.call("submit", "wrong") and not plugin.call("submit", "duplicate") \
-			and not plugin.call("submit", "nonfinite") and _matches(target, false) and history.get_history_count() == 0
+			and not plugin.call("submit", "nonfinite") and not plugin.call("submit", "wrong_packed") \
+			and not plugin.call("submit", "unpacked") and _matches(target, false) and history.get_history_count() == 0
 		row.set_read_only(true)
 		readonly = not plugin.call("submit", "valid") and _matches(target, false) and history.get_history_count() == 0
 		row.set_read_only(false)
@@ -124,6 +127,10 @@ func _run() -> void:
 		persisted = copy != null and _matches(copy, true)
 		if copy != null:
 			copy.free()
+		var restored: bool = history.undo() and _matches(target, false)
+		history_manager.clear_history(scene_id)
+		var reapplied: bool = plugin.call("submit", "typed_labels") and _matches(target, true)
+		persisted = persisted and restored and reapplied and history.get_history_count() == 1
 		# Without a preassigned scene history, the native signal creates separate actions on beta3.
 		history_manager.clear_history(scene_id)
 		var raw_error := row.emit_signal("multiple_properties_changed", PackedStringArray(["position", "modulate"]),

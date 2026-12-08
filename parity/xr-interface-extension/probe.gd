@@ -88,6 +88,43 @@ func _haptic_routes(interface: XRInterfaceExtension) -> Dictionary:
 		"unrouted": initially_unrouted and finally_unrouted, "restored": XRServer.primary_interface == previous}
 
 
+func _head_pose(interface: XRInterfaceExtension) -> Dictionary:
+	var previous: XRInterface = XRServer.primary_interface
+	var baseline := XRServer.get_reference_frame()
+	var result := {"query": false, "full_reset": false, "keep_height": false, "unrouted": false, "restored": false}
+	if baseline != Transform3D.IDENTITY:
+		return result
+
+	var pose := Transform3D(Vector3(0, 0, -1), Vector3.UP, Vector3.RIGHT, Vector3(4, 7, -3))
+	interface.call("kotlin_set_camera_transform", pose)
+	var origin_changes: Array[Transform3D] = []
+	var changed := func(): origin_changes.append(XRServer.get_reference_frame())
+	XRServer.reference_frame_changed.connect(changed)
+	XRServer.primary_interface = interface
+
+	result.query = XRServer.get_hmd_transform() == pose and interface.call("kotlin_camera_transform_reads") == 1
+	XRServer.center_on_hmd(XRServer.RESET_FULL_ROTATION, false)
+	var full_reference := pose.inverse()
+	result.full_reset = XRServer.get_reference_frame() == full_reference \
+		and origin_changes == [full_reference] and interface.call("kotlin_camera_transform_reads") == 2
+	XRServer.center_on_hmd(XRServer.DONT_RESET_ROTATION, true)
+	var horizontal_reference := Transform3D(Basis.IDENTITY, Vector3(-4, 0, 3))
+	result.keep_height = XRServer.get_reference_frame() == horizontal_reference \
+		and origin_changes == [full_reference, horizontal_reference] and interface.call("kotlin_camera_transform_reads") == 3
+
+	XRServer.primary_interface = null
+	XRServer.center_on_hmd(XRServer.RESET_FULL_ROTATION, false)
+	result.unrouted = XRServer.get_hmd_transform() == Transform3D.IDENTITY \
+		and XRServer.get_reference_frame() == horizontal_reference and origin_changes.size() == 2 \
+		and interface.call("kotlin_camera_transform_reads") == 3
+	XRServer.clear_reference_frame()
+	XRServer.reference_frame_changed.disconnect(changed)
+	XRServer.primary_interface = previous
+	result.restored = XRServer.get_reference_frame() == baseline and XRServer.primary_interface == previous \
+		and origin_changes == [full_reference, horizontal_reference, baseline]
+	return result
+
+
 func _probe() -> void:
 	var script := load(SOURCE) as Script
 	var interface := script.new() as XRInterfaceExtension if script and script.can_instantiate() else null
@@ -134,7 +171,14 @@ func _probe() -> void:
 	var snapshots := _packed_values(interface)
 	var views := _camera_views()
 	var haptics := _haptic_routes(interface)
+	var head_pose := _head_pose(interface)
 	interface.uninitialize()
+	var head_pose_reset: bool = interface.call("kotlin_camera_transform_reads") == 0
+	var previous: XRInterface = XRServer.primary_interface
+	XRServer.primary_interface = interface
+	head_pose_reset = head_pose_reset and XRServer.get_hmd_transform() == Transform3D.IDENTITY
+	XRServer.primary_interface = previous
+	previous = null
 	var haptic_reset: bool = interface.call("kotlin_haptic_matches", 0, "", &"", PackedFloat64Array())
 	var stopped := not interface.is_initialized() and interface.get_system_info().is_empty()
 	var reset := not interface.get_anchor_detection_is_enabled() and interface.get_view_count() == 1 \
@@ -162,6 +206,11 @@ func _probe() -> void:
 	passed = passed and haptics.direct and haptics.bound and haptics.routed and haptics.unrouted and haptics.restored and haptic_reset
 	print("XR_INTERFACE_EXTENSION_HAPTICS direct=", haptics.direct, " bound=", haptics.bound, " routed=", haptics.routed,
 		" unrouted=", haptics.unrouted, " restored=", haptics.restored, " reset=", haptic_reset)
+	passed = passed and head_pose.query and head_pose.full_reset and head_pose.keep_height \
+		and head_pose.unrouted and head_pose.restored and head_pose_reset
+	print("XR_INTERFACE_EXTENSION_HEAD_POSE query=", head_pose.query, " full_reset=", head_pose.full_reset,
+		" keep_height=", head_pose.keep_height, " unrouted=", head_pose.unrouted,
+		" restored=", head_pose.restored, " reset=", head_pose_reset)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
 

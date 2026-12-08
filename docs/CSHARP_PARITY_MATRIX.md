@@ -1,5 +1,11 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+官方 beta3 的无头 CodeEdit 已验回调内表达式体局部函数的 Int 重载跳转和返回值接收者推断。18 项命中，6 项拒绝，含越域参数与不完整候选。 [无头证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
+
+真实 Inspector 的多属性事务可接收动态和具体类型打包数组。Kotlin 和官方 .NET 核对字符串与精确 Int64 样本、错型及普通列表拒绝、分组撤销重做、保存重载和行释放。 [双引擎证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
+
+模拟 XRInterface 的头部姿态可经 XRServer 查询并重定位。Kotlin 和官方 .NET 的完整旋转重置、保留高度的位置重置、无主接口与注销清理结果相同。 [双引擎证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
+
 主分支提交 `f0c6096e5` 在锁定的官方 Godot 4.8-beta3 与 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Debug 和 Release 分别通过 64 和 64 个导出场景，PCK 摘要一致且均无 Kotlin 源码。官方 .NET 对照通过 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵通过 115 项，异步导航通过 8 项。回调内非空断言、62 项区间 Watch、模拟 XR 触觉回调均已在整轮复验。 [原始日志与产物摘要](../logs/development/beta3-formal-f0c6096-all-ten-steps/manifest.json)
 
 官方 beta3 终端调试器可在 Kotlin 数组及 Pair／Triple 中查看有界整数步进序列和 Float／Double 区间。浮点值保留起止端点与端点开闭，嵌套区间和外层容器共用大小预算。超限数组与自定义区间按预期拒绝展开，作者访问器调用次数为 0。四个停点的 62 项 Watch 检查通过。 [实跑证据](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)

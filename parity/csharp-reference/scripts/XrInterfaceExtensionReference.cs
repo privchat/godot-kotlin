@@ -62,6 +62,19 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
         _hapticCount == count && _hapticAction == action && _hapticTracker == tracker.ToString()
         && _hapticValues.AsSpan().SequenceEqual(values);
 
+    private Transform3D _cameraTransform = Transform3D.Identity;
+    private long _cameraTransformReads;
+
+    public void kotlin_set_camera_transform(Transform3D transform) => _cameraTransform = transform;
+
+    public long kotlin_camera_transform_reads() => _cameraTransformReads;
+
+    public override Transform3D _GetCameraTransform()
+    {
+        _cameraTransformReads += 1;
+        return _cameraTransform;
+    }
+
     public override StringName _GetName() => InterfaceName;
     public override uint _GetCapabilities() => 26;
     public override uint _GetViewCount() => _initialized ? 2u : 1u;
@@ -102,6 +115,8 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
         _hapticAction = "";
         _hapticTracker = "";
         _hapticValues = System.Array.Empty<double>();
+        _cameraTransform = Transform3D.Identity;
+        _cameraTransformReads = 0;
     }
 
     public override Godot.Collections.Dictionary _GetSystemInfo() => _initialized ? new() {

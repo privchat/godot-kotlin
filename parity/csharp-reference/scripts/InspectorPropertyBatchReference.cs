@@ -6,7 +6,7 @@ using System.Linq;
 public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
 {
     private static readonly StringName Marker = new("batch_r150");
-    private static readonly StringName[] Keys = [new("position"), new("modulate"), new("labels"), new("revision")];
+    private static readonly StringName[] Keys = [new("position"), new("modulate"), new("labels"), new("revision"), new("samples")];
     private EditorProperty _row;
     private GodotObject _target;
 
@@ -38,6 +38,12 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
             (Keys[0], new Vector2(mode == "nonfinite" ? float.PositiveInfinity : 1.25f, -3.5f)),
             (Keys[1], new Color(0.25f, 0.5f, 0.75f, 1)),
             (Keys[3], mode == "wrong" ? Variant.From(new StringName("wrong")) : Variant.From(9007199254740994L)),
+            (Keys[4], mode switch
+            {
+                "wrong_packed" => Variant.From(new[] {1, 2, 3}),
+                "unpacked" => Variant.From(new Godot.Collections.Array {long.MinValue, 9007199254740995L, long.MaxValue}),
+                _ => Variant.From(new[] {long.MinValue, 9007199254740995L, long.MaxValue}),
+            }),
         ];
         if (proposals.Select(proposal => proposal.Name).Distinct().Count() != Keys.Length)
             return false;

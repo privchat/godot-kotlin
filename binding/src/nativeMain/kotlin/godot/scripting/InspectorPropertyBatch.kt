@@ -19,7 +19,6 @@ import godot.binding.containerValue
 import godot.binding.liveObjectId
 import godot.binding.packedSArg
 import godot.binding.signalArgument
-import godot.binding.variantSArg
 import godot.gdext.*
 
 /** One proposal for a field registered to the Inspector row. */
@@ -141,8 +140,21 @@ private val batchEditTypes = setOf(
     godot.binding.packedTypes.map { it.toLong() }
 
 internal fun inspectorEditValue(value: Any?, expected: Long): CValue? {
-    if (value == null || value is List<*> || value is Map<*, *>) return null
-    val snapshot = if (value is PackedArray || value is PackedStringArray) variantSArg(value) else signalArgument(value)
+    val snapshot = when (value) {
+        is PackedArray -> packedSArg(value.type, value.values)
+        is PackedByteArray -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, value.values.map(UByte::toLong))
+        is PackedInt32Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, value.values.map(Int::toLong))
+        is PackedInt64Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, value.values)
+        is PackedFloat32Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY, value.values.map(Float::toDouble))
+        is PackedFloat64Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY, value.values)
+        is PackedStringArray -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, value.values)
+        is PackedVector2Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, value.values)
+        is PackedVector3Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, value.values)
+        is PackedVector4Array -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, value.values)
+        is PackedColorArray -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values)
+        null, is List<*>, is Map<*, *> -> return null
+        else -> signalArgument(value)
+    }
     val type = when (snapshot) {
         is SArg.Flag -> GDEXTENSION_VARIANT_TYPE_BOOL
         is SArg.Number -> GDEXTENSION_VARIANT_TYPE_INT

@@ -1,5 +1,11 @@
 # Godot Kotlin 已具备能力
 
+- 官方 beta3 的无头 CodeEdit 已验回调内表达式体局部函数的 Int 重载跳转和返回值接收者推断。18 项命中，6 项拒绝，含越域参数与不完整候选。 [无头证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
+
+- 真实 Inspector 的多属性事务可接收动态和具体类型打包数组。Kotlin 和官方 .NET 核对字符串与精确 Int64 样本、错型及普通列表拒绝、分组撤销重做、保存重载和行释放。 [双引擎证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
+
+- 模拟 XRInterface 的头部姿态可经 XRServer 查询并重定位。Kotlin 和官方 .NET 的完整旋转重置、保留高度的位置重置、无主接口与注销清理结果相同。 [双引擎证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
+
 - 超预算 CodeEdit 支持省略返回类型的表达式体局部函数导航。三个用例精确定位成员、上下文扩展和捕获的重载。更窄候选遗漏时仍拒绝，并保留草稿与磁盘。 [实跑证据](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)
 
 - 在 Godot 终端调试器读取有界 Char、UInt 和可精确表示的 ULong 区间及步进序列。覆盖倒序、空区间、边界值和嵌套容器。超预算、非法字符及超出 Godot INT 范围的 ULong 整项显示拒绝。三个停点、36 个 Watch 检查且程序结果不变。 [实跑证据](../logs/development/beta3-p0-main-inferred-local-range-render-scene/manifest.json)

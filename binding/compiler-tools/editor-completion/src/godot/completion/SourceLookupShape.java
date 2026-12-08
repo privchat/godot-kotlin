@@ -750,7 +750,8 @@ public final class SourceLookupShape {
             var result = function.getTypeReference();
             var name = function.getNameIdentifier();
             var parameters = function.getValueParameters();
-            if (authoredLambdaBody || localFunctionDepth >= 2 || body == null || name == null
+            // Callback helpers can use the existing expression proof. Block returns need their own boundary.
+            if ((authoredLambdaBody && function.hasBlockBody()) || localFunctionDepth >= 2 || body == null || name == null
                     || !SIMPLE_NAME.matcher(name.getText()).matches() || function.getModifierList() != null
                     || function.getReceiverTypeReference() != null || !function.getTypeParameters().isEmpty()
                     || !function.getContextReceivers().isEmpty() || !function.getContextParameters().isEmpty()

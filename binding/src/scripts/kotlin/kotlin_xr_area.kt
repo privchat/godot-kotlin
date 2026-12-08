@@ -98,6 +98,21 @@ class KotlinXrArea : XRInterfaceExtension() {
     fun kotlin_haptic_matches(count: Long, action: String, tracker: StringName, values: PackedFloat64Array): Boolean =
         hapticCount == count && hapticAction == action && hapticTracker == tracker.text && hapticValues == values.values
 
+    private val identityTransform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+    private var cameraTransform = identityTransform
+    private var cameraTransformReads = 0L
+
+    fun kotlin_set_camera_transform(transform: Transform3D) {
+        cameraTransform = transform
+    }
+
+    fun kotlin_camera_transform_reads(): Long = cameraTransformReads
+
+    fun _get_camera_transform(): Transform3D {
+        cameraTransformReads += 1
+        return cameraTransform
+    }
+
     fun kotlin_xr_numeric_mode(mode: Long) {
         numericMode = mode
     }
@@ -162,6 +177,8 @@ class KotlinXrArea : XRInterfaceExtension() {
         hapticAction = ""
         hapticTracker = ""
         hapticValues = emptyList()
+        cameraTransform = identityTransform
+        cameraTransformReads = 0
     }
 
     fun _get_system_info(): XrSystemInfo {
