@@ -1,0 +1,242 @@
+P5-347c/d — the walk that consumes an answer as the next receiver, and the hosts that refuse it
+================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`) and from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`). None of it is a measurement yet. The judgement lines are the
+lines the probes are *expected* to print on the first run; they are written down here so the run is checked against a
+prediction rather than against whatever the engine happens to answer.
+
+Naming: the walk driver first landed inside `efd5a2b50` ("Advance beta3 parity probes and repair pending Kotlin build
+errors", 2026-11-17) without its own ledger, which is why this file records that tranche (P5-347c) together with the
+cells added on top of it (P5-347d). `TODO.md` no longer carries the P5-347c bullet — the list was reduced to the P0
+rows when it was restructured — so this file, the matrix 1.5 row and the SPEC bullets are the record.
+
+The virtual, and the walker that is the whole point
+--------------------------------------------------
+`AnimationNode._get_child_by_name` is `GDVIRTUAL1RC(Ref<AnimationNode>, _get_child_by_name, StringName)`
+(scene/animation/animation_tree.h:194), bound with one argument name (`GDVIRTUAL_BIND(_get_child_by_name, "name")`,
+animation_tree.cpp:580), and answered by exactly one engine body: `AnimationNode::get_child_by_name` (:455-459), a bare
+`GDVIRTUAL_CALL` over an empty `Ref` with no fallback. What makes it observable is `AnimationNode::find_node_by_path`
+(:461-471): `ret = this` (:463), then for **every** component from index 0, `ret = ret->get_child_by_name(split[i])`
+(:465), `if (ret.is_null()) break;` (:466-468), `return ret` (:470). Three consequences drive every expectation below:
+ * a node is asked only for the component that follows *it* as a receiver — never for its own name;
+ * an answer is consumed as the next receiver, not as a non-null check. A misrouted answer therefore redirects the
+   rest of the walk (that is `_misroute`, the only cell that proves it);
+ * a host that replaces `get_child_by_name` without chaining stops the walk *in C++*, so the ask sequence stops being
+   the path sequence (that is the four shadow classes below).
+
+Reachable ask sites (the census row for this name previously credited only the wrapper):
+  scene/animation/animation_node_state_machine.cpp — `_validate_path` :535 and :543 (from `::process` :767 for a start,
+  :784 for a travel); `_start_children` :412; `_travel_children` :444 and :467; `_set_current` :208 (single-component
+  `current`, so always the top machine's own C++ answer); `_can_transition_to_next` :1024 (needs a live `next_request`);
+  `_get_parent_state_machine` :1204. `AnimationNodeStateMachine` does **not** override `find_node_by_path`, so all of
+  these run the base implementation above.
+  Excluded: `AnimationTree::get_animation_node_by_path` (animation_tree.h:542-557) is `#if TOOLS_ENABLED` and called
+  only from `editor/animation/animation_tree_editor_plugin.cpp`, so no headless product route reaches it.
+
+The four shadow hosts, and why the ask sequence collapses on them
+-----------------------------------------------------------------
+`AnimationNodeBlendTree::get_child_by_name` (animation_blend_tree.cpp:1780-1782 → `get_node`),
+`AnimationNodeBlendSpace1D::get_child_by_name` (animation_blend_space_1d.cpp:57-63 → `find_blend_point_by_name`, empty
+`Ref` for an unknown point), `AnimationNodeBlendSpace2D::get_child_by_name` (animation_blend_space_2d.cpp:838-843),
+`AnimationNodeStateMachine::get_child_by_name` (animation_node_state_machine.cpp:1666-1668 → `get_node`). None of the
+four chains to the base virtual, so a scripted node hanging under one of them is asked only for the component that
+follows *it*. Two of them answer a miss with an engine line — `AnimationNodeBlendTree::get_node` with
+`ERR_FAIL_NULL_V` (:1570) and `AnimationNodeStateMachine::get_node` with `ERR_FAIL_COND_V_EDMSG` (:1375) — which is why
+every cell names a component that exists in its host.
+
+Refusals, with the exact printed text (core/error/error_macros.h)
+-----------------------------------------------------------------
+`ERR_FAIL_COND` (:429-434) prints `Condition "<literal>" is true.`; `ERR_FAIL_COND_V` (:469-474) the same plus
+`Returning: <literal>`; `ERR_FAIL_MSG` (:623-628) prints `Method/function failed.` followed by its message; and
+`ERR_FAIL_V_MSG` (:660-665) the returning twin. None of these four is debug-gated (unlike the `_ED` variants), so the
+release-build count equals the debug-build count — the basis for `RELEASE_ERROR_LINES` matching `error_lines`.
+The three sites this round reaches, all in `animation_node_state_machine.cpp`:
+  `_start_children` :413-414 `ERR_FAIL_MSG("Root/Nested AnimationNodeStateMachine can't have path from parent
+    AnimationNodeStateMachine.")` — taken only when the prefix resolves to a **valid, non-GROUPED** machine;
+  `_start_children` :417 `ERR_FAIL_COND(playback.is_null())` — the playback lookup at :416 goes through
+    `p_tree->get(base_path + concatenated + "/playback")`, i.e. `Object::get`;
+  `_travel_children` :445-446 `ERR_FAIL_V_MSG(false, …)` and :449 `ERR_FAIL_COND_V(playback.is_null(), false)`.
+
+Driver-side facts the stub trick depends on
+-------------------------------------------
+`Object::get` (core/object/object.cpp:271-347) asks `script_instance->get(p_name, ret)` at :274-281 **before** the
+extension hook (:282-289), the built-in getter (:292-294) and `_getv` (:334, where `AnimationTree::_get` answers the
+`parameters/…` paths). `GDScriptInstance::get` (modules/gdscript/gdscript.cpp:1632) reaches the script's own `_get`
+only after members, constants, statics, signals, methods and subclasses all miss (:1695-1708), and :1703 requires
+`ret.get_type() != Variant::NIL` — a null from `_get` means "not handled" and the lookup keeps falling through. So
+`WalkTree`/`StubTree` can hand out `parameters/Walk/playback` without the scripted node's parameter table admitting the
+machine behind it exists, while `tree.get("parameters/playback")` still returns the live root playback. One live
+playback per intermediate is what keeps `_start_children` walking instead of refusing, which is what makes the counted
+asks the walks at :412 and :535 rather than a refusal — hence `ROOT_STUBS` is a per-cell table, not a constant set.
+
+Class direction, which decided every fixture
+--------------------------------------------
+`class AnimationRootNode : public AnimationNode` (animation_tree.h:256), so `AnimationRootNode.new()` + `set_script`
+casts cleanly to the `Ref<AnimationNode>` the walker returns. The reverse is the trap: `State::node` is a
+`Ref<AnimationRootNode>` (animation_node_state_machine.h:125) although `add_node` takes a `Ref<AnimationNode>` (:173),
+and the assignment goes through `Ref::operator=(Ref<Other>)` → `Object::cast_to` (core/object/ref_counted.h:147-150),
+so a bare `AnimationNode.new()` **is stored as a null state** and the walk stops one level early. Blend-space points
+hold a `Ref<AnimationRootNode>` too (animation_blend_space_1d.h:62); blend-tree nodes are `Ref<AnimationNode>`
+(animation_blend_tree.h:437). Every scripted node in both scenes is therefore an `AnimationRootNode`.
+
+Scene 1 — test-project/scene/animation_node_walk_probe.gd (`error_lines=0`)
+---------------------------------------------------------------------------
+Sixteen cells: 2 twins (`_positive` × 2 channels), 6 unusable-answer modes, 2 refusals, 1 misroute, 1 blend-tree host,
+2 blend spaces, 2 grouped answers. None of the sixteen is expected to print an engine line.
+Cells, with the ask each one counts and the reason for that count:
+  `positive(Kotlin)` / `positive(GDScript)`: request `Walk/branch/leaf`. Root asked `'branch'` **twice** (hop 2 of
+    `_validate_path` :535, hop 2 of the `"Walk/branch"` prefix at :412), the answered branch asked `'leaf'` **once**
+    (hop 3 of :535 only — :412's loop stops at `i < temp_path.size()`, so no third prefix is walked). Plus the
+    reference-count and miss-untouched assertions.
+  `bounded_answers` × 6 (`null`, `absent`, `zero`, `dead`, `wrong-class`, `self`): the first five all end at
+    `'branch';'branch'` — the walk simply has nothing to chain, and `:416`'s stubbed lookup still succeeds, so the cell
+    stays error-free. `self` (mode 3) is the one that proves the answer is a **receiver**: `'branch';'leaf';'branch'`,
+    because the returned node is asked the *next* component before the prefix walk asks it a second time. Unusable
+    answers move no ledger counter (`Ref<T>::operator=(Variant)` → `get_validated_object` + `Object::cast_to`,
+    ref_counted.h:156-164), which is what separates "answered something unusable" from "refused".
+  `refused(nameless)` — no `_get_child_by_name` carrier, decoy user method `get_child_by_name`: the engine looks the
+    underscore spelling up **twice** (once per walk), so `miss +2`, `bnw=0`, `names=` empty, and the decoy remains
+    callable by its exact spelling. `refused(arity)` — the name declared with the wrong parameter list: `err_too_many`
+    **+2** and `miss +0` (the arity window is part of the lookup, KotlinScript.kt:1859-1861 → :1900-1905), which is the
+    pair of ledger faces the engine cannot tell apart.
+  `misroute` — mode 2 answers the table's first entry whatever the asked name was, and the request is
+    `Walk/other/leaf`: root asked `'other';'other'`, the *answered* branch asked `'leaf'`. The name that reaches branch
+    is the one the request carries at that level, not the one the table was keyed by.
+  `blend host=BlendTree` — the scripted node under a real `AnimationNodeBlendTree` state: asked `'leaf'` **once**
+    (:535 hop 3; hops 1-2 are answered by `AnimationNodeStateMachine` and `AnimationNodeBlendTree` in C++), `proc > 0`
+    because the fresh blend tree always has its `output` node (constructor → `_initialize_node_tree` :1978-1985,
+    `add_node` refuses that name :1552, `_process` reads `nodes["output"]` through an unguarded HashMap subscript :1742),
+    and the miss lines at :1570/:1375 stay silent because both `branch` and `output` exist.
+  `space1D` / `space2D` — the scripted node inside a blend tree hanging on a blend-space **point** named `p0`
+    (`add_blend_point(node, pos, -1, &"p0")`: the unnamed form takes the deprecated branch with `WARN_PRINT_ED`,
+    bs1d.cpp:169 / bs2d.cpp:75), request `Walk/p0/branch/leaf`. Asked `'leaf'` once; three stubs (one per
+    intermediate). 1D blends its only point through the `blend_points_used == 1` fast path (bs1d.cpp:448-452) so
+    `proc > 0`; 2D asks `_update_triangles` (bs2d.cpp:490, returns at :497 for `blend_points_used < 3`) and
+    `triangles.is_empty()` returns at :649-651 before anything is blended, so `proc == 0`. The space must be a real
+    tree state, not a bare answer, because its `blend_position`/`observer`/`closest` parameters (bs1d.cpp:37-42,
+    bs2d.cpp:39-44) are what bind the instance slots that `_process` reads through
+    `*parameter_ptrs_by_slot[SLOT_CLOSEST]` (animation_tree.h:383-388, used at bs1d.cpp:456 / bs2d.cpp:629) — an
+    unbound slot is a null dereference, not a refusal.
+  `grouped rewrite=true` — the answer is a **GROUPED** `AnimationNodeStateMachine` with a `Start → leaf` transition, so
+    `_validate_path` re-runs the walk per grouped machine it lands on (:537-539, re-walk at :543) and the scripted node
+    answers `'branch'` **three** times for a two-component request: once at :535, once from the rewrite at :543, once
+    from `_start_children`'s :412 prefix. Because the answer is GROUPED, the Root/Nested refusals at :414 and :446 are
+    correctly skipped, so the cell prints nothing. `grouped rewrite=false` — no Start transition, the loop breaks at
+    :541, the request stands as asked, one `'branch'`.
+Then `ANIMATION_NODE_WALK_RESULT failures=0` and `PROBE_CLEANUP scene=animation_node_walk_probe failures=0`.
+
+Scene 2 — test-project/scene/animation_node_walk_host_probe.gd (`error_lines=3`)
+--------------------------------------------------------------------------------
+The only shape of an answer that makes the engine *refuse* rather than merely fail: the answer **is** a state machine.
+Three arms, one engine line each, and which line is decided by the prefix at issue rather than by the answer:
+  `arm=start` — NESTED machine answered for `branch` on a plain `AnimationTree`, request `Walk/branch/leaf`. The first
+    prefix (`concatenated` starts at i = 1, :409-411) resolves to the **scripted** node, so `Object::cast_to` yields an
+    invalid `Ref<AnimationNodeStateMachine>`, :413 is skipped, and the refusal comes from the playback lookup instead:
+    :417 `Condition "playback.is_null()" is true.` A scripted node whose `_get_parameter_list` says nothing contributes
+    no `parameters/Walk/playback`, so that lookup genuinely returns null — which is why these two arms need no stub.
+    Asks: `'branch'` once (:535); :417 returns out of `_start_children`, so :412's second ask never happens.
+  `arm=start_stub` — same rig, one stub (`parameters/Walk/playback`), so the first prefix survives and the **second**
+    prefix `Walk/branch` resolves through the scripted answer to the NESTED machine: :413 valid + not GROUPED →
+    :414 `Method/function failed. Root/Nested AnimationNodeStateMachine can't have path from parent
+    AnimationNodeStateMachine.` Asks: `'branch';'branch'` — one longer than `start`, which is the visible difference
+    between the two refusals.
+  `arm=travel` — park on `Walk` first (`start("Walk")` is one component: :406 skips the child loop entirely and hop 1
+    is the top machine's own C++ answer, so the parking tick adds no ask and no line), then `travel("Walk/branch/leaf")`.
+    `_validate_path` (:784) asks once and returns the request unchanged (:536's loop needs GROUPED); :786 rewrites
+    `travel_request` to `Walk`; `_make_travel_path` takes its `current == travel` early return at :559-560 — the
+    3-component path forces `p_is_allow_transition_to_self` false at :790, which makes that return **true** — so
+    `_travel_children` at :793 is the arm that prints, dying at :449
+    `Condition "playback.is_null()" is true. Returning: false`. The teleport branch is then skipped on both halves of
+    :806 (`current` already *is* `temp_travel_request`, and `reset_request_on_teleport` is false: `travel()`'s second
+    argument defaults false at :289 and `process()` clears it every tick at :717, header default h:286), so the cell is
+    exactly one line and `current` stays `Walk`.
+Then `ANIMATION_NODE_WALK_HOST_RESULT failures=0` and `PROBE_CLEANUP scene=animation_node_walk_host_probe failures=0`.
+
+Exclusions, named rather than skipped
+-------------------------------------
+ * A **stubbed travel** over a scripted node is not attempted. It survives :449 and reaches :454-455, where
+   `playback->_start(p_process_state, anodesm.ptr())` hands a **null** machine to
+   `AnimationNodeStateMachinePlayback::_set_current`, whose first act is `p_state_machine->find_node_by_path(current)`
+   at :208 — a null dereference, not a refusal. The travel arm is therefore driven unstubbed only.
+ * The GROUPED twins of these three arms print nothing and are covered error-free by `grouped` in scene 1.
+ * `_set_current`'s grouped-consistency block (:232-255) is unreachable here (the `Ref` read at :208 is invalid and
+   :209-213 returns after `_signal_state_change`); it is four `WARN_PRINT_ED` and two `ERR_PRINT_ED`, i.e. debug-only in
+   any case.
+ * `_get_parent_state_machine` (:1204) and `_can_transition_to_next` (:1024) are not driven: the first needs the travel
+   to reach the `child_path` loop at :465-470 (which needs a stubbed travel, excluded above), the second needs a live
+   `next_request`, which is a `next()` call rather than a walk.
+ * `AnimationNodeBlendTree::add_node(&"output", …)` is impossible by construction (:1552 refuses the name) and
+   unnecessary (:1978-1985 already installs it).
+
+Registration and artefacts
+--------------------------
+`dev.py`, four sites: `expected_errors["animation_node_walk_host_probe"]` (:882-890, two patterns —
+`Condition "playback\.is_null\(\)" is true\.` covers both the `ERR_FAIL_COND` and the `ERR_FAIL_COND_V` spelling,
+`Root/Nested AnimationNodeStateMachine can't have path…` covers :414); `PROBES` (:13150, :13164);
+`RELEASE_ERROR_LINES` (:13457 = 0 for scene 1, :13465 = 3 for scene 2); `run_scene` (:15282 scene 1 with a P5-347c/d
+comment block naming every cell, :15291 scene 2 with `error_lines=3`). Scene 1's `error_lines=0` is still right after
+this round's four new cells: no host is ever asked a name it lacks, so neither :1570 nor :1375 fires.
+New files: `test-project/scene/animation_node_walk_host_probe.gd` (+ `.gd.uid` `uid://bwrk347d7`),
+`.tscn` (`uid://animwk347d`, root `unique_id=1755347403`); all three ids collision-checked against `test-project/`.
+Reused fixtures, byte-identical in `binding/src/scripts/kotlin/` and `test-project/scripts/`:
+`kotlin_animation_node_walk.kt` (answer table, modes 0/1/2/3, `kotlin_by_name_state()` printing
+`bnw=`/`names=`/`decoys=`/`proc=`/`gl=`/`gc=`/`gf=`), `kotlin_animation_node_walk_nameless.kt` (no carrier + decoy),
+`kotlin_animation_node_walk_arity.kt` (zero-parameter carrier). No generator, binding or analyzer-gate change: the
+virtual is answered through the existing `StringName` → `AnimationNode` path, and the three fixtures use spellings the
+P5-347a/b table rules do not trigger.
+
+Static checks that ran in this round
+------------------------------------
+`tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+res://scene/animation_node_walk_probe.gd` and the same for `animation_node_walk_host_probe.gd`: both parse with zero
+`ERROR`/`SCRIPT ERROR`/`WARNING` lines (4.8.beta3.official.c51ff06e8, the pinned build).
+`python3 -m py_compile dev.py` passes. Both `.gd` files are tab-indented (zero space-indented lines). `cmp` confirms
+the three Kotlin mirrors are byte-identical to their `binding/src/scripts/kotlin/` sources.
+What none of these cover: whether any asserted engine behaviour actually holds at run time, and the Kotlin fixtures.
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+0. That attaching a `class KotlinAnimationNodeWalk : AnimationNode()` script to an `AnimationRootNode` is accepted at
+   all: the base check is `NodeAccess.isClassOf(ownerId, scriptClass.baseType)`
+   (binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt:1648-1659, counting `base_refused` +
+   `instance_create_fail`), and the direction that must hold is the owner being *a subclass of* the declared base.
+   `_scripted()`'s `has_method` guard is what turns a refusal into a visible failure line rather than a silent empty
+   ask sequence; `base_refused` is expected to stay 0 across all nineteen cells.
+1. That a scripted `AnimationRootNode` registered as a state is reached at all — every cell assumes `:535`'s walk lands
+   on it. If `names=` comes back empty on `positive(Kotlin)`, check `AnimationNodeStateMachine::get_node` (:1375) and
+   `states` retention before touching the fixture.
+2. The doubled ask. `positive` expecting `'branch';'branch'` rests on `_start_children` walking the `"Walk/branch"`
+   prefix *in addition* to `_validate_path`; if it comes back `'branch'`, the stub at :416 did not take and the refusal
+   at :417 is what ended the loop — which would also break `error_lines=0` for scene 1.
+3. `error_lines=3` for scene 2 and which line each arm produced. The whitelist has two patterns; a third distinct text
+   means one arm died somewhere else than derived (the candidates are :1570, :1375 and the two `No such node` sites,
+   :778 and :812).
+4. `blend host` / `space1D` `proc > 0` and `space2D` `proc == 0`: the triangle-free 2D early return (:649-651) is the
+   only asymmetric expectation in the family, and it is derived, not measured.
+5. `grouped rewrite=true` expecting three `'branch'` asks: the rewrite at :543 is the third one, so a count of two means
+   `find_transition_from(Start)` returned empty and the `Start → leaf` transition was not registered.
+6. The `arity` refusal moving `err_too_many` and not `table_miss`/`miss_names`, and `self` mode asking `'leaf'` between
+   the two `'branch'`es. Both are binding-side claims about our own dispatch; restate from `probe_state()` if the
+   bucket names differ rather than changing the writer.
+7. The census delta: `_get_child_by_name` is newly overridden by three fixtures, so
+   `triggerableOverriddenInAProbe` should move on the first `parity/api_virtual_census.py --write`, together with the
+   deltas P5-346a/346b/347a/347b/348b/349 already predict. Nothing in this round regenerated the census JSON.
+
+Next in the same denominator
+----------------------------
+`_get_caption` (`animation_tree.h:198`, wrapper `animation_tree.cpp:272-276`, GDVIRTUAL :274) still has exactly one
+caller in the tree, `editor/animation/animation_blend_tree_editor_plugin.cpp:182`, so it stays editor-only. Remaining
+from the 563-member bucket, only the mixer-side families (pending the thread-ownership ruling). Several of the names
+previously listed as pending already have drivers and are simply unrun: `Logger` (`logger_virtuals_probe`,
+`efd5a2b50`), `VideoStream`/`VideoStreamPlayback` (`video_stream_virtuals_probe`, `a8e2844bd`),
+`AudioStream` (`audio_stream_virtuals_probe`), and all four `MainLoop` virtuals including `_finalize`
+(`core/os/main_loop.h:42-45`; `GDVIRTUAL_CALL(_initialize)` at `core/os/main_loop.cpp:58`, `_process` at :69,
+`_finalize` at :74) driven by
+`test-project/scripts/kotlin_probe_main_loop.kt` through `dev.py`'s `verify_main_loop_virtuals` (:540-556). Restating
+them as work would be wrong; the open item for each is the run, not the driver. `MovieWriter` remains expected not to
+be headless-drivable. Nothing in this list,
+and nothing in the sixteen code-only batches
+(P5-337／P5-338／P5-339×2／P5-341／P5-342／P5-343／P5-344／P5-345／P5-346a／P5-346b／P5-347a／P5-347b／P5-347c／P5-348b／P5-349／P5-347d),
+is accepted until they are built and run with their judgement lines going red→green, `dev.py check --headless` included.

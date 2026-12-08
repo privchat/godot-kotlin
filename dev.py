@@ -879,6 +879,15 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # line (unlike `sourceless_probe`, whose loader failure adds a wrapper line); the `after` run passes
         # `error_lines=0`, which is what makes the pair a claim about the image rather than about the file.
         "animation_node_children_probe": [r'Condition "E\.name\.is_empty\(\)" is true\. Continuing\.'],
+        # P5-347d (matrix 1.5): the three lines scene/animation_node_walk_host_probe.gd asks for, one refusal per
+        # cell. `start` prints the null-playback guard of `_start_children`
+        # (animation_node_state_machine.cpp:417, `ERR_FAIL_COND`), `start_stub` prints the engine's own Root/Nested
+        # message one line earlier in the same loop (:414, `ERR_FAIL_MSG`), and `travel` prints the travel arm's
+        # guard (:449, `ERR_FAIL_COND_V` — the same condition text with `Returning: false` appended). The second
+        # pattern therefore covers both `Condition` spellings, and the count below is what keeps a fourth refusal,
+        # or a `get_node` miss line from a host asked a name it lacks (:1375, :1570), from riding along.
+        "animation_node_walk_host_probe": [r'Condition "playback\.is_null\(\)" is true\.',
+                                           r"Root/Nested AnimationNodeStateMachine can't have path from parent AnimationNodeStateMachine\."],
         "editor_rebuild_probe": [r"Failed loading resource: res://scripts/late_probe\.kt"],
         # B7b asks for two lines in a debug engine and no more. Case E's `push_error` is the only way to make the
         # engine's own print path ask a language for its frames (`_err_print_error` →
@@ -13139,6 +13148,20 @@ PROBES = {
     "skeleton_modifier_probe": "SKELETON_MODIFIER_RESULT failures=0",
     "boolean_choice_probe": "BOOLEAN_CHOICE_RESULT failures=0",
     "animation_node_walk_probe": "ANIMATION_NODE_WALK_RESULT failures=0",
+    # P5-347d (matrix 1.5): the same virtual answered with a state machine, which is the answer the two child walkers
+    # of `AnimationNodeStateMachinePlayback` refuse instead of walking past. `AnimationNode::find_node_by_path`
+    # (scene/animation/animation_tree.cpp:461-471) hands each component to the *previous answer* as a receiver, and
+    # `AnimationNodeStateMachine::get_child_by_name` (animation_node_state_machine.cpp:1666-1668) is one of the four
+    # C++ classes that answer without chaining, so a scripted node whose answer is a NESTED machine puts a real
+    # `AnimationNodeStateMachine` in front of `_start_children` (:412-415) and `_travel_children` (:444-447) — both of
+    # which compare against GROUPED and then abandon the request. Which line prints is decided by the prefix, not the
+    # answer: the first prefix resolves to the scripted node itself (hop 1 is the top machine's `states` lookup), so
+    # `start` and `travel` fall to the null-playback refusals at :417 and :449 on a plain tree, and only the stubbed
+    # `start_stub` reaches the second prefix and the engine's own message at :414. Three lines, one per cell, and the
+    # travel arm's stub twin is excluded on purpose: `_travel_children` :454-455 then calls
+    # `playback->_start(p_process_state, anodesm.ptr())` with a null machine, and `_set_current`'s :208
+    # `p_state_machine->find_node_by_path(current)` dereferences it.
+    "animation_node_walk_host_probe": "ANIMATION_NODE_WALK_HOST_RESULT failures=0",
     "logger_virtuals_probe": "LOGGER_VIRTUALS_RESULT failures=0",
     "video_stream_virtuals_probe": "VIDEO_STREAM_VIRTUALS_RESULT failures=0",
     "audio_stream_virtuals_probe": "AUDIO_STREAM_VIRTUALS_RESULT failures=0",
@@ -13432,6 +13455,14 @@ RELEASE_ERROR_LINES = {
     "skeleton_modifier_probe": 0,
     "boolean_choice_probe": 0,
     "animation_node_walk_probe": 0,
+    # P5-347d: three refusals, and all three are plain `_err_print_error` calls — `ERR_FAIL_MSG`
+    # (core/error/error_macros.h:623-628, `Method/function failed.` plus the Root/Nested message at
+    # animation_node_state_machine.cpp:414) and `ERR_FAIL_COND` / `ERR_FAIL_COND_V` (:429-434, :469-474, printing
+    # `Condition "playback.is_null()" is true.` at :417 and the same text with `Returning: false` at :449). None of
+    # them is `_ED`-gated, unlike the `ERR_FAIL_COND_EDMSG` on `playback.start()`'s own grouped guard (:266) and the
+    # `ERR_FAIL_COND_V_EDMSG` of `AnimationNodeStateMachine::get_node`'s miss (:1375), neither of which these cells
+    # ask for. Same count on both variants, measured from the scene's derivation rather than copied.
+    "animation_node_walk_host_probe": 3,
     "logger_virtuals_probe": 0,
     "video_stream_virtuals_probe": 0,
     "audio_stream_virtuals_probe": 0,
@@ -15233,7 +15264,31 @@ def main():
         # ordinary build.
         run_scene("skeleton_modifier_probe", "skeleton-modifier-probe", expected="SKELETON_MODIFIER_RESULT failures=0", error_lines=0)
         run_scene("boolean_choice_probe", "boolean-choice-probe", expected="BOOLEAN_CHOICE_RESULT failures=0", error_lines=0)
+        # P5-347c/d (matrix 1.5): `AnimationNode._get_child_by_name` (animation_tree.h:194, bound cpp:580), the only
+        # virtual of this class whose answer is consumed as a *receiver* — `AnimationNode::find_node_by_path`
+        # (animation_tree.cpp:461-471) asks the previous answer for the next component and stops at the first null
+        # (:466-468), and its one product caller is `AnimationNodeStateMachinePlayback::_validate_path`
+        # (animation_node_state_machine.cpp:530-545), reached from `::process`'s request block at :767 and :784.
+        # Nothing in the scene prints: the requests all resolve their first component through the machine's own
+        # `states` (:1666-1668, silent), the intermediates are answered by the playback stubs the scene hands out
+        # (`Object::get` asks the script instance first, core/object/object.cpp:274-281), and the answered names never
+        # reach a `get_node` miss (:1375, :1570). The cells are the ask sequence read out of two scripted nodes —
+        # a plain two-hop walk, the GDScript twin, the six unusable answers (which leave the last hop untouched and
+        # move no ledger counter, because `Ref<T>::operator=(Variant)` class-tests through `Object::cast_to`,
+        # ref_counted.h:156-164), the two refusals of this binding's own table, the answer that ignores the asked
+        # name, the three C++ shadow hosts (blend tree cpp:1780-1782, blend spaces :57-63/:838-843) whose scripted
+        # node is asked once instead of twice, and the GROUPED answer that rewrites its own request (:536-542) so one
+        # node answers three times for a two-component path.
         run_scene("animation_node_walk_probe", "animation-node-walk-probe", expected="ANIMATION_NODE_WALK_RESULT failures=0", error_lines=0)
+        # P5-347d (matrix 1.5): the same virtual answered with an `AnimationNodeStateMachine`, which is the only
+        # answer shape the engine *refuses*: a NESTED machine resolving a request prefix trips
+        # `_start_children`'s `ERR_FAIL_MSG` (:414) when the prefix has a playback and its `ERR_FAIL_COND` (:417)
+        # when it has none, and the travel arm's twins at :446/:449. Two cells run unstubbed, where the prefix is the
+        # scripted node and the null-playback line is what prints, and one is stubbed one level deeper so the
+        # Root/Nested message itself appears. Three engine lines, each pinned by text above and by this count; the
+        # stubbed travel shape is left undone because :455 would hand a null machine to `_set_current`, whose :208
+        # dereferences it.
+        run_scene("animation_node_walk_host_probe", "animation-node-walk-host-probe", expected="ANIMATION_NODE_WALK_HOST_RESULT failures=0", error_lines=3)
         run_scene("logger_virtuals_probe", "logger-virtuals-probe", expected="LOGGER_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("video_stream_virtuals_probe", "video-stream-virtuals-probe", expected="VIDEO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", expected="AUDIO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
