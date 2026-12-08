@@ -9,6 +9,7 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
     private static readonly StringName[] Keys = [
         new("position"), new("modulate"), new("labels"), new("revision"), new("samples"),
         new("bytes"), new("integers"), new("floats"), new("doubles"), new("points"),
+        new("authored_text"), new("authored_name"), new("authored_path"),
     ];
     private EditorProperty _row;
     private GodotObject _target;
@@ -45,8 +46,16 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
             !float.IsFinite((float)floatValue) || !double.IsFinite(doubleValue) || !float.IsFinite((float)point))
             return false;
 
+        string[] labels = ["second", "", ProbeText(mode, "labels", "完")];
+        string text = ProbeText(mode, "text", "编辑\uFEFF🙂");
+        string name = ProbeText(mode, "name", "帧名");
+        string path = ProbeText(mode, "path", "Root/入口:属性");
+        if (!TextFits(text) || !TextFits(name) || !TextFits(path) || labels.Any(label => !TextFits(label)))
+            return false;
+        using var proposedName = new StringName(name);
+        using var proposedPath = new NodePath(path);
         (StringName Name, Variant Value)[] proposals = [
-            (mode == "duplicate" ? Keys[3] : Keys[2], new[] {"second", "", "完"}),
+            (mode == "duplicate" ? Keys[3] : Keys[2], labels),
             (Keys[0], new Vector2(mode == "nonfinite" ? float.PositiveInfinity : 1.25f, -3.5f)),
             (Keys[1], new Color(0.25f, 0.5f, 0.75f, 1)),
             (Keys[3], mode == "wrong" ? Variant.From(new StringName("wrong")) : Variant.From(9007199254740994L)),
@@ -61,6 +70,9 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
             (Keys[7], new[] {0.125f, (float)floatValue}),
             (Keys[8], new[] {-0.125, doubleValue}),
             (Keys[9], new[] {new Vector2((float)point, 0.5f)}),
+            (Keys[10], text),
+            (Keys[11], proposedName),
+            (Keys[12], proposedPath),
         ];
         if (proposals.Select(proposal => proposal.Name).Distinct().Count() != Keys.Length)
             return false;
@@ -93,6 +105,11 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
             history.CommitAction();
         }
     }
+
+    private static bool TextFits(string value) => !value.Contains('\0') && !value.StartsWith('\uFEFF');
+
+    private static string ProbeText(string mode, string field, string value) =>
+        mode == field + "_nul" ? value + "\0tail" : mode == field + "_bom" ? "\uFEFF" + value : value;
 
     public void dispose_reference() => Dispose();
 }

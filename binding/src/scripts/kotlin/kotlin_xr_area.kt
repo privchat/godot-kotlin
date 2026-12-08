@@ -4,6 +4,7 @@ import godot.api.XRInterface
 import godot.api.XRInterfaceExtension
 import godot.api.XRPose
 import godot.api.XRPositionalTracker
+import godot.api.XRServer
 import godot.api.asXRPositionalTrackerOrNull
 import godot.scripting.GodotObject
 import godot.scripting.Color
@@ -130,14 +131,24 @@ class KotlinXrArea : XRInterfaceExtension() {
         frameCount += 1
         if (frameTrackerId == 0L) return
         val tracker = GodotObject.wrap(frameTrackerId).asXRPositionalTrackerOrNull() ?: return
+        kotlin_publish_frame_pose(tracker, frameCount)
+    }
+
+    fun kotlin_publish_frame_pose(tracker: XRPositionalTracker, frame: Long) {
         tracker.setPose(
             StringName("fixture/grip"),
-            identityTransform.copy(origin = Vector3(frameCount.toDouble(), 2.0, -3.0)),
+            identityTransform.copy(origin = Vector3(frame.toDouble(), 2.0, -3.0)),
             Vector3(0.25, -0.5, 0.75),
             Vector3(-1.0, 0.5, 0.125),
             XRPose.TrackingConfidence.HIGH,
         )
     }
+
+    fun kotlin_invalidate_frame_pose(tracker: XRPositionalTracker, name: StringName) = tracker.invalidatePose(name)
+
+    fun kotlin_register_frame_tracker(tracker: XRPositionalTracker) = XRServer.addTracker(tracker)
+
+    fun kotlin_unregister_frame_tracker(tracker: XRPositionalTracker) = XRServer.removeTracker(tracker)
 
     fun kotlin_xr_numeric_mode(mode: Long) {
         numericMode = mode

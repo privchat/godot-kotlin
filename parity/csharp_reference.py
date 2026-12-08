@@ -2664,6 +2664,7 @@ def compare_xr_interface_extension(binary, project, env, dev):
     reference = project / "xr_interface_extension_probe.gd"
     reference.write_text(driver.read_text().replace("kotlin_xr_area.kt", "XrInterfaceExtensionReference.cs"))
     expected = [
+        "XR_INTERFACE_EXTENSION_TRACKING_TRANSITIONS found=true absent=true lost=true recovered=true detached=true replaced=true cleanup=true",
         "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
         "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
         "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",

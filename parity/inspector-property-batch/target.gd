@@ -9,3 +9,6 @@ extends Sprite2D
 @export var floats := PackedFloat32Array([0.25])
 @export var doubles := PackedFloat64Array([0.5])
 @export var points := PackedVector2Array([Vector2(1, 1)])
+@export var authored_text := "before"
+@export var authored_name := &"before"
+@export var authored_path := ^"Root/Before"

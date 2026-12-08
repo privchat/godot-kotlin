@@ -25,13 +25,17 @@ func _matches(target: Sprite2D, edited: bool, reloaded: bool = false) -> bool:
 			and target.get("integers") == PackedInt32Array([-2147483648, 2147483647]) \
 			and target.get("floats") == PackedFloat32Array([0.125, 16777216.0]) \
 			and target.get("doubles") == PackedFloat64Array([-0.125, wide_sample]) \
-			and target.get("points") == PackedVector2Array([Vector2(-3.25, 0.5)])
+			and target.get("points") == PackedVector2Array([Vector2(-3.25, 0.5)]) \
+			and target.get("authored_text") == "编辑\uFEFF🙂" and target.get("authored_name") == &"帧名" \
+			and target.get("authored_path") == ^"Root/入口:属性"
 	return target.position == Vector2(1, 2) and target.modulate == Color(0.125, 0.25, 0.5, 1) \
 		and target.get("labels") == PackedStringArray(["first"]) and target.get("revision") == 9007199254740993 \
 		and target.get("samples") == PackedInt64Array([9007199254740993]) \
 		and target.get("bytes") == PackedByteArray([5]) and target.get("integers") == PackedInt32Array([6]) \
 		and target.get("floats") == PackedFloat32Array([0.25]) and target.get("doubles") == PackedFloat64Array([0.5]) \
-		and target.get("points") == PackedVector2Array([Vector2(1, 1)])
+		and target.get("points") == PackedVector2Array([Vector2(1, 1)]) \
+		and target.get("authored_text") == "before" and target.get("authored_name") == &"before" \
+		and target.get("authored_path") == ^"Root/Before"
 
 
 func _external_actions(plugin: EditorInspectorPlugin, target: Sprite2D, manager: EditorUndoRedoManager, scene_id: int) -> Array[bool]:
@@ -120,7 +124,8 @@ func _run() -> void:
 		history_manager.clear_history(scene_id)
 		external = _external_actions(plugin, target, history_manager, scene_id)
 		var invalid_modes := ["wrong", "duplicate", "nonfinite", "wrong_packed", "unpacked",
-			"byte_low", "byte_high", "int_low", "int_high", "float_overflow", "float_nan", "double_infinity", "point_overflow"]
+			"byte_low", "byte_high", "int_low", "int_high", "float_overflow", "float_nan", "double_infinity", "point_overflow",
+			"text_nul", "text_bom", "name_nul", "name_bom", "path_nul", "path_bom", "labels_nul", "labels_bom"]
 		refused = true
 		for mode in invalid_modes:
 			var declined: bool = not plugin.call("submit", mode)

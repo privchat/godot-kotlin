@@ -88,9 +88,18 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
         _frameCount += 1;
         if (_frameTrackerId == 0 || InstanceFromId(_frameTrackerId) is not XRPositionalTracker tracker)
             return;
-        tracker.SetPose(FixtureGrip, new Transform3D(Basis.Identity, new Vector3(_frameCount, 2, -3)),
-            new Vector3(0.25f, -0.5f, 0.75f), new Vector3(-1, 0.5f, 0.125f), XRPose.TrackingConfidenceEnum.High);
+        kotlin_publish_frame_pose(tracker, _frameCount);
     }
+
+    public void kotlin_publish_frame_pose(XRPositionalTracker tracker, long frame) =>
+        tracker.SetPose(FixtureGrip, new Transform3D(Basis.Identity, new Vector3(frame, 2, -3)),
+            new Vector3(0.25f, -0.5f, 0.75f), new Vector3(-1, 0.5f, 0.125f), XRPose.TrackingConfidenceEnum.High);
+
+    public void kotlin_invalidate_frame_pose(XRPositionalTracker tracker, StringName name) => tracker.InvalidatePose(name);
+
+    public void kotlin_register_frame_tracker(XRPositionalTracker tracker) => XRServer.AddTracker((XRTracker)tracker);
+
+    public void kotlin_unregister_frame_tracker(XRPositionalTracker tracker) => XRServer.RemoveTracker((XRTracker)tracker);
 
     public override StringName _GetName() => InterfaceName;
     public override uint _GetCapabilities() => 26;

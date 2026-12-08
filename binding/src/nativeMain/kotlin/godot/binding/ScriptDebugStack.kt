@@ -436,6 +436,8 @@ private val inspectableListClasses = setOf(
 private val inspectableSetClasses = setOf(
     HashSet::class, LinkedHashSet::class, emptySet<Any?>()::class, setOf(Unit)::class,
 )
+internal fun isInspectableDebugSet(value: Set<*>): Boolean = value::class in inspectableSetClasses
+
 private val inspectableProgressionClasses = setOf(
     IntRange::class, LongRange::class, IntProgression::class, LongProgression::class,
     CharRange::class, CharProgression::class,
@@ -763,7 +765,7 @@ private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudge
         }
         is Set<*> -> {
             // Use the stored iteration order and never call author-defined Set accessors.
-            if (value::class !in inspectableSetClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
+            if (!isInspectableDebugSet(value)) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             if (!budget.enter(depth, value.size)) return null
             CValue.Items(value.map { debugCollectionItem(it, depth + 1, budget) ?: return null })
         }

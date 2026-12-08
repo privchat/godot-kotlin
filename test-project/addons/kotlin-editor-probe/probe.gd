@@ -20450,6 +20450,10 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		"fun pick(amount: Int): String {\n                return selected.choose(amount)\n            }\n            pick(7)")
 	var block_result_helper := extension.replace("val selected: CallbackLabel = topic.label",
 		"fun select(value: CallbackLabel): CallbackLabel { return value }\n        val selected = select(topic.label)")
+	var direct_helper := inferred_helper.replace("\n        val selected = select(topic.label)", "").replace(
+		"selected.choose(7)", "select(topic.label).choose(7)")
+	var direct_block_helper := block_result_helper.replace("\n        val selected = select(topic.label)", "").replace(
+		"selected.choose(7)", "select(topic.label).choose(7)")
 	var negated_guard := extension.replace("if (flags.enabled)", "if (!flags.enabled)")
 	var property := source.replace("selected.render(7)", "topic.label.caption")
 	var shadow := source.replace("val selected: CallbackLabel = topic.label", "val captured: OtherCallbackLabel = flags.other").replace(
@@ -20473,6 +20477,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 		[inferred_helper, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[inside_block_helper, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(amount)", "choose"],
 		[block_result_helper, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
+		[direct_helper, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "select(topic.label).choose(7)", "choose"],
+		[direct_block_helper, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "select(topic.label).choose(7)", "choose"],
 		[negated_guard, "ZCallbackNarrow.kt", "fun CallbackLabel.choose(value: Int)", "selected.choose(7)", "choose"],
 		[property, "CallbackLabel.kt", "val caption:", "topic.label.caption", "caption"],
 		[shadow, "OtherCallbackLabel.kt", "val caption:", "captured.caption", "caption"],
@@ -20492,6 +20498,8 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	var escaped_helper_return := await _authored_callback_nav_refused(editor, root,
 		inside_block_helper.replace("return selected.choose(amount)", "return@visit selected.choose(amount)"),
 		"selected.choose(amount)", "choose")
+	var wrong_helper_argument := await _authored_callback_nav_refused(editor, root,
+		direct_helper.replace("select(topic.label)", "select(flags.other)"), "select(flags.other).choose(7)", "choose")
 	var crossing_callback := """package proof.cbnav.user
 import proof.cbnav.model.*
 import proof.cbnav.dispatch.*
@@ -20526,9 +20534,11 @@ fun inspect(renderer: CallbackRenderer, input: CallbackTopic, policy: CallbackPo
 	print("KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=", matches,
 		" invisible=", invisible, " invalid_condition=", invalid_condition, " escaped_loop=", escaped_loop,
 		" invalid_assertion=", invalid_assertion, " escaped_parameter=", escaped_parameter,
-		" escaped_helper_return=", escaped_helper_return, " omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
+		" escaped_helper_return=", escaped_helper_return, " wrong_helper_argument=", wrong_helper_argument,
+		" omitted=", omitted, " disk=", unchanged, " over_budget=", budget)
 	_check(not matches.has(false) and invisible and invalid_condition and escaped_loop
-		and invalid_assertion and escaped_parameter and escaped_helper_return and omitted and unchanged and budget,
+		and invalid_assertion and escaped_parameter and escaped_helper_return and wrong_helper_argument
+		and omitted and unchanged and budget,
 		"authored callback navigation used an unproved source declaration")
 	editor.text = original
 	editor.tag_saved_version()

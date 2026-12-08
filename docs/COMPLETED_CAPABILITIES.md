@@ -1,5 +1,13 @@
 # Godot Kotlin 已具备能力
 
+- 超预算 CodeEdit 可沿回调内表达式体和块体局部函数的返回值，直接跳到准确的 Int 扩展重载。实参错型时拒绝。22 个精确跳转、8 个预期拒绝通过，保全缓冲区和磁盘。 [无头证据](../logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/manifest.json)
+
+- 官方 beta3 终端调试器可在元组和数组快照中读取受支持的标准 Set，保留迭代顺序、有界区间和空集合。超限和自定义 Set 按预期拒绝，作者访问器调用为零。四个停点共通过 82 项 Watch 检查，脚本结果不变。 [无头证据](../logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/manifest.json)
+
+- 批量属性编辑在原生转换前整批拒绝含 NUL 或以 BOM 开头的 String、StringName、NodePath 和打包字符串。两端八项新增拒绝通过，合法 Unicode 文本、内部 U+FEFF、撤销重做及场景保存重载通过。 [无头证据](../logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/manifest.json)
+
+- Kotlin 和 C# 通过 XRPositionalTracker 与 XRServer 的公开入口对照 XRController3D。核对姿态失效后的变换及速度保留、跟踪状态信号、同名设备替换与注销后隔离。 [无头证据](../logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/manifest.json)
+
 - 官方 beta3 无头 CodeEdit 可在带显式返回类型的块体局部函数内定位 Int 重载，并可沿该函数的返回类型定位后续成员。20 个精确跳转和 7 个拒绝通过，含跨局部函数的标签返回，草稿和磁盘保全。 [无头证据](../logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/manifest.json)
 
 - 官方 beta3 终端调试器可在 Kotlin 元组、数组和有界映射内查看打包数组，保留 Variant 类型、Int64 精度、字符串和向量。元素和文本超限时拒绝整个快照。四个停点的 73 项 Watch 检查通过，原脚本结果不变。 [无头证据](../logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/manifest.json)

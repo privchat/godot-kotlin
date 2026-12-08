@@ -1201,12 +1201,18 @@ public final class SourceLookupShape {
             if (receiver instanceof KtCallExpression call) {
                 if (!call.getLambdaArguments().isEmpty() || call.getValueArguments().stream()
                         .anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression)) return false;
-                if (!computedCallable(call.getCalleeExpression())
-                        && call.getTypeArguments().isEmpty()
-                        && (authoredLambdaBody || owner != null || delegateValue
-                            || !(call.getCalleeExpression() instanceof KtNameReferenceExpression factory)
-                            || (binding(factory.getReferencedName()) == null
-                                && !importedReceiver(factory) && !unimportedFactory(factory)))) return false;
+                var callee = call.getCalleeExpression();
+                if (!computedCallable(callee) && call.getTypeArguments().isEmpty()) {
+                    if (!(callee instanceof KtNameReferenceExpression factory)) return false;
+                    var bound = binding(factory.getReferencedName());
+                    if (authoredLambdaBody) {
+                        // The declaration has already been walked in this callback's lexical scope.
+                        if (bound == null || !bound.namedFunction()) return false;
+                    } else if (owner != null || delegateValue
+                            || (bound == null && !importedReceiver(factory) && !unimportedFactory(factory))) {
+                        return false;
+                    }
+                }
                 if (!expression(call, false, depth + 1)) return false;
                 receiverChain = true;
                 return true;

@@ -40,6 +40,7 @@ class InspectorPropertyBatch internal constructor(
      * must appear once; proposals are applied in registration order. Native setter semantics still apply.
      * Packed byte and Int32 elements must fit the engine's widths. Floating and math values must remain finite
      * in their native representation.
+     * Text values containing NUL or starting with a byte-order mark are refused before native conversion.
      * Call outside manually opened actions. Godot does not expose a context-free action with no operations yet.
      * A global redo entry is also refused because it can be an uncommitted global action on beta3.
      */
@@ -162,9 +163,9 @@ internal fun inspectorEditValue(value: Any?, expected: Long): CValue? {
         is SArg.Flag -> GDEXTENSION_VARIANT_TYPE_BOOL
         is SArg.Number -> GDEXTENSION_VARIANT_TYPE_INT
         is SArg.Decimal -> if (snapshot.value.isFinite()) GDEXTENSION_VARIANT_TYPE_FLOAT else return null
-        is SArg.Text -> GDEXTENSION_VARIANT_TYPE_STRING
-        is SArg.Name -> GDEXTENSION_VARIANT_TYPE_STRING_NAME
-        is SArg.Path -> GDEXTENSION_VARIANT_TYPE_NODE_PATH
+        is SArg.Text -> if (inspectorTextFits(snapshot.value)) GDEXTENSION_VARIANT_TYPE_STRING else return null
+        is SArg.Name -> if (inspectorTextFits(snapshot.value)) GDEXTENSION_VARIANT_TYPE_STRING_NAME else return null
+        is SArg.Path -> if (inspectorTextFits(snapshot.path)) GDEXTENSION_VARIANT_TYPE_NODE_PATH else return null
         is SArg.Math -> {
             if (!snapshot.mathKind.integer && snapshot.components.any { !it.toFloat().isFinite() }) return null
             snapshot.mathKind.variantType
@@ -198,6 +199,9 @@ private fun inspectorPackedValuesFit(snapshot: SArg.Packed): Boolean = when (sna
         ((it as? CValue.Prop)?.value as? MathPropValue)?.components()?.all { component -> component.toFloat().isFinite() } == true
     }
     GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY -> snapshot.items.all { it is CValue.Number }
-    GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY -> snapshot.items.all { it is CValue.Text }
+    GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY -> snapshot.items.all { it is CValue.Text && inspectorTextFits(it.value) }
     else -> false
 }
+
+// Godot's UTF-8 decoder stops at NUL and skips a leading BOM even when given the exact byte length.
+private fun inspectorTextFits(value: String): Boolean = '\u0000' !in value && value.firstOrNull() != '\uFEFF'

@@ -8,6 +8,7 @@ import godot.scripting.Godot
 import godot.scripting.GodotObject
 import godot.scripting.InspectorPropertyBatch
 import godot.scripting.InspectorPropertyEdit
+import godot.scripting.NodePath
 import godot.scripting.PackedArray
 import godot.scripting.PackedInt32Array
 import godot.scripting.PackedInt64Array
@@ -30,8 +31,11 @@ class KotlinInspectorPropertyBatch : EditorInspectorPlugin() {
     private val floatsKey = StringName("floats")
     private val doublesKey = StringName("doubles")
     private val pointsKey = StringName("points")
+    private val textKey = StringName("authored_text")
+    private val nameKey = StringName("authored_name")
+    private val pathKey = StringName("authored_path")
     private val keys = listOf(positionKey, colorKey, labelsKey, revisionKey, samplesKey,
-        bytesKey, integersKey, floatsKey, doublesKey, pointsKey)
+        bytesKey, integersKey, floatsKey, doublesKey, pointsKey, textKey, nameKey, pathKey)
     private var batch: InspectorPropertyBatch? = null
 
     fun _can_handle(value: GodotObject?): Boolean = value?.hasMeta(marker) == true
@@ -48,7 +52,7 @@ class KotlinInspectorPropertyBatch : EditorInspectorPlugin() {
 
     fun submit(mode: String): Boolean {
         val delta = if (mode == "nonfinite") Double.POSITIVE_INFINITY else 1.25
-        val labels = listOf("second", "", "完")
+        val labels = listOf("second", "", probeText(mode, "labels", "完"))
         val samples = listOf(Long.MIN_VALUE, 9007199254740995L, Long.MAX_VALUE)
         val byte = when (mode) {
             "byte_low" -> -1L
@@ -85,6 +89,15 @@ class KotlinInspectorPropertyBatch : EditorInspectorPlugin() {
             InspectorPropertyEdit(floatsKey, PackedArray.float32(listOf(0.125, float))),
             InspectorPropertyEdit(doublesKey, PackedArray.float64(listOf(-0.125, double))),
             InspectorPropertyEdit(pointsKey, PackedArray.vector2(listOf(Vector2(point, 0.5)))),
+            InspectorPropertyEdit(textKey, probeText(mode, "text", "编辑\uFEFF🙂")),
+            InspectorPropertyEdit(nameKey, StringName(probeText(mode, "name", "帧名"))),
+            InspectorPropertyEdit(pathKey, NodePath(probeText(mode, "path", "Root/入口:属性"))),
         )) == true
+    }
+
+    private fun probeText(mode: String, field: String, value: String): String = when (mode) {
+        field + "_nul" -> "$value\u0000tail"
+        field + "_bom" -> "\uFEFF$value"
+        else -> value
     }
 }

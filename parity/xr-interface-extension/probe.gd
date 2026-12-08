@@ -134,6 +134,58 @@ func _frame_pose_matches(tracker: XRPositionalTracker, frame: int) -> bool:
 		and pose.tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_HIGH
 
 
+func _tracking_transitions(interface: XRInterfaceExtension, tracker: XRPositionalTracker, tracker_name: StringName) -> bool:
+	var grip := &"fixture/grip"
+	var controller := XRController3D.new()
+	controller.set_tracker(tracker_name)
+	controller.set_pose_name(grip)
+	var events: Array[bool] = []
+	var on_tracking_changed := func(tracked: bool): events.append(tracked)
+	controller.tracking_changed.connect(on_tracking_changed)
+
+	interface.call("kotlin_publish_frame_pose", tracker, 11)
+	var pose := tracker.get_pose(grip)
+	var found := pose != null and controller.get_has_tracking_data() and controller.get_pose() == pose \
+		and events == [true] and _frame_pose_matches(tracker, 11)
+	var held_transform := controller.transform
+	interface.call("kotlin_invalidate_frame_pose", tracker, &"fixture/unpublished")
+	var absent := tracker.get_pose(&"fixture/unpublished") == null and controller.get_has_tracking_data() \
+		and events == [true]
+	interface.call("kotlin_invalidate_frame_pose", tracker, grip)
+	var lost := pose != null and tracker.get_pose(grip) == pose and not pose.has_tracking_data \
+		and not controller.get_has_tracking_data() and controller.transform == held_transform \
+		and pose.transform == Transform3D(Basis.IDENTITY, Vector3(11, 2, -3)) \
+		and pose.linear_velocity == Vector3(0.25, -0.5, 0.75) and pose.angular_velocity == Vector3(-1, 0.5, 0.125) \
+		and pose.tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_HIGH and events == [true, false]
+	interface.call("kotlin_publish_frame_pose", tracker, 12)
+	var recovered := pose != null and controller.get_pose() == pose and controller.get_has_tracking_data() \
+		and controller.transform != held_transform and _frame_pose_matches(tracker, 12) and events == [true, false, true]
+
+	interface.call("kotlin_unregister_frame_tracker", tracker)
+	var detached := XRServer.get_tracker(tracker_name) == null and not controller.get_has_tracking_data() \
+		and controller.get_pose() == null and events == [true, false, true, false]
+	interface.call("kotlin_publish_frame_pose", tracker, 13)
+	var still_detached := _frame_pose_matches(tracker, 13) and not controller.get_has_tracking_data() \
+		and controller.get_pose() == null and events == [true, false, true, false]
+
+	var replacement := XRPositionalTracker.new()
+	replacement.name = tracker_name
+	replacement.type = XRServer.TRACKER_CONTROLLER
+	interface.call("kotlin_publish_frame_pose", replacement, 23)
+	interface.call("kotlin_register_frame_tracker", replacement)
+	var replaced := XRServer.get_tracker(tracker_name) == replacement and controller.get_has_tracking_data() \
+		and controller.get_pose() == replacement.get_pose(grip) and controller.get_pose() != pose \
+		and _frame_pose_matches(replacement, 23) and events == [true, false, true, false, true]
+	interface.call("kotlin_unregister_frame_tracker", replacement)
+	var cleaned := XRServer.get_tracker(tracker_name) == null and controller.get_pose() == null \
+		and not controller.get_has_tracking_data() and events == [true, false, true, false, true, false]
+	controller.tracking_changed.disconnect(on_tracking_changed)
+	controller.free()
+	print("XR_INTERFACE_EXTENSION_TRACKING_TRANSITIONS found=", found, " absent=", absent, " lost=", lost,
+		" recovered=", recovered, " detached=", detached and still_detached, " replaced=", replaced, " cleanup=", cleaned)
+	return found and absent and lost and recovered and detached and still_detached and replaced and cleaned
+
+
 func _frame_lifecycle(interface: XRInterfaceExtension) -> Dictionary:
 	var tracker := XRPositionalTracker.new()
 	var tracker_name := &"/user/godot-kotlin-frame-fixture"
@@ -172,11 +224,11 @@ func _frame_lifecycle(interface: XRInterfaceExtension) -> Dictionary:
 		and _frame_pose_matches(tracker, resumed)
 	interface.uninitialize()
 	interface.call("kotlin_set_frame_tracker", null)
-	XRServer.remove_tracker(tracker)
+	var transitions := _tracking_transitions(interface, tracker, tracker_name)
 	XRServer.primary_interface = previous
 	var cleaned := XRServer.get_tracker(tracker_name) == null and XRServer.primary_interface == previous
 	return {"registered": registered, "idle": no_ticks, "dispatched": dispatched, "stopped": stopped,
-		"restarted": restarted, "unregistered": unregistered, "cleaned": cleaned}
+		"restarted": restarted, "unregistered": unregistered, "cleaned": cleaned, "transitions": transitions}
 
 
 func _probe() -> void:
@@ -266,7 +318,7 @@ func _probe() -> void:
 		" keep_height=", head_pose.keep_height, " unrouted=", head_pose.unrouted,
 		" restored=", head_pose.restored, " reset=", head_pose_reset)
 	passed = passed and frames.registered and frames.idle and frames.dispatched and frames.stopped \
-		and frames.restarted and frames.unregistered and frames.cleaned
+		and frames.restarted and frames.unregistered and frames.cleaned and frames.transitions
 	print("XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=", frames.registered, " idle=", frames.idle,
 		" pose=", frames.dispatched, " stopped=", frames.stopped, " restarted=", frames.restarted,
 		" removed=", frames.unregistered, " cleanup=", frames.cleaned)

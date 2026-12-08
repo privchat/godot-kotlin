@@ -11299,6 +11299,15 @@ class BreakStore : GodotScript() {
         val packedArray = arrayOf(godot.scripting.PackedArray.strings(listOf("alpha", "β")))
         val oversizedPacked = Pair(godot.scripting.PackedInt64Array(List(63) { it.toLong() }), 7)
         val oversizedPackedText = arrayOf(godot.scripting.PackedStringArray(listOf("x".repeat(4097))))
+        val setTuple = Triple(linkedSetOf(9L, 2L, 5L), setOf("雪"), mapOf("empty" to emptySet<Int>()))
+        val setArray = arrayOf(linkedSetOf(3..4, 7..8))
+        val oversizedSet = Pair(linkedSetOf(*Array(63) { it }), 7)
+        val customSet = object : Set<Int> by emptySet() {
+            override val size: Int get() { reads++; return 0 }
+            override fun iterator(): Iterator<Int> { reads++; return emptySet<Int>().iterator() }
+        }
+        val rejectedSet = Pair(customSet, 7)
+        check(setTuple.first.size == 3 && setArray.size == 1 && oversizedSet.second == rejectedSet.second)
         check(packedTuple.first.size == 2 && packedArray.size == 1 &&
             oversizedPacked.first.values.last() == 62L && oversizedPackedText.size == 1)
         check(tuple.first.first == 1 && array.size == 2 && oversizedArray.size == 1 && unavailableTuple.second == 7)

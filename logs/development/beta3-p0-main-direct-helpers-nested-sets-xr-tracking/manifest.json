@@ -1,0 +1,254 @@
+{
+  "base_commit": "5216438c55d56562cb2452d699a50205df640877",
+  "scope": "Focused macOS Apple Silicon headless verification. Both export configurations and the ten-step suite were verified on f0c6096e5, prior to these changes.",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "e6266f36637a839700cbd102e9470cb6bc22899aa115bc42221423da6e43c1c2",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "3d7140e6b246c0a237c9c6e4b2e7c27ebdb8b5e1620ee4fac80959d5c1649bd1",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "a94c3a3c73a2ec932759199d42c68e85e70df48275192336be381954e3bd5760",
+    "binding/src/nativeMain/kotlin/godot/scripting/InspectorPropertyBatch.kt": "de77105232e6033d91ffdc6109f166f045208360211826e92586beeb0d5b10b7",
+    "binding/src/scripts/kotlin/break_store.kt": "489067d75a46c49e43f7f6ff50ada535e6ee937177c6d46a532ddf9c95400a82",
+    "binding/src/scripts/kotlin/kotlin_inspector_property_batch.kt": "90bbd223fae55586672f2fb5cb69bff68833948741953cdaade3f7f330b56c1c",
+    "binding/src/scripts/kotlin/kotlin_xr_area.kt": "b2a615742f48ff857014d7388d9a4d062061f4c01f276b33f95616a8d61a7bce",
+    "parity/csharp-reference/scripts/InspectorPropertyBatchReference.cs": "f179779f6929e37d70678d10f3e47127ab2579674ff835885b39483af0676b50",
+    "parity/csharp-reference/scripts/XrInterfaceExtensionReference.cs": "19fa807e9f7850cbcb95e2a09c062095ee86a086a627105cb36ebbd64e19d08e",
+    "parity/csharp_reference.py": "95bd76185635c360b590cecca45d9f01a6b1b6771d012bf79f2c2e2863ac3ae7",
+    "parity/debugger_signed_ranges.py": "b621c8fc023a89bcbbb266a44426066fe4e3e316d5f98f898b0e84e5fdfe17ec",
+    "parity/inspector-property-batch/probe.gd": "cb19b6e3d7cf9150f1903160d107304f064ec81698cc99f504937c1b52679bf9",
+    "parity/inspector-property-batch/target.gd": "6ce42db8e95293c4339ae4fdf3e7767e6b7275a6cba9d408cb56c7031661519c",
+    "parity/xr-interface-extension/probe.gd": "36ad5f0fac37862e32384bb735f4d82bdb4b8cb6b2828d33fc7ccb15fc697c78",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "33328a87462e61313cf9b1d3bfe0ae2758cfce6fb185c1c219e059bea639c959"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "editor_helper": "./binding/gradlew -p binding --console=plain editorCompletionPluginJar",
+    "native_build": "python3 -u dev.py build",
+    "callback_navigation": "python3 -B parity/editor_tooling.py --only kbudgetauthoredcallbacknavigation",
+    "inspector": "python3 -u parity/inspector-property-batch/run.py binding/build/p0-main-direct-helpers-nested-sets-xr-tracking/inspector",
+    "xr": "parity.csharp_reference.main() --only-xr-interface-extension (harness working files redirected into binding/build/p0-main-direct-helpers-nested-sets-xr-tracking)",
+    "debugger": "python3 -u parity/debugger_signed_ranges.py --log logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/debugger-engine.log"
+  },
+  "exit_codes": {
+    "native-build": 0,
+    "callback-navigation": 0,
+    "inspector": 0,
+    "xr": 0,
+    "debugger": 0
+  },
+  "editor_completion_jar_sha256": "c039505a4c9b487ab38880e064440ceba794e8d220009f4e5850464c8a628ee7",
+  "kotlin_runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "a770ca5e5ab7b936607226553c576d6e243655174c9494ba6a986c4137ef332e",
+      "built_library_sha256": "a770ca5e5ab7b936607226553c576d6e243655174c9494ba6a986c4137ef332e"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "a770ca5e5ab7b936607226553c576d6e243655174c9494ba6a986c4137ef332e",
+      "built_library_sha256": "a770ca5e5ab7b936607226553c576d6e243655174c9494ba6a986c4137ef332e"
+    },
+    "unchanged": true
+  },
+  "csharp_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "callback_navigation": {
+    "rows": [
+      "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true] invisible=true invalid_condition=true escaped_loop=true invalid_assertion=true escaped_parameter=true escaped_helper_return=true wrong_helper_argument=true omitted=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0"
+    ],
+    "exact_targets": 22,
+    "expected_refusals": 8
+  },
+  "inspector": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.3,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-property-batch-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.0,
+      "trace": [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-property-batch-csharp.log",
+      "callbacks": "",
+      "saved_artifact": {
+        "file": "inspector-property-batch-csharp-saved.tscn",
+        "sha256": "e1b953be9daf3544cde51c86750587a44bf2b26e747e52b58d7b23b7e0440b6b"
+      },
+      "history": {
+        "grouped_actions": 1,
+        "raw_actions": 2,
+        "raw_first_undo_partial": true
+      },
+      "pending": {
+        "scene_preserved": true,
+        "global_preserved": true,
+        "global_redo_preserved": true,
+        "unassigned_unobservable": true
+      },
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-property-batch-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.6,
+      "trace": [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-property-batch-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "saved_artifact": {
+        "file": "inspector-property-batch-kotlin-saved.tscn",
+        "sha256": "dbfcfd65c67bef7812745caca4a920f1f160851e5769d8ad3130cedea89a3fa7"
+      },
+      "history": {
+        "grouped_actions": 1,
+        "raw_actions": 2,
+        "raw_first_undo_partial": true
+      },
+      "pending": {
+        "scene_preserved": true,
+        "global_preserved": true,
+        "global_redo_preserved": true,
+        "unassigned_unobservable": true
+      },
+      "passed": true
+    }
+  },
+  "xr": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_TRACKING_TRANSITIONS found=true absent=true lost=true recovered=true detached=true replaced=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_HEAD_POSE query=true full_reset=true keep_height=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=true idle=true pose=true stopped=true restarted=true removed=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [],
+      "view_inputs": [],
+      "log": "csharp-reference-xr-interface-extension-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.0,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_TRACKING_TRANSITIONS found=true absent=true lost=true recovered=true detached=true replaced=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_HEAD_POSE query=true full_reset=true keep_height=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=true idle=true pose=true stopped=true restarted=true removed=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [
+        "XR_NUMERIC_KOTLIN high_refused=true low_refused=true exact_max=true"
+      ],
+      "view_inputs": [
+        "XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=true"
+      ],
+      "log": "csharp-reference-xr-interface-extension-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "native_only": {
+    "build_gate": "verifyNativeOnly: 3242 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "debug_linkage": [
+      "\t/Users/brian/projects/MMORPG/godot-kotlin/binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib (compatibility version 0.0.0, current version 0.0.0)",
+      "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)",
+      "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+      "\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)",
+      "\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.1.8)",
+      "\t/usr/lib/libresolv.9.dylib (compatibility version 1.0.0, current version 1.0.0)",
+      "\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.1.8)"
+    ]
+  },
+  "debugger": {
+    "engine_exit": 0,
+    "stops": 4,
+    "watches": 82,
+    "runtime_preserved": true
+  },
+  "archive_sha256": "f5284f87cc6cd8bfbd74df8f0f1397c68721b8aa315ff35609c7184493231df7",
+  "archive_members_sha256": {
+    "run/callback-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/callback-navigation.log": "649c2776c355ffae349e43dfe796361f5dc116b9cd67d984d66c9d4614043dca",
+    "run/codeedit-engine.log": "9cbf8a45cfdb9684bfa4f2c83f33c6aaa92f50b84e0abc3ab206764ffa7c956b",
+    "run/debugger-engine.log": "cbdadd52a5a22a3d38cdd93c9459707d0a95e53324ee61ff27d5eaa37535a3c0",
+    "run/debugger-engine.sha256": "be43ae08837c9c18b64fca43e30db10dcbdfbc3fb8f325514947afcd11912a16",
+    "run/debugger-run.log": "85cc20c64f1050e86a984323f3a9a4d7acc4f3179ed1b074e0a3a43db54a69ae",
+    "run/debugger.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/editor-helper-build.log": "0285715168f1b8aec7eefaef4000e40c783fe473ff8b0620ce2eef0c16f9d46f",
+    "run/inspector-run.log": "5f4e6294674d45e5e6d02dfdabf8727b2820bbe8a6209b6029aa812fa0600e01",
+    "run/inspector.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/native-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/native-build.log": "963d7e4b5fccbd7366db61a26aca6a7ae94541fa2723661d01b1abc34b235689",
+    "run/native-linkage.log": "3e7cf0726efa3891ec236aa91241be0d57a33036e15411080119e75576b352f1",
+    "run/xr-run.log": "92b9d6a245f86a3a043d31bafe591d28965ff7ab57043459c2158ae90938df08",
+    "run/xr.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/build.log": "117c9ab82f9b6fff310fbc0c93b02fb0ea61e79c54009eda5e47296904a85480",
+    "native/deployment.json": "1c8952c1fcaf17e109373942765f4f0f66496319a070cfd735e9949556fd90c0",
+    "xr/csharp-reference-build.log": "877040f99d1fa582c9b7fb8b5996a53452654981f9d7a20262f451cd3697a714",
+    "xr/csharp-reference-codesign.log": "9675d39cb99d4a8d44aa6716367c34b8c2effb0ee9454349d576a7e65eaa876c",
+    "xr/csharp-reference-import.log": "20f96ab246acf07563742e21f16b00e4c8ce050888b2b5202fe5dfcaa3cd3da9",
+    "xr/csharp-reference-xr-interface-extension-csharp.log": "8acf44269ede249bc5835c0639ab670ab58d4c01f98b93593a55d6aefb0609ce",
+    "xr/csharp-reference-xr-interface-extension-kotlin.log": "2a2f9e82b3afed23baaf495611dbb040f71093fe5871e7d0ff50bcb93845a469",
+    "xr/csharp-reference-xr-interface-extension.json": "5cc57ad204715df575f3fabbf6ab7287a1c4553c66a94cd2a77e24a05bca5a7a",
+    "inspector/csharp-reference-codesign.log": "aeb0d37051bb82906fcfc8f321618b25f927f2957ebe0cbb4cf35f65d52e12a6",
+    "inspector/csharp-reference-inspector-property-batch-csharp-warmup.log": "2b99647e71ec466833a3b89ae1043ac0b5e72badcca4ca2e7312a370f1329d1a",
+    "inspector/csharp-reference-inspector-property-batch-csharp.log": "2e9aacbd1499839c41304b160dbf1b6168da9a194139e1c411fe6101007d29e6",
+    "inspector/csharp-reference-inspector-property-batch-kotlin-warmup.log": "96a05af2cc1a0120ccd2bb746bc19dc978c45e0d90cb2f2cd8ca00ff71c0a224",
+    "inspector/csharp-reference-inspector-property-batch-kotlin.log": "d093b431b344479b349ad53a6be9b273e8938e6c032f392d74e4d60dcda6aa5a",
+    "inspector/dotnet-build.log": "663a5d0e76a08669722aac81f99ae70f09fb4bf4d9528b0352e13a89c74141d1",
+    "inspector/inspector-property-batch-csharp-saved.tscn": "e1b953be9daf3544cde51c86750587a44bf2b26e747e52b58d7b23b7e0440b6b",
+    "inspector/inspector-property-batch-kotlin-saved.tscn": "dbfcfd65c67bef7812745caca4a920f1f160851e5769d8ad3130cedea89a3fa7",
+    "inspector/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "inspector/result.json": "90218af2dd92680bc3cbf22bf5f63a4da72aa1080827428869d6580b8cedf5d0"
+  }
+}
