@@ -125,6 +125,60 @@ func _head_pose(interface: XRInterfaceExtension) -> Dictionary:
 	return result
 
 
+func _frame_pose_matches(tracker: XRPositionalTracker, frame: int) -> bool:
+	var pose := tracker.get_pose(&"fixture/grip")
+	return pose != null and pose.has_tracking_data \
+		and pose.transform == Transform3D(Basis.IDENTITY, Vector3(frame, 2, -3)) \
+		and pose.linear_velocity == Vector3(0.25, -0.5, 0.75) \
+		and pose.angular_velocity == Vector3(-1, 0.5, 0.125) \
+		and pose.tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_HIGH
+
+
+func _frame_lifecycle(interface: XRInterfaceExtension) -> Dictionary:
+	var tracker := XRPositionalTracker.new()
+	var tracker_name := &"/user/godot-kotlin-frame-fixture"
+	tracker.name = tracker_name
+	tracker.type = XRServer.TRACKER_CONTROLLER
+	XRServer.add_tracker(tracker)
+	var registered := XRServer.get_tracker(tracker_name) == tracker
+	interface.call("kotlin_set_frame_tracker", tracker)
+	var previous: XRInterface = XRServer.primary_interface
+	XRServer.primary_interface = null
+
+	await process_frame
+	await process_frame
+	var idle: int = interface.call("kotlin_xr_frame_count")
+	var no_ticks := idle == 0 and tracker.get_pose(&"fixture/grip") == null
+	var initialized := interface.initialize()
+	await process_frame
+	await process_frame
+	var active: int = interface.call("kotlin_xr_frame_count")
+	var dispatched := initialized and active > idle and _frame_pose_matches(tracker, active)
+
+	interface.uninitialize()
+	await process_frame
+	await process_frame
+	var stopped: bool = interface.call("kotlin_xr_frame_count") == active and _frame_pose_matches(tracker, active)
+	var reinitialized := interface.initialize()
+	await process_frame
+	await process_frame
+	var resumed: int = interface.call("kotlin_xr_frame_count")
+	var restarted := reinitialized and resumed > active and _frame_pose_matches(tracker, resumed)
+
+	XRServer.remove_interface(interface)
+	await process_frame
+	await process_frame
+	var unregistered: bool = interface.is_initialized() and interface.call("kotlin_xr_frame_count") == resumed \
+		and _frame_pose_matches(tracker, resumed)
+	interface.uninitialize()
+	interface.call("kotlin_set_frame_tracker", null)
+	XRServer.remove_tracker(tracker)
+	XRServer.primary_interface = previous
+	var cleaned := XRServer.get_tracker(tracker_name) == null and XRServer.primary_interface == previous
+	return {"registered": registered, "idle": no_ticks, "dispatched": dispatched, "stopped": stopped,
+		"restarted": restarted, "unregistered": unregistered, "cleaned": cleaned}
+
+
 func _probe() -> void:
 	var script := load(SOURCE) as Script
 	var interface := script.new() as XRInterfaceExtension if script and script.can_instantiate() else null
@@ -188,7 +242,7 @@ func _probe() -> void:
 	var reopened := interface.initialize() and interface.get_system_info() == expected \
 		and interface.get_play_area_mode() == XRInterface.XR_PLAY_AREA_SITTING
 	interface.uninitialize()
-	XRServer.remove_interface(interface)
+	var frames: Dictionary = await _frame_lifecycle(interface)
 	interface = null
 	await _collect_wrappers()
 	var cleaned := XRServer.get_interface_count() == count and not is_instance_id_valid(id)
@@ -211,6 +265,11 @@ func _probe() -> void:
 	print("XR_INTERFACE_EXTENSION_HEAD_POSE query=", head_pose.query, " full_reset=", head_pose.full_reset,
 		" keep_height=", head_pose.keep_height, " unrouted=", head_pose.unrouted,
 		" restored=", head_pose.restored, " reset=", head_pose_reset)
+	passed = passed and frames.registered and frames.idle and frames.dispatched and frames.stopped \
+		and frames.restarted and frames.unregistered and frames.cleaned
+	print("XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=", frames.registered, " idle=", frames.idle,
+		" pose=", frames.dispatched, " stopped=", frames.stopped, " restarted=", frames.restarted,
+		" removed=", frames.unregistered, " cleanup=", frames.cleaned)
 	print("XR_INTERFACE_EXTENSION_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
 

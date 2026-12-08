@@ -13,6 +13,7 @@ import godot.api.getParent
 import godot.api.getPropertyList
 import godot.api.hasConnections
 import godot.binding.CValue
+import godot.binding.MathPropValue
 import godot.binding.NodeAccess
 import godot.binding.SArg
 import godot.binding.containerValue
@@ -37,6 +38,8 @@ class InspectorPropertyBatch internal constructor(
     /**
      * Validate the whole row before asking the Inspector to commit its native undo action. Each registered field
      * must appear once; proposals are applied in registration order. Native setter semantics still apply.
+     * Packed byte and Int32 elements must fit the engine's widths. Floating and math values must remain finite
+     * in their native representation.
      * Call outside manually opened actions. Godot does not expose a context-free action with no operations yet.
      * A global redo entry is also refused because it can be an uncommitted global action on beta3.
      */
@@ -166,7 +169,7 @@ internal fun inspectorEditValue(value: Any?, expected: Long): CValue? {
             if (!snapshot.mathKind.integer && snapshot.components.any { !it.toFloat().isFinite() }) return null
             snapshot.mathKind.variantType
         }
-        is SArg.Packed -> snapshot.packedType
+        is SArg.Packed -> if (inspectorPackedValuesFit(snapshot)) snapshot.packedType else return null
         else -> return null
     }
     if (type.toLong() != expected) return null
@@ -175,4 +178,26 @@ internal fun inspectorEditValue(value: Any?, expected: Long): CValue? {
         is SArg.Packed -> CValue.Packed(snapshot.packedType, snapshot.items)
         else -> containerValue(value)
     }
+}
+
+private fun inspectorPackedValuesFit(snapshot: SArg.Packed): Boolean = when (snapshot.packedType) {
+    GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY -> snapshot.items.all {
+        (it as? CValue.Number)?.value?.let { value -> value in 0L..255L } == true
+    }
+    GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY -> snapshot.items.all {
+        (it as? CValue.Number)?.value?.let { value -> value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() } == true
+    }
+    GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY -> snapshot.items.all {
+        (it as? CValue.Decimal)?.value?.toFloat()?.isFinite() == true
+    }
+    GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY -> snapshot.items.all {
+        (it as? CValue.Decimal)?.value?.isFinite() == true
+    }
+    GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+    GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY -> snapshot.items.all {
+        ((it as? CValue.Prop)?.value as? MathPropValue)?.components()?.all { component -> component.toFloat().isFinite() } == true
+    }
+    GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY -> snapshot.items.all { it is CValue.Number }
+    GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY -> snapshot.items.all { it is CValue.Text }
+    else -> false
 }

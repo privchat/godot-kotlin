@@ -1,0 +1,259 @@
+{
+  "base_commit": "42acdae0c6d02ecb210c00c7b76e0e6469d64347",
+  "scope": "Focused macOS Apple Silicon headless verification. Both export configurations and the ten-step suite were verified on f0c6096e5, prior to these changes.",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "7891580767b26a24ac48773eb21356896be847ce05ba72fc29728da2573ad784",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "b2f2ac29bc47df0fb4b836ee388c5df3c59edcc6df135a22eff9d02342188c5a",
+    "binding/src/nativeMain/kotlin/godot/scripting/InspectorPropertyBatch.kt": "0dd9337b6220272263988178709db660c72e323e5dac10c9b8ce1e125f7bb2b8",
+    "binding/src/scripts/kotlin/break_store.kt": "677ce39cedd96a39d8f5ef4f56a6a6f3d7169bcd7e71002718f382b97d695075",
+    "binding/src/scripts/kotlin/kotlin_inspector_property_batch.kt": "605ed75c0470c0003fcfce52d0f596766a4ea4e7de27319800dd4c26ff476a7a",
+    "binding/src/scripts/kotlin/kotlin_xr_area.kt": "f5ae41da902efe0e7252aa5452574071828fc8e99cfe6315c7db4f71a269fc58",
+    "parity/csharp-reference/scripts/InspectorPropertyBatchReference.cs": "c12c5022b7186a33ae13beffec0772c4a6c23d4d845040d3791f199dbb7b2593",
+    "parity/csharp-reference/scripts/XrInterfaceExtensionReference.cs": "51897455bfe1e73c1d499cf17fca046ef6c0be56766e3079548984cd488e0e51",
+    "parity/csharp_reference.py": "2afe4247e86d5971d59d984f7b7f423c8dc7669f9d0e3f86a4c0a557e32d88ee",
+    "parity/debugger_signed_ranges.py": "ba8c8f2808130ed3ee5608e8edb6f11bcbe0c53c8f88bb01181dd3494a3e48e6",
+    "parity/inspector-property-batch/probe.gd": "c446f2fd5d68fae9b7af3456aca902b45b44d422b0cf930fcda512efe71673e7",
+    "parity/inspector-property-batch/target.gd": "003e9ecdad8234deaadc2b889fd506c68ddb9f92237b0b44db01603bc006f6c6",
+    "parity/xr-interface-extension/probe.gd": "b77beb035f7986d2bbedfd9d7c26b2af0db973ebc6dab670d4059e5480e90925",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "902b3cc56ffec515746c239c4985e4c92bf13f8278973dc6dacbb950296bec26"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "editor_helper": "./binding/gradlew -p binding --console=plain editorCompletionPluginJar",
+    "native_build": "python3 -u dev.py build",
+    "callback_navigation": "python3 -B parity/editor_tooling.py --only kbudgetauthoredcallbacknavigation",
+    "inspector": "python3 -u parity/inspector-property-batch/run.py binding/build/p0-main-block-helpers-packed-watch-inspector-xr/inspector-recheck",
+    "xr": "parity.csharp_reference.main() --only-xr-interface-extension (harness working files redirected into binding/build/p0-main-block-helpers-packed-watch-inspector-xr)",
+    "debugger": "python3 -u parity/debugger_signed_ranges.py --log logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/debugger-engine.log"
+  },
+  "exit_codes": {
+    "native-build": 0,
+    "callback-navigation": 0,
+    "inspector": 0,
+    "xr": 0,
+    "debugger": 0
+  },
+  "editor_completion_jar_sha256": "16f7f270bcb8f1bf3a9b916fb22177170942914b13c7b08def94394d54bae117",
+  "kotlin_runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "9e6b872e1d5417871e86336e4953db2903a49b628d13da386d73f915028dc798",
+      "built_library_sha256": "9e6b872e1d5417871e86336e4953db2903a49b628d13da386d73f915028dc798"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "9e6b872e1d5417871e86336e4953db2903a49b628d13da386d73f915028dc798",
+      "built_library_sha256": "9e6b872e1d5417871e86336e4953db2903a49b628d13da386d73f915028dc798"
+    },
+    "unchanged": true
+  },
+  "csharp_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "callback_navigation": {
+    "rows": [
+      "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION choices=[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true] invisible=true invalid_condition=true escaped_loop=true invalid_assertion=true escaped_parameter=true escaped_helper_return=true omitted=true disk=true over_budget=true",
+      "KOTLIN_BUDGET_AUTHORED_CALLBACK_NAVIGATION_RESULT failures=0"
+    ],
+    "exact_targets": 20,
+    "expected_refusals": 7
+  },
+  "inspector": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 4.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-property-batch-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-property-batch-csharp.log",
+      "callbacks": "",
+      "saved_artifact": {
+        "file": "inspector-property-batch-csharp-saved.tscn",
+        "sha256": "7b45e0ce4cc691582dd186f675722ac22b8450595358c1c7372cb5eb38ed148d"
+      },
+      "history": {
+        "grouped_actions": 1,
+        "raw_actions": 2,
+        "raw_first_undo_partial": true
+      },
+      "pending": {
+        "scene_preserved": true,
+        "global_preserved": true,
+        "global_redo_preserved": true,
+        "unassigned_unobservable": true
+      },
+      "passed": true
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-property-batch-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.6,
+      "trace": [
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_PENDING scene_preserved=true global_preserved=true global_redo_preserved=true unassigned_unobservable=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_HISTORY grouped=1 raw=2 raw_partial_undo=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_SCENE bound=true refused=true readonly=true applied=true undone=true redone=true persisted=true legacy=true detached=true cleanup=true",
+        "CSHARP_INSPECTOR_PROPERTY_BATCH_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-property-batch-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "saved_artifact": {
+        "file": "inspector-property-batch-kotlin-saved.tscn",
+        "sha256": "0631188e7f32f34bc55bdd156040627631f41c9f848d162ba37d57eacc162511"
+      },
+      "history": {
+        "grouped_actions": 1,
+        "raw_actions": 2,
+        "raw_first_undo_partial": true
+      },
+      "pending": {
+        "scene_preserved": true,
+        "global_preserved": true,
+        "global_redo_preserved": true,
+        "unassigned_unobservable": true
+      },
+      "passed": true
+    }
+  },
+  "xr": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_HEAD_POSE query=true full_reset=true keep_height=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=true idle=true pose=true stopped=true restarted=true removed=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [],
+      "view_inputs": [],
+      "log": "csharp-reference-xr-interface-extension-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 1.0,
+      "trace": [
+        "XR_INTERFACE_EXTENSION_SHARED registration=true area=true projection=true packed_snapshots=true camera_views=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_SYSTEM_INFO empty=true initialized=true exact=true generated=true detached=true stopped=true reopened=true",
+        "XR_INTERFACE_EXTENSION_STATE identity=true limits=true tracking=true play_mode=true anchors=true reset=true",
+        "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
+        "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_HEAD_POSE query=true full_reset=true keep_height=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=true idle=true pose=true stopped=true restarted=true removed=true cleanup=true",
+        "XR_INTERFACE_EXTENSION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "numeric_bounds": [
+        "XR_NUMERIC_KOTLIN high_refused=true low_refused=true exact_max=true"
+      ],
+      "view_inputs": [
+        "XR_VIEW_INPUTS_KOTLIN rejected_before_dispatch=true"
+      ],
+      "log": "csharp-reference-xr-interface-extension-kotlin.log",
+      "passed": true
+    },
+    "passed": true
+  },
+  "native_only": {
+    "build_gate": "verifyNativeOnly: 3242 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "debug_linkage": [
+      "\t/Users/brian/projects/MMORPG/godot-kotlin/binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib (compatibility version 0.0.0, current version 0.0.0)",
+      "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)",
+      "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+      "\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)",
+      "\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.1.8)",
+      "\t/usr/lib/libresolv.9.dylib (compatibility version 1.0.0, current version 1.0.0)",
+      "\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.1.8)"
+    ]
+  },
+  "debugger": {
+    "engine_exit": 0,
+    "stops": 4,
+    "watches": 73,
+    "runtime_preserved": true
+  },
+  "initial_probe_assertions": {
+    "debugger": "The existing tuple limit message differs from the array limit message. The adjusted probe asserts both.",
+    "inspector": "The locked Godot writer rounded an exactly represented Float64 when saving scene text on both engines. The adjusted probe checks exact in-memory values and the native persisted value separately."
+  },
+  "archive_sha256": "56f424e1baf778f796cf75a590eaae7844928c48ab3f8df73d3b4996dd42d0e9",
+  "archive_members_sha256": {
+    "run/callback-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/callback-navigation.log": "649c2776c355ffae349e43dfe796361f5dc116b9cd67d984d66c9d4614043dca",
+    "run/codeedit-engine.log": "7875c12bd0af3968ffa4fd3af40f3f841aeef363dcde1eefdf13684757a31301",
+    "run/debugger-engine.log": "de104bf05f456267641c19cb9baaffa4f9c16773aaa78e95fa773bdff433a3d3",
+    "run/debugger-engine.sha256": "87b605561f00f585b0d08e67ddcf9826cba7df7597fda8a2574a212db0b212b7",
+    "run/debugger-initial-assertion.log": "35728448c2211bf6e41a1c039cfaaa918b090219f4fec1bbbcb5153b266a0a9f",
+    "run/debugger-run.log": "604ee4eae162dd40f921560df364375f8becb857d1586c7be2fb3de41c7e871b",
+    "run/debugger.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/editor-helper-build.log": "0285715168f1b8aec7eefaef4000e40c783fe473ff8b0620ce2eef0c16f9d46f",
+    "run/inspector-initial-assertion.log": "ef023b5d1f2b00a1601760fe6b638e9f64ebbf0f75b36ecfcf4bcb973c4e4a1e",
+    "run/inspector-initial-float64-csharp.tscn": "7b45e0ce4cc691582dd186f675722ac22b8450595358c1c7372cb5eb38ed148d",
+    "run/inspector-initial-float64-kotlin.tscn": "0631188e7f32f34bc55bdd156040627631f41c9f848d162ba37d57eacc162511",
+    "run/inspector-run.log": "d5cdbbba23f7cdbd29ffbef8e60a10b6a5ce07247aae0ea92aebc2fb9fb1dc45",
+    "run/inspector.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/native-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/native-build.log": "e866425d8f0f336056eb4cc6833c9c2aa4f1e9067efef5bda91f152200d3d8ae",
+    "run/native-linkage.log": "3e7cf0726efa3891ec236aa91241be0d57a33036e15411080119e75576b352f1",
+    "run/xr-run.log": "f03ad78c02d5d2d1443106de541ff5244d3cb8ccd7fc0b6bd3f3e11f1306ba81",
+    "run/xr.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "native/build.log": "8f7a3d77ffe36663536ef2378db4a775d7aac50c07aa1dd54fa20b92fabd6267",
+    "native/deployment.json": "1db43cd3a0e047e9a8d6a5e494c0a121962b35aa707ba5be8a7fe3e31cb1803b",
+    "xr/csharp-reference-build.log": "039e70d34a7e2e6dc9879f48a9233de10527cb099ba7f658554fb1fedb83c1fb",
+    "xr/csharp-reference-codesign.log": "b3885ed4a1032d793d15402001e0376ca06f035aa4c39795d6dc682e977397d8",
+    "xr/csharp-reference-import.log": "9d173c10ab84163a2bb1435a1a999a397876b19ece65df49491bac524d4af231",
+    "xr/csharp-reference-xr-interface-extension-csharp.log": "7b752e3432e76d5aee4ca1b02e7c66d675e3999f5d21442e66660eec12af2166",
+    "xr/csharp-reference-xr-interface-extension-kotlin.log": "64254c1a3638591480920ecaebe969b9e02bf015eda2ebbf063261ac99873d19",
+    "xr/csharp-reference-xr-interface-extension.json": "e9043b3f00ccdcc147debe910db58cce10bf84a36f439a41fb67d89c0bd2d761",
+    "inspector/csharp-reference-codesign.log": "45354a445955716ac8645a87510915a5939c9478a3f6a9252a05caa02fa4ba51",
+    "inspector/csharp-reference-inspector-property-batch-csharp-warmup.log": "4fbbb41dad3b477979f5e881fe92fac043793ebf5bb16944b008f6323cc23c11",
+    "inspector/csharp-reference-inspector-property-batch-csharp.log": "ee79f8b356ec3c1032b0ffde820e400054d13421e86dc46636e68feb5f74d400",
+    "inspector/csharp-reference-inspector-property-batch-kotlin-warmup.log": "fe3d8d29360dd31f13a56f1c427f8ef2d74adba7d5d709b92468a25ffdb64ffc",
+    "inspector/csharp-reference-inspector-property-batch-kotlin.log": "00ca2a8c0a1d05722781b9ab27a60cc48e8eef7cfb15813e4c63934312c39aa0",
+    "inspector/dotnet-build.log": "dda98991e7977d6fe67a7f318a4a9aaa125204de4d78f192c92753f5e46f28c6",
+    "inspector/inspector-property-batch-csharp-saved.tscn": "7b45e0ce4cc691582dd186f675722ac22b8450595358c1c7372cb5eb38ed148d",
+    "inspector/inspector-property-batch-kotlin-saved.tscn": "0631188e7f32f34bc55bdd156040627631f41c9f848d162ba37d57eacc162511",
+    "inspector/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "inspector/result.json": "e60091c34c6e1934fb5454c72c08cbc4f50485621f045acef8b7cebd7be0be7a"
+  }
+}

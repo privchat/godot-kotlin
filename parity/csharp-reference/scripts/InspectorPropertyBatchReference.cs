@@ -6,7 +6,10 @@ using System.Linq;
 public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
 {
     private static readonly StringName Marker = new("batch_r150");
-    private static readonly StringName[] Keys = [new("position"), new("modulate"), new("labels"), new("revision"), new("samples")];
+    private static readonly StringName[] Keys = [
+        new("position"), new("modulate"), new("labels"), new("revision"), new("samples"),
+        new("bytes"), new("integers"), new("floats"), new("doubles"), new("points"),
+    ];
     private EditorProperty _row;
     private GodotObject _target;
 
@@ -33,6 +36,15 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
         if (parent is not EditorInspector inspector || inspector.GetEditedObject() != _target)
             return false;
 
+        long byteValue = mode switch { "byte_low" => -1, "byte_high" => 256, _ => 255 };
+        long integer = mode switch { "int_low" => (long)int.MinValue - 1, "int_high" => (long)int.MaxValue + 1, _ => int.MaxValue };
+        double floatValue = mode switch { "float_overflow" => double.MaxValue, "float_nan" => double.NaN, _ => 16777216.0 };
+        double doubleValue = mode == "double_infinity" ? double.NegativeInfinity : 9007199254740992.0;
+        double point = mode == "point_overflow" ? double.MaxValue : -3.25;
+        if (byteValue < byte.MinValue || byteValue > byte.MaxValue || integer < int.MinValue || integer > int.MaxValue ||
+            !float.IsFinite((float)floatValue) || !double.IsFinite(doubleValue) || !float.IsFinite((float)point))
+            return false;
+
         (StringName Name, Variant Value)[] proposals = [
             (mode == "duplicate" ? Keys[3] : Keys[2], new[] {"second", "", "完"}),
             (Keys[0], new Vector2(mode == "nonfinite" ? float.PositiveInfinity : 1.25f, -3.5f)),
@@ -44,6 +56,11 @@ public partial class InspectorPropertyBatchReference : EditorInspectorPlugin
                 "unpacked" => Variant.From(new Godot.Collections.Array {long.MinValue, 9007199254740995L, long.MaxValue}),
                 _ => Variant.From(new[] {long.MinValue, 9007199254740995L, long.MaxValue}),
             }),
+            (Keys[5], new byte[] {0, (byte)byteValue}),
+            (Keys[6], new[] {int.MinValue, (int)integer}),
+            (Keys[7], new[] {0.125f, (float)floatValue}),
+            (Keys[8], new[] {-0.125, doubleValue}),
+            (Keys[9], new[] {new Vector2((float)point, 0.5f)}),
         ];
         if (proposals.Select(proposal => proposal.Name).Distinct().Count() != Keys.Length)
             return false;

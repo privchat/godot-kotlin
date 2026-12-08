@@ -25,7 +25,13 @@ class KotlinInspectorPropertyBatch : EditorInspectorPlugin() {
     private val labelsKey = StringName("labels")
     private val revisionKey = StringName("revision")
     private val samplesKey = StringName("samples")
-    private val keys = listOf(positionKey, colorKey, labelsKey, revisionKey, samplesKey)
+    private val bytesKey = StringName("bytes")
+    private val integersKey = StringName("integers")
+    private val floatsKey = StringName("floats")
+    private val doublesKey = StringName("doubles")
+    private val pointsKey = StringName("points")
+    private val keys = listOf(positionKey, colorKey, labelsKey, revisionKey, samplesKey,
+        bytesKey, integersKey, floatsKey, doublesKey, pointsKey)
     private var batch: InspectorPropertyBatch? = null
 
     fun _can_handle(value: GodotObject?): Boolean = value?.hasMeta(marker) == true
@@ -44,6 +50,23 @@ class KotlinInspectorPropertyBatch : EditorInspectorPlugin() {
         val delta = if (mode == "nonfinite") Double.POSITIVE_INFINITY else 1.25
         val labels = listOf("second", "", "完")
         val samples = listOf(Long.MIN_VALUE, 9007199254740995L, Long.MAX_VALUE)
+        val byte = when (mode) {
+            "byte_low" -> -1L
+            "byte_high" -> 256L
+            else -> 255L
+        }
+        val integer = when (mode) {
+            "int_low" -> Int.MIN_VALUE.toLong() - 1L
+            "int_high" -> Int.MAX_VALUE.toLong() + 1L
+            else -> Int.MAX_VALUE.toLong()
+        }
+        val float = when (mode) {
+            "float_overflow" -> Double.MAX_VALUE
+            "float_nan" -> Double.NaN
+            else -> 16777216.0
+        }
+        val double = if (mode == "double_infinity") Double.NEGATIVE_INFINITY else 9007199254740992.0
+        val point = if (mode == "point_overflow") Double.MAX_VALUE else -3.25
         return batch?.commit(listOf(
             InspectorPropertyEdit(
                 if (mode == "duplicate") revisionKey else labelsKey,
@@ -57,6 +80,11 @@ class KotlinInspectorPropertyBatch : EditorInspectorPlugin() {
                 "unpacked" -> samples
                 else -> PackedInt64Array(samples)
             }),
+            InspectorPropertyEdit(bytesKey, PackedArray.bytes(listOf(0L, byte))),
+            InspectorPropertyEdit(integersKey, PackedArray.int32(listOf(Int.MIN_VALUE.toLong(), integer))),
+            InspectorPropertyEdit(floatsKey, PackedArray.float32(listOf(0.125, float))),
+            InspectorPropertyEdit(doublesKey, PackedArray.float64(listOf(-0.125, double))),
+            InspectorPropertyEdit(pointsKey, PackedArray.vector2(listOf(Vector2(point, 0.5)))),
         )) == true
     }
 }

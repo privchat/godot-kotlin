@@ -2,6 +2,10 @@ package test.project
 
 import godot.api.XRInterface
 import godot.api.XRInterfaceExtension
+import godot.api.XRPose
+import godot.api.XRPositionalTracker
+import godot.api.asXRPositionalTrackerOrNull
+import godot.scripting.GodotObject
 import godot.scripting.Color
 import godot.scripting.Projection
 import godot.scripting.StringName
@@ -111,6 +115,28 @@ class KotlinXrArea : XRInterfaceExtension() {
     fun _get_camera_transform(): Transform3D {
         cameraTransformReads += 1
         return cameraTransform
+    }
+
+    private var frameTrackerId = 0L
+    private var frameCount = 0L
+
+    fun kotlin_set_frame_tracker(tracker: XRPositionalTracker?) {
+        frameTrackerId = tracker?.instanceId ?: 0L
+    }
+
+    fun kotlin_xr_frame_count(): Long = frameCount
+
+    fun _process() {
+        frameCount += 1
+        if (frameTrackerId == 0L) return
+        val tracker = GodotObject.wrap(frameTrackerId).asXRPositionalTrackerOrNull() ?: return
+        tracker.setPose(
+            StringName("fixture/grip"),
+            identityTransform.copy(origin = Vector3(frameCount.toDouble(), 2.0, -3.0)),
+            Vector3(0.25, -0.5, 0.75),
+            Vector3(-1.0, 0.5, 0.125),
+            XRPose.TrackingConfidence.HIGH,
+        )
     }
 
     fun kotlin_xr_numeric_mode(mode: Long) {

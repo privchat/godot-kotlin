@@ -2670,6 +2670,7 @@ def compare_xr_interface_extension(binary, project, env, dev):
         "XR_INTERFACE_EXTENSION_VIEW_INPUTS transform=true edges=true",
         "XR_INTERFACE_EXTENSION_HAPTICS direct=true bound=true routed=true unrouted=true restored=true reset=true",
         "XR_INTERFACE_EXTENSION_HEAD_POSE query=true full_reset=true keep_height=true unrouted=true restored=true reset=true",
+        "XR_INTERFACE_EXTENSION_FRAME_TRACKING registration=true idle=true pose=true stopped=true restarted=true removed=true cleanup=true",
         "XR_INTERFACE_EXTENSION_RESULT failures=0",
     ]
     result = {}

@@ -750,8 +750,7 @@ public final class SourceLookupShape {
             var result = function.getTypeReference();
             var name = function.getNameIdentifier();
             var parameters = function.getValueParameters();
-            // Callback helpers can use the existing expression proof. Block returns need their own boundary.
-            if ((authoredLambdaBody && function.hasBlockBody()) || localFunctionDepth >= 2 || body == null || name == null
+            if (localFunctionDepth >= 2 || body == null || name == null
                     || !SIMPLE_NAME.matcher(name.getText()).matches() || function.getModifierList() != null
                     || function.getReceiverTypeReference() != null || !function.getTypeParameters().isEmpty()
                     || !function.getContextReceivers().isEmpty() || !function.getContextParameters().isEmpty()
@@ -1796,8 +1795,9 @@ public final class SourceLookupShape {
             }
             if (!selector && value instanceof KtReturnExpression returned) {
                 var result = returned.getReturnedExpression();
-                // The authored callback's implicit label keeps the return local to the current lambda.
-                if (authoredLambdaBody)
+                // A named helper creates its own return boundary inside a callback.
+                if (authoredLambdaBody && PsiTreeUtil.getParentOfType(returned, KtNamedFunction.class, true,
+                        KtLambdaExpression.class) == null)
                     return authoredLambdaLabel.equals(returned.getLabelName())
                             && (result == null || expression(result, false, nested));
                 return returned.getTargetLabel() == null

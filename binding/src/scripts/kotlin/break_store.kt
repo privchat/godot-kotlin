@@ -11291,6 +11291,16 @@ class BreakStore : GodotScript() {
         val array = arrayOf(-1.25..2.5, 5u downTo 1u step 2)
         val oversizedArray = arrayOf(0..64)
         val unavailableTuple = Pair(custom, 7)
+        val packedTuple = Triple(
+            godot.scripting.PackedArray.int64(listOf(Long.MIN_VALUE, 9007199254740995L)),
+            godot.scripting.PackedStringArray(listOf("雪", "")),
+            mapOf("coords" to godot.scripting.PackedVector2Array(listOf(godot.scripting.Vector2(3.0, 4.0)))),
+        )
+        val packedArray = arrayOf(godot.scripting.PackedArray.strings(listOf("alpha", "β")))
+        val oversizedPacked = Pair(godot.scripting.PackedInt64Array(List(63) { it.toLong() }), 7)
+        val oversizedPackedText = arrayOf(godot.scripting.PackedStringArray(listOf("x".repeat(4097))))
+        check(packedTuple.first.size == 2 && packedArray.size == 1 &&
+            oversizedPacked.first.values.last() == 62L && oversizedPackedText.size == 1)
         check(tuple.first.first == 1 && array.size == 2 && oversizedArray.size == 1 && unavailableTuple.second == 7)
         check(custom !== closedDouble && nonfinite.endInclusive == Double.POSITIVE_INFINITY)
         return "$reads:${1.25f in closedFloat}:${-1.25 in closedDouble}:${3.5f in openFloat}:${openDouble.isEmpty()}:${nested.size}" // debug floating range boundary locals

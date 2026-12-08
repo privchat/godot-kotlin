@@ -14,14 +14,24 @@ func _frames(count: int) -> void:
 		await get_tree().process_frame
 
 
-func _matches(target: Sprite2D, edited: bool) -> bool:
+func _matches(target: Sprite2D, edited: bool, reloaded: bool = false) -> bool:
+	# beta3's scene text writer rounds the large Float64 when saving either language's value.
+	var wide_sample := 9.007199e15 if reloaded else 9007199254740992.0
 	if edited:
 		return target.position == Vector2(1.25, -3.5) and target.modulate == Color(0.25, 0.5, 0.75, 1) \
 			and target.get("labels") == PackedStringArray(["second", "", "完"]) and target.get("revision") == 9007199254740994 \
-			and target.get("samples") == PackedInt64Array([-9223372036854775807 - 1, 9007199254740995, 9223372036854775807])
+			and target.get("samples") == PackedInt64Array([-9223372036854775807 - 1, 9007199254740995, 9223372036854775807]) \
+			and target.get("bytes") == PackedByteArray([0, 255]) \
+			and target.get("integers") == PackedInt32Array([-2147483648, 2147483647]) \
+			and target.get("floats") == PackedFloat32Array([0.125, 16777216.0]) \
+			and target.get("doubles") == PackedFloat64Array([-0.125, wide_sample]) \
+			and target.get("points") == PackedVector2Array([Vector2(-3.25, 0.5)])
 	return target.position == Vector2(1, 2) and target.modulate == Color(0.125, 0.25, 0.5, 1) \
 		and target.get("labels") == PackedStringArray(["first"]) and target.get("revision") == 9007199254740993 \
-		and target.get("samples") == PackedInt64Array([9007199254740993])
+		and target.get("samples") == PackedInt64Array([9007199254740993]) \
+		and target.get("bytes") == PackedByteArray([5]) and target.get("integers") == PackedInt32Array([6]) \
+		and target.get("floats") == PackedFloat32Array([0.25]) and target.get("doubles") == PackedFloat64Array([0.5]) \
+		and target.get("points") == PackedVector2Array([Vector2(1, 1)])
 
 
 func _external_actions(plugin: EditorInspectorPlugin, target: Sprite2D, manager: EditorUndoRedoManager, scene_id: int) -> Array[bool]:
@@ -109,9 +119,12 @@ func _run() -> void:
 		row_id = row.get_instance_id()
 		history_manager.clear_history(scene_id)
 		external = _external_actions(plugin, target, history_manager, scene_id)
-		refused = not plugin.call("submit", "wrong") and not plugin.call("submit", "duplicate") \
-			and not plugin.call("submit", "nonfinite") and not plugin.call("submit", "wrong_packed") \
-			and not plugin.call("submit", "unpacked") and _matches(target, false) and history.get_history_count() == 0
+		var invalid_modes := ["wrong", "duplicate", "nonfinite", "wrong_packed", "unpacked",
+			"byte_low", "byte_high", "int_low", "int_high", "float_overflow", "float_nan", "double_infinity", "point_overflow"]
+		refused = true
+		for mode in invalid_modes:
+			var declined: bool = not plugin.call("submit", mode)
+			refused = declined and _matches(target, false) and history.get_history_count() == 0 and refused
 		row.set_read_only(true)
 		readonly = not plugin.call("submit", "valid") and _matches(target, false) and history.get_history_count() == 0
 		row.set_read_only(false)
@@ -124,7 +137,7 @@ func _run() -> void:
 		EditorInterface.save_scene_as(PATH, false)
 		var pack := ResourceLoader.load(PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 		var copy := pack.instantiate() as Sprite2D if pack != null else null
-		persisted = copy != null and _matches(copy, true)
+		persisted = copy != null and _matches(copy, true, true)
 		if copy != null:
 			copy.free()
 		var restored: bool = history.undo() and _matches(target, false)

@@ -60,6 +60,12 @@ FLOATING = (SCRIPT, "kotlin_debug_floating_range_boundaries", "// debug floating
     ("p array[0].start == -1.25", "true"), ("p array[1][2]", "1"),
     ("p oversizedArray", "<collection exceeds debug limit>"),
     ("p unavailableTuple[0]", ""), ("p unavailableTuple[1]", ""),
+    ("p typeof(packedTuple[0])", "31"), ("p packedTuple[0][0]", "-9223372036854775808"),
+    ("p packedTuple[0][1]", "9007199254740995"), ("p typeof(packedTuple[1])", "34"),
+    ("p packedTuple[1][0]", "雪"), ("p packedTuple[2].coords[0].y == 4.0", "true"),
+    ("p typeof(packedArray[0])", "34"), ("p packedArray[0][1]", "β"),
+    ("p oversizedPacked", "<tuple exceeds debug limit>"), ("p oversizedPacked[1]", ""),
+    ("p oversizedPackedText", "<collection exceeds debug limit>"),
     ("p custom", "<collection unavailable>"), ("p custom.start", ""), ("p reads", "0"),
 ))
 

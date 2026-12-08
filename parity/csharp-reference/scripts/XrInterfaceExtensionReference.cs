@@ -75,6 +75,23 @@ public partial class XrInterfaceExtensionReference : XRInterfaceExtension
         return _cameraTransform;
     }
 
+    private static readonly StringName FixtureGrip = new("fixture/grip");
+    private ulong _frameTrackerId;
+    private long _frameCount;
+
+    public void kotlin_set_frame_tracker(XRPositionalTracker tracker) => _frameTrackerId = tracker?.GetInstanceId() ?? 0;
+
+    public long kotlin_xr_frame_count() => _frameCount;
+
+    public override void _Process()
+    {
+        _frameCount += 1;
+        if (_frameTrackerId == 0 || InstanceFromId(_frameTrackerId) is not XRPositionalTracker tracker)
+            return;
+        tracker.SetPose(FixtureGrip, new Transform3D(Basis.Identity, new Vector3(_frameCount, 2, -3)),
+            new Vector3(0.25f, -0.5f, 0.75f), new Vector3(-1, 0.5f, 0.125f), XRPose.TrackingConfidenceEnum.High);
+    }
+
     public override StringName _GetName() => InterfaceName;
     public override uint _GetCapabilities() => 26;
     public override uint _GetViewCount() => _initialized ? 2u : 1u;

@@ -1,5 +1,13 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+官方 beta3 无头 CodeEdit 可在带显式返回类型的块体局部函数内定位 Int 重载，并可沿该函数的返回类型定位后续成员。20 个精确跳转和 7 个拒绝通过，含跨局部函数的标签返回，草稿和磁盘保全。 [无头证据](../logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/manifest.json)
+
+官方 beta3 终端调试器可在 Kotlin 元组、数组和有界映射内查看打包数组，保留 Variant 类型、Int64 精度、字符串和向量。元素和文本超限时拒绝整个快照。四个停点的 73 项 Watch 检查通过，原脚本结果不变。 [无头证据](../logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/manifest.json)
+
+真实 Inspector 批量编辑在创建撤销动作前整组拒绝超出 byte 或 Int32 值域、NaN、无穷大及转换溢出。Kotlin 和官方 .NET 通过八项新增拒绝、合法边界、分组撤销重做及保存重载。两端的场景文本写入会舍入大 Float64，内存值另做精确核对。 [无头证据](../logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/manifest.json)
+
+官方 Godot 每帧派发 XRInterfaceExtension 回调。在 Kotlin 和官方 .NET 核对注册、初始化和重启后的位置、线速度、角速度及置信度，并验证停用和移除会停止更新，跟踪器可注销。 [无头证据](../logs/development/beta3-p0-main-block-helpers-packed-watch-inspector-xr/manifest.json)
+
 官方 beta3 的无头 CodeEdit 已验回调内表达式体局部函数的 Int 重载跳转和返回值接收者推断。18 项命中，6 项拒绝，含越域参数与不完整候选。 [无头证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
 
 真实 Inspector 的多属性事务可接收动态和具体类型打包数组。Kotlin 和官方 .NET 核对字符串与精确 Int64 样本、错型及普通列表拒绝、分组撤销重做、保存重载和行释放。 [双引擎证据](../logs/development/beta3-p0-main-local-helpers-packed-xr/manifest.json)
