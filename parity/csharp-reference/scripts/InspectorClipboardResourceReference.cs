@@ -90,6 +90,16 @@ public partial class InspectorClipboardResourceReference : Node
 
     public bool copy_typed_array()
     {
+        return CopyNativeArray(2);
+    }
+
+    public bool copy_script_array()
+    {
+        return CopyNativeArray(3);
+    }
+
+    private bool CopyNativeArray(int count)
+    {
         _typedArray?.Dispose();
         _typedArray = null;
         using Variant copied = EditorInspector.GetPropertyClipboard();
@@ -97,7 +107,7 @@ public partial class InspectorClipboardResourceReference : Node
             return false;
         using var source = copied.AsGodotArray();
         _typedArray = source.Duplicate(true);
-        return _typedArray.Count == 2;
+        return _typedArray.Count == count;
     }
 
     public bool replay_typed_array()
@@ -110,6 +120,8 @@ public partial class InspectorClipboardResourceReference : Node
         _typedArray = null;
         return true;
     }
+
+    public bool replay_script_array() => replay_typed_array();
 
     public bool replay_composite()
     {

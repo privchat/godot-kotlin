@@ -1121,6 +1121,8 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type in apiMathTypes -> "godot.binding.mathSArg($expression)"
     // P2-6 — an enum or bitfield crosses as the engine's int64, the shape its Variant has (`Variant::INT`).
     isEnumLike(type) -> if (enumKotlinType(type) != null) "SArg.Number($expression.value)" else "SArg.Number($expression)"
+    type == "PackedByteArray" || type == "PackedInt32Array" ->
+        "godot.binding.packedIntegerSArg(${packedEnum(type)}, $expression)"
     type in apiPackedTypes -> "godot.binding.packedSArg(${packedEnum(type)}, $expression)"
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
@@ -1128,6 +1130,8 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
         else "SArg.CallableArg($expression)"
     type == "Signal" -> "SArg.SignalValue($expression)"
     type == "typedarray::Array" -> "godot.binding.arrayRowsSArg($expression)"
+    type == "typedarray::PackedByteArray" || type == "typedarray::PackedInt32Array" ->
+        "godot.binding.packedIntegerRowsSArg(${packedEnum(type.removePrefix("typedarray::"))}, $expression)"
     type.startsWith("typedarray::") && type.removePrefix("typedarray::") in apiPackedTypes ->
         "godot.binding.packedRowsSArg(${packedEnum(type.removePrefix("typedarray::"))}, $expression)"
     containerArgumentType(type) != null -> "godot.binding.variantSArg($expression)"

@@ -4,6 +4,9 @@ extends EditorPlugin
 class ClipboardScriptResource extends Resource:
 	pass
 
+class ClipboardDerivedResource extends ClipboardScriptResource:
+	pass
+
 func _enter_tree() -> void:
 	verify.call_deferred()
 
@@ -185,19 +188,46 @@ func verify() -> void:
 		and array_value == [9007199254740993, -9223372036854775807 - 1]
 	EditorInspector.set_property_clipboard(null)
 	print("INSPECTOR_CLIPBOARD_TYPED_ARRAY top=", typed_array, " resources=", replay_exact)
+
+	var member := ClipboardDerivedResource.new()
+	var member_id := member.get_instance_id()
+	var member_script: Script = member.get_script()
+	var scripted: Array[ClipboardScriptResource] = [member, null, member]
+	var schema: Script = scripted.get_typed_script()
+	EditorInspector.set_property_clipboard(scripted)
+	var script_copied: bool = schema != null and schema != member_script and owner.call("copy_script_array") == true
+	scripted.clear()
+	EditorInspector.set_property_clipboard(null)
+	var script_replayed: bool = owner.call("replay_script_array") == true
+	var replayed_script: Variant = EditorInspector.get_property_clipboard()
+	var script_exact: bool = script_copied and script_replayed and replayed_script is Array \
+		and replayed_script.get_typed_class_name() == &"Resource" and replayed_script.get_typed_script() == schema \
+		and replayed_script.size() == 3 and replayed_script[0] == member and replayed_script[1] == null and replayed_script[2] == member
+	replayed_script = null
 	var script_schema_safe := true
-	if owner.has_method("refuses_script_array"):
+	if owner.has_method("rejects_script_replay"):
+		EditorInspector.set_property_clipboard(432)
+		member.set_script(null)
+		var detached_rejected: bool = owner.call("rejects_script_replay", false) == true and EditorInspector.get_property_clipboard() == 432
+		member.set_script(member_script)
+		var released_rejected: bool = owner.call("rejects_script_replay", true) == true and EditorInspector.get_property_clipboard() == 432
+		owner.call("release_script_array")
 		var refused_id := put_mesh(source, 552)
 		var valid_sibling: Array[Resource] = [source.mesh]
-		var script_array: Array[ClipboardScriptResource] = []
-		EditorInspector.set_property_clipboard([valid_sibling, script_array])
-		var refused: bool = script_array.get_typed_script() != null and owner.call("refuses_script_array") == true
+		var unsupported := Callable(self, "frames")
+		EditorInspector.set_property_clipboard([valid_sibling, unsupported])
+		var refused: bool = owner.call("refuses_unsupported_array") == true
 		valid_sibling.clear()
 		source.mesh = null
 		EditorInspector.set_property_clipboard(null)
 		var sibling_released := await released(refused_id)
-		script_schema_safe = refused and sibling_released
-		print("INSPECTOR_CLIPBOARD_SCRIPT_ARRAY refused=", refused, " sibling_released=", sibling_released)
+		script_schema_safe = detached_rejected and released_rejected and refused and sibling_released
+		print("INSPECTOR_CLIPBOARD_SCRIPT_GUARD detached=", detached_rejected, " released=", released_rejected,
+			" refused=", refused, " sibling_released=", sibling_released)
+	member = null
+	EditorInspector.set_property_clipboard(null)
+	var member_released := await released(member_id)
+	print("INSPECTOR_CLIPBOARD_SCRIPT_ARRAY exact=", script_exact, " cleanup=", member_released)
 
 	var owner_id := put_mesh(source, 276)
 	EditorInspector.set_property_clipboard(source.mesh)
@@ -232,5 +262,5 @@ func verify() -> void:
 		print("INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=", replay_legacy, " released=", rejected)
 	passed = (passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
 		and replay_exact and replay_retained and replay_preserved and replay_legacy and rejected
-		and typed_array and script_schema_safe)
+		and typed_array and script_exact and member_released and script_schema_safe)
 	get_tree().quit(0 if passed else 1)

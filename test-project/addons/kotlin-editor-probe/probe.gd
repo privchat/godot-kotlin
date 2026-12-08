@@ -25251,6 +25251,16 @@ func _kotlin_budget_psi_template_lookup() -> void:
 	editor.text = receiver_prefix + 'val query = "😃 value ${(box as? TemplateBox)?.format("wrong")}"' + "\n"
 	var wrong_argument := await _p5295_lookup_refused(editor, base, "format", receiver_row,
 		editor.get_line(receiver_row).find("format") + 1)
+	var when_receiver := "(when (box.width > 0) { true -> box; else -> TemplateBox(1) })"
+	var when_call := await _budget_lambda_target(editor, base,
+		receiver_prefix + 'val query = "😃 value ${' + when_receiver + '.format(3)}"' + "\n",
+		"ZTemplateFormat.kt", "format(value: Int)", receiver_row, "format")
+	var nested_when_call := await _budget_lambda_target(editor, base,
+		receiver_prefix + 'val query = """😃 outer ${"inner ${' + when_receiver + '.format(3)}"}"""' + "\n",
+		"ZTemplateFormat.kt", "format(value: Int)", receiver_row, "format")
+	editor.text = receiver_prefix + 'val query = "😃 value ${' + when_receiver.replace("TemplateBox(1)", '"wrong"') + '.format(3)}"' + "\n"
+	var wrong_branch := await _p5295_lookup_refused(editor, base, "format", receiver_row,
+		editor.get_line(receiver_row).find("format") + 1)
 	var refusals: Array[bool] = []
 	for fixture in [
 		['"😃 value templateLabel"', "templateLabel", prefix],
@@ -25286,10 +25296,11 @@ func _kotlin_budget_psi_template_lookup() -> void:
 		" threshold_refused=", refusals[1], " escaped_refused=", refusals[2], " ambiguous_refused=", refusals[3],
 		" shadow_refused=", refusals[4], " omitted_refused=", omitted, " member_read=", member_read,
 		" cast_read=", cast_read, " wrong_receiver_refused=", wrong_receiver, " safe_cast_call=", safe_cast_call,
-		" raw_cast_call=", raw_cast_call, " wrong_argument_refused=", wrong_argument, " disk=", unchanged, " over_budget=", indexed)
+		" raw_cast_call=", raw_cast_call, " wrong_argument_refused=", wrong_argument, " when_call=", when_call,
+		" nested_when_call=", nested_when_call, " wrong_branch_refused=", wrong_branch, " disk=", unchanged, " over_budget=", indexed)
 	_check(not positives.has(false) and not refusals.has(false) and omitted
 		and member_read and cast_read and wrong_receiver and safe_cast_call and raw_cast_call and wrong_argument
-		and unchanged and indexed,
+		and when_call and nested_when_call and wrong_branch and unchanged and indexed,
 		"PSI request selected an incorrect source or ignored a lexical boundary")
 	editor.text = original
 	editor.tag_saved_version()

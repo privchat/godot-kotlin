@@ -50,6 +50,12 @@ EDGE = (BOUNDARY, "kotlin_debug_text_builder_boundaries", "// debug StringBuilde
     ("p plainBom", "<text unavailable>"), ("p plainOversized", "<text exceeds debug limit>"),
     ("p unpaired", "<text unavailable>"), ("p brokenTexts[0]", ""), ("p brokenTuple[1]", ""),
     ("p plainMixed[1][0]", "🙂"),
+    ("p typeof(validNames[0])", "21"), ("p typeof(validNames[1])", "22"),
+    ('p String(validNames[1]) == "Root/雪:属性"', "true"),
+    ("p invalidName", "<text unavailable>"), ("p invalidPath", "<text unavailable>"),
+    ("p tooLongPath", "<text exceeds debug limit>"), ("p invalidPacked", "<packed array unavailable>"),
+    ("p invalidDynamicPacked", "<collection unavailable>"), ("p invalidDynamicPacked[0]", ""),
+    ("p oversizePacked", "<packed array exceeds debug limit>"), ("p invalidKey[1]", ""),
     ("p authorReads", "0"),
 ))
 

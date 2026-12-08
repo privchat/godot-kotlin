@@ -84,7 +84,39 @@ class KotlinInspectorClipboardResource : Node() {
         return true
     }
 
-    fun refuses_script_array(): Boolean = try {
+    fun copy_script_array(): Boolean {
+        val snapshot = EditorInspector.getPropertyClipboardSnapshot(this) as? InspectorTypedArraySnapshot ?: return false
+        typedArray = snapshot
+        val first = snapshot.firstOrNull() as? RefCounted ?: return false
+        return snapshot.elementType == VariantType.OBJECT && snapshot.elementClassName == "Resource" &&
+            snapshot.elementScript?.ownsReference == true && first.ownsReference &&
+            snapshot.size == 3 && snapshot[1] == null && snapshot[2] === first
+    }
+
+    fun replay_script_array(): Boolean {
+        val snapshot = typedArray ?: return false
+        EditorInspector.setPropertyClipboardSnapshot(snapshot)
+        return true
+    }
+
+    fun rejects_script_replay(dropSchema: Boolean): Boolean {
+        if (dropSchema) typedArray?.elementScript?.release()
+        return try {
+            replay_script_array()
+            false
+        } catch (failure: IllegalStateException) {
+            failure.message?.contains("Variant serialization") == true
+        }
+    }
+
+    fun release_script_array() {
+        val snapshot = typedArray ?: return
+        (snapshot.firstOrNull() as? RefCounted)?.release()
+        snapshot.elementScript?.release()
+        typedArray = null
+    }
+
+    fun refuses_unsupported_array(): Boolean = try {
         EditorInspector.getPropertyClipboardSnapshot(this)
         false
     } catch (failure: IllegalStateException) {

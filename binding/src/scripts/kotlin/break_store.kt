@@ -11258,6 +11258,17 @@ class BreakStore : GodotScript() {
         val brokenTexts = listOf("valid", plainNul)
         val brokenTuple = Pair(plainBom, 7)
         val plainMixed = Pair(plainText, arrayOf("🙂"))
+        val validNames = listOf(godot.scripting.StringName(plainText), godot.scripting.NodePath("Root/雪:属性"))
+        val invalidName = godot.scripting.StringName(plainNul)
+        val invalidPath = godot.scripting.NodePath(plainBom)
+        val tooLongPath = godot.scripting.NodePath(plainOversized)
+        val invalidPacked = godot.scripting.PackedStringArray(listOf("intact", plainNul))
+        val invalidDynamicPacked = godot.scripting.PackedArray.strings(listOf("intact", plainBom))
+        val oversizePacked = godot.scripting.PackedStringArray(listOf(plainOversized))
+        val invalidKey = Pair(mapOf(plainBom to 7), 8)
+        check(validNames.size == 2 && invalidName.text == plainNul && invalidPath.path == plainBom &&
+            tooLongPath.path == plainOversized && invalidPacked.values.size == 2 && invalidDynamicPacked.size == 2 &&
+            oversizePacked.values.size == 1 && invalidKey.second == 8)
         check(plainNul.length == 12 && plainOversized.length == 4097 && unpaired.isSurrogate() &&
             brokenTexts.size == 2 && brokenTuple.second == 7 && plainMixed.first == plainText)
         check(custom !== exact && tuple.first.length == 3 && tooMuch.second.length == 2 &&

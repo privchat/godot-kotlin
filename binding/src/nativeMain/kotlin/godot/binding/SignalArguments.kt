@@ -78,6 +78,7 @@ internal sealed class SArg {
         val elementBuiltin: Long = 0,
         val packedType: GDExtensionVariantType? = null,
         val elementClass: String = "",
+        val elementScriptId: Long = 0L,
     ) : SArg()
 
     /**
@@ -259,8 +260,17 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
     is List<*> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
         val typed = if (fileDictionaryKeys) value as? godot.scripting.InspectorTypedArraySnapshot else null
-        val items = value.map { containerValue(it, nesting + 1, fileDictionaryKeys) ?: return null }
-        CValue.Items(items, typed?.elementType?.value ?: 0L, typed?.elementClassName.orEmpty())
+        val elementScript = typed?.elementScript
+        val elementClass = typed?.elementClassName.orEmpty()
+        if (elementScript != null && !elementScript.ownsReference) return null
+        val items = value.map { cell ->
+            if (elementScript != null && cell != null &&
+                !matchesInspectorArrayScript(cell, elementClass, elementScript.instanceId)
+            ) return null
+            containerValue(cell, nesting + 1, fileDictionaryKeys) ?: return null
+        }
+        CValue.Items(items, typed?.elementType?.value ?: 0L, elementClass,
+            elementScriptId = elementScript?.instanceId ?: 0L)
     }
     is Map<*, *> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
@@ -303,6 +313,24 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
         }
     }
     else -> mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
+}
+
+private fun matchesInspectorArrayScript(value: Any, elementClass: String, schemaScriptId: Long): Boolean {
+    val objectValue = value as? GodotObject ?: return false
+    if (!NodeAccess.isClassOf(objectValue.instanceId, elementClass)) return false
+    var scriptId: Long? = null
+    NodeAccess.callGenerated(objectValue.instanceId, "Object", "get_script", 1214101251L, 0, emptyList(),
+        consumeRaw = { scriptId = liveObjectId(it) })
+    // Godot validates the object's current Script at append time. Walk native GDScript's base chain first
+    // so a detached or changed Script cannot leave a shorter Array after an engine-side failed append.
+    repeat(32) {
+        val current = scriptId ?: return false
+        if (current == schemaScriptId) return true
+        if (!NodeAccess.isClassOf(current, "GDScript")) return false
+        NodeAccess.callGenerated(current, "Script", "get_base_script", 278624046L, 0, emptyList(),
+            consumeRaw = { scriptId = liveObjectId(it) })
+    }
+    return false
 }
 
 /**
@@ -385,7 +413,7 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             null
         }
     }
-    is SArg.Items -> CValue.Items(values, elementBuiltin, elementClass).build(mem)
+    is SArg.Items -> CValue.Items(values, elementBuiltin, elementClass, elementScriptId = elementScriptId).build(mem)
 
     is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin, rejectDuplicateKeys, classes)
 
@@ -533,7 +561,9 @@ internal fun readSignalArgument(
             // object".
             liveObjectId(value)?.let { SArg.Object(it) } ?: SArg.Nil
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
-            readVariantArray(value)?.let { SArg.Items(it.items, it.elementBuiltin, elementClass = it.elementClass) }
+            readVariantArray(value)?.let {
+                SArg.Items(it.items, it.elementBuiltin, elementClass = it.elementClass, elementScriptId = it.elementScriptId)
+            }
                 ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
             if (ContainerNesting.fileDictionaryKeys) {

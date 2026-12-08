@@ -23,6 +23,14 @@ class LocalRelay:
 			and stored[Mesh.ARRAY_CUSTOM0] == first[Mesh.ARRAY_CUSTOM0] \
 			and copied[Mesh.ARRAY_CUSTOM0] == first[Mesh.ARRAY_CUSTOM0]
 
+	func write_packed_integers(stream: StreamPeerBuffer, navigation: NavigationMesh, gltf: GLTFState) -> bool:
+		var bytes := PackedByteArray([0, 127, 128, 255])
+		var written := stream.put_data(bytes) == OK
+		navigation.add_polygon(PackedInt32Array([-2147483648, 0, 2147483647]))
+		var rows: Array[PackedByteArray] = [PackedByteArray(), bytes]
+		gltf.set_buffers(rows)
+		return written
+
 const FLOAT_FORMAT := Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 const POSITIONS := [Vector3(0, 0, 0), Vector3(4, 0, 0), Vector3(0, 3, 0)]
 const UVS := [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1)]
@@ -67,6 +75,24 @@ func _round_trip(mesh: ArrayMesh, extension: String) -> bool:
 	DirAccess.remove_absolute(path)
 	return result
 
+func _packed_integer_workflow(relay: Node) -> bool:
+	var stream := StreamPeerBuffer.new()
+	var navigation := NavigationMesh.new()
+	var gltf := GLTFState.new()
+	var written: bool = relay.call("write_packed_integers", stream, navigation, gltf)
+	var expected := PackedByteArray([0, 127, 128, 255])
+	var offsets := PackedInt32Array([-2147483648, 0, 2147483647])
+	var refused := true
+	if relay.has_method("reject_wide_packed_integers"):
+		refused = relay.call("reject_wide_packed_integers", stream, navigation, gltf)
+		print("PACKED_INTEGRAL_ARGUMENTS_NATIVE refused=", refused)
+	var byte_values := stream.data_array == expected and stream.get_position() == expected.size()
+	var int_values := navigation.get_polygon_count() == 1 and navigation.get_polygon(0) == offsets
+	var rows := gltf.get_buffers()
+	var packed_rows := rows.get_typed_builtin() == TYPE_PACKED_BYTE_ARRAY and rows == [PackedByteArray(), expected]
+	print("PACKED_INTEGRAL_ARGUMENTS bytes=", byte_values, " int32=", int_values, " rows=", packed_rows)
+	return written and byte_values and int_values and packed_rows and refused
+
 func _run() -> void:
 	var relay: Node
 	if "--stock" in OS.get_cmdline_user_args():
@@ -97,6 +123,7 @@ func _run() -> void:
 	if relay.has_method("reject_invalid"):
 		rejected = relay.call("reject_invalid", _tool())
 		print("PACKED_MESH_SURFACES_NATIVE rejected=", rejected)
+	var integral := _packed_integer_workflow(relay)
 	tool = null
 	replay = null
 	importer = null
@@ -107,6 +134,6 @@ func _run() -> void:
 	var released := ids.all(func(id: int) -> bool: return not is_instance_id_valid(id))
 	print("PACKED_MESH_SURFACES loss=", loss, " transfer=", transfer, " geometry=", geometry,
 		" text=", text, " binary=", binary, " released=", released)
-	var ok := loss and transfer and geometry and text and binary and released and rejected
+	var ok := loss and transfer and geometry and text and binary and released and rejected and integral
 	print("PACKED_MESH_SURFACES_RESULT failures=", 0 if ok else 1)
 	quit(0 if ok else 1)

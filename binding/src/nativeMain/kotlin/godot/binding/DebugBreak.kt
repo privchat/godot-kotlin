@@ -367,11 +367,11 @@ internal fun snapshotDebugRest(count: Long, elementSize: ((Int) -> Long?)?, read
     }
 }
 
-private fun detachedGodotDebugValue(value: Any?, budget: DebugCollectionBudget? = null): CValue? = when (value) {
+internal fun detachedGodotDebugValue(value: Any?, budget: DebugCollectionBudget? = null): CValue? = when (value) {
     is godot.scripting.StringName ->
-        if (budget?.text(value.text.length) == false) null else CValue.Name(value.text)
+        if (budget != null && !debugTextFits(value.text, budget)) null else CValue.Name(value.text)
     is godot.scripting.NodePath ->
-        if (budget?.text(value.path.length) == false) null else CValue.Prop(NodePathValue(value))
+        if (budget != null && !debugTextFits(value.path, budget)) null else CValue.Prop(NodePathValue(value))
     is godot.scripting.RID -> CValue.Prop(RidPropValue(value.id))
     else -> null
 }
@@ -429,7 +429,7 @@ private fun accessorCollection(
                 val preview = debugUnsignedInteger(key, budget) ?: return null
                 preview to (accessorCollection(item, depth + 1, budget) ?: return null)
             }) else CValue.Entries(value.entries.map { (key, item) ->
-                if (key !is String || !budget.text(key.length)) return null
+                if (key !is String || !debugTextFits(key, budget)) return null
                 key to (captureAccessorItem(item, depth + 1, budget) ?: return null)
             })
         }
@@ -446,8 +446,9 @@ private fun <E> packedAccessorValue(
 ): CValue {
     // Charge nested packed values to the enclosing snapshot before copying or widening.
     val allowance = budget ?: DebugCollectionBudget()
-    if (!allowance.enter(depth, items.size) || items.any { it is String && !allowance.text(it.length) }) {
-        return debugDisplayPlaceholder("<packed array exceeds debug limit>")
+    if (!allowance.enter(depth, items.size)) return debugDisplayPlaceholder("<packed array exceeds debug limit>")
+    if (items.any { it is String && !debugTextFits(it, allowance) }) {
+        return debugDisplayPlaceholder(if (allowance.exceeded) "<packed array exceeds debug limit>" else "<packed array unavailable>")
     }
     return PackedArray.snapshot(type, items.map(widen)).containerValue()
 }

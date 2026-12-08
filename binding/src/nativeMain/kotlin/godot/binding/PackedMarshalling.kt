@@ -77,6 +77,25 @@ internal fun packedSArg(type: GDExtensionVariantType, values: List<Any>): SArg =
 internal fun packedRowsSArg(type: GDExtensionVariantType, rows: List<List<Any>>): SArg =
     SArg.Items(rows.map { CValue.Packed(type, packedElements(it)) }, elementBuiltin = type.toLong())
 
+/** Generated engine calls accept wide Kotlin values. Reject narrowing before constructing the argument. */
+internal fun packedIntegerSArg(type: GDExtensionVariantType, values: List<Long>): SArg =
+    SArg.Packed(type, checkedPackedIntegerElements(type, values))
+
+internal fun packedIntegerRowsSArg(type: GDExtensionVariantType, rows: List<List<Long>>): SArg =
+    SArg.Items(rows.map { CValue.Packed(type, checkedPackedIntegerElements(type, it)) }, elementBuiltin = type.toLong())
+
+private fun checkedPackedIntegerElements(type: GDExtensionVariantType, values: List<Long>): List<CValue> {
+    val range = when (type) {
+        GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY -> 0L..255L
+        GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY -> Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+        else -> error("Unsupported packed integer type: $type")
+    }
+    return values.mapIndexed { index, value ->
+        require(value in range) { "Packed integer at index $index does not fit ${range.first}..${range.last}: $value" }
+        CValue.Number(value)
+    }
+}
+
 /** A typed Array of ordinary Variants, used by mesh blend shapes and Ogg packet pages. */
 internal fun arrayRowsSArg(rows: List<List<Any?>>): SArg =
     SArg.Items(
@@ -244,7 +263,8 @@ internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
     }
     is godot.scripting.PackedArray -> variantSArg(value)
     is List<*>, is Map<*, *> -> when (val container = containerValue(value, fileDictionaryKeys = true)) {
-        is CValue.Items -> SArg.Items(container.items, container.elementBuiltin, elementClass = container.elementClass)
+        is CValue.Items -> SArg.Items(container.items, container.elementBuiltin,
+            elementClass = container.elementClass, elementScriptId = container.elementScriptId)
         is CValue.FileDictionary -> SArg.Entries(
             container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true, classes = container.classes,
         )
@@ -267,7 +287,8 @@ internal fun variantValue(answer: SArg, preservePacked: Boolean = false, holds: 
     is SArg.SignalValue -> answer.value
     is SArg.Object -> borrowedObject(answer.instanceId, site)
     is SArg.Items ->
-        indexedVariantValue(answer.values, answer.packedType, answer.elementBuiltin, answer.elementClass, preservePacked, holds, site)
+        indexedVariantValue(answer.values, answer.packedType, answer.elementBuiltin, answer.elementClass,
+            answer.elementScriptId, preservePacked, holds, site)
     is SArg.Entries -> dictionaryVariantValue(answer.values, answer.keyBuiltin, answer.valueBuiltin, answer.classes, preservePacked, holds, site)
     else -> error("${site()} answered a ${answer.kind()} Variant, which has no Kotlin value here")
 }
@@ -348,13 +369,15 @@ internal fun godot.scripting.ArrayDictionaryKey.containerKey(): CValue.Items = C
 
 private fun indexedVariantValue(
     items: List<CValue>, packedType: GDExtensionVariantType?, elementBuiltin: Long, elementClass: String,
-    preservePacked: Boolean, holds: FileSnapshotRefs?, site: () -> String,
+    elementScriptId: Long, preservePacked: Boolean, holds: FileSnapshotRefs?, site: () -> String,
 ): List<Any?> {
     val values = items.map { cvalueToKotlin(it, preservePacked, holds, site) }
     if (!preservePacked) return values
     if (packedType != null) return godot.scripting.PackedArray.snapshot(packedType, values.map { requireNotNull(it) })
     if (elementBuiltin != 0L) {
-        return godot.scripting.InspectorTypedArraySnapshot(godot.api.VariantType(elementBuiltin), elementClass, values)
+        val script = if (elementScriptId == 0L) null
+        else requireNotNull(holds) { "${site()} requires an owner for the array Script" }.retain(elementScriptId)
+        return godot.scripting.InspectorTypedArraySnapshot(godot.api.VariantType(elementBuiltin), elementClass, script, values)
     }
     return values
 }
@@ -390,7 +413,8 @@ internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, hold
     is CValue.Nil -> null
     // Matrix 1.6 — nested containers, one level of the same mapping each.
     is CValue.Items ->
-        indexedVariantValue(value.items, value.packedType, value.elementBuiltin, value.elementClass, preservePacked, holds, site)
+        indexedVariantValue(value.items, value.packedType, value.elementBuiltin, value.elementClass,
+            value.elementScriptId, preservePacked, holds, site)
     is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, preservePacked, holds, site) }
     is CValue.FileDictionary ->
         dictionaryVariantValue(value.entries, value.keyBuiltin, value.valueBuiltin, value.classes, preservePacked, holds, site)

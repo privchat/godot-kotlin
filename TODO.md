@@ -31,6 +31,14 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 模板内 when 结果的重载跳转**。超预算 CodeEdit 在普通和嵌套插值中可沿 when 分支的结果定位准确的 Int 扩展重载。分支类型不兼容或候选遗漏时仍拒绝，源文件保持原样。 [无头证据](logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)
+
+- [x] **P0-03 · 名称、路径与打包文本 Watch**。保留合法 StringName 和 NodePath 的原生类型，对名称、路径、打包字符串与映射键拒绝会被原生转换截断或超预算的文本。五个停点共通过 58 项检查，原脚本结果保全。 [无头证据](logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)
+
+- [x] **P0-04／07 · Inspector 剪贴板 GDScript 数组约束**。两端在复制回写时保留实际基类 Script、派生对象、空槽和别名。Kotlin 另验元素脚本解绑或约束引用释放时拒绝回写并保全剪贴板，解析失败时相邻资源可释放。 [无头证据](logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)
+
+- [x] **P0-05／07 · 打包整数参数位宽**。生成绑定在派发前校验 PackedByteArray、PackedInt32Array 和相应行，拒绝截断。真实 StreamPeerBuffer、NavigationMesh 和 GLTFState 验证合法端点、原生类型与非法输入下的状态保全。生成 API 清单通过。 [无头证据](logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)
+
 - [x] **P0-02 · 字符串模板内带转换的调用跳转**。官方 beta3 的超预算 CodeEdit 在普通模板和原始模板内均可沿经过显式或安全类型转换的接收者，跳到准确的 Int 扩展重载。错型实参和遗漏候选保持拒绝，源文件未变。 [无头证据](logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/manifest.json)
 
 - [x] **P0-03 · 普通文本 Watch**。普通字符串和 Char 的 Watch 与嵌套容器共用有界转换规则。官方 beta3 拒绝含 NUL、前导 BOM、孤立代理项或过长文本，保留合法 Unicode 和内部 U+FEFF；五个停点共通过 47 项检查。 [无头证据](logs/development/beta3-p0-main-template-calls-watch-clipboard-objects/manifest.json)

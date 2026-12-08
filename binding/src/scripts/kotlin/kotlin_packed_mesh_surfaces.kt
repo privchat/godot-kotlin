@@ -1,8 +1,12 @@
 package test.project
 
 import godot.api.ArrayMesh
+import godot.api.GLTFState
+import godot.api.GodotError
 import godot.api.ImporterMesh
 import godot.api.Mesh
+import godot.api.NavigationMesh
+import godot.api.StreamPeerBuffer
 import godot.api.SurfaceTool
 import godot.api.VariantType
 import godot.scripting.Node
@@ -40,6 +44,28 @@ class KotlinPackedMeshSurfaces : Node() {
         } finally {
             baked.release()
         }
+    }
+
+    fun write_packed_integers(stream: StreamPeerBuffer, navigation: NavigationMesh, gltf: GLTFState): Boolean {
+        val bytes = listOf(0L, 127L, 128L, 255L)
+        val written = stream.putData(bytes) == GodotError.OK
+        navigation.addPolygon(listOf(Int.MIN_VALUE.toLong(), 0L, Int.MAX_VALUE.toLong()))
+        gltf.setBuffers(listOf(emptyList(), bytes))
+        return written
+    }
+
+    fun reject_wide_packed_integers(stream: StreamPeerBuffer, navigation: NavigationMesh, gltf: GLTFState): Boolean {
+        val bytes = listOf(-1L, 256L).all { value ->
+            runCatching { stream.putData(listOf(42L, value)) }.exceptionOrNull() is IllegalArgumentException
+        }
+        val indices = listOf(Int.MIN_VALUE.toLong() - 1, Int.MAX_VALUE.toLong() + 1).all { value ->
+            runCatching { navigation.addPolygon(listOf(0L, 2L, value)) }.exceptionOrNull() is IllegalArgumentException
+        }
+        val bufferRows = listOf(-1L, 256L).all { value ->
+            runCatching { gltf.setBuffers(listOf(listOf(42L), listOf(value))) }
+                .exceptionOrNull() is IllegalArgumentException
+        }
+        return bytes && indices && bufferRows
     }
 
     fun reject_invalid(tool: SurfaceTool): Boolean {

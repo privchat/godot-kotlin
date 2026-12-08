@@ -2,6 +2,15 @@ using Godot;
 
 public partial class PackedMeshSurfacesReference : Node
 {
+    public bool write_packed_integers(StreamPeerBuffer stream, NavigationMesh navigation, GltfState gltf)
+    {
+        byte[] bytes = { 0, 127, 128, 255 };
+        var written = stream.PutData(bytes) == Error.Ok;
+        navigation.AddPolygon(new int[] { int.MinValue, 0, int.MaxValue });
+        gltf.Buffers = new Godot.Collections.Array<byte[]> { System.Array.Empty<byte>(), bytes };
+        return written;
+    }
+
     public bool transfer(SurfaceTool tool, SurfaceTool replay, ImporterMesh importer, ArrayMesh target, long flags)
     {
         using var first = tool.CommitToArrays();

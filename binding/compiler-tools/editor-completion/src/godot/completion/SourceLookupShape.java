@@ -136,12 +136,13 @@ public final class SourceLookupShape {
                 .anyMatch(directive -> visibleName.equals(directive.getAliasName()));
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
         PsiElement envelope;
-        boolean templateCastCall = insideTemplate && call != null
+        boolean templateReceiverCall = insideTemplate && call != null
                 && call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
                 && qualified.getReceiverExpression() instanceof KtParenthesizedExpression group
-                && group.getExpression() instanceof KtBinaryExpressionWithTypeRHS;
-        // Use the authored receiver proof for template property reads and calls on an explicit cast.
-        boolean lexicalFirst = isType || templateCastCall || (insideTemplate && isSelector && !isCall)
+                && (group.getExpression() instanceof KtBinaryExpressionWithTypeRHS
+                    || group.getExpression() instanceof KtWhenExpression);
+        // Use the authored receiver proof for template property reads and calls on cast or when results.
+        boolean lexicalFirst = isType || templateReceiverCall || (insideTemplate && isSelector && !isCall)
                 || PsiTreeUtil.getParentOfType(reference, KtIfExpression.class, KtWhenExpression.class) != null;
         FunctionScope lexical = lexicalFirst ? FunctionScope.forUse(file, reference) : null;
         if (lexical != null) {

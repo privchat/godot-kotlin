@@ -11067,12 +11067,17 @@ PACKED_MESH_SURFACES_WORKFLOW = (
 )
 
 
+PACKED_INTEGRAL_ARGUMENTS_WORKFLOW = "PACKED_INTEGRAL_ARGUMENTS bytes=true int32=true rows=true"
+
+
 def verify_packed_mesh_surfaces():
     name = "packed-mesh-surfaces"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/packed-mesh-surfaces/probe.gd")], name, timeout=45)
     if ("PACKED_MESH_SURFACES_RESULT failures=0" not in output or PACKED_MESH_SURFACES_WORKFLOW not in output
             or "PACKED_MESH_SURFACES_NATIVE rejected=true" not in output
+            or PACKED_INTEGRAL_ARGUMENTS_WORKFLOW not in output
+            or "PACKED_INTEGRAL_ARGUMENTS_NATIVE refused=true" not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Packed mesh surface transfer failed; see logs/development/{name}.log")
     print("Packed mesh surfaces: preserved native slots through builders and resource storage")

@@ -1176,12 +1176,14 @@ internal fun readVariantArray(value: GDExtensionConstVariantPtr?): CValue.Items?
         val type = try { variantReadInt(typeSlot.pointer) } finally { typeSlot.destroy() }
         type ?: return@memScoped null
     } else 0L
-    val elementClass = if (builtin == GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) {
+    val (elementClass, elementScriptId) = if (builtin == GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) {
         val (name, scriptId) = objectClassMetadata(value, builtin) ?: return@memScoped null
-        if (name.isEmpty() || scriptId != 0L) return@memScoped null
-        name
-    } else ""
-    walkIndexed(this, value)?.let { CValue.Items(it, elementBuiltin = builtin, elementClass = elementClass) }
+        if (name.isEmpty() || scriptId != 0L && !NodeAccess.isClassOf(scriptId, "GDScript")) return@memScoped null
+        name to scriptId
+    } else "" to 0L
+    walkIndexed(this, value)?.let {
+        CValue.Items(it, elementBuiltin = builtin, elementClass = elementClass, elementScriptId = elementScriptId)
+    }
 }
 
 /** One level deeper into a nested container, or null (a refused element) outside an API answer or past [MAX_CONTAINER_NESTING]. */

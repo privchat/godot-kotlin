@@ -12,6 +12,7 @@ import godot.binding.serializedVariantSArg
 class InspectorTypedArraySnapshot internal constructor(
     val elementType: VariantType,
     val elementClassName: String,
+    val elementScript: RefCounted?,
     private val values: List<Any?>,
 ) : AbstractList<Any?>() {
     override val size: Int get() = values.size
@@ -31,8 +32,8 @@ fun EditorInspector.Companion.getPropertyClipboardResource(owner: GodotScript): 
 
 /**
  * Copies the supported clipboard Variant and retains nested RefCounted objects for [owner].
- * Typed arrays retain their builtin tag and native class constraint. Array types constrained by a Script
- * are refused so the returned snapshot cannot silently erase their schema.
+ * Typed arrays retain their builtin tag and native class constraint. GDScript schemas are retained by the
+ * same owner as their entries. Replay refuses a released schema or a changed element Script.
  */
 fun EditorInspector.Companion.getPropertyClipboardSnapshot(owner: GodotScript): Any? {
     if (!Thread.isMainThread() || !Engine.isEditorHint()) return null

@@ -459,7 +459,7 @@ internal fun isDebugRange(value: Any?): Boolean =
 
 private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budget: DebugCollectionBudget): CValue? {
     if (!budget.enter(depth, items.size)) return null
-    for (item in items) if (item is String && !budget.text(item.length)) return null
+    for (item in items) if (item is String && !debugTextFits(item, budget)) return null
     return containerValue(value)
 }
 
@@ -483,7 +483,7 @@ internal fun captureDebugStringBuilder(value: StringBuilder, budget: DebugCollec
 }
 
 internal fun captureDebugText(value: String, budget: DebugCollectionBudget): CValue? =
-    if (budget.text(value.length) && debugTextIsValid(value)) CValue.Text(value) else null
+    if (debugTextFits(value, budget)) CValue.Text(value) else null
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
     is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
@@ -495,8 +495,7 @@ private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollection
     is Char -> captureDebugText(value.toString(), budget)
     is String -> captureDebugText(value, budget)
     is CharSequence -> debugMutableText(value, budget)
-    is godot.scripting.StringName -> if (budget.text(value.text.length)) CValue.Name(value.text) else null
-    is godot.scripting.NodePath -> if (budget.text(value.path.length)) containerValue(value) else null
+    is godot.scripting.StringName, is godot.scripting.NodePath -> detachedGodotDebugValue(value, budget)
     else -> snapshotNestedDebugArrayOrTuple(value, depth, budget)
         ?: snapshotDebugPackedArray(value, depth, budget)
         ?: containerValue(value)
@@ -511,7 +510,7 @@ private fun debugPathKey(path: NodePath): String? = memScoped {
     }
 }
 
-private fun debugKeyTextIsValid(text: String, budget: DebugCollectionBudget): Boolean =
+internal fun debugTextFits(text: String, budget: DebugCollectionBudget): Boolean =
     budget.text(text.length) && debugTextIsValid(text)
 
 private fun debugTextIsValid(text: String): Boolean {
@@ -532,13 +531,13 @@ private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollection
     if (key::class !in inspectableListClasses || !budget.enter(depth, key.size)) return null
     return key.map { item ->
         val text = item as? String ?: return null
-        if (!debugKeyTextIsValid(text, budget)) return null
+        if (!debugTextFits(text, budget)) return null
         text
     }
 }
 
 private fun debugPackedKeyFits(array: PackedArray, depth: Int, budget: DebugCollectionBudget): Boolean =
-    budget.enter(depth, array.size) && array.values.all { it !is String || debugKeyTextIsValid(it, budget) }
+    budget.enter(depth, array.size) && array.values.all { it !is String || debugTextFits(it, budget) }
 
 /** Validate the detached graph before the serialization helpers can consult an owner or Script handle. */
 private fun debugCompoundKeyFits(value: Any?, depth: Int, budget: DebugCollectionBudget): Boolean = when (value) {
@@ -564,9 +563,9 @@ private fun debugCompoundKeyFits(value: Any?, depth: Int, budget: DebugCollectio
     }
     is PackedArray -> debugPackedKeyFits(value, depth, budget)
     is PackedArrayKey -> debugPackedKeyFits(value.array, depth, budget)
-    is String -> debugKeyTextIsValid(value, budget)
-    is StringName -> debugKeyTextIsValid(value.text, budget)
-    is NodePath -> debugKeyTextIsValid(value.path, budget)
+    is String -> debugTextFits(value, budget)
+    is StringName -> debugTextFits(value.text, budget)
+    is NodePath -> debugTextFits(value.path, budget)
     null, is Boolean, is Byte, is Short, is Int, is Long, is Float, is Double, is RID -> true
     else -> value === EmptyCallable || mathComponents(value) != null
 }
@@ -818,13 +817,13 @@ internal fun debugValue(value: Any?): CValue {
             debugCompoundKey(value, 0, budget)
         }
     }
-    if (value is Char || value is CharSequence) {
+    if (value is Char || value is CharSequence || value is godot.scripting.StringName || value is NodePath) {
         return snapshotCollection(DEBUG_TEXT_UNAVAILABLE, DEBUG_TEXT_TOO_LARGE) { budget ->
             when (value) {
                 is Char -> captureDebugText(value.toString(), budget)
                 is String -> captureDebugText(value, budget)
                 is CharSequence -> debugMutableText(value, budget)
-                else -> null
+                else -> detachedGodotDebugValue(value, budget)
             }
         }
     }
