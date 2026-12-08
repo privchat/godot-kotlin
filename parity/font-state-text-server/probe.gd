@@ -11,7 +11,10 @@ extends SceneTree
 #    identity at :814;
 #  * the engine's seed itself, which is what a provider that never declares the name yields.
 #    `KotlinFontStateQuietTextServer` is mounted for that third case: identical lifecycle, none of the 47 names, so
-#    every `seed` in `_cells()` becomes an observed value instead of a reading of the source.
+#    every `seed` in `_cells()` becomes an observed value instead of a reading of the source — 27 of the 29 rows. The
+#    two `fixed_size` rows are left out of the quiet pass because their virtuals are `_REQUIRED` and asking for a
+#    missing required virtual prints an engine error (`core/object/make_virtuals.py:101-104`, `:214-220`); see the
+#    quiet-twin block below, and note that neither row was a seed-vs-answer contrast anyway (`seed` 0, `empty` 0).
 #
 # Every expected number is derived from `text_server_extension.cpp`, whose shims all take the form
 # `T ret = <seed>; GDVIRTUAL_CALL(_name, p_font_rid, ret); return ret;`, together with this driver's own call order,
@@ -158,6 +161,13 @@ func _run() -> void:
 		and str(server.call("kotlin_ledger")) == "asked="
 
 	# ---- the quiet twin: the same calls, no virtuals, so every answer is the engine's seed ----------------------
+	# Two rows are held back. `font_set_fixed_size`/`font_get_fixed_size` and the `fixed_size_scale_mode` pair are
+	# declared with the `_REQUIRED` suffix (`servers/text/text_server_extension.h:163-164` and `:168-169`), and the
+	# generated call prints once through `_gdvirtual_print_required_error` whenever neither a script method nor an
+	# extension supplies a required virtual (`core/object/make_virtuals.py:101-104`, `:214-220`) — the seed still comes
+	# back, but the line is an engine error and this gate takes any unexpected one as a failure. Neither row loses
+	# evidence by being skipped: their `seed` is 0 and the answering fixture's own blank is 0 too, so the row was never
+	# a seed-vs-answer contrast to begin with.
 	TextServerManager.add_interface(quiet)
 	var quiet_mounted := TextServerManager.find_interface(QUIET_PROVIDER) == quiet \
 		and quiet.get_short_name() == "kotlin-font-state-quiet-probe"
@@ -165,11 +175,12 @@ func _run() -> void:
 	quiet.call("kotlin_offer_font", qissued)
 	var qa := quiet.create_font()
 	for cell in cells:
-		if cell.get("set", "") != "":
+		if cell.get("set", "") != "" and not cell.get("required", false):
 			_write(quiet, qa, cell)
 	var seeds := qa == qissued and quiet.has(qissued)
 	for cell in cells:
-		seeds = seeds and _read(quiet, qa, cell) == cell["seed"]
+		if not cell.get("required", false):
+			seeds = seeds and _read(quiet, qa, cell) == cell["seed"]
 	TextServerManager.remove_interface(quiet)
 	primary.free_rid(qissued)
 	var quiet_clean := TextServerManager.get_interface_count() == before
@@ -233,7 +244,7 @@ func _cells() -> Array:
 		{"key": "subpixel", "set": "font_set_subpixel_positioning", "get": "font_get_subpixel_positioning",
 			"value": 3, "empty": 0, "unowned": 0, "seed": 0},
 		{"key": "fss_mode", "set": "font_set_fixed_size_scale_mode", "get": "font_get_fixed_size_scale_mode",
-			"value": 1, "empty": 0, "unowned": 0, "seed": 0},
+			"value": 1, "empty": 0, "unowned": 0, "seed": 0, "required": true},
 		{"key": "keep_rounding", "set": "font_set_keep_rounding_remainders", "get": "font_get_keep_rounding_remainders",
 			"value": true, "empty": false, "unowned": false, "seed": true},
 		{"key": "mipmaps", "set": "font_set_generate_mipmaps", "get": "font_get_generate_mipmaps", "value": true,
@@ -246,7 +257,7 @@ func _cells() -> Array:
 		{"key": "msdf_size", "set": "font_set_msdf_size", "get": "font_get_msdf_size", "value": 96, "empty": 0,
 			"unowned": 0, "seed": 0},
 		{"key": "fixed_size", "set": "font_set_fixed_size", "get": "font_get_fixed_size", "value": 24, "empty": 0,
-			"unowned": 0, "seed": 0},
+			"unowned": 0, "seed": 0, "required": true},
 		{"key": "face_index", "set": "font_set_face_index", "get": "font_get_face_index", "value": 2, "empty": 0,
 			"unowned": 0, "seed": 0},
 		# No engine setter exists for these two, so the provider answers them from owning the handle at all.
