@@ -11118,6 +11118,22 @@ def verify_triangle_mesh_hits():
     print("TriangleMesh hits: two face indices, ray and segment misses, detached data and release passed")
 
 
+FONT_STATE_TEXT_SERVER_DATA_RESULT = (
+    "FONT_STATE_TEXT_SERVER cells=29 native_weight=400 native_stretch=100 "
+    "state=script=KotlinFontStateTextServer first=false second=false pending=0 sets=0 gets=0 refused=0"
+)
+
+
+def verify_font_state_text_server():
+    name = "font-state-text-server"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/font-state-text-server/probe.gd")], name, timeout=45)
+    if ("FONT_STATE_TEXT_SERVER_RESULT failures=0" not in output or FONT_STATE_TEXT_SERVER_DATA_RESULT not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Font state TextServer failed; see logs/development/{name}.log")
+    print("Font state TextServer: 29 font-metadata rows round-tripped, isolated per RID, and seeded where undeclared")
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -15130,6 +15146,7 @@ def main():
         verify_resource_load_handoff()
         verify_wav_import()
         verify_font_metrics_text_server()
+        verify_font_state_text_server()
         verify_triangle_mesh_hits()
         verify_meshlibrary_null_slots()
         verify_surface_material_slots()

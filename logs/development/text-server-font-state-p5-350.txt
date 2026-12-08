@@ -1,0 +1,243 @@
+P5-350 — the font-metadata half of TextServerExtension: answered-empty, written, and never-answered
+=====================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`), from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`) and from the census (`logs/development/api-virtual-census.json`).
+None of it is a measurement yet. The judgement lines are what the probe is *expected* to print on the first run; they
+are written down here so the run is checked against a prediction, not against whatever the engine happens to answer.
+
+Files added: `binding/src/scripts/kotlin/kotlin_font_state_text_server.kt` (+ byte-identical mirror
+`test-project/scripts/kotlin_font_state_text_server.kt`), `kotlin_font_state_quiet_text_server.kt` (+ mirror), and
+`parity/font-state-text-server/probe.gd`. `dev.py` gains `verify_font_state_text_server()` (:11127) and its call in the
+headless list right after `verify_font_metrics_text_server()` (:15149).
+
+
+The family, and why the shim shape is the whole design
+-----------------------------------------------------
+`servers/text/text_server_extension.h` declares 250 virtuals for this class. Every font-metadata getter in the .cpp is
+the same four lines:
+
+    int64_t TextServerExtension::font_get_weight(const RID &p_font_rid) const {   // :566
+        int64_t ret = 400;                                                        // :567
+        GDVIRTUAL_CALL(_font_get_weight, p_font_rid, ret);                        // :568
+        return ret;                                                               // :569
+    }
+
+The return slot is *seeded* and the script is asked to overwrite it. So a call has three distinguishable answers, and
+this batch is built to produce all three in one driver pass:
+
+* the script's written value (after the matching `font_set_*` went through the same table);
+* the script's answered-empty value, for a font it owns but was never given;
+* the engine's seed — which is what the caller gets when the name is **absent** from the script's table. The quiet
+  twin exists to make that third column observable rather than a reading of the source.
+
+Seven of the 47 seeds differ from the type's own zero, and those seven are what separate "answered empty" from "never
+answered": `weight` 400 (:567), `stretch` 100 (:577), `face_count` 1 (:537), `keep_rounding_remainders` true (:774),
+`oversampling` -1.0 (:834), `transform` the identity rather than the zero matrix (`Transform2D ret;` :814), and
+`palette_count` 0 (:713) against the constant 2 this fixture answers. The rest coincide with the type's zero —
+`antialiasing` `FONT_ANTIALIASING_NONE` (:603), `hinting` `HINTING_NONE` (:754), `subpixel_positioning`
+`SUBPIXEL_POSITIONING_DISABLED` (:764), `fixed_size_scale_mode` `FIXED_SIZE_SCALE_DISABLE` (:673), `style` 0 (:547),
+`style_name` empty (:557), `spacing` 0 (:794), `palette_custom_colors` empty (:734), `used_palette` 0 (:740),
+`face_index` 0 (:531) — so for those names only a *written* value tells the outcomes apart, which is why the driver
+writes all 25 writable rows rather than sampling a few.
+
+Two more engine facts are used as controls, not as guesses:
+* `TextServerAdvanced::_font_get_weight` returns `fd->weight` after two early exits that both answer 400
+  (modules/text_server_adv/text_server_adv.cpp:2454-2462), `_font_get_stretch` the same with 100 (:2476-2485), and
+  `struct FontAdvanced` declares `int weight = 400; int stretch = 100;` (text_server_adv.h:314-315) with
+  `keep_rounding_remainders = true`. The driver reads the *same RID* through `primary` to prove a scripted write stayed
+  in the script: `primary.font_get_weight(issued) == 400` while `server.font_get_weight(issued) == 700`.
+* Nothing in `core/` enforces a virtual table's completeness. `is_required` is a documentation-layer flag: the dump
+  writes it from `METHOD_FLAG_VIRTUAL_REQUIRED` (core/extension/extension_api_dump.cpp:1035), `core/doc_data.cpp:133`
+  renders it in help, `core/core_constants.cpp:594` binds the constant, and the flag's only producer is GDScript's own
+  analyzer for GDScript `abstract` functions (modules/gdscript/gdscript_analyzer.cpp:6046), read only to refuse a
+  *super* call (:3699-3701). In the pinned dump 86 of the 250 `TextServerExtension` virtuals carry it, 4 of them inside
+  this fixture (`_font_set_fixed_size`, `_font_get_fixed_size`, `_font_set_fixed_size_scale_mode`,
+  `_font_get_fixed_size_scale_mode`) and 47 of them omitted by the quiet twin — and a scripted provider is mounted
+  either way. That is the difference between a GDExtension class and a script provider that this batch now has a
+  driver for.
+
+
+The mount route
+---------------
+The same one the locale and font-metrics providers already prove (`parity/locale-text-server/probe.gd`,
+`parity/font-metrics-text-server/probe.gd`): `TextServerManager.add_interface(server)`, found back by
+`find_interface(name)`, counted by `get_interface_count()`, ordered by `interface_added`/`interface_removed`, detached by
+`remove_interface`. `get_primary_interface()` must stay the native one throughout — the scripted provider is added, not
+promoted. The font RIDs come from `primary.create_font()` and are *offered* to the script through
+`kotlin_offer_font`, so the provider hands out borrowed handles and never owns font data; the fixture answers only its
+two slots and refuses the third request (witnessed by `refused=1`).
+
+
+The row table
+-------------
+29 rows, 25 of them writable. `gpre`/`spre` are the extra arguments beyond the RID. `empty` is what the answering
+fixture returns for an owned-but-unwritten font, `unowned` for a handle it has never seen, `seed` what the shim leaves
+when the name is not declared at all.
+
+| key | setter | getter | args | value | empty | unowned | seed |
+|---|---|---|---|---|---|---|---|
+| weight | font_set_weight | font_get_weight | — | 700 | 0 | 0 | 400 |
+| stretch | font_set_stretch | font_get_stretch | — | 125 | 0 | 0 | 100 |
+| style | font_set_style | font_get_style | — | 5 | 0 | 0 | 0 |
+| style_name | font_set_style_name | font_get_style_name | — | Kotlin Condensed | "" | "" | "" |
+| antialiasing | font_set_antialiasing | font_get_antialiasing | — | 1 | 0 | 0 | 0 |
+| hinting | font_set_hinting | font_get_hinting | — | 2 | 0 | 0 | 0 |
+| subpixel | font_set_subpixel_positioning | font_get_subpixel_positioning | — | 3 | 0 | 0 | 0 |
+| fss_mode | font_set_fixed_size_scale_mode | font_get_fixed_size_scale_mode | — | 1 | 0 | 0 | 0 |
+| keep_rounding | font_set_keep_rounding_remainders | font_get_keep_rounding_remainders | — | true | false | false | **true** |
+| mipmaps | font_set_generate_mipmaps | font_get_generate_mipmaps | — | true | false | false | false |
+| msdf | font_set_multichannel_signed_distance_field | font_is_multichannel_signed_distance_field | — | true | false | false | false |
+| msdf_range | font_set_msdf_pixel_range | font_get_msdf_pixel_range | — | 48 | 0 | 0 | 0 |
+| msdf_size | font_set_msdf_size | font_get_msdf_size | — | 96 | 0 | 0 | 0 |
+| fixed_size | font_set_fixed_size | font_get_fixed_size | — | 24 | 0 | 0 | 0 |
+| face_index | font_set_face_index | font_get_face_index | — | 2 | 0 | 0 | 0 |
+| face_count | — | font_get_face_count | — | 3 | 3 | 0 | **1** |
+| palette_count | — | font_get_palette_count | — | 2 | 2 | 0 | 0 |
+| used_palette | font_set_used_palette | font_get_used_palette | — | 1 | 0 | 0 | 0 |
+| palette_name0 | — (host-side `kotlin_name_palette`) | font_get_palette_name | 0 | "base" | "" | "" | "" |
+| palette_name1 | — (host-side `kotlin_name_palette`) | font_get_palette_name | 1 | "accent" | "" | "" | "" |
+| spacing0 | font_set_spacing | font_get_spacing | 0 | -3 | 0 | 0 | 0 |
+| spacing1 | font_set_spacing | font_get_spacing | 1 | 1 | 0 | 0 | 0 |
+| spacing2 | font_set_spacing | font_get_spacing | 2 | 6 | 0 | 0 | 0 |
+| spacing3 | font_set_spacing | font_get_spacing | 3 | -1 | 0 | 0 | 0 |
+| embolden | font_set_embolden | font_get_embolden | — | 0.25 | 0.0 | 0.0 | 0.0 |
+| baseline | font_set_baseline_offset | font_get_baseline_offset | — | -1.5 | 0.0 | 0.0 | 0.0 |
+| oversampling | font_set_oversampling | font_get_oversampling | — | 2.0 | 0.0 | 0.0 | **-1.0** |
+| transform | font_set_transform | font_get_transform | — | ((1.5,-0.25),(0.75,2.0),(-3.5,4.25)) | zero | zero | **identity** |
+| palette_colors | font_set_palette_custom_colors | font_get_palette_custom_colors | — | 2 colors | empty | empty | empty |
+
+Three shapes this family is first to carry through a virtual slot: `Transform2D` (proven as a property and a method
+argument, never as a virtual return), `PackedColorArray` on a *setter* (`_font_get_palette_colors` already answers one
+in `kotlin_font_metrics_text_server.kt:303`), and an argument-taking pair (`font_set_spacing`/`font_get_spacing` with a
+`TextServer.SpacingType`) whose four rows share a name and differ only by enum argument — an answer that ignored the
+argument fails on three of the four.
+
+
+What the driver asserts, in order
+---------------------------------
+1. `mounted` / `registered`: both fixtures instantiate, the provider appears in the manager under its long name,
+   `get_short_name()` is `kotlin-font-state-probe`, `get_primary_interface()` is unchanged.
+2. `handles`: three offered handles → `a`, `b` and a refused third (`refused=1`, `pending=0`), and `server.has()` is
+   true for exactly the two it holds.
+3. `empties` + `ledger_empty`: all 29 reads before any write equal the `empty` column, and the fixture's ledger string is
+   exactly the 29 read tokens in table order.
+4. `discriminating`: the seven rows listed above differ from their seeds, read out of step 3's own answers rather than
+   by re-calling (a second call would enter the ledger step 7 compares), plus `native_weight`/`native_stretch` from
+   `primary` read beforehand.
+5. `values` / `isolation` / `foreign`: after 25 writes on `a`, `a` answers the `value` column, `b` still answers
+   `empty` (two tables, not one global), and the unowned handle answers `unowned`.
+6. `native_untouched`: `primary` still answers 400/100/true for the same RID the script answered 700/125/false for. Its
+   three provider reads are placed after step 7 on purpose: inside the tally window they would add tokens.
+7. `ledger_set` / `counts`: the ledger is read-list, write-list (25 tokens, `=` suffixed), read-list ×3, and the fixture's
+   own counters read `sets=25 gets=116` (29 rows × 4 full passes).
+8. `moved` / `dropped` / `refilled`: `b` is writable, freeing it drops its row while `a` keeps 700, and the freed slot
+   takes the next offered handle.
+9. `unregistered` / `restored`: interface count back to baseline, and after `_cleanup` the state line reads
+   `first=false second=false pending=0 sets=0 gets=0 refused=0` with an empty ledger.
+10. `seeds`: the quiet twin, driven through the same 29 rows, answers the `seed` column for every one of them.
+11. `signals` / `released`: `["add:PROVIDER","remove:PROVIDER","add:QUIET","remove:QUIET"]` in that order, and the
+    scripted provider's `WeakRef` is empty after a frame.
+
+Judgement lines (`dev.py` asserts both verbatim, plus `not engine_diagnostic_lines(output)` and no
+`Leaked instance|leaked at exit`):
+
+    FONT_STATE_TEXT_SERVER cells=29 native_weight=400 native_stretch=100 state=script=KotlinFontStateTextServer first=false second=false pending=0 sets=0 gets=0 refused=0
+    FONT_STATE_TEXT_SERVER_RESULT failures=0
+
+
+Excluded, with the reason
+-------------------------
+* `_font_get_global_oversampling` / `_font_set_global_oversampling` — their shims never reach a virtual:
+  `font_get_global_oversampling` is `return 1.0;` (:1176-1178) and `font_set_global_oversampling` is `// NOP`
+  (:1180-1182), both inside `#ifndef DISABLE_DEPRECATED` at :1175, with the virtuals bound only at :253-254. The census
+  already files exactly these two as the class's only `bound-not-called` members (248 of 250 are `engine-calls-it`), so
+  the bucket and the source agree; nothing a script declares is observable through them.
+* `_font_set_data_ptr` — the dump types its second argument `const uint8_t*`
+  (`godot-api/4.8-beta3/extension_api.json`, `_font_set_data_ptr` → `data_ptr: "const uint8_t*"`), and
+  core/variant/native_ptr.h:68-74 is `struct GDExtensionPtr` whose `operator Variant() const` yields
+  `uint64_t(data)` with `GetTypeInfo<GDExtensionPtr<T>>::VARIANT_TYPE = Variant::INT` and
+  `PROPERTY_HINT_INT_IS_POINTER` at :78-82 (`PtrToArg<GDExtensionPtr<T>>::EncodeT` is `T *`, :104-108). It is also not
+  ClassDB-bound — `servers/text/text_server.cpp:227` binds `font_set_data` only, and the dump's `TextServer` method
+  list has no `font_set_data_ptr` — so there is no caller to drive it from a script either. Same for the four
+  `_shaped_text_*` pointer members (`_shaped_text_get_carets` takes `CaretInfo*`; `_shaped_text_get_glyphs`,
+  `_shaped_text_sort_logical` and `_shaped_text_get_ellipsis_glyphs` answer `GDExtensionPtr<const Glyph>` in the return
+  slot, text_server_extension.h:545/:546/:565/:598). The binding already meets this shape once and answers null on
+  purpose (`ScriptLanguage.kt:642-655` for `_debug_get_stack_level_instance`), which is the honest precedent: writing
+  *through* a pointer handed by the engine is a separate capability batch, not a metadata row.
+* `_font_set_data` (:518, `PackedByteArray`) — a real answer path, but there is no getter to read it back; kept out so
+  every row here is two-sided.
+* the glyph/texture/shaping halves (`_font_get_glyph_*`, `_font_*_texture_*`, `_shaped_text_*`) — they key on
+  `Vector2i` sizes and glyph indices and, for the texture pair, answer an `Image` the driver would have to build.
+
+
+Census delta this batch predicts
+--------------------------------
+`TextServerExtension` in `logs/development/api-virtual-census.json`: 250 members, buckets `engine-calls-it` 248 +
+`bound-not-called` 2, currently overridden in a probe 53. Of the 248, 195 are not overridden anywhere; this batch
+declares 47 of them, so the first `parity/api_virtual_census.py --write` should move `triggerableOverriddenInAProbe`
+(and `productReachableOverriddenInAProbe`, same 47 — all 47 are `engine-calls-it`) by 47 and leave **148** uncovered in
+the class: 47 still-`_font_*` names (the glyph/texture pair, `has_char`/`supported_chars`, the ascent/descent/scale/
+underline four, the fallback/autohinter/embedded-bitmaps/modulate trio, size-cache clearing, and both pointer members)
+and 101 non-`_font_*` names (the `_shaped_*`/`_shaped_text_*` run-and-span block, `_string_to_*`/`_string_get_word_breaks`
+remnants, `_parse_structured_text`, the support-data five, and the feature/tag helpers). Nothing in this round
+regenerated the census JSON.
+
+
+Gates that did run this round (none of them a build)
+---------------------------------------------------
+* `tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+  parity/font-state-text-server/probe.gd` → zero `SCRIPT ERROR`/`Parse Error` lines. The first pass of this gate found
+  three real defects, now fixed: 4.8 removed the six-`float` `Transform2D` constructor (doc/classes/Transform2D.xml
+  lists `()`, `(from)`, `(rotation, position)`, `(rotation, scale, skew, position)`, `(x_axis, y_axis, origin)` only),
+  and `var dropped := …` ending on a `Variant ==` comparison could not infer a type. The second pass (after re-deriving
+  the ledger from the fixture's own `asked.add` sites) found three more, all fixed before this line was written:
+  `_writable`, `_tokens(…, "set")` and the quiet-twin write loop indexed `cell["set"]` on the two palette rows, which
+  carry `host_set` and no `set` key at all — a dictionary miss is a runtime error, not a parse error; the seven
+  `discriminating` reads were extra provider calls that would have put 7 tokens and 7 `gets` inside the window step 7
+  compares; and `restored` compared the *stripped* ledger against the literal `"asked="`, which can never be equal.
+  The re-run of the same gate is again clean.
+* `python3 -m py_compile dev.py` → clean.
+* `cmp` of both fixtures against their `test-project/scripts/` mirrors → identical. Zero space-indented lines in the
+  probe (tabs only). No `uid` sidecar is needed: no `parity/**/probe.gd` carries one in git (0 tracked under `parity/`),
+  because these drivers live outside `test-project/`.
+* Line-length check: no line over 125 characters in the probe or either fixture. This ledger's own row table exceeds
+  that width on five lines by design.
+
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. That a script may omit 47 `is_required` virtuals and still mount: everything above says the flag has no runtime
+   reader, but the mount of the quiet twin is the measurement. If `add_interface` refuses, that is the finding.
+2. That the six enum/bitfield rows survive `int` → value-class marshalling in *both* directions. `TextServer.SpacingType`
+   as an argument and `TextServer.FontAntialiasing`/`Hinting`/`SubpixelPositioning`/`FixedSizeScaleMode`/`FontStyle` as
+   answers are the first virtual slots those generated `value class`es occupy in this repo.
+3. That `Transform2D` and `PackedColorArray` cross a virtual boundary by value and round-trip exactly (the transform
+   carries negative and fractional components on purpose; the colours are `(0.25, 0.5, 0.75, 1.0)` and
+   `(1.0, 0.0, 0.5, 0.25)`).
+4. That `font_get_palette_name`'s index argument reaches the script as `palette_name0` then `palette_name1` — the ledger
+   assertion is what makes an index-ignoring answer fail instead of pass.
+5. That `refused=1` holds: `_create_font` returning `RID(0L)` for a third handle must surface as an invalid RID through
+   `TextServerExtension::create_font` rather than an error line.
+6. That `primary.has(issued)` stays true while `server.has(issued)` goes false after `free_rid` — the borrowed-handle
+   assumption, stated in the fixture header, tested nowhere else for this class.
+7. `native_weight`/`native_stretch` printing exactly `400`/`100`: the citation is to a struct default plus two early
+   exits; a font created empty could take another path.
+8. Whether the driver's `await process_frame` releases both providers (the locale probe's release check covers one).
+9. That none of the 29+29+29 read passes or the 25 writes emits an engine error line, and that the interface count is
+   restored twice (once per provider).
+10. The census delta in the section above — `--write` has not been run.
+
+
+Next in the same denominator
+----------------------------
+With 47 names landed, the largest remaining single-block in the class is the `_shaped_text_*`/`_shaped_get_*` run-and-
+span group, which needs a shaped-text object (the shaping probes already build one through the primary interface) and
+is where four of the five pointer members live — so it is gated on the same pointer decision as `_font_set_data_ptr`,
+not on probe code. `parse_structured_text` still has no engine dispatch entry from a product route, and the mixer-side
+families still await the thread-ownership ruling. `MovieWriter` remains expected not to be headless-drivable.
+Restating those as work would be wrong; the open item for each is the run, not the driver. Nothing in this batch, and
+nothing in the seventeen code-only batches (P5-337／P5-338／P5-339×2／P5-341／P5-342／P5-343／P5-344／P5-345／P5-346a／
+P5-346b／P5-347a／P5-347b／P5-347c／P5-347d／P5-348b／P5-349／P5-350), is accepted until they are built and run with
+their judgement lines going red→green, `dev.py check --headless` included.
