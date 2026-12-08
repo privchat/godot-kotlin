@@ -11244,7 +11244,14 @@ class BreakStore : GodotScript() {
             override fun toString(): String { authorReads++; return "custom" }
         }
         val nested = listOf(StringBuilder("雪"), StringBuilder("β"))
-        check(custom !== exact)
+        val tuple = Triple(StringBuilder("雪\uFEFFβ"), arrayOf(StringBuilder("応")), mapOf("part" to StringBuilder("ok")))
+        val tooMuch = Pair(StringBuilder("a".repeat(4095)), StringBuilder("ββ"))
+        val invalidTuple = Pair(custom, 7)
+        val malformedArray = arrayOf(StringBuilder().append('\uD800'))
+        val bom = StringBuilder("\uFEFFhead")
+        val bomArray = arrayOf(bom)
+        check(custom !== exact && tuple.first.length == 3 && tooMuch.second.length == 2 &&
+            invalidTuple.second == 7 && malformedArray.size == 1 && bomArray.size == 1)
         return "$authorReads:${exact.length}:${oversized.length}:${malformed.length}:${nested.size}" // debug StringBuilder boundary locals
     }
 

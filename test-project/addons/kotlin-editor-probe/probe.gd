@@ -25231,6 +25231,17 @@ func _kotlin_budget_psi_template_lookup() -> void:
 	for fixture in cases:
 		var source := prefix + "val query = " + str(fixture[0]) + "\n"
 		positives.append(await _budget_lambda_target(editor, base, source, fixture[2], fixture[3], row, fixture[1]))
+	var receiver_prefix := prefix + "val box = TemplateBox(7)\n"
+	var receiver_row := receiver_prefix.count("\n")
+	var member_read := await _budget_lambda_target(editor, base,
+		receiver_prefix + 'val query = "😃 value ${box.width}"' + "\n",
+		"ZTemplateBox.kt", "val width: Int", receiver_row, "width")
+	var cast_read := await _budget_lambda_target(editor, base,
+		receiver_prefix + 'val query = """😃 value ${(box as? TemplateBox)?.width}"""' + "\n",
+		"ZTemplateBox.kt", "val width: Int", receiver_row, "width")
+	editor.text = receiver_prefix + 'val query = "😃 value ${(box as? String)?.width}"' + "\n"
+	var wrong_receiver := await _p5295_lookup_refused(editor, base, "width", receiver_row,
+		editor.get_line(receiver_row).find("width") + 1)
 	var refusals: Array[bool] = []
 	for fixture in [
 		['"😃 value templateLabel"', "templateLabel", prefix],
@@ -25264,8 +25275,10 @@ func _kotlin_budget_psi_template_lookup() -> void:
 		" double=", positives[2], " triple=", positives[3], " alias_template=", positives[4],
 		" alias_plain=", positives[5], " qualified=", positives[6], " literal_refused=", refusals[0],
 		" threshold_refused=", refusals[1], " escaped_refused=", refusals[2], " ambiguous_refused=", refusals[3],
-		" shadow_refused=", refusals[4], " omitted_refused=", omitted, " disk=", unchanged, " over_budget=", indexed)
-	_check(not positives.has(false) and not refusals.has(false) and omitted and unchanged and indexed,
+		" shadow_refused=", refusals[4], " omitted_refused=", omitted, " member_read=", member_read,
+		" cast_read=", cast_read, " wrong_receiver_refused=", wrong_receiver, " disk=", unchanged, " over_budget=", indexed)
+	_check(not positives.has(false) and not refusals.has(false) and omitted
+		and member_read and cast_read and wrong_receiver and unchanged and indexed,
 		"PSI request selected an incorrect source or ignored a lexical boundary")
 	editor.text = original
 	editor.tag_saved_version()

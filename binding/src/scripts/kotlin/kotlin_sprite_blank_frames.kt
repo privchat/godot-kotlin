@@ -1,6 +1,8 @@
 package test.project
 
+import godot.api.AnimatedTexture
 import godot.api.SpriteFrames
+import godot.api.Texture2D
 import godot.scripting.Node
 import godot.scripting.StringName
 
@@ -10,6 +12,12 @@ class KotlinSpriteBlankFrames : Node() {
 
     fun clear_frame(frames: SpriteFrames, clip: StringName) =
         frames.setFrame(clip, 2, null, 3.0)
+
+    fun set_animated_texture_frame(animation: AnimatedTexture, frame: Long, texture: Texture2D?) =
+        animation.setFrameTexture(frame, texture)
+
+    fun reject_overwide_animated_frame(animation: AnimatedTexture): Boolean =
+        runCatching { animation.setFrameTexture((1L shl 32) + 1, null) }.exceptionOrNull() is IllegalArgumentException
 
     fun reject_overwide(frames: SpriteFrames, clip: StringName): Boolean {
         val offset = 1L shl 32

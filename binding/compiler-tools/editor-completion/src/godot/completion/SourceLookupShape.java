@@ -134,7 +134,8 @@ public final class SourceLookupShape {
                 .anyMatch(directive -> visibleName.equals(directive.getAliasName()));
         var top = PsiTreeUtil.findFirstParent(reference, node -> node.getParent() == file);
         PsiElement envelope;
-        boolean lexicalFirst = isType
+        // Template member reads need the same authored receiver proof as ordinary member reads.
+        boolean lexicalFirst = isType || (insideTemplate && isSelector && !isCall)
                 || PsiTreeUtil.getParentOfType(reference, KtIfExpression.class, KtWhenExpression.class) != null;
         FunctionScope lexical = lexicalFirst ? FunctionScope.forUse(file, reference) : null;
         if (lexical != null) {

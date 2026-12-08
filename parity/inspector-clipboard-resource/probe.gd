@@ -42,8 +42,10 @@ func composite_clipboard(source: MeshInstance3D) -> Dictionary:
 		&"packed": PackedByteArray([0, 128, 255]),
 		&"label": &"原始值",
 	}
+	var groups: Array[Dictionary] = [group]
+	var empty: Array[int] = []
 	var result: Dictionary[StringName, Variant] = {
-		&"mesh": source.mesh, &"groups": [group], &"revision": 9007199254740993,
+		&"mesh": source.mesh, &"groups": groups, &"empty": empty, &"revision": 9007199254740993,
 	}
 	EditorInspector.set_property_clipboard(result)
 	return result
@@ -62,7 +64,9 @@ func native_replay_matches(copy_id: int) -> bool:
 	if not root is Dictionary or root.get_typed_key_builtin() != TYPE_STRING_NAME:
 		return false
 	var groups: Variant = root.get(&"groups")
-	if not groups is Array or groups.size() != 1:
+	var empty: Variant = root.get(&"empty")
+	if not groups is Array or groups.get_typed_builtin() != TYPE_DICTIONARY or groups.size() != 1 \
+		or not empty is Array or empty.get_typed_builtin() != TYPE_INT or not empty.is_empty():
 		return false
 	var nested: Variant = groups[0]
 	if not nested is Dictionary or nested.get_typed_key_builtin() != TYPE_STRING_NAME:
@@ -160,6 +164,24 @@ func verify() -> void:
 	EditorInspector.set_property_clipboard(null)
 	var composite_explicit := await released(copy_id)
 
+	var numbers: Array[int] = [9007199254740993, -9223372036854775807 - 1]
+	EditorInspector.set_property_clipboard(numbers)
+	var typed_array: bool = owner.call("copy_typed_array") == true
+	numbers.clear()
+	EditorInspector.set_property_clipboard(null)
+	typed_array = owner.call("replay_typed_array") == true and typed_array
+	var array_value: Variant = EditorInspector.get_property_clipboard()
+	typed_array = typed_array and array_value is Array and array_value.get_typed_builtin() == TYPE_INT \
+		and array_value == [9007199254740993, -9223372036854775807 - 1]
+	var object_schema_refused := true
+	if owner.has_method("refuses_object_array"):
+		var object_array: Array[Resource] = []
+		EditorInspector.set_property_clipboard(object_array)
+		object_schema_refused = owner.call("refuses_object_array") == true \
+			and EditorInspector.get_property_clipboard().get_typed_class_name() == &"Resource"
+	EditorInspector.set_property_clipboard(null)
+	print("INSPECTOR_CLIPBOARD_TYPED_ARRAY top=", typed_array, " object_schema_refused=", object_schema_refused)
+
 	var owner_id := put_mesh(source, 276)
 	EditorInspector.set_property_clipboard(source.mesh)
 	var held_on_exit: bool = owner.call("copy_value") == owner_id
@@ -192,5 +214,6 @@ func verify() -> void:
 	if replay_guarded:
 		print("INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=", replay_legacy, " released=", rejected)
 	passed = (passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
-		and replay_exact and replay_retained and replay_preserved and replay_legacy and rejected)
+		and replay_exact and replay_retained and replay_preserved and replay_legacy and rejected
+		and typed_array and object_schema_refused)
 	get_tree().quit(0 if passed else 1)

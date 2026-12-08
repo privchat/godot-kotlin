@@ -5057,6 +5057,7 @@ POST_TYPED_ARRAY_ARGUMENT_SPELLINGS = {
 # These methods gained one nullable object argument after the array census. Pin the
 # specific argument using the archived declaration so defaults and other types stay fixed.
 POST_TYPED_ARRAY_NULLABLE_ARGUMENTS = {
+    ("AnimatedTexture", "set_frame_texture"): "texture: Texture2D",
     ("AudioStreamPlaylist", "set_list_stream"): "audioStream: AudioStream",
     ("AudioStreamRandomizer", "add_stream"): "stream: AudioStream",
     ("AudioStreamRandomizer", "set_stream"): "stream: AudioStream",
@@ -10848,12 +10849,20 @@ SPRITE_BLANK_FRAMES_WORKFLOW = (
 )
 
 
+ANIMATED_TEXTURE_FRAME_CLEAR_WORKFLOW = (
+    "ANIMATED_TEXTURE_FRAME_CLEAR installed=true cleared=true preserved=true released=true "
+    "text=true binary=true replaced=true"
+)
+
+
 def verify_sprite_blank_frames():
     name = "sprite-blank-frames"
     output = execute([str(ENGINE), "--headless", "--disable-crash-handler", "--fixed-fps", "120", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/sprite-blank-frames/probe.gd")], name, timeout=45)
     if ("SPRITE_BLANK_FRAMES_RESULT failures=0" not in output or SPRITE_BLANK_FRAMES_WORKFLOW not in output
             or "SPRITE_BLANK_FRAMES_NATIVE refused=true intact=true" not in output
+            or ANIMATED_TEXTURE_FRAME_CLEAR_WORKFLOW not in output
+            or "ANIMATED_TEXTURE_FRAME_NATIVE refused=true intact=true" not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Sprite blank frames failed; see logs/development/{name}.log")
     print("Sprite frames: blank frames, preserved timing, playback and persistence")

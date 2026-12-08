@@ -1125,7 +1125,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (val type = var
     // engine-API answer* is read as one more level of the same values ([ContainerNesting.allowing]). Script
     // parameters and signal arguments keep refusing it at the walk, as their drivers pin. Bounded: a Godot Array may
     // hold itself, and the walk must not follow it forever.
-    GDEXTENSION_VARIANT_TYPE_ARRAY -> nested { memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it) } }
+    GDEXTENSION_VARIANT_TYPE_ARRAY -> nested { readVariantArray(slot.pointer) }
     in packedTypes -> nested {
         memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it, packedType = type) }
     }
@@ -1151,19 +1151,34 @@ private var nestingDepth = 0
 internal object ContainerNesting {
     var allowed = false
     var fileDictionaryKeys = false
+    var arrayTypes = false
 
-    inline fun <R> allowing(fileKeys: Boolean = false, read: () -> R): R {
+    inline fun <R> allowing(fileKeys: Boolean = false, arrayTypes: Boolean = false, read: () -> R): R {
         val before = allowed
         val previousFileKeys = fileDictionaryKeys
+        val previousArrayTypes = this.arrayTypes
         allowed = true
         fileDictionaryKeys = fileKeys
+        this.arrayTypes = arrayTypes
         try {
             return read()
         } finally {
             allowed = before
             fileDictionaryKeys = previousFileKeys
+            this.arrayTypes = previousArrayTypes
         }
     }
+}
+
+internal fun readVariantArray(value: GDExtensionConstVariantPtr?): CValue.Items? = memScoped {
+    val builtin = if (ContainerNesting.arrayTypes) {
+        val typeSlot = callNoArgs(this, value, "get_typed_builtin") ?: return@memScoped null
+        val type = try { variantReadInt(typeSlot.pointer) } finally { typeSlot.destroy() }
+        // Object arrays also carry a class and sometimes an owning Script. Do not erase that schema.
+        if (type == null || type == GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) return@memScoped null
+        type
+    } else 0L
+    walkIndexed(this, value)?.let { CValue.Items(it, elementBuiltin = builtin) }
 }
 
 /** One level deeper into a nested container, or null (a refused element) outside an API answer or past [MAX_CONTAINER_NESTING]. */

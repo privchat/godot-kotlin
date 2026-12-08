@@ -469,14 +469,18 @@ private const val DEBUG_TEXT_TOO_LARGE = "<text exceeds debug limit>"
 private fun debugMutableText(value: CharSequence, budget: DebugCollectionBudget): CValue? {
     // Do not ask an author-defined CharSequence for its length, characters or formatter.
     if (value !is StringBuilder) return debugDisplayPlaceholder(DEBUG_TEXT_UNAVAILABLE)
+    return captureDebugStringBuilder(value, budget) ?: debugDisplayPlaceholder(DEBUG_TEXT_UNAVAILABLE)
+}
+
+internal fun captureDebugStringBuilder(value: StringBuilder, budget: DebugCollectionBudget): CValue? {
     val length = value.length
     if (!budget.text(length)) return null
     // Copy only the bounded range even if the author's builder later grows.
     val text = buildString(length) {
         for (index in 0 until length) append(value[index])
     }
-    return if (value.length == length && debugTextIsValid(text)) CValue.Text(text)
-        else debugDisplayPlaceholder(DEBUG_TEXT_UNAVAILABLE)
+    // The native UTF decoder consumes a leading BOM.
+    return if (value.length == length && text.firstOrNull() != '\uFEFF' && debugTextIsValid(text)) CValue.Text(text) else null
 }
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {

@@ -6,6 +6,7 @@ import godot.api.Resource
 import godot.api.VariantType
 import godot.api.getMeta
 import godot.scripting.FileDictionarySnapshot
+import godot.scripting.InspectorTypedArraySnapshot
 import godot.scripting.Node
 import godot.scripting.PackedArray
 import godot.scripting.RefCounted
@@ -19,6 +20,7 @@ import godot.scripting.setPropertyClipboardSnapshot
 class KotlinInspectorClipboardResource : Node() {
     private var held: Resource? = null
     private var composite: FileDictionarySnapshot? = null
+    private var typedArray: InspectorTypedArraySnapshot? = null
 
     fun copy_value(): Long {
         held?.release()
@@ -50,11 +52,13 @@ class KotlinInspectorClipboardResource : Node() {
 
     fun composite_exact(): Boolean {
         val root = composite ?: return false
-        val groups = root[StringName("groups")] as? List<*> ?: return false
+        val groups = root[StringName("groups")] as? InspectorTypedArraySnapshot ?: return false
+        val empty = root[StringName("empty")] as? InspectorTypedArraySnapshot ?: return false
         val item = groups.singleOrNull() as? FileDictionarySnapshot ?: return false
         val ref = compositeResource() ?: return false
         val packed = item[StringName("packed")] as? PackedArray ?: return false
         return root.keyType == VariantType.STRING_NAME && root.valueType == VariantType.NIL &&
+            groups.elementType == VariantType.DICTIONARY && empty.elementType == VariantType.INT && empty.isEmpty() &&
             item.keyType == VariantType.STRING_NAME && item.valueType == VariantType.NIL &&
             item[StringName("mesh")] === ref && ref.ownsReference &&
             item[StringName("label")] == StringName("原始值") &&
@@ -63,6 +67,26 @@ class KotlinInspectorClipboardResource : Node() {
     }
 
     fun composite_tag(): Long = compositeResource()?.getMeta(StringName("clip_tag")) as? Long ?: -1L
+
+    fun copy_typed_array(): Boolean {
+        val snapshot = EditorInspector.getPropertyClipboardSnapshot(this) as? InspectorTypedArraySnapshot
+        typedArray = snapshot
+        return snapshot?.elementType == VariantType.INT && snapshot == listOf(9007199254740993L, Long.MIN_VALUE)
+    }
+
+    fun replay_typed_array(): Boolean {
+        val snapshot = typedArray ?: return false
+        EditorInspector.setPropertyClipboardSnapshot(snapshot)
+        typedArray = null
+        return true
+    }
+
+    fun refuses_object_array(): Boolean = try {
+        EditorInspector.getPropertyClipboardSnapshot(this)
+        false
+    } catch (failure: IllegalStateException) {
+        failure.message?.contains("ARRAY Variant") == true
+    }
 
     fun replay_composite(): Boolean {
         val snapshot = composite ?: return false

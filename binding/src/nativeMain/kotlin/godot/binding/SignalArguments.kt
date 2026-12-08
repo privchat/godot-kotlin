@@ -257,7 +257,10 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
     is godot.scripting.PackedStringArray -> CValue.PackedTexts(value.values)
     is List<*> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
-        CValue.Items(value.map { containerValue(it, nesting + 1, fileDictionaryKeys) ?: return null })
+        val elementBuiltin = if (fileDictionaryKeys && value is godot.scripting.InspectorTypedArraySnapshot) {
+            value.elementType.value
+        } else 0L
+        CValue.Items(value.map { containerValue(it, nesting + 1, fileDictionaryKeys) ?: return null }, elementBuiltin)
     }
     is Map<*, *> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
@@ -530,7 +533,7 @@ internal fun readSignalArgument(
             // object".
             liveObjectId(value)?.let { SArg.Object(it) } ?: SArg.Nil
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
-            memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
+            readVariantArray(value)?.let { SArg.Items(it.items, it.elementBuiltin) } ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
             if (ContainerNesting.fileDictionaryKeys) {
                 readFileDictionary(value)?.let { SArg.Entries(it.entries, it.keyBuiltin, it.valueBuiltin, classes = it.classes) }

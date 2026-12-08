@@ -228,11 +228,12 @@ internal object EngineCall {
         declaredArgs: Int,
         vararg args: SArg,
         preservePacked: Boolean = false,
+        preserveArrayTypes: Boolean = false,
     ): Any? {
         OwnedRefs.requireOwner(owner)
         val location = { site(type, name) }
         var retained: Any? = null
-        ContainerNesting.allowing(fileKeys = preservePacked) {
+        ContainerNesting.allowing(fileKeys = preservePacked, arrayTypes = preserveArrayTypes) {
             NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
                 retained = retainVariantAnswer(owner, answer, preservePacked = preservePacked, location = location)
             }

@@ -1399,6 +1399,7 @@ private val nullableRefSetters = mapOf(
         "set_tab_icon" to (1 to "Texture2D"),
         "set_tab_button_icon" to (1 to "Texture2D"),
     ),
+    "AnimatedTexture" to mapOf("set_frame_texture" to (1 to "Texture2D")),
     "SpriteFrames" to mapOf(
         "add_frame" to (1 to "Texture2D"),
         "set_frame" to (2 to "Texture2D"),

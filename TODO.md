@@ -31,6 +31,14 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 字符串模板内属性跳转**。超预算 CodeEdit 在普通字符串及原始字符串内可准确导航到模板表达式中的属性声明，覆盖安全类型转换和空安全接收者。接收者错型、候选缺失时按预期拒绝，源文件保持原样。 [无头证据](logs/development/beta3-p0-main-template-text-watch-typed-clipboard/manifest.json)
+
+- [x] **P0-03 · 嵌套 StringBuilder Watch**。官方 beta3 终端调试器可在数组、元组及有界映射快照中查看 StringBuilder。文本共用预算，拒绝畸形文本、前导 BOM 和自定义 CharSequence，访问器调用为零。五个停点的 38 项 Watch 通过。 [无头证据](logs/development/beta3-p0-main-template-text-watch-typed-clipboard/manifest.json)
+
+- [x] **P0-04／07 · Inspector 剪贴板 Array 元素类型**。已支持内建元素类型的顶层和嵌套 Array 在复制与回写时保留类型，包括空数组、精确 Int64、资源所有权与源数组清空后的独立副本。对象类或脚本约束的 Array 保留明确拒绝。 [无头证据](logs/development/beta3-p0-main-template-text-watch-typed-clipboard/manifest.json)
+
+- [x] **P0-05／07 · AnimatedTexture 帧清空**。Kotlin 可经公开 setFrameTexture 传入 null 清空帧槽。官方普通版和 .NET 对照核对相邻帧、帧时长、已清空纹理的释放、文本和二进制重载及重新写入。生成 API 清单核对通过。 [无头证据](logs/development/beta3-p0-main-template-text-watch-typed-clipboard/manifest.json)
+
 - [x] **P0-02 · 局部函数结果直接作为回调接收者**。超预算 CodeEdit 可沿回调内表达式体和块体局部函数的返回值，直接跳到准确的 Int 扩展重载。实参错型时拒绝。22 个精确跳转、8 个预期拒绝通过，保全缓冲区和磁盘。 [无头证据](logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/manifest.json)
 
 - [x] **P0-03 · 嵌套标准集合 Watch**。官方 beta3 终端调试器可在元组和数组快照中读取受支持的标准 Set，保留迭代顺序、有界区间和空集合。超限和自定义 Set 按预期拒绝，作者访问器调用为零。四个停点共通过 82 项 Watch 检查，脚本结果不变。 [无头证据](logs/development/beta3-p0-main-direct-helpers-nested-sets-xr-tracking/manifest.json)

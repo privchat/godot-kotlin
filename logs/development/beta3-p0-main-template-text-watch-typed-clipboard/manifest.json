@@ -1,0 +1,236 @@
+{
+  "base_commit": "eba9e001190b5d6dce81268499d65e4630b8a9e2",
+  "scope": "Focused Apple Silicon macOS headless acceptance. The last full ten-step suite and both export variants were verified on f0c6096e5.",
+  "source_sha256": {
+    "binding/compiler-tools/editor-completion/src/godot/completion/SourceLookupShape.java": "b440c7ac3f128b8c78f20a860754e6ca253897e60ad72388ea8952e0216eaa57",
+    "binding/godot-api.gradle.kts": "00bcb7895cae6f0e20419292c9cd9787a3a97d3ec18766743d8fb7968e015166",
+    "binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt": "14d39bf4dc6115109a887f7f627c52a4e3554e0018eb393b8d13f80cbf3523d4",
+    "binding/src/nativeMain/kotlin/godot/binding/EngineCall.kt": "95f199a257c267f287f176b7b93705e7629ccec72c1a2a6dd714d6006e59da3b",
+    "binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt": "1bd659073e25b1c6db5756f274d48de0c5921879e3155a254f9a9ecec9021c99",
+    "binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt": "381d00d82e88a43a3a8858269e98cda8f23fb0edb5a1804e586f17bcbdd5b358",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt": "55df23283d3641b9ce82b37bd42068ba695f126b25ef0769bac05725e8ca9304",
+    "binding/src/nativeMain/kotlin/godot/binding/SignalArguments.kt": "caae2616bd913c6ef34ae8cb5dcaba25fcce47e12a6cb855edb2f430384b821a",
+    "binding/src/nativeMain/kotlin/godot/scripting/EditorPropertyClipboard.kt": "3f818601d44e864170eece4760b61389e02bfdd367971cc1c09ec159d1f6437c",
+    "binding/src/scripts/kotlin/break_store.kt": "0766c5ac84c312ba060b0923cf4b9f1605da64675aa5ca054da3fed952535021",
+    "binding/src/scripts/kotlin/kotlin_inspector_clipboard_resource.kt": "a3d273a4e09d3def642bfa34313bdc385a50b7f7a7b68efd13e1f17f4ae1dd7b",
+    "binding/src/scripts/kotlin/kotlin_sprite_blank_frames.kt": "36fabd908aa23d963686da09868c20aa294859c0590afcd7f5792dd54e4a9bf9",
+    "dev.py": "08cb97dff6c7e14f08fd694f76f22879b00278ddd54971e1aff17e043b7124d2",
+    "parity/csharp-reference/scripts/InspectorClipboardResourceReference.cs": "fb05570a19f03ba768aa35f79ee5cb7c37eb49cb88065b1af72a86c2ab61c923",
+    "parity/csharp-reference/scripts/SpriteBlankFramesReference.cs": "d6e2785af8788169de8919456a626d0ef237123cd37845ec898584bbd5498024",
+    "parity/csharp_reference.py": "eddc5713976b3aa3ebe6c0d1f10a79d6ed4eb28257b0a62a6b5997bf5bd0780f",
+    "parity/debugger_text_builder.py": "b2c6fbb68d5ba8aee19694fdd16549ed47f4e37a8a0f2c4d1d9f921f8265a26d",
+    "parity/inspector-clipboard-resource/probe.gd": "b65d22d9e9d53076b351f92119ad77e1d1035d49560d1bd97fab3947037a3fa2",
+    "parity/sprite-blank-frames/probe.gd": "789afd27efb8731f2015faa9629f0409e9d9a873b8f2e4c04c7a6aaed9b44347",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "57ffefe0390d9261ebf4bebd0222677b0ef52f5b1bc462cdc0f2d6c0c6cbab19"
+  },
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "commands": {
+    "build": "python3 -u dev.py build",
+    "editor_helper": "./binding/gradlew -p binding --console=plain editorCompletionPluginJar",
+    "template_navigation": "python3 -B parity/editor_tooling.py --only kbudgetpsitemplatelookup",
+    "text_watch": "python3 -u parity/debugger_text_builder.py --log logs/development/beta3-p0-main-template-text-watch-typed-clipboard/debugger-engine.log",
+    "clipboard": "python3 -u parity/inspector-clipboard-resource/run.py binding/build/p0-main-template-text-watch-typed-clipboard/clipboard",
+    "sprite": "parity.csharp_reference.main() --only-sprite-blank-frames, harness logs and fixtures under binding/build",
+    "coverage": "dev.coverage_problems(report), coverage_input_manifest(report) and coverage_generated_manifest()"
+  },
+  "exit_codes": {
+    "native-build": 0,
+    "template-navigation": 0,
+    "debugger": 0,
+    "clipboard": 0,
+    "sprite": 0,
+    "coverage": 0
+  },
+  "editor_completion_jar_sha256": "dd0dbc1b62b67c9a38c4a1a8d887a648567b22e390636cdfc915c4fef67a3094",
+  "kotlin_runtime": {
+    "engine_version": "4.8.beta3.official.c51ff06e8",
+    "begin": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "cf59d40a589f1e1b60e290ed5a417f7b64fa87c8342350e72400692aa31629c4",
+      "built_library_sha256": "cf59d40a589f1e1b60e290ed5a417f7b64fa87c8342350e72400692aa31629c4"
+    },
+    "deployed_matches_build": true,
+    "end": {
+      "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+      "deployed_library_sha256": "cf59d40a589f1e1b60e290ed5a417f7b64fa87c8342350e72400692aa31629c4",
+      "built_library_sha256": "cf59d40a589f1e1b60e290ed5a417f7b64fa87c8342350e72400692aa31629c4"
+    },
+    "unchanged": true
+  },
+  "csharp_editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "template_navigation": [
+    "KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP ordinary=true raw=true double=true triple=true alias_template=true alias_plain=true qualified=true literal_refused=true threshold_refused=true escaped_refused=true ambiguous_refused=true shadow_refused=true omitted_refused=true member_read=true cast_read=true wrong_receiver_refused=true disk=true over_budget=true",
+    "KOTLIN_BUDGET_PSI_TEMPLATE_LOOKUP_RESULT failures=0"
+  ],
+  "text_watch": "DEBUG_TEXT_BUILDER_CONTRACT engine_exit=0 stops=5 watches=38 runtime_preserved=true",
+  "clipboard": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 5.1,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-clipboard-resource-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.2,
+      "trace": [
+        "CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true nil=true node=true ref=true explicit=true pasted=true held_on_exit=true owner_release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-clipboard-resource-csharp.log",
+      "callbacks": "",
+      "composite": [
+        "INSPECTOR_CLIPBOARD_COMPOSITE typed=true detached=true explicit=true owner_exit=true legacy=true"
+      ],
+      "replay": [
+        "INSPECTOR_CLIPBOARD_REPLAY exact=true retained=true preserved=true cleared=true"
+      ]
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-inspector-clipboard-resource-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.8,
+      "trace": [
+        "CSHARP_INSPECTOR_CLIPBOARD_RESOURCE clipboard=true exact=true retained=true scalar=true nil=true node=true ref=true explicit=true pasted=true held_on_exit=true owner_release=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-inspector-clipboard-resource-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "composite": [
+        "INSPECTOR_CLIPBOARD_COMPOSITE typed=true detached=true explicit=true owner_exit=true legacy=true"
+      ],
+      "replay": [
+        "INSPECTOR_CLIPBOARD_REPLAY exact=true retained=true preserved=true cleared=true"
+      ],
+      "legacy_refused": true,
+      "replay_guard": true
+    }
+  },
+  "sprite": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "SPRITE_BLANK_FRAMES inserted=true cleared=true durations=true preserved=true signaled=true released=true played=true saved=true live=true"
+      ],
+      "playback": [
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[3, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1"
+      ],
+      "native": [],
+      "animated_texture": [
+        "ANIMATED_TEXTURE_FRAME_CLEAR installed=true cleared=true preserved=true released=true text=true binary=true replaced=true"
+      ],
+      "animated_texture_native": [],
+      "diagnostics": [],
+      "log": "csharp-reference-sprite-blank-frames-csharp.log",
+      "passed": true
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.9,
+      "workflow": [
+        "SPRITE_BLANK_FRAMES inserted=true cleared=true durations=true preserved=true signaled=true released=true played=true saved=true live=true"
+      ],
+      "playback": [
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[3, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1",
+        "SPRITE_BLANK_FRAMES_PLAY trace=[\"0:texture\", \"1:blank\", \"2:blank\", \"3:texture\"] ticks=[4, 7, 11, 4] finished=1"
+      ],
+      "native": [
+        "SPRITE_BLANK_FRAMES_NATIVE refused=true intact=true"
+      ],
+      "animated_texture": [
+        "ANIMATED_TEXTURE_FRAME_CLEAR installed=true cleared=true preserved=true released=true text=true binary=true replaced=true"
+      ],
+      "animated_texture_native": [
+        "ANIMATED_TEXTURE_FRAME_NATIVE refused=true intact=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-sprite-blank-frames-kotlin.log",
+      "passed": true,
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    },
+    "passed": true
+  },
+  "native_only": {
+    "build_gate": "verifyNativeOnly: 3242 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+    "debug_linkage": [
+      "\t/Users/brian/projects/MMORPG/godot-kotlin/binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib (compatibility version 0.0.0, current version 0.0.0)",
+      "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)",
+      "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+      "\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)",
+      "\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.1.8)",
+      "\t/usr/lib/libresolv.9.dylib (compatibility version 1.0.0, current version 1.0.0)",
+      "\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.1.8)"
+    ]
+  },
+  "archive_sha256": "0ba50564be863affaad6b3c2fe301023b81e4afb2797e3896d70a69556d0b5ae",
+  "archive_members_sha256": {
+    "run/clipboard-run.log": "c50f8f3d0ed0c8ea56e77a7f398469a2a5c76e7342ab774224a370a236b99e15",
+    "run/clipboard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/codeedit-engine.log": "0650314af7f22c5c5b2735ff9d1738db1e3d7c28307b61a6428e853a01821c40",
+    "run/coverage.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/coverage.log": "bb29a6cfff415e8bfe190e305ad46ac498aba4bf2527d419d85432107c998e67",
+    "run/debugger-engine.log": "bd2658ef1637b92d3c8a69c0d51439135e35e222900980dbe228b5f15af35341",
+    "run/debugger-engine.sha256": "4dcde6f64a47774834dc98e7c60d0cce11c2d3dc1f69a6e1630b17c2b507a489",
+    "run/debugger-run.log": "d7f43d5959a8558f9e6884ca3bd9f7ec10d8ee660c34dfc78ae32672fa7b3c93",
+    "run/debugger.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/editor-helper-build.log": "0285715168f1b8aec7eefaef4000e40c783fe473ff8b0620ce2eef0c16f9d46f",
+    "run/native-build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/native-build.log": "7eeb0e917603588caa867139d2f40cefbf97d7d7d8caf2f3b23070a5c925815f",
+    "run/native-linkage.log": "3e7cf0726efa3891ec236aa91241be0d57a33036e15411080119e75576b352f1",
+    "run/sprite-run.log": "b7f21c12c575df1992dfdf1c9a74d2475205560bbb6e9fcbf7e0529e3c58c906",
+    "run/sprite.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/template-navigation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "run/template-navigation.log": "6e83a85b81785064ab5c03a7bcea21824d81f81944303b67f23bfcc3b5e11ee0",
+    "native/build.log": "f2cd2246aaae6b6344296d78f64a53ba6d38dd62372a35be3743c10785acb574",
+    "native/deployment.json": "60a87bc7c88ea02a5d06d5c2577bd480ffbc3266d1dd5d879bcb2c39b4174288",
+    "clipboard/result.json": "9e83157fa191f4dbfb16efe8af19097cc2edceb001f9a0c88c8e1a478ed1a824",
+    "clipboard/csharp-reference-codesign.log": "67f9ff9d6d599501712bb1735c2943a74bf48874ee833c99e229cece70cd3ef5",
+    "clipboard/csharp-reference-inspector-clipboard-resource-csharp-warmup.log": "ee5a1d35db0b65b184532f6e080112ca3f6e6d8be5afc5238d03a7c048f69ba4",
+    "clipboard/csharp-reference-inspector-clipboard-resource-csharp.log": "ee81ade73c854bede06c4752e0ef0a13e6359b65c05b93de71092688e441dd80",
+    "clipboard/csharp-reference-inspector-clipboard-resource-kotlin-warmup.log": "8ebdf629ed64b0654b7d5b19610de9994a80812c13530fe861a279ffd3f55dfb",
+    "clipboard/csharp-reference-inspector-clipboard-resource-kotlin.log": "df7c4af43d36167ade0c022762f213ceacc5169d3b5d7a44e359083dfbcbe5d8",
+    "clipboard/dotnet-build.log": "3846886ae2d0298402ca9ae1e788dc12365f4d9cb16580c8ba1284721b4be7bd",
+    "clipboard/official-engine-codesign.log": "477e87464fd39587f89edb69839d84f193ae7833e73dd222cba48163a0c26b7f",
+    "sprite/csharp-reference-build.log": "d9e19f79dd2933308094d5f99b89970a34ac312d1c4b663038c65e5f70b3b617",
+    "sprite/csharp-reference-codesign.log": "30ec28bb35fa6a4b99791f6fdeba2bcf83d74bae74db3016e87da220de0de8a2",
+    "sprite/csharp-reference-import.log": "ca07afddadbe16d4d10feb204f9b162d31d4f46509eaca9112efe53152ccddb2",
+    "sprite/csharp-reference-sprite-blank-frames-csharp.log": "e4e80f935eb89361cf6874f8f6ceef262ef6e472333c5c84f525042986e04830",
+    "sprite/csharp-reference-sprite-blank-frames-kotlin.log": "dde67a8444e9d5894435d5eba5ce583af9c94d15f44c1651ac77742ae70db463",
+    "sprite/csharp-reference-sprite-blank-frames.json": "e3fd280ff964577111a579cf6c9601db0009f4d40ee3b6ef286e4d25cb774e65"
+  }
+}

@@ -8,6 +8,7 @@ public partial class InspectorClipboardResourceReference : Node
     private Resource _held;
     private Dictionary _composite;
     private Resource _compositeResource;
+    private Godot.Collections.Array _typedArray;
 
     public long copy_value()
     {
@@ -87,6 +88,29 @@ public partial class InspectorClipboardResourceReference : Node
 
     public long composite_tag() => _compositeResource?.GetMeta("clip_tag").AsInt64() ?? -1;
 
+    public bool copy_typed_array()
+    {
+        _typedArray?.Dispose();
+        _typedArray = null;
+        using Variant copied = EditorInspector.GetPropertyClipboard();
+        if (copied.VariantType != Variant.Type.Array)
+            return false;
+        using var source = copied.AsGodotArray();
+        _typedArray = source.Duplicate(true);
+        return _typedArray.Count == 2;
+    }
+
+    public bool replay_typed_array()
+    {
+        if (_typedArray == null)
+            return false;
+        using Variant replay = _typedArray;
+        EditorInspector.SetPropertyClipboard(replay);
+        _typedArray.Dispose();
+        _typedArray = null;
+        return true;
+    }
+
     public bool replay_composite()
     {
         if (_composite == null)
@@ -108,5 +132,7 @@ public partial class InspectorClipboardResourceReference : Node
     {
         release_value();
         release_composite();
+        _typedArray?.Dispose();
+        _typedArray = null;
     }
 }
