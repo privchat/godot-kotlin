@@ -21,6 +21,15 @@ import godot.scripting.Tool
 class KotlinImportPlugin : EditorImportPlugin() {
     private var rejectedImportOutputs: Pair<EditorImportOutput, EditorImportOutput>? = null
     private var rejectedImportStaged = false
+    private var recognizedExtension = "kimp"
+    private var importOrder = 0L
+    private var formatVersion = 1L
+
+    fun kotlin_set_import_metadata(extension: String, order: Long, version: Long) {
+        recognizedExtension = extension
+        importOrder = order
+        formatVersion = version
+    }
 
     fun rejected_import_closed_outputs(): Boolean {
         val (platformVariants, genFiles) = rejectedImportOutputs ?: return false
@@ -41,15 +50,21 @@ class KotlinImportPlugin : EditorImportPlugin() {
         return rejectedImportStaged && closedPlatforms && closedFiles
     }
 
-    fun _get_importer_name(): String = "kotlin.kimp"
+    fun _get_importer_name(): String = "kotlin.$recognizedExtension"
     fun _get_visible_name(): String = "Kotlin text"
     fun _get_recognized_extensions(): List<String> {
         PipelineLog.note("import:extensions")
-        return listOf("kimp")
+        return listOf(recognizedExtension)
     }
     fun _get_save_extension(): String = "res"
     fun _get_resource_type(): String = "Resource"
-    fun _get_preset_count(): Long = 2L
+    private var presetCount = 2L
+
+    fun kotlin_set_preset_count(count: Long) {
+        presetCount = count
+    }
+
+    fun _get_preset_count(): Long = presetCount
     fun _get_preset_name(presetIndex: Long): String = if (presetIndex == 1L) "Shout" else "Plain"
     fun _get_import_options(path: String, presetIndex: Long): Any? {
         if (presetIndex != 0L) PipelineLog.note("import:options:${path.substringAfterLast('/')} preset=$presetIndex")
@@ -64,20 +79,25 @@ class KotlinImportPlugin : EditorImportPlugin() {
 
     fun _get_option_visibility(path: String, optionName: String, options: Any?): Boolean = true
     fun _get_priority(): Double = 1.0
-    fun _get_import_order(): Long = 0L
-    fun _get_format_version(): Long = 1L
+    fun _get_import_order(): Long = importOrder
+    fun _get_format_version(): Long = formatVersion
     fun _can_import_threaded(): Boolean = false
 
     fun _import(
         sourceFile: String, savePath: String, options: Any?,
         platformVariants: EditorImportOutput, genFiles: EditorImportOutput,
     ): GodotError {
-        if (sourceFile == "res://editor_import_rejected_output.kimp" || sourceFile == "res://editor_import_throw_output.kimp") {
+        val malformed = if (sourceFile.startsWith("res://editor_import_wide_")) {
+            val index = sourceFile.removePrefix("res://editor_import_wide_").removeSuffix(".kimp").toIntOrNull()
+            index?.let { listOf(4294967296L, -4294967296L, 4294967300L, -4294967292L, -1L, 49L).getOrNull(it) }
+        } else null
+        if (sourceFile == "res://editor_import_rejected_output.kimp" ||
+            sourceFile == "res://editor_import_throw_output.kimp" || malformed != null) {
             rejectedImportOutputs = platformVariants to genFiles
             rejectedImportStaged = platformVariants.add("rejected_platform") &&
                 genFiles.add("res://rejected_import_artifact.txt")
             if (sourceFile == "res://editor_import_throw_output.kimp") error("editor-import-output-witness")
-            return GodotError.ERR_INVALID_DATA
+            return malformed?.let(::GodotError) ?: GodotError.ERR_INVALID_DATA
         }
         if (sourceFile == "res://editor_import_platform_output.kimp") {
             val windows = saveResource("WINDOWS_ONLY", "$savePath.windows.res")
@@ -92,6 +112,7 @@ class KotlinImportPlugin : EditorImportPlugin() {
         val read = FileAccess.getFileAsString(sourceFile).trim()
         val text = (if (upper) read.uppercase() else read) + suffix
         val saved = saveResource(text, "$savePath.res")
+        if (recognizedExtension != "kimp") println("IMPORT_WIDTHS_VISIT $recognizedExtension")
         PipelineLog.note("import:$sourceFile=$text:${saved.value}")
         if (saved != GodotError.OK || sourceFile != "res://work.kimp") return saved
         val sidecarPath = "$savePath.note.txt"

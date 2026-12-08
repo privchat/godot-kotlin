@@ -4,6 +4,7 @@ import godot.api.GLTFDocumentExtension
 import godot.api.GLTFState
 import godot.api.GLTFTexture
 import godot.api.GodotError
+import godot.api.OS
 import godot.api.Image
 import godot.scripting.GltfImageExport
 import godot.scripting.GltfTextureExport
@@ -44,6 +45,6 @@ class KotlinGltfImageExport : GLTFDocumentExtension() {
         if (selected != format) return GodotError.ERR_SKIP
         if (!invalidReply) println("GLTF_IMAGE_EXPORT_CALLBACK texture")
         metadata.setSource(if (invalidReply) texture.srcImage + 1L else texture.srcImage)
-        return GodotError.OK
+        return OS.getEnvironment("GODOT_KOTLIN_GLTF_EXPORT_ERROR").toLongOrNull()?.let(::GodotError) ?: GodotError.OK
     }
 }

@@ -213,6 +213,19 @@ class ApiStore : Node2D() {
             cycleRefused?.message == refused?.message
     }
 
+    fun api_debug_scalar_key_preview(): Boolean {
+        val mixedKeys = linkedMapOf<Any?, Long>(
+            null to 6L, false to 7L, 0L to 8L, 0.0 to 9L, true to 10L,
+            1L to 11L, 1.0 to 12L, 1.5f to 13L, 1.0000000000000002 to 14L,
+        )
+        val floatAliases = linkedMapOf<Any, Long>(1.5f to 1L, 1.5 to 2L)
+        val zeroAliases = linkedMapOf(0.0 to 1L, -0.0 to 2L)
+        val nanKey = mapOf(Double.NaN to 3L)
+        val infiniteKey = mapOf(Double.POSITIVE_INFINITY to 4L)
+        return mixedKeys.size == 9 && floatAliases.size == 2 && zeroAliases.size == 2 &&
+            nanKey.size == 1 && infiniteKey.size == 1
+    }
+
     private fun meshHasLod(rid: godot.scripting.RID): Boolean {
         if (RenderingServer.meshGetSurfaceCount(rid) != 1L) return false
         val rows = RenderingServer.meshGetSurface(rid, 0)["lods"] as? List<*>
@@ -2582,6 +2595,40 @@ class ApiStore : Node2D() {
         return "contacts2=" + contacts2.size + " contacts3=" + contacts3.size +
             " finite2=" + contacts2.all { it.x.isFinite() && it.y.isFinite() } +
             " finite3=" + contacts3.all { it.x.isFinite() && it.y.isFinite() && it.z.isFinite() }
+    }
+
+    fun api_debug_color_key_preview(): Boolean {
+        val nativeDistinct = linkedMapOf<Any, Long>(
+            godot.scripting.Color(0.5, 0.25, 0.75, 1.0) to 11L,
+            godot.scripting.Color(0.5, 0.25, 0.75, 0.5) to 12L,
+            "color" to 13L,
+        )
+        val roundedAlias = linkedMapOf(
+            godot.scripting.Color(0.5, 0.0, 0.0) to 1L,
+            godot.scripting.Color(0.5000000000000001, 0.0, 0.0) to 2L,
+        )
+        val zeroAlias = linkedMapOf(
+            godot.scripting.Color(0.0, 0.0, 0.0) to 1L,
+            godot.scripting.Color(-0.0, 0.0, 0.0) to 2L,
+        )
+        val nanKey = mapOf(godot.scripting.Color(Double.NaN, 0.0, 0.0) to 3L)
+        val overflowKey = mapOf(godot.scripting.Color(1.0e100, 0.0, 0.0) to 4L)
+        return nativeDistinct.size == 3 && roundedAlias.size == 2 && zeroAlias.size == 2 &&
+            nanKey.size == 1 && overflowKey.size == 1
+    }
+
+    fun api_debug_array_key_preview(): Boolean {
+        val exact = linkedMapOf<Any, Long>(emptyList<String>() to 1L, listOf("📖", "Open") to 2L, "not an array" to 3L)
+        val exactlyFull = mapOf(List(63) { "x" } to 7L)
+        val overItems = mapOf(List(64) { "x" } to 8L)
+        val overText = mapOf(listOf("x".repeat(4097)) to 9L)
+        val changing = mutableListOf("before")
+        val aliased = linkedMapOf(listOf("same") to 1L, changing to 2L)
+        changing[0] = "same"
+        val nestedKey = mapOf(listOf(listOf("nested")) to 3L)
+        val invalidText = mapOf(listOf("\uD800") to 4L)
+        return exact.size == 3 && exactlyFull.size == 1 && overItems.size == 1 && overText.size == 1 &&
+            aliased.size == 2 && nestedKey.size == 1 && invalidText.size == 1
     }
 
     private fun measured(block: () -> String): String {

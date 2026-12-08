@@ -1059,6 +1059,18 @@ internal inline fun continuationModuleParityOpaque(enabled: Boolean, value: Long
                                                     bits: () -> Long, block: (Long) -> Long): Long =
     if (enabled && value / ((bits() and -2L) + 3L) == 0L) block(hit) else block(miss)
 
+internal inline fun continuationBoundQuotient(value: Long, divisor: Long, block: (Long) -> Long): Long =
+    if ((if (divisor >= 2L) value / divisor else 1L) <= 3L) block(3L) else block(5L)
+
+internal inline fun continuationBoundRemainder(value: Long, divisor: Int, block: (Long) -> Long): Long =
+    if ((if (-2 > divisor) value % divisor else 1L) == 0L) block(7L) else block(11L)
+
+internal inline fun continuationBoundExact(value: Long, divisor: Long, block: (Long) -> Long): Long =
+    if ((if (-1L == divisor) value / divisor else 1L) < 0L) block(13L) else block(17L)
+
+internal inline fun continuationBoundUnproven(enabled: Boolean, value: Long, divisor: Long, block: (Long) -> Long): Long =
+    if (enabled && (if (divisor >= 0L) value / divisor else 1L) <= 3L) block(19L) else block(23L)
+
 internal inline fun continuationModuleEarlierBlock(block: (Long) -> Long, value: Long): Long = block(value)
 
 internal inline fun continuationModuleEarlierDefault(block: (Long) -> Long, value: Long = 13L): Long = block(value)
@@ -1087,3 +1099,269 @@ internal inline fun continuationModuleWideSafeRemainder(value: Long, divisor: In
 
 internal inline fun continuationModuleWideNarrowingControl(value: Long, divisor: Long, hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (divisor != 0L && divisor.toInt() != 0 && value % divisor.toInt() == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitQuotient(value: Int, bits: Int, hit: Long, miss: Long,
+                                                        block: (Long) -> Long): Long =
+    if (value / ((bits and Int.MAX_VALUE) xor Int.MIN_VALUE) != 0) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitRemainder(value: Long, bits: Long, hit: Long, miss: Long,
+                                                         block: (Long) -> Long): Long =
+    if (value % ((bits shl 68) xor 8L) == 3L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitWidened(value: Long, bits: Int, wide: Long, hit: Long, miss: Long,
+                                                       block: (Long) -> Long): Long =
+    if (value % (((bits and 255) xor 256).toLong()) != 300L ||
+        value % ((wide ushr 65) xor Long.MIN_VALUE) == 1L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitUnproven(enabled: Boolean, value: Long, bits: Int, hit: Long,
+                                                         miss: Long, block: (Long) -> Long): Long =
+    if (enabled && value % ((bits shl 32) xor Int.MIN_VALUE) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitOpaque(enabled: Boolean, value: Long, hit: Long, miss: Long,
+                                                       supply: () -> Long, block: (Long) -> Long): Long =
+    if (enabled && value % ((supply() and Long.MAX_VALUE) xor Long.MIN_VALUE) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleBoundedSumDivisor(value: Long, bits: Long, block: (Long) -> Long): Long =
+    if (value / ((bits and 6L) + 2L) < 3L) block(10L) else block(20L)
+
+internal inline fun continuationModuleBoundedDifferenceDivisor(value: Int, bits: Int, block: (Long) -> Long): Long =
+    if (value % (16 - (bits and 7)) == 0) block(30L) else block(40L)
+
+internal inline fun continuationModuleWrappingSumControl(enabled: Boolean, value: Int, bits: Int,
+                                                        block: (Long) -> Long): Long =
+    if (enabled && value / ((bits or Int.MIN_VALUE) + Int.MIN_VALUE) > 2) block(50L) else block(60L)
+
+internal inline fun continuationModuleRotatedQuotient(value: Long, bits: Long, distance: Int,
+                                                      block: (Long) -> Long): Long =
+    if (value / (bits or 1L).rotateLeft(distance) < 12L) block(10L) else block(20L)
+
+internal inline fun continuationModuleRotatedRemainder(value: Int, bits: Int, distance: Int,
+                                                       block: (Long) -> Long): Long =
+    if (value % (bits or 1).rotateRight(distance) == 0) block(30L) else block(40L)
+
+internal inline fun continuationModuleRotatedZeroControl(enabled: Boolean, bits: Int, distance: Int,
+                                                         block: (Long) -> Long): Long =
+    if (enabled && 48 / bits.rotateLeft(distance) > 2) block(50L) else block(60L)
+
+internal inline fun continuationModuleRotatedOpaqueControl(enabled: Boolean, distance: Int, supply: () -> Long,
+                                                           block: (Long) -> Long): Long =
+    if (enabled && 96L / (supply() or 1L).rotateRight(distance) > 2L) block(70L) else block(80L)
+
+internal inline fun continuationModuleCertainWrapDivisor(value: Long, bits: Long, block: (Long) -> Long): Long =
+    if (value / (((bits ushr 1) xor Long.MIN_VALUE) + (Long.MIN_VALUE or 2L)) <= 4L) block(10L) else block(20L)
+
+internal inline fun continuationModuleBoundedProductDivisor(value: Int, bits: Int, block: (Long) -> Long): Long =
+    if (value % (((bits and 3) or 2) * 2) == 0) block(30L) else block(40L)
+
+internal inline fun continuationModuleWrappingProductControl(enabled: Boolean, value: Int, bits: Int,
+                                                            block: (Long) -> Long): Long =
+    if (enabled && value / ((bits or Int.MIN_VALUE) * 2) < 0) block(50L) else block(60L)
+
+internal inline fun continuationModuleComputedCallback(value: Long, scale: Long, block: (Long) -> Long): Long =
+    block(value * scale + 1L)
+
+internal inline fun continuationModuleComputedRelay(value: Long, block: (Long) -> Long): Long =
+    continuationModuleComputedCallback(value + 2L, 3L, block)
+
+internal inline fun continuationModuleComputedBinding(value: Long, scale: Long, block: (Long) -> Long): Long {
+    val shifted = value - scale
+    return block(shifted)
+}
+
+internal inline fun continuationModuleComputedChoice(value: Long, scale: Long, block: (Long) -> Long): Long =
+    block(if (scale != 0L) value / scale else 7L)
+
+internal inline fun continuationModuleComputedOpaque(supply: () -> Long, block: (Long) -> Long): Long =
+    block(supply())
+
+internal inline fun continuationModuleCrossImmediate(value: Long, crossinline block: (Long) -> Long): Long =
+    block(value)
+
+internal inline fun continuationModuleCrossRelay(value: Long, crossinline block: (Long) -> Long): Long =
+    continuationModuleCrossImmediate(value + 2L, block)
+
+internal inline fun continuationModuleCrossDeferred(value: Long, crossinline block: (Long) -> Long): () -> Long =
+    { block(value) }
+
+internal inline fun continuationModuleCrossRepeated(value: Long, crossinline block: (Long) -> Long): Long =
+    block(value) + block(value)
+
+internal inline fun continuationModuleDerivedDivisor(value: Long, bits: Long, block: (Long) -> Long): Long {
+    val divisor = bits and 3L
+    val quotient = if (divisor != 0L) value / divisor else 7L
+    return block(quotient + 2L)
+}
+
+internal inline fun continuationModuleDerivedBranch(value: Long, bits: Long, block: (Long) -> Long): Long {
+    val bounded = bits and 7L
+    return if (bounded >= 4L) block(value + bounded) else block(value - bounded)
+}
+
+internal inline fun continuationModuleMutableBindingControl(value: Long, bits: Long, block: (Long) -> Long): Long {
+    var divisor = bits and 3L
+    divisor += 1L
+    return block(value / divisor)
+}
+
+internal inline fun continuationModuleTryComputed(value: Long, fallback: Long, block: (Long) -> Long): Long =
+    try {
+        block(value + 2L)
+    } catch (_: IllegalStateException) {
+        fallback
+    } finally {
+        Unit
+    }
+
+internal inline fun continuationModuleTryForwarded(value: Long, block: (Long) -> Long): Long =
+    try {
+        continuationModuleTryComputed(value + 1L, 23L, block)
+    } catch (_: IllegalArgumentException) {
+        29L
+    }
+
+internal inline fun continuationModuleTryRetry(value: Long, block: (Long) -> Long): Long =
+    try {
+        block(value)
+    } catch (_: IllegalStateException) {
+        block(value + 1L)
+    }
+
+internal inline fun continuationModuleElvisCallback(value: Long?, fallback: Long, block: (Long) -> Long): Long =
+    block(value ?: fallback)
+
+internal inline fun continuationModuleNullableWidenRelay(value: Int?, fallback: Long, block: (Long) -> Long): Long =
+    continuationModuleElvisCallback(value?.toLong(), fallback + 2L, block)
+
+internal inline fun continuationModuleElvisSupplier(value: Long?, fallback: () -> Long, block: (Long) -> Long): Long =
+    block(value ?: fallback())
+
+internal inline fun continuationModuleChooseAuthored(chooseLeft: Boolean, value: Long,
+                                                    left: (Long) -> Long, right: (Long) -> Long): Long =
+    if (chooseLeft) left(value + 2L) else right(value - 2L)
+
+internal inline fun continuationModuleBothAuthored(value: Long, left: (Long) -> Long, right: (Long) -> Long): Long =
+    left(value) + right(value + 2L)
+
+internal inline fun continuationModuleRelayAuthored(flag: Long, value: Long,
+                                                   left: (Long) -> Long, right: (Long) -> Long): Long =
+    if (flag < 0L) continuationModuleComputedCallback(value, 2L, left)
+    else if (flag == 0L) continuationModuleComputedRelay(value, right)
+    else continuationModuleComputedCallback(value, 3L, left)
+
+internal inline fun continuationModulePartialSelectionControl(flag: Long, value: Long,
+                                                              left: (Long) -> Long, right: (Long) -> Long): Long =
+    if (flag < 0L) left(value) else left(value) + right(value + 1L)
+
+internal inline fun continuationModuleSubjectSelection(flag: Long, value: Long,
+                                                       left: (Long) -> Long, right: (Long) -> Long): Long =
+    when (val key = flag + 1L) {
+        -1L, 0L -> left(value + key)
+        in 1L..3L -> continuationModuleComputedCallback(value + key, 2L, right)
+        else -> continuationModuleComputedRelay(value + key, left)
+    }
+
+internal fun readContinuationSelectionSubject(flag: Long, reads: LongArray): Long {
+    reads[0] += 1L
+    return flag
+}
+
+internal inline fun continuationModuleImpureSubjectSelection(flag: Long, value: Long, reads: LongArray,
+                                                             left: (Long) -> Long, right: (Long) -> Long): Long =
+    when (readContinuationSelectionSubject(flag, reads)) {
+        1L -> right(value + 1L)
+        else -> left(value)
+    }
+
+internal inline fun continuationModuleOrderedGuardArgument(value: Long, divisor: Long, alternate: Long,
+                                                           block: (Long) -> Long): Long =
+    block(if (divisor == 0L) 9L else if (alternate == 0L) value / divisor else value / alternate)
+
+internal inline fun continuationModuleUnprovedOrderedGuardArgument(value: Long, divisor: Long, alternate: Long,
+                                                                   block: (Long) -> Long): Long =
+    block(if (divisor == 0L) 9L else if (alternate > 0L) value / divisor else value / alternate)
+
+internal inline fun continuationModuleLowestIntBit(value: Int, bits: Int, block: (Long) -> Long): Long =
+    block((if (bits == 0) 17 else value / (bits and -bits)).toLong())
+
+internal inline fun continuationModuleLowestLongBit(value: Long, bits: Long, block: (Long) -> Long): Long =
+    block(if (bits == 0L) 17L else value / (-bits and bits))
+
+internal inline fun continuationModuleDifferentBitOperands(value: Long, bits: Long, other: Long,
+                                                          block: (Long) -> Long): Long =
+    block(if (bits == 0L) 17L else value / (bits and -other))
+
+internal inline fun continuationModuleOffsetIntXor(value: Int, bits: Int, block: (Long) -> Long): Long =
+    block((value / (bits xor (bits - 1))).toLong())
+
+internal inline fun continuationModuleOffsetLongXor(value: Long, bits: Long, block: (Long) -> Long): Long =
+    block(value / ((bits + 1L) xor bits))
+
+internal inline fun continuationModuleDifferentOffsetXor(value: Long, bits: Long, other: Long,
+                                                        block: (Long) -> Long): Long =
+    block(value / (bits xor (other - 1L)))
+
+internal inline fun continuationModuleBranchDivisor(value: Long, divisor: Long, alternate: Long,
+                                                    block: (Long) -> Long): Long =
+    if (divisor == 0L) block(9L) else if (alternate == 0L) block(value / divisor) else block(value / alternate)
+
+internal inline fun continuationModuleOrDivisorControl(value: Long, divisor: Long, allow: Boolean,
+                                                       block: (Long) -> Long): Long =
+    if (divisor != 0L || allow) block(value / divisor) else block(9L)
+
+internal inline fun continuationModuleRelayGuardArgument(value: Long, block: (Long) -> Long): Long = block(value)
+
+internal inline fun continuationModuleRelayBranchDivisor(value: Long, divisor: Long, alternate: Long,
+                                                         block: (Long) -> Long): Long =
+    if (divisor == 0L) block(9L)
+    else if (alternate == 0L) continuationModuleRelayGuardArgument(value / divisor, block)
+    else continuationModuleRelayGuardArgument(value / alternate, block)
+
+internal inline fun continuationModuleRelayOrDivisorControl(value: Long, divisor: Long, allow: Boolean,
+                                                            block: (Long) -> Long): Long =
+    if (divisor != 0L || allow) continuationModuleRelayGuardArgument(value / divisor, block) else block(9L)
+
+internal inline fun continuationModuleNestedGuardAlias(value: Long, divisor: Long, alternate: Long,
+                                                       block: (Long) -> Long): Long =
+    if (divisor == 0L) block(9L) else {
+        val safe = divisor
+        if (alternate == 0L) block(value / safe) else continuationModuleRelayGuardArgument(value / alternate, block)
+    }
+
+internal inline fun continuationModuleOrGuardAlias(value: Long, divisor: Long, allow: Boolean,
+                                                   block: (Long) -> Long): Long =
+    if (divisor != 0L || allow) {
+        val maybeZero = divisor
+        block(value / maybeZero)
+    } else block(9L)
+
+internal inline fun continuationModuleSubjectGuardDivisor(value: Long, divisor: Long, alternate: Long,
+                                                          block: (Long) -> Long): Long =
+    when (val saved = divisor) {
+        0L, 1L -> block(9L)
+        else -> when (alternate) {
+            0L -> block(value / saved)
+            else -> continuationModuleRelayGuardArgument(value / alternate, block)
+        }
+    }
+
+internal inline fun continuationModuleSubjectLabelControl(value: Long, divisor: Long,
+                                                          block: (Long) -> Long): Long =
+    when (val maybeZero = divisor) {
+        1L -> block(9L)
+        else -> block(value / maybeZero)
+    }
+
+internal inline fun continuationModuleRangeGuardDivisor(value: Long, divisor: Long, alternate: Long,
+                                                        block: (Long) -> Long): Long =
+    when (val saved = divisor) {
+        in -1L..1L -> block(9L)
+        else -> if (alternate !in 0L..<2L) continuationModuleRelayGuardArgument(value / alternate, block)
+                else block(value / saved)
+    }
+
+internal inline fun continuationModuleRangeGuardControl(value: Long, divisor: Long,
+                                                        block: (Long) -> Long): Long =
+    when (val maybeZero = divisor) {
+        in -2L..<0L, in 1L..2L -> block(9L)
+        else -> block(value / maybeZero)
+    }

@@ -8,7 +8,7 @@ import godot.scripting.RID
 class KotlinMaterialPropertiesProbe : Material() {
     private var pass = false
     private var priority = false
-    private var textureBlit = true
+    private var shaderMode = Shader.Mode.TEXTURE_BLIT.value
     private var modeQueries = 0L
     private var shaderQueries = 0L
 
@@ -22,14 +22,18 @@ class KotlinMaterialPropertiesProbe : Material() {
     fun _can_use_render_priority(): Boolean = priority
 
     fun kotlin_shader_mode(textureBlit: Boolean) {
-        this.textureBlit = textureBlit
+        shaderMode = if (textureBlit) Shader.Mode.TEXTURE_BLIT.value else Shader.Mode.CANVAS_ITEM.value
+    }
+
+    fun kotlin_shader_mode_raw(mode: Long) {
+        shaderMode = mode
     }
 
     fun kotlin_shader_queries(): String = "$modeQueries:$shaderQueries"
 
     fun _get_shader_mode(): Shader.Mode {
         modeQueries += 1L
-        return if (textureBlit) Shader.Mode.TEXTURE_BLIT else Shader.Mode.CANVAS_ITEM
+        return Shader.Mode(shaderMode)
     }
 
     fun _get_shader_rid(): RID {

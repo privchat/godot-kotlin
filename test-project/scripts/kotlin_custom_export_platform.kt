@@ -16,6 +16,9 @@ import godot.api.Time
 import godot.api.asEditorExportPlatform
 import godot.api.call
 import godot.scripting.Color
+import godot.scripting.EditorExportArchiveKind
+import godot.scripting.EditorExportArchiveResult
+import godot.scripting.saveProjectArchive
 import godot.scripting.Godot
 import godot.scripting.GodotObject
 import godot.scripting.PackedStringArray
@@ -26,6 +29,31 @@ import godot.scripting.Tool
 @Tool
 class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     private var logo: ImageTexture? = null
+    private var requestedProbeError: Long? = null
+
+    private var deployOptions = 0L
+    private var deployChanged = false
+
+    fun kotlin_configure_deploy_options(count: Long) {
+        deployOptions = count
+        deployChanged = true
+    }
+
+    fun _poll_export(): Boolean {
+        val changed = deployChanged
+        deployChanged = false
+        return changed
+    }
+
+    fun _get_options_count(): Long = deployOptions
+    fun _get_option_label(index: Long): String = "Parity Local Preview ${index + 1}"
+    fun _get_option_tooltip(index: Long): String = "Preview available on local device ${index + 1}"
+
+
+    fun kotlin_configure_export_probe_error(value: Long) {
+        requestedProbeError = value
+    }
+
 
     fun _initialize() {
         if (logo != null) return
@@ -85,14 +113,56 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     }
 
     fun _export_project(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long {
+        requestedProbeError?.let { return it }
         if (isMacApp(preset)) return exportStandalone(preset, debug, path, flags).value
         if (!path.endsWith(".pck")) {
             PipelineLog.note("custom_platform:reject_suffix")
             return GodotError.ERR_INVALID_PARAMETER.value
         }
-        val result = savePack(preset, debug, path)["result"] as? Long ?: GodotError.FAILED.value
+        val result = saveDataArchive(preset, debug, path, zip = false)
         PipelineLog.note("custom_platform:export:debug=$debug:result=$result")
         return result
+    }
+
+    fun _export_pack(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = false)
+
+    fun _export_zip(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long =
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = true)
+
+    fun _export_pack_patch(preset: EditorExportPreset, debug: Boolean, path: String, patches: PackedStringArray, flags: Long): Long =
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = false, patches = patches)
+
+    fun _export_zip_patch(preset: EditorExportPreset, debug: Boolean, path: String, patches: PackedStringArray, flags: Long): Long =
+        requestedProbeError ?: exportDataOnly(preset, debug, path, zip = true, patches = patches)
+
+    private fun exportDataOnly(
+        preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean, patches: PackedStringArray? = null,
+    ): Long {
+        val kind = if (zip) "zip" else "pack"
+        val expectedSuffix = if (zip) ".zip" else ".pck"
+        val result = if (!hasPackFeature(preset) || !path.endsWith(expectedSuffix)) {
+            GodotError.ERR_INVALID_PARAMETER.value
+        } else {
+            saveDataArchive(preset, debug, path, zip, patch = patches != null)
+        }
+        val operation = if (patches == null) kind else kind + "_patch"
+        val bases = if (patches == null) "" else ":bases=" + patches.values.size
+        PipelineLog.note("custom_platform:data:$operation:debug=$debug:result=$result$bases")
+        return result
+    }
+
+    private fun saveDataArchive(preset: EditorExportPreset, debug: Boolean, path: String, zip: Boolean, patch: Boolean = false): Long {
+        val kind = when {
+            zip && patch -> EditorExportArchiveKind.ZIP_PATCH
+            patch -> EditorExportArchiveKind.PACK_PATCH
+            zip -> EditorExportArchiveKind.ZIP
+            else -> EditorExportArchiveKind.PACK
+        }
+        return when (val archive = saveProjectArchive(preset, debug, path, kind)) {
+            is EditorExportArchiveResult.Saved -> GodotError.OK.value
+            is EditorExportArchiveResult.Failed -> archive.error.value
+        }
     }
 
     private fun templatePath(): String =

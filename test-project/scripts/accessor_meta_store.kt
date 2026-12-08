@@ -49,8 +49,12 @@ class AccessorMetaStore : Node2D() {
         set(value) { field = value.trim().replace('-', '_') }
 
     /** A read-only export whose getter derives from the stored default. */
+    var doubledReads: Long = 0
     @Export val doubled: Long = 4
-        get() = field * 2
+        get() {
+            doubledReads += 1L
+            return field * 2 // accessor debugger return
+        }
 
     /** A non-exported accessor deriving from another property: ordinary Kotlin, not a Godot property here. */
     val derived: Long get() = hp * 2
@@ -58,6 +62,14 @@ class AccessorMetaStore : Node2D() {
     fun kotlin_state(): String = "script=AccessorMetaStore label=$label"
 
     fun kotlin_accessors(): String = "hp=$hp writes=$hpWrites title=$title doubled=$doubled"
+
+    private val Long.doubled: Long
+        get() {
+            val shifted = this + 1L
+            return shifted // unrelated extension getter return
+        }
+
+    fun kotlin_doubled_extension(): Long = 2L.doubled
 
     fun kotlin_hp(): String = hp.toString()
 

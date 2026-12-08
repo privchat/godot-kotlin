@@ -5,6 +5,7 @@ import godot.api.GLTFNode
 import godot.api.GLTFState
 import godot.api.GLTFTexture
 import godot.api.GodotError
+import godot.api.OS
 import godot.api.Image
 import godot.scripting.GltfNodeJson
 import godot.scripting.GltfNodeExport
@@ -107,7 +108,8 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
         if (node.name == "GltfExportTooMany") {
             repeat(4097) { json.setExtra("field_$it", Value.Flag(false)) }
         }
-        return if (node.name == "GltfExportCancelled") GodotError.ERR_SKIP else GodotError.OK
+        return OS.getEnvironment("GODOT_KOTLIN_GLTF_EXPORT_ERROR").toLongOrNull()?.let(::GodotError) ?:
+            if (node.name == "GltfExportCancelled") GodotError.ERR_SKIP else GodotError.OK
     }
 
     fun _export_post(state: GLTFState): GodotError {

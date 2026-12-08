@@ -11,6 +11,7 @@ class KotlinControlTooltip : Control() {
     private var mode = "custom"
     private var lastBody = 0L
     private var calls = 0L
+    private var translationMode: Long? = null
     private var translationCalls = 0L
     private var translationPoint = Vector2(0.0, 0.0)
 
@@ -28,10 +29,18 @@ class KotlinControlTooltip : Control() {
     fun _get_tooltip(atPosition: Vector2): String =
         if (mode == "empty" || atPosition.x !in 0.0..size.x) "" else "  $mode hint  "
 
-    fun _get_tooltip_auto_translate_mode_at(atPosition: Vector2): NodeAutoTranslateMode {
+    fun tooltip_set_translation_mode(value: Long) {
+        translationMode = value
+    }
+
+    fun _get_tooltip_auto_translate_mode_at(atPosition: Vector2): Long {
         translationCalls++
         translationPoint = atPosition
-        return if (atPosition.x < size.x / 2.0) NodeAutoTranslateMode.ALWAYS else NodeAutoTranslateMode.DISABLED
+        return translationMode ?: if (atPosition.x < size.x / 2.0) {
+            NodeAutoTranslateMode.ALWAYS.value
+        } else {
+            NodeAutoTranslateMode.DISABLED.value
+        }
     }
 
     fun _make_custom_tooltip(text: String): GodotObject? {

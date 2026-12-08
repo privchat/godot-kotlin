@@ -29,11 +29,30 @@
 // refusal with a `file:line` message. `arity_probe.gd` measures only what has to happen once such a table runs.
 package test.project
 
+import godot.scripting.AABB
+import godot.scripting.Basis
+import godot.scripting.Callable
+import godot.scripting.Color
 import godot.scripting.Export
 import godot.scripting.GodotObject
 import godot.scripting.GodotScript
 import godot.scripting.Node
+import godot.scripting.NodePath
+import godot.scripting.Plane
+import godot.scripting.Projection
+import godot.scripting.Quaternion
+import godot.scripting.Rect2
+import godot.scripting.Rect2i
 import godot.scripting.RefCounted
+import godot.scripting.StringName
+import godot.scripting.Transform2D
+import godot.scripting.Transform3D
+import godot.scripting.Vector2
+import godot.scripting.Vector2i
+import godot.scripting.Vector3
+import godot.scripting.Vector3i
+import godot.scripting.Vector4
+import godot.scripting.Vector4i
 
 class ArityStore : GodotScript() {
     @Export var marks: Long = 0
@@ -117,4 +136,180 @@ class ArityStore : GodotScript() {
     fun arity_echo_node(n: Node?): Node? = n
 
     fun kotlin_state(): String = "script=ArityStore marks=$marks plain=${arity_plain(3L)}"
+
+    private var directTrace = ""
+
+    fun arity_debug_named(first: Long, second: Long): Long = first * 10L + second
+
+    fun arity_debug_nested(first: Long): Long = arity_debug_named(first, 4L)
+
+    fun arity_debug_throwing(value: Long): Long =
+        if (value < 0L) throw IllegalStateException("direct debugger fixture") else value
+
+    private fun traceDirectArgument(mark: String, amount: Long): Long {
+        directTrace += mark
+        return amount
+    }
+
+    fun arity_debug_default_guard(value: Long = 1L): Long =
+        if (value == 1L) throw IllegalStateException("direct debugger literal default") else value
+
+    fun arity_debug_literal_defaults(): String {
+        directTrace = ""
+        val sum = arity_let_sum(c = traceDirectArgument("c", 6L),
+            a = traceDirectArgument("a", 1L))
+        val mixed = arity_mixed(scale = 1.5)
+        val greet = arity_greet(suffix = "?")
+        val foreign = ArityStore().arity_default_sum(1L)
+        val caught = try {
+            arity_debug_default_guard()
+            false
+        } catch (failure: IllegalStateException) {
+            check(failure.message == "direct debugger literal default")
+            true
+        }
+        return "$sum:$mixed:$greet:$foreign:$caught:$directTrace" // direct debug default resumed
+    }
+
+    fun arity_debug_direct(): String {
+        directTrace = ""
+        val elsewhere = ArityStore().arity_debug_named(9L, 8L)
+        val defaulted = arity_default_sum(3L)
+        val ordered = arity_debug_named(second = traceDirectArgument("b", 2L),
+            first = traceDirectArgument("a", 1L)) // direct debug named result
+        val nested = arity_debug_nested(5L) // direct debug nested call
+        val caught = try {
+            arity_debug_throwing(-1L) // direct debug throwing call
+            false
+        } catch (_: IllegalStateException) {
+            true
+        }
+        val final = arity_debug_named(8L, 7L) // direct debug last call
+        return "$ordered:$nested:$elsewhere:$defaulted:$caught:$final:$directTrace" // direct debug resumes
+    }
+
+    fun arity_debug_rest_mutate(step: Long = 10L, vararg live: Long): String {
+        val before = live.sum() // engine rest before write
+        if (live.isNotEmpty()) live[0] += step
+        val after = live.sum() // engine rest after write
+        return "$before/$after"
+    }
+
+    fun arity_debug_rest_widths(vararg xs: Short): String = xs.joinToString("/")
+    fun arity_debug_rest_float(vararg xs: Float): String = xs.joinToString("/")
+    fun arity_debug_rest_int(vararg xs: Int): String = xs.joinToString("/")
+    fun arity_debug_rest_byte(vararg xs: Byte): String = xs.joinToString("/")
+    fun arity_debug_rest_paths(vararg xs: NodePath): Long = xs.size.toLong()
+    fun arity_debug_zero_defaults(number: Long = 0L, flag: Boolean = false, text: String = ""): String =
+        "$number/$flag/$text"
+    fun arity_debug_nullable_default(node: Node? = null): Boolean = node == null
+
+    fun arity_debug_fixed_live(weight: Float, label: String): String {
+        val amount = weight.toLong() // engine fixed stabilized
+        return "$amount:$label" // engine fixed returns
+    }
+
+    fun arity_debug_fixed_name(name: StringName): String = name.text
+
+    fun arity_debug_rest_names(vararg xs: StringName): Long = xs.size.toLong()
+    fun arity_debug_rest_unsupported(vararg xs: Callable): Long = xs.size.toLong()
+
+    fun arity_debug_rest_vector2(vararg xs: Vector2): Long = xs.size.toLong()
+    fun arity_debug_rest_vector2i(vararg xs: Vector2i): Long = xs.size.toLong()
+    fun arity_debug_rest_rect2(vararg xs: Rect2): Long = xs.size.toLong()
+    fun arity_debug_rest_rect2i(vararg xs: Rect2i): Long = xs.size.toLong()
+    fun arity_debug_rest_vector3(vararg xs: Vector3): Long = xs.size.toLong()
+    fun arity_debug_rest_vector3i(vararg xs: Vector3i): Long = xs.size.toLong()
+    fun arity_debug_rest_transform2d(vararg xs: Transform2D): Long = xs.size.toLong()
+    fun arity_debug_rest_vector4(vararg xs: Vector4): Long = xs.size.toLong()
+    fun arity_debug_rest_vector4i(vararg xs: Vector4i): Long = xs.size.toLong()
+    fun arity_debug_rest_plane(vararg xs: Plane): Long = xs.size.toLong()
+    fun arity_debug_rest_quaternion(vararg xs: Quaternion): Long = xs.size.toLong()
+    fun arity_debug_rest_aabb(vararg xs: AABB): Long = xs.size.toLong()
+    fun arity_debug_rest_basis(vararg xs: Basis): Long = xs.size.toLong()
+    fun arity_debug_rest_transform3d(vararg xs: Transform3D): Long = xs.size.toLong()
+    fun arity_debug_rest_projection(vararg xs: Projection): Long = xs.size.toLong()
+    fun arity_debug_rest_color(vararg xs: Color): Long = xs.size.toLong()
+
+    fun arity_debug_rest_vector_body(vararg xs: Vector2): String {
+        val first = xs[0].x // engine typed rest authored before
+        (xs as Array<Vector2>)[0] = Vector2(first + 10.0, xs[0].y)
+        return "$first:${xs[0].x}" // engine typed rest authored after
+    }
+
+    fun arity_debug_rest_collection_longs(vararg xs: List<Long>): Long = xs.sumOf { it.sum() }
+    fun arity_debug_rest_collection_maps(vararg xs: Map<String, Long?>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_vectors(vararg xs: List<Vector2>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_colors(vararg xs: Map<String, Color>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_names(vararg xs: List<StringName>): Long = xs.sumOf { it.size }.toLong()
+    fun arity_debug_rest_collection_borrows(vararg xs: List<Callable>): Long = xs.sumOf { it.size }.toLong()
+
+    fun arity_debug_rest_collection_body(vararg groups: List<Long>): String {
+        val before = groups[0].sum() // debugger rest nested before
+        (groups as Array<List<Long>>)[0] = arrayListOf(17L, 19L)
+        return "$before:${groups[0].sum()}" // debugger rest nested after
+    }
+
+    fun arity_debug_rest_collection_custom(vararg groups: List<Long>): Long {
+        var touches = 0L
+        (groups as Array<List<Long>>)[0] = object : AbstractList<Long>() {
+            override val size: Int get() {
+                touches++
+                return 0
+            }
+
+            override fun get(index: Int): Long {
+                touches++
+                return index.toLong()
+            }
+        }
+        return touches // debugger rest custom storage
+    }
+
+    fun arity_debug_inspect_opaque(): String {
+        var formatCalls = 0L
+        val label = DebugOpaqueLabel { formatCalls++ }
+        val throwing = DebugThrowingOpaque()
+        val choice = DebugOpaqueChoice.READY
+        val anonymous = object {
+            override fun toString(): String = error("debugger formatted an anonymous value")
+        }
+        val tuple = Pair(7L, "typed")
+        val callback = { formatCalls }
+        val rendered = label.toString() // inspect opaque before explicit author formatting
+        return "$formatCalls:$rendered:${tuple.first}:${callback()}" // inspect opaque after explicit author formatting
+    }
+
+    fun arity_debug_fixed_list_body(rows: List<Long>): String {
+        val before = rows.sum() // fixed collection before list update
+        (rows as MutableList<Long>)[0] = 17L
+        return "$before:${rows.sum()}" // fixed collection after list update
+    }
+
+    fun arity_debug_fixed_map_body(rows: Map<String, Long?>): String {
+        val before = rows["a"] ?: 0L // fixed collection before map update
+        (rows as MutableMap<String, Long?>)["b"] = before + 10L
+        return "$before:${rows["b"]}" // fixed collection after map update
+    }
+
+    fun arity_debug_fixed_name_list(rows: List<StringName>): String = rows.joinToString("/") { it.text }
+
+}
+
+
+private class DebugOpaqueLabel(private val format: () -> Unit) {
+    override fun toString(): String {
+        format()
+        return "explicit label"
+    }
+}
+
+private class DebugThrowingOpaque {
+    override fun toString(): String = error("debugger formatted an opaque value")
+}
+
+private enum class DebugOpaqueChoice {
+    READY;
+
+    override fun toString(): String = error("debugger formatted an enum")
 }

@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.AudioStream
+import godot.api.AudioStreamPlayback
 import godot.scripting.AudioStreamParameters
 import godot.scripting.AudioStreamParameters.Default
 import godot.scripting.AudioStreamParameters.Parameter
@@ -8,6 +9,14 @@ import godot.scripting.AudioStreamParameters.Parameter
 class KotlinAudioParameters : AudioStream() {
     private var calls = 0L
     private var mode = 0L
+    private var playbackId = 0L
+
+    fun kotlin_set_playback(id: Long) {
+        playbackId = id
+    }
+
+    fun _instantiate_playback(): AudioStreamPlayback? =
+        if (playbackId == 0L) null else AudioStreamPlayback.wrap(playbackId)
 
     fun kotlin_state(): String = "script=KotlinAudioParameters"
     fun kotlin_parameter_calls(): Long = calls

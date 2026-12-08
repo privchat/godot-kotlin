@@ -14,9 +14,10 @@ package test.project
 import godot.api.FileAccess
 import godot.api.GodotError
 import godot.api.ResourceFormatLoader
+import godot.api.Thread
 import godot.api.asResource
 import godot.scripting.Godot
-import godot.scripting.PackedStringArray
+import godot.scripting.ResourceLoadHandoff
 import godot.scripting.StringName
 import godot.scripting.Tool
 import kotlin.concurrent.AtomicLong
@@ -51,9 +52,9 @@ class KotlinResourceLoader : ResourceFormatLoader() {
             "add_types=$lastAddTypes cache_mode=$lastCacheMode sub_threads=$lastUseSubThreads " +
             "original_path=$lastOriginalPath loaded_name=$loadedName"
 
-    fun _get_recognized_extensions(): PackedStringArray {
+    fun _get_recognized_extensions(): List<String> {
         recognizedExtensionsCalls++
-        return PackedStringArray(listOf("kres"))
+        return listOf("kres")
     }
 
     fun _handles_type(type: StringName): Boolean {
@@ -84,57 +85,84 @@ class KotlinResourceLoader : ResourceFormatLoader() {
         return "KotlinResource"
     }
 
-    fun _get_classes_used(path: String): PackedStringArray =
-        if (path == "res://profile_class_witness.kres")
-            PackedStringArray(listOf("Gradient", "Curve"))
-        else PackedStringArray(emptyList())
+    fun _get_classes_used(path: String): List<StringName> =
+        if (path == "res://profile_class_witness.kres") listOf(StringName("Gradient"), StringName("Curve"))
+        else emptyList()
+
+    private var fixtureUid = -1L
+
+    fun kotlin_set_fixture_uid(value: Long) {
+        fixtureUid = value
+    }
 
     fun _get_resource_uid(path: String): Long {
         resourceUidCalls++
+        if (path == "res://custom-uid.kres") return fixtureUid
         return if (accept && path.endsWith(".kres") &&
             path != "res://kotlin_resource_script_class_probe.kres" &&
             path != "res://profile_class_witness.kres" && path != "res://dependency_owner.kres"
         ) 424242L else -1L
     }
 
-    fun _get_dependencies(path: String, addTypes: Boolean): PackedStringArray {
+    fun _get_dependencies(path: String, addTypes: Boolean): List<String> {
         dependenciesCalls++
         lastAddTypes = addTypes
         if (accept && path == "res://dependency_owner.kres") {
             val dependency = FileAccess.getFileAsString(path)
-            return PackedStringArray(if (dependency.isEmpty()) emptyList() else listOf(dependency))
+            return if (dependency.isEmpty()) emptyList() else listOf(dependency)
         }
-        return if (accept && path.endsWith(".kres")) {
-            PackedStringArray(listOf("res://dep_a.kres", "res://dep_b.kres"))
-        } else {
-            PackedStringArray(listOf())
-        }
+        return if (accept && path.endsWith(".kres")) listOf("res://dep_a.kres", "res://dep_b.kres") else emptyList()
     }
 
-    fun _rename_dependencies(path: String, remaps: Map<String, String>): GodotError {
-        if (!accept || path != "res://dependency_owner.kres") return GodotError.ERR_UNAVAILABLE
+    private var dependencyRenameResult: Long? = null
+
+    fun kotlin_set_dependency_rename_result(result: Long) {
+        dependencyRenameResult = result
+    }
+
+    fun _rename_dependencies(path: String, remaps: Map<String, String>): Long {
+        if (!accept || path != "res://dependency_owner.kres") return GodotError.ERR_UNAVAILABLE.value
+        dependencyRenameResult?.let { return it }
         val before = FileAccess.getFileAsString(path)
-        val after = remaps[before] ?: return GodotError.OK
-        val file = FileAccess.open(this, path, FileAccess.ModeFlags.WRITE) ?: return GodotError.ERR_CANT_OPEN
+        val after = remaps[before] ?: return GodotError.OK.value
+        val file = FileAccess.open(this, path, FileAccess.ModeFlags.WRITE) ?: return GodotError.ERR_CANT_OPEN.value
         val saved = file.storeString(after)
         file.close()
         file.release()
-        if (!saved) return GodotError.ERR_FILE_CANT_WRITE
+        if (!saved) return GodotError.ERR_FILE_CANT_WRITE.value
         dependencyRenames += 1
-        return GodotError.OK
+        return GodotError.OK.value
     }
 
     fun kotlin_dependency_renames(): Long = dependencyRenames
 
+    private val rejectedHandoffId = AtomicLong(0L)
+    private val rejectedOnWorker = AtomicLong(0L)
+
+    fun kotlin_handoff_witness(): List<Long> = listOf(rejectedHandoffId.value, rejectedOnWorker.value)
+
     fun _load(path: String, originalPath: String, useSubThreads: Boolean, cacheMode: Int): Any? {
+        when (path) {
+            "res://valid_error_probe.kres" -> return GodotError.ERR_INVALID_DATA
+            "res://invalid_handoff_probe.kres", "res://worker_handoff_probe.kres" -> {
+                val isWorker = !Thread.isMainThread()
+                val className = if (path == "res://invalid_handoff_probe.kres") "RefCounted" else "Resource"
+                val candidate = Godot.instantiateRef(className, this)
+                rejectedHandoffId.value = candidate.instanceId
+                rejectedOnWorker.value = if (isWorker) 1L else 0L
+                return ResourceLoadHandoff(candidate)
+            }
+        }
+
         loadCalls++
         lastOriginalPath = originalPath
         lastUseSubThreads = useSubThreads
         lastCacheMode = cacheMode.toLong()
         if (!accept || !path.endsWith(".kres")) return null
-        val resource = Godot.instantiateRef("Resource", this).asResource()
+        val owned = Godot.instantiateRef("Resource", this)
+        val resource = owned.asResource()
         loadedName = "kotlin-loaded-$loadCalls"
         resource.resourceName = loadedName
-        return resource
+        return if (Thread.isMainThread()) ResourceLoadHandoff(owned) else resource
     }
 }

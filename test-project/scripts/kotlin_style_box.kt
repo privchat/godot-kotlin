@@ -32,9 +32,15 @@ class KotlinStyleBox : StyleBox() {
         canvasSeen = toCanvasItem.id != 0L
     }
 
+    private var minimumSize = Vector2(30.0, 20.0)
+
+    fun kotlin_set_minimum(x: Double, y: Double) {
+        minimumSize = Vector2(x, y)
+    }
+
     fun _get_minimum_size(): Vector2 {
         minimumAsks++
-        return Vector2(30.0, 20.0)
+        return minimumSize
     }
 
     /** Only the left half of the rect is "inside". */

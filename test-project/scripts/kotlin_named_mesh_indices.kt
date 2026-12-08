@@ -1,6 +1,9 @@
 package test.project
 
 import godot.api.ArrayMesh
+import godot.api.ImporterMesh
+import godot.api.MeshDataTool
+import godot.api.SurfaceTool
 import godot.api.Mesh
 import godot.api.Resource
 import godot.scripting.Export
@@ -26,6 +29,53 @@ class KotlinNamedMeshIndices : Resource() {
         val before = mesh.getSurfaceCount()
         mesh.addSurfaceFromArrays(Mesh.PrimitiveType.TRIANGLES, arrays)
         return mesh.getSurfaceCount() == before + 1
+    }
+
+    fun edit_mesh(mesh: ArrayMesh, importer: ImporterMesh, data: MeshDataTool, tool: SurfaceTool): Long {
+        mesh.surfaceSetName(0L, "surface")
+        importer.setSurfaceName(0L, "imported")
+        if (data.createFromSurface(mesh, 0L).value != 0L) return 0L
+        data.setVertex(0L, Vector3(-1.0, 0.0, 0.0))
+        tool.begin(Mesh.PrimitiveType.TRIANGLES)
+        tool.setSmoothGroup(UInt.MAX_VALUE.toLong())
+        tool.addVertex(Vector3(0.0, 0.0, 0.0))
+        tool.addVertex(Vector3(1.0, 0.0, 0.0))
+        tool.addVertex(Vector3(0.0, 1.0, 0.0))
+        tool.addIndex(0L)
+        tool.addIndex(1L)
+        tool.addIndex(2L)
+        return meshState(mesh, importer, data, tool)
+    }
+
+    fun refuses_mesh_widths(mesh: ArrayMesh, importer: ImporterMesh, data: MeshDataTool, tool: SurfaceTool): Boolean {
+        val above = 1L shl 32
+        val below = -above
+        val refused = listOf<() -> Unit>(
+            { mesh.surfaceRemove(above) },
+            { mesh.surfaceSetName(below, "wrong surface") },
+            { mesh.surfaceGetArrays(above) },
+            { importer.setSurfaceName(above, "wrong importer surface") },
+            { importer.getSurfaceArrays(below) },
+            { data.createFromSurface(mesh, above) },
+            { data.setVertex(below, Vector3(2.0, 2.0, 2.0)) },
+            { data.getFaceVertex(0L, above) },
+            { tool.createFrom(mesh, below) },
+            { tool.addIndex(above) },
+            { tool.setSmoothGroup(-1L) },
+            { tool.setSmoothGroup(above) },
+        ).all { call -> runCatching(call).exceptionOrNull() is IllegalArgumentException }
+        return refused && meshState(mesh, importer, data, tool) == 15L
+    }
+
+    private fun meshState(mesh: ArrayMesh, importer: ImporterMesh, data: MeshDataTool, tool: SurfaceTool): Long {
+        var result = 0L
+        if (mesh.getSurfaceCount() == 1L && mesh.surfaceGetName(0L) == "surface" &&
+            mesh.surfaceGetArrays(0L)[Mesh.ArrayType.INDEX.value.toInt()] == listOf(0L, 1L, 2L, 0L, 2L, 3L)) result += 1L
+        if (importer.getSurfaceName(0L) == "imported" &&
+            importer.getSurfacePrimitiveType(0L) == Mesh.PrimitiveType.TRIANGLES) result += 2L
+        if (data.getVertex(0L) == Vector3(-1.0, 0.0, 0.0) && data.getFaceVertex(0L, 0L) == 0L) result += 4L
+        if (tool.commitToArrays()[Mesh.ArrayType.INDEX.value.toInt()] == listOf(0L, 1L, 2L)) result += 8L
+        return result
     }
 
     fun oversized_indices(): Map<String, PackedInt32Array> =
