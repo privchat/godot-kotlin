@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+主分支提交 `f0c6096e5` 在锁定的官方 Godot 4.8-beta3 与 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Debug 和 Release 分别通过 64 和 64 个导出场景，PCK 摘要一致且均无 Kotlin 源码。官方 .NET 对照通过 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵通过 115 项，异步导航通过 8 项。回调内非空断言、62 项区间 Watch、模拟 XR 触觉回调均已在整轮复验。 [原始日志与产物摘要](../logs/development/beta3-formal-f0c6096-all-ten-steps/manifest.json)
+
 官方 beta3 终端调试器可在 Kotlin 数组及 Pair／Triple 中查看有界整数步进序列和 Float／Double 区间。浮点值保留起止端点与端点开闭，嵌套区间和外层容器共用大小预算。超限数组与自定义区间按预期拒绝展开，作者访问器调用次数为 0。四个停点的 62 项 Watch 检查通过。 [实跑证据](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
 
 官方 beta3 两端通过模拟 XRInterface 从公开接口与 XRController3D 调用触觉回调。验证动作文本、跟踪器名称及四个 Float64 参数精确交接，无主接口时控制器不派发，恢复原主接口并在注销时清空记录。本项验收覆盖无头回调路由。 [共享引擎实跑](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)

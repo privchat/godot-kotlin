@@ -861,6 +861,8 @@ ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交�
 
 ## 验收与发布
 
+主分支提交 `f0c6096e5` 在锁定的官方 Godot 4.8-beta3 与 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Debug 和 Release 分别通过 64 和 64 个导出场景，PCK 摘要一致且均无 Kotlin 源码。官方 .NET 对照通过 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵通过 115 项，异步导航通过 8 项。回调内非空断言、62 项区间 Watch、模拟 XR 触觉回调均已在整轮复验。 [原始日志与产物摘要](../logs/development/beta3-formal-f0c6096-all-ten-steps/manifest.json)
+
 冻结提交 `dabc11636` 在官方 Godot 4.8-beta3 和 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Kotlin/Native 门禁、Debug 和 Release 各 64 个产物内场景、Kotlin Dodge 示例均通过。官方 .NET 对照覆盖 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵 115 项、异步导航 8 项、未保存标签 7 项及 0／16／17 实参边界通过。Debug 和 Release 的 PCK 摘要一致，均无 Kotlin 源码。回调循环导航、53 项区间 Watch 和 RenderData 四个公开回调在整轮中复验通过。 [原始日志与产物摘要](../logs/development/beta3-formal-dabc116-all-ten-steps/manifest.json)
 
 冻结提交 `6126f26be` 在官方 Godot 4.8-beta3 和 macOS Apple Silicon 下通过十步无头验收，各步退出 0。Kotlin/Native 门禁、Debug 和 Release 各 64 个产物内场景、Kotlin Dodge 示例均通过。官方 .NET 对照覆盖 36 个共享探针，报告另有 209 项专项通过。编辑器矩阵 115 项、异步导航 8 项、未保存标签 7 项及 0／16／17 实参边界通过。Debug 和 Release 的 PCK 摘要一致，均无 Kotlin 源码。 [原始日志与产物摘要](../logs/development/beta3-formal-6126f26-all-ten-steps/manifest.json)
