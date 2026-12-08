@@ -11156,6 +11156,40 @@ def verify_shaped_text_buffer_text_server():
           "duplicate/substr/clear isolation and release passed")
 
 
+TEXT_LAYOUT_POLICY_RESULT = ("TEXT_LAYOUT_POLICY registered=true defaults=true settings=true isolated=true "
+                             "released=true reset=true removed=true")
+TEXT_LAYOUT_POLICY_REFUSALS = ("TEXT_LAYOUT_REFUSALS checked=4 refused=true values=[[0, 1, 0, 0], [0, 1, 0, 0], "
+                               "[0, 1, 0, 0], [0, 1, 0, 0]]")
+
+
+def verify_text_layout_policy():
+    # The on-disk driver is a `@SCRIPT@` template (`parity/csharp_reference.py:3425-3432` fills it for both
+    # languages), so the gate substitutes the Kotlin fixture and runs the copy from a temporary directory instead of
+    # duplicating a second probe that could drift from the one the C# comparison uses.
+    name = "text-layout-policy-kotlin"
+    fixture = "kotlin_text_layout_policy.kt"
+    template = (ROOT / "parity/text-layout-policy/probe.gd").read_text()
+    source = SCRIPT_SOURCES / fixture
+    mirrored = SCRIPT_COPIES / fixture
+    if "@SCRIPT@" not in template:
+        raise RuntimeError("parity/text-layout-policy/probe.gd no longer carries the @SCRIPT@ placeholder the "
+                           "C#-reference harness substitutes; this gate and that harness must be updated together")
+    if not mirrored.exists():
+        raise RuntimeError(f"{mirrored.relative_to(ROOT)} is missing, and the driver loads res://scripts/{fixture}")
+    if digest(source) != digest(mirrored):
+        raise RuntimeError(f"{mirrored.relative_to(ROOT)} differs from {source.relative_to(ROOT)}")
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-text-layout-") as directory:
+        driver = Path(directory) / "probe.gd"
+        driver.write_text(template.replace("@SCRIPT@", f"res://scripts/{fixture}"))
+        output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--script", str(driver)],
+                         name, timeout=45)
+    if (TEXT_LAYOUT_POLICY_RESULT not in output or TEXT_LAYOUT_POLICY_REFUSALS not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Text layout policy failed; see logs/development/{name}.log")
+    print("Text layout policy: six direction/orientation virtuals round-tripped, foreign handles isolated, "
+          "four invalid enum tuples refused")
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -15170,6 +15204,7 @@ def main():
         verify_font_metrics_text_server()
         verify_font_state_text_server()
         verify_shaped_text_buffer_text_server()
+        verify_text_layout_policy()
         verify_triangle_mesh_hits()
         verify_meshlibrary_null_slots()
         verify_surface_material_slots()

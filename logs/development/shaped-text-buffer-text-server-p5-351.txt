@@ -197,6 +197,19 @@ Gates that did run this round (none of them a build)
 * No line over 125 characters in the probe or the fixture; no space-indented line in the probe.
 * `python3 -c compile(...)` on `dev.py` after the gate was added → syntax ok.
 * The read-only census recomputation above.
+* Scoping checks for P5-351b, run after the commit: `grep -n "text-layout-policy" dev.py` (no match — the probe is in
+  no gate), `grep -n "compare_text_server_enum_policy\|compare_text_layout_policy" parity/csharp_reference.py`
+  (`:3424`, `:3451`, `:3457`; the layout case is driven at `:6655`, the rasterization one at `:6658`), the JSON
+  read quoted below, `git status --porcelain` on
+  `binding/src/scripts/kotlin/kotlin_text_layout_policy.kt` (empty, so the on-disk fixture is the measured one),
+  `git log --oneline -- parity/text-layout-policy/probe.gd` (one commit, `b82faa5ac`), `cmp` of that fixture against
+  its untracked mirror (identical), and `git merge-base --is-ancestor b82faa5ac 14e44446e` (true).
+* In the follow-up commit: `--check-only` on the *substituted* copy of that template — the same
+  substitution the new gate performs, written into a temporary directory — rc=0 with no `Parse Error`,
+  `SCRIPT ERROR` or `ERROR:` line and no `@SCRIPT@` left in the copy; `compile()` on `dev.py` again after the gate
+  was added, syntax ok, and no line of the added block exceeds 125 characters. The gate itself has not run: it
+  loads a compiled Kotlin script, so it belongs with the first build like every other gate in this batch.
+
 
 Five defects were found while writing this batch, all fixed before the gate line was recorded, and the first three
 would each have made the first real run red for a reason unrelated to the binding:
@@ -210,6 +223,13 @@ would each have made the first real run red for a reason unrelated to the bindin
 * `buffers` was predicted as `handles.size() - 1 + 2` = 6, but the refused fourth creation adds no row — the
   prediction is now derived from the same counters it checks (`creates + dupes + subs` = 5);
 * a leftover no-op helper (`_expect_text`) and a `_check` detail string that still described the removed substr seed.
+
+Those five are defects in the batch's own code. A sixth claim — in the closing paragraph below and in item 2 of the
+P5-351 STATUS entry — was wrong as well, and was caught only after the commit: it said the layout-policy probe's six
+direction virtuals were code "no run ever asserts". They are gated by the C#-reference harness rather than by
+`dev.py`, and that harness has a recorded passing run for the Kotlin half. The error was treating "absent from
+`dev.py`" as evidence for "never asserted" without checking the other driver, which is the same citation discipline
+this ledger applies to engine line numbers.
 
 
 To be measured, not claimed, on the first run
@@ -239,6 +259,13 @@ To be measured, not claimed, on the first run
 10. Whether any of these calls move the binding's shutdown counters (`table_miss`, `err_invalid_method`,
     `err_invalid_argument`) — the driver cannot read them, and a nonzero there means the script never saw a call the
     ledger says it did.
+11. That the follow-up's `verify_text_layout_policy()` gate reproduces, in a Kotlin-only loop, the two lines above
+    when it loads its driver from a `tempfile.TemporaryDirectory` (every other gate passes a path under `ROOT/parity`;
+    the substitution itself is already measured — `--check-only --script <temporary path>` returned rc=0 with the copy
+    parsed and no "Cannot open" line, so what remains unmeasured is the run's assertions, not the path).
+12. Whether the six names keep answering the same way now that the mirror is tracked: the gate refuses outright if
+    `test-project/scripts/kotlin_text_layout_policy.kt` is missing or differs in digest from the fixture, so a fresh
+    clone either runs this gate or says why it cannot.
 
 
 Next in the same denominator
@@ -257,8 +284,33 @@ The 51 live-uncovered `_shaped*`/`_create_shaped*` names split three ways from h
   `if (GDVIRTUAL_CALL(...)) return ret; return TextServer::…;` fallback spelling, so an absent virtual silently
   produces the native answer), plus layout (`:1439`-`:1463`) and draw (`:1650`, `:1662`).
 
-Separately, and worth its own decision: `parity/text-layout-policy/probe.gd` has no `dev.py` gate at all — it is a
-`@SCRIPT@` template substituted by `parity/csharp_reference.py` (756, 990, 2356, 3432, 4284), so its six direction
-virtuals are *written* code that no run ever asserts, and its `test-project/scripts` mirror is untracked. P5-351b is
-either to gate that probe as it stands or to fold its six names into a driven provider; the first keeps the C#
-comparison route intact, the second makes the six names answerable by the same `dev.py check` that runs the rest.
+Separately, and as a correction to what this ledger first said: `parity/text-layout-policy/probe.gd` has no
+`dev.py` gate — it is a `@SCRIPT@` template substituted by `parity/csharp_reference.py`
+(`compare_text_server_enum_policy` at `:3424`, the substitution at `:3432`, the text-layout case at `:3457-3459`) —
+but "not in `dev.py`" is not the same as "not asserted". That harness drives the Kotlin half too, and
+`logs/development/beta3-p0-text-layout-enums/csharp-reference.json` records its top-level `text_layout/kotlin` entry
+(the key `compare_text_server_enum_policy` returns; the sibling `cases` key in the same file holds the
+font-rasterization run) as `exit: 0`, `passed: true`, `diagnostics: []`, log
+`csharp-reference-text-layout-policy-kotlin.log`, with the two workflow lines verbatim:
+
+    TEXT_LAYOUT_POLICY registered=true defaults=true settings=true isolated=true released=true reset=true removed=true
+    TEXT_LAYOUT_REFUSALS checked=4 refused=true values=[[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]]
+
+and a cleanup map whose `instances_alive` is `0`. That run is tracked in `14e44446e`; the fixture it measured was
+committed in `b82faa5ac`, which `git merge-base --is-ancestor` confirms is an ancestor of `14e44446e`, and
+`git status --porcelain` reports no change to it since — so the fixture on disk is the fixture that was measured, and
+its six direction/orientation virtuals (`:1228`, `:1233`, `:1239`, `:1244`, `:1249`, `:1611`) are *measured* code.
+The wording this commit first carried ("no run ever asserts") was wrong, and the way it went wrong is the point:
+"absent from `dev.py`" was read as evidence for "never asserted" without checking the second driver, which is the
+citation discipline applied to every engine line number in this file. Every check quoted above ran after the commit
+that carried the bad claim, which is how the claim was caught.
+
+What P5-351b actually owed was narrower, and is done in the follow-up commit: (a) `verify_text_layout_policy()` in
+`dev.py`, a `dev.py check`-visible gate for the Kotlin half, so these six names are asserted by the fast local loop
+without a C# reference build, and (b) tracking `test-project/scripts/kotlin_text_layout_policy.kt`, confirmed
+byte-identical to the fixture by `cmp` and previously untracked. The gate keeps the single template as its source of
+truth: it reads `parity/text-layout-policy/probe.gd`, refuses if the `@SCRIPT@` placeholder is gone, refuses if the
+mirror is missing or has drifted from `binding/src/scripts/kotlin/`, substitutes
+`res://scripts/kotlin_text_layout_policy.kt` into a temporary copy, and asserts both lines quoted above verbatim plus
+no engine diagnostics and no leak report. Folding the six names into a driven provider remains the alternative that
+was *not* taken, because it would duplicate a driver the C# comparison already owns.
