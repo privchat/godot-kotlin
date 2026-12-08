@@ -11266,6 +11266,18 @@ class BreakStore : GodotScript() {
         val invalidDynamicPacked = godot.scripting.PackedArray.strings(listOf("intact", plainBom))
         val oversizePacked = godot.scripting.PackedStringArray(listOf(plainOversized))
         val invalidKey = Pair(mapOf(plainBom to 7), 8)
+        val packedLimits = listOf(
+            godot.scripting.PackedArray.bytes(listOf(0L, 255L)),
+            godot.scripting.PackedArray.int32(listOf(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())),
+            godot.scripting.PackedArray.float32(listOf(1.25, Double.NEGATIVE_INFINITY)),
+        )
+        val badByte = godot.scripting.PackedArray.bytes(listOf(255L, 256L))
+        val badInt = godot.scripting.PackedArray.int32(listOf(Int.MIN_VALUE.toLong() - 1L))
+        val badFloat = godot.scripting.PackedArray.float32(listOf(Double.MAX_VALUE))
+        val badVector = godot.scripting.PackedVector2Array(listOf(godot.scripting.Vector2(Double.MAX_VALUE, 0.0)))
+        val packedOverflow = Pair(badFloat, 7)
+        check(packedLimits.size == 3 && badByte.size == 2 && badInt.size == 1 &&
+            badVector.values.size == 1 && packedOverflow.second == 7)
         check(validNames.size == 2 && invalidName.text == plainNul && invalidPath.path == plainBom &&
             tooLongPath.path == plainOversized && invalidPacked.values.size == 2 && invalidDynamicPacked.size == 2 &&
             oversizePacked.values.size == 1 && invalidKey.second == 8)

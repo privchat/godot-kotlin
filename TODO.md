@@ -31,6 +31,14 @@ P0-01／02、P0-03、P0-04／05、P0-06 可并行，P0-07 随对应工作流补�
 
 ## 最近已验收
 
+- [x] **P0-02 · 条件分支先调用再返回可调用值**。超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
+- [x] **P0-03 · 打包数值 Watch 拒绝有损窄化**。终端调试器保留字节和 Int32 的合法端点，以及 Float32 的已表示值和原有无穷大。字节与 Int32 越界、浮点或向量分量转换溢出时拒绝显示错误快照。五个停点的 68 项 Watch 通过。 [无头证据](logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
+- [x] **P0-04／07 · Inspector 剪贴板字典脚本约束**。两端验证保留 GDScript 约束的键和值及释放行为。Kotlin 在键或值解绑、或约束引用已释放时拒绝回写并保留原剪贴板。其他脚本语言仍由已有的原生检查处理。 [无头证据](logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
+- [x] **P0-05／07 · 生成 API 的 Float32 参数**。依据官方 API 元数据在生成的 Float32 方法及属性写入前拒绝有限值转换为无穷大的溢出。官方双引擎对照验证正常舍入、负零、显式无穷大、NaN、最大有限值及真正 Float64 的精度。 [无头证据](logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
 - [x] **P0-02 · 模板内 when 结果的重载跳转**。超预算 CodeEdit 在普通和嵌套插值中可沿 when 分支的结果定位准确的 Int 扩展重载。分支类型不兼容或候选遗漏时仍拒绝，源文件保持原样。 [无头证据](logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)
 
 - [x] **P0-03 · 名称、路径与打包文本 Watch**。保留合法 StringName 和 NodePath 的原生类型，对名称、路径、打包字符串与映射键拒绝会被原生转换截断或超预算的文本。五个停点共通过 58 项检查，原脚本结果保全。 [无头证据](logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)

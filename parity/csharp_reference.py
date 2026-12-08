@@ -3543,7 +3543,11 @@ def compare_integer_widths(binary, project, env, dev, name, fixture, marker):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, f"{marker} "),
-                        "passed": code == 0 and dev.integer_widths_passed(output, marker), "log": log.name}
+                        "passed": code == 0 and dev.integer_widths_passed(output, marker, kotlin=lang == "kotlin"),
+                        "log": log.name}
+        if marker == "NATIVE_INTEGER_WIDTHS":
+            result[lang]["float_widths"] = prefixed(output, "NATIVE_FLOAT_WIDTHS ")
+            result[lang]["float_refusal"] = prefixed(output, "NATIVE_FLOAT_WIDTHS_KOTLIN ")
     result["passed"] = all(item["passed"] for item in result.values())
     return result
 
@@ -6124,12 +6128,14 @@ def main():
                         help="run only UI item icons and masked inline images")
     subset.add_argument("--only-packed-integral-arguments", action="store_true",
                         help="run only packed mesh surfaces and generated packed integral input comparisons")
+    subset.add_argument("--only-native-widths", action="store_true",
+                        help="run only the generated scalar integer and floating-point width comparisons")
     args = parser.parse_args()
     full_reference = not (args.only_editor_import_math or args.only_editor_export_options
                           or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata
                           or args.only_render_text_widths or args.only_xr_interface_extension
                           or args.only_sprite_blank_frames or args.only_ui_item_icons
-                          or args.only_packed_integral_arguments)
+                          or args.only_packed_integral_arguments or args.only_native_widths)
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -6279,6 +6285,14 @@ def main():
         target = LOGS / "csharp-reference-packed-integral-arguments.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(f"CSHARP_PACKED_INTEGRAL_ARGUMENTS {'passed' if report['passed'] else 'FAILED'} -> {target}")
+        return 0 if report["passed"] else 1
+    if args.only_native_widths:
+        widths = compare_native_integer_widths(binary, project, env, dev)
+        report.update(native_integer_widths=widths, passed=widths["passed"])
+        finish_runtime_report()
+        target = LOGS / "csharp-reference-native-widths.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"CSHARP_NATIVE_WIDTHS {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:

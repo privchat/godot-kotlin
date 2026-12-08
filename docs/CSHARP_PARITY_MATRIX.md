@@ -1,5 +1,13 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
+终端调试器保留字节和 Int32 的合法端点，以及 Float32 的已表示值和原有无穷大。字节与 Int32 越界、浮点或向量分量转换溢出时拒绝显示错误快照。五个停点的 68 项 Watch 通过。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
+两端验证保留 GDScript 约束的键和值及释放行为。Kotlin 在键或值解绑、或约束引用已释放时拒绝回写并保留原剪贴板。其他脚本语言仍由已有的原生检查处理。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
+依据官方 API 元数据在生成的 Float32 方法及属性写入前拒绝有限值转换为无穷大的溢出。官方双引擎对照验证正常舍入、负零、显式无穷大、NaN、最大有限值及真正 Float64 的精度。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
+
 超预算 CodeEdit 在普通和嵌套插值中可沿 when 分支的结果定位准确的 Int 扩展重载。分支类型不兼容或候选遗漏时仍拒绝，源文件保持原样。 [无头证据](../logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)
 
 保留合法 StringName 和 NodePath 的原生类型，对名称、路径、打包字符串与映射键拒绝会被原生转换截断或超预算的文本。五个停点共通过 58 项检查，原脚本结果保全。 [无头证据](../logs/development/beta3-p0-main-template-branches-watch-text-schema/manifest.json)

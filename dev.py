@@ -11175,8 +11175,17 @@ CAMERA_FEED_PROBE_RESULT = (
 )
 
 
-def integer_widths_passed(output, marker):
+NATIVE_FLOAT_WIDTHS_WORKFLOW = "NATIVE_FLOAT_WIDTHS exact=true preserved=true"
+NATIVE_FLOAT_WIDTHS_REFUSAL = "NATIVE_FLOAT_WIDTHS_KOTLIN refused=true"
+
+
+def integer_widths_passed(output, marker, kotlin=False):
     trace = [line for line in output.splitlines() if line.startswith(f"{marker} ")]
+    if marker == "NATIVE_INTEGER_WIDTHS":
+        float_trace = [line for line in output.splitlines() if line.startswith("NATIVE_FLOAT_WIDTHS ")]
+        refusal = [line for line in output.splitlines() if line.startswith("NATIVE_FLOAT_WIDTHS_KOTLIN ")]
+        if float_trace != [NATIVE_FLOAT_WIDTHS_WORKFLOW] or refusal != ([NATIVE_FLOAT_WIDTHS_REFUSAL] if kotlin else []):
+            return False
     return (trace == [f"{marker} exact_and_refused=true released=true"] and not engine_diagnostic_lines(output)
             and not re.search(r"Leaked instance|leaked at exit", output))
 
@@ -11184,7 +11193,7 @@ def integer_widths_passed(output, marker):
 def verify_integer_widths(name, marker):
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity" / name / "probe.gd")], name, timeout=60)
-    if not integer_widths_passed(output, marker):
+    if not integer_widths_passed(output, marker, kotlin=True):
         raise RuntimeError(f"{name}: integer width check failed; see logs/development/{name}.log")
     print(f"{name}: exact values, out-of-range refusals and object release passed")
 

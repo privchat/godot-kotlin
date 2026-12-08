@@ -1,5 +1,7 @@
 package test.project
 
+import godot.api.Animation
+import godot.api.AudioEffectAmplify
 import godot.api.InputEventKey
 import godot.api.Resource
 import godot.api.StreamPeerBuffer
@@ -7,6 +9,37 @@ import godot.api.processPriority
 import godot.scripting.Node
 
 class KotlinNativeIntegerWidths : Resource() {
+    fun native_floating_widths(gain: AudioEffectAmplify, animation: Animation): Boolean {
+        gain.setVolumeDb(1.0000000894069672)
+        val rounded = gain.getVolumeDb() == 1.0000001192092896
+        gain.volumeDb = -0.0
+        val signedZero = gain.volumeDb.toRawBits() == Long.MIN_VALUE
+        gain.setVolumeDb(Double.POSITIVE_INFINITY)
+        val infinity = gain.volumeDb == Double.POSITIVE_INFINITY
+        gain.volumeDb = Double.NaN
+        val nan = gain.getVolumeDb().isNaN()
+        gain.volumeDb = Float.MAX_VALUE.toDouble()
+        val maximum = gain.getVolumeDb() == Float.MAX_VALUE.toDouble()
+        gain.volumeDb = 0.125
+
+        animation.setLength(1.0000000000000002)
+        val method64 = animation.getLength() == 1.0000000000000002
+        animation.length = 2.0000000000000004
+        val property64 = animation.length == 2.0000000000000004
+        return rounded && signedZero && infinity && nan && maximum && method64 && property64
+    }
+
+    fun reject_finite_float_overflow(gain: AudioEffectAmplify): Boolean {
+        val wide = Float.MAX_VALUE.toDouble() * 2
+        val method = listOf(-wide, wide).map { value ->
+            runCatching { gain.setVolumeDb(value) }.exceptionOrNull() is IllegalArgumentException
+        }.all { it }
+        val property = listOf(-wide, wide).map { value ->
+            runCatching { gain.volumeDb = value }.exceptionOrNull() is IllegalArgumentException
+        }.all { it }
+        return method && property && gain.getVolumeDb() == 0.125
+    }
+
     fun native_integer_widths(buffer: StreamPeerBuffer, node: Node, key: InputEventKey): Boolean {
         val wide = 0x1_0000_0000L
         val codePoint = 0x1f680L

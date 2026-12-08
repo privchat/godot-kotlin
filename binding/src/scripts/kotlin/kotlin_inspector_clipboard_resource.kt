@@ -21,6 +21,7 @@ class KotlinInspectorClipboardResource : Node() {
     private var held: Resource? = null
     private var composite: FileDictionarySnapshot? = null
     private var typedArray: InspectorTypedArraySnapshot? = null
+    private var scriptDictionary: FileDictionarySnapshot? = null
 
     fun copy_value(): Long {
         held?.release()
@@ -114,6 +115,42 @@ class KotlinInspectorClipboardResource : Node() {
         (snapshot.firstOrNull() as? RefCounted)?.release()
         snapshot.elementScript?.release()
         typedArray = null
+    }
+
+    fun copy_script_dictionary(): Boolean {
+        val snapshot = EditorInspector.getPropertyClipboardSnapshot(this) as? FileDictionarySnapshot ?: return false
+        scriptDictionary = snapshot
+        val entry = snapshot.entries.singleOrNull() ?: return false
+        return snapshot.keyType == VariantType.OBJECT && snapshot.valueType == VariantType.OBJECT &&
+            snapshot.keyClassName == "Resource" && snapshot.valueClassName == "Resource" &&
+            snapshot.keyScript?.ownsReference == true && snapshot.keyScript === snapshot.valueScript &&
+            (entry.key as? RefCounted)?.ownsReference == true && (entry.value as? RefCounted)?.ownsReference == true
+    }
+
+    fun replay_script_dictionary(): Boolean {
+        val snapshot = scriptDictionary ?: return false
+        EditorInspector.setPropertyClipboardSnapshot(snapshot)
+        return true
+    }
+
+    fun rejects_dictionary_replay(dropSchema: Boolean): Boolean {
+        if (dropSchema) scriptDictionary?.keyScript?.release()
+        return try {
+            replay_script_dictionary()
+            false
+        } catch (failure: IllegalStateException) {
+            failure.message?.contains("Variant serialization") == true
+        }
+    }
+
+    fun release_script_dictionary() {
+        val snapshot = scriptDictionary ?: return
+        val entry = snapshot.entries.singleOrNull()
+        (entry?.key as? RefCounted)?.release()
+        (entry?.value as? RefCounted)?.release()
+        snapshot.keyScript?.release()
+        if (snapshot.valueScript !== snapshot.keyScript) snapshot.valueScript?.release()
+        scriptDictionary = null
     }
 
     fun refuses_unsupported_array(): Boolean = try {

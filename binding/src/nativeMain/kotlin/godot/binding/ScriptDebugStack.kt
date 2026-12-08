@@ -457,9 +457,8 @@ internal fun isDebugRange(value: Any?): Boolean =
         value is UIntProgression || value is ULongProgression ||
         value is ClosedFloatingPointRange<*> || value is OpenEndRange<*>
 
-private fun boundedPackedDebugValue(value: Any, items: List<*>, depth: Int, budget: DebugCollectionBudget): CValue? {
-    if (!budget.enter(depth, items.size)) return null
-    for (item in items) if (item is String && !debugTextFits(item, budget)) return null
+private fun boundedPackedDebugValue(value: PackedArray, depth: Int, budget: DebugCollectionBudget): CValue? {
+    if (!budget.enter(depth, value.size) || !value.values.all { debugPackedItemFits(value.type, it, budget) }) return null
     return containerValue(value)
 }
 
@@ -486,7 +485,7 @@ internal fun captureDebugText(value: String, budget: DebugCollectionBudget): CVa
     if (debugTextFits(value, budget)) CValue.Text(value) else null
 
 private fun debugCollectionItem(value: Any?, depth: Int, budget: DebugCollectionBudget): CValue? = when (value) {
-    is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
+    is godot.scripting.PackedArray -> boundedPackedDebugValue(value, depth, budget)
     is ArrayDictionaryKey, is DictionaryVariantKey, is PackedArrayKey -> debugCompoundKey(value, depth, budget)
     is List<*>, is Set<*>, is Map<*, *> -> debugCollection(value, depth, budget)
     is IntProgression, is LongProgression, is CharProgression,
@@ -537,7 +536,7 @@ private fun debugArrayKeyTexts(key: List<*>, depth: Int, budget: DebugCollection
 }
 
 private fun debugPackedKeyFits(array: PackedArray, depth: Int, budget: DebugCollectionBudget): Boolean =
-    budget.enter(depth, array.size) && array.values.all { it !is String || debugTextFits(it, budget) }
+    budget.enter(depth, array.size) && array.values.all { debugPackedItemFits(array.type, it, budget) }
 
 /** Validate the detached graph before the serialization helpers can consult an owner or Script handle. */
 private fun debugCompoundKeyFits(value: Any?, depth: Int, budget: DebugCollectionBudget): Boolean = when (value) {
@@ -763,7 +762,7 @@ internal fun captureDebugRange(value: Any?, depth: Int, budget: DebugCollectionB
 
 private fun debugCollection(value: Any, depth: Int, budget: DebugCollectionBudget): CValue? {
     return when (value) {
-        is godot.scripting.PackedArray -> boundedPackedDebugValue(value, value.values, depth, budget)
+        is godot.scripting.PackedArray -> boundedPackedDebugValue(value, depth, budget)
         is List<*> -> {
             if (value::class !in inspectableListClasses) return debugDisplayPlaceholder(DEBUG_COLLECTION_UNAVAILABLE)
             if (!budget.enter(depth, value.size)) return null

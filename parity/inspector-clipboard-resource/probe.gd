@@ -90,6 +90,47 @@ func native_replay_matches(copy_id: int) -> bool:
 		and typeof(nested.get(&"packed")) == TYPE_PACKED_BYTE_ARRAY
 		and nested[&"packed"] == PackedByteArray([0, 128, 255]) and root.get(&"revision") == 9007199254740993)
 
+func verify_script_dictionary(owner: Node) -> bool:
+	var key := ClipboardDerivedResource.new()
+	var item := ClipboardDerivedResource.new()
+	var key_id := key.get_instance_id()
+	var item_id := item.get_instance_id()
+	var member_script: Script = key.get_script()
+	var dictionary: Dictionary[ClipboardScriptResource, ClipboardScriptResource] = {key: item}
+	var schema: Script = dictionary.get_typed_key_script()
+	EditorInspector.set_property_clipboard(dictionary)
+	var copied: bool = owner.call("copy_script_dictionary") == true
+	dictionary.clear()
+	EditorInspector.set_property_clipboard(null)
+	var replayed: bool = owner.call("replay_script_dictionary") == true
+	var native: Variant = EditorInspector.get_property_clipboard()
+	var exact: bool = copied and replayed and schema != null and schema != member_script and native is Dictionary \
+		and native.get_typed_key_class_name() == &"Resource" and native.get_typed_value_class_name() == &"Resource" \
+		and native.get_typed_key_script() == schema and native.get_typed_value_script() == schema \
+		and native.size() == 1 and native.get(key) == item
+	native = null
+
+	var guarded := true
+	if owner.has_method("rejects_dictionary_replay"):
+		EditorInspector.set_property_clipboard(631)
+		key.set_script(null)
+		var key_refused: bool = owner.call("rejects_dictionary_replay", false) == true and EditorInspector.get_property_clipboard() == 631
+		key.set_script(member_script)
+		item.set_script(null)
+		var value_refused: bool = owner.call("rejects_dictionary_replay", false) == true and EditorInspector.get_property_clipboard() == 631
+		item.set_script(member_script)
+		var schema_refused: bool = owner.call("rejects_dictionary_replay", true) == true and EditorInspector.get_property_clipboard() == 631
+		owner.call("release_script_dictionary")
+		print("INSPECTOR_CLIPBOARD_DICTIONARY_GUARD key=", key_refused, " value=", value_refused, " schema=", schema_refused)
+		guarded = key_refused and value_refused and schema_refused
+	key = null
+	item = null
+	EditorInspector.set_property_clipboard(null)
+	var key_released := await released(key_id)
+	var item_released := await released(item_id)
+	print("INSPECTOR_CLIPBOARD_SCRIPT_DICTIONARY exact=", exact, " key_released=", key_released, " value_released=", item_released)
+	return exact and guarded and key_released and item_released
+
 func verify() -> void:
 	var filesystem := EditorInterface.get_resource_filesystem()
 	for frame in 300:
@@ -228,6 +269,7 @@ func verify() -> void:
 	EditorInspector.set_property_clipboard(null)
 	var member_released := await released(member_id)
 	print("INSPECTOR_CLIPBOARD_SCRIPT_ARRAY exact=", script_exact, " cleanup=", member_released)
+	var script_dictionary: bool = await verify_script_dictionary(owner)
 
 	var owner_id := put_mesh(source, 276)
 	EditorInspector.set_property_clipboard(source.mesh)
@@ -262,5 +304,5 @@ func verify() -> void:
 		print("INSPECTOR_CLIPBOARD_REPLAY_GUARD legacy=", replay_legacy, " released=", rejected)
 	passed = (passed and composite_typed and detached and composite_explicit and composite_owner_exit and legacy_nested
 		and replay_exact and replay_retained and replay_preserved and replay_legacy and rejected
-		and typed_array and script_exact and member_released and script_schema_safe)
+		and typed_array and script_exact and member_released and script_schema_safe and script_dictionary)
 	get_tree().quit(0 if passed else 1)

@@ -16,6 +16,12 @@ internal fun checkedIntegerSArg(value: Long, min: Long, max: Long, argument: Str
     return SArg.Number(value)
 }
 
+// Preserve native rounding and explicit infinities, but reject a finite input that would become infinity.
+internal fun checkedFloat32SArg(value: Double, argument: String): SArg {
+    require(!value.isFinite() || value.toFloat().isFinite()) { "$argument must fit float32" }
+    return SArg.Decimal(value)
+}
+
 /**
  * One argument of a signal, in either direction.
  *
@@ -230,7 +236,12 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
 }
 
 /** A container element as the writer that builds the engine's Variant wants it, or null when it has no spelling. */
-internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: Boolean = false): CValue? = when (value) {
+internal fun containerValue(
+    value: Any?,
+    nesting: Int = 0,
+    fileDictionaryKeys: Boolean = false,
+    inspectorDictionaryScripts: Boolean = false,
+): CValue? = when (value) {
     is Long -> CValue.Number(value)
     is Double -> CValue.Decimal(value)
     is Int -> CValue.Number(value.toLong())
@@ -265,9 +276,9 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
         if (elementScript != null && !elementScript.ownsReference) return null
         val items = value.map { cell ->
             if (elementScript != null && cell != null &&
-                !matchesInspectorArrayScript(cell, elementClass, elementScript.instanceId)
+                !matchesInspectorScript(cell, elementClass, elementScript.instanceId)
             ) return null
-            containerValue(cell, nesting + 1, fileDictionaryKeys) ?: return null
+            containerValue(cell, nesting + 1, fileDictionaryKeys, inspectorDictionaryScripts) ?: return null
         }
         CValue.Items(items, typed?.elementType?.value ?: 0L, elementClass,
             elementScriptId = elementScript?.instanceId ?: 0L)
@@ -275,7 +286,17 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
     is Map<*, *> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
         if (fileDictionaryKeys) {
+            val typed = value as? godot.scripting.FileDictionarySnapshot
+            val keyScript = typed?.keyScript
+            val valueScript = typed?.valueScript
+            if (inspectorDictionaryScripts &&
+                (keyScript?.ownsReference == false || valueScript?.ownsReference == false)
+            ) return null
             val entries = value.entries.map { (key, item) ->
+                if (inspectorDictionaryScripts && typed != null &&
+                    (!matchesInspectorDictionaryScript(key, typed.keyClassName, keyScript) ||
+                        !matchesInspectorDictionaryScript(item, typed.valueClassName, valueScript))
+                ) return null
                 val encoded = when (key) {
                     null -> CValue.Nil
                     is GodotObject -> {
@@ -301,9 +322,10 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
                         CValue.Prop(mathPropOf(kind, components))
                     }
                 }
-                encoded to (containerValue(item, nesting + 1, fileDictionaryKeys = true) ?: return null)
+                val encodedItem = containerValue(item, nesting + 1, fileDictionaryKeys = true,
+                    inspectorDictionaryScripts = inspectorDictionaryScripts) ?: return null
+                encoded to encodedItem
             }
-            val typed = value as? godot.scripting.FileDictionarySnapshot
             CValue.FileDictionary(entries, typed?.keyType?.value ?: 0L, typed?.valueType?.value ?: 0L,
                 classes = typed?.writeSchema() ?: DictionaryClasses.EMPTY)
         } else {
@@ -315,14 +337,17 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
     else -> mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }
 
-private fun matchesInspectorArrayScript(value: Any, elementClass: String, schemaScriptId: Long): Boolean {
+private fun matchesInspectorDictionaryScript(value: Any?, className: String, script: RefCounted?): Boolean =
+    value == null || script == null || !NodeAccess.isClassOf(script.instanceId, "GDScript") ||
+        matchesInspectorScript(value, className, script.instanceId)
+
+private fun matchesInspectorScript(value: Any, elementClass: String, schemaScriptId: Long): Boolean {
     val objectValue = value as? GodotObject ?: return false
     if (!NodeAccess.isClassOf(objectValue.instanceId, elementClass)) return false
     var scriptId: Long? = null
     NodeAccess.callGenerated(objectValue.instanceId, "Object", "get_script", 1214101251L, 0, emptyList(),
         consumeRaw = { scriptId = liveObjectId(it) })
-    // Godot validates the object's current Script at append time. Walk native GDScript's base chain first
-    // so a detached or changed Script cannot leave a shorter Array after an engine-side failed append.
+    // Match the current native GDScript ancestry before asking Godot to insert the value.
     repeat(32) {
         val current = scriptId ?: return false
         if (current == schemaScriptId) return true

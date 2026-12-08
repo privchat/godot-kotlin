@@ -49,5 +49,6 @@ fun EditorInspector.Companion.getPropertyClipboardSnapshot(owner: GodotScript): 
  */
 fun EditorInspector.Companion.setPropertyClipboardSnapshot(value: Any?) {
     check(Thread.isMainThread() && Engine.isEditorHint()) { "Inspector clipboard writes require the editor main thread" }
-    EngineCall.void(0L, "EditorInspector", "set_property_clipboard", 1114965689L, 1, serializedVariantSArg(value))
+    EngineCall.void(0L, "EditorInspector", "set_property_clipboard", 1114965689L, 1,
+        serializedVariantSArg(value, inspectorDictionaryScripts = true))
 }

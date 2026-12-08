@@ -1350,6 +1350,11 @@ fun checkedIntegerArgument(declaring: String, argument: ApiArg, name: String): S
     return "godot.binding.checkedIntegerSArg($name, ${minimum}L, ${maximum}L, \"$declaring $name\", \"${argument.meta}\")"
 }
 
+fun checkedFloatArgument(declaring: String, argument: ApiArg, name: String): String? =
+    if (argument.type == "float" && argument.meta == "float")
+        "godot.binding.checkedFloat32SArg($name, \"$declaring $name\")"
+    else null
+
 // Methods that clear a slot or restore a fallback when given an empty native Ref.
 private val nullableRefSetters = mapOf(
     "SceneTree" to mapOf("set_multiplayer" to (0 to "MultiplayerAPI")),
@@ -1492,6 +1497,7 @@ fun generatedMethod(
                     (declaring in setOf("StreamPeer", "PacketPeer") && method.name == "put_var")) ->
                 "godot.binding.serializedVariantSArg($name)"
             else -> checkedIntegerArgument(declaring, argument, name)
+                ?: checkedFloatArgument(declaring, argument, name)
                 ?: sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null")
         })
     }
@@ -2237,6 +2243,8 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
             graphConnectionsHint -> "godot.binding.graphConnectionsSArg(value)"
             "int" -> accessor.second.arguments.lastOrNull()?.let { checkedIntegerArgument(accessor.first, it, "value") }
                 ?: sArgFor("int", "value", false)
+            "float" -> accessor.second.arguments.lastOrNull()?.let { checkedFloatArgument(accessor.first, it, "value") }
+                ?: sArgFor("float", "value", false)
             in typedDictionaryShapes -> typedDictionaryWriter(property.engineType, "value")
             else -> sArgFor(property.engineType, "value", !isValueType(property.engineType))
         }

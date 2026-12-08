@@ -56,6 +56,11 @@ EDGE = (BOUNDARY, "kotlin_debug_text_builder_boundaries", "// debug StringBuilde
     ("p tooLongPath", "<text exceeds debug limit>"), ("p invalidPacked", "<packed array unavailable>"),
     ("p invalidDynamicPacked", "<collection unavailable>"), ("p invalidDynamicPacked[0]", ""),
     ("p oversizePacked", "<packed array exceeds debug limit>"), ("p invalidKey[1]", ""),
+    ("p packedLimits[0][1]", "255"), ("p packedLimits[1][0]", "-2147483648"),
+    ("p packedLimits[1][1]", "2147483647"), ("p packedLimits[2][0] == 1.25", "true"),
+    ("p is_inf(packedLimits[2][1])", "true"), ("p badByte", "<collection unavailable>"),
+    ("p badInt", "<collection unavailable>"), ("p badFloat", "<collection unavailable>"),
+    ("p badVector", "<packed array unavailable>"), ("p packedOverflow[0][0]", ""),
     ("p authorReads", "0"),
 ))
 

@@ -4,6 +4,27 @@ using Godot;
 
 public partial class NativeIntegerWidthsReference : Resource
 {
+    public bool native_floating_widths(AudioEffectAmplify gain, Animation animation)
+    {
+        gain.VolumeDb = (float)1.0000000894069672;
+        var rounded = gain.VolumeDb == 1.0000001192092896f;
+        gain.VolumeDb = -0.0f;
+        var signedZero = BitConverter.SingleToInt32Bits(gain.VolumeDb) == int.MinValue;
+        gain.VolumeDb = float.PositiveInfinity;
+        var infinity = float.IsPositiveInfinity(gain.VolumeDb);
+        gain.VolumeDb = float.NaN;
+        var nan = float.IsNaN(gain.VolumeDb);
+        gain.VolumeDb = float.MaxValue;
+        var maximum = gain.VolumeDb == float.MaxValue;
+        gain.VolumeDb = 0.125f;
+
+        animation.Length = 1.0000000000000002;
+        var firstDouble = animation.Length == 1.0000000000000002;
+        animation.Length = 2.0000000000000004;
+        var secondDouble = animation.Length == 2.0000000000000004;
+        return rounded && signedZero && infinity && nan && maximum && firstDouble && secondDouble;
+    }
+
     public bool native_integer_widths(StreamPeerBuffer buffer, Node node, InputEventKey key)
     {
         var wide = 1L << 32;

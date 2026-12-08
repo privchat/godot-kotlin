@@ -24203,14 +24203,21 @@ func _kotlin_budget_psi_bound_result() -> void:
 	var property := direct.replace("relay: RefRelay", "holder: RefHolder").replace("relay::produceResult", "holder.relay::produceResult")
 	var typed := direct.replace("val selected =", "val selected: (RefKey) -> RefExact =")
 	var copied := direct.replace("val payload = selected(key)", "val duplicate = selected\n    val payload = duplicate(key)")
+	var with_cleanup := direct.replace("key: RefKey)", "key: RefKey, use_first: Boolean, cleanup: () -> Unit)")
+	var conditional := with_cleanup.replace("selected(key)", "(if (use_first) { cleanup(); selected } else selected)(key)")
+	var branches := with_cleanup.replace("selected(key)",
+		"(when (use_first) { true -> { cleanup(); selected }; else -> selected })(key)")
 	var control := await _budget_lambda_target(editor, base, prefix + control_source,
 		"RefExact.kt", "fun rankAfterReference(value: Int)", row + 1, "rankAfterReference")
 	var targets: Array[bool] = []
-	for fixture in [[direct, 3], [property, 3], [typed, 3], [copied, 4]]:
+	for fixture in [[direct, 3], [property, 3], [typed, 3], [copied, 4], [conditional, 3], [branches, 3]]:
 		targets.append(await _budget_lambda_target(editor, base, prefix + str(fixture[0]),
 			"RefExact.kt", "fun rankAfterReference(value: Int)", row + int(fixture[1]), "rankAfterReference"))
 	editor.text = prefix + direct.replace("selected(key)", 'selected("invalid")')
 	var invalid := await _p5295_lookup_refused(editor, base, "rankAfterReference", row + 3,
+		editor.get_line(row + 3).find("rankAfterReference") + 1)
+	editor.text = prefix + branches.replace("cleanup()", "cleanup(key)")
+	var invalid_cleanup := await _p5295_lookup_refused(editor, base, "rankAfterReference", row + 3,
 		editor.get_line(row + 3).find("rankAfterReference") + 1)
 	var omitted_path := "res://scripts/ZRefProducer.kt"
 	var exact := FileAccess.get_file_as_string(omitted_path)
@@ -24230,9 +24237,10 @@ func _kotlin_budget_psi_bound_result() -> void:
 	var unchanged := FileAccess.get_file_as_string(path) == disk and FileAccess.get_file_as_string(omitted_path) == exact
 	var indexed := DirAccess.get_files_at("res://scripts").size() > 256
 	print("KOTLIN_BUDGET_PSI_BOUND_RESULT control=", control, " direct=", targets[0], " property_chain=", targets[1],
-		" typed=", targets[2], " copied=", targets[3], " wrong_argument_refused=", invalid, " omitted_reference_refused=", omitted,
+		" typed=", targets[2], " copied=", targets[3], " if_cleanup=", targets[4], " when_cleanup=", targets[5],
+		" wrong_argument_refused=", invalid, " wrong_cleanup_refused=", invalid_cleanup, " omitted_reference_refused=", omitted,
 		" disk=", unchanged, " over_budget=", indexed)
-	_check(control and not targets.has(false) and invalid and omitted and unchanged and indexed,
+	_check(control and not targets.has(false) and invalid and invalid_cleanup and omitted and unchanged and indexed,
 		"bound reference result did not preserve exact targets or safe refusals")
 	editor.text = original
 	editor.tag_saved_version()

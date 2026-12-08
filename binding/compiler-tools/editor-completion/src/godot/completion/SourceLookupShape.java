@@ -1366,10 +1366,14 @@ public final class SourceLookupShape {
                         if (!bindReceiverResultLocal(local)) return false;
                     } else if (statement instanceof KtNamedFunction local) {
                         if (!bindName(local.getNameIdentifier(), false, true)) return false;
-                    } else if (!(statement instanceof KtDestructuringDeclaration declaration)
-                            || declaration.getInitializer() == null || !destructure(declaration)) {
+                    } else if (statement instanceof KtDestructuringDeclaration declaration) {
+                        if (declaration.getInitializer() == null || !destructure(declaration)) return false;
+                    } else if (!(statement instanceof KtCallExpression
+                            || statement instanceof KtQualifiedExpression qualified
+                                && qualified.getSelectorExpression() instanceof KtCallExpression)) {
                         return false;
                     }
+                    // Calls introduce no sibling bindings. The expression walk checks their dependencies.
                 }
                 return boundReceiverRoot(statements.get(statements.size() - 1), depth);
             } finally {

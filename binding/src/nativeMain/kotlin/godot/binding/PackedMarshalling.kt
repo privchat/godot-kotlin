@@ -256,13 +256,15 @@ internal fun variantSArg(value: Any?): SArg = when (value) {
 }
 
 /** Godot Variant serialization preserves supported engine dictionary keys and typed metadata. */
-internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
+internal fun serializedVariantSArg(value: Any?, inspectorDictionaryScripts: Boolean = false): SArg = when (value) {
     is godot.scripting.RefCounted -> {
         require(value.referenceTicket == 0L || value.ownsReference) { "Serialized Variant reference lease was released" }
         variantSArg(value)
     }
     is godot.scripting.PackedArray -> variantSArg(value)
-    is List<*>, is Map<*, *> -> when (val container = containerValue(value, fileDictionaryKeys = true)) {
+    is List<*>, is Map<*, *> -> when (val container = containerValue(
+        value, fileDictionaryKeys = true, inspectorDictionaryScripts = inspectorDictionaryScripts,
+    )) {
         is CValue.Items -> SArg.Items(container.items, container.elementBuiltin,
             elementClass = container.elementClass, elementScriptId = container.elementScriptId)
         is CValue.FileDictionary -> SArg.Entries(

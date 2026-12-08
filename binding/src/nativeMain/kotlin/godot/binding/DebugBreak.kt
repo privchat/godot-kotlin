@@ -447,11 +447,24 @@ private fun <E> packedAccessorValue(
     // Charge nested packed values to the enclosing snapshot before copying or widening.
     val allowance = budget ?: DebugCollectionBudget()
     if (!allowance.enter(depth, items.size)) return debugDisplayPlaceholder("<packed array exceeds debug limit>")
-    if (items.any { it is String && !debugTextFits(it, allowance) }) {
+    val values = items.map(widen)
+    if (values.any { !debugPackedItemFits(type, it, allowance) }) {
         return debugDisplayPlaceholder(if (allowance.exceeded) "<packed array exceeds debug limit>" else "<packed array unavailable>")
     }
-    return PackedArray.snapshot(type, items.map(widen)).containerValue()
+    return PackedArray.snapshot(type, values).containerValue()
 }
+
+internal fun debugPackedItemFits(type: GDExtensionVariantType, value: Any, budget: DebugCollectionBudget): Boolean =
+    when (type) {
+        GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY -> value is Long && value in 0L..255L
+        GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY -> value is Long && value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+        GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY -> value is Double && (!value.isFinite() || value.toFloat().isFinite())
+        GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+        GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY ->
+            mathComponents(value)?.second?.all { !it.isFinite() || it.toFloat().isFinite() } == true
+        GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY -> value is String && debugTextFits(value, budget)
+        else -> true
+    }
 
 private fun snapshotAuthoredObject(value: GodotObject): BorrowedDebugObject {
     val id = value.instanceId
