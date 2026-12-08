@@ -3,6 +3,30 @@
 任务书：`docs/QODER_CSH_PARITY_EXECUTION.md`。完成判据：`docs/CSHARP_PARITY_MATRIX.md`。
 本文件是上下文压缩后的续接入口：先读它，再读矩阵与 `TODO.md`，然后继续当前批次，不要重新计划或询问下一步。
 
+## 当前交付（2026-12-09，P5-352 批：`TextServerExtension` 的 run／span 十三件，只写代码未构建未实跑）
+
+**本轮范围**：接 P5-351 末尾点名的 run／span 族——`servers/text/text_server_extension.cpp:1337-1423` 那十五名里未被别的夹具应答的十三件。夹具 `binding/src/scripts/kotlin/kotlin_shaped_run_span_text_server.kt` 应答十三名，静默孪生 `kotlin_shaped_run_span_quiet_text_server.kt` 只留生命周期，两份各有逐字节镜像；驱动 `parity/shaped-run-span-text-server/probe.gd`（15 条 `_check`）；门 `dev.py:11211` 的 `verify_shaped_run_span_text_server()`，调用点 `:15240`。仍按"先把代码开发好，先不用编译"：不构建、不实跑、不改生成器与绑定、不重写 census JSON。
+
+- **头条是上一批一句话被证否**：`is_required` 不是装载门禁，但它是**调用期错误**。`text_server_extension.h:496-501` 把五条 `_shaped_get_span_*` 读与 `_shaped_set_span_update_font` 标 `_REQUIRED`，`:512-520` 的九条 run 读都不标；生成的 `_gdvirtual_X_call` 先问脚本实例（`core/object/make_virtuals.py:1-10`，只有 `CALL_OK` 才提前返回）再问扩展（`:22-37`），两次都落空才执行 `$REQCHECK`（`:101-104`），后者经 `_gdvirtual_print_required_error`（`:214-220`）打一条 `ERR_PRINT`，守卫是函数内 `static bool`——**每虚方法每进程一次**。返回值契约不变（种子照旧），所以静默孪生的价值主张仍然成立，但"免费"不成立：它每漏一个 required 名字就多一行引擎诊断。
+- **据此改了上一批**：P5-350 的静默趟读 29 格、写 25 格，其中四条是 required 名（`_font_set_fixed_size`／`_font_get_fixed_size` `:163-164`，`_font_*_fixed_size_scale_mode` 一对 `:168-169`），首跑会打四行 `ERROR:` 撞它自己的"零诊断"判据。那两格现在带 `"required": true`，两个静默循环都跳过它们——`seed` 与夹具空答同为 0，本来就不分结局；驱动、夹具头与 SPEC 第 641 行同步改写（就地更正，非新增条目）。
+- **本批只留一条 required 名**：`_shaped_get_span_object`，因为 `:1362` 的 `Variant ret = false;` 是全块唯一与夹具空答不同的种子——`:1344`／`:1350`／`:1420` 都是裸 `Variant ret;`，四种 `Variant` 声明、两种种子，只在什么都不声明时才看得见。门也因此从"零诊断"改为**正向契约**：恰好一行含 `_shaped_get_span_object must be overridden before calling`、诊断总数亦为一。两行说明 `static bool` 不是每虚方法一份，零行而 `quiet_seeds` 仍真说明绑定对未声明名字回了 `CALL_OK`，都是失败。
+- **静默趟的其余六格是自由名**：`run_object`／`run_count`／`run_range`／`run_glyph_range`／`run_font_size`／`run_direction`——后两条属于 `kotlin_text_run_width.kt`，本夹具故意不声明，好让 `:1402` 的 `int ret = 0` 与 `:1414` 的 `DIRECTION_LTR` 走到驱动面前，而武装行写的是 size 42／RTL。两个夹具争同一个虚方法就是覆盖率造假，所以这里认十三名、读另外两名的种子。
+- **哈希塌缩与分派无关，但和值有关**：十五名在 dump 里只占八个哈希（`4069510997` 四名、`1464764419` 三名、`4069534484` 两名、`2198884583` 两名，另四条唯一），而 `make_virtuals.py:20`／`:5` 是按名字组 `StringName` 再 `callp`，从不按哈希；塌缩真正伤到的是**值**——`span_text` 与 `run_text` 同哈希同形状，首稿两族都用 `"Kotlin 形状"`／`"abc"`，串了行也看不出来，故 span 侧现改成 `span-一 Kotlin 形状`／`span-二 abc`（`:189-190`），run 侧保持 `"Kotlin 形状"`／`"abc"`／`"last"`。
+- **`Vector2i` 是本批最静默的坑**：`core/variant/variant.cpp:1795-1810` 的 `operator Vector2i()` 对任何不匹配类型直接返回 `Vector2i()`、**一行都不打印**，所以脚本回错类型与引擎种子 `:1384`／`:1390` 的 `Vector2i ret;` 不可分。两条 `:1383`／`:1389` 的武装对都取双臂非零，夹具侧 `as Long` 刻意严格（`binding/src/nativeMain/kotlin/godot/binding/MathMarshalling.kt:40` 的 `VECTOR2I` 是 `integer=true`，`:80 writeMath` 走整型截断）。
+- **census 复算（只读）**：JSON `members` 里 `bucket == 'engine-calls-it'` 恰 563 行、`TextServerExtension` 248 行。该类未覆写从盘上口径 **121 → 108**（余 47 `_font_*`＋38 `_shaped*`／`_create_shaped*`＋23 其他），整份 **169 → 156** 行、去重 **165 → 152** 名；本批十三名全部 `boundBy` 唯一是本类、此前 `mentionedInAProbe` 为 false，且没有一名与其他类重名（复算时先用 `startswith` 误得 860 行／404 未覆写，按精确桶名重算后与记录逐字吻合）。
+- **免编译检查抓到六处**（`--check-only` 两轮 rc=0，`ERROR:`／`SCRIPT ERROR`／`Parse Error` 各 0 行）：required 诊断与 P5-350 的两处（见上）、span 与 run 文本撞哈希、静默趟原本会读四条 required 的 `Variant` 格、以及我自己重新引入过一次 P5-351 的括号外 `+` 断行（新 `_check` 的说明串跨行，正是那批的解析错误类），压回一行后清零。
+
+**判定行**（`dev.py` 逐字断言两条数据行 ＋ `SHAPED_RUN_SPAN_RESULT failures=0` ＋ 恰好一条指定诊断 ＋ 零泄漏）：
+
+    SHAPED_RUN_SPAN spans=2 runs=3 updates=2 falses=3 refused=2 ledger=true tallies=true
+    SHAPED_RUN_SPAN state=script=KotlinShapedRunSpanTextServer buffers=0 order=0 updates=0 sets=0 gets=0 falses=0 refused=0
+    SHAPED_RUN_SPAN_RESULT failures=0
+
+期望账本仍由驱动的 `_read`／`_update`／`_arm_*` 随调用生成，`gets=33 sets=9` 从同一批调用导出，不做手抄。
+
+**下一步（不需询问）**：1. 首轮真实构建把**十九批**只写代码的一起跑（P5-337…P5-352），核对各批判定行；P5-352 的额外一项是**引擎诊断必须恰好一行**，这是所有名字负向家族第一次把诊断行写进契约。2. 随后 `dev.py check --headless`（含 `:15237` 的 `verify_font_state_text_server()`、`:15238` 的 `verify_shaped_text_buffer_text_server()`、`:15239` 的 `verify_text_layout_policy()`、`:15240` 的 `verify_shaped_run_span_text_server()`）、`dev.py verify-virtual-census` 与 census `--write`（该类预期写 108、JSON 的 `triggerableOverriddenInAProbe` 与 `productReachableOverriddenInAProbe` 各 +13）。3. **`is_required` 这条规则要带到路线图前面**：dump 里 **40** 个类带 required 虚方法（`PhysicsServer3DExtension` 196、`PhysicsServer2DExtension` 138、`TextServerExtension` 86、`ScriptLanguageExtension` 55、`PhysicsDirectBodyState3DExtension` 50），任何"故意不声明某名"的夹具都得先算出会打几行、再决定是不碰、还是像本批一样把它写成契约。4. 指针穿越单列一批（`:1474`／`:1480`／`:1534`／`:1618-1619` 加 `PacketPeerExtension`、`StreamPeerExtension`、`AudioStreamPlayback._mix`、`PhysicsServer3DRenderingServerHandler`），能力问题先出裁定。5. 混音侧家族待线程归属裁定；`parse_structured_text` 仍缺产品侧调用点；P5-348 普查证据行复认仍开着；矩阵部分行 1.2／1.3／1.15／5.1／5.2／5.4／5.7／7.1／8.5。行表、推导与八项须实测见 `logs/development/shaped-run-span-text-server-p5-352.txt`。
+
+
 ## 当前交付（2026-12-09，P5-351 批：`TextServerExtension` 的形状化文本缓冲十九件，只写代码未构建未实跑）
 
 **本轮范围**：把上一批末尾点名的 P5-351 范围写完——`servers/text/text_server_extension.cpp:1211-1329` 加 `:1425-1437` 的 19 个虚方法，一个夹具（`binding/src/scripts/kotlin/kotlin_shaped_text_buffer_text_server.kt` ＋ 逐字节镜像）、一个驱动（`parity/shaped-text-buffer-text-server/probe.gd`，19 条 `_check`）、一个门（`dev.py:11147` 的 `verify_shaped_text_buffer_text_server()`，调用点 `:15172`）。仍按"先把代码开发好，先不用编译"，不构建、不实跑、不改生成器与绑定、不重写 census JSON。

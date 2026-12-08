@@ -11190,6 +11190,38 @@ def verify_text_layout_policy():
           "four invalid enum tuples refused")
 
 
+SHAPED_RUN_SPAN_DATA_RESULT = (
+    "SHAPED_RUN_SPAN spans=2 runs=3 updates=2 falses=3 refused=2 ledger=true tallies=true"
+)
+
+SHAPED_RUN_SPAN_STATE_RESULT = (
+    "SHAPED_RUN_SPAN state=script=KotlinShapedRunSpanTextServer buffers=0 order=0 updates=0 sets=0 gets=0 "
+    "falses=0 refused=0"
+)
+
+# The one diagnostic this probe is designed to produce. `_shaped_get_span_object` is declared
+# `GDVIRTUAL2RC_REQUIRED` (`servers/text/text_server_extension.h:500`), and the generated call emits `$REQCHECK` when
+# neither a script method nor an extension supplies it (`core/object/make_virtuals.py:101-104`), which prints once per
+# virtual through `_gdvirtual_print_required_error` (`:214-220`). The quiet twin omits the name on purpose — that is
+# how the probe reads the `Variant ret = false;` seed of `text_server_extension.cpp:1362` — so the line is expected,
+# counted, and everything else still counts as a failure.
+SHAPED_RUN_SPAN_REQUIRED_DIAGNOSTIC = "_shaped_get_span_object must be overridden before calling"
+
+
+def verify_shaped_run_span_text_server():
+    name = "shaped-run-span-text-server"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/shaped-run-span-text-server/probe.gd")], name, timeout=45)
+    diagnostics = engine_diagnostic_lines(output)
+    required = [span for span in diagnostics if SHAPED_RUN_SPAN_REQUIRED_DIAGNOSTIC in span]
+    if ("SHAPED_RUN_SPAN_RESULT failures=0" not in output or SHAPED_RUN_SPAN_DATA_RESULT not in output
+            or SHAPED_RUN_SPAN_STATE_RESULT not in output or len(required) != 1 or len(diagnostics) != 1
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Shaped run and span TextServer failed; see logs/development/{name}.log")
+    print("Shaped run and span TextServer: per-index span and run rows, both Vector2i ranges, the borrowed font RID, "
+          "the update tuple truth table and the quiet twin's Variant seeds passed, with the one required-virtual error")
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -15205,6 +15237,7 @@ def main():
         verify_font_state_text_server()
         verify_shaped_text_buffer_text_server()
         verify_text_layout_policy()
+        verify_shaped_run_span_text_server()
         verify_triangle_mesh_hits()
         verify_meshlibrary_null_slots()
         verify_surface_material_slots()

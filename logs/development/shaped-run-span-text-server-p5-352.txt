@@ -1,0 +1,297 @@
+P5-352 — the shaped run/span half of TextServerExtension: per-index readers, one writer, and the seeds a required virtual costs
+================================================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`), from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`), from the census (`logs/development/api-virtual-census.json`)
+and from arithmetic on the driver's own call list. None of it is a measurement yet. The judgement lines are what the
+probe is *expected* to print on the first run; they are written down here so the run is checked against a prediction,
+not against whatever the engine happens to answer.
+
+Files added: `binding/src/scripts/kotlin/kotlin_shaped_run_span_text_server.kt` and
+`binding/src/scripts/kotlin/kotlin_shaped_run_span_quiet_text_server.kt`, each with a byte-identical mirror under
+`test-project/scripts/`, plus `parity/shaped-run-span-text-server/probe.gd`. `dev.py` gains
+`SHAPED_RUN_SPAN_DATA_RESULT` (:11193), `SHAPED_RUN_SPAN_STATE_RESULT` (:11197),
+`SHAPED_RUN_SPAN_REQUIRED_DIAGNOSTIC` (:11208) and `verify_shaped_run_span_text_server()` (:11211), called after
+`verify_text_layout_policy()` at :15240. Two files from earlier batches are corrected in the same commit:
+`parity/font-state-text-server/probe.gd` (its quiet pass touched four `is_required` font virtuals, so it would have
+printed four engine errors on its first run — see "Finding" below) and
+`binding/src/scripts/kotlin/kotlin_font_state_quiet_text_server.kt` (its header claimed the flag is
+"documentation-layer only", which is right about the call decision and wrong about the side effect).
+
+
+The family
+----------
+Fifteen members of `servers/text/text_server_extension.cpp:1337-1423`: fourteen `(RID, int64 index)` readers and one
+`void` writer. This batch declares thirteen of them. Two are already answered elsewhere in the tree —
+`_shaped_get_run_font_size` (`:1401`) and `_shaped_get_run_direction` (`:1413`) belong to
+`binding/src/scripts/kotlin/kotlin_text_run_width.kt` — and are left undeclared here on purpose, because on this
+handle they are the two rows where the *answering* fixture itself shows the engine's seed (see below).
+
+`text_server_extension.h:496-501` declares the five `_shaped_get_span_*` readers and `_shaped_set_span_update_font`
+with the `_REQUIRED` suffix; `:512-520` declares all nine `_shaped_get_run_*` without it. That split turns out to be
+the governing constraint of this batch, so it is stated first.
+
+
+Finding: `is_required` is not a mount rule, but it is a call-time error
+----------------------------------------------------------------------
+P5-350's quiet twin recorded that a scripted provider may omit any virtual it likes and the engine still calls. That
+was verified through the dump, the doc renderer and the constant binder (`extension_api_dump.cpp:1035`,
+`core/doc_data.cpp:133`, `core/core_constants.cpp:594`), and through GDScript being the only producer of the flag
+(`modules/gdscript/gdscript_analyzer.cpp:6046`) with its only reader refusing a *super* call to it (`:3699-3701`). All
+of that holds. What was missed is the tail of the generated caller:
+
+    core/object/make_virtuals.py:101-104
+        "static bool _gdvirtual_required_error_shown = false;\\
+         _gdvirtual_print_required_error(this, _gdvirtual_##m_name##_sn, _gdvirtual_required_error_shown);"
+    core/object/make_virtuals.py:214-220
+        ERR_PRINT(vformat("Required virtual method %s::%s must be overridden before calling.",
+                          p_object->get_class_name(), p_method_name));
+
+`$REQCHECK` sits after the script-instance lookup (`:1-10`, which returns early only on `CALL_OK`) and after the
+extension lookup (`:22-37`). So for a provider that omits a required name: the value contract is unchanged —
+`r_ret` keeps the seed the shim wrote — but the engine prints one `ERROR:` line for that virtual, once per process
+(the guard is a function-local `static bool`, and each generated `_gdvirtual_X_call` has its own). The nine
+`_shaped_get_run_*` names cost nothing; the five span readers and the span-font writer cost one line each.
+
+Two consequences, both applied in this commit:
+
+* P5-350's quiet pass reads 29 rows and writes the 25 that have setters. Four of those names are required
+  (`text_server_extension.h:163-164` `_font_set_fixed_size`/`_font_get_fixed_size`, `:168-169` the
+  `fixed_size_scale_mode` pair), so the run would have emitted four engine errors and
+  `verify_font_state_text_server()`'s `engine_diagnostic_lines(output)` check would have failed the batch. Both
+  `fixed_size` rows are now marked `"required": true` in `_cells()` and skipped in the two quiet loops. Nothing is
+  lost: `seed` is 0 for both and the fixture's own answered-empty value is 0 too, so neither row was ever a
+  seed-vs-answer contrast. The 27 remaining rows carry the claim.
+* This probe reads only six quiet rows that cost nothing (`_shaped_get_run_object`, `_run_count`, `_run_range`,
+  `_run_glyph_range`, `_run_font_size`, `_run_direction`) plus exactly one that costs a line:
+  `_shaped_get_span_object`, kept because `Variant ret = false;` at `:1362` is the only seed in the block that
+  differs from the answering fixture's own blank, and it cannot be reached any other way. The gate asserts that one
+  line and rejects any other diagnostic. `_shaped_get_span_meta` (`:1344`) and
+  `_shaped_get_span_embedded_object` (`:1350`) are dropped from the quiet pass: both are required and both answer the
+  same empty Variant as `_shaped_get_run_object` (`:1420`), so each would have bought a duplicate at the price of an
+  engine error.
+
+This is a rule for the whole roadmap, not for this family: any future name-negative fixture in a class that carries
+`is_required` virtuals has to either avoid calling them or account for the lines. Forty classes in the pinned dump
+carry at least one; the largest are `PhysicsServer3DExtension` with 196, `PhysicsServer2DExtension` with 138, this
+one with 86, `ScriptLanguageExtension` with 55, and `PhysicsDirectBodyState3DExtension` with 50.
+
+
+Why the seeds are evidence here, when P5-351's were not
+-------------------------------------------------------
+P5-351's buffer block could not separate "the script said nothing" from "the script said zero" because every seed
+there equalled the fixture's own blank. This block has four members returning a bare `Variant` that are *not* seeded
+alike — `false` at `:1362` against `Variant ret;` at `:1344`, `:1350` and `:1420` — which is only visible behind a
+provider that declares nothing, hence the quiet twin.
+
+Two more seeds are visible on the *answering* fixture, because it deliberately does not declare those two names:
+`_shaped_get_run_font_size` (`:1401`, `int ret = 0` at `:1402`) and `_shaped_get_run_direction` (`:1413`,
+`TextServer::Direction ret = TextServer::DIRECTION_LTR` at `:1414`). Both belong to `kotlin_text_run_width.kt`, and on
+this handle the armed row says size 42, so a `0` and a `1` can only be the engine's slots. That the fixture records no
+ledger token for either is what separates "the script answered zero" from "the script was never asked".
+
+The two `Vector2i` returns (`:1383`, `:1389`) carry a third shape of the same problem, and it is a silent one:
+`Variant::operator Vector2i()` re-reads a Variant whose type is not VECTOR2I as `Vector2i()`
+(`core/variant/variant.cpp:1795-1810`, the trailing `else { return Vector2i(); }`) and prints nothing. A wrong-typed
+return therefore looks exactly like the engine's own seed. The armed rows answer `(3,7)`, `(8,5)` and `(12,1)` for
+`run_range` and `(1,4)`, `(5,6)`, `(7,9)` for `run_glyph_range`: non-zero in both components, distinct across the six
+positions, and distinct from each other, so a flattened or mistyped pair cannot coincide with a real answer.
+
+
+The row table
+-------------
+Thirteen declared virtuals. `seed` is what the shim leaves in the slot; `answer` is what this fixture gives back for
+the rows the driver arms. `req` marks `_REQUIRED` in `text_server_extension.h`.
+
+| engine line | member | seed | armed → expected | token | req |
+|---|---|---|---|---|---|
+| `:1337` | `_shaped_get_span_count(rid)` | `int64_t ret = 0` (`:1338`) | 2 | `span_count` | yes |
+| `:1343` | `_shaped_get_span_meta(rid, i)` | `Variant ret;` (`:1344`) | 11 / 22 | `span_meta` | yes |
+| `:1349` | `_shaped_get_span_embedded_object(rid, i)` | `Variant ret;` (`:1350`) | `"embedded-a"` / `"embedded-b"` | `span_embedded` | yes |
+| `:1355` | `_shaped_get_span_text(rid, i)` | `String ret;` (`:1356`) | `"span-一 Kotlin 形状"` / `"span-二 abc"` | `span_text` | yes |
+| `:1361` | `_shaped_get_span_object(rid, i)` | `Variant ret = false;` (`:1362`) | `true` / `"flagged"` | `span_object` | yes |
+| `:1367` | `_shaped_set_span_update_font(rid, i, fonts, size, features)` | void | armed tuple → row `update:i` | `update_font` | yes |
+| `:1371` | `_shaped_get_run_count(rid)` | `int64_t ret = 0` (`:1372`) | 3 | `run_count` | no |
+| `:1377` | `_shaped_get_run_text(rid, i)` | `String ret;` (`:1378`) | `"Kotlin 形状"` / `"abc"` / `"last"` | `run_text` | no |
+| `:1383` | `_shaped_get_run_range(rid, i)` | `Vector2i ret;` (`:1384`) | (3,7) / (8,5) / (12,1) | `run_range` | no |
+| `:1389` | `_shaped_get_run_glyph_range(rid, i)` | `Vector2i ret;` (`:1390`) | (1,4) / (5,6) / (7,9) | `run_glyph_range` | no |
+| `:1395` | `_shaped_get_run_font_rid(rid, i)` | `RID ret;` (`:1396`) | the borrowed `fa`, `fb`, `fb` | `run_font` | no |
+| `:1407` | `_shaped_get_run_language(rid, i)` | `String ret;` (`:1408`) | `"zh_CN"` / `"en"` / `"fr"` | `run_language` | no |
+| `:1419` | `_shaped_get_run_object(rid, i)` | `Variant ret;` (`:1420`) | 100 / 200 / 300 | `run_object` | no |
+| `:1401` | `_shaped_get_run_font_size` — *not declared here* | `int ret = 0` (`:1402`) | `0` with no ledger token | — | no |
+| `:1413` | `_shaped_get_run_direction` — *not declared here* | `DIRECTION_LTR` (`:1414`) | `1` with no ledger token | — | no |
+
+The fifteen members carry eight distinct signature hashes in the pinned dump: `4069510997` on the four Variant readers
+(`span_meta`, `span_embedded_object`, `span_object`, `run_object`), `4069534484` on the `Vector2i` pair,
+`2198884583` on the two counts, `1464764419` on the three `String` readers (`span_text`, `run_text`,
+`run_language`), and unique hashes on `set_span_update_font` (`2569459151`), `run_font_rid` (`1066463050`),
+`run_font_size` (`1120910005`) and `run_direction` (`2413896864`). Dispatch goes through the `StringName` the
+generator builds (`core/object/make_virtuals.py:20`, used at `:5`), never through the hash, so the rows are armed with
+values that differ *across names* as well as across indices: `span_text` answers `"span-一 Kotlin 形状"` where
+`run_text` answers `"Kotlin 形状"` for the same handle and index, and the two counts answer 2 and 3.
+
+Arguments arrive as Variants, not pointers: the generated caller builds `Variant vargs[N] = { VariantInternal::make(arg1), … }`
+and calls `callp(_sn, vargptrs, N, ce)` (`core/object/make_virtuals.py:127`, `:150`, `:5`, `:159`), so an
+`int64_t p_index` is an INT Variant by the time the script sees it, and the returns go through
+`r_ret = VariantCaster<m_ret>::cast(ret)` (`:174`) — for `Vector2i` that is `Variant::to<Vector2i>()`
+(`core/variant/variant_caster.h:52-62`), i.e. the same silent-zero conversion above. On the Kotlin side the return is
+written by the generated body through `KotlinScriptMethods.kt:2675 returnVector2i` → `:2664 returnMath` →
+`MathMarshalling.kt:98 mathComponents` → `:80 writeMath`, which constructs the Variant with
+`variant_from_type_constructor(VECTOR2I, …)` and two int components (`MathMarshalling.kt:40`, `:84-87`).
+
+
+What the driver asserts, in order
+---------------------------------
+`parity/shaped-run-span-text-server/probe.gd` (341 lines, 15 checks) mounts both fixtures through
+`TextServerManager.add_interface`, takes five shaped handles and two fonts from the primary interface, and never lets
+a fixture allocate:
+
+1. `mounted` / `registered` — both providers identify themselves, the interface count rises by two, both
+   `find_interface` lookups return the right instance, and `get_primary_interface()` is untouched.
+2. `spans` — five span reads over two armed indices, whose underlying Variants are an integer, a string and a boolean
+   (`11`, `"embedded-a"`, `true`), plus the fixture's own flattened row witness `kotlin_span`.
+3. `runs` — seven run readers across three armed indices where every one of the nine fields differs, both `Vector2i`
+   pairs, the borrowed font RID per index (`fa`, `fb`, `fb` — so an index that arrived as zero answers row 0's `fa`
+   twice), and `kotlin_order` printing the three handle ids in offer order.
+4. `blanks` — a handle that was offered but never armed answers the fixture's blanks while still recording the token,
+   and a handle the fixture was never told about answers zero/empty and is `has() == false`; the same handle reads as
+   `has() == true` on the armed one.
+5. `updates` — the truth table. One accepted call writes `update:1` = `"2|43|dlig+liga"`; three perturbed calls (wrong
+   font list, wrong size, wrong feature dictionary) each increment `falses` and leave the accepted row intact; the
+   unowned handle's call increments `refused`; and the rejected *index-0* call leaves its own row absent, which is the
+   index argument observed from the write side. A second round re-arms with one font, size 44 and an empty dictionary,
+   then calls the public method with four arguments, so the only way it can be accepted is if ClassDB's
+   `DEFVAL(Dictionary())` (`servers/text/text_server.cpp:461`) arrives as an empty dictionary — three arguments and a
+   null would fail the equality against the armed expectation.
+6. `sized` — the two names this provider does not declare return `0` and `TextServer.DIRECTION_LTR` while the ledger
+   string is unchanged, and `kotlin_run(a, 0)` still reports the armed size 42.
+7. `quiet_seeds` — on the twin: `null` for `run_object`, `0` for `run_count`, `Vector2i(0, 0)` for both range pairs,
+   `0` for `run_font_size`, `DIRECTION_LTR` for `run_direction`, and `false` for `shaped_get_span_object`.
+8. `native` — the same three handles read through the native server still say zero spans and zero runs. No indexed
+   native read is attempted: `modules/text_server_adv/text_server_adv.cpp:5183` and `:5197` guard with
+   `ERR_FAIL_INDEX_V`, which would print an engine error for run 0 of an unshaped buffer.
+9. `ledger_ok` / `tallies` — the fixture's ledger equals the driver's token list built as it called, and the fixture's
+   own counters equal the driver's derived tallies: 2 updates, 9 sets, 33 gets, 3 falses, 2 refused, and the literal
+   `buffers=3` / `order=3` (three handles offered, the fourth `kotlin_offer_shaped` call being the deliberate
+   duplicate refusal).
+10. release — `free_rid(a)` forgets the rows while `primary.has(a)` stays true (the provider never owned it), the
+    counters reset to zero on both fixtures, the ledger empties, the interface count is restored, and both
+    `WeakRef`s are dead after one frame.
+
+
+Judgement lines
+---------------
+The gate (`dev.py:11193-11221`) requires all three of these in one run:
+
+    SHAPED_RUN_SPAN spans=2 runs=3 updates=2 falses=3 refused=2 ledger=true tallies=true
+    SHAPED_RUN_SPAN state=script=KotlinShapedRunSpanTextServer buffers=0 order=0 updates=0 sets=0 gets=0 falses=0 refused=0
+    SHAPED_RUN_SPAN_RESULT failures=0
+
+plus exactly one diagnostic — the required-virtual error for `_shaped_get_span_object`, matched on the substring
+`"_shaped_get_span_object must be overridden before calling"` rather than the whole line, because
+`p_object->get_class_name()` decides the prefix — plus no `Leaked instance`/`leaked at exit`. A second matching line
+would mean the per-virtual `static bool` guard is not per-virtual; zero matching lines with `quiet_seeds` still true
+would mean the binding answered `CALL_OK` for a method the script does not declare, which is a different and worse
+bug. Both are failures by design.
+
+
+Defects found while writing and re-checking this batch
+------------------------------------------------------
+1. **The `is_required` diagnostic** (above). Found while re-deriving *why* a missing name leaves the seed in place, by
+   reading the generator rather than the shim. It made this batch's quiet pass produce five engine errors and P5-350's
+   four.
+2. **Two `String` readers armed with the same strings.** `_shaped_get_span_text` and `_shaped_get_run_text` share
+   signature hash `1464764419`, and the first draft armed both with `"Kotlin 形状"` / `"abc"`, so a dispatch that
+   confused the two names at indices 0 and 1 would have passed. The span values are now prefixed.
+3. **Two GDScript parse errors** in the driver: an adjacent-string continuation inside `_check(updates, …)`
+   (GDScript has no implicit string concatenation across lines) and `var sized = …` whose chain ends in a `Variant`
+   comparison, which the analyzer refuses to infer. Fixed, and the same fix pattern as P5-351.
+4. **The `buffers` tally was predicted as 4**, but the duplicate `kotlin_offer_shaped(a)` refuses without inserting and
+   the quiet twin's handle belongs to the other provider: 3.
+5. **The font-RID witness format.** The driver first compared `"…|%s|…" % fb`, which renders GDScript's `RID#<id>`
+   while the Kotlin fixture prints the data class's own `id`; `kotlin_run` now emits `(stored[5] as RID).id` and the
+   driver compares `"%d" % fb.get_id()`.
+6. **Kotlin-side defects in the first fixture draft**: a parameter named `object` (a hard keyword), a private helper
+   named `listOf` shadowing the stdlib function, unused `spans`/`runs` counters in `kotlin_state`, dead per-table
+   `"features"` state, and `kotlin_expect_run` silently overwriting the update expectation — the last one became the
+   separate `kotlin_expect_update`, which is what lets the write be armed with a two-element font list no run row
+   holds.
+
+
+Not attempted, with the reason
+------------------------------
+* `_shaped_text_get_glyphs` (`:1474`), `_shaped_text_sort_logical` (`:1480`) and
+  `_shaped_text_get_ellipsis_glyphs` (`:1534`) return `GDExtensionPtr<const Glyph>` and `_shaped_text_get_carets`
+  hands the script `&ret` of a `CaretInfo` (`:1618-1619`) — all four wait on the pointer-crossing decision recorded
+  in `logs/development/text-server-font-state-p5-350.txt`.
+* `_fit_to_width` (`:1439`), `_tab_align` (`:1445`), `_shape` (`:1451`), `_update_breaks` (`:1457`) and
+  `_update_justification_ops` (`:1463`) need a laid-out buffer; the glyph-count, selection, hit-test and pos families
+  (`:1499`, `:1507`, `:1515`, and the grapheme/character position group) need shaped content this fixture does not
+  build. The draw pair (`:1650`, `:1662`) needs an `RD` texture.
+* No read of any kind is taken from `primary` with an index argument (`ERR_FAIL_INDEX_V` at
+  `modules/text_server_adv/text_server_adv.cpp:5183` and `:5197`), and no run is *synthesised* through a real
+  HarfBuzz shaping pass. The claim of this batch is that fifteen `(RID, int64)` slots marshal, dispatch and return
+  correctly across a scripted provider, and that ownership of a borrowed RID stays with the engine — not that Kotlin
+  can lay out text.
+
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. That a Kotlin `Vector2i` reaches `TextServerExtension::shaped_get_run_range`'s slot as a VECTOR2I Variant, so the
+   comparison yields (3,7)/(8,5)/(12,1) rather than the silent (0,0).
+2. That `TypedArray<RID>` arrives as a `List<RID>` whose element identity survives (`fonts == expects["fonts"]`), and
+   that the ClassDB `DEFVAL(Dictionary())` arrives as an empty `Map`, not as `null`.
+3. That a bare `Variant` parameter (`meta` in a span row, `object` in a run row) round-trips an integer, a string and
+   a boolean without flattening.
+4. That the required-virtual error for `_shaped_get_span_object` appears exactly once, in the quiet pass, and nowhere
+   else; and that P5-350's quiet pass now emits none.
+5. That `gets=33` and `sets=9` derived by the driver equal the fixture's counters, which is the only witness that the
+   void writer and the seven un-returned setters ran at all.
+6. That `free_rid` on a borrowed handle leaves `primary.has(rid)` true (the provider does not own the native buffer).
+7. That both providers die: two `WeakRef`s null after one frame, no leak report.
+8. That the whole run stays inside the gate's 45-second timeout with 15 checks and two mounted interfaces.
+
+
+Census delta, recomputed on this tree
+-------------------------------------
+Read-only arithmetic over `logs/development/api-virtual-census.json` with the current spelling probe
+(`parity/api_virtual_census.py:75` — `test-project/scene`, `test-project/scripts`, `binding/src/scripts/kotlin`),
+using the JSON's `members` list (`class`, `method`, `bucket`, `overriddenInAProbe`) and the exact bucket string
+`engine-calls-it`:
+
+* `TextServerExtension` has 250 virtuals, 248 of them `engine-calls-it`. The JSON lists **195** of those as not
+  overridden; **87** of the 195 are now declared somewhere in the tree (74 at the P5-351 measurement, +13 here), so
+  live-uncovered goes **121 → 108**. The remaining 108 are 47 `_font_*` (the glyph/texture half P5-350 excluded), 38
+  `_shaped*`/`_create_shaped*` (was 51; the 13 this fixture declares are exactly the difference), and 23 others.
+* Census-wide: 563 `engine-calls-it` rows, 261 JSON-uncovered, **105** declared on disk (was 92), so live-uncovered
+  goes **169 → 156** rows and **165 → 152** distinct names. None of the thirteen names exists on another class, so the
+  distinct-name drop equals the row drop.
+* All thirteen appear among the JSON's uncovered rows for this class, and all thirteen are `bucket ==
+  "engine-calls-it"`, `boundBy == "TextServerExtension"`, `mentionedInAProbe == false`. The JSON is 13 rows behind the
+  tree on this batch, on top of the 74 it was already behind on.
+
+The JSON is not rewritten and `dev.py verify-virtual-census` is not run this round — both belong with a build, and a
+`--write` without a run would fold the *declared* flag in ahead of any evidence that the calls reach the script.
+
+
+Gates that did run this round (none of them a build)
+----------------------------------------------------
+* `tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+  "$PWD/parity/shaped-run-span-text-server/probe.gd"` → rc=0, zero `Parse Error` / `SCRIPT ERROR` / `ERROR:` lines.
+  Run four times: twice on the first draft (both failures recorded above), once after the corrections, once with the
+  quiet-pass and arming changes from the `is_required` finding.
+* The same `--check-only` on the edited `parity/font-state-text-server/probe.gd` → rc=0, no diagnostics.
+* `cmp` of both new fixtures against their mirrors, and a sweep of all 408 `binding/src/scripts/kotlin/*.kt` against
+  `test-project/scripts/*.kt`: zero mismatches, which is the state `dev.py:455-458` requires at deploy.
+* Width and indentation: no line over 125 characters in the probe (max 119 across 341 lines) or in either fixture
+  (249 lines max 118; 58 lines max 119), and no space-indented line in either probe.
+* `python3 -c compile(...)` on `dev.py` → syntax ok; one definition and one call of
+  `verify_shaped_run_span_text_server` (:11211, :15240).
+* Engine citations re-read from the pinned tree this round: `text_server_extension.cpp:1331-1423` (all fifteen seeds),
+  `text_server_extension.h:163-164`, `:168-169`, `:488`, `:496-501`, `:512-520`, `text_server.cpp:456-471`,
+  `text_server_adv.cpp:5160-5197`, `make_virtuals.py:1-10`, `:20`, `:22-37`, `:101-104`, `:127`, `:150`, `:159`,
+  `:174`, `:214-220`, `variant_caster.h:52-62`, `variant.cpp:1795-1810`, `object.h:138`.
+* Dump re-read for the fifteen members: return types, argument types, `is_required` (six true / nine false), and the
+  eight distinct hashes quoted above.
+* The read-only census recomputation, and the required-virtual census across all 38 classes that carry the flag.
