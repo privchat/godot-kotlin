@@ -172,17 +172,24 @@ Excluded, with the reason
   `Vector2i` sizes and glyph indices and, for the texture pair, answer an `Image` the driver would have to build.
 
 
-Census delta this batch predicts
---------------------------------
+Census delta, and the staleness found while computing it
+--------------------------------------------------------
 `TextServerExtension` in `logs/development/api-virtual-census.json`: 250 members, buckets `engine-calls-it` 248 +
-`bound-not-called` 2, currently overridden in a probe 53. Of the 248, 195 are not overridden anywhere; this batch
-declares 47 of them, so the first `parity/api_virtual_census.py --write` should move `triggerableOverriddenInAProbe`
-(and `productReachableOverriddenInAProbe`, same 47 — all 47 are `engine-calls-it`) by 47 and leave **148** uncovered in
-the class: 47 still-`_font_*` names (the glyph/texture pair, `has_char`/`supported_chars`, the ascent/descent/scale/
-underline four, the fallback/autohinter/embedded-bitmaps/modulate trio, size-cache clearing, and both pointer members)
-and 101 non-`_font_*` names (the `_shaped_*`/`_shaped_text_*` run-and-span block, `_string_to_*`/`_string_get_word_breaks`
-remnants, `_parse_structured_text`, the support-data five, and the feature/tag helpers). Nothing in this round
-regenerated the census JSON.
+`bound-not-called` 2, currently overridden in a probe 53. Of the 248, the JSON marks **195** not overridden anywhere;
+this batch declares 47 of them, so the first `parity/api_virtual_census.py --write` should move
+`triggerableOverriddenInAProbe` (and `productReachableOverriddenInAProbe`, same 47 — all 47 are `engine-calls-it`) by
+47 and leave **148** uncovered in the class.
+
+That 148 is the JSON's own bookkeeping, not the tree's state. Re-running the script's `probe_spellings()`
+(`parity/api_virtual_census.py:397-426`, over `PROBE_SOURCES` at `:75`) against the working tree finds **55** of the
+195 rows already answered by fixtures written after the last `--write` (`b355256e6`): this batch's 47, plus
+`_shaped_get_run_direction`, `_shaped_get_run_font_size`, and the six direction/orientation names of
+`binding/src/scripts/kotlin/kotlin_text_layout_policy.kt` (`b82faa5ac`, 2026-12-02 — which has a driver at
+`parity/text-layout-policy/probe.gd` but no `dev.py` gate and no mirror committed: `test-project/scripts/` carries the
+file untracked). So the **live** uncovered count for this class today, after this batch, is **140**, not 148: 47
+`_font_*` names plus 93 non-`_font_*` (70 of them `_shaped*`). Across the whole census the same measurement gives 563
+`engine-calls-it` members, 261 marked uncovered, 73 of them stale → **188** live. Nothing in this round regenerated the
+census JSON; the numbers above are a read-only run of its own helper, recorded here so the `--write` has a control.
 
 
 Gates that did run this round (none of them a build)
@@ -230,14 +237,38 @@ To be measured, not claimed, on the first run
 10. The census delta in the section above — `--write` has not been run.
 
 
+The 47 `_font_*` names still open after this batch are the glyph/texture pair, `has_char`/`supported_chars`, the
+ascent/descent/scale/underline four, the fallback/autohinter/embedded-bitmaps/modulate trio, the cache-clearing
+set, and both pointer members (`_font_set_data_ptr` and the `_font_get_*` that hand out glyph addresses).
+
+
 Next in the same denominator
 ----------------------------
-With 47 names landed, the largest remaining single-block in the class is the `_shaped_text_*`/`_shaped_get_*` run-and-
-span group, which needs a shaped-text object (the shaping probes already build one through the primary interface) and
-is where four of the five pointer members live — so it is gated on the same pointer decision as `_font_set_data_ptr`,
-not on probe code. `parse_structured_text` still has no engine dispatch entry from a product route, and the mixer-side
-families still await the thread-ownership ruling. `MovieWriter` remains expected not to be headless-drivable.
-Restating those as work would be wrong; the open item for each is the run, not the driver. Nothing in this batch, and
-nothing in the seventeen code-only batches (P5-337／P5-338／P5-339×2／P5-341／P5-342／P5-343／P5-344／P5-345／P5-346a／
-P5-346b／P5-347a／P5-347b／P5-347c／P5-347d／P5-348b／P5-349／P5-350), is accepted until they are built and run with
-their judgement lines going red→green, `dev.py check --headless` included.
+Of the 93 non-`_font_*` live-uncovered names in the class, 70 are `_shaped*`. Reading them against
+`servers/text/text_server_extension.cpp:1211-1840` splits that group three ways rather than one:
+
+* **Writable now, no decision needed — 19 names**: the buffer lifecycle and its per-buffer attributes
+  (`_create_shaped_text` `:1213`, `_shaped_text_clear` `:1218`, `_shaped_text_duplicate` `:1223`, `_shaped_text_substr`
+  `:1427`, `_shaped_text_get_parent` `:1433`, the custom-punctuation pair `:1258`/`:1263`, custom-ellipsis `:1268`/`:1273`,
+  preserve-invalid `:1278`/`:1283`, preserve-control `:1288`/`:1293`, spacing `:1298`/`:1303`, bidi-override `:1254`,
+  add-string `:1309`, add-object `:1315`, resize-object `:1321`). Only RID, bool, int64, String, Vector2, a
+  `typedarray::RID` and two enums cross these slots, and each of those shapes already has a precedent in a fixture:
+  `List<String>`/`List<Vector2i>` arguments (`kotlin_context_menu.kt:45`, `kotlin_tile_runtime.kt:103`), a
+  `Map`-as-Dictionary answer (`kotlin_blend_shape_mesh.kt:53`), and `Any?` for a Variant (`control_virtuals.kt:60`).
+  Two seeds in this block are not the type's zero and differ from *each other* on the same enum:
+  `shaped_text_get_direction` seeds `DIRECTION_AUTO` (`:1232`) while
+  `shaped_text_get_inferred_direction` seeds `DIRECTION_LTR` (`:1238`).
+* **Already answered, not counted here**: the six direction/orientation virtuals of
+  `binding/src/scripts/kotlin/kotlin_text_layout_policy.kt` and `_shaped_text_has_object` (`:1327`).
+* **Gated on the pointer decision — the rest**: the four members that return or take addresses
+  (`_shaped_text_get_glyphs` `:1475`, `_shaped_text_sort_logical` `:1481`, `_shaped_text_get_ellipsis_glyphs` `:1535`,
+  `_shaped_text_get_carets` `:1619`) and the run/span/glyph-index/metrics block that reads them. The draw pair
+  (`:1650`/`:1662`) additionally needs an `RD` texture and a canvas item, and `_spoof_check`/`_is_confusable`/
+  `_string_to_title`/`_strip_diacritics`/`_is_valid_letter` belong to the string-analysis family, not this one.
+
+`parse_structured_text` still has no engine dispatch entry from a product route, and the mixer-side families still
+await the thread-ownership ruling. `MovieWriter` remains expected to be not headless-drivable. Restating those as work
+would be wrong; the open item for each is the run, not the driver. Nothing in this batch, and nothing in the seventeen
+code-only batches (P5-337／P5-338／P5-339×2／P5-341／P5-342／P5-343／P5-344／P5-345／P5-346a／P5-346b／P5-347a／
+P5-347b／P5-347c／P5-347d／P5-348b／P5-349／P5-350), is accepted until they are built and run with their judgement
+lines going red→green, `dev.py check --headless` included.

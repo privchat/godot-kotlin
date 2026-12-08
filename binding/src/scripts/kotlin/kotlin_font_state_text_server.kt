@@ -7,12 +7,14 @@
 // outcomes and this class is built to separate all three:
 //  * the script's own answer (the table value, or the table's empty answer before anything was set);
 //  * the engine's seed, which is what the caller sees when the name is absent from the script's virtual table
-//    entirely. Seven of the 47 seeds differ from the type's own zero, and those seven are what make "answered empty"
-//    separable from "never answered": `weight` 400 (:567), `stretch` 100 (:577), `face_count` 1 (:537),
-//    `keep_rounding_remainders` true (:774), `oversampling` -1.0 (:834), `transform` the identity rather than the zero
-//    matrix (:814), and this class's constant 2 for `palette_count` against the seed 0 (:713). The rest coincide with
-//    the type's zero — `antialiasing` FONT_ANTIALIASING_NONE (:603), `hinting` HINTING_NONE (:754),
-//    `subpixel_positioning` SUBPIXEL_POSITIONING_DISABLED (:764), `fixed_size_scale_mode` FIXED_SIZE_SCALE_DISABLE
+//    entirely. Seven of the 47 rows are those where the seed and this class's answered-empty value differ, and those
+//    seven are what make "answered empty" separable from "never answered": `weight` 400 (:567) against 0,
+//    `stretch` 100 (:577) against 0, `face_count` 1 (:537) against this class's 3,
+//    `keep_rounding_remainders` true (:774) against false, `oversampling` -1.0 (:834) against 0.0,
+//    `transform` the identity rather than the zero matrix (:814), and `palette_count`'s seed 0 (:713) against this
+//    class's constant 2. Every other row's seed *is* the type's zero — `antialiasing` FONT_ANTIALIASING_NONE (:603),
+//    `hinting` HINTING_NONE (:754), `subpixel_positioning` SUBPIXEL_POSITIONING_DISABLED (:764),
+//    `fixed_size_scale_mode` FIXED_SIZE_SCALE_DISABLE
 //    (:673), `style` 0 (:547), `style_name` empty (:557), `spacing` 0 (:794), `palette_custom_colors` empty (:734) — so
 //    for those names only a written value tells the two outcomes apart, which is why the driver writes every row;
 //  * the seed while the name *is* declared, which the driver treats as a failure rather than a default: the answering
