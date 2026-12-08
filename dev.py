@@ -11134,6 +11134,28 @@ def verify_font_state_text_server():
     print("Font state TextServer: 29 font-metadata rows round-tripped, isolated per RID, and seeded where undeclared")
 
 
+SHAPED_TEXT_BUFFER_DATA_RESULT = (
+    "SHAPED_TEXT_BUFFER creates=3 dupes=1 subs=1 clears=1 strings=2 objects=3 falses=13 ledger=true tallies=true"
+)
+
+SHAPED_TEXT_BUFFER_STATE_RESULT = (
+    "SHAPED_TEXT_BUFFER state=script=KotlinShapedTextBufferTextServer buffers=0 order=0 pending=0 creates=0 "
+    "dupes=0 subs=0 clears=0 strings=0 objects=0 sets=0 gets=0 refused=0 falses=0"
+)
+
+
+def verify_shaped_text_buffer_text_server():
+    name = "shaped-text-buffer-text-server"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/shaped-text-buffer-text-server/probe.gd")], name, timeout=45)
+    if ("SHAPED_TEXT_BUFFER_RESULT failures=0" not in output or SHAPED_TEXT_BUFFER_DATA_RESULT not in output
+            or SHAPED_TEXT_BUFFER_STATE_RESULT not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Shaped text buffer TextServer failed; see logs/development/{name}.log")
+    print("Shaped text buffer TextServer: creation enums, pushed tuples with defaults, per-buffer rows, "
+          "duplicate/substr/clear isolation and release passed")
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -15147,6 +15169,7 @@ def main():
         verify_wav_import()
         verify_font_metrics_text_server()
         verify_font_state_text_server()
+        verify_shaped_text_buffer_text_server()
         verify_triangle_mesh_hits()
         verify_meshlibrary_null_slots()
         verify_surface_material_slots()

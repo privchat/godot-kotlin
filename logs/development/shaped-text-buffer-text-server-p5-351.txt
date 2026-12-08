@@ -1,0 +1,264 @@
+P5-351 — the shaped-text buffer half of TextServerExtension: creation arguments, argument tuples, and per-buffer rows
+======================================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`), from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`), from the census (`logs/development/api-virtual-census.json`)
+and from arithmetic on the driver's own call list. None of it is a measurement yet. The judgement lines are what the
+probe is *expected* to print on the first run; they are written down here so the run is checked against a prediction,
+not against whatever the engine happens to answer.
+
+Files added: `binding/src/scripts/kotlin/kotlin_shaped_text_buffer_text_server.kt` (+ byte-identical mirror
+`test-project/scripts/kotlin_shaped_text_buffer_text_server.kt`) and `parity/shaped-text-buffer-text-server/probe.gd`.
+`dev.py` gains `SHAPED_TEXT_BUFFER_DATA_RESULT` (:11137), `SHAPED_TEXT_BUFFER_STATE_RESULT` (:11141) and
+`verify_shaped_text_buffer_text_server()` (:11147), called right after `verify_font_state_text_server()` (:15172).
+One line in `logs/development/text-server-font-state-p5-350.txt` is corrected in the same commit: it claimed "seven of
+the 47 seeds differ from the type's own zero", which is false for `palette_count` (seed 0 at `:713`); the claim is
+seven seeds differing from *this fixture's answered-empty value*.
+
+
+The family, and why seeds are not the evidence here
+---------------------------------------------------
+P5-350 could separate "the script answered" from "the script never had the name" because seven of its seeds are
+non-trivial. This block has nothing like that. Every seed between `:1211` and `:1329`, and the two RID readers at
+`:1425-1437`, is the type's zero:
+
+    TextServer::Direction TextServerExtension::shaped_text_get_direction(...) {   // :1231
+        TextServer::Direction ret = TextServer::DIRECTION_AUTO;                   // :1232  <- the block's only non-zero
+        GDVIRTUAL_CALL(_shaped_text_get_direction, p_shaped, ret);                // :1233
+        return ret;                                                               // :1234
+    }                                                                            (:1238 seeds DIRECTION_LTR)
+
+    RID ret;              // :1426 shaped_text_substr, :1432 shaped_text_get_parent
+    bool ret = false;     // :1308 add_string, :1314 add_object, :1320 resize_object
+    String ret;           // :1262 get_custom_punctuation
+    int64_t ret = 0;      // :1272 get_custom_ellipsis, :1302 get_spacing
+    bool ret = false;     // :1282 get_preserve_invalid, :1292 get_preserve_control
+
+A name left out of the script's table therefore answers exactly what a name present and unanswered does, so "empty"
+carries no information on its own. Three other things carry the claims instead:
+
+* **The creation arguments.** `GDVIRTUAL_CALL(_create_shaped_text, p_direction, p_orientation, ret)` (`:1213`) is the
+  only constructor-shaped call in the class that takes arguments at all, and this provider *stores* the pair without
+  declaring either getter. So `kotlin_created(handle)` reading `dir=2 ori=1` while `server.shaped_text_get_direction`
+  answers `DIRECTION_AUTO` (`:1232`) and `_get_inferred_direction` answers `DIRECTION_LTR` (`:1238`) is two enum
+  arguments having crossed a virtual slot, plus the engine's seed being visible in the same breath — on the *same
+  buffer*, for the *same enum type*, which is what rules out "the fixture just echoes whatever it was given".
+* **The three bool-returning pushes.** The fixture answers `true` only for the exact argument list the driver armed it
+  with (`kotlin_expect`) and `false` for anything else. Every argument of `_shaped_text_add_string` (`:1309`) is then
+  perturbed once — text, the font array, size, one OpenType feature, language, meta — and `_shaped_text_add_object`
+  (`:1315`) likewise: key, one component of the size, alignment, length, baseline. A dropped or zeroed argument turns
+  the true call false; a fixture that ignored its arguments turns the perturbed calls true. Both halves are asserted,
+  so neither can pass by accident. The defaults round is the third column: `servers/text/text_server.cpp:450-452`
+  binds `shaped_text_add_object`'s tail to `INLINE_ALIGNMENT_CENTER`, `1`, `0.0` and `shaped_text_add_string`'s to
+  `DEFVAL(Dictionary())`, `DEFVAL("")`, `DEFVAL(Variant())`, and expectations are re-armed to *those* values, so a
+  short call passes only if the ClassDB defaults arrive as themselves rather than as zeroes.
+* **The ledger and counters.** Seven of the nineteen members are `GDVIRTUAL_CALL` with no return slot (`:1218` clear,
+  `:1254` bidi, `:1258` punctuation, `:1268` ellipsis, `:1278` preserve_invalid, `:1288` preserve_control,
+  `:1298` spacing) — for those, nothing but the script proves a write ran. The expected ledger is *built by the
+  driver's helpers as they call* (`_ask`/`_tell` append the token they expect), not transcribed, so it cannot drift
+  from the call order it claims to describe. The same helpers count reads, writes and each lifecycle outcome, and
+  `tallies` compares those against the fixture's own `kotlin_state()`.
+
+
+The mount route
+---------------
+The same one the locale, font-metrics and font-state providers use: `load("res://scripts/…​.kt").new() as
+TextServerExtension`, `TextServerManager.add_interface`, then `find_interface(...)`/`get_interface_count()`/
+`get_primary_interface()` to show registration cost nothing the driver did not ask for.
+
+The handles are borrowed, exactly as P5-350 borrows fonts. The driver allocates six shaped-text RIDs through
+`primary.create_shaped_text()` and offers five to `kotlin_offer_shaped`; the sixth is never offered, which is the
+unowned column. `_create_shaped_text` pops the queue and answers an invalid RID when it is empty — the fourth request
+in this run is refused for that reason alone, which is also what keeps "the provider tracked a handle it was never
+given" from being confusable with "the provider handed back one of its own". Because the script returns engine-made
+RIDs, `TextServerAdvanced` still holds the (empty) real buffer: `_shaped_get_text` (`:1333`) is left undeclared on
+purpose, so after a successful `add_string` the caller sees the engine's empty `String ret;` (`:1332`) for a handle the
+script believes carries text. That is the control on where the data actually lives.
+
+
+The row table
+-------------
+Nineteen virtuals. `seed` is what the shim leaves in the slot; `empty` is what this fixture answers for a buffer it
+owns and never wrote; `token` is the ledger entry.
+
+| engine call | member | seed | written → expected | token |
+|---|---|---|---|---|
+| `:1213` | `_create_shaped_text(direction, orientation)` | invalid RID | RTL/VERTICAL → `dir=2 ori=1` | `create` |
+| `:1223` | `_shaped_text_duplicate(rid)` | invalid RID | copy of `a` → same dir/ori, same rows | `duplicate` |
+| `:1427` | `_shaped_text_substr(rid, start, length)` | invalid RID (`:1426`) | (3, 5) → parent link stored | `substr` |
+| `:1433` | `_shaped_text_get_parent(rid)` | invalid RID (`:1432`) | slice → parent; root → invalid | `parent` |
+| `:1218` | `_shaped_text_clear(rid)` | void | wipes the row, keeps dir/ori | `clear=` |
+| `:1309` | `_shaped_text_add_string(rid, text, fonts, size, features, language, meta)` | `false` (`:1308`) | armed tuple → `true` | `add_string` |
+| `:1315` | `_shaped_text_add_object(rid, key, size, align, length, baseline)` | `false` (`:1314`) | armed tuple → `true`, row `obj:11` | `add_object` |
+| `:1321` | `_shaped_text_resize_object(rid, key, size, align, baseline)` | `false` (`:1320`) | key 11 → `true`; key 99 → `false` | `resize_object` |
+| `:1258`/`:1263` | punctuation | `String ret;` (`:1262`) | `".,;:"` → same | `punct=` / `punct` |
+| `:1268`/`:1273` | ellipsis | `int64_t ret = 0` (`:1272`) | `8230` → same | `ellipsis=` / `ellipsis` |
+| `:1278`/`:1283` | preserve_invalid | `bool ret = false` (`:1282`) | `true` → same | `pinvalid=` / `pinvalid` |
+| `:1288`/`:1293` | preserve_control | `bool ret = false` (`:1292`) | `true` → same | `pcontrol=` / `pcontrol` |
+| `:1298`/`:1303` | spacing × 4 | `int64_t ret = 0` (`:1302`) | GLYPH -3, SPACE 4, TOP 7, BOTTOM -1 | `spacing0..3=` / `spacing0..3` |
+| `:1254` | bidi override | void | `[2, 2, 0, 3]` → same list | `bidi=` |
+
+`SpacingType` GLYPH/SPACE/TOP/BOTTOM are 0/1/2/3 in the pinned dump, so the four rows are four distinct table keys
+(`spacing:0` … `spacing:3`) and one distinct engine method. The ledger token carries the index for the same reason
+`_font_get_palette_name`'s does in P5-350: `spacing0` followed by `spacing1` is only distinguishable from the same row
+read twice if the row is named.
+
+
+What the driver asserts, in order
+---------------------------------
+1. `mounted` — `kotlin_state()` begins with the class's own witness; `registered` — interface count +1,
+   `find_interface` returns this instance, the name/short-name pair arrived, primary untouched.
+2. `made` — the three creations returned `handles[0..2]` in order and stored `(2,1)`, `(3,0)`, `(2,0)`; the last two
+   came through the *defaulted* orientation of `create_shaped_text(direction = DIRECTION_AUTO, orientation =
+   ORIENTATION_HORIZONTAL)` (`text_server.cpp:421`), so `ori=0` there is ClassDB's default, not a dropped argument.
+3. `refused` — the fourth creation answers invalid and the counters move to `refused=1 pending=0`.
+4. `seeds` — `shaped_text_get_direction` and `_get_orientation` on buffer `b`, none of which this provider declares:
+   `:1232` AUTO and `:1248` HORIZONTAL. `shaped_text_substr` is deliberately *not* sampled as a seed here: this
+   provider declares it, so calling it would consume an offered handle and count as a slice.
+5. `objects` — the add/resize truth table (`accepted`, 6 string perturbations, `foreign`, `obj_ok`, 5 object
+   perturbations, `obj_defaults`, `str_defaults`, `resize_ok`, `resize_missing`), the stored object row reading back as
+   `24.0,12.0,2,1,2.5` (the `1` being the length the *defaults* push wrote, which resize does not take), the script's
+   own text row, and `_shaped_get_text` answering the engine's empty string.
+6. `written` / `untouched` / `blanks` — the eight attribute rows read back on `a`, answer empty on the never-written
+   `b` and `c`, and answer the same empties on the unowned handle. Three columns from one table.
+7. `bidi` — the override list arrived for `a` and not for `b`.
+8. `copied` — the duplicate is `handles[3]`, carries the source's creation pair plus its spacing and punctuation, and
+   is `server.has()` while `handles[4]` (offered but unconsumed) is not.
+9. `sliced` — the substring is `handles[4]`, links to `a`, and `a` itself has no parent.
+10. `cleared` — clearing `a` empties its attribute rows, keeps its creation pair, leaves the buffer known, and leaves
+    the duplicate intact: per-buffer tables rather than one global.
+11. `ledger_ok` — the fixture's ledger equals the list the helpers built, token for token, in call order.
+12. `tallies` — every counter, including `buffers=5` (three creations + duplicate + slice; the refused fourth added
+    nothing), equals the driver's own count.
+13. `parent_dropped` — freeing `a` through the provider unlinks its slice and leaves `primary.has(a)` true.
+14. `unregistered` / `restored` / `released` — interface count back to the recorded value, every row and counter zero
+    (`kotlin_ledger` is the bare `"asked="` — the comparison is against the raw string because `_ledger_of()` strips
+    that prefix, the defect P5-350's follow-up fixed), and after `process_frame` the `WeakRef` is empty.
+
+
+Judgement lines (`dev.py` asserts all three verbatim, plus `not engine_diagnostic_lines(output)` and no
+`Leaked instance|leaked at exit`):
+
+    SHAPED_TEXT_BUFFER creates=3 dupes=1 subs=1 clears=1 strings=2 objects=3 falses=13 ledger=true tallies=true
+    SHAPED_TEXT_BUFFER state=script=KotlinShapedTextBufferTextServer buffers=0 order=0 pending=0 creates=0 dupes=0 subs=0 clears=0 strings=0 objects=0 sets=0 gets=0 refused=0 falses=0
+    SHAPED_TEXT_BUFFER_RESULT failures=0
+
+The counts are arithmetic over the driver's call list, not guesses: 3 creations + 1 duplicate + 1 substring + 1 clear;
+2 accepted strings, 3 accepted object/resize pushes; 13 falses (6 string perturbations + 1 unowned + 5 object
+perturbations + 1 resize of an absent key); 10 sets (8 attribute writers + bidi + clear) and 43 gets (8 + 16 + 8 in
+the attribute table, 2 on the duplicate, 2 in the slice, 6 after the clear, 1 in the parent unlink).
+
+
+Excluded, with the reason
+-------------------------
+* `_shaped_text_get_direction`, `_set_direction`, `_get_inferred_direction`, `_get_orientation`,
+  `_set_orientation`, `_shaped_text_get_dominant_direction_in_range` — already answered by
+  `binding/src/scripts/kotlin/kotlin_text_layout_policy.kt` (committed `b82faa5ac`, after the last census `--write`
+  `b355256e6`), and re-answering them here would make two providers claim one family.
+* `_shaped_text_has_object` (`:1327`) — answered by `kotlin_locale_text_server.kt:40`.
+* The pointer-crossing members: `shaped_text_get_glyphs` returns `GDExtensionPtr<const Glyph>` (`:1474`),
+  `shaped_text_sort_logical` (`:1480`) and `shaped_text_get_ellipsis_glyphs` (`:1534`) likewise, and
+  `shaped_text_get_carets` passes `&ret`, the address of a `CaretInfo`, into the call (`:1619`). Those need the
+  pointer decision recorded in `logs/qoder-parity/STATUS.md`, not a probe.
+* The remaining run/span/glyph/line members (`:1331` onward, e.g. `_shaped_get_run_*`, `_shaped_text_get_word_breaks`
+  `:1515`, `_shaped_text_get_line_breaks*` `:1499`/`:1507`) — most of them *are* writable now and are listed as the
+  next batch below; what they need first is shaped content the provider would have to synthesise so that a returned
+  range means something.
+* `shaped_text_shape` `:1451`, `_update_breaks` `:1457`, `_update_justification_ops` `:1463`, `_fit_to_width` `:1439`,
+  `_tab_align` `:1445` — a laid-out buffer and justification flags; and `shaped_text_draw` `:1650` /
+  `_draw_outline` `:1662` — an `RD` texture and a canvas item.
+
+
+Census delta, recomputed on this tree
+-------------------------------------
+Read-only arithmetic over `logs/development/api-virtual-census.json` with the current spelling probe
+(`parity/api_virtual_census.py:75` — `test-project/scene`, `test-project/scripts`, `binding/src/scripts/kotlin`):
+
+* `TextServerExtension` has 250 virtuals, 248 of them `engine-calls-it`. The JSON lists **195** of those as not
+  overridden; **74** of the 195 are now declared somewhere in the tree, so **121** are live-uncovered — 47 `_font_*`
+  (the glyph/texture half P5-350 excluded), 51 `_shaped*`/`_create_shaped*`, 23 other.
+* Before this batch the same computation gave 55 stale / 140 live. The difference is exactly the 19 names this fixture
+  declares, and all 19 are among the JSON's uncovered rows, so the JSON is 19 rows behind the tree on this batch too.
+* Census-wide: 563 `engine-calls-it` rows, 261 JSON-uncovered, **169** live-uncovered rows (165 distinct names). The
+  previous measurement on this repo was 188; 188 − 19 = 169 ✓.
+
+The JSON is not rewritten and `dev.py verify-virtual-census` is not run this round — both belong with a build, and a
+`--write` without a run would fold the *declared* flag in ahead of any evidence that the calls reach the script.
+
+
+Gates that did run this round (none of them a build)
+----------------------------------------------------
+* `tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+  "$PWD/parity/shaped-text-buffer-text-server/probe.gd"` → rc=0, no parse or script error in the log. Run twice: once
+  on the first draft, once after the corrections below.
+* `cmp` of the fixture against its mirror (identical), and a full sweep of all 406 `binding/src/scripts/kotlin/*.kt`
+  against `test-project/scripts/*.kt` — zero mismatches, which is the state `dev.py:455-458` requires at deploy.
+* No line over 125 characters in the probe or the fixture; no space-indented line in the probe.
+* `python3 -c compile(...)` on `dev.py` after the gate was added → syntax ok.
+* The read-only census recomputation above.
+
+Five defects were found while writing this batch, all fixed before the gate line was recorded, and the first three
+would each have made the first real run red for a reason unrelated to the binding:
+* the driver sampled `shaped_text_substr` as an *undeclared* seed, but this provider declares it — the call would have
+  consumed an offered handle, counted a slice, and shifted every later ledger token;
+* the defaults round re-armed only the object tail, so the four-argument `add_string` was compared against
+  `"zh_CN"`/`7`/a non-empty feature dictionary and could never have been accepted;
+* the stored object row was asserted against `"Vector2(24, 12),12,2,2.5"`, which is neither the fixture's tuple
+  (the `Vector2` is stored, not a `Vector2i`) nor the surviving length; the fixture now stores the two components and
+  the expected value is `24.0,12.0,2,1,2.5`, derived from which push wrote the row;
+* `buffers` was predicted as `handles.size() - 1 + 2` = 6, but the refused fourth creation adds no row — the
+  prediction is now derived from the same counters it checks (`creates + dupes + subs` = 5);
+* a leftover no-op helper (`_expect_text`) and a `_check` detail string that still described the removed substr seed.
+
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. Whether a Kotlin `TextServerExtension` subclass that declares 19 of the 250 names is accepted by
+   `TextServerManager.add_interface` at all — P5-341/P5-344 established that no `is_required` check runs outside the
+   GDScript analyzer, so this is expected, not assumed.
+2. Whether the two creation enums arrive as the `value class`es the generator spells
+   (`godotApi/engine-textserver.kt:297` `createShapedText(direction: TextServer.Direction, orientation:
+   TextServer.Orientation)`) with `RTL = 2` / `VERTICAL = 1` intact, and whether `INHERITED = 3` survives a
+   defaulted-orientation call as `(3, 0)` rather than `(3, 3)`.
+3. Whether a `List<RID>` (`typedarray::RID`), a `Map<String, Any?>` (`Dictionary`) and an `Any?` (`Variant`) argument
+   arrive equal to what the host-side `kotlin_expect` was given — the equality of the *whole* tuple is the only thing
+   that distinguishes "the engine handed over the array" from "the script got an empty one".
+4. Whether `InlineAlignment` (`godotApi/engine-global-enums.kt:69`, a GlobalScope enum, not a `TextServer` member)
+   marshals as `5` for the defaults round; a zero would fail the armed-tuple check rather than pass silently.
+5. Whether the three `bool` returns arrive as Kotlin `Boolean` (the seed is `false`, so a dropped call looks like a
+   legitimate `false` — which is why the truth table needs its `true` column, not just its `false` one).
+6. Whether a `List<Any?>` reaches `_shaped_text_set_bidi_override` with its four elements in order (`:1254` has no
+   return slot; the ledger and `kotlin_bidi` are the only witnesses).
+7. Whether `_free_rid` on a borrowed handle leaves `primary.has(rid)` true — the borrowed-handle claim P5-350 made for
+   fonts, now for shaped buffers.
+8. Whether `duplicate`'s copied row and `substr`'s parent link survive in a provider that never allocates.
+9. Whether the provider instance is released after `remove_interface` + `server = null` (TextServer is `RefCounted`,
+   `servers/text/text_server.h:47`, and the manager keeps `Ref<TextServer>` values, `:679`, so dropping the interface
+   should leave the script's local as the last owner).
+10. Whether any of these calls move the binding's shutdown counters (`table_miss`, `err_invalid_method`,
+    `err_invalid_argument`) — the driver cannot read them, and a nonzero there means the script never saw a call the
+    ledger says it did.
+
+
+Next in the same denominator
+----------------------------
+The 51 live-uncovered `_shaped*`/`_create_shaped*` names split three ways from here:
+* **Writable now, on a fixture that already exists.** The run/span readers take `(rid, index)` and answer scalars:
+  `_shaped_get_run_count` (`:1371`, seed 0), `_shaped_get_run_text` (`:1377`), `_shaped_get_run_range` (`:1383`,
+  `Vector2i`), `_shaped_get_run_glyph_range` (`:1389`), `_shaped_get_run_font_rid` (`:1395`),
+  `_shaped_get_run_language` (`:1407`) and `_shaped_set_span_update_font` (`:1367`, void) — with
+  `_shaped_get_run_direction` (`:1413`) the one row in this whole block whose seed is non-zero: `TextServer::Direction
+  ret = TextServer::DIRECTION_LTR`, which the already-committed `kotlin_text_run_width.kt:20` answers as a raw `Long`.
+  That is P5-352's scope if the run rows are worth a fixture of their own, which is a judgement about coverage per
+  denominator, not a capability question.
+* **Gated on the pointer decision** — the four members named above (`:1474`, `:1480`, `:1534`, `:1619`).
+* **Gated on shaped content** — the line/word-break family (`:1499`, `:1507`, `:1515`, which use the
+  `if (GDVIRTUAL_CALL(...)) return ret; return TextServer::…;` fallback spelling, so an absent virtual silently
+  produces the native answer), plus layout (`:1439`-`:1463`) and draw (`:1650`, `:1662`).
+
+Separately, and worth its own decision: `parity/text-layout-policy/probe.gd` has no `dev.py` gate at all — it is a
+`@SCRIPT@` template substituted by `parity/csharp_reference.py` (756, 990, 2356, 3432, 4284), so its six direction
+virtuals are *written* code that no run ever asserts, and its `test-project/scripts` mirror is untracked. P5-351b is
+either to gate that probe as it stands or to fold its six names into a driven provider; the first keeps the C#
+comparison route intact, the second makes the six names answerable by the same `dev.py check` that runs the rest.

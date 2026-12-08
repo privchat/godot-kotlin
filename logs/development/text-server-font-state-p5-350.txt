@@ -32,10 +32,12 @@ this batch is built to produce all three in one driver pass:
 * the engine's seed — which is what the caller gets when the name is **absent** from the script's table. The quiet
   twin exists to make that third column observable rather than a reading of the source.
 
-Seven of the 47 seeds differ from the type's own zero, and those seven are what separate "answered empty" from "never
-answered": `weight` 400 (:567), `stretch` 100 (:577), `face_count` 1 (:537), `keep_rounding_remainders` true (:774),
-`oversampling` -1.0 (:834), `transform` the identity rather than the zero matrix (`Transform2D ret;` :814), and
-`palette_count` 0 (:713) against the constant 2 this fixture answers. The rest coincide with the type's zero —
+Seven of the 47 rows are those where the engine seed differs from what *this fixture* answers when nothing was written,
+and those seven are what separate "answered empty" from "never answered": `weight` 400 (:567) against 0, `stretch` 100
+(:577) against 0, `face_count` 1 (:537) against the 3 this class answers, `keep_rounding_remainders` true (:774)
+against false, `oversampling` -1.0 (:834) against 0.0, `transform` the identity rather than the zero matrix
+(`Transform2D ret;` :814) against the zero transform, and `palette_count`'s seed 0 (:713) against the constant 2 this
+fixture answers. The rest coincide with the type's zero —
 `antialiasing` `FONT_ANTIALIASING_NONE` (:603), `hinting` `HINTING_NONE` (:754), `subpixel_positioning`
 `SUBPIXEL_POSITIONING_DISABLED` (:764), `fixed_size_scale_mode` `FIXED_SIZE_SCALE_DISABLE` (:673), `style` 0 (:547),
 `style_name` empty (:557), `spacing` 0 (:794), `palette_custom_colors` empty (:734), `used_palette` 0 (:740),
