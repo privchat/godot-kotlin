@@ -2756,6 +2756,8 @@ def compare_video_worker_pause(binary, project, env, dev):
     }
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
     kotlin_project = WORK / f"{name}-kotlin"
+    if kotlin_project.exists():
+        shutil.rmtree(kotlin_project)
     kotlin_project.mkdir()
     (kotlin_project / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="godot-kotlin-video-worker-pause"\n'

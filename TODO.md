@@ -4,10 +4,6 @@
 
 本轮完成的功能和原始日志见[最近已验收](#最近已验收)。各 P0 待办保留尚待实现或验证的边界。
 
-## 先决事项 · 正式版基线
-
-- [ ] **P0-15 · 4.8-stable 全量复验**。核对官方普通版、.NET、导出模板及源码提交。从正式版重取 API 和 ABI，运行 Kotlin/Native 门禁、无头回归、双配置导出及同流程 C# 对照。优先核对调试器、复杂数据与 Inspector、API 与虚方法。按正式版实跑结果更新矩阵。
-
 ## 第一组 · 本地开发缺口
 
 按对游戏生产的影响排序，保留原 P0 编号供关联历史证据。调试器、数据与 Inspector、API 与虚方法优先并行。P0-07 随每个工作流补齐。
@@ -34,6 +30,8 @@
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
 
 ## 最近已验收
+
+- [x] **P0-15 · 4.8-stable 全量无头复验**。Kotlin/Native 门禁、完整无头覆盖、Debug／Release 标准导出、示例及官方 C# 同工作流对照通过。双档导出各运行 65 个包内探针。 [正式版验收证据](logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
 - [x] **P0-02 · 条件分支先调用再返回可调用值**。超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
 

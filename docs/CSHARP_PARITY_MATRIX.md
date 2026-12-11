@@ -1,14 +1,16 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
-当前验收目标为官方 Godot **4.8-stable**（`6b1d9928d`）。下文的 beta3 和更早结果按原被测版本保留。正式版结果见[验收记录](../logs/development/stable-4.8-baseline/README.md)，剩余项见 [TODO](../TODO.md#先决事项--正式版基线)。
+当前验收目标为官方 Godot **4.8-stable**（`6b1d9928d`）。下文的 beta3 和更早结果按原被测版本保留。正式版结果见[验收记录](../logs/development/stable-4.8-baseline/README.md)，剩余项见 [TODO](../TODO.md)。
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
 | 1.x 类型化 API | 手写方法哈希全部匹配。原生整数位宽使用相同驱动对照 Kotlin 和官方 .NET。 |
 | 1.15 脚本虚方法 | 正式版源码重算分母。字体状态、形状缓冲及 run／span 用例通过公开 TextServer 入口。 |
 | 3.x Inspector 数据 | 类型化对象元数据与 Inspector 资源剪贴板用例在 Kotlin 和官方 .NET 均通过。 |
+| 3.x 编辑器扩展与 VCS | 无头回归覆盖原生合并审核面板、编辑器 Dock 布局的保存和恢复，以及官方 .NET 下的三种 Pull 程序集重建结果。 |
 | 5.x 调试 | Godot 编辑器无头断点专项通过。 |
-| 7.1 自定义独立应用 | Kotlin Pack 的 Debug 和 Release 导出并从空目录无头运行通过。 |
+| 7.x macOS 导出 | 标准 Debug／Release 各通过 65 个 ARM64 包内探针，两档 PCK 一致。自定义 Kotlin Pack 双档从空目录运行通过。 |
+| 同工作流 C# 对照 | 官方 .NET 编辑器与普通版 Kotlin 通过 36 个共用运行时探针和 209 组专项。 |
 
 [逐项日志与报告](../logs/development/stable-4.8-baseline/README.md)
 

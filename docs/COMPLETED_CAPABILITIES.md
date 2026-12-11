@@ -2,6 +2,8 @@
 
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
+- 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
+
 - 超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
 
 - 终端调试器保留字节和 Int32 的合法端点，以及 Float32 的已表示值和原有无穷大。字节与 Int32 越界、浮点或向量分量转换溢出时拒绝显示错误快照。五个停点的 68 项 Watch 通过。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)

@@ -46,7 +46,7 @@ def run_csharp(app, dotnet):
             '[dotnet]\nproject/assembly_name="MeshProbe"\n'
             '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
         (project / "MeshProbe.csproj").write_text(
-            '<Project Sdk="Godot.NET.Sdk/4.8.0-beta.3">\n'
+            '<Project Sdk="Godot.NET.Sdk/4.8.0">\n'
             '<PropertyGroup><TargetFramework>net10.0</TargetFramework>'
             '<EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup>\n</Project>\n')
         (project / "NuGet.Config").write_text(

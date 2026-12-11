@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "scope": "Godot 4.8-stable macOS arm64 headless",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+  "tested_base": "2917792a616d0c89fd315d758ed06c318db53a5b",
+  "tested_inputs": {
+    "editor-addons/kotlin-merge-review/plugin.gd": "535608f53e49ab832b348805735c9bd87cd0c07c415d9aeb8d53c34899d07013",
+    "test-project/export_presets.cfg": "e6dfd45754d2d5a6f54b5d640cda983f1d5028530937ae23ce07dba2c09b2ebf",
+    "examples/kotlin-dodge/export_presets.cfg": "94d1d4b61ea30a4b4892d8149aa4720d88913052174d944c9bdaef6ca58df74b",
+    "parity/csharp_reference.py": "81e36440c6e22b5ad1b89f2867d3c7290ddf2542cf7e556f8e4c0d73fde1ac2b",
+    "parity/editor-dock-layout/probe.gd": "cefec63ca93cd9bd4850255c87d71963bca9f154fab1524f3fc8a7e0e60b2747",
+    "parity/webrtc_mesh.py": "0236ad6a868d7c3775d9bf1c50fe5b80787b2856bcc127fd6d41d2d61f9da029",
+    "parity/scene_state_snapshots.py": "bf968028911e73d50544a3609b4c714933ccbfab3e4877c718106c94aa542039",
+    "parity/editor_vcs_linked_file.py": "5c5cf3ae914f18d62de8928f9041eec1865dd064b7cb38db97e99a4d5eeda7f5"
+  },
+  "coverage": [
+    {
+      "stage": "setup, Kotlin/Native build and gate",
+      "evidence": "raw-logs.zip/native/original-ci-results.json",
+      "steps": [
+        {
+          "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+          "argv": [
+            "/opt/homebrew/opt/python@3.15/bin/python3.15",
+            "-u",
+            "dev.py",
+            "setup",
+            "--from",
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+          ],
+          "log": "logs/development/ci-dev-setup.log",
+          "exit": 0,
+          "seconds": 2,
+          "log_sha256": "d0f23520b4647f6d252d0cc09a4292279ae205ab8ea41cbb322bab56971acf84"
+        },
+        {
+          "command": "dev.py build",
+          "argv": [
+            "/opt/homebrew/opt/python@3.15/bin/python3.15",
+            "-u",
+            "dev.py",
+            "build"
+          ],
+          "log": "logs/development/ci-dev-build.log",
+          "exit": 0,
+          "seconds": 7,
+          "log_sha256": "72b05193fefa9a4d853b6906e99bc0b4c6f244d61ced9bb4ea98501c77d743a1"
+        },
+        {
+          "command": "dev.py verify-native-only",
+          "argv": [
+            "/opt/homebrew/opt/python@3.15/bin/python3.15",
+            "-u",
+            "dev.py",
+            "verify-native-only"
+          ],
+          "log": "logs/development/ci-dev-verify-native-only.log",
+          "exit": 0,
+          "seconds": 109,
+          "log_sha256": "f88edbc4c84c994faf051b90c9813d5cec8d7f54357e694bfbe689d7da594753"
+        }
+      ]
+    },
+    {
+      "stage": "check --headless, prefix before the failed VCS aggregate",
+      "evidence": "raw-logs.zip/native/ci-dev-check.log",
+      "original_step": {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 16245,
+        "log_sha256": "a9a8052026ca34b0293eaf5be16315b983a40f2b4241e3e8996ed9d81bbe5e20"
+      }
+    },
+    {
+      "stage": "check --headless, VCS aggregate and remaining checks",
+      "evidence": "raw-logs.zip/native/resume/check-resumed.log",
+      "step": {
+        "name": "check-resumed",
+        "command": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "/private/tmp/gdk48stable/recovery/resume-check.py"
+        ],
+        "exit": 0,
+        "seconds": 4265,
+        "log": "check-resumed.log",
+        "sha256": "121946ec537704d64eba28a6f451e7026dc4b986bef7bb957cda1e09a65036f2"
+      }
+    },
+    {
+      "stage": "Debug export, Release export and demo",
+      "evidence": "raw-logs.zip/downstream/",
+      "steps": [
+        {
+          "name": "export-debug",
+          "command": [
+            "/opt/homebrew/opt/python@3.15/bin/python3.15",
+            "-u",
+            "dev.py",
+            "export-macos"
+          ],
+          "exit": 0,
+          "seconds": 57,
+          "log": "export-debug.log",
+          "sha256": "0f9eea881f2dc39e64f7b92c009b0a1c83c91f07f94659a4c32101de820d295f"
+        },
+        {
+          "name": "export-release",
+          "command": [
+            "/opt/homebrew/opt/python@3.15/bin/python3.15",
+            "-u",
+            "dev.py",
+            "export-macos-release"
+          ],
+          "exit": 0,
+          "seconds": 51,
+          "log": "export-release.log",
+          "sha256": "5749ddcd3d9344660b93598055d29ff494d30a99af71e4cb87a4401bc987f4e5"
+        },
+        {
+          "name": "demo-headless",
+          "command": [
+            "/opt/homebrew/opt/python@3.15/bin/python3.15",
+            "-u",
+            "demo.py",
+            "check",
+            "--headless"
+          ],
+          "exit": 0,
+          "seconds": 81,
+          "log": "demo-headless.log",
+          "sha256": "596c52c6ed4264c0d1add522f89806e0cf76761dd0eaa6c25c45bcf88dec41ab"
+        }
+      ]
+    },
+    {
+      "stage": "official C# workflows, full replay",
+      "evidence": "csharp-reference.json",
+      "step": {
+        "base": "2917792a616d0c89fd315d758ed06c318db53a5b",
+        "tested_inputs": {
+          "editor-addons/kotlin-merge-review/plugin.gd": "535608f53e49ab832b348805735c9bd87cd0c07c415d9aeb8d53c34899d07013",
+          "test-project/export_presets.cfg": "e6dfd45754d2d5a6f54b5d640cda983f1d5028530937ae23ce07dba2c09b2ebf",
+          "examples/kotlin-dodge/export_presets.cfg": "94d1d4b61ea30a4b4892d8149aa4720d88913052174d944c9bdaef6ca58df74b",
+          "parity/csharp_reference.py": "81e36440c6e22b5ad1b89f2867d3c7290ddf2542cf7e556f8e4c0d73fde1ac2b",
+          "parity/editor-dock-layout/probe.gd": "cefec63ca93cd9bd4850255c87d71963bca9f154fab1524f3fc8a7e0e60b2747",
+          "parity/webrtc_mesh.py": "0236ad6a868d7c3775d9bf1c50fe5b80787b2856bcc127fd6d41d2d61f9da029",
+          "parity/scene_state_snapshots.py": "bf968028911e73d50544a3609b4c714933ccbfab3e4877c718106c94aa542039",
+          "parity/editor_vcs_linked_file.py": "5c5cf3ae914f18d62de8928f9041eec1865dd064b7cb38db97e99a4d5eeda7f5"
+        },
+        "command": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "parity/csharp_reference.py",
+          "--mono-archive",
+          "tools/godot-mono/Godot_v4.8-stable_mono_macos.arm64.zip"
+        ],
+        "exit": 0,
+        "seconds": 1187,
+        "log": "csharp-reference-rerun.log",
+        "log_sha256": "25f9a26230c4fbecf28245bba9ef66b55e990da1eedf7a13ebafb33351639be5",
+        "report_sha256": "86d276de3953a8b6fefbbacc4f0138fcab66c6e4ce1d5f01a46d9e7363c28ce3"
+      }
+    }
+  ],
+  "export_summary": {
+    "probes_per_variant": 65,
+    "pck_sha256": "f1d474d97e7dfd14621604d57d692b8d94bb956398d065d454ee836673724135",
+    "debug_binding_uuid": "026C7432-0527-3048-A42C-14B9B8E7B2B1",
+    "release_binding_uuid": "E120BC9F-8E9A-3F4C-8E40-9ECF5BB896CB",
+    "packed_kotlin_sources": 0
+  },
+  "verified_products": {
+    "debug": {
+      "app": "binding/build/macos/KotlinPreview.app",
+      "pck_sha256": "f1d474d97e7dfd14621604d57d692b8d94bb956398d065d454ee836673724135",
+      "dylib_sha256": "27ca23498150d0af9c3f9ff2f5b9247b17e68be233e51892d3d428a0137635c2",
+      "dylib_uuid_report": "UUID: 026C7432-0527-3048-A42C-14B9B8E7B2B1 (arm64) /Users/brian/projects/MMORPG/godot-kotlin/binding/build/macos/KotlinPreview.app/Contents/Frameworks/libgodot_kotlin_binding.dylib",
+      "codesign_verify_exit": 0
+    },
+    "release": {
+      "app": "binding/build/macos-release/KotlinPreview.app",
+      "pck_sha256": "f1d474d97e7dfd14621604d57d692b8d94bb956398d065d454ee836673724135",
+      "dylib_sha256": "cca0534d1ff4b9d904ae728248f3b01e19e148c72f2e74c8f66204bcdfeba687",
+      "dylib_uuid_report": "UUID: E120BC9F-8E9A-3F4C-8E40-9ECF5BB896CB (arm64) /Users/brian/projects/MMORPG/godot-kotlin/binding/build/macos-release/KotlinPreview.app/Contents/Frameworks/libgodot_kotlin_binding.dylib",
+      "codesign_verify_exit": 0
+    }
+  },
+  "csharp_summary": {
+    "shared_runtime_probes": 36,
+    "identical_shared_trace_lines": 337,
+    "documented_language_specific_lines": {
+      "csharp": 33,
+      "kotlin": 33
+    },
+    "report_groups_with_passed_verdict": 209,
+    "dotnet_cli_version": "10.0.403"
+  },
+  "artifacts_sha256": {
+    "raw-logs.zip": "f57e10f8545f243f70ce005ecf5701340d33b3a36e4452c339b5f02b04789be1",
+    "csharp-reference.json": "86d276de3953a8b6fefbbacc4f0138fcab66c6e4ce1d5f01a46d9e7363c28ce3"
+  }
+}

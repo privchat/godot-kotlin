@@ -1567,11 +1567,11 @@ def read_paths(root, paths, *, exact_parents=False):
 def build_csharp_fixture(engine, project, root, dotnet, launch):
     assembly = "LinkedPullProbe"
     (project / (assembly + ".csproj")).write_text(
-        '<Project Sdk="Godot.NET.Sdk/4.8.0-beta.3">\n'
+        '<Project Sdk="Godot.NET.Sdk/4.8.0">\n'
         '<PropertyGroup><TargetFramework>net10.0</TargetFramework>'
         '<EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup>\n</Project>\n')
     packages = engine.parents[1] / "Resources/GodotSharp/Tools/nupkgs"
-    assert (packages / "Godot.NET.Sdk.4.8.0-beta.3.nupkg").is_file()
+    assert (packages / "Godot.NET.Sdk.4.8.0.nupkg").is_file()
     (project / "NuGet.Config").write_text(
         f'<configuration><packageSources><clear/><add key="Godot" value={quoteattr(str(packages))}/>'
         '</packageSources></configuration>\n')

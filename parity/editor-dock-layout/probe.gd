@@ -11,6 +11,7 @@ const PREFIX = "CSHARP_EDITOR_DOCK_LAYOUT_"
 var first: EditorDock
 var second: EditorDock
 var phase := ""
+var layout_applied := false
 
 
 func _enter_tree() -> void:
@@ -47,6 +48,10 @@ func _unregister() -> bool:
 	first = null
 	second = null
 	return freed
+
+
+func _set_window_layout(_configuration: ConfigFile) -> void:
+	layout_applied = true
 
 
 func _exit_tree() -> void:
@@ -89,8 +94,18 @@ func _saved(a: String, b: String, before_a: int, before_b: int) -> bool:
 
 
 func _run() -> void:
-	for frame in range(15):
+	var filesystem := EditorInterface.get_resource_filesystem()
+	# The scan applies the saved layout and schedules deferred editor work.
+	var settled_frames := 0
+	for frame in range(480):
+		var ready := not filesystem.is_scanning() and (phase == "save" or layout_applied)
+		settled_frames = settled_frames + 1 if ready else 0
+		if settled_frames >= 60:
+			break
 		await get_tree().process_frame
+	if settled_frames < 60:
+		_finish("layout_ready=false")
+		return
 	match phase:
 		"save":
 			var cfg := _config()
