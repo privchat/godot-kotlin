@@ -139,7 +139,7 @@ def verify(engine, binding_project, logs, work, *, managed=False, extra_env=None
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env.pop("GODOT_KOTLIN_EDITOR_PROBE", None)
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
-    expected_version = "4.8.beta3." + ("mono." if managed else "") + "official.c51ff06e8"
+    expected_version = "4.8.stable." + ("mono." if managed else "") + "official.6b1d9928d"
     require(version.startswith(expected_version), f"wrong engine {version}")
     runtime_engine = runtime_engine or engine
     config = project_config(managed)

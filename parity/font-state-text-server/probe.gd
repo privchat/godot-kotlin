@@ -87,6 +87,10 @@ func _run() -> void:
 
 	var native_weight := primary.font_get_weight(issued)
 	var native_stretch := primary.font_get_stretch(issued)
+	var native_keep_rounding := primary.font_get_keep_rounding_remainders(issued)
+	for cell in cells:
+		if cell["key"] == "keep_rounding":
+			cell["value"] = not native_keep_rounding
 
 	# ---- phase 1: the answered-empty state, in table order ------------------------------------------------------
 	# Each answer is kept rather than discarded: the seven discriminating rows are read out of this same pass, because a
@@ -134,9 +138,9 @@ func _run() -> void:
 	var native_untouched := primary.font_get_weight(issued) == native_weight \
 		and primary.font_get_stretch(issued) == native_stretch \
 		and native_weight == 400 and native_stretch == 100 \
-		and primary.font_get_keep_rounding_remainders(issued) \
+		and primary.font_get_keep_rounding_remainders(issued) == native_keep_rounding \
 		and server.font_get_weight(issued) == 700 and server.font_get_stretch(issued) == 125 \
-		and not server.font_get_keep_rounding_remainders(issued)
+		and server.font_get_keep_rounding_remainders(issued) != native_keep_rounding
 
 	# ---- a freed row, and a handle that takes its slot ---------------------------------------------------------
 	server.font_set_weight(b, 333)

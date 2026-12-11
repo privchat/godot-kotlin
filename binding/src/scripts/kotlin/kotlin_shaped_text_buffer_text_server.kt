@@ -60,10 +60,10 @@ class KotlinShapedTextBufferTextServer : TextServerExtension() {
     // The argument values `_shaped_text_add_string` and `_shaped_text_add_object` must arrive with for the fixture to
     // answer true. Holding them here (rather than as literals in each virtual) is what lets the driver perturb one
     // argument per call and still expect the unperturbed call to succeed.
-    fun kotlin_expect(text: String, fonts: List<RID>, size: Long, features: Map<String, Any?>, language: String,
+    fun kotlin_expect(text: String, fontIds: List<Long>, size: Long, features: Map<String, Long>, language: String,
         meta: Any?, key: Any?, objSize: Vector2, align: Long, length: Long, baseline: Double) {
         expects["text"] = text
-        expects["fonts"] = fonts
+        expects["font_ids"] = fontIds
         expects["size"] = size
         expects["features"] = features
         expects["language"] = language
@@ -200,10 +200,11 @@ class KotlinShapedTextBufferTextServer : TextServerExtension() {
     // `text_server_extension.cpp:1309`: seven arguments, of which one is a `typedarray::RID`, one a `Dictionary` and
     // one a bare `Variant`. Answering true only for the exact tuple the driver sends makes every one of those seven
     // an observable.
-    fun _shaped_text_add_string(rid: RID, text: String, fonts: List<RID>, size: Long,
-        features: Map<String, Any?>, language: String, meta: Any?): Boolean {
+    fun _shaped_text_add_string(rid: RID, text: String, fonts: Any?, size: Long,
+        features: Any?, language: String, meta: Any?): Boolean {
         asked.add("add_string")
-        val ok = row(rid) != null && text == expects["text"] && fonts == expects["fonts"] && size == expects["size"] &&
+        val fontIds = (fonts as? List<*>)?.map { (it as? RID)?.id }
+        val ok = row(rid) != null && text == expects["text"] && fontIds == expects["font_ids"] && size == expects["size"] &&
             features == expects["features"] && language == expects["language"] && meta == expects["meta"]
         if (!ok) {
             falses++
@@ -313,9 +314,10 @@ class KotlinShapedTextBufferTextServer : TextServerExtension() {
 
     // The one `Array` in the block (`:1254`): a `GDVIRTUAL_CALL` with no return slot, so the only witness is the
     // element list the script saw.
-    fun _shaped_text_set_bidi_override(rid: RID, override: List<Any?>) {
+    fun _shaped_text_set_bidi_override(rid: RID, override: Any?) {
         asked.add("bidi=")
-        row(rid)?.put("bidi", override)
+        val entries = override as? List<*> ?: run { falses++; return }
+        row(rid)?.put("bidi", entries)
         sets++
     }
 

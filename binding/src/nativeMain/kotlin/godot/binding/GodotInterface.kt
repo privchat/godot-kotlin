@@ -6,7 +6,7 @@ import kotlinx.cinterop.*
 /**
  * Loading of Godot's GDExtension interface functions.
  *
- * Every proc name and signature comes from `gdextension_interface.h` (Godot 4.8-beta3, MIT);
+ * Every proc name and signature comes from `gdextension_interface.h` (Godot 4.8-stable, MIT);
  * see docs/GDEXTENSION_ABI_4.8-BETA2.md for line references (enumerated against the 4.8-beta2 header).
  */
 @OptIn(ExperimentalForeignApi::class)

@@ -17,9 +17,13 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
+TOOLS_LOCK = ROOT / "tools.lock.json"
+PINNED_TOOLS = json.loads(TOOLS_LOCK.read_text())
 BINDING = ROOT / "binding"
 PROJECT = ROOT / "test-project"
 ENGINE = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
+ENGINE_CONFIG = PINNED_TOOLS["godot_release"].replace("-", ".")
+ENGINE_COMMIT = PINNED_TOOLS["engine_commit"][:9]
 BUILT = BINDING / "build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib"
 DEPLOYED = PROJECT / "addons/godot-kotlin/bin/debug" / BUILT.name
 LIB_NAME = BUILT.name
@@ -522,7 +526,7 @@ def verify_native_extension_coexistence():
             '[configuration]\nentry_symbol="coexistence_fixture_init"\ncompatibility_minimum="4.8"\n'
             '[libraries]\nmacos.arm64="res://libcoexistence.dylib"\n')
         execute(["xcrun", "clang", "-dynamiclib", "-arch", "arm64",
-                 "-I", str(ROOT / "godot-api/4.8-beta3"),
+                 "-I", str(ROOT / "godot-api" / PINNED_TOOLS["godot_release"]),
                  str(ROOT / "parity/native_coexistence_fixture.c"), "-o", str(project / "libcoexistence.dylib")],
                 "native-coexistence-build")
         env = os.environ.copy()
@@ -629,7 +633,7 @@ def verify_phase1l_registry(output, registry_path):
                           for pair in descriptor.findall(file.read_text())], "generated class bases")
     if set(bases) != set(classes):
         raise RuntimeError("regression-1l: generated base descriptors do not match the registered classes")
-    api = json.loads((ROOT / "godot-api/4.8-beta3/extension_api.json").read_text())
+    api = json.loads((ROOT / "godot-api" / PINNED_TOOLS["godot_release"] / "extension_api.json").read_text())
     api_types = {row["name"]: row["api_type"] for row in api["classes"]}
     if not set(bases.values()) <= api_types.keys():
         raise RuntimeError("regression-1l: generated descriptor uses an unknown engine base")
@@ -4361,11 +4365,12 @@ ENGINE_SOURCE = Path(os.environ.get("GODOT_KOTLIN_ENGINE_SOURCE", ROOT.parent / 
 # refuse. P5-348b moved the last two: reading a `#ifndef` as an `#if` had demoted six call sites that the ordinary
 # build compiles in (`SkeletonModifier3D._process_modification`, `TextServerExtension._format_number`/`_parse_number`/
 # `_percent_sign`, `XRInterfaceExtension._get_projection_for_view`/`_get_transform_for_view`).
+# 4.8-stable adds the module-only TextServerExtension._font_validate call at text_server_extension.cpp:529.
 VIRTUAL_CENSUS_BASELINE = {
-    "denominator": 1114,
+    "denominator": 1115,
     "buckets": {"bound-not-called": 254, "engine-calls-it": 563, "engine-calls-it-editor-hint-only": 2,
-                "engine-calls-it-editor-or-module-only": 295},
-    "triggerableDistinctNames": 764,
+                "engine-calls-it-editor-or-module-only": 296},
+    "triggerableDistinctNames": 765,
     "productReachableDistinctNames": 495,
 }
 # A `#if` clause every default product build satisfies, so code behind it ships everywhere. `DISABLE_DEPRECATED` is
@@ -9468,7 +9473,7 @@ def verify_editor_translation():
         shutil.rmtree(work, ignore_errors=True)
     semantics = re.search(r"EDITOR_TRANSLATION_SEMANTICS .*", out).group(0)
     (LOGS / "customize-strings-semantics.txt").write_text(
-        "EditorTranslationParserPlugin._customize_strings on the locked 4.8-beta3 (c51ff06e)\n"
+        f"EditorTranslationParserPlugin._customize_strings on the locked {ENGINE_CONFIG} ({ENGINE_COMMIT})\n"
         "signature (extension_api.json): _customize_strings(strings: typedarray::PackedStringArray) -> typedarray::PackedStringArray, const\n"
         "declaration: editor/translations/editor_translation_parser.h:45 GDVIRTUAL1RC(TypedArray<PackedStringArray>, _customize_strings, TypedArray<PackedStringArray>)\n"
         "call: editor_translation_parser.cpp:93-108 — new_strings built from the parsed list, GDVIRTUAL_CALL(_customize_strings, new_strings, new_strings),\n"
@@ -9753,7 +9758,7 @@ def verify_editor_scene_importer():
     twin = re.search(r"EDITOR_SCENE_TWIN .*", out)
     if twin:
         (LOGS / "scene-import-options-semantics.txt").write_text(
-            "EditorSceneFormatImporter._import_scene(path, flags, options) on the locked 4.8-beta3 (c51ff06e)\n"
+            f"EditorSceneFormatImporter._import_scene(path, flags, options) on the locked {ENGINE_CONFIG} ({ENGINE_COMMIT})\n"
             "signature (extension_api.json): _import_scene(path: String, flags: int, options: Dictionary) -> Object\n"
             "call: editor/import/3d/resource_importer_scene.cpp:72-80 — options_dict is a NEW Dictionary filled per call\n"
             "      from the importer's HashMap<StringName, Variant> p_options (options_dict[key] = value: Variant copies, so a\n"
@@ -13117,9 +13122,8 @@ MACOS_RELEASE_PRESET = "macOS Release"
 MACOS_RELEASE_APP = BINDING / "build/macos-release/KotlinPreview.app"
 RELEASE_BUILT = BINDING / "build/bin/macosArm64/releaseShared/libgodot_kotlin_binding.dylib"
 RELEASE_DEPLOYED = PROJECT / "addons/godot-kotlin/bin/release" / RELEASE_BUILT.name
-# The engine looks for GODOT_VERSION_FULL_CONFIG as the directory name: on beta2 the first install to the
-# longer "4.8.beta2.official" was not found; beta3's shipped version.txt reads "4.8.beta3" (setup.json).
-TEMPLATE_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3"
+# Export templates are installed under GODOT_VERSION_FULL_CONFIG, without the build flavor or commit.
+TEMPLATE_DIR = Path.home() / "Library/Application Support/Godot/export_templates" / ENGINE_CONFIG
 CLEANUP_CELLS = ("instances_alive", "script_refs_held", "pending_release", "owned_live",
                  "conn_live", "conn_handout_live", "cb_held_live")
 
@@ -13809,7 +13813,7 @@ DESKTOP_TARGETS = {
                 "entry_check": None},
 }
 DESKTOP_TEMPLATES = ROOT / "tools/desktop-templates"
-TEMPLATE_TPZ = ROOT / "tools/Godot_v4.8-beta3_export_templates.tpz"
+TEMPLATE_TPZ = ROOT / "tools" / PINNED_TOOLS["required"]["export_templates"]["name"]
 
 # What running these products needs, and why this host cannot: written into every export summary so the gap is the
 # record's own field, not a sentence somewhere else.
@@ -14934,8 +14938,6 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
     return record
 
 
-TOOLS_LOCK = ROOT / "tools.lock.json"
-TEMPLATES_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3"
 
 
 def find_locked_archives(source, lock):
@@ -14994,6 +14996,50 @@ def verify_macos_export_template(template):
     return archive_sha, member_sha
 
 
+def install_locked_editor(archive):
+    """Install an editor from an archive already verified against the tools lock."""
+    tools = ROOT / "tools"
+    editor = tools / "Godot.app"
+    app_binary = Path("Contents/MacOS/Godot")
+    expected = f"{ENGINE_CONFIG}.official.{ENGINE_COMMIT}"
+
+    def editor_version(app):
+        result = subprocess.run([str(app / app_binary), "--headless", "--version"],
+                                check=True, text=True, capture_output=True)
+        return result.stdout.strip()
+
+    def verify_signature(app):
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)],
+                       check=True, capture_output=True)
+
+    installed_version = editor_version(editor) if editor.exists() else None
+    if installed_version != expected:
+        with tempfile.TemporaryDirectory(prefix="godot-setup-", dir=tools) as staging:
+            subprocess.run(["ditto", "-x", "-k", str(archive), staging], check=True)
+            staged_editor = Path(staging) / editor.name
+            verify_signature(staged_editor)
+            actual = editor_version(staged_editor)
+            if actual != expected:
+                raise RuntimeError(f"setup: expected Godot {expected}, found {actual}")
+            previous = None
+            if installed_version is not None:
+                if not re.fullmatch(r"[a-zA-Z0-9.]+", installed_version):
+                    raise RuntimeError(f"setup: cannot preserve existing editor version {installed_version!r}")
+                previous = tools / f"Godot.app-{installed_version}"
+                if previous.exists():
+                    raise RuntimeError(f"setup: previous editor path already exists: {previous}")
+                editor.rename(previous)
+            try:
+                staged_editor.rename(editor)
+            except OSError:
+                if previous is not None:
+                    previous.rename(editor)
+                raise
+    else:
+        verify_signature(editor)
+    return editor, expected
+
+
 def setup(source_dir):
     """P5-4: populate tools/ in a fresh checkout from archives in `source_dir`, verified against tools.lock.json.
 
@@ -15001,38 +15047,33 @@ def setup(source_dir):
     tools/Godot.app; the export-template archive is copied to tools/ and the macOS template is installed where the
     editor looks for it (only the files the desktop pipeline uses; an installed copy is kept if it is byte-identical).
     """
-    import zipfile
-    lock = json.loads(TOOLS_LOCK.read_text())
+    lock = PINNED_TOOLS
     source = Path(source_dir).expanduser().resolve()
     TOOLS = ROOT / "tools"
     TOOLS.mkdir(exist_ok=True)
     found = find_locked_archives(source, lock)
-    editor = TOOLS / "Godot.app"
-    if not editor.exists():
-        with zipfile.ZipFile(found["editor"]) as archive:
-            archive.extractall(TOOLS)
-        # zipfile drops the executable bit; restore it on the bundle's binaries
-        for binary in (editor / "Contents/MacOS").iterdir():
-            binary.chmod(0o755)
-    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(editor)], check=True, capture_output=True)
+    editor, expected = install_locked_editor(found["editor"])
     tpz = TOOLS / lock["required"]["export_templates"]["name"]
     if not tpz.exists() or digest(tpz) != lock["required"]["export_templates"]["sha256"]:
         shutil.copyfile(found["export_templates"], tpz)
-    TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+    TEMPLATE_DIR.mkdir(parents=True, exist_ok=True)
     installed = []
     with zipfile.ZipFile(tpz) as archive:
+        template_version = archive.read("templates/version.txt").decode().strip()
+        if template_version != ENGINE_CONFIG:
+            raise RuntimeError(f"setup: expected templates {ENGINE_CONFIG}, found {template_version}")
         for name in ("templates/version.txt", "templates/macos.zip"):
             data = archive.read(name)
-            target = TEMPLATES_DIR / name.split("/", 1)[1]
+            target = TEMPLATE_DIR / name.split("/", 1)[1]
             if not target.exists() or target.read_bytes() != data:
                 target.write_bytes(data)
                 installed.append(target.name)
     summary = {"editor": str(editor), "editor_zip_sha256": lock["required"]["editor"]["sha256"],
-               "templates_dir": str(TEMPLATES_DIR), "templates_written": installed,
-               "version": (TEMPLATES_DIR / "version.txt").read_text().strip()}
+               "editor_version": expected, "templates_dir": str(TEMPLATE_DIR), "templates_written": installed,
+               "version": (TEMPLATE_DIR / "version.txt").read_text().strip()}
     LOGS.mkdir(parents=True, exist_ok=True)
     (LOGS / "setup.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"setup: Godot.app (codesign ok), templates {summary['version']} at {TEMPLATES_DIR} "
+    print(f"setup: Godot.app (codesign ok), templates {summary['version']} at {TEMPLATE_DIR} "
           f"(written: {installed or 'already identical'})")
 
 

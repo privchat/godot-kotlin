@@ -68,7 +68,7 @@ def run_csharp(app, dotnet):
         run([str(dotnet), "build", "--no-incremental"], project, env)
         output = run([str(engine), "--headless", "--path", str(project), "--quit-after", "600",
                       "res://scene/scene_state_snapshot_probe.tscn"], project, env)
-        verify(output, "4.8.beta3.mono.official.c51ff06e8")
+        verify(output, "4.8.stable.mono.official.6b1d9928d")
 
 
 def run_kotlin(app):
@@ -90,7 +90,7 @@ def run_kotlin(app):
         env.pop("GODOT_KOTLIN_SCENE_STATE_CSHARP", None)
         output = run([str(engine), "--headless", "--path", str(project), "--quit-after", "600",
                       "res://scene/scene_state_snapshot_probe.tscn"], project, env)
-        verify(output, "4.8.beta3.official.c51ff06e8")
+        verify(output, "4.8.stable.official.6b1d9928d")
 
 
 def main():

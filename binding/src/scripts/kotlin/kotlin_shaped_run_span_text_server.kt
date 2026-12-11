@@ -67,8 +67,8 @@ class KotlinShapedRunSpanTextServer : TextServerExtension() {
     // The tuple `_shaped_set_span_update_font` must arrive with for this fixture to record a row. Armed separately
     // from the run rows because the write takes its own font list: the driver sends a two-element list here, which no
     // single run row ever holds.
-    fun kotlin_expect_update(fonts: List<RID>, size: Long, features: Map<String, Any?>) {
-        expects["fonts"] = fonts
+    fun kotlin_expect_update(fontIds: List<Long>, size: Long, features: Map<String, Long>) {
+        expects["font_ids"] = fontIds
         expects["size"] = size
         expects["features"] = features
         sets++
@@ -184,15 +184,19 @@ class KotlinShapedRunSpanTextServer : TextServerExtension() {
     // `:1367` — the block's only write, and the only virtual in this family with `typedarray::RID` plus `Dictionary`
     // arguments on a `void` return, so nothing but the ledger and the recorded row proves it ran. The row is written
     // only when the tuple matches what the driver armed, which makes each of the four arguments an observable.
-    fun _shaped_set_span_update_font(rid: RID, index: Long, fonts: List<RID>, size: Long,
-        features: Map<String, Any?>) {
+    fun _shaped_set_span_update_font(rid: RID, index: Long, fonts: Any?, size: Long,
+        features: Any?) {
         asked.add("update_font")
         val table = row(rid) ?: run { refused++; return }
-        if (fonts != expects["fonts"] || size != expects["size"] || features != expects["features"]) {
+        val fontRows = fonts as? List<*>
+        val fontIds = fontRows?.map { (it as? RID)?.id }
+        val featureRows = features as? Map<*, *>
+        if (fontRows == null || fontIds != expects["font_ids"] || size != expects["size"] ||
+            featureRows == null || featureRows != expects["features"]) {
             falses++
             return
         }
-        table["update:$index"] = listOf(fonts.size.toLong(), size, features.keys.sorted().joinToString("+"))
+        table["update:$index"] = listOf(fontRows.size.toLong(), size, featureRows.keys.filterIsInstance<String>().sorted().joinToString("+"))
         updates++
         sets++
     }

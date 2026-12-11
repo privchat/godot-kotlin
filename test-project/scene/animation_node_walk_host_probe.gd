@@ -74,8 +74,9 @@ func _nested(arm: String) -> void:
 	# NESTED, not GROUPED, is what the refusal tests: both child walkers compare against
 	# `STATE_MACHINE_TYPE_GROUPED` (:413, :445) before printing, and a GROUPED answer takes the rewrite route instead.
 	nested.state_machine_type = AnimationNodeStateMachine.STATE_MACHINE_TYPE_NESTED
-	# The machine needs no states of its own: the request is refused at the level whose answer *is* the machine, and
-	# nothing inside it is ever looked up.
+	# Path validation visits the terminal state before the child walker reaches the host refusal.
+	# Give validation a real leaf so the probe isolates the three intended refusal diagnostics.
+	nested.add_node(&"leaf", AnimationNodeAnimation.new())
 	walk.call("kotlin_answers", {"branch": nested.get_instance_id()})
 	# Only the stubbed cell hands out a playback, and only for the first prefix: `Walk/branch` must stay absent so the
 	# loop ends at the refusal rather than queueing another `_start_main`.

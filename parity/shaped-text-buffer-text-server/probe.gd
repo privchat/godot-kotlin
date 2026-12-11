@@ -115,7 +115,7 @@ func _run() -> void:
 	var unowned := primary.create_shaped_text()
 	var fa := primary.create_font()
 	var fb := primary.create_font()
-	for h in handles:
+	for h in handles.slice(0, 3):
 		server.call("kotlin_offer_shaped", h)
 
 	# ---- creation arguments, and the fourth request -------------------------------------------------------------------------
@@ -132,10 +132,12 @@ func _run() -> void:
 		and str(server.call("kotlin_created", a)) == "dir=2 ori=1" \
 		and str(server.call("kotlin_created", b)) == "dir=3 ori=0" \
 		and str(server.call("kotlin_created", c)) == "dir=2 ori=0" \
-		and str(server.call("kotlin_state")).contains("pending=2")
+		and str(server.call("kotlin_state")).contains("pending=0")
 	ledger.append("create")
 	var refused: bool = not server.create_shaped_text().is_valid() \
 		and str(server.call("kotlin_state")).contains("refused=1") and str(server.call("kotlin_state")).contains("pending=0")
+	for h in handles.slice(3):
+		server.call("kotlin_offer_shaped", h)
 	# The two non-zero seeds of the block, read on the same buffer for the same enum type: `:1232` leaves AUTO and
 	# `:1238` leaves LTR. That `b` was created INHERITED while these answer 0 and 1 is the point — the provider stores
 	# the creation arguments but declares no getter, so what the caller sees is the engine's seed, twice over.
@@ -146,7 +148,7 @@ func _run() -> void:
 		and _seed(server, b, "shaped_text_get_orientation", []) == TextServer.ORIENTATION_HORIZONTAL
 
 	# ---- the argument truth table -------------------------------------------------------------------------------------------
-	server.call("kotlin_expect", "Kotlin 形状", [fa, fb], 42, { "liga": 0, "dlig": 1 }, "zh_CN", 7,
+	server.call("kotlin_expect", "Kotlin 形状", [fa.get_id(), fb.get_id()], 42, { "liga": 0, "dlig": 1 }, "zh_CN", 7,
 		11, Vector2(16, 9), INLINE_ALIGNMENT_CENTER_TO, 2, -1.5)
 	ledger.append("add_string")
 	strings_exp += 1
@@ -191,7 +193,7 @@ func _run() -> void:
 	# defaults are `INLINE_ALIGNMENT_CENTER` (5), length 1 and baseline 0.0, and the string defaults are an empty
 	# feature Dictionary, an empty language and a nil meta. Expectations are re-armed to that spelling and both
 	# short-form calls must then be accepted.
-	server.call("kotlin_expect", "Kotlin 形状", [fa, fb], 42, {}, "", null,
+	server.call("kotlin_expect", "Kotlin 形状", [fa.get_id(), fb.get_id()], 42, {}, "", null,
 		11, Vector2(16, 9), INLINE_ALIGNMENT_CENTER, 1, 0.0)
 	ledger.append("add_object")
 	objects_exp += 1
@@ -210,11 +212,10 @@ func _run() -> void:
 		and foreign and resize_ok and resize_missing \
 		and str(server.call("kotlin_object", a, 11)) == "24.0,12.0,2,1,2.5" \
 		and str(server.call("kotlin_text", a)) == "Kotlin 形状" \
-		and _seed(server, a, "shaped_get_text", []) == ""
+		and primary.shaped_get_text(a) == ""
 	# `length` is the one field `shaped_text_resize_object` does not take (`:1321` has five parameters, `:1315` six), so
 	# the `1` in that row is the length the *defaults* push wrote, surviving a resize that rewrote the other three. The
-	# last clause is the borrowed-handle half of the claim: `_shaped_get_text` (`:1333`) is not declared here, so the
-	# engine reads its own empty buffer for a handle the script believes holds text.
+	# last clause is the borrowed-handle half of the claim: the native server still reads its empty buffer for the handle the script believes holds text.
 
 	# ---- per-buffer attributes ----------------------------------------------------------------------------------------------
 	var cells := [

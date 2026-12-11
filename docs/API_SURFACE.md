@@ -1,4 +1,6 @@
-# Engine API surface (macOS, Godot 4.8-beta3)
+# Engine API surface (macOS)
+
+The current generated API is pinned to Godot 4.8-stable. The workflow notes below retain the engine version of each linked acceptance run.
 
 官方 beta3 两端通过模拟 XRInterface 从公开接口与 XRController3D 调用触觉回调。验证动作文本、跟踪器名称及四个 Float64 参数精确交接，无主接口时控制器不派发，恢复原主接口并在注销时清空记录。本项验收覆盖无头回调路由。 [共享引擎实跑](../logs/development/beta3-p0-main-nested-ranges-xr-haptics/manifest.json)
 

@@ -10,7 +10,7 @@ import kotlin.time.TimeSource
 
 /** Times engine-to-Kotlin dispatch on each thread and publishes merged samples to Godot. */
 internal object ScriptProfiler {
-    private const val ENGINE = "c51ff06e8836a70ea905701c081bf94124dcd6ce"
+    private const val ENGINE = "6b1d9928daae3867beddb1110a99468b4b09cf34"
     // Keep ENGINE synchronized with tools.lock.json; parity/script_profiler.py checks it before running.
     // The pinned ScriptLanguage::ProfilingInfo is one StringName pointer followed by four uint64_t fields.
     // The dump omits internal_time, so use the engine's actual size as an additional write guard.

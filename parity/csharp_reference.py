@@ -3,9 +3,9 @@
 
   python3 parity/csharp_reference.py
 
-1. Provenance: tools/godot-mono/Godot_v4.8-beta3_mono_macos.arm64.zip must have the size and SHA-256 that GitHub
-   publishes for that asset of the official godotengine/godot-builds 4.8-beta3 release (tools/release-4.8-beta3.json,
-   the release API answer kept in the repository), and the unpacked Godot_mono.app must pass `codesign --verify`.
+1. Provenance: tools/godot-mono/Godot_v4.8-stable_mono_macos.arm64.zip must have the size and SHA-256 that GitHub
+   publishes for that asset of the official godotengine/godot-builds 4.8-stable release (tools/release-4.8-stable.json,
+   the asset provenance kept in the repository), and the unpacked Godot_mono.app must pass `codesign --verify`.
 2. Isolation: everything is built and run under WORK (outside the repository): the unpacked .NET editor, a copy of
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
@@ -40,8 +40,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "logs" / "development"
-ZIP = ROOT / "tools" / "godot-mono" / "Godot_v4.8-beta3_mono_macos.arm64.zip"
-RELEASE = ROOT / "tools" / "release-4.8-beta3.json"
+LOCK = json.loads((ROOT / "tools.lock.json").read_text())
+ZIP = ROOT / "tools" / "godot-mono" / f"Godot_v{LOCK['godot_release']}_mono_macos.arm64.zip"
+RELEASE = ROOT / "tools" / f"release-{LOCK['godot_release']}.json"
 SOURCE = ROOT / "parity" / "csharp-reference"
 DRIVERS = ROOT / "test-project" / "scene"
 WORK = Path(os.environ.get("GODOT_KOTLIN_CSHARP_WORK", ROOT.parent / "godot-kotlin-csharp-work")).resolve()
@@ -498,8 +499,8 @@ def provenance(archive):
     release = json.loads(RELEASE.read_text())
     asset = next(a for a in release["assets"] if a["name"] == ZIP.name)
     actual = sha256(archive)
-    record = {"asset": ZIP.name, "release": release["html_url"], "release_published_at": release["published_at"],
-              "uploader": asset["uploader"]["login"], "published_size": asset["size"], "published_digest": asset["digest"],
+    record = {"asset": ZIP.name, "release": release["html_url"], "release_date_utc": release.get("release_date_utc") or release["published_at"][:10],
+              "published_size": asset["size"], "published_digest": asset["digest"],
               "local_size": archive.stat().st_size, "local_sha256": actual, "download_url": asset["browser_download_url"]}
     record["matches"] = asset["digest"] == "sha256:" + actual and asset["size"] == record["local_size"]
     if not record["matches"]:
@@ -525,8 +526,7 @@ def unpack(archive, record):
     authority = [line.split("=", 1)[1] for line in signer.splitlines() if line.startswith("Authority=")]
     team = next((line.split("=", 1)[1] for line in signer.splitlines() if line.startswith("TeamIdentifier=")), "")
     binary = app / "Contents" / "MacOS" / "Godot"
-    lock = json.loads((ROOT / "tools.lock.json").read_text())
-    expected_version = lock["godot_release"].replace("-", ".") + ".mono.official." + lock["engine_commit"][:9]
+    expected_version = LOCK["godot_release"].replace("-", ".") + ".mono.official." + LOCK["engine_commit"][:9]
     version = subprocess.check_output([str(binary), "--headless", "--version"], text=True).strip()
     if version != expected_version:
         raise SystemExit(f"Expected {expected_version}, got {version!r}")

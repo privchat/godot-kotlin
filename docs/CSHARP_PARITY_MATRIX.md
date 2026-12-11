@@ -1,5 +1,17 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+当前验收目标为官方 Godot **4.8-stable**（`6b1d9928d`）。下文的 beta3 和更早结果按原被测版本保留。正式版结果见[验收记录](../logs/development/stable-4.8-baseline/README.md)，剩余项见 [TODO](../TODO.md#先决事项--正式版基线)。
+
+| 4.8-stable 已复验的工作流 | 证据 |
+|---|---|
+| 1.x 类型化 API | 手写方法哈希全部匹配。原生整数位宽使用相同驱动对照 Kotlin 和官方 .NET。 |
+| 1.15 脚本虚方法 | 正式版源码重算分母。字体状态、形状缓冲及 run／span 用例通过公开 TextServer 入口。 |
+| 3.x Inspector 数据 | 类型化对象元数据与 Inspector 资源剪贴板用例在 Kotlin 和官方 .NET 均通过。 |
+| 5.x 调试 | Godot 编辑器无头断点专项通过。 |
+| 7.1 自定义独立应用 | Kotlin Pack 的 Debug 和 Release 导出并从空目录无头运行通过。 |
+
+[逐项日志与报告](../logs/development/stable-4.8-baseline/README.md)
+
 超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
 
 终端调试器保留字节和 Int32 的合法端点，以及 Float32 的已表示值和原有无穷大。字节与 Int32 越界、浮点或向量分量转换溢出时拒绝显示错误快照。五个停点的 68 项 Watch 通过。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)

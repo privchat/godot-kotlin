@@ -150,7 +150,7 @@ def main():
             reference.LOGS / "official-standard-signature.log")
         stock.require(sign == 0, "Standard engine signature")
         version = subprocess.check_output([runtime, "--headless", "--version"], text=True).strip()
-        stock.require(version == "4.8.beta3.official.c51ff06e8", version)
+        stock.require(version == "4.8.stable.official.6b1d9928d", version)
         report["standard"] = {"version": version, "codesign_exit": sign, "sha256": stock.digest(runtime)}
         languages = ("csharp", "kotlin") if args.language == "both" else (args.language,)
         for language in languages:

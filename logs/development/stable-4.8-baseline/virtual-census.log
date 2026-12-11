@@ -1,0 +1,5 @@
+api_virtual_census: denominator=1115 engineBindPairs=1462 callSites=871 buckets={'bound-not-called': 254, 'engine-calls-it': 563, 'engine-calls-it-editor-hint-only': 2, 'engine-calls-it-editor-or-module-only': 296} boundOutsideDump=0
+  names the engine asks for: 765, of which a product can reach 495; a probe overrides 499 of them and merely names 6 more: _font_set_data, _font_set_data_ptr, _get_packet, _mix, _set_blend_shape_name, _set_vertex
+  behind the runtime editor flag: Container._get_allowed_size_flags_horizontal, Container._get_allowed_size_flags_vertical
+  wrote /Users/brian/projects/MMORPG/godot-kotlin/logs/development/api-virtual-census.json (1115 members)
+DEVELOPMENT_EXIT_CODE=0

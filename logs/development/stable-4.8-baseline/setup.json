@@ -1,0 +1,11 @@
+{
+  "editor": "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app",
+  "editor_zip_sha256": "dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a",
+  "editor_version": "4.8.stable.official.6b1d9928d",
+  "templates_dir": "/Users/brian/Library/Application Support/Godot/export_templates/4.8.stable",
+  "templates_written": [
+    "version.txt",
+    "macos.zip"
+  ],
+  "version": "4.8.stable"
+}

@@ -310,7 +310,7 @@ def verify(engine, logs, temp):
         ),
         "exports": {},
     }
-    require(report["godot"].startswith("4.8.beta3.official.c51ff06e8"), f"unexpected engine {report['godot']}")
+    require(report["godot"].startswith("4.8.stable.official.6b1d9928d"), f"unexpected engine {report['godot']}")
     for kind, flag, suffix in (
         ("debug", "--export-debug", ".pck"), ("release", "--export-release", ".pck"),
         ("pack", "--export-pack", ".pck"), ("zip", "--export-pack", ".zip"),

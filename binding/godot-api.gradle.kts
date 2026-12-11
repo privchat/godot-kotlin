@@ -1223,7 +1223,9 @@ fun ownedListElement(api: Map<String, ApiClass>, type: String): String? {
 
 /** P5-150 — the reference counted, wrapped element class of a resource-hint array type `typedarray::24/17:X`, or null. */
 fun resourceHintElement(api: Map<String, ApiClass>, type: String): String? {
-    val match = Regex("""^typedarray::24/17:([A-Za-z0-9_]+)$""").find(type) ?: return null
+    // Inspector exclusions (for example InputEvent,-InputEventShortcut) narrow editor selection.
+    // The positive class still describes the ownership and wrapper type of the accessor elements.
+    val match = Regex("""^typedarray::24/17:([A-Za-z0-9_]+)(?:,-[A-Za-z0-9_]+)*$""").find(type) ?: return null
     val element = match.groupValues[1]
     if (element !in knownObjectTypes || wrapperName(element) == null || !isRefCountedClass(api, element)) return null
     return element

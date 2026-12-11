@@ -20,8 +20,7 @@ from custom_export_platform import (
 )
 
 
-DEFAULT_TEMPLATE = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3/macos.zip"
-TEMPLATE_SHA256 = "9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7"
+DEFAULT_TEMPLATE = Path.home() / "Library/Application Support/Godot/export_templates/4.8.stable/macos.zip"
 RELEASE_BINDING = BINDING.parent.parent / "release" / BINDING.name
 FEATURES = "kotlin_pack,kotlin_macos_app"
 PAYLOAD_SCRIPT = """extends Node
@@ -237,9 +236,13 @@ def verify_tool_menu(engine, app, logs, temp):
 
 def verify(engine, template, logs, temp):
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
-    require(version == "4.8.beta3.official.c51ff06e8", f"unexpected Godot version {version}")
-    require(digest(template) == TEMPLATE_SHA256, "input template differs from the pinned archive")
-    report = {"godot": version, "engine_sha256": digest(engine), "template_sha256": TEMPLATE_SHA256, "apps": {}}
+    require(version == "4.8.stable.official.6b1d9928d", f"unexpected Godot version {version}")
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from dev import verify_macos_export_template
+
+    _, template_sha256 = verify_macos_export_template(template)
+    report = {"godot": version, "engine_sha256": digest(engine), "template_sha256": template_sha256, "apps": {}}
     runtime = temp / "runtime"
     runtime.mkdir()
     for variant, debug, binding in (("debug", True, BINDING), ("release", False, RELEASE_BINDING)):
@@ -280,7 +283,7 @@ def verify(engine, template, logs, temp):
     bad_template.write_bytes(b"intentionally incompatible")
     report["rejections"] = {}
     for case, opts, debug, archive, diagnostic in (
-        ("missing-template", {}, True, temp / "missing.zip", "require the official Godot 4.8-beta3 macos.zip"),
+        ("missing-template", {}, True, temp / "missing.zip", "require the official Godot 4.8-stable macos.zip"),
         ("wrong-template", {}, True, bad_template, "template SHA-256 mismatch"),
         ("missing-runtime", {"missing_release": True}, False, template, "runtime is missing"),
         ("broken-runtime", {"broken_release": True}, False, template, "requires a thin arm64 executable and Kotlin dylib"),

@@ -1,0 +1,5 @@
+script profiler capacity: hottest Kotlin method retained in one ABI slot; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/script-profiler-capacity.log
+INHERITED_PROFILER_CONTRACT declarations=3 inherited_calls=3,99 overrides=2 constrained_slots=3
+DIRECT_PROFILER_CONTRACT declarations=7 named=3 throwing=1 direct_and_engine=2
+script profiler: frame samples, exact main/worker counts, in-flight restart, and ABI capacity passed
+DEVELOPMENT_EXIT_CODE=0

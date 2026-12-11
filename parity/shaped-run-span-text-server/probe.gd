@@ -130,7 +130,10 @@ func _arm_run(server: TextServerExtension, rid: RID, count: int, index: int, tex
 
 func _arm_update(server: TextServerExtension, fonts: Array, size: int, features: Dictionary) -> void:
 	sets_exp += 1
-	server.call("kotlin_expect_update", fonts, size, features)
+	var font_ids: Array[int] = []
+	for font: RID in fonts:
+		font_ids.append(font.get_id())
+	server.call("kotlin_expect_update", font_ids, size, features)
 
 
 func _ledger_of(server: TextServerExtension) -> String:
@@ -270,7 +273,7 @@ func _run() -> void:
 	# `Vector2i` pair is here because its seed is an empty vector — indistinguishable from an answered zero, which is
 	# exactly why the answering fixture is armed with non-zero components and this twin is not.
 	var quiet_seeds: bool = _seed(quiet, q, "shaped_get_run_object", [0]) == null \
-		and _seed(quiet, q, "shaped_get_run_count", [0]) == 0 \
+		and _seed(quiet, q, "shaped_get_run_count", []) == 0 \
 		and _seed(quiet, q, "shaped_get_run_range", [0]) == Vector2i(0, 0) \
 		and _seed(quiet, q, "shaped_get_run_glyph_range", [0]) == Vector2i(0, 0) \
 		and _seed(quiet, q, "shaped_get_run_font_size", [0]) == 0 \

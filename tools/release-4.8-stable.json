@@ -1,0 +1,13 @@
+{
+  "html_url": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+  "asset_listing_url": "https://github.com/godotengine/godot-builds/releases/expanded_assets/4.8-stable",
+  "release_date_utc": "2026-12-10",
+  "assets": [
+    {
+      "name": "Godot_v4.8-stable_mono_macos.arm64.zip",
+      "size": 96933994,
+      "digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "browser_download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip"
+    }
+  ]
+}

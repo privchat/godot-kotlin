@@ -123,7 +123,7 @@ def main():
     print(result.stdout, end="")
     print(f"PREVIEW_PROCESS exit={result.returncode}")
     markers = [line for line in result.stdout.splitlines() if line.startswith("PREVIEW_")]
-    return int(result.returncode != 0 or "4.8.beta3.official.c51ff06e8" not in result.stdout
+    return int(result.returncode != 0 or "4.8.stable.official.6b1d9928d" not in result.stdout
                or markers != PREVIEW_TRACE
                or re.search(r"(?:SCRIPT )?ERROR:|ObjectDB instances leaked", result.stdout) is not None)
 

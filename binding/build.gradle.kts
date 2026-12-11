@@ -62,7 +62,8 @@ val editorCompletionPluginJar = tasks.register<Jar>("editorCompletionPluginJar")
 // The one pin of the Godot API this build targets, read by both applied scripts below: `godot-api.gradle.kts`
 // generates the engine API from `godot-api/<version>/extension_api.json`, and `script-tables.gradle.kts` reads the
 // same dump's class names to refuse a `@GlobalClass` that would shadow an engine class (P1-8).
-extra["godotApiVersion"] = "4.8-beta3"
+val godotToolLock = groovy.json.JsonSlurper().parse(rootProject.file("../tools.lock.json")) as Map<*, *>
+extra["godotApiVersion"] = godotToolLock["godot_release"] as String
 
 // P5-3 — the Godot project this build serves. Defaults to this repository's test project; a game passes its own
 // (`-Pgodot.project=<dir> -Pgodot.scripts=<dir> -Pgodot.buildDir=<dir>`): the Kotlin sources are read from
@@ -102,7 +103,7 @@ tasks.named("generateScriptTables") {
     inputs.dir(debugLambdaOutput)
 }
 
-// B4 — the engine-facing API is generated from the pinned `godot-api/4.8-beta3/extension_api.json`, never from a
+// B4 — the engine-facing API is generated from the pinned `godot-api/<release>/extension_api.json`, never from a
 // hand-written mirror table. `godot-api.gradle.kts` registers `verifyEngineApi` (the build fails when a
 // hand-written `("Class", "method", hash)` triple in `src/nativeMain` disagrees with the dump) and
 // `generateEngineApi` (the typed `godot.api` members, plus `logs/development/api-coverage.json`). It is a

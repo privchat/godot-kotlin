@@ -43,7 +43,7 @@ def main():
     if args.kotlin and not args.window:
         parser.error("--kotlin requires --window")
     version = subprocess.check_output([ENGINE, "--version"], text=True).strip()
-    if version != "4.8.beta3.official.c51ff06e8":
+    if version != "4.8.stable.official.6b1d9928d":
         raise RuntimeError(f"wrong editor version: {version}")
     if args.kotlin:
         subprocess.run([sys.executable, ROOT / "dev.py", "build"], cwd=ROOT, check=True)

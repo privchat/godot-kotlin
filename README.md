@@ -2,7 +2,7 @@
 
 用 **Kotlin** 在 Godot 中编写游戏逻辑、场景脚本和编辑器工具。项目以 Kotlin/Native 和 GDExtension 将绑定与游戏脚本编译为原生库。游戏运行和导出产物无需 JVM，构建机使用 JDK 和 Gradle。
 
-**当前为集成预览，支持 macOS Apple Silicon。** 构建与验收基线为官方 **Godot 4.8-beta3**（引擎提交 `c51ff06e8`），由 [工具锁](tools.lock.json) 固定。可以在这一配置下编写游戏、开发编辑器工具及无头导出。这里按开发者工作流列出能力和适用范围。逐签名、逐回调的验收入口见 [API 清单](docs/API_SURFACE.md) 和 [C# 能力矩阵](docs/CSHARP_PARITY_MATRIX.md)。
+**当前为集成预览，支持 macOS Apple Silicon。** 构建目标为官方 **Godot 4.8-stable**（引擎提交 `6b1d9928d`），由 [工具锁](tools.lock.json) 固定。正式版验收进度见 [TODO](TODO.md)。下列工作流保留各自已验收的引擎版本和证据。这里按开发者工作流列出能力和适用范围。逐签名、逐回调的验收入口见 [API 清单](docs/API_SURFACE.md) 和 [C# 能力矩阵](docs/CSHARP_PARITY_MATRIX.md)。
 
 - [快速开始](#快速开始)
 - [按模块查看能力](#按模块查看能力)
@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-准备 Apple Silicon Mac、Xcode 工具链、Python 3 和 JDK 17+。把 [工具锁](tools.lock.json) 指定的官方编辑器和导出模板归档放进同一目录，再在仓库根目录执行以下命令。
+准备 Apple Silicon Mac、Xcode 工具链、Python 3 和 JDK 17+。把 [工具锁](tools.lock.json) 指定的官方编辑器和导出模板归档放进同一目录，再在仓库根目录执行以下命令。完整验收还需检出工具锁记录的 Godot 源码提交，默认读取相邻的 `godot` 目录，也可用 `ci.py --engine-source` 指向对应源码。
 
 ```sh
 python3 dev.py setup --from /path/to/archives
