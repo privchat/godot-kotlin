@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "base_commit": "66e4f3e49c21477192d1eb2538503a1c2ef6b5b8",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/rd-texture-bridge-ordering.patch": "17571edda528c075d4fd5b1b20c91697bcb761387dc12d3e630f6ba9d4833de0",
+    "binding/src/scripts/kotlin/kotlin_rd_texture_bridge.kt": "3e14b8ba4654ca6ecc68dc04af5da0f1c7a7c06b5c7c32a4fb2119ef58f3277e",
+    "test-project/scripts/kotlin_rd_texture_bridge.kt": "3e14b8ba4654ca6ecc68dc04af5da0f1c7a7c06b5c7c32a4fb2119ef58f3277e",
+    "test-project/scripts/kotlin_rd_texture_bridge.kt.uid": "4b2d4d0c1d3b9c4e53b23d2b4d21ee42f7bd8754cd78c31d2e53f22d6c275bc0",
+    "parity/rd-texture-bridge/probe.gd": "92a1b0eef93f81f1da426711f01ee709ea069b0fa65201494d0256039da30983",
+    "parity/rd-texture-bridge/run.py": "91c4a822d6e416d77876fac05aadf3906067e2df08c04fa642840511ef67355d",
+    "parity/csharp-reference/scripts/RdTextureBridgeReference.cs": "94cdb39bb2bbf55e391d1401408fe0b71b04688ebdd4b2ba59b7a952584abb75",
+    "parity/passive_tooltip_matrix.py": "6b589b3a9c8a8096ead8159e55f398dd8b407e9de4d2abf6d03727f5495330c2"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "828cb9869cd797e46e6bf8c7cfb847f75084f7f23c4b7f06b7c9621f4ea7a8e8",
+      "product_dylib_sha256": "f3c59f2b7c09d3655a43a41a81da07074773fa705ad97672bcf09ac5ece7bc72",
+      "dylib_uuid": "BF276656-D31A-3937-B723-F094266A8FA8",
+      "deployed_dylib_sha256": "c408e4c10fc69a9896ee383dd2bb214633cb1e98c9a5d8f3ad5cadc1e088c875",
+      "project_state": "c637734e52eed5b6c0fcbe3c93d23b205fa802f3171b48819297f9a9ec5a8f24",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: project 6328da15f0f4abd1 against a current c637734e52eed5b6 \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "828cb9869cd797e46e6bf8c7cfb847f75084f7f23c4b7f06b7c9621f4ea7a8e8",
+      "product_dylib_sha256": "f94443667ff7b2b01b8914f469b812d33c666074caa215e073585e03efbfae0a",
+      "dylib_uuid": "4D1A9DCD-3C8F-334F-8046-977107D93099",
+      "deployed_dylib_sha256": "6cff900e435fa37d1d6c4530e60857207605394f49d69054eef93b10b429b9ba",
+      "project_state": "c637734e52eed5b6c0fcbe3c93d23b205fa802f3171b48819297f9a9ec5a8f24",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3328 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_packed_mesh_surfaces": {
+    "editor": "4.8.stable.mono.official.6b1d9928d",
+    "sdk": "10.0.403",
+    "kotlin_exit": 0,
+    "csharp_exit": 0,
+    "runtime_unchanged": true
+  },
+  "headless_logs_sha256": "0efeab6747956c0e4e1b8c3c9fa6cd1d07eed72c766ca35fdc44ee6df390dc5a"
+}

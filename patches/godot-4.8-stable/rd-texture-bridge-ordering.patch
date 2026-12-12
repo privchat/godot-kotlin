@@ -1,0 +1,178 @@
+--- a/scene/resources/texture_rd.cpp
++++ b/scene/resources/texture_rd.cpp
+@@ -33,8 +33,20 @@
+ 
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
++#include "core/os/thread.h"
+ #include "servers/rendering/rendering_device.h"
+ #include "servers/rendering/rendering_server.h"
++
++static void _notify_rd_texture_changed(Resource *p_texture) {
++	if (Thread::is_main_thread()) {
++		p_texture->notify_property_list_changed();
++		p_texture->emit_changed();
++	} else {
++		// Resource consumers such as TextureRect can only update on the main thread.
++		callable_mp(static_cast<Object *>(p_texture), &Object::notify_property_list_changed).call_deferred();
++		callable_mp(p_texture, &Resource::emit_changed).call_deferred();
++	}
++}
+ 
+ ////////////////////////////////////////////////////////////////////////////
+ // Texture2DRD
+@@ -79,19 +91,23 @@
+ void Texture2DRD::set_texture_rd_rid(RID p_texture_rd_rid) {
+ 	ERR_FAIL_NULL(RS::get_singleton());
+ 
+-	if (p_texture_rd_rid.is_valid()) {
+-		RS::get_singleton()->call_on_render_thread(callable_mp(this, &Texture2DRD::_set_texture_rd_rid).bind(p_texture_rd_rid));
+-	} else if (texture_rid.is_valid()) {
+-		RS::get_singleton()->free_rid(texture_rid);
+-		texture_rid = RID();
++	RS::get_singleton()->call_on_render_thread(callable_mp(this, &Texture2DRD::_set_texture_rd_rid).bind(p_texture_rd_rid));
++}
++
++void Texture2DRD::_set_texture_rd_rid(RID p_texture_rd_rid) {
++	if (p_texture_rd_rid.is_null()) {
++		if (texture_rid.is_null()) {
++			return;
++		}
++		RS::get_singleton()->free_rid(texture_rid);
++		texture_rid = RID();
++		texture_rd_rid = RID();
+ 		size = Size2i();
+ 
+-		notify_property_list_changed();
+-		emit_changed();
+-	}
+-}
+-
+-void Texture2DRD::_set_texture_rd_rid(RID p_texture_rd_rid) {
++		_notify_rd_texture_changed(this);
++		return;
++	}
++
+ 	ERR_FAIL_NULL(RD::get_singleton());
+ 	ERR_FAIL_COND(!RD::get_singleton()->texture_is_valid(p_texture_rd_rid));
+ 
+@@ -111,8 +127,7 @@
+ 		texture_rid = RS::get_singleton()->texture_rd_create(p_texture_rd_rid);
+ 	}
+ 
+-	notify_property_list_changed();
+-	emit_changed();
++	_notify_rd_texture_changed(this);
+ }
+ 
+ RID Texture2DRD::get_texture_rd_rid() const {
+@@ -182,22 +197,26 @@
+ void TextureLayeredRD::set_texture_rd_rid(RID p_texture_rd_rid) {
+ 	ERR_FAIL_NULL(RS::get_singleton());
+ 
+-	if (p_texture_rd_rid.is_valid()) {
+-		RS::get_singleton()->call_on_render_thread(callable_mp(this, &TextureLayeredRD::_set_texture_rd_rid).bind(p_texture_rd_rid));
+-	} else if (texture_rid.is_valid()) {
+-		RS::get_singleton()->free_rid(texture_rid);
+-		texture_rid = RID();
++	RS::get_singleton()->call_on_render_thread(callable_mp(this, &TextureLayeredRD::_set_texture_rd_rid).bind(p_texture_rd_rid));
++}
++
++void TextureLayeredRD::_set_texture_rd_rid(RID p_texture_rd_rid) {
++	if (p_texture_rd_rid.is_null()) {
++		if (texture_rid.is_null()) {
++			return;
++		}
++		RS::get_singleton()->free_rid(texture_rid);
++		texture_rid = RID();
++		texture_rd_rid = RID();
+ 		image_format = Image::FORMAT_MAX;
+ 		size = Size2i();
+ 		layers = 0;
+ 		mipmaps = 0;
+ 
+-		notify_property_list_changed();
+-		emit_changed();
+-	}
+-}
+-
+-void TextureLayeredRD::_set_texture_rd_rid(RID p_texture_rd_rid) {
++		_notify_rd_texture_changed(this);
++		return;
++	}
++
+ 	ERR_FAIL_NULL(RD::get_singleton());
+ 	ERR_FAIL_COND(!RD::get_singleton()->texture_is_valid(p_texture_rd_rid));
+ 
+@@ -238,8 +257,7 @@
+ 
+ 	image_format = RS::get_singleton()->texture_get_format(texture_rid);
+ 
+-	notify_property_list_changed();
+-	emit_changed();
++	_notify_rd_texture_changed(this);
+ }
+ 
+ RID TextureLayeredRD::get_texture_rd_rid() const {
+@@ -304,21 +322,25 @@
+ void Texture3DRD::set_texture_rd_rid(RID p_texture_rd_rid) {
+ 	ERR_FAIL_NULL(RS::get_singleton());
+ 
+-	if (p_texture_rd_rid.is_valid()) {
+-		RS::get_singleton()->call_on_render_thread(callable_mp(this, &Texture3DRD::_set_texture_rd_rid).bind(p_texture_rd_rid));
+-	} else if (texture_rid.is_valid()) {
+-		RS::get_singleton()->free_rid(texture_rid);
+-		texture_rid = RID();
++	RS::get_singleton()->call_on_render_thread(callable_mp(this, &Texture3DRD::_set_texture_rd_rid).bind(p_texture_rd_rid));
++}
++
++void Texture3DRD::_set_texture_rd_rid(RID p_texture_rd_rid) {
++	if (p_texture_rd_rid.is_null()) {
++		if (texture_rid.is_null()) {
++			return;
++		}
++		RS::get_singleton()->free_rid(texture_rid);
++		texture_rid = RID();
++		texture_rd_rid = RID();
+ 		image_format = Image::FORMAT_MAX;
+ 		size = Vector3i();
+ 		mipmaps = 0;
+ 
+-		notify_property_list_changed();
+-		emit_changed();
+-	}
+-}
+-
+-void Texture3DRD::_set_texture_rd_rid(RID p_texture_rd_rid) {
++		_notify_rd_texture_changed(this);
++		return;
++	}
++
+ 	ERR_FAIL_NULL(RD::get_singleton());
+ 	ERR_FAIL_COND(!RD::get_singleton()->texture_is_valid(p_texture_rd_rid));
+ 
+@@ -341,8 +363,7 @@
+ 
+ 	image_format = RS::get_singleton()->texture_get_format(texture_rid);
+ 
+-	notify_property_list_changed();
+-	emit_changed();
++	_notify_rd_texture_changed(this);
+ }
+ 
+ RID Texture3DRD::get_texture_rd_rid() const {
+--- a/servers/rendering/rendering_server_default.cpp
++++ b/servers/rendering/rendering_server_default.cpp
+@@ -297,6 +297,12 @@
+ 			server_task_id = WorkerThreadPool::INVALID_TASK_ID;
+ 		}
+ 		server_thread = Thread::MAIN_ID;
++#ifdef RD_ENABLED
++		// The display server destroys the main device after the render worker has exited.
++		if (RenderingDevice *rd = RenderingDevice::get_singleton()) {
++			rd->make_current();
++		}
++#endif
+ 	} else {
+ 		_finish();
+ 	}
