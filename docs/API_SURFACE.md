@@ -139,7 +139,7 @@ ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交�
 
 `TabContainer.setTabTooltip` 和 Godot 窗口中的 `PopupMenu.setItemTooltip` 在可选 4.8-stable 引擎上会刷新指针下的原生提示，并随隐藏、重排和删除跟随新命中项。 [双语窗口证据](../logs/development/stable-4.8-tab-menu-tooltip/README.md)
 
-`Texture2DRD`、`TextureLayeredRD` 和 `Texture3DRD` 包装调用方的全局 RenderingDevice 纹理。可选 4.8-stable 引擎按渲染队列顺序处理绑定和清空，并从主线程发出资源变更通知。调用方在纹理解绑后释放源 RID。叠加材质占位补丁后，ShaderMaterial 可以一直持有包装器，清空时保留 RenderingServer 句柄并切换为类型匹配的占位图。 [五类采样器实测](../logs/development/stable-4.8-rd-texture-material/README.md) [双语 Metal 工作流](../logs/development/stable-4.8-rd-texture-bridge/README.md)
+`Texture2DRD`、`TextureLayeredRD` 和 `Texture3DRD` 包装调用方的全局 RenderingDevice 纹理。可选 4.8-stable 引擎按渲染队列顺序处理绑定和清空，并从主线程发出资源变更通知。调用方在纹理解绑后释放源 RID。叠加材质占位补丁后，ShaderMaterial 可以一直持有包装器，清空时保留 RenderingServer 句柄并切换为类型匹配的占位图。 叠加替换校验补丁后，候选源需要通过原生纹理类型、采样用途和 Image 格式校验，并成功建立渲染视图。拒绝时保留前一源和材质句柄。 [拒绝与重绑证据](../logs/development/stable-4.8-rd-texture-validation/README.md) [五类采样器实测](../logs/development/stable-4.8-rd-texture-material/README.md) [双语 Metal 工作流](../logs/development/stable-4.8-rd-texture-bridge/README.md)
 
 多列 `Tree` 在可选 4.8-stable 引擎上会在重绘后刷新可见原生提示，覆盖 `TreeItem.setTooltipText`、`setButtonTooltipText`、`Tree.setColumnTitleTooltipText`、自动提示开关和行布局变更。 [双语窗口证据](../logs/development/stable-4.8-tree-tooltip/README.md)
 

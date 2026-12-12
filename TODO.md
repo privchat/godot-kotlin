@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-05／07／12 · 4.8-stable RD 纹理替换拒绝**。可选引擎在 Metal 双后端及两种渲染线程下拒绝四种不兼容输入，保留句柄和画面并释放失败候选。 [双语对照](logs/development/stable-4.8-rd-texture-validation/README.md)
+
 - [x] **P0-05／07／12 · 4.8-stable 持续绑定的 RD 材质纹理**。五类采样器在空源及重新绑定时正确绘制。双语在两个 Metal 后端、两种渲染线程模式对照通过。 [材质实跑](logs/development/stable-4.8-rd-texture-material/README.md)
 
 - [x] **P0-05／07／12 · 4.8-stable 全局 RenderingDevice 纹理**。双语验证实际采样、原地计算写入、源替换、清理和独立线程顺序。 [Metal 双后端证据](logs/development/stable-4.8-rd-texture-bridge/README.md)

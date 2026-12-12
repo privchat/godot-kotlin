@@ -17,6 +17,7 @@ const ALTERNATE := [Color.CYAN, Color.YELLOW, Color.GREEN, Color.BLUE, Color.RED
 const ARRAY_LAYERS := [1, 2, 6, 12, 1]
 
 var sources: Array[RID] = []
+var validation := not OS.get_environment("RD_VALIDATION_LOGS").is_empty()
 var ready := false
 var disposal: Array[bool] = []
 
@@ -50,6 +51,21 @@ func _create() -> void:
 			for layer in range(format.array_layers):
 				data.append(pixels + pixels if i == 4 else pixels)
 			ids.append(device.texture_create(format, RDTextureView.new(), data))
+	if validation:
+		var format := RDTextureFormat.new()
+		format.width = 4
+		format.height = 4
+		format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		format.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+		ids.append(device.texture_create(format, RDTextureView.new()))
+		ids.append(device.texture_create_shared(RDTextureView.new(), ids[0]))
+		format.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+		format.format = RenderingDevice.DATA_FORMAT_R32_UINT
+		ids.append(device.texture_create(format, RDTextureView.new()))
+		format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		format.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY
+		format.array_layers = 6
+		ids.append(device.texture_create(format, RDTextureView.new()))
 	_allocated.call_deferred(ids)
 
 
@@ -60,7 +76,8 @@ func _disposed(live: bool, freed: bool) -> void:
 func _free_sources() -> void:
 	var device := RenderingServer.get_rendering_device()
 	var live := sources.all(device.texture_is_valid)
-	for id in sources:
+	for index in range(sources.size() - 1, -1, -1):
+		var id := sources[index]
 		if device.texture_is_valid(id):
 			device.free_rid(id)
 	_disposed.call_deferred(live, not sources.any(device.texture_is_valid))
@@ -92,7 +109,8 @@ func _sample(panel: SubViewport, label: String, colors: Array) -> bool:
 	if not image or image.get_width() != width or image.get_height() != TILE:
 		return false
 	image.convert(Image.FORMAT_RGBA8)
-	var file := OS.get_environment("RD_LIVE_LOGS").path_join(label + ".png")
+	var log_env := "RD_VALIDATION_LOGS" if validation else "RD_LIVE_LOGS"
+	var file := OS.get_environment(log_env).path_join(label + ".png")
 	if image.save_png(file) != OK:
 		return false
 	for tile in range(MODES.size()):
@@ -109,6 +127,31 @@ func _sample(panel: SubViewport, label: String, colors: Array) -> bool:
 		if colors.is_empty() and (magenta == 0 or black == 0 or magenta + black != TILE * TILE):
 			return false
 	return true
+
+
+func _reject_invalid(fixture: Node, textures: Array, ids: Array[RID], panel: SubViewport) -> bool:
+	var expected_rejection := "--expect-invalid-replacement" not in OS.get_cmdline_user_args()
+	var passed := true
+	var cases := ["storage", "shared", "format", "cube_shape"]
+	for i in range(cases.size()):
+		var target: Resource = textures[2] if i == 3 else textures[0]
+		var handle: RID = target.get_rid()
+		var source: RID = target.texture_rd_rid
+		var width: int = target.get_width()
+		var height: int = target.get_height()
+		if i == 3:
+			fixture.call("attach_layered", target, sources[10 + i])
+		else:
+			fixture.call("attach", target, textures[1], textures[4], sources[10 + i], ids[1], ids[4])
+		var pixels_ok := await _sample(panel, cases[i], COLORS)
+		var preserved: bool = target.texture_rd_rid == source
+		var state_ok: bool = target.get_rid() == handle and target.get_width() == width and target.get_height() == height
+		print("RD_VALIDATION_CASE ", cases[i], " source_preserved=", preserved, " stable_handle_and_size=", state_ok)
+		passed = passed and state_ok and preserved == expected_rejection and (not expected_rejection or pixels_ok)
+		if not preserved:
+			_attach(fixture, textures, ids)
+			await _frames()
+	return passed
 
 
 func _run() -> void:
@@ -144,7 +187,7 @@ func _run() -> void:
 	var empty := await _sample(panel, "empty", [])
 	var empty_read: bool = textures[0].get_image() == null
 	RenderingServer.call_on_render_thread(_create)
-	if not await _wait(func() -> bool: return ready) or sources.size() != 10 or not sources.all(func(id: RID) -> bool: return id.is_valid()):
+	if not await _wait(func() -> bool: return ready) or sources.size() != (14 if validation else 10) or not sources.all(func(id: RID) -> bool: return id.is_valid()):
 		quit(1)
 		return
 
@@ -155,6 +198,8 @@ func _run() -> void:
 	for i in range(textures.size()):
 		bound_source = bound_source and textures[i].texture_rd_rid == first[i]
 	var layer_counts: bool = textures[1].get_layers() == 2 and textures[2].get_layers() == 6 and textures[3].get_layers() == 12 and textures[4].get_depth() == 2
+
+	var validated := await _reject_invalid(fixture, textures, first, panel) if validation else true
 
 	_attach(fixture, textures, empty_ids)
 	var cleared := await _sample(panel, "cleared", [])
@@ -193,6 +238,10 @@ func _run() -> void:
 	var pixels_ok := empty and bound and cleared and rebound
 	var state_ok := empty_read and clears_read and held
 	var detected := pixels_ok and state_ok if fixed else not pixels_ok and not state_ok
-	var passed := detected and zero and bound_source and rebound_source and layer_counts and disposal[0] and disposal[1] and cleaned
+	if validation and "--expect-invalid-replacement" in OS.get_cmdline_user_args():
+		detected = empty and bound and not cleared and not rebound and state_ok
+	var passed := validated and detected and zero and bound_source and rebound_source and layer_counts and disposal[0] and disposal[1] and cleaned
 	print("RD_LIVE_RESULT passed=", passed)
+	if validation:
+		print("RD_VALIDATION_RESULT passed=", passed)
 	quit(0 if passed else 1)

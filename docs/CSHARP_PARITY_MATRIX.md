@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| RD 材质纹理替换拒绝 | 可选引擎双语验证四种无效候选均保留已显示画面，失败槽释放，原材质可继续清空和重绑。覆盖 Metal 双后端及两种渲染线程。 [像素与清理证据](../logs/development/stable-4.8-rd-texture-validation/README.md) |
 | 持续绑定的 RD 材质纹理 | 可选引擎在清空时保留材质句柄并提供类型匹配的占位纹理。双语实际绘制覆盖 2D、数组、立方体、立方体数组和 3D。 [Metal 截图与对照](../logs/development/stable-4.8-rd-texture-material/README.md) |
 | 全局 RenderingDevice 纹理交付 | 可选引擎修复清空、独立线程排队与释放。两种语言在双 Metal 后端验证 2D／数组／3D 的实际采样和 2D 存储纹理的原地计算。 [前后双语对照](../logs/development/stable-4.8-rd-texture-bridge/README.md) |
 | 异步 GPU 纹理 mip 读回 | 原版内核在一边收缩到 1 后漏掉 mip 数据。可选内核修复后，Kotlin 与 C# 在 Metal 两后端的 7 类层、压缩与体积纹理逐字节一致。 [原版和修复版双语证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md) |
