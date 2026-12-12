@@ -1,0 +1,382 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "d5b53644a7e1b6c0ecf3b0d853b1cad3618c82ad3b77f9c4c262777d1f5774eb",
+    "before-csharp": "e12285582d3df4761c9d211f2cdee96fee07aebf5b9ec9580478f0e441c3de3c",
+    "after-kotlin": "996919b64b93f3e754480268e25b643872f76224f29e5fb05e094ebbcaba4d14",
+    "after-csharp": "da9a3e5463df5e39d4dd552f1451f4a0dbd955fa1dd242f1f1dbf4990723a57a"
+  },
+  "kotlin_dylib_sha256": "c9a411c0acc42069519103356055a48fc0d1a21ee5115e68b6131ce8cf7ace15",
+  "runs": {
+    "before-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "before-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=true wire=false mini=true captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0).",
+        "ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "aa6d92f78cfbe865832cb6cd3fb0ecba66fc7bf82914e235f82b61eb4a5f0c00",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "4924cc29122372dd8d129641e830a9c476b3c2d5641b9ac389de708e807ab301",
+        "missing.png": "df6c94dfb223947b8c38aaf25135d82c8493b67292fe4ec6c1c14bdf1a47b9dd"
+      }
+    },
+    "after-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    },
+    "after-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_WIRE_STATE initial stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE missing stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE restored stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_STATE portless stored=true point=false rect=false visible=false wire=false mini=false captured=true",
+        "GRAPH_WIRE_STATE reopened stored=true point=true rect=true visible=true wire=true mini=true captured=true",
+        "GRAPH_WIRE_RESULT passed=true released=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "restored.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "reopened.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "initial.png": "a5e9cdc5e5427f58d58968b9d43b55ff908b7fcf040f187246cc1b58473280b1",
+        "portless.png": "2ca4faa74a1cec1e4da04d34300b00f77010708eb2f0b9b2d3dddda9120171af",
+        "missing.png": "756367582fb4f2fc801801933062a21102eec6958ad5af0df4fde32a15b54a0e"
+      }
+    }
+  }
+}

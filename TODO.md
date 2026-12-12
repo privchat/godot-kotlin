@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-05／07／11／12 · 4.8-stable GraphEdit 持久连线**。可选引擎在端点或端口缺失时保留连线数据，挂起画布、缩略图和命中，恢复后按当前布局重建。普通连线清理也通过。 [窗口与数据证据](logs/development/stable-4.8-graph-wire-lifecycle/README.md)
+
 - [x] **P0-07／09／11／12 · 4.8-stable GraphEdit 连线高亮**。可选引擎在滚动、缩放及移动节点后重算鼠标原位命中。双语 Metal 窗口核对实际高亮与删除后的清理。 [原生窗口证据](logs/development/stable-4.8-graph-connection-hover/README.md)
 
 - [x] **P0-07／09／11 · 4.8-stable 富文本链接悬停**。双语后台窗口验证滚动后结束旧链接、进入新链接，清空后结束悬停。回调内清空时被移除项无进入事件。 [原生窗口证据](logs/development/stable-4.8-rich-link-hover/README.md)

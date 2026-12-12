@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| GraphEdit 连线生命周期 | 可选引擎双语验证端点与端口缺失时挂起绘制与查询，保留持久数据，恢复后画面与命中一致。 [Metal 与快照证据](../logs/development/stable-4.8-graph-wire-lifecycle/README.md) |
 | GraphEdit 连线高亮 | 可选引擎双语验证静止指针下的滚动、缩放、节点移动和连线删除，实际渲染与公开命中一致。 [Metal 窗口证据](../logs/development/stable-4.8-graph-connection-hover/README.md) |
 | 富文本链接悬停事件 | 可选引擎双语验证静止指针下的链接切换、结束及回调清空，原生提示与实际命中一致。 [窗口证据](../logs/development/stable-4.8-rich-link-hover/README.md) |
 | 富文本图标提示刷新 | 可选引擎双语验证原生窗口原位更新，其他键保留、滚动重命中、回退和回收。官方无头同工作流核对公开命中。 [窗口与官方证据](../logs/development/stable-4.8-rich-image-tooltip/README.md) |

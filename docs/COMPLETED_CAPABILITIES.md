@@ -7,6 +7,7 @@
 - 可选 4.8-stable 引擎已完成异步纹理 mip 读回修复。在 Metal 双后端与 C# 对照七类纹理，覆盖数组层、3D、BC3 和更新后的旧快照保全。 [GPU 证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md)
 - Kotlin 可直接创建和关闭本地 RenderingDevice，支持显式关闭及异常时退出作用域释放。真实 Metal 双后端复验创建线程与共享设备保护。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md)
 - Kotlin 可从 GPU 异步读回回调取得独立的打包字节快照。Metal Mobile 和 Forward+ 的计算着色器输入、同步与异步结果、错型拒绝及清理均已与 C# 对照。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md)
+- 可选 4.8-stable 引擎已验 GraphEdit 持久连线的端点、端口缺失与恢复。画布、缩略图及点和矩形查询一致，普通连线回收通过。 [双语窗口证据](../logs/development/stable-4.8-graph-wire-lifecycle/README.md)
 - 可选 4.8-stable 引擎已验 GraphEdit 连线高亮在平移、缩放与节点移动后更新。Metal 窗口核对实际连线像素、公开命中和删除清理。 [双语窗口证据](../logs/development/stable-4.8-graph-connection-hover/README.md)
 - 可选 4.8-stable 引擎已验富文本链接悬停事件与原生提示在滚动后保持一致，并验证清空及结束回调中的内容变更。 [双语窗口验收](../logs/development/stable-4.8-rich-link-hover/README.md)
 - 可选 4.8-stable 引擎已验富文本内嵌图标的原生提示。脚本改说明或滚动时保持鼠标原位，提示内容随当前命中更新，清空后退回控件文案。 [双语窗口验收](../logs/development/stable-4.8-rich-image-tooltip/README.md)

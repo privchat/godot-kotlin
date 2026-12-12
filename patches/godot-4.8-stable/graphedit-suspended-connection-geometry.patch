@@ -1,0 +1,69 @@
+--- a/scene/gui/graph_edit.cpp
++++ b/scene/gui/graph_edit.cpp
+@@ -1594,7 +1594,7 @@
+ 
+ 	List<Ref<Connection>> intersecting_connections;
+ 	for (const Ref<Connection> &conn : connections) {
+-		if (!conn->_cache.aabb.intersects(transformed_rect)) {
++		if (conn->_cache.dirty || !conn->_cache.aabb.intersects(transformed_rect)) {
+ 			continue;
+ 		}
+ 
+@@ -1642,19 +1642,23 @@
+ 			refresh_hover = true;
+ 			Node *from = get_node_or_null(NodePath(conn->from_node));
+ 			GraphNode *gnode_from = Object::cast_to<GraphNode>(from);
+-			if (!gnode_from && !conn->keep_alive) {
+-				dead_connections.push_back(conn);
+-				continue;
+-			}
+ 			Node *to = get_node_or_null(NodePath(conn->to_node));
+ 			GraphNode *gnode_to = Object::cast_to<GraphNode>(to);
+ 
+-			if (!gnode_to && !conn->keep_alive) {
+-				dead_connections.push_back(conn);
++			if (!gnode_from || !gnode_to) {
++				if (!conn->keep_alive) {
++					dead_connections.push_back(conn);
++				} else {
++					conn->_cache.line->hide();
++				}
+ 				continue;
+ 			}
+ 
+-			if (conn->keep_alive && (!gnode_from || !gnode_to)) {
++			// The edge may survive a temporary slot change. Keep its saved endpoints
++			// and wait for the ports to come back before building new geometry.
++			if (conn->from_port < 0 || conn->from_port >= gnode_from->get_output_port_count() ||
++					conn->to_port < 0 || conn->to_port >= gnode_to->get_input_port_count()) {
++				conn->_cache.line->hide();
+ 				continue;
+ 			}
+ 
+@@ -1674,6 +1678,7 @@
+ 
+ 			PackedVector2Array line_points = get_connection_line(from_pos * zoom, to_pos * zoom);
+ 			conn->_cache.line->set_points(line_points);
++			conn->_cache.line->show();
+ 
+ 			Ref<ShaderMaterial> line_material = conn->_cache.line->get_material();
+ 			if (line_material.is_null()) {
+@@ -1711,6 +1716,7 @@
+ 
+ 	if (refresh_hover) {
+ 		_refresh_connection_hover();
++		minimap->queue_redraw();
+ 	}
+ 
+ 	for (const Ref<Connection> &conn : connections) {
+@@ -1924,6 +1930,10 @@
+ 
+ 	// Draw node connections.
+ 	for (const Ref<Connection> &conn : connections) {
++		if (conn->_cache.dirty) {
++			continue;
++		}
++
+ 		Vector2 from_graph_position = conn->_cache.from_pos * zoom - graph_offset;
+ 		Vector2 to_graph_position = conn->_cache.to_pos * zoom - graph_offset;
+ 		Color from_color = conn->_cache.from_color;

@@ -1,0 +1,187 @@
+{
+  "passed": true,
+  "base_commit": "2cecfd4b49af4b7a40d5a6a33467039b752ea8b5",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/graphedit-connection-hover-refresh.patch": "a11ab894c89994081e2d2f800e5848d1e81e1ecf3f1621ca8962c77f6ea3bcf3",
+    "binding/src/scripts/kotlin/kotlin_graph_connection_snapshots.kt": "c39bed0ddf8feb67a84b4d503d3682c00af54431de3a494a84a17c2c7b9a6b76",
+    "test-project/scripts/kotlin_graph_connection_snapshots.kt": "c39bed0ddf8feb67a84b4d503d3682c00af54431de3a494a84a17c2c7b9a6b76",
+    "parity/csharp-reference/scripts/GraphConnectionSnapshotsReference.cs": "8cda902f032d6abc7f39c28cf458424e940c9b6180c031653d978f4b47c7c65f",
+    "patches/godot-4.8-stable/graphedit-suspended-connection-geometry.patch": "1db2e0febc8fa3931fc4e1823e073070457ed17379d1a463399418c0f39bd9aa",
+    "parity/graph-wire-lifecycle/probe.gd": "6f29d14c4ae2d4260edda5e72da1204de4e3effe55fbe81da9e5593ceb4eff96",
+    "parity/graph-wire-lifecycle/run.py": "85d7306d0bdef82aa42ebbed7d284f25924abab7b30d1810f17de5db646c0f71",
+    "parity/passive_rd_matrix.py": "9ea955a2534ed3f074081de82806c6a77883299175aeb0d18a74144d4a9a4f7b",
+    "parity/graph-connection-hover/probe.gd": "92cb510cf07bdbcf6a1df57ef5bb08888c2039d71d7d1a0607103227c90441b0",
+    "parity/graph-connection-hover/run.py": "4ab7488dfc482b3e32f6442856f7d7270b849fd7328212487afcfc14c875750b",
+    "parity/graph-connection-snapshots/probe.gd": "4993935d5fc6eacd63bb700942432a442cae4e108dfb6d590ed96f52e35ec4ff",
+    "parity/graph-connection-snapshots/run.py": "58ceec733d6f94a9b79bef2b6ed94e66d27b3834469dc545396f0aaec8124c70",
+    "parity/passive_tooltip_matrix.py": "6b589b3a9c8a8096ead8159e55f398dd8b407e9de4d2abf6d03727f5495330c2"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "78da0983b8d2ab2a0980e0d7120e031186f73478f253463c278e469daaec24b2",
+      "product_dylib_sha256": "bf3cabbc7582ad9b5d7a92ed01aae5b98699c09d33b7ac2630c0b344f130647b",
+      "dylib_uuid": "2D56471F-302F-303E-AA06-EFF8AC434D2D",
+      "deployed_dylib_sha256": "c9a411c0acc42069519103356055a48fc0d1a21ee5115e68b6131ce8cf7ace15",
+      "project_state": "c3c088e162410397e81fb11964cff845d89f59b981a5556dbff49454c7c15da8",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "78da0983b8d2ab2a0980e0d7120e031186f73478f253463c278e469daaec24b2",
+      "product_dylib_sha256": "8dbacead062b6f1a8e45404f42c88a4bf848cd0d167a406605c59cf497ea0980",
+      "dylib_uuid": "BF425E4D-FCF2-3B15-AF1C-588C6EB7B25C",
+      "deployed_dylib_sha256": "b13aec8daf8c7e05df0c9870a9daeeb87c7e3844cf3c91d092ea1e1514a2acd9",
+      "project_state": "c3c088e162410397e81fb11964cff845d89f59b981a5556dbff49454c7c15da8",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3343 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_graph_reference": {
+    "archive": {
+      "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+      "release_date_utc": "2026-12-10",
+      "published_size": 96933994,
+      "published_digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "local_size": 96933994,
+      "local_sha256": "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.stable.mono.official.6b1d9928d",
+      "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 2.0,
+      "log": "dotnet-build.log"
+    },
+    "passed": true,
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.stable.official.6b1d9928d",
+    "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "kotlin_engine_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+    "kotlin_library_sha256": "c9a411c0acc42069519103356055a48fc0d1a21ee5115e68b6131ce8cf7ace15",
+    "kotlin_built_deploy_match": true,
+    "kotlin_engine_codesign_exit": 0,
+    "cases": {
+      "passed": true,
+      "kotlin_preflight": {
+        "exit": 0,
+        "diagnostics": [],
+        "extension_discovered": true,
+        "log": "csharp-reference-graph-connection-snapshots-kotlin-warmup.log"
+      },
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    }
+  },
+  "patched_graph_reference": {
+    "engine_sha256": {
+      "kotlin": "996919b64b93f3e754480268e25b643872f76224f29e5fb05e094ebbcaba4d14",
+      "csharp": "da9a3e5463df5e39d4dd552f1451f4a0dbd955fa1dd242f1f1dbf4990723a57a"
+    },
+    "binding_sha256": "c9a411c0acc42069519103356055a48fc0d1a21ee5115e68b6131ce8cf7ace15",
+    "cases": {
+      "passed": true,
+      "kotlin_preflight": {
+        "exit": 0,
+        "diagnostics": [],
+        "extension_discovered": true,
+        "log": "csharp-reference-graph-connection-snapshots-kotlin-warmup.log"
+      },
+      "csharp": {
+        "exit": 0,
+        "seconds": 2.0,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.7,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "headless_logs_sha256": "cc72ed7114c7ecbdf1808a7b7c714b4ae9506a33fdb9f73e0a1cdb9c675ab41f"
+}
