@@ -26,6 +26,7 @@ SCRIPT_CASES = {
     "render-texture": ("render-texture-clear", "kotlin_render_texture_clear.kt", "RenderTextureClearReference.cs"),
     "volume-texture": ("texture-volume-handoff", "kotlin_volume_slice_handoff.kt", "VolumeSliceHandoffReference.cs"),
     "shader-default-texture": ("shader-default-texture-clear", "kotlin_shader_default_texture_render.kt", "ShaderDefaultTextureRenderReference.cs"),
+    "path-sprite-texture": ("path-keyed-sprite-textures", "kotlin_path_keyed_sprite_textures.kt", "PathKeyedSpriteTexturesReference.cs"),
 }
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
@@ -52,6 +53,10 @@ SHADER_DEFAULT_PIXELS = {
     "cleared_second": ("0000ffff", "ffffffff"),
     "released": ("00000000", "00000000"),
 }
+PATH_SPRITE_FRAMES = ("initial", "assigned", "declined", "replaced", "cleared")
+PATH_SPRITE_TRACE = ["PATH_KEYED_SPRITE_TEXTURES_SHARED defaults=true methods=true detached=true retained=true "
+                     "applied=true refused=true released=true text=true binary=true cleared=true cleanup=true",
+                     "PATH_KEYED_SPRITE_TEXTURES_RESULT failures=0"]
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 TOOLTIP_TRACE = [
@@ -86,7 +91,7 @@ def stage_csharp(project, packages, case):
     if case in SCRIPT_CASES:
         _, kotlin, reference = SCRIPT_CASES[case]
         shutil.copy2(SOURCE / "scripts" / reference, project / "scripts")
-        if case in {"stylebox", "visual-shader"}:
+        if case in {"stylebox", "visual-shader", "path-sprite-texture"}:
             shutil.copy2(SOURCE / "scripts" / "BuildProfileLifetime.cs", project / "scripts")
         source = driver_path(case).read_text()
         (project / f"{case}-probe.gd").write_text(source.replace(kotlin, reference))
@@ -206,6 +211,17 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
         rendered = len(frames) == len(images) == len({row["rgba"] for row in images.values()}) == len(fields)
         passed = bool(clean and behavior == SHADER_DEFAULT_TRACE and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images}
+    if case == "path-sprite-texture":
+        behavior = prefixed(output, "PATH_KEYED_SPRITE_TEXTURES_SHARED ") + prefixed(output, "PATH_KEYED_SPRITE_TEXTURES_RESULT ")
+        strict = prefixed(output, "PATH_KEYED_SPRITE_TEXTURES_KOTLIN ")
+        frames, images = exact_frames(output, shot_dir, "PATH_KEYED_SPRITE_GPU",
+                                      dict.fromkeys(PATH_SPRITE_FRAMES, "matches=true"))
+        rendered = (len(frames) == len(images) == len(PATH_SPRITE_FRAMES)
+                    and images["assigned"] == images["declined"] and images["initial"] == images["cleared"]
+                    and len({row["rgba"] for row in images.values()}) == 3)
+        atomic = strict == (["PATH_KEYED_SPRITE_TEXTURES_KOTLIN malformed_atomic=true"] if kotlin else [])
+        passed = bool(clean and behavior == PATH_SPRITE_TRACE and atomic and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "strict": strict, "frame": frames, "images": images}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -247,7 +263,8 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    image_cases = {"stylebox", "visual-shader", "render-texture", "volume-texture", "shader-default-texture"}
+    image_cases = {"stylebox", "visual-shader", "render-texture", "volume-texture", "shader-default-texture",
+                   "path-sprite-texture"}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
@@ -302,6 +319,9 @@ def main():
                 command.extend(("--", "--shared"))
         commands["csharp"].extend(gpu)
         commands["kotlin"].extend(gpu)
+        if args.case == "path-sprite-texture":
+            commands["official"].extend(("--", "--shared"))
+            commands["csharp"].append("--shared")
         if args.case == "video":
             commands["kotlin"].append(f"--probe={SCENE}")
         results = {}
@@ -312,7 +332,7 @@ def main():
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
-                        *SHADER_DEFAULT_PIXELS):
+                        *SHADER_DEFAULT_PIXELS, *PATH_SPRITE_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -342,7 +362,8 @@ def main():
               "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None,
               "render_texture_frame_matches": frame_matches if args.case == "render-texture" else None,
               "volume_texture_frame_matches": frame_matches if args.case == "volume-texture" else None,
-              "shader_default_texture_frame_matches": frame_matches if args.case == "shader-default-texture" else None}
+              "shader_default_texture_frame_matches": frame_matches if args.case == "shader-default-texture" else None,
+              "path_sprite_texture_frame_matches": frame_matches if args.case == "path-sprite-texture" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")
