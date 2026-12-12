@@ -1248,6 +1248,9 @@ fun typedFontListArgumentTypes(baseType: String, methodName: String): List<Strin
 fun isVisualShaderCodeVirtual(baseType: String, methodName: String): Boolean =
     methodName == "_get_code" && engineDerives(baseType, "VisualShaderNodeCustom")
 
+fun isTextServerStructuredParser(baseType: String, methodName: String): Boolean =
+    methodName == "_parse_structured_text" && engineDerives(baseType, "TextServerExtension")
+
 /** Engine enum and narrow nullable integer values use INT Variants. */
 fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
@@ -8066,6 +8069,15 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "${typedFontListArgs.joinToString(prefix = "(", postfix = ")")}: List<Vector2i>")
                     return null
                 }
+                if (isTextServerStructuredParser(chain.baseType, method.name) &&
+                    (method.returnType != "List<Vector3i>" ||
+                        method.arguments.map { it.type } != listOf("godot.api.TextServer.StructuredTextParser", "Any?", "String") ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "TextServerExtension._parse_structured_text requires " +
+                        "(parser: TextServer.StructuredTextParser, args: Any?, text: String): List<Vector3i>")
+                    return null
+                }
                 if (isVisualShaderCodeVirtual(chain.baseType, method.name) &&
                     (method.returnType != "String" ||
                         method.arguments.map { it.type } != listOf(
@@ -10048,10 +10060,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    frame.returnGltfTextureExport(1, kotlinArg_${method.arguments[1].name}, kotlinArg_${method.arguments[2].name}.srcImage) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "PreviewMetadata") {
             line("    frame.returnPreviewMetadata(2, kotlinArg_${method.arguments[2].name}) { $call }")
-        } else if (method.name == "_structured_text_parser" && engineDerives(script.baseType, "Control") &&
-            method.returnType == "List<Vector3i>" && method.arguments.size == 2 && method.arguments[1].type == "String"
+        } else if (isTextServerStructuredParser(script.baseType, method.name) ||
+            (method.name == "_structured_text_parser" && engineDerives(script.baseType, "Control") &&
+                method.returnType == "List<Vector3i>" && method.arguments.size == 2 && method.arguments[1].type == "String")
         ) {
-            line("    frame.returnStructuredTextRanges(kotlinArg_${method.arguments[1].name}, $call)")
+            line("    frame.returnStructuredTextRanges(kotlinArg_${method.arguments.last().name}, $call)")
         } else if (method.name == "_get_tooltip_auto_translate_mode_at" &&
             engineDerives(script.baseType, "Control") && method.arguments.singleOrNull()?.type == "Vector2" &&
             method.returnType?.removeSuffix("?") in setOf("godot.api.NodeAutoTranslateMode",

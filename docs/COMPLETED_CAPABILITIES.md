@@ -4,6 +4,8 @@
 
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
+- 可选 4.8-stable 引擎支持 TextServerExtension 在公开解析入口分段。Kotlin 与 C# 对照覆盖 Unicode 字符索引、范围顺序、空返回、回退和清理，Kotlin 对不完整范围整次拒绝。 [结构化文本验收](../logs/development/stable-4.8-structured-text-dispatch/README.md)
+
 - macOS Debug／Release 后台模板应用经 LaunchServices 启动真实窗口，Kotlin 单击、拖放、截图与引用清理通过。两档 PCK 一致，模板及绑定 UUID 分别与各档构建匹配。 [LaunchServices 应用包](../logs/development/stable-4.8-launchservices-passive-app/README.md)
 
 - SpriteFrames 空帧和 AnimatedTexture 透明代理通过真实 Metal Mobile、Forward+ 与 macOS Compatibility 对照。 [Compatibility 验收](../logs/development/stable-4.8-animation-blank-opengl/README.md)后者采用可选引擎补丁，清空当前帧时擦掉旧画面、保留相邻帧，恢复纹理及引用释放均通过。 [动画空帧验收](../logs/development/stable-4.8-animation-blank-metal/README.md)

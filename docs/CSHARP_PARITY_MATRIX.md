@@ -4,6 +4,8 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 正式版全量无头回归 | 工具锁、原生门禁、双档导出及官方 .NET 对照均通过。Debug 和 Release 分别通过 65 与 65 项包内探针，官方 C# 共用 36 项通过。 [同批原始证据](../logs/development/stable-4.8-structured-text-dispatch/full-ci.json) |
+| 1.15 TextServerExtension 结构化文本 | Kotlin 与 C# 在可选引擎通过公开入口的分段回调、类型化空数组、原生回退与对象释放。官方普通版和 .NET 版均复现绕过回调。 [原始对照](../logs/development/stable-4.8-structured-text-dispatch/README.md) |
 | 1.x 类型化 API | 手写方法哈希全部匹配。原生整数位宽使用相同驱动对照 Kotlin 和官方 .NET。 |
 | 1.15 脚本虚方法 | 正式版源码重算分母。字体状态、形状缓冲及 run／span 用例通过公开 TextServer 入口。动态字体导入的 `_font_validate` 在官方普通版与 .NET 对照通过接受、拒绝、恢复及清理，后台 Metal 字形回读一致。 [字体导入对照](../logs/development/stable-4.8-font-validation/README.md) |
 | 3.x Inspector 数据 | 类型化对象元数据与 Inspector 资源剪贴板用例在 Kotlin 和官方 .NET 均通过。 |

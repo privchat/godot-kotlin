@@ -1,0 +1,165 @@
+{
+  "passed": true,
+  "ci": {
+    "commit": "3b9ae1cdecbd7daa9262ba24306d1f13b75d92f6",
+    "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+    "steps": [
+      {
+        "command": "dev.py setup --from /private/tmp/gdk48stable",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/private/tmp/gdk48stable"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 2,
+        "log_sha256": "d0f23520b4647f6d252d0cc09a4292279ae205ab8ea41cbb322bab56971acf84"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 9,
+        "log_sha256": "5f310e23cc76317cc4dbc6d52d87c1d24f85a5689ef695a9a85e9cba8f361a0b"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 163,
+        "log_sha256": "41e5f09d28def3158e23a3369a20c6fb9b8e4acea35b4fe8ca3c331a847f18e7"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 0,
+        "seconds": 19323,
+        "log_sha256": "b5bacdf558282e683d04381b465627f7c0cc9243f570024b7e12ee580ca65dc3"
+      },
+      {
+        "command": "dev.py export-macos",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "export-macos"
+        ],
+        "log": "logs/development/ci-dev-export-macos.log",
+        "exit": 0,
+        "seconds": 58,
+        "log_sha256": "e2cfdd57959f8cac872a58bb60dabd41f298fda9eb45471a6c20edbb45bcdf0f"
+      },
+      {
+        "command": "dev.py export-macos-release",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "export-macos-release"
+        ],
+        "log": "logs/development/ci-dev-export-macos-release.log",
+        "exit": 0,
+        "seconds": 50,
+        "log_sha256": "cd0d820fe5801797aee061f5b6aecc6fa2d8d209d494f7789f92f4c1fbccb7c8"
+      },
+      {
+        "command": "demo.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "demo.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-demo-check.log",
+        "exit": 0,
+        "seconds": 77,
+        "log_sha256": "e78bb440316ed6d9eecaffd9c8c99af2825fa20775def7095daffa299285c362"
+      },
+      {
+        "command": "parity/csharp_reference.py --mono-archive /private/tmp/gdk48stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "parity/csharp_reference.py",
+          "--mono-archive",
+          "/private/tmp/gdk48stable/Godot_v4.8-stable_mono_macos.arm64.zip"
+        ],
+        "log": "logs/development/ci-csharp-reference.log",
+        "exit": 0,
+        "seconds": 1142,
+        "log_sha256": "25f9a26230c4fbecf28245bba9ef66b55e990da1eedf7a13ebafb33351639be5"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": true,
+    "state": "finished",
+    "planned_steps": 8
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "9f461949e040bf3107b309a4f0c15755deb6eae2d7fc23fd81720aa0ff4487d9",
+      "dylib_sha256": "919764fac62e7509080dead22e3b3be70c1c14cea88f765bd16a0668e77ce578",
+      "dylib_uuid": "AE66A6A9-4F5E-3831-9471-90CEB7F10251",
+      "codesign_verify_exit": 0,
+      "packed_kotlin_sources": [],
+      "cross_variant_checks": "skipped: library ac55870f0905961b against a deployed 195ff0232705542a, project fdf729f0464d53dd against a current 1adeb67487296741 \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "9f461949e040bf3107b309a4f0c15755deb6eae2d7fc23fd81720aa0ff4487d9",
+      "dylib_sha256": "ae4cad03e84e16f843c7758896c8bf712014b9769e438a234589dceae32f4833",
+      "dylib_uuid": "E6019363-105B-3128-B7E1-91437C252022",
+      "codesign_verify_exit": 0,
+      "packed_kotlin_sources": [],
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "csharp": {
+    "godot_editor": "4.8.stable.mono.official.6b1d9928d",
+    "dotnet_sdk": "10.0.403",
+    "shared_probes": 36,
+    "passed_top_level_groups": 209,
+    "matching_lines": 337
+  },
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "binding/script-tables.gradle.kts": "585232df11ce2213723071981c98461d4c24699a0bda8cd75b751ecad88aac9e",
+    "binding/src/scripts/kotlin/kotlin_structured_text_server.kt": "e586d0b3201edd65dcb268c7985d4d4bed3d48ee44120521a5665cf77f85bdae",
+    "test-project/scripts/kotlin_structured_text_server.kt": "e586d0b3201edd65dcb268c7985d4d4bed3d48ee44120521a5665cf77f85bdae",
+    "parity/csharp-reference/scripts/StructuredTextServerReference.cs": "8fc8b7d8cba3ec494cbabf69b3c2d70ed932a0a6c120ad413420ff34e12bbf56",
+    "parity/text-server-structured-dispatch/extension.gd": "89fc7d6fbf416a46cedecf0b3b0001604f4e703d5d710cd34e6ec82d2e863b6e",
+    "parity/text-server-structured-dispatch/run.py": "a8e2131311b6e5f302d5c08e8e3f50a254c6994d06961a8aa4f7c5edc6aefa73",
+    "patches/godot-4.8-stable/text-server-structured-dispatch.patch": "e7d6ff82ba3ff033eee2351fce947e53e521359f3e18057da2e29cf2b5317d80"
+  },
+  "artifact_sha256": {
+    "full-ci-logs.zip": "473f9516c7d79bd19b50fddaab83334a3507abe5f4f524755e25004f69f5fc4d"
+  }
+}

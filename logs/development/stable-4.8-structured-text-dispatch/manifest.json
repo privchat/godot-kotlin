@@ -1,0 +1,83 @@
+{
+  "passed": true,
+  "versions": {
+    "official_csharp": "4.8.stable.mono.official.6b1d9928d",
+    "official_kotlin": "4.8.stable.official.6b1d9928d",
+    "patched_csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+    "patched_kotlin": "4.8.stable.kotlin_passive.6b1d9928d"
+  },
+  "engine_sha256": {
+    "official_csharp": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+    "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+    "patched_csharp": "e5158650ccfff30a763ea40892a86997e2ddbae53066ec19c8d364a7975f791c",
+    "patched_kotlin": "11b0083baf97b9903e0297a576c22bf5fbba5b7cd1d6166a6e0a3e3e4ae4b764"
+  },
+  "trials": {
+    "official_csharp": {
+      "passed": true,
+      "exit": 0,
+      "dispatch": [
+        "STRUCTURED_TEXT_DISPATCH authored=false public_binding=false accepted_empty=false fallback=true bypassed=true released=true"
+      ],
+      "invalid": [],
+      "diagnostics": []
+    },
+    "official_kotlin": {
+      "passed": true,
+      "exit": 0,
+      "dispatch": [
+        "STRUCTURED_TEXT_DISPATCH authored=false public_binding=false accepted_empty=false fallback=true bypassed=true released=true"
+      ],
+      "invalid": [],
+      "diagnostics": []
+    },
+    "patched_csharp": {
+      "passed": true,
+      "exit": 0,
+      "dispatch": [
+        "STRUCTURED_TEXT_DISPATCH authored=true public_binding=true accepted_empty=true fallback=true bypassed=false released=true"
+      ],
+      "invalid": [],
+      "diagnostics": []
+    },
+    "patched_kotlin": {
+      "passed": true,
+      "exit": 0,
+      "dispatch": [
+        "STRUCTURED_TEXT_DISPATCH authored=true public_binding=true accepted_empty=true fallback=true bypassed=false released=true"
+      ],
+      "invalid": [
+        "STRUCTURED_TEXT_KOTLIN invalid_rejected=true"
+      ],
+      "diagnostics": []
+    }
+  },
+  "tested_base": "3b9ae1cdecbd7daa9262ba24306d1f13b75d92f6",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "tested_inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "binding/script-tables.gradle.kts": "585232df11ce2213723071981c98461d4c24699a0bda8cd75b751ecad88aac9e",
+    "binding/src/scripts/kotlin/kotlin_structured_text_server.kt": "e586d0b3201edd65dcb268c7985d4d4bed3d48ee44120521a5665cf77f85bdae",
+    "test-project/scripts/kotlin_structured_text_server.kt": "e586d0b3201edd65dcb268c7985d4d4bed3d48ee44120521a5665cf77f85bdae",
+    "parity/csharp-reference/scripts/StructuredTextServerReference.cs": "8fc8b7d8cba3ec494cbabf69b3c2d70ed932a0a6c120ad413420ff34e12bbf56",
+    "parity/text-server-structured-dispatch/extension.gd": "89fc7d6fbf416a46cedecf0b3b0001604f4e703d5d710cd34e6ec82d2e863b6e",
+    "parity/text-server-structured-dispatch/run.py": "a8e2131311b6e5f302d5c08e8e3f50a254c6994d06961a8aa4f7c5edc6aefa73",
+    "patches/godot-4.8-stable/text-server-structured-dispatch.patch": "e7d6ff82ba3ff033eee2351fce947e53e521359f3e18057da2e29cf2b5317d80"
+  },
+  "local_engines_before_sha256": {
+    "ordinary": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "mono": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8"
+  },
+  "build_exits": {
+    "ordinary_scons": 0,
+    "mono_scons": 0,
+    "kotlin_native": 0,
+    "dotnet": 0
+  },
+  "label_workflow": {
+    "official_exit": 0,
+    "patched_exit": 0,
+    "expected_marker": "LABEL_BIDI_REFERENCE_RESULT failures=0"
+  },
+  "raw_logs_sha256": "0015400ee7232a6250d0a529fbd39bf26bf753913386b2a8ab545d4b7cb3c650"
+}
