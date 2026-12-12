@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Kotlin and .NET video pixels in passive Godot macOS windows."""
+"""Compare Kotlin and .NET rendering in passive Godot macOS windows."""
 import argparse
 import json
 import os
@@ -19,6 +19,15 @@ PIXELS = [
 ]
 BEHAVIOR_PREFIX = "VIDEO_STREAM_VIRTUALS_"
 BAD_OUTPUT = re.compile(r"ERROR:|leaked at exit|Leaked instance|ObjectDB instances (?:were )?leaked", re.I)
+TOOLTIP_DRIVER = ROOT / "parity/game-control-tooltip/probe.gd"
+TOOLTIP_ARGS = ["--script", "res://tooltip-probe.gd"]
+TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
+TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
+TOOLTIP_TRACE = [
+    "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true",
+    "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true",
+    "GAME_CONTROL_TOOLTIP_RESULT failures=0",
+]
 
 
 def version(engine, expected):
@@ -28,7 +37,7 @@ def version(engine, expected):
     return observed
 
 
-def stage_csharp(project, packages):
+def stage_csharp(project, packages, case):
     for folder in ("scripts", "scene"):
         (project / folder).mkdir(parents=True)
     for name in ("CSharpReference.csproj", "project.godot"):
@@ -38,6 +47,12 @@ def stage_csharp(project, packages):
         f'<add key="GodotSharp" value="{packages.as_uri()}" />'
         '</packageSources></configuration>\n'
     )
+    if case == "tooltip":
+        name = "ControlTooltipReference.cs"
+        shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
+        (project / "tooltip-probe.gd").write_text(TOOLTIP_DRIVER.read_text().replace("kotlin_control_tooltip.kt", name))
+        set_tooltip_delay(project)
+        return
     source = (DRIVERS / f"{SCENE}.gd").read_text()
     for name in ("kotlin_probe_video_stream", "kotlin_probe_video_playback"):
         csharp = SCRIPTS[name] + ".cs"
@@ -55,20 +70,40 @@ def stage_csharp(project, packages):
         "KotlinScript.new()", 'ClassDB.instantiate("KotlinScript")'))
 
 
-def outcome(exit_code, output, *, gpu, kotlin):
+def set_tooltip_delay(project):
+    with (project / "project.godot").open("a") as config:
+        config.write("\n[gui]\ntimers/tooltip_delay_sec=0.02\n")
+
+
+def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
+    observation = OBSERVATION.search(output)
+    device = prefixed(output, "Metal ")
+    result = {"exit": exit_code, "metal_device": device,
+              "window_observation": observation[0] if observation else None}
+    clean = exit_code == 0 and not BAD_OUTPUT.search(output) and (not gpu or (observation and device))
+    if case == "tooltip":
+        behavior = prefixed(output, "GAME_CONTROL_TOOLTIP_")
+        frame = prefixed(output, "GAME_TOOLTIP_GPU_FRAME ")
+        localized = prefixed(output, "GAME_TOOLTIP_GPU_LOCALIZED ")
+        enum_trace = prefixed(output, "TOOLTIP_TRANSLATION_ENUM ")
+        frames = {tag: shot_dir / f"{tag}.png" for tag in TOOLTIP_FRAMES}
+        rendered = (len(frame) == 1 and re.fullmatch(
+            r"GAME_TOOLTIP_GPU_FRAME changed=true restored=true size=\(\d+, \d+\) sha256=[a-f0-9]{64}",
+            frame[0]) and len(localized) == 1 and re.fullmatch(
+            r"GAME_TOOLTIP_GPU_LOCALIZED translated=[a-f0-9]{64} untranslated=[a-f0-9]{64}", localized[0])
+            and all(path.is_file() for path in frames.values()))
+        passed = bool(clean and behavior == TOOLTIP_TRACE and (not gpu or rendered)
+                      and enum_trace == ([TOOLTIP_ENUM] if kotlin else []))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frame,
+                "localized": localized, "enum_trace": enum_trace,
+                "frame_png_sha256": {tag: sha256(path) for tag, path in frames.items()} if rendered else None}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
-    observation = OBSERVATION.search(output)
-    passed = (exit_code == 0 and not BAD_OUTPUT.search(output)
-              and behavior.count("VIDEO_STREAM_VIRTUALS_RESULT failures=0") == 1
-              and (not gpu or (pixels == PIXELS and blank == ["VIDEO_GPU_CLEAR blank=true"]
-                               and observation and re.search(r"^Metal ", output, re.M)))
+    passed = (clean and behavior.count("VIDEO_STREAM_VIRTUALS_RESULT failures=0") == 1
+              and (not gpu or (pixels == PIXELS and blank == ["VIDEO_GPU_CLEAR blank=true"]))
               and (not kotlin or f"PROBE_CLEANUP scene={SCENE} failures=0" in output))
-    return {"exit": exit_code, "passed": bool(passed), "behavior": behavior, "pixels": pixels,
-            "blank": blank,
-            "metal_device": prefixed(output, "Metal "),
-            "window_observation": observation[0] if observation else None}
+    return {**result, "passed": bool(passed), "behavior": behavior, "pixels": pixels, "blank": blank}
 
 
 def main():
@@ -77,6 +112,7 @@ def main():
     parser.add_argument("--mono-engine", type=Path, required=True, help="passive .NET Godot executable")
     parser.add_argument("--official-mono-app", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
+    parser.add_argument("--case", choices=("video", "tooltip"), default="video")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=True)
@@ -84,6 +120,7 @@ def main():
     mono_engine = args.mono_engine.resolve(strict=True)
     official_app = args.official_mono_app.resolve(strict=True)
     official = official_app / "Contents/MacOS/Godot"
+    official_kotlin = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
     release = LOCK["godot_release"].replace("-", ".")
     commit = LOCK["engine_commit"][:9]
     versions = {
@@ -91,13 +128,16 @@ def main():
         "csharp": version(mono_engine, f"{release}.mono.kotlin_passive.{commit}"),
         "official": version(official, f"{release}.mono.official.{commit}"),
     }
+    if args.case == "tooltip":
+        versions["official_kotlin"] = version(official_kotlin, f"{release}.official.{commit}")
     for engine in (kotlin_engine, mono_engine):
-        if PASSIVE.encode() not in engine.read_bytes():
-            parser.error(f"{engine} lacks passive window support")
+        image = engine.read_bytes()
+        if PASSIVE.encode() not in image or (args.case == "tooltip" and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
+            parser.error(f"{engine} lacks the required passive window/input support")
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    with tempfile.TemporaryDirectory(prefix="godot-metal-video-") as path:
+    with tempfile.TemporaryDirectory(prefix="godot-metal-reference-") as path:
         scratch = Path(path)
         watcher = scratch / "watch"
         subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
@@ -111,42 +151,65 @@ def main():
         env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
         kotlin = scratch / "kotlin"
         subprocess.run(["cp", "-cR", ROOT / "test-project", kotlin], check=True)
+        if args.case == "tooltip":
+            shutil.copy2(TOOLTIP_DRIVER, kotlin / "tooltip-probe.gd")
+            set_tooltip_delay(kotlin)
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
-        stage_csharp(csharp, resources / "Tools/nupkgs")
+        stage_csharp(csharp, resources / "Tools/nupkgs", args.case)
         exit_code, _, _ = run([DOTNET, "build"], logs / "managed-build.log", cwd=csharp, env=env, timeout=120)
         if exit_code:
-            raise SystemExit("The video reference failed to build")
+            raise SystemExit(f"The {args.case} reference failed to build")
         passive_app = scratch / "Passive.app" / "Contents"
         (passive_app / "MacOS").mkdir(parents=True)
         (passive_app / "Resources").mkdir()
         (passive_app / "Resources/GodotSharp").symlink_to(resources, target_is_directory=True)
         passive_mono = passive_app / "MacOS/Godot"
         shutil.copy2(mono_engine, passive_mono)
-        scene = f"res://scene/{SCENE}.tscn"
-        common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", scene]
+        test_args = TOOLTIP_ARGS if args.case == "tooltip" else [f"res://scene/{SCENE}.tscn"]
+        common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", *test_args]
         commands = {
             "official": [official, "--headless", "--path", csharp, *common],
             "csharp": [watcher, "50", passive_mono, "--path", csharp],
             "kotlin": [watcher, "50", kotlin_engine, "--path", kotlin],
         }
+        if args.case == "tooltip":
+            commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
+        resolution = "320x180" if args.case == "tooltip" else "960x540"
         gpu = ["--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60",
-               "--resolution", "960x540", *common, "--", "--require-rendering-device"]
+               "--resolution", resolution, *common, "--", "--require-rendering-device"]
         commands["csharp"].extend(gpu)
-        commands["kotlin"].extend([*gpu, f"--probe={SCENE}"])
+        commands["kotlin"].extend(gpu)
+        if args.case == "video":
+            commands["kotlin"].append(f"--probe={SCENE}")
         results = {}
         for name, command in commands.items():
-            code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=65)
-            results[name] = outcome(code, output, gpu=name != "official", kotlin=name == "kotlin")
-    difference = unexpected_trace_difference(SCENE, results["csharp"]["behavior"], results["kotlin"]["behavior"])
+            rendered = name in {"csharp", "kotlin"}
+            shot_dir = logs / name
+            shot_dir.mkdir(exist_ok=True)
+            trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
+                             GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
+            for tag in TOOLTIP_FRAMES:
+                (shot_dir / f"{tag}.png").unlink(missing_ok=True)
+            code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
+            results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
+                                    case=args.case, shot_dir=shot_dir)
+    difference = unexpected_trace_difference(SCENE if args.case == "video" else "tooltip",
+                                             results["csharp"]["behavior"], results["kotlin"]["behavior"])
     official_behavior_matches = results["official"]["behavior"] == results["csharp"]["behavior"]
     device_matches = results["csharp"]["metal_device"] == results["kotlin"]["metal_device"]
+    frame_matches = args.case != "tooltip" or all(
+        results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
     passed = (all(result["passed"] for result in results.values()) and difference is None
-              and official_behavior_matches and device_matches)
-    report = {"passed": passed, "versions": versions, "binary_sha256": {
-        key: sha256(path) for key, path in (("official", official), ("csharp", mono_engine), ("kotlin", kotlin_engine))
-    }, "runs": results, "unexpected_behavior_difference": difference,
-        "official_behavior_matches": official_behavior_matches, "metal_device_matches": device_matches}
+              and official_behavior_matches and device_matches and frame_matches)
+    binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}
+    if "official_kotlin" in results:
+        binaries["official_kotlin"] = official_kotlin
+    report = {"passed": passed, "case": args.case, "versions": versions,
+        "binary_sha256": {key: sha256(path) for key, path in binaries.items()},
+        "runs": results, "unexpected_behavior_difference": difference,
+        "official_behavior_matches": official_behavior_matches, "metal_device_matches": device_matches,
+        "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")

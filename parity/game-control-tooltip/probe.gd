@@ -12,7 +12,15 @@ func _push_motion(viewport: Viewport, point: Vector2) -> void:
 	event.position = point
 	event.global_position = point
 	event.relative = Vector2(20, 20)
-	viewport.push_input(event, true)
+	if viewport is Window:
+		event.device = 512
+		event.window_id = viewport.get_window_id()
+		event.position = viewport.get_final_transform() * point
+		event.global_position = event.position
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+	else:
+		viewport.push_input(event, true)
 
 func _hover(viewport: Viewport, point: Vector2 = INSIDE) -> void:
 	_push_motion(viewport, point)
@@ -29,7 +37,7 @@ func _panel(owner: Control) -> PopupPanel:
 			return child
 	return null
 
-func _run_cycle(viewport: SubViewport, owner: Control, prior_id: int) -> Dictionary:
+func _run_cycle(viewport: Viewport, owner: Control, prior_id: int) -> Dictionary:
 	owner.call("configure_tooltip", "custom")
 	await _hover(viewport)
 	var custom_panel := _panel(owner)
@@ -62,7 +70,7 @@ func _run_cycle(viewport: SubViewport, owner: Control, prior_id: int) -> Diction
 	return {"authored": authored, "fallback": fallback, "hidden": hidden, "empty": empty,
 		"disposed": disposed, "custom_id": custom_id}
 
-func _check_translation(viewport: SubViewport, owner: Control) -> bool:
+func _check_translation(viewport: Viewport, owner: Control, rendered: bool) -> bool:
 	var previous_locale := TranslationServer.get_locale()
 	var messages := Translation.new()
 	messages.locale = "fr"
@@ -79,6 +87,7 @@ func _check_translation(viewport: SubViewport, owner: Control) -> bool:
 	owner.call("configure_tooltip", "default")
 	var placements := [[INSIDE, Node.AUTO_TRANSLATE_MODE_ALWAYS, "Conseil de traduction".length()],
 		[Vector2(80, 30), Node.AUTO_TRANSLATE_MODE_DISABLED, "default hint".length()]]
+	var frame_digests := PackedStringArray()
 	for placement: Array in placements:
 		var point: Vector2 = placement[0]
 		await _hover(viewport, point)
@@ -87,8 +96,15 @@ func _check_translation(viewport: SubViewport, owner: Control) -> bool:
 		var id := label.get_instance_id() if label else 0
 		displayed = displayed and label != null and label.text == "default hint" \
 			and label.auto_translate_mode == placement[1] and label.get_total_character_count() == placement[2]
-		point_verified = point_verified and owner.has_method("tooltip_translation_point") \
-			and owner.call("tooltip_translation_point") == point - owner.position
+		var expected := point - owner.position
+		var actual: Vector2 = owner.call("tooltip_translation_point") if owner.has_method("tooltip_translation_point") else Vector2.INF
+		var local_match := actual.is_equal_approx(expected)
+		if rendered or not local_match:
+			print("GAME_TOOLTIP_POSITION expected=(%.6f,%.6f) actual=(%.6f,%.6f)" % [expected.x, expected.y, actual.x, actual.y])
+		point_verified = point_verified and local_match
+		if rendered:
+			var tag := "translated" if placement[1] == Node.AUTO_TRANSLATE_MODE_ALWAYS else "untranslated"
+			frame_digests.append(_save_frame(await _frame(viewport), tag))
 		await _leave(viewport)
 		disposed = disposed and _panel(owner) == null and id != 0 and not is_instance_id_valid(id)
 	var counted: bool = cancelled_and_custom and owner.call("tooltip_translation_calls") == 4
@@ -118,7 +134,48 @@ func _check_translation(viewport: SubViewport, owner: Control) -> bool:
 	TranslationServer.set_locale(previous_locale)
 	print("GAME_CONTROL_TOOLTIP_TRANSLATION displayed=", displayed, " local_point=", point_verified,
 		" stock_only=", counted, " disposed=", disposed)
-	return displayed and point_verified and counted and disposed and width_preserved
+	var rendered_text := true
+	if rendered:
+		rendered_text = (frame_digests.size() == 2 and not frame_digests[0].is_empty()
+			and not frame_digests[1].is_empty() and frame_digests[0] != frame_digests[1])
+		print("GAME_TOOLTIP_GPU_LOCALIZED translated=", frame_digests[0], " untranslated=", frame_digests[1])
+	return displayed and point_verified and counted and disposed and width_preserved and rendered_text
+
+func _frame(viewport: Viewport) -> Image:
+	await process_frame
+	RenderingServer.force_draw(false)
+	return viewport.get_texture().get_image()
+
+func _save_frame(image: Image, tag: String) -> String:
+	if image == null:
+		return ""
+	var shot_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+	if not shot_dir.is_empty() and image.save_png(shot_dir.path_join(tag + ".png")) != OK:
+		return ""
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(image.get_data())
+	return hashing.finish().hex_encode()
+
+func _check_rendered_tooltip(viewport: Viewport, owner: Control) -> bool:
+	var before := await _frame(viewport)
+	owner.call("configure_tooltip", "custom")
+	await _hover(viewport)
+	var panel_present := _panel(owner) != null
+	var during := await _frame(viewport)
+	await _leave(viewport)
+	var after := await _frame(viewport)
+	var size_matches := (before != null and during != null and after != null
+		and before.get_size() == during.get_size() and before.get_size() == after.get_size())
+	var changed := size_matches and panel_present and before.get_data() != during.get_data()
+	var restored := size_matches and _panel(owner) == null and before.get_data() == after.get_data()
+	if changed:
+		var digest := _save_frame(during, "tooltip")
+		if digest.is_empty():
+			return false
+		print("GAME_TOOLTIP_GPU_FRAME changed=", changed, " restored=", restored,
+			" size=", during.get_size(), " sha256=", digest)
+	return changed and restored
 
 func _probe() -> void:
 	var script := load(SCRIPT) as Script
@@ -127,14 +184,28 @@ func _probe() -> void:
 		quit(1)
 		return
 	get_root().gui_embed_subwindows = true
-	var setting := "gui/timers/tooltip_delay_sec"
-	var original_delay: Variant = ProjectSettings.get_setting(setting)
-	ProjectSettings.set_setting(setting, 0.02)
-	var viewport := SubViewport.new()
-	ProjectSettings.set_setting(setting, original_delay)
-	viewport.size = Vector2i(320, 180)
-	viewport.gui_embed_subwindows = true
-	get_root().add_child(viewport)
+	var rendered := "--require-rendering-device" in OS.get_cmdline_user_args()
+	var viewport: Viewport = get_root()
+	if rendered:
+		if RenderingServer.get_rendering_device() == null or OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1":
+			print("GAME_CONTROL_TOOLTIP_RESULT failures=1 passive_metal=false")
+			quit(1)
+			return
+		var backdrop := ColorRect.new()
+		backdrop.size = Vector2(320, 180)
+		backdrop.color = Color("#263d52")
+		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		viewport.add_child(backdrop)
+	else:
+		var setting := "gui/timers/tooltip_delay_sec"
+		var original_delay: Variant = ProjectSettings.get_setting(setting)
+		ProjectSettings.set_setting(setting, 0.02)
+		var offscreen := SubViewport.new()
+		ProjectSettings.set_setting(setting, original_delay)
+		offscreen.size = Vector2i(320, 180)
+		offscreen.gui_embed_subwindows = true
+		get_root().add_child(offscreen)
+		viewport = offscreen
 	var owner := Control.new()
 	owner.set_script(script)
 	owner.position = Vector2(10, 10)
@@ -142,14 +213,19 @@ func _probe() -> void:
 	viewport.add_child(owner)
 	var owner_id := owner.get_instance_id()
 
-	# Exercise the genuine Viewport scheduling path without OS window events or pointer movement.
-	viewport.notify_mouse_entered()
+	# Clear the hover before its timer expires, using process-local motion in the real window.
+	if not rendered:
+		viewport.notify_mouse_entered()
 	await process_frame
 	_push_motion(viewport, INSIDE)
-	viewport.notify_mouse_exited()
+	if rendered:
+		_push_motion(viewport, OUTSIDE)
+	else:
+		viewport.notify_mouse_exited()
 	await create_timer(0.10).timeout
 	var cancelled: bool = _panel(owner) == null and owner.call("tooltip_calls") == 0
-	viewport.notify_mouse_entered()
+	if not rendered:
+		viewport.notify_mouse_entered()
 
 	var first := await _run_cycle(viewport, owner, 0)
 	var second := await _run_cycle(viewport, owner, first.custom_id)
@@ -158,10 +234,15 @@ func _probe() -> void:
 	var refused: bool = first.hidden and second.hidden and first.empty and second.empty
 	var disposed: bool = first.disposed and second.disposed
 	var callbacks: bool = owner.call("tooltip_calls") == 8
-	var translation := await _check_translation(viewport, owner)
-	viewport.free()
+	var translation := await _check_translation(viewport, owner, rendered)
+	var gpu := true
+	if rendered:
+		gpu = await _check_rendered_tooltip(viewport, owner)
+		owner.free()
+	else:
+		viewport.free()
 	var released := disposed and not is_instance_id_valid(owner_id)
-	var passed := authored and fallback and refused and cancelled and callbacks and released and translation
+	var passed := authored and fallback and refused and cancelled and callbacks and released and translation and gpu
 	print("GAME_CONTROL_TOOLTIP_WORKFLOW authored=", authored, " fallback=", fallback, " refused=", refused,
 		" cancelled=", cancelled, " callbacks=", callbacks, " released=", released)
 	print("GAME_CONTROL_TOOLTIP_RESULT failures=", 0 if passed else 1)
