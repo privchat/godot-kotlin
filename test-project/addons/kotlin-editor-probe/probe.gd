@@ -10852,12 +10852,16 @@ func _kotlin_native_string_completion() -> void:
 		_check(editor.get_viewport().gui_get_focus_owner() == editor, "string completion has no local focus")
 		var template := "package test.project\nval playerName = \"Player\"\nfun inspect() = \"🧪 Hi $playerNaOLD and keep this text\n"
 		var closed := template.strip_edges() + "\"\n"
-		for row in [["open_enter", template, KEY_ENTER, false], ["open_replace", template, KEY_TAB, true],
-				["closed", closed, KEY_ENTER, false]]:
+		var braced := template.replace("$playerNaOLD", "${  playerNaOLD }")
+		var raw := "package test.project\nval playerName = \"Player\"\nfun inspect() = \"\"\"First line\n🧪 $playerNaOLD and keep this\nLast line\"\"\"\n"
+		var raw_braced := raw.replace("$playerNaOLD", "${ playerNaOLD }")
+		for row in [["open_enter", template, KEY_ENTER, false, 2], ["open_replace", template, KEY_TAB, true, 2],
+				["closed", closed, KEY_ENTER, false, 2], ["braced", braced, KEY_TAB, true, 2],
+				["raw", raw, KEY_ENTER, false, 3], ["raw_braced", raw_braced, KEY_TAB, true, 3]]:
 			editor.cancel_code_completion()
 			editor.text = row[1]
-			editor.set_caret_line(2)
-			editor.set_caret_column(editor.get_line(2).find("OLD"))
+			editor.set_caret_line(row[4])
+			editor.set_caret_column(editor.get_line(row[4]).find("OLD"))
 			_completion_key(editor, KEY_SPACE, true)
 			var offered := await _until_ms(func(): return _completion_names(editor) == ["playerName"], 16000)
 			var exact := false
@@ -10878,11 +10882,14 @@ func _kotlin_native_string_completion() -> void:
 			print("EDITOR_NATIVE_STRING case=", row[0], " offered=", offered, " exact=", exact, " undone=", undone,
 				" options=", _completion_names(editor))
 			_check(offered and exact and undone, "string template completion failed for " + row[0])
-		for row in [["literal", template.replace("$", "")], ["escaped", template.replace("$", "\\$")]]:
+		var raw_unclosed := raw.trim_suffix("\"\"\"\n")
+		var unsupported := braced.replace("playerNaOLD }", "playerNaOLD + 3 }")
+		for row in [["literal", template.replace("$", ""), 2], ["escaped", template.replace("$", "\\$"), 2],
+				["raw_unclosed", raw_unclosed, 3], ["braced_expression", unsupported, 2]]:
 			editor.cancel_code_completion()
 			editor.text = row[1]
-			editor.set_caret_line(2)
-			editor.set_caret_column(editor.get_line(2).find("OLD"))
+			editor.set_caret_line(row[2])
+			editor.set_caret_column(editor.get_line(row[2]).find("OLD"))
 			_completion_key(editor, KEY_SPACE, true)
 			var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 4000)
 			var preserved: bool = editor.text == row[1] and FileAccess.get_file_as_string(path) == saved

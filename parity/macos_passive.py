@@ -93,9 +93,11 @@ def run_case(watcher, engine, project, name, environment, log):
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
         elif name == "codeedit-string":
             markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
-                            for case in ("open_enter", "open_replace", "closed")) + (
+                            for case in ("open_enter", "open_replace", "closed", "braced", "raw", "raw_braced")) + (
                 "EDITOR_NATIVE_STRING case=literal refused=true preserved=true",
                 "EDITOR_NATIVE_STRING case=escaped refused=true preserved=true",
+                "EDITOR_NATIVE_STRING case=raw_unclosed refused=true preserved=true",
+                "EDITOR_NATIVE_STRING case=braced_expression refused=true preserved=true",
                 "EDITOR_NATIVE_STRING_RESULT failures=0",
             )
         elif name == "codeedit-quoted":

@@ -34,6 +34,13 @@ private fun completionEditRange(code: String, start: Int, end: Int): CompletionE
     return CompletionEditRange(code.take(lineStart).count { it == '\n' }, from, from + width)
 }
 
+private fun String.mayStartTemplateEntry(start: Int): Boolean {
+    if (getOrNull(start - 1) == '$') return true
+    var before = start - 1
+    while (before >= 0 && this[before] in " \t") before--
+    return getOrNull(before) == '{' && getOrNull(before - 1) == '$'
+}
+
 /**
  * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
  * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
@@ -109,7 +116,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     if (interiorCompletion && (!canCompile || start == caret || !supportsCompletionEditRange)) return null
     if (symbol != null && symbol != identifier) return null
 
-    if (symbol == null && canCompile && start < caret && code.getOrNull(start - 1) == '$' &&
+    if (symbol == null && canCompile && start < caret && code.mayStartTemplateEntry(start) &&
         supportsCompletionEditRange) {
         val entry = KotlinEditorSource(code, caret).simpleCompletionEntry()
         if (entry != null && entry.start == start && entry.end == end) {
@@ -117,7 +124,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             val after = if (entry.missingQuoteAt != null) {
                 code.substring(end, entry.missingQuoteAt) + "\"" + code.substring(entry.missingQuoteAt)
             } else code.substring(end)
-            val source = code.substring(0, start - 1) + "\${" + BARE_EXPRESSION_COMPLETION_MARKER + "}" + after
+            val source = if (entry.braced) code.substring(0, start) + BARE_EXPRESSION_COMPLETION_MARKER + after
+            else code.substring(0, start - 1) + "\${" + BARE_EXPRESSION_COMPLETION_MARKER + "}" + after
             return CompletionTarget(prefix, null, "", compilerSource = source, compilerOnlyCompletion = true,
                 editRange = completionEditRange(code, start, end))
         }
@@ -306,9 +314,14 @@ private fun String.isTokenBoundary(offset: Int): Boolean {
 
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 
-/** Discard quoted content, including balanced Kotlin interpolations and nested block comments. */
-private data class SimpleStringEntry(val start: Int, val end: Int, val missingQuoteAt: Int? = null)
+private data class SimpleStringEntry(
+    val start: Int,
+    val end: Int,
+    val braced: Boolean = false,
+    val missingQuoteAt: Int? = null,
+)
 
+/** Discard quoted content, including balanced Kotlin interpolations and nested block comments. */
 private class KotlinEditorSource(private val source: String, private val lookupCaret: Int = -1) {
     var escapedIdentifier: IntRange? = null
         private set
@@ -377,6 +390,18 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         }
     }
 
+    private fun bracedCompletionEntry(opening: Int): SimpleStringEntry? {
+        var start = opening + 1
+        while (source.getOrNull(start)?.let { it in " \t" } == true) start++
+        if (lookupCaret <= start) return null
+        var end = start
+        while (end < source.length && (end == lookupCaret || source[end].isIdentifierPart())) end++
+        if (lookupCaret !in start until end) return null
+        var close = end
+        while (source.getOrNull(close)?.let { it in " \t" } == true) close++
+        return if (source.getOrNull(close) == '}') SimpleStringEntry(start, end, braced = true) else null
+    }
+
     private fun quoted(delimiter: String, depth: Int): Boolean {
         val start = index
         hide(delimiter.length)
@@ -386,7 +411,8 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         var prefix = start
         while (source.getOrNull(prefix - 1) == '$') prefix--
         val threshold = (start - prefix).coerceAtLeast(1)
-        val plainString = findingSimpleEntry && delimiter == "\"" && depth == 0 && prefix == start
+        val supportsEntry = findingSimpleEntry && interpolates && depth == 0 && prefix == start
+        val plainString = supportsEntry && delimiter.length == 1
         var entry: SimpleStringEntry? = null
         while (index < source.length) {
             when {
@@ -412,6 +438,9 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                     while (source.getOrNull(index) == '$') hide()
                     if (index - runStart >= threshold) {
                         if (source.getOrNull(index) == '{') {
+                            if (supportsEntry && index == runStart + 1) {
+                                entry = bracedCompletionEntry(index) ?: entry
+                            }
                             hide()
                             if (!scan(true, depth + 1)) return false
                         } else {
@@ -420,7 +449,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                                 (index == lookupCaret || source[index].isIdentifierPart())) hide()
                             if (lookupCaret in nameStart until index && index - nameStart > 1) {
                                 templateLookup = true
-                                if (plainString && nameStart == runStart + 1 && lookupCaret > nameStart) {
+                                if (supportsEntry && nameStart == runStart + 1 && lookupCaret > nameStart) {
                                     entry = SimpleStringEntry(nameStart, index)
                                 }
                             }
@@ -430,7 +459,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                 else -> hide()
             }
         }
-        if (entry != null) simpleEntry = entry.copy(missingQuoteAt = index)
+        if (plainString && entry != null) simpleEntry = entry.copy(missingQuoteAt = index)
         return true
     }
 }
