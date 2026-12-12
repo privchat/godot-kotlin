@@ -4,6 +4,8 @@
 
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
+- 可选 4.8-stable 引擎的 Inspector 原生资源提示会在指针静止时随 Kotlin 资源替换而刷新，清空时关闭。原生 Inspector、CodeEdit 和 FileSystem 窗口回归同时通过。 [Inspector 悬停验收](../logs/development/stable-4.8-inspector-resource-hover/README.md)
+
 - XRInterfaceExtension 的原生 Metal rate map 已在真实 Forward Mobile 窗口验收。Kotlin 与 C# 对照了格式筛选、实际画面变化、空 RID 及注销后的回退。可选引擎已修复 attachment 释放告警。 [双语 GPU 实跑](../logs/development/stable-4.8-xr-vrs-metal/README.md)
 
 - 多表面材质清空在 Metal Mobile、Forward+ 和 Compatibility／OpenGL 的真实后台窗口通过。Kotlin 与 C# 核对实例隔离、材质回落、旧导入网格保留及重建网格的颜色。 [双语像素证据](../logs/development/stable-4.8-surface-material-gpu/README.md)

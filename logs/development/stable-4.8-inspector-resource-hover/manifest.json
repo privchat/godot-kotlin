@@ -1,0 +1,232 @@
+{
+  "passed": true,
+  "base": "5b2cea0425ab3f87ac74a1bd593a793026fe9f34",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "tested_inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_passive.py": "f5b2b85d78ddacc2866a0a29af4e4c6f2c6ca9cb074d89f8ce60b9b6fb1877cb",
+    "parity/macos-passive/watch.swift": "86edf35e93387f54ad33f631f7d2e7f4a06e3f618afb00b4e20458aeac3b06f0",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "6d2002e974e7d0fbe94b216a5735269063f8f7daa6da62788607ab177ad9d7a8",
+    "test-project/scripts/kotlin_item.kt": "f280837d34760051affbeccf1dcbee1a2f1e9a500feac5404bbb9b4a43dddc71",
+    "test-project/scripts/loadout.kt": "234f8f2d1dc334c72bf8b02e645058e9a3a1e4aa4e954e54f7dd8000ad00994b",
+    "patches/godot-4.8-stable/inspector-resource-tooltip-refresh.patch": "019819f2687f7f00e50e0f26c7e609d172172867b316cc0317ec4b4fd8359dfc"
+  },
+  "runs": {
+    "stock": {
+      "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+      "engine_sha256": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+      "patch_sha256": {
+        "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+        "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+        "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+      },
+      "base": "5b2cea0425ab3f87ac74a1bd593a793026fe9f34",
+      "cases": {
+        "inspector-hover": {
+          "passed": false,
+          "exit": 1,
+          "log": "inspector-hover.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-1ix7z853/inspector-hover",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [
+            "EDITOR_INSPECTOR_HOVER shown=true native=true first_current=true refreshed=true first_removed=true second_current=true reopened=true cleared=true empty=true",
+            "EDITOR_GUI_RESULT failures=0",
+            "unchanged desktop focus and pointer",
+            "both native resource tooltip frames"
+          ],
+          "front_unchanged": null,
+          "pointer_unchanged": null
+        }
+      },
+      "passed": false
+    },
+    "patched": {
+      "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+      "engine_sha256": "b556b95c3edcde4f6bba4138bfd050b0fe177ec5347d95ff1c62d9e4a7bd4e3e",
+      "patch_sha256": {
+        "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+        "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+        "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+      },
+      "base": "5b2cea0425ab3f87ac74a1bd593a793026fe9f34",
+      "cases": {
+        "inspector-hover": {
+          "passed": true,
+          "exit": 0,
+          "log": "inspector-hover.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-9xpsg75a/inspector-hover",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        }
+      },
+      "passed": true
+    },
+    "regressions": {
+      "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+      "engine_sha256": "b556b95c3edcde4f6bba4138bfd050b0fe177ec5347d95ff1c62d9e4a7bd4e3e",
+      "patch_sha256": {
+        "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+        "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+        "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+      },
+      "base": "5b2cea0425ab3f87ac74a1bd593a793026fe9f34",
+      "cases": {
+        "inspector-hover": {
+          "passed": true,
+          "exit": 0,
+          "log": "inspector-hover.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-oytrk1cd/inspector-hover",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        },
+        "inspector": {
+          "passed": true,
+          "exit": 0,
+          "log": "inspector.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-oytrk1cd/inspector",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "runtime": {
+            "argv": [
+              "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+              "--headless",
+              "--path",
+              "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-oytrk1cd/inspector",
+              "--disable-crash-handler",
+              "res://scene/editor_gui_run.tscn"
+            ],
+            "exit": 0,
+            "log": "inspector-runtime.log",
+            "scene": "inspector-saved.tscn",
+            "scene_sha256": "91e47a1d40562c8b929ac0935cf43ccfc97fde8ce96d7a792c9bfdf34086d550"
+          },
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        },
+        "codeedit-hover": {
+          "passed": true,
+          "exit": 0,
+          "log": "codeedit-hover.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-oytrk1cd/codeedit-hover",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--single-window",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        },
+        "tooltip": {
+          "passed": true,
+          "exit": 0,
+          "log": "tooltip.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-oytrk1cd/tooltip",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--single-window",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        }
+      },
+      "passed": true
+    }
+  },
+  "stock_behavior": "EDITOR_INSPECTOR_HOVER shown=true native=true first_current=true refreshed=false first_removed=false second_current=true reopened=true cleared=false empty=true",
+  "native_frame_sha256": {
+    "inspector-hover-next.png": "018e407aea2676ec04baf92ffa95bf5d273f54ecb8f504b547e8e0769a14d720",
+    "inspector-hover-first.png": "e932bce74cd23984121fd451a5c3ede7e9517a52c6673b6fdff561a451d6bec2"
+  },
+  "archive_sha256": "df4d3224843ca78a5875c7a531b89eab5e33f036d472d7d240bf5ea0075e9cd0"
+}

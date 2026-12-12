@@ -39,7 +39,7 @@ BINARY_TEMPLATE_CASES = ("codeedit-template-binary", "codeedit-template-extensio
 TEMPLATE_CASES = ("codeedit-template-call", "codeedit-template-continuation", "codeedit-template-comments",
                   *BINARY_TEMPLATE_CASES)
 COMPLETION_CASES = ("codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", *TEMPLATE_CASES)
-EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", *COMPLETION_CASES, "inspector")
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", *COMPLETION_CASES, "inspector", "inspector-hover")
 
 
 def sha256(path):
@@ -193,6 +193,13 @@ def run_case(watcher, engine, project, name, environment, log):
             markers = ("EDITOR_NATIVE_COMPLETION focus=true opened=true initial_index=0 keyboard_selection=true "
                        "accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true",
                        "EDITOR_NATIVE_COMPLETION_RESULT failures=0")
+    elif name == "inspector-hover":
+        command = [*common, "--editor", "--quit-after", "4800"]
+        shots.mkdir(exist_ok=True)
+        environment = dict(environment, GODOT_KOTLIN_PASSIVE_POINTER="1",
+                           GODOT_KOTLIN_EDITOR_PROBE="native-inspector-hover", GODOT_KOTLIN_SHOT_DIR=str(shots))
+        markers = ("EDITOR_INSPECTOR_HOVER shown=true native=true first_current=true refreshed=true first_removed=true "
+                   "second_current=true reopened=true cleared=true empty=true", "EDITOR_GUI_RESULT failures=0")
     elif name in {"connections", "inspector"}:
         command = [*common, "--editor", "--quit-after", "4800"]
         shots.mkdir(exist_ok=True)
@@ -254,6 +261,14 @@ def run_case(watcher, engine, project, name, environment, log):
         if (output.count("FILESYSTEM_TOOLTIP round=") != 2 or output.count("FILESYSTEM_KOTLIN_TOOLTIP round=") != 2
                 or not kotlin_ledger_balanced(output) or not frame.is_file() or frame.stat().st_size < 20000):
             missing.append("both tooltip lifecycles and the rendered Kotlin tooltip")
+    if name == "inspector-hover":
+        if observed is None or observed.groups() != ("true", "true"):
+            missing.append("unchanged desktop focus and pointer")
+        frames = [shots / filename for filename in ("inspector-hover-first.png", "inspector-hover-next.png")]
+        if any(not frame.is_file() or frame.stat().st_size < 1000 for frame in frames):
+            missing.append("both native resource tooltip frames")
+        elif sha256(frames[0]) == sha256(frames[1]):
+            missing.append("resource tooltip pixels changed after replacement")
     if name in {"connections", "inspector"}:
         scene = project / "scene/editor_gui.tscn"
         expected = '[connection signal="kotlin_damaged" from="Player" to="Holder" method="kotlin_hit"]'
@@ -330,7 +345,8 @@ def main():
         editor_cache = project / ".godot/editor"
         if editor_cache.exists():
             shutil.rmtree(editor_cache)
-        selected = args.case or [*RUNTIME_CASES, *EDITOR_CASES]
+        # The Inspector refresh probe requires its own optional engine patch.
+        selected = args.case or [*RUNTIME_CASES, *(name for name in EDITOR_CASES if name != "inspector-hover")]
         gizmo_project = scratch / "gizmo-project"
         if "gizmo" in selected:
             subprocess.run(["cp", "-cR", str(project), str(gizmo_project)], check=True)
@@ -376,7 +392,7 @@ def main():
         case_projects = {"gizmo": gizmo_project, "preview": preview, "preview-stop": preview,
                          "tooltip": tooltip_project, "codeedit-hover": hover_project,
                          **dict.fromkeys(COMPLETION_CASES, completion_project)}
-        for name in ("connections", "inspector"):
+        for name in ("connections", "inspector", "inspector-hover"):
             if name in selected:
                 case_projects[name] = scratch / name
                 subprocess.run(["cp", "-cR", str(project), str(case_projects[name])], check=True)

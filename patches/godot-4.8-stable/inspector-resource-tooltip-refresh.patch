@@ -1,0 +1,67 @@
+diff --git a/scene/main/viewport.h b/scene/main/viewport.h
+--- a/scene/main/viewport.h
++++ b/scene/main/viewport.h
+@@ -544,6 +544,7 @@
+ 	uint64_t get_processed_events_count() const { return event_count; }
+ 
+ 	void cancel_tooltip();
++	void refresh_tooltip(Control *p_control);
+ 	void show_tooltip(Control *p_control);
+ 
+ 	void update_canvas_items();
+diff --git a/scene/main/viewport.cpp b/scene/main/viewport.cpp
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -1618,6 +1618,23 @@
+ 
+ void Viewport::cancel_tooltip() {
+ 	_gui_cancel_tooltip();
++}
++
++void Viewport::refresh_tooltip(Control *p_control) {
++	if (!p_control || !gui.tooltip_control || !gui.tooltip_popup || !gui.tooltip_popup->is_visible() ||
++			gui.tooltip_popup->is_queued_for_deletion() ||
++			(p_control != gui.tooltip_control && !p_control->is_ancestor_of(gui.tooltip_control))) {
++		return;
++	}
++
++	Control *owner = nullptr;
++	Vector2 position = gui.tooltip_control->get_global_transform_with_canvas().affine_inverse().xform(gui.last_mouse_pos);
++	String text = _gui_get_tooltip(gui.tooltip_control, position, &owner).strip_edges();
++	if (owner != p_control || text.is_empty()) {
++		_gui_cancel_tooltip();
++	} else if (text != gui.tooltip_text) {
++		_gui_show_tooltip();
++	}
+ }
+ 
+ void Viewport::show_tooltip(Control *p_control) {
+diff --git a/editor/inspector/editor_resource_picker.cpp b/editor/inspector/editor_resource_picker.cpp
+--- a/editor/inspector/editor_resource_picker.cpp
++++ b/editor/inspector/editor_resource_picker.cpp
+@@ -51,6 +51,7 @@
+ #include "editor/themes/editor_scale.h"
+ #include "scene/gui/button.h"
+ #include "scene/gui/texture_rect.h"
++#include "scene/main/viewport.h"
+ #include "scene/property_utils.h"
+ #include "scene/resources/3d/sky_material.h"
+ #include "scene/resources/gradient_texture.h"
+@@ -88,6 +89,7 @@
+ }
+ 
+ void EditorResourcePicker::_update_resource() {
++	const String previous_tooltip = assign_button->get_tooltip_text();
+ 	String resource_path;
+ 	if (edited_resource.is_valid() && edited_resource->get_path().is_resource_file()) {
+ 		resource_path = edited_resource->get_path() + "\n";
+@@ -181,6 +183,9 @@
+ 
+ 	assign_button->set_disabled(!editable && edited_resource.is_null());
+ 	quick_load_button->set_visible(editable && edited_resource.is_null());
++	if (is_inside_tree() && previous_tooltip != assign_button->get_tooltip_text()) {
++		callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(assign_button);
++	}
+ }
+ 
+ void EditorResourcePicker::_update_resource_preview(const String &p_path, const Ref<Texture2D> &p_preview, const Ref<Texture2D> &p_small_preview, ObjectID p_obj) {

@@ -94,6 +94,8 @@ func _enter_tree() -> void:
 		call_deferred("_gui_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-connections":
 		_gui_phase.call_deferred(true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-inspector-hover":
+		_gui_phase.call_deferred(false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "opener":
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
@@ -5623,7 +5625,7 @@ func _click_dock_tab(control: Control) -> bool:
 			return true
 	return false
 
-func _gui_phase(connections_only := false) -> void:
+func _gui_phase(connections_only := false, resource_hover_only := false) -> void:
 	await _frames(10)
 	var root := Node2D.new()
 	root.name = "EditorGui"
@@ -5666,6 +5668,8 @@ func _gui_phase(connections_only := false) -> void:
 	var steps := [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows, _gui_script_rows, _gui_method_display]
 	if connections_only:
 		steps = [_gui_connect]
+	if resource_hover_only:
+		steps = [_gui_resource_tooltip]
 	for step in steps:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
@@ -5896,6 +5900,96 @@ func _gui_resource_picker(edited: Node) -> void:
 	_check(loadout.get("item") == null, "undo did not clear the item: %s" % str(loadout.get("item")))
 	history.redo()
 	_check(loadout.get("item") == item, "redo did not restore the item")
+
+func _resource_path_tooltip(address: String) -> PopupPanel:
+	for node in get_tree().root.find_children("*", "PopupPanel", true, false):
+		var popup := node as PopupPanel
+		if not popup.visible or popup.is_queued_for_deletion():
+			continue
+		for control in popup.find_children("*", "Label", true, false):
+			var label := control as Label
+			if label.theme_type_variation == &"TooltipLabel" and label.text.contains(address) and label.text.contains("KotlinItem"):
+				return popup
+	return null
+
+func _gui_resource_tooltip(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	EditorInterface.edit_node(loadout)
+	await _show_inspector()
+	await _frames(12)
+	var property := _inspector_property("item")
+	if property == null:
+		_check(false, "missing Kotlin resource in Inspector")
+		return
+	await _reveal(property)
+	var script := load("res://scripts/kotlin_item.kt") as Script
+	var first := Resource.new()
+	var second := Resource.new()
+	first.set_script(script)
+	second.set_script(script)
+	var first_path := "res://scene/inspector_hover_first.tres"
+	var second_path := "res://scene/inspector_hover_next.tres"
+	if ResourceSaver.save(first, first_path) != OK or ResourceSaver.save(second, second_path) != OK:
+		_check(false, "resource fixtures could not be saved")
+		return
+	first = ResourceLoader.load(first_path, "Resource") as Resource
+	second = ResourceLoader.load(second_path, "Resource") as Resource
+	if first == null or second == null:
+		_check(false, "resource fixtures could not be reloaded")
+		return
+
+	property.emit_changed(&"item", first)
+	var button: Button
+	for frame in 90:
+		for control in property.find_children("*", "Button", true, false):
+			if control is Button and control.is_visible_in_tree() and control.tooltip_text.contains(first_path):
+				button = control
+				break
+		if button != null:
+			break
+		await get_tree().process_frame
+	if button == null:
+		var details: Array[String] = []
+		for child in property.find_children("*", "Button", true, false):
+			details.append("%s:%s:%s" % [child.text, child.tooltip_text, child.is_visible_in_tree()])
+		_check(false, "the Inspector did not reveal the assigned resource: path=%s assigned=%s buttons=%s" %
+			[first.resource_path, loadout.get("item") == first, details])
+		return
+
+	var window := button.get_window()
+	var anchor := button.get_global_transform_with_canvas() * (button.size / 2)
+	_send_native_pointer(window, InputEventMouseMotion.new(), anchor)
+	var shown := await _until_ms(func(): return _resource_path_tooltip(first_path) != null, 3500)
+	var native := false
+	if shown:
+		var tip := _resource_path_tooltip(first_path)
+		native = not tip.is_embedded() and not tip.has_focus() and tip.get_window_id() != window.get_window_id()
+		await RenderingServer.frame_post_draw
+		_shot_window(tip, "inspector-hover-first.png")
+	var first_is_current: bool = loadout.get("item") == first
+	# Use the Inspector's property-change channel. Leave the test pointer stationary.
+	property.emit_changed(&"item", second)
+	var replaced := await _until_ms(func(): return _resource_path_tooltip(second_path) != null, 2500)
+	var second_is_current: bool = loadout.get("item") == second
+	var first_removed := _resource_path_tooltip(first_path) == null
+	if replaced:
+		var updated_tip := _resource_path_tooltip(second_path)
+		native = native and not updated_tip.is_embedded() and not updated_tip.has_focus() and updated_tip.get_window_id() != window.get_window_id()
+		await RenderingServer.frame_post_draw
+		_shot_window(updated_tip, "inspector-hover-next.png")
+	# Independently reacquire with real motion to verify the clear case even if refresh failed.
+	_send_native_pointer(window, InputEventMouseMotion.new(), Vector2(32, 70))
+	await _frames(4)
+	_send_native_pointer(window, InputEventMouseMotion.new(), anchor)
+	var reopened := await _until_ms(func(): return _resource_path_tooltip(second_path) != null, 3500)
+	property.emit_changed(&"item", null)
+	var cleared := await _until_ms(func(): return _resource_path_tooltip(second_path) == null, 2200)
+	var empty: bool = loadout.get("item") == null and is_instance_valid(button) and button.tooltip_text.is_empty()
+	print("EDITOR_INSPECTOR_HOVER shown=", shown, " native=", native, " first_current=", first_is_current,
+		" refreshed=", replaced, " first_removed=", first_removed, " second_current=", second_is_current,
+		" reopened=", reopened, " cleared=", cleared, " empty=", empty)
+	_check(shown and native and first_is_current and replaced and first_removed and second_is_current and reopened and cleared and empty,
+		"Kotlin resource tooltip did not follow Inspector changes while the pointer stayed still")
 
 func _gui_node_picker(edited: Node) -> void:
 	var loadout := edited.get_node("Loadout")
