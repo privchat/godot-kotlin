@@ -1,0 +1,130 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "6f5f8a75553461aa80bad0eba4d3303535b6ca7d3e95f78af0421f88bb2eaff7",
+    "before-csharp": "158ff9e5ed00f6cba5c5dad0013d8eae12ade86d2d9dde7765e6bd3d92f6cc6f",
+    "after-kotlin": "bba8dd7219da1867326ea56074f2b82bdf4fe94a286604692686799b70ffa510",
+    "after-csharp": "68a751d45b19997e91ef2b9ce58f1c8bf4b951f002a1e1b4adff148c814d0bc9"
+  },
+  "kotlin_dylib_sha256": "c9a411c0acc42069519103356055a48fc0d1a21ee5115e68b6131ce8cf7ace15",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=false stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=false dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=false stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=false dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=false stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=false dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=false stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=false dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=true stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=true dismissed=true",
+        "RICH_LINK_HOVER_CALLBACK first=true scroll=true ended_once=true content_cleared=true dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=true stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=true dismissed=true",
+        "RICH_LINK_HOVER_CALLBACK first=true scroll=true ended_once=true content_cleared=true dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=true stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=true dismissed=true",
+        "RICH_LINK_HOVER_CALLBACK first=true scroll=true ended_once=true content_cleared=true dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RICH_LINK_HOVER entered=true first_tip=true second_tip=true images=true switched=true stationary=true",
+        "RICH_LINK_HOVER_CLEAR ended=true dismissed=true",
+        "RICH_LINK_HOVER_CALLBACK first=true scroll=true ended_once=true content_cleared=true dismissed=true",
+        "RICH_LINK_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "quest-b.png": "11138ff972484dbd2b137bd5cf26546d3602d636cff31845246862d442cb7ff1",
+        "quest-a.png": "b4b7fa3905d7e4d9f7452bf814a76ab825acdecd5db063d31a7a9f76b1dcafc5"
+      }
+    }
+  }
+}

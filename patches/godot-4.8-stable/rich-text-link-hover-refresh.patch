@@ -1,0 +1,146 @@
+--- a/scene/gui/rich_text_label.cpp
++++ b/scene/gui/rich_text_label.cpp
+@@ -1439,7 +1439,7 @@
+ 									has_ul = false;
+ 								} break;
+ 								case META_UNDERLINE_ON_HOVER: {
+-									has_ul = (meta == meta_hovering);
++									has_ul = (meta->rid == meta_hovering);
+ 								} break;
+ 							}
+ 						}
+@@ -2701,12 +2701,7 @@
+ 		} break;
+ 
+ 		case NOTIFICATION_MOUSE_EXIT: {
+-			if (meta_hovering) {
+-				meta_hovering = nullptr;
+-				emit_signal(SNAME("meta_hover_ended"), current_meta);
+-				current_meta = false;
+-				queue_redraw();
+-			}
++			_set_meta_hover(RID());
+ 		} break;
+ 
+ 		case NOTIFICATION_RESIZED: {
+@@ -2810,6 +2805,7 @@
+ 			if (_validate_line_caches()) {
+ 				if (tooltip_refresh_pending) {
+ 					tooltip_refresh_pending = false;
++					callable_mp(this, &RichTextLabel::_refresh_meta_hover).call_deferred();
+ 					callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(this);
+ 				}
+ 				set_physics_process_internal(false); // Disable auto refresh, if text is fully processed.
+@@ -3341,34 +3337,61 @@
+ 		local_mouse_pos = get_local_mouse_position();
+ 		last_clamped_mouse_pos = local_mouse_pos.clamp(Vector2(), get_size());
+ 
+-		Item *c_item = nullptr;
+-		bool outside = false;
+-
+-		// Update meta hovering.
+-		_find_click(main, local_mouse_pos, nullptr, nullptr, &c_item, nullptr, &outside, true);
+-		Variant meta;
+-		ItemMeta *item_meta;
+-		ItemMeta *prev_meta = meta_hovering;
+-		if (c_item && !outside && _find_meta(c_item, &meta, &item_meta)) {
+-			if (meta_hovering != item_meta) {
+-				if (meta_hovering) {
+-					emit_signal(SNAME("meta_hover_ended"), current_meta);
+-				}
+-				meta_hovering = item_meta;
+-				current_meta = meta;
+-				emit_signal(SNAME("meta_hover_started"), meta);
+-				if ((item_meta && item_meta->underline == META_UNDERLINE_ON_HOVER) || (prev_meta && prev_meta->underline == META_UNDERLINE_ON_HOVER)) {
+-					queue_redraw();
+-				}
+-			}
+-		} else if (meta_hovering) {
+-			meta_hovering = nullptr;
+-			emit_signal(SNAME("meta_hover_ended"), current_meta);
+-			current_meta = false;
+-			if (prev_meta->underline == META_UNDERLINE_ON_HOVER) {
+-				queue_redraw();
+-			}
+-		}
++		_update_meta_hover(local_mouse_pos);
++	}
++}
++
++void RichTextLabel::_set_meta_hover(const RID &p_item) {
++	if (meta_hovering == p_item) {
++		return;
++	}
++
++	const RID previous = meta_hovering;
++	const Variant previous_meta = current_meta;
++	meta_hovering = RID();
++	current_meta = Variant();
++	queue_redraw();
++
++	if (previous.is_valid()) {
++		const ObjectID label_id = get_instance_id();
++		emit_signal(SNAME("meta_hover_ended"), previous_meta);
++		if (ObjectDB::get_instance(label_id) != this || is_queued_for_deletion() || !is_visible_in_tree() || meta_hovering.is_valid()) {
++			return;
++		}
++	}
++
++	// Signal handlers may clear or replace the layout. Validate the new item's ID
++	// after ending the previous hover, before accessing its metadata.
++	if (p_item.is_valid()) {
++		Item *item = items.get_or_null(p_item);
++		if (item && item->type == ITEM_META) {
++			meta_hovering = p_item;
++			current_meta = static_cast<ItemMeta *>(item)->meta;
++			const Variant meta = current_meta;
++			emit_signal(SNAME("meta_hover_started"), meta);
++		}
++	}
++}
++
++void RichTextLabel::_update_meta_hover(const Point2 &p_position) {
++	Item *item = nullptr;
++	ItemMeta *meta = nullptr;
++	bool outside = false;
++	_find_click(main, p_position, nullptr, nullptr, &item, nullptr, &outside, true);
++	if (item && !outside) {
++		_find_meta(item, nullptr, &meta);
++	}
++	_set_meta_hover(meta ? meta->rid : RID());
++}
++
++void RichTextLabel::_refresh_meta_hover() {
++	if (!is_visible_in_tree() || updating.load()) {
++		return;
++	}
++	if (get_viewport()->gui_get_hovered_control() == this) {
++		_update_meta_hover(get_local_mouse_position());
++	} else if (meta_hovering.is_valid()) {
++		_set_meta_hover(RID());
+ 	}
+ }
+ 
+@@ -5108,6 +5131,7 @@
+ 
+ 	ERR_FAIL_COND(current->type == ITEM_TABLE);
+ 	ItemMeta *item = memnew(ItemMeta);
++	item->rid = items.make_rid(item);
+ 	item->meta = p_meta;
+ 	item->underline = p_underline_mode;
+ 	item->tooltip = p_tooltip;
+--- a/scene/gui/rich_text_label.h
++++ b/scene/gui/rich_text_label.h
+@@ -574,8 +574,11 @@
+ 	BitField<TextServer::JustificationFlag> default_jst_flags = TextServer::JUSTIFICATION_WORD_BOUND | TextServer::JUSTIFICATION_KASHIDA | TextServer::JUSTIFICATION_SKIP_LAST_LINE | TextServer::JUSTIFICATION_DO_NOT_SKIP_SINGLE_LINE;
+ 	PackedFloat32Array default_tab_stops;
+ 
+-	ItemMeta *meta_hovering = nullptr;
++	RID meta_hovering;
+ 	Variant current_meta;
++	void _set_meta_hover(const RID &p_item);
++	void _update_meta_hover(const Point2 &p_position);
++	void _refresh_meta_hover();
+ 
+ 	BitField<ResourceAccessFlag> access_flags = RESOURCE_ACCESS_RESOURCES | RESOURCE_ACCESS_USERDATA;
+ 
