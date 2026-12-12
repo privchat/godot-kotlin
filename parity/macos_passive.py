@@ -30,6 +30,7 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo")
 
 
 def sha256(path):
@@ -59,6 +60,13 @@ def run_case(watcher, engine, project, name, environment, log):
             environment = dict(environment, GODOT_KOTLIN_PREVIEW_WAIT_FILE=str(project.parent / "draw-wait"))
             markers = ("PASSIVE_PREVIEW_DRAW_WAIT", "PASSIVE_PREVIEW_STOP drawing=false pending=true",
                        "PASSIVE_PREVIEW_DRAW_RELEASED")
+    elif name == "gizmo":
+        command = [*common, "--editor", "--single-window", "--quit-after", "2400"]
+        environment = dict(environment, GODOT_KOTLIN_EDITOR_PROBE="kgizmodrag",
+                           GODOT_KOTLIN_PIPELINE_LOG=str(project.parent / "gizmo-callbacks.log"),
+                           GODOT_KOTLIN_SHOT_DIR=str(log.parent))
+        markers = ("EDITOR_GIZMO_DRAG_SETUP attached=true", "EDITOR_GIZMO_DRAG_STATE commit=true second=true restored=true",
+                   "callbacks=true removed=true balanced=true", "EDITOR_GIZMO_DRAG_RESULT failures=0")
     elif name == "gutter":
         command = [*common, "--editor", "--single-window", "--quit-after", "10200"]
         environment = dict(environment, GODOT_KOTLIN_EDITOR_PROBE="kgutterbreak",
@@ -89,6 +97,10 @@ def run_case(watcher, engine, project, name, environment, log):
         frame = log.parent / "editor-breakpoint-gutter.png"
         if len(clicks) != 6 or len(stops) != 5 or not frame.is_file() or frame.stat().st_size < 20000:
             missing.append("six gutter clicks, five Kotlin stops and the editor frame")
+    if name == "gizmo":
+        frame = log.parent / "editor-gizmo-drag.png"
+        if not frame.is_file() or frame.stat().st_size < 20000:
+            missing.append("the Metal editor frame after handle cancellation")
     metal = bool(re.search(r"^Metal .*", output, re.M))
     if name == "preview-stop" and not missing:
         if [output.index(marker) for marker in markers] != sorted(output.index(marker) for marker in markers):
@@ -108,7 +120,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", required=True, type=Path)
     parser.add_argument("--logs", required=True, type=Path)
-    parser.add_argument("--case", action="append", choices=[*RUNTIME_CASES, "preview", "preview-stop", "gutter"])
+    parser.add_argument("--case", action="append", choices=[*RUNTIME_CASES, *EDITOR_CASES])
     args = parser.parse_args()
     engine = args.engine.resolve(strict=True)
     lock = json.loads((ROOT / "tools.lock.json").read_text())
@@ -129,12 +141,30 @@ def main():
                         str(FIXTURES / "watch.swift"), "-o", str(watcher)], check=True)
         project = scratch / "runtime"
         subprocess.run(["cp", "-cR", str(ROOT / "test-project"), str(project)], check=True)
-        source_mirror = scratch / "binding/src/scripts/kotlin"
-        source_mirror.mkdir(parents=True)
-        shutil.copy2(project / "scripts/break_store.kt", source_mirror)
         editor_cache = project / ".godot/editor"
         if editor_cache.exists():
             shutil.rmtree(editor_cache)
+        selected = args.case or [*RUNTIME_CASES, *EDITOR_CASES]
+        gizmo_project = scratch / "gizmo-project"
+        if "gizmo" in selected:
+            subprocess.run(["cp", "-cR", str(project), str(gizmo_project)], check=True)
+            addon = gizmo_project / "addons/kotlin_gizmo_plugin"
+            addon.mkdir()
+            (addon / "plugin.cfg").write_text(
+                '[plugin]\nname="Kotlin Gizmo Probe"\nscript="../../scripts/kotlin_gizmo_host.kt"\n'
+            )
+            scene = gizmo_project / "gizmo/gizmo_scene.tscn"
+            scene.parent.mkdir()
+            scene.write_text('[gd_scene format=3]\n\n[node name="GizmoRoot" type="Node3D"]\n')
+            settings = gizmo_project / "project.godot"
+            config, replaced = re.subn(r"(?m)^run/main_scene=.*$", 'run/main_scene="res://gizmo/gizmo_scene.tscn"',
+                                       settings.read_text())
+            if replaced != 1:
+                raise RuntimeError("Cannot set the Gizmo fixture's startup scene")
+            settings.write_text(config)
+        source_mirror = scratch / "binding/src/scripts/kotlin"
+        source_mirror.mkdir(parents=True)
+        shutil.copy2(project / "scripts/break_store.kt", source_mirror)
         preview = scratch / "preview"
         make_preview_project(preview)
         environment = dict(os.environ, HOME=str(scratch / "home"), **{
@@ -144,8 +174,9 @@ def main():
                      "GODOT_KOTLIN_PREVIEW_WAIT_FILE"):
             environment.pop(name, None)
         Path(environment["HOME"]).mkdir()
-        for name in args.case or [*RUNTIME_CASES, "preview", "preview-stop", "gutter"]:
-            entry = run_case(watcher, engine, preview if name.startswith("preview") else project,
+        for name in selected:
+            case_project = gizmo_project if name == "gizmo" else preview if name.startswith("preview") else project
+            entry = run_case(watcher, engine, case_project,
                              name, environment, args.logs / f"{name}.log")
             report["cases"][name] = entry
             print(f"{name}: {'passed' if entry['passed'] else 'failed'} ({entry['exit']})", flush=True)

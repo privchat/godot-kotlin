@@ -631,6 +631,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_debugger_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgizmo":
 		call_deferred("_kotlin_gizmo_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgizmodrag":
+		call_deferred("_kotlin_gizmo_drag_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpipeline":
 		call_deferred("_kotlin_pipeline_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kplugin":
@@ -7491,6 +7493,102 @@ func _kotlin_pipeline_phase() -> void:
 func _kotlin_gizmos(node: Node3D) -> Array:
 	var script = load("res://scripts/kotlin_gizmo_plugin.kt")
 	return node.get_gizmos().filter(func(g): return g is EditorNode3DGizmo and g.get_plugin() != null and g.get_plugin().get_script() == script)
+
+func _gizmo_pointer(at: Vector2, button: MouseButton = MOUSE_BUTTON_NONE, pressed := false, dragging := false) -> void:
+	var event: InputEventMouse
+	if button == MOUSE_BUTTON_NONE:
+		event = InputEventMouseMotion.new()
+	else:
+		var click := InputEventMouseButton.new()
+		click.button_index = button
+		click.pressed = pressed
+		event = click
+	event.position = at
+	event.global_position = at
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if dragging else 0
+	get_tree().root.push_input(event, true)
+	await _frames(3)
+
+
+func _kotlin_gizmo_drag_phase() -> void:
+	var ei := get_editor_interface()
+	var fs := ei.get_resource_filesystem()
+	var scene := "res://gizmo/gizmo_scene.tscn"
+	await _frames(20)
+	await _until_ms(func(): return not fs.is_scanning(), 8000)
+	ei.open_scene_from_path(scene)
+	if not await _until_ms(func():
+		var edited := ei.get_edited_scene_root()
+		return edited != null and edited.scene_file_path == scene and edited.is_inside_tree(), 8000):
+		print("EDITOR_GIZMO_DRAG_SETUP scene_missing=true")
+		get_tree().quit(1)
+		return
+	ei.set_main_screen_editor("3D")
+	await _frames(5)
+	var root := ei.get_edited_scene_root()
+	if root == null or root.scene_file_path != scene:
+		print("EDITOR_GIZMO_DRAG_SETUP scene_changed=true")
+		get_tree().quit(1)
+		return
+	var before := _plugin_ledger()
+	ei.set_plugin_enabled("kotlin_gizmo_plugin", true)
+	var target := Node3D.new()
+	target.name = "KotlinGizmoDrag"
+	root.add_child(target)
+	target.owner = root
+	ei.get_selection().clear()
+	ei.get_selection().add_node(target)
+	ei.edit_node(target)
+	target.update_gizmos()
+	await _frames(15)
+	var viewport := ei.get_editor_viewport_3d(0)
+	var camera := viewport.get_camera_3d()
+	var container := viewport.get_parent() as Control
+	var local := camera.unproject_position(target.to_global(Vector3(0, 1.5, 0)))
+	var matrix := container.get_global_transform_with_canvas()
+	var at := matrix * local
+	var first := matrix * (local + Vector2(90, 0))
+	var second := matrix * (local + Vector2(150, 0))
+	var attached := _kotlin_gizmos(target).size() == 1 and container.is_visible_in_tree()
+	print("EDITOR_GIZMO_DRAG_SETUP attached=", attached, " at=", at, " viewport=", viewport.size)
+	await _gizmo_pointer(at)
+	await _gizmo_pointer(at, MOUSE_BUTTON_LEFT, true, true)
+	await _gizmo_pointer(first, MOUSE_BUTTON_NONE, false, true)
+	var expected_first := clampf((local.x + 90.0) / 100.0, 0.2, 20.0)
+	var changed := not is_equal_approx(target.scale.x, 1.0) and absf(target.scale.x - expected_first) < 0.02
+	await _gizmo_pointer(first, MOUSE_BUTTON_LEFT)
+	var committed := target.scale.x
+	changed = changed and absf(committed - expected_first) < 0.02
+	await _gizmo_pointer(at)
+	await _gizmo_pointer(at, MOUSE_BUTTON_LEFT, true, true)
+	await _gizmo_pointer(second, MOUSE_BUTTON_NONE, false, true)
+	var changed_again := not is_equal_approx(target.scale.x, committed)
+	await _gizmo_pointer(second, MOUSE_BUTTON_RIGHT, true, true)
+	await _gizmo_pointer(second, MOUSE_BUTTON_RIGHT, false, true)
+	await _gizmo_pointer(second, MOUSE_BUTTON_LEFT)
+	var restored := target.scale.is_equal_approx(Vector3(committed, 1, 1))
+	var log := _pipeline_log()
+	var callbacks := (log.count("gizmo:drag:17") == 2 and log.count("gizmo:commit:17 cancel=false") == 1
+		and log.count("gizmo:commit:17 cancel=true") == 1)
+	if not OS.get_environment("GODOT_KOTLIN_SHOT_DIR").is_empty():
+		_shot_window(get_tree().root, "editor-gizmo-drag.png")
+	ei.get_selection().clear()
+	ei.set_plugin_enabled("kotlin_gizmo_plugin", false)
+	await _frames(5)
+	var removed := _kotlin_gizmos(target).is_empty()
+	target.free()
+	await _frames(5)
+	var after := _plugin_ledger()
+	var balanced := true
+	for key in ["instances_alive", "owned_live", "conn_handout_live", "cb_held_live", "conn_live"]:
+		balanced = balanced and after[key] == before[key]
+	print("EDITOR_GIZMO_DRAG_STATE commit=", changed, " second=", changed_again, " restored=", restored,
+		" callbacks=", callbacks, " removed=", removed, " balanced=", balanced, " committed_scale=", committed)
+	print("EDITOR_GIZMO_DRAG_LOG ", log.replace("\n", "|"))
+	var failures := int(not (attached and changed and changed_again and restored and callbacks and removed and balanced))
+	print("EDITOR_GIZMO_DRAG_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_gizmo_phase() -> void:
 	await _frames(20)

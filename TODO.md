@@ -21,7 +21,7 @@
 - [ ] **P0-08 · GridMap 自定义替换**。等待官方或可选引擎入口后验证自定义替换注册和生命周期。[入口边界](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-09 · 实际窗口悬停**。在独立图形会话验收系统指针触发、提示框绘制及失效隐藏。后台真实窗口已复现合成 motion 未完成 FileSystem 提示框交互。 [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
-- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽六次点击与五次 Kotlin 停点、Kotlin 单击与拖放，以及原生菜单六个回调。仍待独立图形会话复验 Gizmo 拖拽、原生对话框、Connections 原生子窗口指针与正式发行包的 LaunchServices 游戏窗口。 [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
+- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽六次点击与五次 Kotlin 停点、Kotlin 单击与拖放，以及原生菜单六个回调。Kotlin 3D Gizmo 在真实编辑器视口通过拖动提交和取消恢复。仍待独立图形会话复验原生对话框、Connections 原生子窗口指针与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
 - [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览交付与像素读回、停机解除绘制等待、视频双帧及 MultiMesh 变换、颜色与自定义分量。XR VRS 格式派发仍需支持 VRS attachment 的渲染后端和设备。 [Metal 证据](logs/development/stable-4.8-passive-desktop/README.md)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 

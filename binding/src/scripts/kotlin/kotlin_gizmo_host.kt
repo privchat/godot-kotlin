@@ -25,6 +25,7 @@ class KotlinGizmoHost : EditorPlugin() {
         script.release()
         val gizmos = made.asEditorNode3DGizmoPlugin()
         gizmos.createMaterial("kotlin_lines", Color(1.0, 0.5, 0.0, 1.0))
+        gizmos.createHandleMaterial("kotlin_handles")
         addNode3dGizmoPlugin(gizmos)
         plugin = made
         PipelineLog.note("gizmo-host:enter")
