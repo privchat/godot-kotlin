@@ -1,0 +1,219 @@
+--- a/scene/gui/graph_edit.cpp
++++ b/scene/gui/graph_edit.cpp
+@@ -47,6 +47,7 @@
+ #include "scene/gui/scroll_bar.h"
+ #include "scene/gui/spin_box.h"
+ #include "scene/gui/view_panner.h"
++#include "scene/main/viewport.h"
+ #include "scene/resources/material.h"
+ #include "scene/resources/style_box_flat.h"
+ #include "scene/theme/theme_db.h"
+@@ -327,6 +328,9 @@
+ 		connection_map[p_to].erase(conn_to_remove);
+ 		conn_to_remove->_cache.line->queue_free();
+ 		connections.erase(conn_to_remove);
++		if (conn_to_remove == hovered_connection) {
++			connection_hover_refresh_pending = true;
++		}
+ 
+ 		minimap->queue_redraw();
+ 		queue_redraw();
+@@ -454,7 +458,11 @@
+ 		}
+ 	}
+ 
+-	connections_layer->set_position(-scroll_offset);
++	if (connections_layer->get_position() != -scroll_offset) {
++		connections_layer->set_position(-scroll_offset);
++		connection_hover_refresh_pending = true;
++		connections_layer->queue_redraw();
++	}
+ 	set_block_minimum_size_adjust(false);
+ 	awaiting_scroll_offset_update = false;
+ 
+@@ -864,6 +872,15 @@
+ 			// Draw background grid.
+ 			if (show_grid) {
+ 				_draw_grid();
++			}
++		} break;
++
++		case NOTIFICATION_MOUSE_EXIT: {
++			if (hovered_connection.is_valid()) {
++				hovered_connection.unref();
++				if (connections_layer) {
++					connections_layer->queue_redraw();
++				}
+ 			}
+ 		} break;
+ 
+@@ -1554,7 +1571,7 @@
+ 	Ref<GraphEdit::Connection> closest_connection;
+ 	float closest_distance = p_max_distance;
+ 	for (const Ref<Connection> &conn : connections) {
+-		if (conn->_cache.aabb.distance_to(transformed_point) > p_max_distance) {
++		if (conn->_cache.dirty || conn->_cache.aabb.distance_to(transformed_point) > p_max_distance) {
+ 			continue;
+ 		}
+ 
+@@ -1617,9 +1634,12 @@
+ void GraphEdit::_update_connections() {
+ 	// Collect all dead connections and remove them.
+ 	LocalVector<Ref<Connection>> dead_connections;
++	bool refresh_hover = connection_hover_refresh_pending;
++	connection_hover_refresh_pending = false;
+ 
+ 	for (const Ref<Connection> &conn : connections) {
+ 		if (conn->_cache.dirty) {
++			refresh_hover = true;
+ 			Node *from = get_node_or_null(NodePath(conn->from_node));
+ 			GraphNode *gnode_from = Object::cast_to<GraphNode>(from);
+ 			if (!gnode_from && !conn->keep_alive) {
+@@ -1677,39 +1697,6 @@
+ 			conn->_cache.dirty = false;
+ 		}
+ 
+-		// Skip updating/drawing connections that are not visible.
+-		Rect2 viewport_rect = get_viewport_rect();
+-		viewport_rect.position += get_scroll_offset();
+-		if (!conn->_cache.aabb.intersects(viewport_rect)) {
+-			continue;
+-		}
+-
+-		Color from_color = conn->_cache.from_color;
+-		Color to_color = conn->_cache.to_color;
+-
+-		if (conn->activity > 0) {
+-			from_color = from_color.lerp(theme_cache.activity_color, conn->activity);
+-			to_color = to_color.lerp(theme_cache.activity_color, conn->activity);
+-		}
+-
+-		if (conn == hovered_connection) {
+-			from_color = from_color.blend(theme_cache.connection_hover_tint_color);
+-			to_color = to_color.blend(theme_cache.connection_hover_tint_color);
+-		}
+-
+-		// Update Line2D node.
+-		Ref<Gradient> line_gradient = memnew(Gradient);
+-
+-		float line_width = _get_shader_line_width();
+-		if (conn == hovered_connection) {
+-			line_width *= 1.0f + (theme_cache.connection_hover_thickness / 100.0f);
+-		}
+-
+-		conn->_cache.line->set_width(line_width);
+-		line_gradient->set_color(0, from_color);
+-		line_gradient->set_color(1, to_color);
+-
+-		conn->_cache.line->set_gradient(line_gradient);
+ 	}
+ 
+ 	for (const Ref<Connection> &dead_conn : dead_connections) {
+@@ -1720,6 +1707,69 @@
+ 		dead_conn->_cache.line->queue_free();
+ 
+ 		connections.erase(dead_conn);
++	}
++
++	if (refresh_hover) {
++		_refresh_connection_hover();
++	}
++
++	for (const Ref<Connection> &conn : connections) {
++		if (conn->_cache.dirty) {
++			continue;
++		}
++		// Skip updating/drawing connections that are not visible.
++		Rect2 viewport_rect = get_viewport_rect();
++		viewport_rect.position += get_scroll_offset();
++		if (!conn->_cache.aabb.intersects(viewport_rect)) {
++			continue;
++		}
++
++		Color from_color = conn->_cache.from_color;
++		Color to_color = conn->_cache.to_color;
++
++		if (conn->activity > 0) {
++			from_color = from_color.lerp(theme_cache.activity_color, conn->activity);
++			to_color = to_color.lerp(theme_cache.activity_color, conn->activity);
++		}
++
++		if (conn == hovered_connection) {
++			from_color = from_color.blend(theme_cache.connection_hover_tint_color);
++			to_color = to_color.blend(theme_cache.connection_hover_tint_color);
++		}
++
++		// Update Line2D node.
++		Ref<Gradient> line_gradient = memnew(Gradient);
++
++		float line_width = _get_shader_line_width();
++		if (conn == hovered_connection) {
++			line_width *= 1.0f + (theme_cache.connection_hover_thickness / 100.0f);
++		}
++
++		conn->_cache.line->set_width(line_width);
++		line_gradient->set_color(0, from_color);
++		line_gradient->set_color(1, to_color);
++
++		conn->_cache.line->set_gradient(line_gradient);
++	}
++}
++
++void GraphEdit::_refresh_connection_hover() {
++	// Apply the same control ancestry as pointer input. In particular, a toolbar
++	// or port control that stops mouse input must not highlight the wire behind it.
++	CanvasItem *item = get_viewport()->gui_get_hovered_control();
++	while (item && item != this && !item->is_set_as_top_level()) {
++		Control *control = Object::cast_to<Control>(item);
++		if (control && control->get_mouse_filter_with_override() == MOUSE_FILTER_STOP) {
++			break;
++		}
++		item = item->get_parent_item();
++	}
++
++	const Vector2 mouse = get_local_mouse_position();
++	if (item == this && get_mouse_filter_with_override() != MOUSE_FILTER_IGNORE && Rect2(Point2(), get_size()).has_point(mouse)) {
++		hovered_connection = get_closest_connection_at_point(mouse);
++	} else {
++		hovered_connection.unref();
+ 	}
+ }
+ 
+@@ -2345,10 +2395,6 @@
+ }
+ 
+ void GraphEdit::_zoom_callback(float p_zoom_factor, Vector2 p_origin, Ref<InputEvent> p_event) {
+-	// We need to invalidate all connections since we don't know whether
+-	// the user is zooming/panning at the same time.
+-	_invalidate_connection_line_cache();
+-
+ 	set_zoom_custom(zoom * p_zoom_factor, p_origin);
+ }
+ 
+@@ -2395,6 +2441,7 @@
+ 
+ 	connections.clear();
+ 	connection_map.clear();
++	hovered_connection.unref();
+ 
+ 	minimap->queue_redraw();
+ 	queue_redraw();
+@@ -2445,6 +2492,7 @@
+ 	Point2 zoom_anchor = (scroll_offset + p_center) / zoom;
+ 
+ 	zoom = p_zoom;
++	_invalidate_connection_line_cache();
+ 
+ 	callable_mp(this, &GraphEdit::_update_top_connection_layer).call_deferred();
+ 
+--- a/scene/gui/graph_edit.h
++++ b/scene/gui/graph_edit.h
+@@ -248,6 +248,8 @@
+ 	Vector<Ref<Connection>> connections;
+ 	HashMap<StringName, List<Ref<Connection>>> connection_map;
+ 	Ref<Connection> hovered_connection;
++	bool connection_hover_refresh_pending = false;
++	void _refresh_connection_hover();
+ 
+ 	float lines_thickness = 4.0f;
+ 	float lines_curvature = 0.5f;
