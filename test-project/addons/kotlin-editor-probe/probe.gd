@@ -127,13 +127,15 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatecallcompletion":
-		_kotlin_native_string_completion.call_deferred(false, true)
+		_kotlin_native_string_completion.call_deferred("call")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatecontinuationcompletion":
+		_kotlin_native_string_completion.call_deferred("continuation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatebinarycompletion":
-		_kotlin_native_string_completion.call_deferred(false, false, true)
+		_kotlin_native_string_completion.call_deferred("binary")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplateextensioncompletion":
-		_kotlin_native_string_completion.call_deferred(false, false, true, true)
+		_kotlin_native_string_completion.call_deferred("extension")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativerichstringcompletion":
-		_kotlin_native_string_completion.call_deferred(true)
+		_kotlin_native_string_completion.call_deferred("rich")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativestringcompletion":
 		_kotlin_native_string_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativequotedcompletion":
@@ -10834,7 +10836,12 @@ func _kotlin_native_quoted_completion() -> void:
 	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_native_string_completion(rich := false, calls := false, binary := false, extensions := false) -> void:
+func _kotlin_native_string_completion(mode := "") -> void:
+	var rich := mode == "rich"
+	var calls := mode == "call"
+	var extensions := mode == "extension"
+	var binary := extensions or mode == "binary"
+	var continuation := mode == "continuation"
 	await _frames(15)
 	var filesystem := EditorInterface.get_resource_filesystem()
 	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
@@ -10883,6 +10890,13 @@ func _kotlin_native_string_completion(rich := false, calls := false, binary := f
 		if calls:
 			positives = [["named_call", named_call, KEY_ENTER, false, 3], ["safe_call", safe_call, KEY_TAB, true, 3],
 				["operation", operation, KEY_ENTER, false, 3]]
+		var continued_braced := raw_braced.replace("${ playerNaOLD }", "${\n\tplayerNaOLD\n}")
+		var continued_member := member.replace("actor.playerNaOLD", "actor.\n\tplayerNaOLD")
+		var continued_safe_call := safe_call.replace("actor?.playerNaOLD(7)", "actor\n\t?.\n\tplayerNaOLD(\n\t\t7,\n\t)")
+		if continuation:
+			positives = [["braced_newlines", continued_braced, KEY_ENTER, false, 4],
+				["member_newline", continued_member, KEY_TAB, true, 4],
+				["safe_call_newline", continued_safe_call, KEY_ENTER, false, 5]]
 		var list_size := "package test.project\nval items = listOf(\"one\", \"two\")\nfun inspect() = \"🧪 total ${items.siOLD + 7} tail\"\n"
 		var list_slice := list_size.replace("items.siOLD + 7", "items.subLiOLD(fromIndex = 0, toIndex = 1).size")
 		var widget := "package test.project\nimport completion.fixture.Widget\nval widget: Widget? = null\nfun inspect() = \"\"\"🧪 ${widget?.binaryFoOLD(value = 2) ?: 0} tail\"\"\"\n"
@@ -10914,11 +10928,12 @@ func _kotlin_native_string_completion(rich := false, calls := false, binary := f
 			var exact := false
 			var undone := false
 			if offered:
-				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call", "stdlib_extension"]:
+				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call", "stdlib_extension", "safe_call_newline"]:
 					await RenderingServer.frame_post_draw
 					var image := editor.get_window().get_texture().get_image()
 					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
-					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-extension.png" if extensions else
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-continuation.png" if continuation else
+						"editor-codeedit-template-extension.png" if extensions else
 						"editor-codeedit-template-binary.png" if binary else
 						"editor-codeedit-template-call.png" if calls else
 							"editor-codeedit-rich-string.png" if rich else "editor-codeedit-string.png")) == OK,
@@ -10944,6 +10959,10 @@ func _kotlin_native_string_completion(rich := false, calls := false, binary := f
 			var wrong_argument := named_call.replace("bonus = 7", "bonus = true")
 			negatives = [["wrong_argument", wrong_argument, 3], ["ambiguous", ambiguous, 3],
 				["quoted_text", quoted_text, 3]]
+		if continuation:
+			negatives = [["raw_text_newline", continued_braced.replace("${", "literal {"), 4],
+				["unclosed_entry_newline", continued_braced.replace("\n} and keep this", "\n and keep this"), 4],
+				["invalid_expression_newline", continued_braced.replace("playerNaOLD", "playerNaOLD + missingValue"), 4]]
 		if extensions:
 			negatives = [["wrong_extension_argument", substring.replace("startIndex = 1", "startIndex = true"), 2],
 				["extension_not_imported", widget.replace("binaryFoOLD", "extraFoOLD"), 3],

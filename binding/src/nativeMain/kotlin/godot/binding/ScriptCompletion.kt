@@ -37,7 +37,7 @@ private fun completionEditRange(code: String, start: Int, end: Int): CompletionE
 private fun String.mayStartTemplateEntry(start: Int): Boolean {
     if (getOrNull(start - 1) == '$') return true
     var before = start - 1
-    while (before >= 0 && this[before] in " \t") before--
+    while (before >= 0 && this[before].isWhitespace()) before--
     return getOrNull(before) == '.' || (getOrNull(before) == '{' && getOrNull(before - 1) == '$')
 }
 
@@ -397,12 +397,6 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         }
     }
 
-    private fun skipHorizontal(position: Int): Int {
-        var cursor = position
-        while (cursor < source.length && source[cursor] in " \t") cursor++
-        return cursor
-    }
-
     private fun bracedCompletionEntry(opening: Int, closing: Int): SimpleStringEntry? {
         if (lookupCaret !in (opening + 1) until closing) return null
         var start = lookupCaret
@@ -411,9 +405,11 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         var end = lookupCaret + 1
         while (end < closing && source[end].isIdentifierPart()) end++
         var before = start - 1
-        while (before > opening && source[before] in " \t") before--
+        // A template expression can span lines. The edit range still covers
+        // only the identifier on the caret line.
+        while (before > opening && source[before].isWhitespace()) before--
         if (source[before] == '.') return SimpleStringEntry(start, end, braced = true, member = true)
-        if (skipHorizontal(opening + 1) != start || skipHorizontal(end) != closing) return null
+        if (before != opening || (end until closing).any { !source[it].isWhitespace() }) return null
         return SimpleStringEntry(start, end, braced = true)
     }
 

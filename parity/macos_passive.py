@@ -36,7 +36,7 @@ RUNTIME_CASES = {
              "MENU_RESULT failures=0"),
 }
 BINARY_TEMPLATE_CASES = ("codeedit-template-binary", "codeedit-template-extension")
-TEMPLATE_CASES = ("codeedit-template-call", *BINARY_TEMPLATE_CASES)
+TEMPLATE_CASES = ("codeedit-template-call", "codeedit-template-continuation", *BINARY_TEMPLATE_CASES)
 COMPLETION_CASES = ("codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", *TEMPLATE_CASES)
 EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", *COMPLETION_CASES, "inspector")
 
@@ -123,6 +123,7 @@ def run_case(watcher, engine, project, name, environment, log):
                  "codeedit-quoted": "knativequotedcompletion", "codeedit-string": "knativestringcompletion",
                  "codeedit-rich-string": "knativerichstringcompletion",
                  "codeedit-template-call": "knativetemplatecallcompletion",
+                 "codeedit-template-continuation": "knativetemplatecontinuationcompletion",
                  "codeedit-template-binary": "knativetemplatebinarycompletion",
                  "codeedit-template-extension": "knativetemplateextensioncompletion"}[name]
         environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE=probe,
@@ -132,6 +133,12 @@ def run_case(watcher, engine, project, name, environment, log):
         if name == "codeedit-hover":
             markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
+        elif name == "codeedit-template-continuation":
+            markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
+                            for case in ("braced_newlines", "member_newline", "safe_call_newline")) + tuple(
+                f"EDITOR_NATIVE_STRING case={case} refused=true preserved=true"
+                for case in ("raw_text_newline", "unclosed_entry_newline", "invalid_expression_newline")
+            ) + ("EDITOR_NATIVE_STRING_RESULT failures=0",)
         elif name == "codeedit-template-extension":
             markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
                             for case in ("stdlib_extension", "alias_extension", "wildcard_extension")) + tuple(

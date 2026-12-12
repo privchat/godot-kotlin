@@ -6,6 +6,8 @@
 
 - Godot 4.8-stable 的后台窗口已验收 CodeEdit 键盘补全。可选引擎支持普通标识符和带反引号具名参数的范围编辑，以及未闭合普通字符串、原始字符串、多美元模板和编译器已证明的成员调用及属性读取。确认、取消、撤销及草稿保全通过。 [多美元模板](../logs/development/stable-4.8-codeedit-rich-template/README.md) · [成员调用](../logs/development/stable-4.8-codeedit-template-call/README.md)
 
+- Kotlin 多行字符串模板可补全换行后的标识符、属性和空安全调用。真实 CodeEdit 窗口验收确认与撤销，保留缩进、换行、多行实参和磁盘源码。 [多行模板验收](../logs/development/stable-4.8-codeedit-template-continuation/README.md)
+
 - Kotlin 字符串模板支持编译器确认的标准库和无源码 KLIB 成员。后台 CodeEdit 验收标准库属性、命名实参调用、KLIB 空安全成员调用及属性读取，只替换成员名，支持撤销，磁盘源码不变。默认导入、导入别名和通配导入的二进制扩展也已通过，错型、未导入和超预算时保留草稿。 [二进制补全证据](../logs/development/stable-4.8-codeedit-template-binary/README.md) · [扩展补全证据](../logs/development/stable-4.8-codeedit-template-extension/README.md)
 
 - 超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
