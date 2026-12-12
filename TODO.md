@@ -32,6 +32,8 @@
 
 - [x] **P0-08 · GridMap 自定义替换**。4.8-stable 可选引擎提供原生菜单注册。Kotlin 动作替换选中格、保留未匹配与未选中格，可撤销和重做。清空选择、注销及失效回调的菜单清理通过，Metal 回读与格子状态一致。官方版安全拒绝注册。 [窗口与 GPU 证据](logs/development/stable-4.8-gridmap-replacements/README.md)
 
+- [x] **P0-04／07／12 · 4.8-stable 三维纹理切片交付**。官方无头验证切片类型、PNG 保存重载、拒绝和引用释放。Metal Mobile 和 Forward+ 将 Kotlin／C# 的切片上传到 ImageTexture3D 并逐像素对照，拒绝时保留旧纹理，恢复后两层交换，最后清空并释放。 [纹理交付证据](logs/development/stable-4.8-volume-texture-metal/README.md)
+
 - [x] **P0-05／07／12 · 4.8-stable 材质与贴花纹理清空**。官方双引擎无头通过替换、空值、相邻槽保护、序列化和释放。可选引擎修复 Metal 贴花清空后的旧纹理，Mobile 和 Forward+ 与 C# 画面一致，发光贴花保留。 [复现和修复证据](logs/development/stable-4.8-render-texture-clear/README.md)
 
 - [x] **P0-05／07／12 · 4.8-stable VisualShader 自定义代码**。官方双引擎无头核对端口、生成、移除和释放。后台 Metal 验证材质使用自定义代码、实时修改常量、移除节点后恢复，Kotlin 和 C# 三帧逐像素一致。 [Metal 与官方无头证据](logs/development/stable-4.8-visual-shader-metal/README.md)

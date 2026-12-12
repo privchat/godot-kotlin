@@ -1,0 +1,450 @@
+{
+  "source_base": "fda724d0a71b09d91bb7929e441d9aec455a4d73",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_video_reference.py": "6a5ab2bb8b40f062de1073976f069a72f3d2cad975a8544244d26c0fb162ed88",
+    "parity/texture-volume-handoff/probe.gd": "1d31ab0d3e7e542e736a8e2c8cadb26ef3d75b11938d015c04bf832443858c84",
+    "parity/texture-volume-handoff/run.py": "9cffc67749128f1ab78d07693dad32d0db8e2013f49f602d3960c1cf1b81c111",
+    "parity/csharp-reference/scripts/VolumeSliceHandoffReference.cs": "d599f2fa151c0fe26d0e468b51d8f8c6b5d098534ad01add9e049903301b0aa1",
+    "test-project/scripts/kotlin_volume_slice_handoff.kt": "99f81cd6571d7b3345ebe1de1fee36096f3b7d328dd9532cd2dc76da8b1c19e9",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "5cd853ee43e762f2559a5c20d886301d17fa5771c158bd8e15ca48f4351e1594",
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df"
+  },
+  "raw_logs_sha256": "884345cf90e89c37e5facc8581687b2b78c71b2479e0985ce0fde35f3f7c1376",
+  "official_cpu_handoff": {
+    "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "passed": true,
+    "archive": {
+      "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+      "release_date_utc": "2026-12-10",
+      "published_size": 96933994,
+      "published_digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "local_size": 96933994,
+      "local_sha256": "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.stable.mono.official.6b1d9928d",
+      "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 1.0,
+      "log": "dotnet-build.log"
+    },
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.stable.official.6b1d9928d",
+    "kotlin_engine_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+    "kotlin_library_sha256": "5cd853ee43e762f2559a5c20d886301d17fa5771c158bd8e15ca48f4351e1594",
+    "kotlin_built_deploy_match": true,
+    "kotlin_engine_codesign_exit": 0,
+    "cases": {
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 2.9,
+        "warmup_log": "csharp-warmup.log",
+        "warmup_diagnostics": [],
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+          "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+          "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+          "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+          "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "artifacts": [
+          {
+            "name": "volume_0_0.png",
+            "size": 89,
+            "sha256": "08eb1ab435fb01d29badb626f5070ade2b0c8d47c0b004709857ce747f67694b"
+          },
+          {
+            "name": "volume_0_1.png",
+            "size": 89,
+            "sha256": "499e4df850b5e1d5be494cea13cc8bbdf303f8d096c2cc4c21878e623eaa78ed"
+          },
+          {
+            "name": "volume_2_0.png",
+            "size": 89,
+            "sha256": "08eb1ab435fb01d29badb626f5070ade2b0c8d47c0b004709857ce747f67694b"
+          },
+          {
+            "name": "volume_2_1.png",
+            "size": 89,
+            "sha256": "499e4df850b5e1d5be494cea13cc8bbdf303f8d096c2cc4c21878e623eaa78ed"
+          }
+        ],
+        "log": "csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.8,
+        "warmup_log": "kotlin-warmup.log",
+        "warmup_diagnostics": [],
+        "exit": 0,
+        "seconds": 0.3,
+        "trace": [
+          "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+          "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+          "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+          "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+          "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "artifacts": [
+          {
+            "name": "volume_0_0.png",
+            "size": 89,
+            "sha256": "08eb1ab435fb01d29badb626f5070ade2b0c8d47c0b004709857ce747f67694b"
+          },
+          {
+            "name": "volume_0_1.png",
+            "size": 89,
+            "sha256": "499e4df850b5e1d5be494cea13cc8bbdf303f8d096c2cc4c21878e623eaa78ed"
+          },
+          {
+            "name": "volume_2_0.png",
+            "size": 89,
+            "sha256": "08eb1ab435fb01d29badb626f5070ade2b0c8d47c0b004709857ce747f67694b"
+          },
+          {
+            "name": "volume_2_1.png",
+            "size": 89,
+            "sha256": "499e4df850b5e1d5be494cea13cc8bbdf303f8d096c2cc4c21878e623eaa78ed"
+          }
+        ],
+        "log": "kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      },
+      "artifacts_match": true,
+      "passed": true
+    }
+  },
+  "gpu": {
+    "mobile": {
+      "passed": true,
+      "case": "volume-texture",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+        "kotlin": "7492ecfb2490206e37ca0c07b66e8b42c83ac16639fa9a9b0a6a79208c7417bc",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [],
+          "lifetime": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [
+            "TEXTURE_VOLUME_GPU step=uploaded left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=declined left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=recovered left=00ff00ff right=ff0000ff matches=true sha256=8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+            "TEXTURE_VOLUME_GPU step=cleared left=00000000 right=00000000 matches=true sha256=9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47"
+          ],
+          "lifetime": [
+            "TEXTURE_VOLUME_GPU_LIFETIME step=uploaded retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=declined retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=recovered retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_RELEASED source=true uploaded=true"
+          ],
+          "images": {
+            "uploaded": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "declined": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "recovered": {
+              "rgba": "8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+              "png": "0cce5b3c7947ee40d54aec665c740c726f04d456b2b125eb1b4f578c43141fc2"
+            },
+            "cleared": {
+              "rgba": "9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47",
+              "png": "bda8277547ec274b1709baad780fee7820eedb780ae8545069af88e22909a08b"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [
+            "TEXTURE_VOLUME_GPU step=uploaded left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=declined left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=recovered left=00ff00ff right=ff0000ff matches=true sha256=8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+            "TEXTURE_VOLUME_GPU step=cleared left=00000000 right=00000000 matches=true sha256=9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47"
+          ],
+          "lifetime": [
+            "TEXTURE_VOLUME_GPU_LIFETIME step=uploaded retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=declined retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=recovered retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_RELEASED source=true uploaded=true"
+          ],
+          "images": {
+            "uploaded": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "declined": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "recovered": {
+              "rgba": "8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+              "png": "0cce5b3c7947ee40d54aec665c740c726f04d456b2b125eb1b4f578c43141fc2"
+            },
+            "cleared": {
+              "rgba": "9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47",
+              "png": "bda8277547ec274b1709baad780fee7820eedb780ae8545069af88e22909a08b"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [],
+          "lifetime": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": true
+    },
+    "forward_plus": {
+      "passed": true,
+      "case": "volume-texture",
+      "renderer": "forward_plus",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+        "kotlin": "7492ecfb2490206e37ca0c07b66e8b42c83ac16639fa9a9b0a6a79208c7417bc",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [],
+          "lifetime": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [
+            "TEXTURE_VOLUME_GPU step=uploaded left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=declined left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=recovered left=00ff00ff right=ff0000ff matches=true sha256=8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+            "TEXTURE_VOLUME_GPU step=cleared left=00000000 right=00000000 matches=true sha256=9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47"
+          ],
+          "lifetime": [
+            "TEXTURE_VOLUME_GPU_LIFETIME step=uploaded retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=declined retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=recovered retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_RELEASED source=true uploaded=true"
+          ],
+          "images": {
+            "uploaded": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "declined": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "recovered": {
+              "rgba": "8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+              "png": "0cce5b3c7947ee40d54aec665c740c726f04d456b2b125eb1b4f578c43141fc2"
+            },
+            "cleared": {
+              "rgba": "9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47",
+              "png": "bda8277547ec274b1709baad780fee7820eedb780ae8545069af88e22909a08b"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [
+            "TEXTURE_VOLUME_GPU step=uploaded left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=declined left=ff0000ff right=00ff00ff matches=true sha256=81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+            "TEXTURE_VOLUME_GPU step=recovered left=00ff00ff right=ff0000ff matches=true sha256=8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+            "TEXTURE_VOLUME_GPU step=cleared left=00000000 right=00000000 matches=true sha256=9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47"
+          ],
+          "lifetime": [
+            "TEXTURE_VOLUME_GPU_LIFETIME step=uploaded retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=declined retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_LIFETIME step=recovered retained=true previous_ok=true",
+            "TEXTURE_VOLUME_GPU_RELEASED source=true uploaded=true"
+          ],
+          "images": {
+            "uploaded": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "declined": {
+              "rgba": "81f9834fdcb95b0f3de80778e522d8411b4f6ab00d7b8d270cc8522b510a0b25",
+              "png": "e69ef468f58b58f298f856359fbb39e212872676013c40c89ba0ac6b6bfbb9b1"
+            },
+            "recovered": {
+              "rgba": "8fbac66643176031f36cc5bf22cc75b1d3dc2e7e47734de850f031ca2bd59a76",
+              "png": "0cce5b3c7947ee40d54aec665c740c726f04d456b2b125eb1b4f578c43141fc2"
+            },
+            "cleared": {
+              "rgba": "9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47",
+              "png": "bda8277547ec274b1709baad780fee7820eedb780ae8545069af88e22909a08b"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=0 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=1 requested=0 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_ROUND round=2 requested=2 typed=true artifact=true caller_live=true released=true texture_active=true",
+            "TEXTURE_VOLUME_HANDOFF_END disposed=true",
+            "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"
+          ],
+          "frame": [],
+          "lifetime": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": true
+    }
+  },
+  "metal_backends_match": true,
+  "render_texture_regression": {
+    "official": 0,
+    "csharp": 0,
+    "kotlin": 0,
+    "official_kotlin": 0
+  }
+}

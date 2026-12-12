@@ -24,6 +24,7 @@ SCRIPT_CASES = {
     "stylebox": ("stylebox-draw-rect", "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"),
     "visual-shader": ("visual-shader-code", "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"),
     "render-texture": ("render-texture-clear", "kotlin_render_texture_clear.kt", "RenderTextureClearReference.cs"),
+    "volume-texture": ("texture-volume-handoff", "kotlin_volume_slice_handoff.kt", "VolumeSliceHandoffReference.cs"),
 }
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
@@ -34,6 +35,12 @@ SHADER_FRAMES = ("generated", "edited", "removed")
 TEXTURE_TRACE = ["RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
                  "RENDER_TEXTURE_CLEAR_RESULT failures=0"]
 TEXTURE_FRAMES = ("assigned", "replaced", "cleared")
+VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
+VOLUME_TRACE = [
+    f"TEXTURE_VOLUME_HANDOFF_ROUND round={round_} requested={0 if round_ == 1 else 2} "
+    "typed=true artifact=true caller_live=true released=true texture_active=true"
+    for round_ in range(3)
+] + ["TEXTURE_VOLUME_HANDOFF_END disposed=true", "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"]
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 TOOLTIP_TRACE = [
@@ -160,6 +167,21 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
         refused = native == (["RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"] if kotlin else [])
         passed = bool(clean and behavior == TEXTURE_TRACE and refused and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": digests}
+    if case == "volume-texture":
+        behavior = prefixed(output, "TEXTURE_VOLUME_HANDOFF_")
+        fields = {step: f"left={left} right={right} matches=true" for step, left, right in
+                  (("uploaded", "ff0000ff", "00ff00ff"), ("declined", "ff0000ff", "00ff00ff"),
+                   ("recovered", "00ff00ff", "ff0000ff"), ("cleared", "00000000", "00000000"))}
+        frames, images = exact_frames(output, shot_dir, "TEXTURE_VOLUME_GPU", fields)
+        lifetime = prefixed(output, "TEXTURE_VOLUME_GPU_LIFETIME ") + prefixed(output, "TEXTURE_VOLUME_GPU_RELEASED ")
+        expected_lifetime = [
+            f"TEXTURE_VOLUME_GPU_LIFETIME step={step} retained=true previous_ok=true"
+            for step in VOLUME_FRAMES[:-1]
+        ] + ["TEXTURE_VOLUME_GPU_RELEASED source=true uploaded=true"]
+        rendered = (len(frames) == len(images) == len(VOLUME_FRAMES) and images["uploaded"] == images["declined"]
+                    and len({row["rgba"] for row in images.values()}) == 3 and lifetime == expected_lifetime)
+        passed = bool(clean and behavior == VOLUME_TRACE and (rendered if gpu else not frames and not lifetime))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "lifetime": lifetime, "images": images}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -201,7 +223,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    if args.case in {"stylebox", "visual-shader", "render-texture"}:
+    if args.case in {"stylebox", "visual-shader", "render-texture", "volume-texture"}:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
         if signature != 0:
@@ -265,7 +287,7 @@ def main():
             shot_dir.mkdir(exist_ok=True)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES):
+            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -278,7 +300,7 @@ def main():
     device_matches = device_matches and any(metal_label in row for row in results["kotlin"]["metal_device"])
     frame_matches = args.case != "tooltip" or all(
         results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
-    if args.case in {"stylebox", "visual-shader", "render-texture"}:
+    if args.case in {"stylebox", "visual-shader", "render-texture", "volume-texture"}:
         official_behavior_matches &= results["official_kotlin"]["behavior"] == results["kotlin"]["behavior"]
         frame_matches = results["csharp"]["images"] == results["kotlin"]["images"]
     passed = (all(result["passed"] for result in results.values()) and difference is None
@@ -293,7 +315,8 @@ def main():
         "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None,
               "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None,
               "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None,
-              "render_texture_frame_matches": frame_matches if args.case == "render-texture" else None}
+              "render_texture_frame_matches": frame_matches if args.case == "render-texture" else None,
+              "volume_texture_frame_matches": frame_matches if args.case == "volume-texture" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")

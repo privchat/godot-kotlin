@@ -41,7 +41,7 @@ def compare(engine, project, env, languages):
             trial["passed"] = False
             continue
         probe = workspace / "volume_slice_handoff.gd"
-        probe.write_text((ROOT / "parity/texture-volume-handoff/probe.gd").read_text().replace("@SCRIPT@", f"res://scripts/{fixture}"))
+        probe.write_text((ROOT / "parity/texture-volume-handoff/probe.gd").read_text().replace(scripts["kotlin"], fixture))
         log = reference.LOGS / f"{language}.log"
         code, output, seconds = reference.run(
             [str(binary), "--headless", "--disable-crash-handler", "--path", str(workspace), "--script", str(probe)],
@@ -58,7 +58,11 @@ def compare(engine, project, env, languages):
             trial["cleanup"] = reference.kotlin_instance_cleanup(output)
             trial["passed"] = trial["passed"] and trial["cleanup"] == dict(
                 reference.EXPECTED_KOTLIN_CLEANUP, instance_create="1", instance_free="1")
-    results["passed"] = all(results[language]["passed"] for language in languages)
+    if "kotlin" in results and "csharp" in results:
+        kotlin_artifacts = results["kotlin"].get("artifacts")
+        csharp_artifacts = results["csharp"].get("artifacts")
+        results["artifacts_match"] = kotlin_artifacts is not None and kotlin_artifacts == csharp_artifacts
+    results["passed"] = all(results[language]["passed"] for language in languages) and results.get("artifacts_match", True)
     return results
 
 
