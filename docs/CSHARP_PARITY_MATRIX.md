@@ -17,6 +17,7 @@
 | 3.8 Connections、3.9 FileSystem 提示框 | 后台原生子窗口通过选目标、选方法、保存及撤销／重做。官方引擎无头回放验证 Kotlin 信号交付。真实渲染窗口通过提示框出现、移出隐藏及清理。实体指针和系统对话框仍待独立图形会话。 [窗口与回放实测](../logs/development/stable-4.8-native-pointer/README.md) |
 | 3.x CodeEdit 符号悬停 | 后台真实窗口以进程内指针触发 CodeEdit 的原生悬停计时与 Kotlin 源码解析。提示框移出隐藏、依赖变化失效并更新定位，草稿及磁盘源码保全。官方引擎无头复验依赖更新与已打开脚本改路径。 [悬停实测](../logs/development/stable-4.8-codeedit-hover/README.md) |
 | 3.x CodeEdit 候选范围 | 可选引擎在扩展语言候选中转交显式单行替换范围。普通 Kotlin 标识符在回车和 Shift+Tab 走同一原子编辑，保留后续表达式并可撤销。带反引号的具名参数也可按词替换。官方原版保持其安全边界，多美元及已验证的成员读取已通过。更复杂表达式、部分二进制扩展和跨行编辑待验。 [范围实测](../logs/development/stable-4.8-codeedit-completion-range/README.md) |
+| 3.x CodeEdit 模板内的注释 | 单独标识符、属性和空安全调用前后的注释保持原样。嵌套块注释、行注释换行及块注释后的补全通过窗口确认与撤销，注释、字符串内和非法表达式拒绝。 [窗口与无头回归](../logs/development/stable-4.8-codeedit-template-comments/README.md) |
 | 3.x CodeEdit 多行模板表达式 | 普通和原始字符串插值支持换行标识符、换行后的属性访问及带多行实参的空安全调用。真实窗口通过确认与撤销，只编辑光标行的词，保持换行和磁盘源码。 [多行模板验收](../logs/development/stable-4.8-codeedit-template-continuation/README.md) |
 | 3.x CodeEdit 模板内二进制扩展 | 标准库默认导入的扩展、KLIB 扩展别名及通配导入属性以原实参和完整表达式编译确认。真实窗口通过替换与撤销，并拒绝错型、未导入及超预算前缀。 [窗口与无头回归](../logs/development/stable-4.8-codeedit-template-extension/README.md) |
 | 3.x CodeEdit 模板内二进制库成员 | 从 K2 的接收者作用域发现标准库和无源码 KLIB 的名称，再用原接收者、实参与完整表达式逐项编译。真实窗口通过确认、撤销、无效参数与成员可见性拒绝。 [窗口与官方无头回归](../logs/development/stable-4.8-codeedit-template-binary/README.md) |

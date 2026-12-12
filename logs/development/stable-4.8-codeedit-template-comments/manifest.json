@@ -1,0 +1,192 @@
+{
+  "source_base": "048d2736e96081e5e9c0f597d8a2ddfdababc24d",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_passive.py": "5f1c5b0349d67f72196b1efa0c156d90923a5ff1526d42ee15d66b8c978a942b",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "parity/editor_completion_delivery.py": "281f59ff046e1ee574e0f5af0d92100ed0e5f76245d98d75993134641febb50e",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "15b2663fb34580c635a3a650531c8511d1cb8b8671de4c8792453cce80316334",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptCompletion.kt": "88a285f2489b3765494e7d8d1df564f0492ed10256c595230349ad8ccca420a3",
+    "binding/compiler-tools/editor-completion/host.py": "874f4a90bba567dc7d04454cdf633573460b1e2f473c7ebb204ea53acb90ec60",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "a086936ee4b4e073d4a4884a17e146f10a9172f75a092e4a1da7ac1f6b312ab8",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "1fca21e4798e1a906f5d31ea1bd049ef212d2fec281675229bded24fdd303e3e",
+    "patches/godot-4.8-stable/codeedit-completion-edit-range.patch": "d3e2cfbb400d98962996fdd80bc9abe184254a1131f36ab980d10b577dee0178",
+    "patches/godot-4.8-stable/codeedit-completion-string-ranges.patch": "65528414219be82b838d78a8e96485c99a258bf499095d9f180663701b619be1",
+    "tools/Godot.app/Contents/MacOS/Godot": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+  },
+  "raw_logs_sha256": "656f0fbfa4bd3011859890c30f0705c877c87c6c9f08005623e5a7252fd7b2ec",
+  "staged_build_exit": 0,
+  "debug_dylib": {
+    "old_sha256": "8146f155712372563a8d713acf592fef2b4ba32afeb5ab4364b05beaf338d916",
+    "sha256": "1fca21e4798e1a906f5d31ea1bd049ef212d2fec281675229bded24fdd303e3e",
+    "uuid": "E13B0A61-92FF-3C13-9888-B593CD109B89"
+  },
+  "before": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "048d2736e96081e5e9c0f597d8a2ddfdababc24d",
+    "cases": {
+      "codeedit-template-comments": {
+        "passed": false,
+        "exit": 0,
+        "log": "codeedit-template-comments.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-g4p3j7te/codeedit-completion",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [
+          "EDITOR_NATIVE_STRING case=bare_nested_comment offered=true exact=true undone=true",
+          "EDITOR_NATIVE_STRING case=member_line_comment offered=true exact=true undone=true",
+          "EDITOR_NATIVE_STRING case=safe_call_block_comment offered=true exact=true undone=true",
+          "EDITOR_NATIVE_STRING case=caret_in_comment refused=true preserved=true",
+          "EDITOR_NATIVE_STRING case=caret_in_literal refused=true preserved=true",
+          "EDITOR_NATIVE_STRING case=extra_literal_is_not_trivia refused=true preserved=true",
+          "EDITOR_NATIVE_STRING_RESULT failures=0",
+          "the CodeEdit render"
+        ],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      }
+    },
+    "passed": false
+  },
+  "window": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "048d2736e96081e5e9c0f597d8a2ddfdababc24d",
+    "cases": {
+      "codeedit-template-comments": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-template-comments.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-r814owo4/codeedit-completion",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": false
+      },
+      "codeedit-template-continuation": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-template-continuation.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-r814owo4/codeedit-completion",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "codeedit-template-extension": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-template-extension.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-r814owo4/codeedit-completion",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "official_headless": {
+    "passed": true,
+    "engine_exit": 0,
+    "phase": "warm-cache",
+    "mode": "receiver",
+    "old_candidate": true,
+    "published": true,
+    "sealed": true,
+    "verification": [
+      "accepted",
+      "accepted",
+      "refused",
+      "accepted"
+    ],
+    "compiler_jobs": 2,
+    "indexed_fixture_restored": true,
+    "witness": [
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE stable_requery=true within_lease=true",
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY held=true retired=true stale_offered=false stale_options=[] fresh=true active_buffer_unchanged=true candidate_file_unchanged=true",
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0"
+    ],
+    "sha256": "4b8b10840caf44325ac2071eafc8bfb41e8326014d5f7530ff4444504f509d47"
+  },
+  "headless_probe_parse_exit": 0,
+  "release_preflight": [
+    "signing exit=0 0 valid identities found",
+    "github exit=1 You are not logged into any GitHub hosts",
+    "notary exit=69 Error: No Keychain password item found for profile: godot-kotlin"
+  ]
+}

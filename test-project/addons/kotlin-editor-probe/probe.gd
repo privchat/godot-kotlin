@@ -130,6 +130,8 @@ func _enter_tree() -> void:
 		_kotlin_native_string_completion.call_deferred("call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatecontinuationcompletion":
 		_kotlin_native_string_completion.call_deferred("continuation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatecommentscompletion":
+		_kotlin_native_string_completion.call_deferred("comments")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatebinarycompletion":
 		_kotlin_native_string_completion.call_deferred("binary")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplateextensioncompletion":
@@ -10842,6 +10844,7 @@ func _kotlin_native_string_completion(mode := "") -> void:
 	var extensions := mode == "extension"
 	var binary := extensions or mode == "binary"
 	var continuation := mode == "continuation"
+	var comments := mode == "comments"
 	await _frames(15)
 	var filesystem := EditorInterface.get_resource_filesystem()
 	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
@@ -10897,6 +10900,13 @@ func _kotlin_native_string_completion(mode := "") -> void:
 			positives = [["braced_newlines", continued_braced, KEY_ENTER, false, 4],
 				["member_newline", continued_member, KEY_TAB, true, 4],
 				["safe_call_newline", continued_safe_call, KEY_ENTER, false, 5]]
+		var commented_bare := raw_braced.replace("${ playerNaOLD }", "${ /* outer /* nested */ end */ playerNaOLD /* tail */ }")
+		var commented_member := safe.replace("actor?.playerNaOLD", "actor?. // selection\n\tplayerNaOLD")
+		var commented_call := safe_call.replace("actor?.playerNaOLD", "actor?. /* selection */ playerNaOLD")
+		if comments:
+			positives = [["bare_nested_comment", commented_bare, KEY_ENTER, false, 3],
+				["member_line_comment", commented_member, KEY_TAB, true, 4],
+				["safe_call_block_comment", commented_call, KEY_ENTER, false, 3]]
 		var list_size := "package test.project\nval items = listOf(\"one\", \"two\")\nfun inspect() = \"🧪 total ${items.siOLD + 7} tail\"\n"
 		var list_slice := list_size.replace("items.siOLD + 7", "items.subLiOLD(fromIndex = 0, toIndex = 1).size")
 		var widget := "package test.project\nimport completion.fixture.Widget\nval widget: Widget? = null\nfun inspect() = \"\"\"🧪 ${widget?.binaryFoOLD(value = 2) ?: 0} tail\"\"\"\n"
@@ -10928,11 +10938,12 @@ func _kotlin_native_string_completion(mode := "") -> void:
 			var exact := false
 			var undone := false
 			if offered:
-				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call", "stdlib_extension", "safe_call_newline"]:
+				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call", "stdlib_extension", "safe_call_newline", "member_line_comment"]:
 					await RenderingServer.frame_post_draw
 					var image := editor.get_window().get_texture().get_image()
 					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
-					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-continuation.png" if continuation else
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-comments.png" if comments else
+						"editor-codeedit-template-continuation.png" if continuation else
 						"editor-codeedit-template-extension.png" if extensions else
 						"editor-codeedit-template-binary.png" if binary else
 						"editor-codeedit-template-call.png" if calls else
@@ -10963,6 +10974,10 @@ func _kotlin_native_string_completion(mode := "") -> void:
 			negatives = [["raw_text_newline", continued_braced.replace("${", "literal {"), 4],
 				["unclosed_entry_newline", continued_braced.replace("\n} and keep this", "\n and keep this"), 4],
 				["invalid_expression_newline", continued_braced.replace("playerNaOLD", "playerNaOLD + missingValue"), 4]]
+		if comments:
+			negatives = [["caret_in_comment", member.replace("actor.playerNaOLD", "actor./* playerNaOLD */playerName"), 3],
+				["caret_in_literal", quoted_text, 3],
+				["extra_literal_is_not_trivia", commented_bare.replace("/* tail */", "\"extra\""), 3]]
 		if extensions:
 			negatives = [["wrong_extension_argument", substring.replace("startIndex = 1", "startIndex = true"), 2],
 				["extension_not_imported", widget.replace("binaryFoOLD", "extraFoOLD"), 3],

@@ -34,13 +34,6 @@ private fun completionEditRange(code: String, start: Int, end: Int): CompletionE
     return CompletionEditRange(code.take(lineStart).count { it == '\n' }, from, from + width)
 }
 
-private fun String.mayStartTemplateEntry(start: Int): Boolean {
-    if (getOrNull(start - 1) == '$') return true
-    var before = start - 1
-    while (before >= 0 && this[before].isWhitespace()) before--
-    return getOrNull(before) == '.' || (getOrNull(before) == '{' && getOrNull(before - 1) == '$')
-}
-
 /**
  * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
  * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
@@ -118,7 +111,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     if (symbol != null && symbol != identifier) return null
 
     val masked = KotlinEditorSource(code.substring(0, end)).mask()
-    if (masked?.get(caret) != '\uFFFF' && symbol == null && canCompile && start < caret && code.mayStartTemplateEntry(start) &&
+    if (masked?.get(caret) != '\uFFFF' && symbol == null && canCompile && start < caret && code.lastIndexOf('$', start - 1) >= 0 &&
         supportsCompletionEditRange) {
         val entry = KotlinEditorSource(code, caret).simpleCompletionEntry()
         if (entry != null && entry.start == start && entry.end == end) {
@@ -362,6 +355,9 @@ private class KotlinEditorSource(private val source: String, private val lookupC
 
     private fun scan(interpolation: Boolean, depth: Int): Boolean {
         if (depth > 32) return false
+        // Completion needs the outer interpolation's tokens, with comments
+        // blanked and nested literals opaque. Normal masking still hides them.
+        val retainTokens = findingSimpleEntry && interpolation && depth == 1
         var braces = 0
         while (index < source.length) {
             when {
@@ -375,7 +371,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                         if (findingSimpleEntry) bracedCaretDepth = depth
                     }
                     val character = source[index]
-                    hide()
+                    if (retainTokens) index++ else hide()
                     if (character == '{') braces++
                     if (character == '}' && braces-- == 0) return true
                 }
@@ -407,9 +403,9 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         var before = start - 1
         // A template expression can span lines. The edit range still covers
         // only the identifier on the caret line.
-        while (before > opening && source[before].isWhitespace()) before--
-        if (source[before] == '.') return SimpleStringEntry(start, end, braced = true, member = true)
-        if (before != opening || (end until closing).any { !source[it].isWhitespace() }) return null
+        while (before > opening && masked[before].isWhitespace()) before--
+        if (masked[before] == '.') return SimpleStringEntry(start, end, braced = true, member = true)
+        if (before != opening || (end until closing).any { !masked[it].isWhitespace() }) return null
         return SimpleStringEntry(start, end, braced = true)
     }
 
