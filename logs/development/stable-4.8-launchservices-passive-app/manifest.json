@@ -1,0 +1,181 @@
+{
+  "source_base": "6ae77774908920e8d3c5da9585ba78e73de7d7ce",
+  "engine_source": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_launchservices.py": "382e68cb65ebad16947d8e52b9ca6839a6999d1591aedf1aa145d61536026057",
+    "parity/macos-passive/watch.swift": "86edf35e93387f54ad33f631f7d2e7f4a06e3f618afb00b4e20458aeac3b06f0",
+    "parity/macos_passive.py": "5f1c5b0349d67f72196b1efa0c156d90923a5ff1526d42ee15d66b8c978a942b",
+    "test-project/project.godot": "5d93c922dfc0e72c3877008192addecfdfb410ac53f2a6af7fe23530c49e895a",
+    "test-project/export_presets.cfg": "e6dfd45754d2d5a6f54b5d640cda983f1d5028530937ae23ce07dba2c09b2ebf",
+    "test-project/scene/mouse_probe.gd": "49490b6e1d1115b314ef7e7b8f501385419f3025d16b206e8f833c6a3a25002c",
+    "test-project/scene/probe_result.gd": "da56ef50797eab4c28059d1f57b900353b0e717f0ca4e4d1b0296220ee7b2130",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "e198f294542f6ebf5544966c5c59f15273546042655824f76ebc41907c3a6ada",
+    "test-project/addons/godot-kotlin/bin/release/libgodot_kotlin_binding.dylib": "21788dbe19f6af8b9fbb147fd259ab416b6fcea45b2cd6e104e50fc139a3354a",
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+    "patches/godot-4.8-stable/macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+  },
+  "raw_logs_sha256": "14841b03d475bb6847d3d8274f593ed2ead94177d84b6292d570ca4656d5dd5a",
+  "packages": {
+    "engine_sha256": {
+      "debug": "f8b25e79935b92f73c0ecb4842d47d51a0c9258dac3b71d3797c3ba6a52c2b70",
+      "release": "67e11da094aed2f0be2433acb0b385001e4d7d920368ac841ff118a48dfb9469"
+    },
+    "products": {
+      "debug": {
+        "export_exit": 0,
+        "signature_exit": 0,
+        "engine_uuid": "1868610E-5EAB-4CCE-B06F-D855D2E28311",
+        "library_uuid": "5CE3F9B2-842D-349E-BD82-E6B779AACF7F",
+        "artifact_matches": true,
+        "pck_sha256": "d16b3a73ac0900b4f8a126995c57123a0db021895aa411135db3aba61c307ffb",
+        "pck_bytes": 1361336,
+        "skipped_kt_sources": 411,
+        "passed": true,
+        "launch": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        }
+      },
+      "release": {
+        "export_exit": 0,
+        "signature_exit": 0,
+        "engine_uuid": "7F5659DE-3990-436F-9FD2-9C538448E1A2",
+        "library_uuid": "1271320A-27C0-3AB5-9693-C1117ED29828",
+        "artifact_matches": true,
+        "pck_sha256": "d16b3a73ac0900b4f8a126995c57123a0db021895aa411135db3aba61c307ffb",
+        "pck_bytes": 1361336,
+        "skipped_kt_sources": 411,
+        "passed": true,
+        "launch": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        }
+      }
+    },
+    "template": {
+      "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+      "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+      "passive_zip_sha256": "44a88b43103782609b33066de673429a41dc44ae2df1c0a246d8130ac7c60839"
+    },
+    "pck_matches": true,
+    "distinct_uuids": true,
+    "passed": true
+  },
+  "direct_regression": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "6ae77774908920e8d3c5da9585ba78e73de7d7ce",
+    "cases": {
+      "mouse": {
+        "passed": true,
+        "exit": 0,
+        "log": "mouse.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-bd7fr8qr/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/mouse_probe.tscn",
+          "--",
+          "--probe=mouse_probe"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "menu": {
+        "passed": true,
+        "exit": 0,
+        "log": "menu.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-bd7fr8qr/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/native_menu_probe.tscn"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "stock_rejected_before_launch": true
+}

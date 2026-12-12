@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Export both variants with passive templates and exercise LaunchServices."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from macos_passive import FIXTURES, OBSERVATION, PASSIVE, ROOT, sha256
+
+sys.path.insert(0, str(ROOT))
+import dev
+
+VARIANTS = {"debug": dev.MACOS_PRESET, "release": dev.MACOS_RELEASE_PRESET}
+
+
+def run(command, log, *, timeout=120, env=None):
+    with log.open("w") as output:
+        output.write("$ " + shlex.join(str(arg) for arg in command) + "\n")
+        output.flush()
+        result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
+        output.write(f"\n[exit {result.returncode}]\n")
+    return result.returncode, log.read_text(errors="replace")
+
+
+def require_passive_templates(engines):
+    release = dev.ENGINE_CONFIG
+    commit = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"][:9]
+    expected = f"{release}.kotlin_passive.{commit}"
+    for variant, engine in engines.items():
+        if PASSIVE.encode() not in engine.read_bytes():
+            raise ValueError(f"{variant} template lacks passive-window support")
+        version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
+        if version != expected:
+            raise ValueError(f"{variant} template version {version!r}, expected {expected!r}")
+
+
+def make_template(path, engines):
+    stock = dev.TEMPLATE_DIR / "macos.zip"
+    archive_sha, stock_sha = dev.verify_macos_export_template(stock)
+    replacements = {f"macos_template.app/Contents/MacOS/godot_macos_{variant}.arm64": engine
+                    for variant, engine in engines.items()}
+    with zipfile.ZipFile(stock) as source, zipfile.ZipFile(path, "w") as output:
+        if not replacements.keys() <= set(source.namelist()):
+            raise ValueError("The locked template layout changed")
+        for entry in source.infolist():
+            replacement = replacements.get(entry.filename)
+            output.writestr(entry, replacement.read_bytes() if replacement else source.read(entry))
+    return {"official_tpz_sha256": archive_sha, "official_template_sha256": stock_sha, "passive_zip_sha256": sha256(path)}
+
+
+def configure_presets(project, template, bundle_id):
+    file = project / "export_presets.cfg"
+    text = file.read_text()
+    for variant, preset in VARIANTS.items():
+        number = re.search(rf'^\[preset\.(\d+)\]\n\s*name="{re.escape(preset)}"$', text, re.M)
+        if not number:
+            raise ValueError(f"Missing export preset {preset!r}")
+        marker = re.escape(f"[preset.{number[1]}.options]")
+        update = {f"custom_template/{variant}": str(template), "application/bundle_identifier": bundle_id}
+
+        def replace_options(match):
+            options = match[0]
+            for key, value in update.items():
+                options, matches = re.subn(rf'^{re.escape(key)}="[^"]*"$', lambda _: f'{key}="{value}"', options, flags=re.M)
+                if matches != 1:
+                    raise ValueError(f"Missing {key!r} in {preset!r}")
+            return options
+
+        text, matches = re.subn(rf"^{marker}[^\n]*\n.*?(?=^\[|\Z)", replace_options, text, flags=re.M | re.S)
+        if matches != 1:
+            raise ValueError(f"Missing options for {preset!r}")
+    file.write_text(text)
+
+
+def verify_product(variant, app, engine, logs, export, expected_sources):
+    product = dev.product_executable(app)
+    lib = app / "Contents/Frameworks/libgodot_kotlin_binding.dylib"
+    deployed = dev.DEPLOYED if variant == "debug" else dev.RELEASE_DEPLOYED
+    built = dev.BUILT if variant == "debug" else dev.RELEASE_BUILT
+    library_uuid = dev.macho_uuid(lib)
+    engine_uuid = dev.macho_uuid(product)
+    signature, _ = run(["codesign", "--verify", "--deep", "--strict", app], logs / f"{variant}-codesign.log")
+    pck, = (app / "Contents/Resources").glob("*.pck")
+    packed_kotlin = bool(re.search(r"Storing File: res://.*\.kt(?:\.remap)?\b", export))
+    skipped = re.search(r"GODOT_KOTLIN_EXPORT skipped_kt_sources=(\d+)", export)
+    matches = (engine_uuid == dev.macho_uuid(engine) and library_uuid == dev.macho_uuid(deployed)
+               and sha256(built) == sha256(deployed))
+    result = {"signature_exit": signature, "engine_uuid": engine_uuid, "library_uuid": library_uuid,
+              "artifact_matches": matches, "pck_sha256": sha256(pck), "pck_bytes": pck.stat().st_size,
+              "skipped_kt_sources": int(skipped[1]) if skipped else 0}
+    result["passed"] = (signature == 0 and matches and not packed_kotlin
+                        and result["skipped_kt_sources"] == expected_sources > 0
+                        and "Storing File: res://project.binary" in export)
+    return result
+
+
+def observe_bundle(variant, app, watcher, home, logs):
+    home.mkdir()
+    stdout = logs / f"{variant}-app.log"
+    stderr = logs / f"{variant}-app-stderr.log"
+    engine_log = logs / f"{variant}-engine.log"
+    command = [watcher, "35", app, "--stdout", stdout, "--stderr", stderr,
+               "--env", f"{PASSIVE}=1", "--env", "GODOT_KOTLIN_PASSIVE_POINTER=1",
+               "--env", f"HOME={home}", "--env", f"CFFIXED_USER_HOME={home}", "--env", "GODOT_KOTLIN_PROBE=",
+               "--args", "--disable-crash-handler", "--audio-driver", "Dummy", "--log-file", engine_log,
+               "--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60",
+               "--resolution", "960x540", "--quit-after", "1800", "--", "--probe=mouse_probe"]
+    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=45)
+    output = stdout.read_text(errors="replace") if stdout.exists() else ""
+    if "MOUSE_RESULT" not in output and engine_log.exists():
+        output = engine_log.read_text(errors="replace")
+    diagnostics = stderr.read_text(errors="replace") if stderr.exists() else ""
+    user = dev.project_user_dir(home)
+    result_file = user / "probe-result.json"
+    verdict = json.loads(result_file.read_text()) if result_file.is_file() else None
+    expected = {"scene": "mouse_probe", "failures": 0, "platform": "macOS", "arm64": True,
+                "callables_balanced": True, "cleanup": dict.fromkeys(dev.CLEANUP_CELLS, 0)}
+    capture = user / "mouse_probe_frame.png"
+    png = logs / f"{variant}-frame.png"
+    if capture.is_file():
+        shutil.copy2(capture, png)
+    if result_file.is_file():
+        shutil.copy2(result_file, logs / f"{variant}-probe-result.json")
+    observation = OBSERVATION.search(observed)
+    expected_lines = ("PROBE_REQUEST channel=argv scene=mouse_probe", "MOUSE_RESULT failures=0",
+                      "PROBE_CLEANUP scene=mouse_probe failures=0")
+    window = re.search(r"^MOUSE_WINDOW display=macOS .* focused=false$", output, re.M)
+    click = re.search(r"^MOUSE_CLICK .* clicks=1 ", output, re.M)
+    drag = re.search(r"^MOUSE_DRAG source=drag=1 .*dropped=payload@20,30->", output, re.M)
+    metal = re.search(r"^Metal [^\r\n]*Forward Mobile[^\r\n]*Using Device[^\r\n]*$", output, re.M)
+    registered = "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
+    passed = (code == 0 and observation and registered and window and click and drag and metal and verdict == expected
+              and all(line in output for line in expected_lines)
+              and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
+              and png.is_file() and png.stat().st_size > 1000)
+    return {"passed": bool(passed), "launcher_exit": code, "window_observation": observation[0] if observation else None,
+            "launchservices_window": registered, "metal": metal[0] if metal else None,
+            "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
+            "verdict": verdict, "frame_png_sha256": sha256(png) if png.is_file() else None}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for variant in VARIANTS:
+        parser.add_argument(f"--{variant}-engine", type=Path, required=True)
+    parser.add_argument("--logs", type=Path, required=True)
+    args = parser.parse_args()
+    logs = args.logs.resolve()
+    logs.mkdir(parents=True, exist_ok=False)
+    engines = {variant: getattr(args, f"{variant}_engine").resolve(strict=True) for variant in VARIANTS}
+    require_passive_templates(engines)
+    report = {"engine_sha256": {variant: sha256(engine) for variant, engine in engines.items()}, "products": {}}
+    with tempfile.TemporaryDirectory(prefix="godot-launchservices-") as directory:
+        scratch = Path(directory)
+        watcher = scratch / "watch"
+        subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
+                        FIXTURES / "watch.swift", "-o", watcher], check=True)
+        template = scratch / "passive.zip"
+        report["template"] = make_template(template, engines)
+        project = scratch / "project"
+        subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
+        expected_sources = len(list((project / "scripts").glob("*.kt")))
+        configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
+        home = scratch / "export-home"
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home))
+        for variant, preset in VARIANTS.items():
+            app = scratch / variant / "KotlinPreview.app"
+            app.parent.mkdir()
+            code, export = run([dev.ENGINE, "--headless", "--verbose", "--disable-crash-handler", "--path", project,
+                                f"--export-{variant}", preset, app], logs / f"{variant}-export.log", timeout=240, env=env)
+            entry = {"export_exit": code}
+            if code == 0 and app.is_dir() and not dev.export_log_errors(export):
+                entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
+                if entry["passed"]:
+                    launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs)
+                    entry["launch"] = launch
+                    entry["passed"] = launch["passed"]
+            report["products"][variant] = entry
+        products = report["products"]
+        report["pck_matches"] = ("pck_sha256" in products["debug"] and
+                                 products["debug"]["pck_sha256"] == products["release"].get("pck_sha256"))
+        report["distinct_uuids"] = all(len({product.get(key) for product in products.values()}) == 2
+                                       and all(key in product for product in products.values())
+                                       for key in ("engine_uuid", "library_uuid"))
+        report["passed"] = (report["pck_matches"] and report["distinct_uuids"]
+                            and all(product.get("passed") for product in products.values()))
+    (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+    for variant, entry in report["products"].items():
+        print(f"{variant}: {'passed' if entry.get('passed') else 'failed'}")
+    return int(not report["passed"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

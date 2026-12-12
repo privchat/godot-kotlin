@@ -15,6 +15,7 @@
 | NodePath 3D 材质覆盖 | 同一 typed Dictionary 在两种语言设置 MeshInstance3D 覆盖。官方无头核对无效目标原子拒绝、空值、两种资源格式和释放。Mobile 与 Forward+ 的五帧逐像素一致，清空恢复各网格的原始材质。 [路径材质对照](../logs/development/stable-4.8-path-material-overrides-metal/README.md) |
 | NodePath 路径纹理交付 | 同一 typed Dictionary 配置 Sprite2D 与 HUD TextureRect。官方双引擎无头覆盖无效目标原子拒绝、空值、两种序列化格式和子资源释放。Metal Mobile 和 Forward+ 各五帧在两种语言间一致。 [路径纹理对照](../logs/development/stable-4.8-path-sprite-texture-metal/README.md) |
 | Shader 默认采样器数组 | 同一运行时材质从两个槽采样。Kotlin 与 C# 在官方引擎无头验证绑定与生命周期，在 Metal Mobile 和 Forward+ 验证初始、设置、独立清空、重新绑定与释放，六帧逐像素一致。 [着色器纹理对照](../logs/development/stable-4.8-shader-default-texture-metal/README.md) |
+| 7.x macOS LaunchServices 游戏窗口 | 同一 PCK 的 Debug／Release 后台模板应用经 LaunchServices 注册真实 macOS 窗口。双档均通过签名校验、模板和绑定 UUID、Kotlin 单击与拖放、窗口帧和清理账本。正式签名公证产物待复验。 [应用包窗口证据](../logs/development/stable-4.8-launchservices-passive-app/README.md) |
 | 3.x 原生窗口与 5.x 调试 | 同提交源码的后台窗口构建通过单击、拖放、原生菜单回调和断点槽三轮调试。系统指针悬停与发行包 LaunchServices 仍待独立会话。 [窗口实测](../logs/development/stable-4.8-passive-desktop/README.md) |
 | 3.x Gizmo 手柄 | 真实 Metal 3D 编辑器视口测得 Kotlin 手柄拖动、提交和取消恢复。官方无头注册与重绘回归通过。 [Gizmo 实测](../logs/development/stable-4.8-gizmo-drag/README.md) |
 | 3.x GridMap 替换菜单 | 4.8-stable 可选引擎允许注册自定义替换动作。Kotlin 动作由原生窗口触发，修改、撤销、重做和菜单清理通过，Metal 画面随格子恢复。官方版安全拒绝注册。 [GridMap 实测](../logs/development/stable-4.8-gridmap-replacements/README.md) |

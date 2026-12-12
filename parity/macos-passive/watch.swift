@@ -6,16 +6,45 @@ guard CommandLine.arguments.count >= 4, let timeout = Double(CommandLine.argumen
     exit(64)
 }
 let launchPath = URL(fileURLWithPath: CommandLine.arguments[2]).resolvingSymlinksInPath()
+let bundleLaunch = launchPath.pathExtension == "app"
 let task = Process()
-task.executableURL = launchPath
-task.arguments = Array(CommandLine.arguments.dropFirst(3))
+let launchArguments = Array(CommandLine.arguments.dropFirst(3))
+if bundleLaunch {
+    guard let separator = launchArguments.firstIndex(of: "--args") else {
+        exit(64)
+    }
+    task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    task.arguments = ["-g", "-n", "-W"] + Array(launchArguments[..<separator]) + [launchPath.path]
+        + Array(launchArguments[separator...])
+} else {
+    task.executableURL = launchPath
+    task.arguments = launchArguments
+}
 let workspace = NSWorkspace.shared
 let initialPointer = CGEvent(source: nil)?.location
 let initialFront = workspace.frontmostApplication?.processIdentifier
 var testActivated = false
+var bundleRegistered = false
+var bundleWindow = false
+@Sendable func matchesBundle(_ app: NSRunningApplication) -> Bool {
+    app.bundleURL?.resolvingSymlinksInPath().path == launchPath.path
+}
+func observeBundleWindow(_ app: NSRunningApplication) {
+    bundleRegistered = true
+    if bundleWindow { return }
+    let windows = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] ?? []
+    bundleWindow = windows.contains { window in
+        (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == app.processIdentifier
+            && (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
+    }
+}
 func observe(_ app: NSRunningApplication?) {
-    if let app, (task.isRunning && app.processIdentifier == task.processIdentifier)
-        || app.executableURL?.resolvingSymlinksInPath() == launchPath {
+    guard let app else { return }
+    let match = bundleLaunch ? matchesBundle(app) : (
+        (task.isRunning && app.processIdentifier == task.processIdentifier)
+            || app.executableURL?.resolvingSymlinksInPath() == launchPath
+    )
+    if match {
         testActivated = true
     }
 }
@@ -33,9 +62,21 @@ do {
 let deadline = Date().addingTimeInterval(timeout)
 while task.isRunning && !testActivated && Date() < deadline {
     observe(workspace.frontmostApplication)
+    if bundleLaunch, let app = workspace.runningApplications.first(where: matchesBundle) {
+        observeBundleWindow(app)
+    }
     RunLoop.current.run(until: Date().addingTimeInterval(0.025))
 }
 let timedOut = task.isRunning && !testActivated
+if bundleLaunch && (testActivated || timedOut) {
+    let apps = workspace.runningApplications.filter(matchesBundle)
+    for app in apps { app.terminate() }
+    let grace = Date().addingTimeInterval(2)
+    while apps.contains(where: { !$0.isTerminated }) && Date() < grace {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+    }
+    for app in apps where !app.isTerminated { app.forceTerminate() }
+}
 if task.isRunning {
     task.terminate()
     let grace = Date().addingTimeInterval(2)
@@ -54,4 +95,7 @@ let finalPointer = CGEvent(source: nil)?.location
 let pointerUnchanged = initialPointer != nil && initialPointer == finalPointer
 let frontUnchanged = initialFront != nil && initialFront == workspace.frontmostApplication?.processIdentifier
 print("PASSIVE_OBSERVED activated=\(testActivated) front_unchanged=\(frontUnchanged) pointer_unchanged=\(pointerUnchanged) timeout=\(timedOut) child_exit=\(task.terminationStatus)")
+if bundleLaunch {
+    print("PASSIVE_LAUNCHSERVICES registered=\(bundleRegistered) window=\(bundleWindow)")
+}
 exit(testActivated || timedOut ? 1 : task.terminationStatus)
