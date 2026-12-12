@@ -131,9 +131,13 @@ func texture_run(relay: Node, viewport: SubViewport, parent: Node) -> bool:
 	return isolated and installed and released and initially_blank and before and cleared and previous and resumed
 
 func verify() -> void:
-	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
-	if gpu and RenderingServer.get_rendering_device() == null:
-		push_error("Animation frames require a rendering device")
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	if (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3")):
+		push_error("The requested graphics backend is unavailable")
 		quit(1)
 		return
 	var relay := load(FIXTURE).new() as Node

@@ -148,10 +148,10 @@ def exact_frames(output, directory, prefix, frames):
     return traces, images
 
 
-def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
+def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix):
     observation = OBSERVATION.search(output)
-    device = prefixed(output, "Metal ")
-    result = {"exit": exit_code, "metal_device": device,
+    device = prefixed(output, device_prefix)
+    result = {"exit": exit_code, device_key: device,
               "window_observation": observation[0] if observation else None}
     clean = exit_code == 0 and not BAD_OUTPUT.search(output) and (not gpu or (observation and device))
     if case == "tooltip":
@@ -265,8 +265,13 @@ def main():
     parser.add_argument("--official-mono-app", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
     parser.add_argument("--case", choices=("video", *SCRIPT_CASES), default="video")
-    parser.add_argument("--renderer", choices=("mobile", "forward_plus"), default="mobile")
+    parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
     args = parser.parse_args()
+    opengl = args.renderer == "gl_compatibility"
+    if opengl and args.case != "animation-blank":
+        parser.error("OpenGL is enabled for the animation-blank probe")
+    driver, device_key, device_prefix = ("opengl3", "opengl_device", "OpenGL API ") if opengl else (
+        "metal", "metal_device", "Metal ")
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=True)
     kotlin_engine = args.engine.resolve(strict=True)
@@ -340,8 +345,8 @@ def main():
         if args.case != "video":
             commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
         resolution = "320x180" if args.case == "tooltip" else "960x540"
-        gpu = ["--rendering-method", args.renderer, "--rendering-driver", "metal", "--max-fps", "60",
-               "--resolution", resolution, *common, "--", "--require-rendering-device"]
+        gpu = ["--rendering-method", args.renderer, "--rendering-driver", driver, "--max-fps", "60",
+               "--resolution", resolution, *common, "--", "--require-opengl" if opengl else "--require-rendering-device"]
         if args.case == "visual-shader":
             gpu.append("--shared")
             for command in (commands["official"], commands["official_kotlin"]):
@@ -365,13 +370,13 @@ def main():
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
-                                    case=args.case, shot_dir=shot_dir)
+                                    case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix)
     difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
                                              results["csharp"]["behavior"], results["kotlin"]["behavior"])
     official_behavior_matches = results["official"]["behavior"] == results["csharp"]["behavior"]
-    metal_label = {"mobile": "Forward Mobile", "forward_plus": "Forward+"}[args.renderer]
-    device_matches = results["csharp"]["metal_device"] == results["kotlin"]["metal_device"]
-    device_matches = device_matches and any(metal_label in row for row in results["kotlin"]["metal_device"])
+    renderer_label = {"mobile": "Forward Mobile", "forward_plus": "Forward+", "gl_compatibility": "Compatibility"}[args.renderer]
+    device_matches = results["csharp"][device_key] == results["kotlin"][device_key]
+    device_matches = device_matches and any(renderer_label in row for row in results["kotlin"][device_key])
     frame_matches = args.case != "tooltip" or all(
         results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
     if args.case in image_cases:
@@ -385,7 +390,7 @@ def main():
     report = {"passed": passed, "case": args.case, "renderer": args.renderer, "versions": versions,
         "binary_sha256": {key: sha256(path) for key, path in binaries.items()},
         "runs": results, "unexpected_behavior_difference": difference,
-        "official_behavior_matches": official_behavior_matches, "metal_device_matches": device_matches,
+        "official_behavior_matches": official_behavior_matches, f"{device_key}_matches": device_matches,
         "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None,
               "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None,
               "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None,

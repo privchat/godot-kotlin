@@ -1,0 +1,806 @@
+{
+  "source_base": "cfd419bfcdeff5c5c741b9546957bd45b7a115f4",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_video_reference.py": "64904a12e07db3d71e202eb20739f92acca7630fb445a8f5db874b4bd7cf4dfb",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "parity/sprite-blank-frames/render.gd": "566d096ca2615cc264680a3edca3264ecb957bf603f658aa3d40c499fb7baa29",
+    "parity/csharp-reference/scripts/SpriteBlankFramesReference.cs": "f938e813e1311dfa3c7417a455e49b394d8a82aacfa611a0b6bc88f9378c3ad9",
+    "binding/src/scripts/kotlin/kotlin_sprite_blank_frames.kt": "36fabd908aa23d963686da09868c20aa294859c0590afcd7f5792dd54e4a9bf9",
+    "test-project/scripts/kotlin_sprite_blank_frames.kt": "36fabd908aa23d963686da09868c20aa294859c0590afcd7f5792dd54e4a9bf9",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "e198f294542f6ebf5544966c5c59f15273546042655824f76ebc41907c3a6ada",
+    "patches/godot-4.8-stable/animated-texture-clear-proxy.patch": "607174153715b521e0ea536be06c4a73418e2e13b8c5a95e7ecc6774b43a72f1"
+  },
+  "raw_logs_sha256": "72ffde71dd74ca3771aa59c5eeeea4d275aaa07c3afc4b3087b0ae53c2cfba68",
+  "same_frames_across_backends": true,
+  "runs": {
+    "before": {
+      "passed": false,
+      "case": "animation-blank",
+      "renderer": "gl_compatibility",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+        "kotlin": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "opengl_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 1,
+          "opengl_device": [
+            "OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M3 Max"
+          ],
+          "window_observation": null,
+          "passed": false,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=1"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=ff00ffff matches=false sha256=a68782163a03e2d8f5cf84f8885b14f69d89528c90bb6d3b1ee97816f8fadf58",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=0000ffff matches=false sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 1,
+          "opengl_device": [
+            "OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M3 Max"
+          ],
+          "window_observation": null,
+          "passed": false,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=1"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=ff00ffff matches=false sha256=a68782163a03e2d8f5cf84f8885b14f69d89528c90bb6d3b1ee97816f8fadf58",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=0000ffff matches=false sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "opengl_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": false,
+      "opengl_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "animation_blank_frame_matches": true
+    },
+    "after": {
+      "passed": true,
+      "case": "animation-blank",
+      "renderer": "gl_compatibility",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "6ed27f38d32b34bcb4efd036598867f488b330d0257b35eb8026d30623c9644c",
+        "kotlin": "23939ddcecdcc7ea48507c180a4d52fbca9a6dd874dfc8e2cdfc8b66d06cc3ae",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "opengl_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "opengl_device": [
+            "OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M3 Max"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_initial": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "opengl_device": [
+            "OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M3 Max"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_initial": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "opengl_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "opengl_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "animation_blank_frame_matches": true
+    },
+    "regression-mobile": {
+      "passed": true,
+      "case": "animation-blank",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "6ed27f38d32b34bcb4efd036598867f488b330d0257b35eb8026d30623c9644c",
+        "kotlin": "23939ddcecdcc7ea48507c180a4d52fbca9a6dd874dfc8e2cdfc8b66d06cc3ae",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=false pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_initial": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_initial": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "animation_blank_frame_matches": true
+    },
+    "regression-forward_plus": {
+      "passed": true,
+      "case": "animation-blank",
+      "renderer": "forward_plus",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "6ed27f38d32b34bcb4efd036598867f488b330d0257b35eb8026d30623c9644c",
+        "kotlin": "23939ddcecdcc7ea48507c180a4d52fbca9a6dd874dfc8e2cdfc8b66d06cc3ae",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_initial": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [
+            "ANIMATION_BLANK_GPU step=sprite_live_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=sprite_live_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_first center=ff0000ff matches=true sha256=68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+            "ANIMATION_BLANK_GPU step=sprite_inserted center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=sprite_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+            "ANIMATION_BLANK_GPU step=texture_initial center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_before center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_cleared center=00000000 matches=true sha256=80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+            "ANIMATION_BLANK_GPU step=texture_neighbor center=0000ffff matches=true sha256=0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+            "ANIMATION_BLANK_GPU step=texture_recovered center=00ff00ff matches=true sha256=e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2"
+          ],
+          "images": {
+            "sprite_live_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "sprite_live_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_first": {
+              "rgba": "68be0f0af85a099020c7fd9f5ad4f7ec108a24566f63d08dd1dcaccb55337a79",
+              "png": "d98ade39628cd06305f8e94b85cf043826989afb334eb4499a2469b27193720c"
+            },
+            "sprite_inserted": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "sprite_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            },
+            "texture_initial": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_before": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_cleared": {
+              "rgba": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca",
+              "png": "a3f15139b621da152776f833f12931c815043b98ba7873ba2ccb0f4ebf282abd"
+            },
+            "texture_neighbor": {
+              "rgba": "0fe73b628fb8c7c05dfa3b9608372b2a49e6e241cd0d65e634b19b3a83fc11a9",
+              "png": "247d6080b0423d18969d82797e56055948093732f1775720366a2c868eeeac6e"
+            },
+            "texture_recovered": {
+              "rgba": "e5571a805fee9d194a979dfcaf306e9516ff9601b2b8d96c22cca918bf9bb1f2",
+              "png": "423b8cace9595fbbc290ec86b3353c2c5a5ffe1af2d73181a799b8f060e21ed7"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+            "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+            "ANIMATION_BLANK_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "animation_blank_frame_matches": true
+    }
+  }
+}
