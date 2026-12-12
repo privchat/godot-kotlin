@@ -1,0 +1,50 @@
+--- a/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
+@@ -1924,6 +1924,23 @@
+ 	}
+ }
+ 
++static bool _prepare_texture_readback_mips(uint32_t p_width, uint32_t p_height, Image::Format p_format, uint32_t p_levels, Vector<uint8_t> &r_data) {
++	if (p_levels <= 1) {
++		return false;
++	}
++	if (p_levels >= uint32_t(Image::get_image_required_mipmaps(p_width, p_height, p_format) + 1)) {
++		return true;
++	}
++
++	// Image can represent the base level or a complete mip chain. Keep the base bytes
++	// of a partial RD chain without changing any of the GPU's source mip levels.
++	const int64_t base_size = Image::get_image_data_size(p_width, p_height, p_format);
++	if (r_data.size() > base_size) {
++		r_data.resize(base_size);
++	}
++	return false;
++}
++
+ Ref<Image> TextureStorage::texture_2d_get(RID p_texture) const {
+ 	Texture *tex = texture_owner.get_or_null(p_texture);
+ 	ERR_FAIL_NULL_V(tex, Ref<Image>());
+@@ -1959,9 +1976,11 @@
+ 			ndp[ofs * 4 + 2] = Math::make_half_float(float(b) / 1023.0);
+ 			ndp[ofs * 4 + 3] = Math::make_half_float(float(a) / 3.0);
+ 		}
+-		image = Image::create_from_data(tex->width, tex->height, tex->mipmaps > 1, tex->validated_format, new_data);
++		const bool use_mipmaps = _prepare_texture_readback_mips(tex->width, tex->height, tex->validated_format, tex->mipmaps, new_data);
++		image = Image::create_from_data(tex->width, tex->height, use_mipmaps, tex->validated_format, new_data);
+ 	} else {
+-		image = Image::create_from_data(tex->width, tex->height, tex->mipmaps > 1, tex->validated_format, data);
++		const bool use_mipmaps = _prepare_texture_readback_mips(tex->width, tex->height, tex->validated_format, tex->mipmaps, data);
++		image = Image::create_from_data(tex->width, tex->height, use_mipmaps, tex->validated_format, data);
+ 	}
+ 
+ 	if (image->is_empty()) {
+@@ -1989,7 +2008,8 @@
+ 	Vector<uint8_t> data = RD::get_singleton()->texture_get_data(tex->rd_texture, p_layer);
+ 	ERR_FAIL_COND_V(data.is_empty(), Ref<Image>());
+ 	_normalize_texture_readback_channels(tex->rd_format, data);
+-	Ref<Image> image = Image::create_from_data(tex->width, tex->height, tex->mipmaps > 1, tex->validated_format, data);
++	const bool use_mipmaps = _prepare_texture_readback_mips(tex->width, tex->height, tex->validated_format, tex->mipmaps, data);
++	Ref<Image> image = Image::create_from_data(tex->width, tex->height, use_mipmaps, tex->validated_format, data);
+ 	if (image->is_empty()) {
+ 		const String &path_str = tex->path.is_empty() ? "with no path" : vformat("with path '%s'", tex->path);
+ 		ERR_FAIL_V_MSG(Ref<Image>(), vformat("Texture %s has no data.", path_str));

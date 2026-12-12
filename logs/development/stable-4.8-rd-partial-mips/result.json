@@ -1,0 +1,327 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "97d63d0d61c5a93c8c808be2222db9ed03e17127cbb277d28353148b5032114c",
+    "before-csharp": "913d9424ba9b18c085ce84862258aa7d9a8cad5860a264c507006c58f268abbb",
+    "after-kotlin": "ab05118d0421131abd182c3f0aec64338d473d0e7a99c38ee3fde803f990f671",
+    "after-csharp": "2e9c67aa5b28bfbf2ff9bc08b14113a38719dcb5e0a62479b1358161b044f92a"
+  },
+  "kotlin_dylib_sha256": "b4c41e6d14f5f978c27810da242451bc54ca8e431405cc01816427c50d8d9e5a",
+  "runs": {
+    "before-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "before-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=false empty=true shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data.",
+        "ERROR: Expected Image data size of 8x4x4 (RGBA8 with 3 mipmaps) = 172 bytes, got 160 bytes instead.",
+        "ERROR: Texture with no path has no data."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    },
+    "after-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_PARTIAL_CASE partial exact=true empty=false shape=true",
+        "RD_PARTIAL_CASE complete exact=true empty=false shape=true",
+        "RD_PARTIAL_LIFETIME drawn=true stable=true detached=true released=true",
+        "RD_PARTIAL_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "complete.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "partial.png": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+      }
+    }
+  },
+  "same_frames_before_after": true
+}

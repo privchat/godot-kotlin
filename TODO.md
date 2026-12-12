@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-04／05／07／12 · 4.8-stable 部分 mip 链读回**。可选引擎对合法的部分 RD mip 链交付原始基础图，完整链保留各级，GPU 仍可采样已有层级。普通和独立渲染线程的双语 Metal 验收通过。 [窗口与读回证据](logs/development/stable-4.8-rd-partial-mips/README.md)
+
 - [x] **P0-04／05／07／12 · 4.8-stable RD 图像通道与实时读回**。可选引擎修复二维及数组的 BGRA8 通道，并从真实编辑器验证 RD 原地更新能读到新像素。普通 ImageTexture 更新仍通过。 [双语窗口与编辑器证据](logs/development/stable-4.8-rd-image-readback/README.md)
 
 - [x] **P0-04／05／07／12 · 4.8-stable RD 体积纹理读回**。可选引擎按 mip 和深度顺序返回 RGBA8/BGRA8 的图像切片。双语核对逐字节结果、仅采样源拒绝读回、换源与清理。 [窗口与 GPU 对照](logs/development/stable-4.8-rd-volume-readback/README.md)
