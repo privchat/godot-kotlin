@@ -1,0 +1,132 @@
+{
+  "source_base": "52198b17c7b3d38d4560fe0a3384e65310c94a26",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_passive.py": "7b271cde09fd1a86a1bfdcf408d62159d836295f71fc8df07b881e07ee6ab181",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "parity/editor_completion_delivery.py": "f1f153b6297e95a19d39cd145b5f13df9c655db187c2309f1fcd0559f0969dc8",
+    "parity/editor_tooling.py": "e32f19b8af3aeecf321861c91fd9afe754ae0dd0fb30a0dd99493f4f6683229b",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "04505dd8290441632836a5a978d766916f196c44d3c44714ac3c21bd47f8845c",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "5cd853ee43e762f2559a5c20d886301d17fa5771c158bd8e15ca48f4351e1594",
+    "binding/compiler-tools/editor-completion/host.py": "c37bd717b695cc7d8f3bac1e07211f3bc0499c805937071283c182f5d4cb9955",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "a086936ee4b4e073d4a4884a17e146f10a9172f75a092e4a1da7ac1f6b312ab8",
+    "logs/development/beta3-p0-authored-trailing-lambda-completion/codeedit-range/probe.gd": "27d3d4bf27ce3eb2f5fdd500466dc1d6119e8bd98e80d265bd69439fd2cd67ad",
+    "tools/Godot.app/Contents/MacOS/Godot": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+  },
+  "raw_logs_sha256": "4496b137fc741efd5751e6a89f3e239a8c1d6dcca15eceae8ca43e7b36cd751c",
+  "final_window": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "7492ecfb2490206e37ca0c07b66e8b42c83ac16639fa9a9b0a6a79208c7417bc",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "52198b17c7b3d38d4560fe0a3384e65310c94a26",
+    "cases": {
+      "codeedit-completion": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-completion.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-8ah9rsg4/codeedit-completion",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "codeedit-hover": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-hover.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-8ah9rsg4/codeedit-hover",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "window_frames_sha256": {
+    "editor-codeedit-completion.png": "d458708b7019ad1249e839410a1839a42f7de90ee79e0d3f4e5ba90a7c2679cb",
+    "editor-codeedit-hover.png": "212ef2956fb5f5dd1d362ffae739455bbb9d06cd1746bbf8a6a740e06369423b"
+  },
+  "window_completion_markers": [
+    "EDITOR_NATIVE_COMPLETION_REPLACE selected=1 choice=windowChoiceBeta text=\"fun inspect() = currentReceiver().windowChoiceBeta + 7\"",
+    "EDITOR_NATIVE_COMPLETION focus=true opened=true initial_index=0 keyboard_selection=true accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true interior_refused=true requests=7 options=[]",
+    "EDITOR_NATIVE_COMPLETION_RESULT failures=0"
+  ],
+  "official_ranges": {
+    "exit": 0,
+    "markers": [
+      "CODEEDIT_PUBLIC_SIGNALS requested=true confirmed=false confirm_requested=false",
+      "CODEEDIT_PUBLIC_RANGE case=word_merge options=1 edited=\"searchItemWrong\" native_expected=true undo_exact=true requested_end=4 preserved_sample_tail=false option_keys=[\"kind\", \"display_text\", \"insert_text\", \"font_color\", \"icon\", \"location\", \"default_value\"]",
+      "CODEEDIT_PUBLIC_RANGE case=word_replace options=1 edited=\"searchItem\" native_expected=true undo_exact=true requested_end=4 preserved_sample_tail=false option_keys=[\"kind\", \"display_text\", \"insert_text\", \"font_color\", \"icon\", \"location\", \"default_value\"]",
+      "CODEEDIT_PUBLIC_RANGE case=unclosed_merge options=1 edited=\"\\\"searchItem\\\" More-Wrong\" native_expected=true undo_exact=true requested_end=5 preserved_sample_tail=true option_keys=[\"kind\", \"display_text\", \"insert_text\", \"font_color\", \"icon\", \"location\", \"default_value\"]",
+      "CODEEDIT_PUBLIC_RANGE case=unclosed_replace options=1 edited=\"\\\"searchItem\\\"\" native_expected=true undo_exact=true requested_end=5 preserved_sample_tail=false option_keys=[\"kind\", \"display_text\", \"insert_text\", \"font_color\", \"icon\", \"location\", \"default_value\"]",
+      "CODEEDIT_PUBLIC_RANGE case=closed_replace options=1 edited=\"\\\"searchItem\\\"\" native_expected=true undo_exact=true requested_end=5 preserved_sample_tail=false option_keys=[\"kind\", \"display_text\", \"insert_text\", \"font_color\", \"icon\", \"location\", \"default_value\"]",
+      "CODEEDIT_PUBLIC_MULTI text=\"searchItemWrong\\nsearchItemOther\" caret_count=2 undo_exact=true",
+      "CODEEDIT_PUBLIC_RANGE_RESULT failures=0"
+    ]
+  },
+  "official_delivery": {
+    "passed": true,
+    "engine_exit": 0,
+    "phase": "warm-cache",
+    "mode": "receiver",
+    "old_candidate": true,
+    "published": true,
+    "sealed": true,
+    "verification": [
+      "accepted",
+      "accepted",
+      "refused",
+      "accepted"
+    ],
+    "compiler_jobs": 2,
+    "indexed_fixture_restored": true,
+    "witness": [
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE stable_requery=true within_lease=true",
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY held=true retired=true stale_offered=false stale_options=[] fresh=true active_buffer_unchanged=true candidate_file_unchanged=true",
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0"
+    ],
+    "sha256": "186866d8135ae4aec81194b0d7b62b4bc5348cb9c97faa2894121fd9bce385f0"
+  },
+  "preliminary_trials": {
+    "replace": "Mid-token requests are refused by the Kotlin adapter on stock completion ABI.",
+    "final": "An untyped GDScript assertion helper prevented loading. Explicit int fixed it.",
+    "verified": "CodeEdit retained the last selected candidate. Final verification reads the selected name before confirmation."
+  }
+}

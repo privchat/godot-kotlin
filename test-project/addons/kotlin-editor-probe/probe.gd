@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativecompletion":
+		_kotlin_native_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehover":
 		call_deferred("_kotlin_native_hover")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletiondelivery":
@@ -10595,6 +10597,132 @@ func _kotlin_hover_text(editor: CodeEdit) -> String:
 		return ""
 	var label := panel.get_child(0) as Label
 	return label.text if label != null else ""
+
+func _completion_key(editor: CodeEdit, keycode: Key, control := false, command := false, shifted := false) -> void:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = keycode
+		key.ctrl_pressed = control
+		key.meta_pressed = command
+		key.shift_pressed = shifted
+		key.pressed = pressed
+		editor.get_viewport().push_input(key, true)
+
+func _completion_names(editor: CodeEdit) -> Array[String]:
+	var names: Array[String] = []
+	for option in editor.get_code_completion_options():
+		names.append(String(option.get("display_text", "")))
+	return names
+
+func _kotlin_native_completion() -> void:
+	await _frames(15)
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
+	_check(indexed, "initial completion scan did not finish")
+	if not indexed:
+		print("EDITOR_NATIVE_COMPLETION_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var saved := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	EditorInterface.set_main_screen_editor("Script")
+	await _frames(20)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and editor.is_visible_in_tree(), "native completion needs an on-screen CodeEdit")
+	if editor != null and editor.is_visible_in_tree():
+		var original := editor.text
+		var source := "package test.project
+import sdk.editor.completion.currentReceiver
+fun inspect() = currentReceiver().windowCho
+"
+		editor.text = source
+		editor.set_caret_line(2)
+		editor.set_caret_column(editor.get_line(2).length())
+		editor.grab_focus()
+		await _frames(3)
+		var owns_focus := editor.get_viewport().gui_get_focus_owner() == editor
+		var query_count := [0]
+		var on_request := func(): query_count[0] += 1
+		editor.code_completion_requested.connect(on_request)
+		var offered := func(): return _completion_names(editor) == ["windowChoiceAlpha", "windowChoiceBeta"]
+		_completion_key(editor, KEY_SPACE, true)
+		var opened := await _until_ms(offered, 18000)
+		var initial_index := editor.get_code_completion_selected_index()
+		var second_selected := false
+		var accepted := false
+		var undo := false
+		var escaped := false
+		var unchanged := false
+		var replaced := false
+		var replacement_undo := false
+		var interior_refused := false
+		if opened:
+			await RenderingServer.frame_post_draw
+			var shot_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+			var image := editor.get_window().get_texture().get_image()
+			_check(image != null and image.save_png(shot_dir.path_join("editor-codeedit-completion.png")) == OK,
+				"could not save native completion frame")
+			_completion_key(editor, KEY_DOWN)
+			await _frames(2)
+			second_selected = editor.get_code_completion_selected_index() == 1
+			_completion_key(editor, KEY_ENTER)
+			await _frames(2)
+			accepted = editor.text == source.replace("windowCho", "windowChoiceBeta") and _completion_names(editor).is_empty()
+			_completion_key(editor, KEY_Z, false, true)
+			await _frames(2)
+			undo = editor.text == source
+			_completion_key(editor, KEY_SPACE, true)
+			var reopened := await _until_ms(offered, 18000)
+			if reopened:
+				_completion_key(editor, KEY_ESCAPE)
+				await _frames(3)
+				escaped = _completion_names(editor).is_empty()
+			unchanged = FileAccess.get_file_as_string(path) == saved and editor.text == source
+
+			var suffix := source.replace("windowCho", "windowCho + 7")
+			editor.text = suffix
+			editor.set_caret_line(2)
+			editor.set_caret_column(editor.get_line(2).find(" +"))
+			_completion_key(editor, KEY_SPACE, true)
+			var replacement_offered := await _until_ms(offered, 18000)
+			if replacement_offered:
+				var selected := editor.get_code_completion_selected_index()
+				var choice := _completion_names(editor)[selected] if selected in [0, 1] else ""
+				_completion_key(editor, KEY_TAB, false, false, true)
+				await _frames(2)
+				replaced = not choice.is_empty() and editor.text == suffix.replace("windowCho", choice)
+				print("EDITOR_NATIVE_COMPLETION_REPLACE selected=", selected, " choice=", choice,
+					" text=", JSON.stringify(editor.get_line(2)))
+				_completion_key(editor, KEY_Z, false, true)
+				await _frames(2)
+				replacement_undo = editor.text == suffix
+
+			var interior := suffix.replace("windowCho", "windowChoOld")
+			editor.text = interior
+			editor.set_caret_line(2)
+			editor.set_caret_column(editor.get_line(2).find("Old"))
+			var before_refusal: int = query_count[0]
+			_completion_key(editor, KEY_SPACE, true)
+			var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 5000)
+			interior_refused = not leaked and query_count[0] > before_refusal and editor.text == interior
+		print("EDITOR_NATIVE_COMPLETION focus=", owns_focus, " opened=", opened, " initial_index=", initial_index,
+			" keyboard_selection=", second_selected, " accepted=", accepted, " undo=", undo, " escaped=", escaped,
+			" preserved=", unchanged, " replaced=", replaced, " replacement_undo=", replacement_undo,
+			" interior_refused=", interior_refused, " requests=", query_count[0], " options=", _completion_names(editor))
+		_check(owns_focus and opened and initial_index == 0 and second_selected and accepted and undo
+			and escaped and unchanged and replaced and replacement_undo and interior_refused, "keyboard completion did not preserve the edit transaction")
+		editor.code_completion_requested.disconnect(on_request)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close native completion tab")
+		_check(FileAccess.get_file_as_string(path) == saved, "native completion changed the source file")
+	print("EDITOR_NATIVE_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_native_hover() -> void:
 	await _frames(15)
