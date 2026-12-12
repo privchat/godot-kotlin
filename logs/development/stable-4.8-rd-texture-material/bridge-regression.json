@@ -1,0 +1,310 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "19ca80de72c83ee24d61eb096fe4fc0f973754d666585f80992da32f53a719e2",
+    "before-csharp": "ce8b5d43ad242ed4276a89ce0b82111901ae82f26e292e5dc7c6e6508576b635",
+    "after-kotlin": "5a6852c2cd8fc6677ba7e53f8b59728d2fcd981815effd7fc54ef93b22bee7b6",
+    "after-csharp": "ca4dd0be591f1e1f428cd972a8be4936775a004b5b00a67c6016de58554e0ea2"
+  },
+  "kotlin_dylib_sha256": "09be38a39746ba60ff38d980dff30b57477ab4a4cb635870fe3064d7da72958f",
+  "runs": {
+    "before-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=true main_notifications=false",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `queue_redraw()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The function `update_minimum_size()` on this node can only be accessed from the main thread. Use `call_deferred()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `update_configuration_warnings()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: This function (finalize) can only be called from the render thread. ",
+        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=true main_notifications=false",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `queue_redraw()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The function `update_minimum_size()` on this node can only be accessed from the main thread. Use `call_deferred()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `update_configuration_warnings()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: This function (finalize) can only be called from the render thread. ",
+        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=true main_notifications=false",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `queue_redraw()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The function `update_minimum_size()` on this node can only be accessed from the main thread. Use `call_deferred()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `update_configuration_warnings()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: This function (finalize) can only be called from the render thread. ",
+        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "before-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=false zero_dimensions=true ordered=false revived=true main_notifications=false",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `queue_redraw()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The function `update_minimum_size()` on this node can only be accessed from the main thread. Use `call_deferred()` instead.",
+        "ERROR: /root/@SubViewport@3/@TextureRect@5: The caller thread can't call the function `update_configuration_warnings()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.",
+        "ERROR: This function (finalize) can only be called from the render thread. ",
+        "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    },
+    "after-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_BRIDGE_DRAW attached=true shape=true initial=true computed=true stayed=true replaced=true selected=true",
+        "RD_BRIDGE_CLEAR invalid=true zero_dimensions=true ordered=true revived=false main_notifications=true",
+        "RD_BRIDGE_RELEASE source_live=true rids_freed=true device_live=true thread=true fixture_freed=true",
+        "RD_BRIDGE_RESULT passed=true"
+      ],
+      "errors": [],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "replacement.png": "c69588dbdcb292b79e226fad9cf5438f326b03799655de7c65f23a8babb187b6",
+        "initial.png": "57769af35babf130cb36fc7d44fe058651fe30575df5340d2127d624c2bdc8d8",
+        "computed.png": "82946d06c95620694af1e2c58c5a8f0dd6512a509d20cc4916b6e7fc926bd215"
+      }
+    }
+  }
+}

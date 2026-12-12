@@ -7,6 +7,8 @@ import godot.api.RDTextureView
 import godot.api.RDUniform
 import godot.api.RenderingDevice
 import godot.api.RenderingServer
+import godot.api.ShaderMaterial
+import godot.api.Texture
 import godot.api.Texture2DRD
 import godot.api.Texture3DRD
 import godot.api.TextureLayeredRD
@@ -14,6 +16,7 @@ import godot.scripting.Callable
 import godot.scripting.Node
 import godot.scripting.PackedByteArray
 import godot.scripting.RID
+import godot.scripting.StringName
 
 class KotlinRdTextureBridge : Node() {
     fun queue_work(work: Callable) = RenderingServer.callOnRenderThread(work)
@@ -40,6 +43,14 @@ class KotlinRdTextureBridge : Node() {
         flat.textureRdRid = flatId
         layers.textureRdRid = arrayId
         volume.textureRdRid = volumeId
+    }
+
+    fun attach_layered(texture: TextureLayeredRD, id: RID) {
+        texture.textureRdRid = id
+    }
+
+    fun bind_material(material: ShaderMaterial, texture: Texture) {
+        material.setShaderParameter(StringName("pixels"), texture)
     }
 
     fun cleared(flat: Texture2DRD, layers: TextureLayeredRD, volume: Texture3DRD): Boolean =

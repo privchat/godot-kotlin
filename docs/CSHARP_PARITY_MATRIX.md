@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 持续绑定的 RD 材质纹理 | 可选引擎在清空时保留材质句柄并提供类型匹配的占位纹理。双语实际绘制覆盖 2D、数组、立方体、立方体数组和 3D。 [Metal 截图与对照](../logs/development/stable-4.8-rd-texture-material/README.md) |
 | 全局 RenderingDevice 纹理交付 | 可选引擎修复清空、独立线程排队与释放。两种语言在双 Metal 后端验证 2D／数组／3D 的实际采样和 2D 存储纹理的原地计算。 [前后双语对照](../logs/development/stable-4.8-rd-texture-bridge/README.md) |
 | 异步 GPU 纹理 mip 读回 | 原版内核在一边收缩到 1 后漏掉 mip 数据。可选内核修复后，Kotlin 与 C# 在 Metal 两后端的 7 类层、压缩与体积纹理逐字节一致。 [原版和修复版双语证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md) |
 | 本地 RenderingDevice 所有权 | Kotlin `LocalRenderingDevice` 与 C# `Free()` 在 Metal 双后端关闭计算设备。Kotlin 复验创建线程、异常回收、重复及跨线程关闭拒绝，保全共享设备。官方双引擎无头验证设备不可用。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md) |

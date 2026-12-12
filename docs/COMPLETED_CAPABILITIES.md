@@ -7,6 +7,7 @@
 - 可选 4.8-stable 引擎已完成异步纹理 mip 读回修复。在 Metal 双后端与 C# 对照七类纹理，覆盖数组层、3D、BC3 和更新后的旧快照保全。 [GPU 证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md)
 - Kotlin 可直接创建和关闭本地 RenderingDevice，支持显式关闭及异常时退出作用域释放。真实 Metal 双后端复验创建线程与共享设备保护。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md)
 - Kotlin 可从 GPU 异步读回回调取得独立的打包字节快照。Metal Mobile 和 Forward+ 的计算着色器输入、同步与异步结果、错型拒绝及清理均已与 C# 对照。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md)
+- 可选 4.8-stable 引擎已验证持续绑定的 ShaderMaterial 在全局 RD 源未就绪、解绑或恢复时正确绘制五类纹理。 [双语 Metal 验收](../logs/development/stable-4.8-rd-texture-material/README.md)
 - 可选 4.8-stable 引擎已复验全局 RenderingDevice 到二维、数组和三维画面的交付，覆盖计算原地写入、替换、渲染线程有序清空和主线程通知。 [Metal 双语证据](../logs/development/stable-4.8-rd-texture-bridge/README.md)
 - 可选 4.8-stable 引擎支持运行时标签页和游戏 PopupMenu 在指针停留时刷新提示，双语验证布局变化和窗口清理。 [Metal 窗口验收](../logs/development/stable-4.8-tab-menu-tooltip/README.md)
 - 可选 4.8-stable 引擎支持多列 Tree 自动刷新原生提示。后台 Metal 双后端对照 Kotlin 和 C#，覆盖更新单元格、标题、行内按钮、结构变化与清理。 [后台窗口验收](../logs/development/stable-4.8-tree-tooltip/README.md)

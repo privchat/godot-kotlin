@@ -25,6 +25,10 @@ public partial class RdTextureBridgeReference : Node
         volume.TextureRdRid = volumeId;
     }
 
+    public void attach_layered(TextureLayeredRD texture, Rid id) => texture.TextureRdRid = id;
+
+    public void bind_material(ShaderMaterial material, Texture texture) => material.SetShaderParameter("pixels", texture);
+
     public bool cleared(Texture2Drd flat, TextureLayeredRD layers, Texture3Drd volume) =>
         !flat.TextureRdRid.IsValid && !layers.TextureRdRid.IsValid && !volume.TextureRdRid.IsValid;
 
