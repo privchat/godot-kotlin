@@ -6,8 +6,26 @@ using Godot;
 public partial class ComputeReadbackReference : Node
 {
     private string payloadResult = "";
+    private RenderingDevice localDevice;
 
-    public RenderingDevice create_device() => RenderingServer.CreateLocalRenderingDevice();
+    public RenderingDevice create_device()
+    {
+        if (localDevice != null)
+            throw new InvalidOperationException("A local device is already open.");
+        localDevice = RenderingServer.CreateLocalRenderingDevice();
+        return localDevice;
+    }
+
+    public bool close_device()
+    {
+        if (localDevice == null)
+            return false;
+        var device = localDevice;
+        localDevice = null;
+        var id = device.GetInstanceId();
+        device.Free();
+        return !IsInstanceIdValid(id);
+    }
 
     public string readback(
         RenderingDevice device, RDShaderSource source, RDUniform uniform,

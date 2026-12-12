@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "base_commit": "e2529600b8605dd499f5ed06c9e7157c40407a02",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "binding/src/nativeMain/kotlin/godot/scripting/LocalRenderingDevice.kt": "d0ba37bf478c81b0abb9575fff7103a12d9e597588427c732425cc54e647d8a2",
+    "binding/src/scripts/kotlin/kotlin_compute_readback.kt": "d66b53f5a19808ba1353ced774f6e1ed3d5dbbbb3bc741cfe623bf888d82259f",
+    "test-project/scripts/kotlin_compute_readback.kt": "d66b53f5a19808ba1353ced774f6e1ed3d5dbbbb3bc741cfe623bf888d82259f",
+    "parity/compute-readback/probe.gd": "aba98c5bbb8ea3124b721b20bc69655b48c949e6877f65168e799e1a52a6a4f0",
+    "parity/compute-readback/run.py": "d600ede8dcbbde1ef612e1b328737bf9d4376da02781524ac363519e2cc61f1f",
+    "parity/csharp-reference/scripts/ComputeReadbackReference.cs": "2168e22aef809181f2da526de6e1ae157efd150eb8e44c3c13b935dbfbdc1ac8"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "a929306bf71ec40f33d357fde5d91b4a4582933d7931c1b0f4a5d3a46d709fdf",
+      "product_dylib_sha256": "ca3551ccef43681584cf106d2b5f8da4aa39a79bbcd40e2437e4ff02a5bc7221",
+      "dylib_uuid": "C5CDEC7F-393D-300F-9BF0-7E67A05937E5",
+      "deployed_dylib_sha256": "97d2e2498faaf19eaa1a8e29c0fc7c251a77649e72188c0e35215473aacf7a4b",
+      "project_state": "cd500ed8c41620a0645f441d8ec9c711df5d5d2bc675282286c542aa9ee895fc",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: project 3757333b9a669571 against a current cd500ed8c41620a0 \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "a929306bf71ec40f33d357fde5d91b4a4582933d7931c1b0f4a5d3a46d709fdf",
+      "product_dylib_sha256": "fac0c3655851c65e96b457cf13b915bd943844612b88f4208e84ac426645b8e2",
+      "dylib_uuid": "7DCF73AD-1EA0-3A8E-A77D-276D042F5284",
+      "deployed_dylib_sha256": "7ffcc04c2f26965cced27c217ff963a8084af4ff2611e3b6ec76604271050fc3",
+      "project_state": "cd500ed8c41620a0645f441d8ec9c711df5d5d2bc675282286c542aa9ee895fc",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3303 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_no_renderer": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "LOCAL_DEVICE_NO_RENDERER unavailable=true close_refused=true"
+      ]
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "LOCAL_DEVICE_NO_RENDERER unavailable=true close_refused=true"
+      ]
+    }
+  },
+  "headless_logs_sha256": "1c85757d0f7e2a3d3bb9a77fe364cd7c24c059cf12187686c48fd15731a1114b"
+}

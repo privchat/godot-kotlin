@@ -496,6 +496,8 @@ Kotlin 可把活的非 RefCounted 对象放入 ArrayDictionaryKey 或 Dictionary
 
 `GodotObject.getMetaSnapshot(owner, name, default)` 读回复合元数据快照并由脚本实例持有嵌套 RefCounted。`GodotObject.setMetaSnapshot(name, value)` 写回受支持的类型化 Variant，传 null 清空。打包值和嵌套字典保留原标签，不受支持或已释放的输入在替换当前内容前被拒绝。 [实跑证据](../logs/development/beta3-p0-main-branch-factories-set-watch-typed-metadata/manifest.json)
 
+`LocalRenderingDevice.create()` 将新建的本地 GPU 设备交给调用者，渲染后端不可用时返回空值。通过 `device` 访问设备，显式 `close()`，或用 `use` 在同步作用域结束时关闭，包括抛出异常时。设备和关闭入口均受创建线程约束。调用者须在关闭前释放各个 RID，关闭后借用的本地设备包装会失效。渲染服务器的共享设备继续由引擎管理。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md)
+
 `SignalArgs.packedByteArray(index)` 可在 Kotlin 信号及 Callable 回调中读取 Godot 的 `PackedByteArray`，返回可在回调结束后使用的无符号字节快照。空打包字节数组得到空快照，其他打包类型和普通 Array 均触发类型拒绝。已用 `RenderingDevice.bufferGetDataAsync` 在 Metal Mobile 和 Forward+ 实测完整与指定范围读回。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md)
 
 `Callable.callResult(owner, ...)` 从 Godot 返回成功调用的 Variant。成功的 NIL 对应空值，过期回调和拒绝调用抛出错误。打包数组和受支持的字典类型标签得到保留，顶层引用计数对象与回调由调用方脚本实例持有。官方 beta3 .NET 对照覆盖计算结果、空值、新建资源、返回后再调用的回调、提前释放和所有者销毁。[无头验证脚本](../parity/callable-result/probe.gd)

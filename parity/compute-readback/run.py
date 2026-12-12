@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -21,8 +22,14 @@ MARKERS = [
     "COMPUTE_READBACK groups=1 bytes=128 result=complete",
     "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
     "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
-    "COMPUTE_LIFETIME released=true",
+    "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
 ]
+KOTLIN_OWNERSHIP = [
+    "LOCAL_DEVICE_OWNERSHIP wrong_thread=true worker_owned=true owner_live=true scope_released=true shared_live=true",
+    "LOCAL_DEVICE_EXTERNAL freed=true",
+]
+HEADLESS = "LOCAL_DEVICE_NO_RENDERER unavailable=true close_refused=true"
+LEAKED_RID = re.compile(r"\bRIDs? of type .* (?:was|were) leaked\.", re.I)
 
 
 def stage_projects(scratch, official_mono_app):
@@ -61,8 +68,8 @@ def main():
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"kotlin": args.engine.resolve(), "csharp": args.mono_engine.resolve()}
     versions = {}
+    release = LOCK["godot_release"].replace("-", ".")
     for language, binary in binaries.items():
-        release = LOCK["godot_release"].replace("-", ".")
         suffix = "mono.kotlin_passive" if language == "csharp" else "kotlin_passive"
         versions[language] = version(binary, f"{release}.{suffix}.{LOCK['engine_commit'][:9]}")
         if PASSIVE.encode() not in binary.read_bytes():
@@ -71,6 +78,13 @@ def main():
     code, _, _ = run(["codesign", "--verify", "--deep", "--strict", app], logs / "official-sdk-signature.log")
     if code != 0:
         raise SystemExit("Official .NET SDK app signature check failed")
+    official_engines = {
+        "kotlin": ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+        "csharp": app / "Contents/MacOS/Godot",
+    }
+    for language, binary in official_engines.items():
+        suffix = "mono.official" if language == "csharp" else "official"
+        versions[f"headless-{language}"] = version(binary, f"{release}.{suffix}.{LOCK['engine_commit'][:9]}")
     with tempfile.TemporaryDirectory(prefix="godot-compute-readback-") as directory:
         scratch = Path(directory)
         projects, resources = stage_projects(scratch, app)
@@ -91,6 +105,15 @@ def main():
         if code != 0:
             raise SystemExit("C# compute fixture failed to build")
         runs = {}
+        for language, project in projects.items():
+            command = [official_engines[language], "--headless", "--path", project, "--disable-crash-handler",
+                       "--script", "res://probe.gd", "--", "--check-device-unavailable"]
+            name = f"headless-{language}"
+            code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=45)
+            markers = prefixed(output, "LOCAL_DEVICE_")
+            passed = code == 0 and markers == [HEADLESS] and BAD_OUTPUT.search(output) is None
+            runs[name] = {"passed": passed, "exit": code, "trace": markers}
+            print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         for method in ("mobile", "forward_plus"):
             for language, project in projects.items():
                 engine = mono / "MacOS/Godot" if language == "csharp" else binaries[language]
@@ -102,12 +125,16 @@ def main():
                 observation = OBSERVATION.search(output)
                 device = prefixed(output, "COMPUTE_DEVICE ")
                 markers = [line for line in prefixed(output, "COMPUTE_") if not line.startswith("COMPUTE_DEVICE ")]
+                ownership = prefixed(output, "LOCAL_DEVICE_")
+                expected_ownership = KOTLIN_OWNERSHIP if language == "kotlin" else []
                 renderer = "Forward Mobile" if method == "mobile" else "Forward+"
                 passed = bool(code == 0 and observation and observation.groups() == ("true", "true")
                               and f"Metal 4.0 - {renderer}" in output and len(device) == 1
                               and device[0] != "COMPUTE_DEVICE unavailable"
-                              and markers == MARKERS and BAD_OUTPUT.search(output) is None)
+                              and markers == MARKERS and ownership == expected_ownership
+                              and BAD_OUTPUT.search(output) is None and LEAKED_RID.search(output) is None)
                 runs[name] = {"passed": passed, "exit": code, "device": device, "trace": markers,
+                              "ownership": ownership,
                               "window": observation[0] if observation else None}
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         kotlin_dylib = next((projects["kotlin"] / "addons/godot-kotlin/bin/debug").glob("*.dylib"))

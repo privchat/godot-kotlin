@@ -4,6 +4,7 @@
 
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
+- Kotlin 可直接创建和关闭本地 RenderingDevice，支持显式关闭及异常时退出作用域释放。真实 Metal 双后端复验创建线程与共享设备保护。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md)
 - Kotlin 可从 GPU 异步读回回调取得独立的打包字节快照。Metal Mobile 和 Forward+ 的计算着色器输入、同步与异步结果、错型拒绝及清理均已与 C# 对照。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md)
 - 可选 4.8-stable 引擎在打开项目设置时刷新 MovieWriter 文件过滤项。真实窗口验证注册后仅出现一个自定义扩展名，释放并重开后恢复 AVI、OGV 和 PNG。 [窗口验收](../logs/development/stable-4.8-movie-writer-editor-filters/README.md)
 - 可选 4.8-stable 引擎已验收脚本 MovieWriter。Kotlin 和 C# 可从项目 autoload 注册，在真实 Metal 窗口录制等同的图像并接收实际混音样本。提前释放、录制中释放和原生 AVI 回归均通过。 [录制验收](../logs/development/stable-4.8-script-movie-writer/README.md)

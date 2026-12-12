@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 本地 RenderingDevice 所有权 | Kotlin `LocalRenderingDevice` 与 C# `Free()` 在 Metal 双后端关闭计算设备。Kotlin 复验创建线程、异常回收、重复及跨线程关闭拒绝，保全共享设备。官方双引擎无头验证设备不可用。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md) |
 | RenderingDevice 计算与缓冲区读回 | Metal Mobile 和 Forward+ 执行同一存储缓冲区计算着色器。Kotlin 与 C# 对照 128 字节及 8 KiB 的同步、完整异步和指定范围异步读回，验证错型拒绝与释放。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md) |
 | MovieWriter 编辑器文件过滤项 | 可选引擎打开项目设置时刷新格式。真实 Metal 编辑器经通用脚本探针对照注册前、注册后与释放后三次打开的文件选择器。 [窗口证据](../logs/development/stable-4.8-movie-writer-editor-filters/README.md) |
 | MovieWriter 脚本录制 | 可选引擎允许 Kotlin 和 C# autoload 注册录制器，在真实 Metal 窗口对照四帧画面、交错立体声音频、写完及释放。原生 AVI 回归通过。 [录制产物对照](../logs/development/stable-4.8-script-movie-writer/README.md) |

@@ -1,18 +1,97 @@
 package test.project
 
 import godot.api.GodotError
+import godot.api.OS
 import godot.api.RDShaderSource
 import godot.api.RDUniform
 import godot.api.RenderingDevice
 import godot.api.RenderingServer
+import godot.api.WorkerThreadPool
 import godot.scripting.Callable
 import godot.scripting.Godot
+import godot.scripting.LocalRenderingDevice
 import godot.scripting.Node
 import godot.scripting.PackedByteArray
 import godot.scripting.RID
 
 class KotlinComputeReadback : Node() {
-    fun create_device(): RenderingDevice? = RenderingServer.createLocalRenderingDevice()
+    private var localDevice: LocalRenderingDevice? = null
+
+    fun create_device(): RenderingDevice? {
+        check(localDevice == null)
+        val owner = LocalRenderingDevice.create() ?: return null
+        localDevice = owner
+        return owner.device
+    }
+
+    fun close_device(): Boolean {
+        val owner = localDevice ?: return false
+        val borrowed = owner.device
+        val firstClose = owner.close()
+        val repeatRefused = !owner.close()
+        val accessRefused = deviceAccessRefused(owner)
+        localDevice = null
+        return firstClose && repeatRefused && accessRefused && !borrowed.isAlive
+    }
+
+    fun owner_thread_checks(): String {
+        val owner = checkNotNull(localDevice)
+        val original = owner.device
+        val shared = checkNotNull(RenderingServer.getRenderingDevice())
+        val caller = OS.getThreadCallerId()
+        var wrongThreadRefused = false
+        var workerOwned = false
+        val task = Godot.makeCallableArgs(this, "local-device-owner-thread") {
+            wrongThreadRefused = OS.getThreadCallerId() != caller && !owner.close() && deviceAccessRefused(owner)
+            val workerOwner = LocalRenderingDevice.create()
+            if (workerOwner != null) {
+                val workerDevice = workerOwner.use { it }
+                workerOwned = !workerDevice.isAlive && !workerOwner.close()
+            }
+        }
+        val waited = try {
+            val id = WorkerThreadPool.addTask(task, false, "local rendering device ownership")
+            WorkerThreadPool.waitForTaskCompletion(id) == GodotError.OK
+        } finally {
+            task.release()
+        }
+        val originalLive = owner.device.instanceId == original.instanceId && original.isAlive
+
+        val scoped = checkNotNull(LocalRenderingDevice.create())
+        val scopedView = scoped.device
+        val expected = IllegalStateException("scope interrupted")
+        val propagated = try {
+            scoped.use<Unit> { throw expected }
+            false
+        } catch (failure: IllegalStateException) {
+            failure === expected
+        }
+        val scopedClosed = propagated && !scopedView.isAlive && !scoped.close()
+
+        val sharedLive = shared.isAlive && RenderingServer.getRenderingDevice()?.instanceId == shared.instanceId &&
+            shared.instanceId != original.instanceId
+        return "wrong_thread=${waited && wrongThreadRefused} worker_owned=${waited && workerOwned} " +
+            "owner_live=$originalLive scope_released=$scopedClosed shared_live=$sharedLive"
+    }
+
+    fun externally_freed_device(): RenderingDevice = checkNotNull(LocalRenderingDevice.create()).let { owner ->
+        check(localDevice == null)
+        localDevice = owner
+        owner.device
+    }
+
+    fun external_close_refused(): Boolean {
+        val owner = localDevice ?: return false
+        localDevice = null
+        return !owner.close() && deviceAccessRefused(owner)
+    }
+
+    private fun deviceAccessRefused(owner: LocalRenderingDevice): Boolean = try {
+        owner.device
+        false
+    } catch (_: IllegalStateException) {
+        true
+    }
 
     fun readback(
         device: RenderingDevice, source: RDShaderSource, uniform: RDUniform,

@@ -28,12 +28,21 @@ func _run() -> void:
 	root.add_child(host)
 	var host_id := host.get_instance_id()
 	var device := host.call("create_device") as RenderingDevice
+	if "--check-device-unavailable" in OS.get_cmdline_user_args():
+		var unavailable := device == null and RenderingServer.get_rendering_device() == null
+		var rejected: bool = not host.call("close_device")
+		host.free()
+		print("LOCAL_DEVICE_NO_RENDERER unavailable=", unavailable, " close_refused=", rejected)
+		quit(0 if unavailable and rejected else 1)
+		return
 	if device == null:
 		host.free()
 		print("COMPUTE_DEVICE unavailable")
 		quit(1)
 		return
 	var device_id := device.get_instance_id()
+	var shared := RenderingServer.get_rendering_device()
+	var shared_id := shared.get_instance_id()
 	print("COMPUTE_DEVICE ", device.get_device_name())
 	var ok := true
 	for groups in [1, 64]:
@@ -63,8 +72,24 @@ func _run() -> void:
 	payload = Callable()
 	print("COMPUTE_PAYLOAD empty=", empty, " other_packed_rejected=", other_packed,
 		" unpacked_rejected=", unpacked, " bytes=", actual_bytes)
-	device.free()
+	if host.has_method("owner_thread_checks"):
+		var ownership: String = host.call("owner_thread_checks")
+		print("LOCAL_DEVICE_OWNERSHIP ", ownership)
+		ok = ok and ownership == "wrong_thread=true worker_owned=true owner_live=true scope_released=true shared_live=true"
+	var closed: bool = host.call("close_device")
+	var repeat_refused: bool = not host.call("close_device")
+	if host.has_method("externally_freed_device"):
+		var external := host.call("externally_freed_device") as RenderingDevice
+		var external_id := external.get_instance_id()
+		external.free()
+		var external_refused: bool = host.call("external_close_refused")
+		external_refused = external_refused and not is_instance_id_valid(external_id)
+		print("LOCAL_DEVICE_EXTERNAL freed=", external_refused)
+		ok = ok and external_refused
 	host.free()
 	var released := not is_instance_id_valid(device_id) and not is_instance_id_valid(host_id)
-	print("COMPUTE_LIFETIME released=", released)
-	quit(0 if ok and empty and other_packed and unpacked and actual_bytes and released else 1)
+	var shared_live := is_instance_id_valid(shared_id)
+	print("COMPUTE_LIFETIME released=", released, " owner_closed=", closed,
+		" repeat_refused=", repeat_refused, " shared_live=", shared_live)
+	quit(0 if ok and empty and other_packed and unpacked and actual_bytes and released
+		and closed and repeat_refused and shared_live else 1)
