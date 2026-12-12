@@ -1,0 +1,103 @@
+--- a/editor/scene/scene_tree_editor.h
++++ b/editor/scene/scene_tree_editor.h
+@@ -110,6 +110,7 @@
+ 	};
+ 
+ 	NodeCache node_cache;
++	HashSet<ObjectID> pending_node_tooltips;
+ 
+ 	Tree *tree = nullptr;
+ 	Node *selected = nullptr;
+@@ -207,7 +208,8 @@
+ 	void _update_visibility_color(Node *p_node, TreeItem *p_item);
+ 	void _set_item_custom_color(TreeItem *p_item, Color p_color);
+ 	void _update_node_tooltip(Node *p_node, TreeItem *p_item);
+-	void _queue_update_node_tooltip(Node *p_node, TreeItem *p_item);
++	void _queue_update_node_tooltip(Node *p_node);
++	void _flush_node_tooltip_updates();
+ 	void _tree_scroll_to_item(ObjectID p_item_id, bool p_center_on_item);
+ 	void _reset_visibility_drag();
+ 
+--- a/editor/scene/scene_tree_editor.cpp
++++ b/editor/scene/scene_tree_editor.cpp
+@@ -58,6 +58,7 @@
+ #include "scene/gui/texture_rect.h"
+ #include "scene/main/canvas_layer.h"
+ #include "scene/main/scene_tree.h"
++#include "scene/main/viewport.h"
+ #include "scene/main/window.h"
+ #include "scene/resources/packed_scene.h"
+ 
+@@ -678,10 +679,9 @@
+ 	{
+ 		_update_node_tooltip(p_node, p_item);
+ 		Callable delay_update_tooltip = callable_mp(this, &SceneTreeEditor::_queue_update_node_tooltip);
+-		if (p_node->is_connected("editor_description_changed", delay_update_tooltip)) {
+-			p_node->disconnect("editor_description_changed", delay_update_tooltip);
+-		}
+-		p_node->connect("editor_description_changed", delay_update_tooltip.bind(p_item));
++		if (!p_node->is_connected("editor_description_changed", delay_update_tooltip)) {
++			p_node->connect("editor_description_changed", delay_update_tooltip);
++		}
+ 	}
+ 
+ 	// Show buttons only when necessary (SceneTreeDock) to avoid crashes.
+@@ -762,14 +762,27 @@
+ 	tree_dirty = true;
+ }
+ 
+-void SceneTreeEditor::_queue_update_node_tooltip(Node *p_node, TreeItem *p_item) {
+-	Callable update_tooltip = callable_mp(this, &SceneTreeEditor::_update_node_tooltip);
+-	if (update_node_tooltip_delay->is_connected("timeout", update_tooltip)) {
+-		update_node_tooltip_delay->disconnect("timeout", update_tooltip);
+-	}
+-
+-	update_node_tooltip_delay->connect("timeout", update_tooltip.bind(p_node, p_item));
++void SceneTreeEditor::_queue_update_node_tooltip(Node *p_node) {
++	if (!node_cache.get(p_node, false)) {
++		return;
++	}
++	pending_node_tooltips.insert(p_node->get_instance_id());
+ 	update_node_tooltip_delay->start();
++}
++
++void SceneTreeEditor::_flush_node_tooltip_updates() {
++	for (const ObjectID &id : pending_node_tooltips) {
++		Node *node = ObjectDB::get_instance<Node>(id);
++		HashMap<Node *, CachedNode>::Iterator cached = node_cache.get(node, false);
++		if (cached && cached->value.item) {
++			_update_node_tooltip(node, cached->value.item);
++		}
++	}
++	pending_node_tooltips.clear();
++
++	if (is_inside_tree()) {
++		callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(tree);
++	}
+ }
+ 
+ void SceneTreeEditor::_update_node_tooltip(Node *p_node, TreeItem *p_item) {
+@@ -1092,6 +1105,7 @@
+ 	if (!filter.strip_edges().is_empty() || !show_all_nodes) {
+ 		_update_filter(nullptr, p_scroll_to_selected);
+ 	}
++	callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(tree);
+ }
+ 
+ bool SceneTreeEditor::_update_filter(TreeItem *p_parent, bool p_scroll_to_selected) {
+@@ -1347,6 +1361,7 @@
+ void SceneTreeEditor::_reset() {
+ 	// Stop any waiting change to tooltip.
+ 	update_node_tooltip_delay->stop();
++	pending_node_tooltips.clear();
+ 	tree->clear();
+ 	node_cache.clear();
+ }
+@@ -2359,6 +2374,7 @@
+ 	add_child(update_timer);
+ 
+ 	update_node_tooltip_delay = memnew(Timer);
++	update_node_tooltip_delay->connect("timeout", callable_mp(this, &SceneTreeEditor::_flush_node_tooltip_updates));
+ 	update_node_tooltip_delay->set_wait_time(0.5);
+ 	update_node_tooltip_delay->set_one_shot(true);
+ 	add_child(update_node_tooltip_delay);

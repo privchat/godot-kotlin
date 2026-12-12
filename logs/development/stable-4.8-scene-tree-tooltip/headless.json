@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "base_commit": "f9d40fd11f4020ddc5a070901b9f5f18923296a6",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/inspector-resource-tooltip-refresh.patch": "019819f2687f7f00e50e0f26c7e609d172172867b316cc0317ec4b4fd8359dfc",
+    "patches/godot-4.8-stable/scene-tree-tooltip-refresh.patch": "bb5f67c0661e1f194c6b9baf61b3d24a087b7d5658621d4383e4b3b1caa0b442",
+    "parity/scene-tree-tooltip/probe.gd": "5c1f16dce1488fbaec23a671d2faa0c80df2b1367d2a4f69c4711ff504b68987",
+    "parity/scene-tree-tooltip/run.py": "4716785da0b11c2a62874441f28458b1e854fddf96304a5d1b8555a05708cec6"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "e155c23725d4bf1bdf49f2789e2ed096833748aff48fad4735ff09f1342c01ba",
+      "product_dylib_sha256": "e34d7fa4faf416d04d4e8a43667c01eef232d2a508e70373f6328bf21a386de2",
+      "dylib_uuid": "7B409FFB-813C-3818-9952-B1C269A6DC4E",
+      "deployed_dylib_sha256": "eb25a3ab3a261a001ce732a635f19bdbd7dc139c30a989d71b987c58d62033e3",
+      "project_state": "027a1225b1ffca61e8caa32ea14c083a9c1b84b673db6b4d0e17ffb906a24311",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "e155c23725d4bf1bdf49f2789e2ed096833748aff48fad4735ff09f1342c01ba",
+      "product_dylib_sha256": "7c6491fed563206dda08b6f6b7d3036410e3def626afe1f703001ace6ccc8a50",
+      "dylib_uuid": "BE318100-8011-3DCB-8936-B46510EBF811",
+      "deployed_dylib_sha256": "55578f30356272f5b60e3606f82c45b525ea1302241df37bf9b861178b7cfca1",
+      "project_state": "027a1225b1ffca61e8caa32ea14c083a9c1b84b673db6b4d0e17ffb906a24311",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "headless_logs_sha256": "068c670571a1450ccf31b65ddf7ee859e482da2f987467e4819de64426574257"
+}
