@@ -10598,6 +10598,13 @@ func _kotlin_hover_text(editor: CodeEdit) -> String:
 
 func _kotlin_native_hover() -> void:
 	await _frames(15)
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
+	_check(indexed, "initial hover scan did not finish")
+	if not indexed:
+		print("EDITOR_NATIVE_HOVER_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := EditorInterface.get_script_editor()
 	var path := "res://scripts/debug_store.kt"
@@ -10614,8 +10621,6 @@ func _kotlin_native_hover() -> void:
 		editor.text = source
 		editor.set_caret_line(0, false)
 		editor.scroll_vertical = 0
-		var filesystem := EditorInterface.get_resource_filesystem()
-		_check(await _until_ms(func(): return not filesystem.is_scanning(), 5000), "initial hover scan did not finish")
 		_check(await _until_ms(func(): return editor.symbol_tooltip_on_hover, 5000), "Kotlin did not enable CodeEdit hover")
 		await _frames(3)
 		var column := editor.get_line(2).find("hoverTarget") + 2

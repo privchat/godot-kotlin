@@ -5,7 +5,9 @@ import godot.api.Engine
 import godot.api.GridMapEditorPlugin
 import godot.api.Thread
 import godot.api.asGridMapEditorPluginOrNull
+import godot.api.call
 import godot.api.getChildren
+import godot.api.hasMethod
 
 /**
  * Borrow the built-in GridMap editor on the editor main thread. Godot 4.8 places it
@@ -20,6 +22,24 @@ fun findGridMapEditorPlugin(): GridMapEditorPlugin? {
     return plugin?.asGridMapEditorPluginOrNull()
 }
 
+/**
+ * Add a zero-argument action to the optional engine's GridMap replacement menu.
+ * The addon should remove its entry on disable, then release any owned [Callable].
+ * Official engines without the registration entry return false.
+ */
+fun registerGridMapCellReplacement(id: StringName, label: String, callback: Callable): Boolean {
+    val plugin = findGridMapEditorPlugin() ?: return false
+    val method = StringName("add_cell_replacement")
+    return plugin.hasMethod(method) && plugin.call(method, id, label, callback) == true
+}
+
+/** Remove one action from the optional engine's GridMap replacement menu. */
+fun unregisterGridMapCellReplacement(id: StringName): Boolean {
+    val plugin = findGridMapEditorPlugin() ?: return false
+    val method = StringName("remove_cell_replacement")
+    return plugin.hasMethod(method) && plugin.call(method, id) == true
+}
+
 /** What [replaceSelectedGridMapCells] did: [Replaced] counts the cells it wrote and the ones the filter skipped, [Refused] names the guard that stopped it. */
 sealed class GridMapReplace {
     data class Replaced(val written: Long, val skipped: Long) : GridMapReplace()
@@ -30,8 +50,7 @@ sealed class GridMapReplace {
  * Replace the grid map the built-in editor is currently showing: every selected cell that holds [fromItem] becomes
  * item [toItem] with [orientation], as one undoable editor action.
  *
- * Godot 4.8-beta3 has no entry that registers a custom replacement — neither for Kotlin nor for C# (see the ruling in
- * docs/SPEC.md), so this composes the entries the engine does bind instead: `GridMapEditorPlugin.get_selected_cells`
+ * This works in the official editor without the optional menu patch. It composes `GridMapEditorPlugin.get_selected_cells`
  * (modules/gridmap/editor/grid_map_editor_plugin.cpp:2247), `GridMap.set_cell_item` (modules/gridmap/grid_map.cpp:1438)
  * and `EditorUndoRedoManager` (editor/editor_undo_redo_manager.cpp:541-560).
  *

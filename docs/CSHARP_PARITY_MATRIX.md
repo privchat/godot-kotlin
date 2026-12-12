@@ -13,6 +13,7 @@
 | 7.x macOS 导出 | 标准 Debug／Release 各通过 65 个 ARM64 包内探针，两档 PCK 一致。自定义 Kotlin Pack 双档从空目录运行通过。 |
 | 3.x 原生窗口与 5.x 调试 | 同提交源码的后台窗口构建通过单击、拖放、原生菜单回调和断点槽三轮调试。系统指针悬停与发行包 LaunchServices 仍待独立会话。 [窗口实测](../logs/development/stable-4.8-passive-desktop/README.md) |
 | 3.x Gizmo 手柄 | 真实 Metal 3D 编辑器视口测得 Kotlin 手柄拖动、提交和取消恢复。官方无头注册与重绘回归通过。 [Gizmo 实测](../logs/development/stable-4.8-gizmo-drag/README.md) |
+| 3.x GridMap 替换菜单 | 4.8-stable 可选引擎允许注册自定义替换动作。Kotlin 动作由原生窗口触发，修改、撤销、重做和菜单清理通过，Metal 画面随格子恢复。官方版安全拒绝注册。 [GridMap 实测](../logs/development/stable-4.8-gridmap-replacements/README.md) |
 | 3.8 Connections、3.9 FileSystem 提示框 | 后台原生子窗口通过选目标、选方法、保存及撤销／重做。官方引擎无头回放验证 Kotlin 信号交付。真实渲染窗口通过提示框出现、移出隐藏及清理。实体指针和系统对话框仍待独立图形会话。 [窗口与回放实测](../logs/development/stable-4.8-native-pointer/README.md) |
 | 3.x CodeEdit 符号悬停 | 后台真实窗口以进程内指针触发 CodeEdit 的原生悬停计时与 Kotlin 源码解析。提示框移出隐藏、依赖变化失效并更新定位，草稿及磁盘源码保全。官方引擎无头复验依赖更新与已打开脚本改路径。 [悬停实测](../logs/development/stable-4.8-codeedit-hover/README.md) |
 | 运行时 Control 提示框 | Kotlin 和 C# 用同一窗口驱动验证局部坐标、原文与翻译、拒绝、移出及释放。三种 Metal 帧及恢复底图通过，官方双引擎无头行为一致。 [提示框对照](../logs/development/stable-4.8-metal-control-tooltip/README.md) |

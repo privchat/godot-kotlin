@@ -18,7 +18,6 @@
 
 ## 第二组 · 环境与引擎入口
 
-- [ ] **P0-08 · GridMap 自定义替换**。等待官方或可选引擎入口后验证自定义替换注册和生命周期。[入口边界](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-09 · 实际窗口悬停**。后台真实窗口已通过 FileSystem、CodeEdit 和运行时 Control 提示框。运行时 Control 的自定义、原文和翻译图像与 C# 逐像素一致。现有结果采用进程内指针事件，实体指针和其余悬停入口仍需独立图形会话。 [FileSystem 证据](logs/development/stable-4.8-native-pointer/README.md) · [CodeEdit 证据](logs/development/stable-4.8-codeedit-hover/README.md) · [运行时 Control 证据](logs/development/stable-4.8-metal-control-tooltip/README.md)
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽、Kotlin 单击与拖放、原生菜单、3D Gizmo 提交及取消、Connections 原生子窗口，以及 Inspector 原生资源菜单和节点对话框。仍待独立图形会话复验实体指针操作、系统级对话框与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md) · [Inspector 证据](logs/development/stable-4.8-native-inspector/README.md)
@@ -30,6 +29,8 @@
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
 ## 最近已验收
+
+- [x] **P0-08 · GridMap 自定义替换**。4.8-stable 可选引擎提供原生菜单注册。Kotlin 动作替换选中格、保留未匹配与未选中格，可撤销和重做。清空选择、注销及失效回调的菜单清理通过，Metal 回读与格子状态一致。官方版安全拒绝注册。 [窗口与 GPU 证据](logs/development/stable-4.8-gridmap-replacements/README.md)
 
 - [x] **P0-05／07 · 4.8-stable 字体导入验证回调**。官方 Kotlin 与 .NET 编辑器均从真实 WOFF2 导入派发 `_font_validate`，通过接受、拒绝、恢复和句柄释放。后台 Metal 字形像素一致。 [字体导入与渲染证据](logs/development/stable-4.8-font-validation/README.md)
 

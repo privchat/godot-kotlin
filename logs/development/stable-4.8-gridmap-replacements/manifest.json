@@ -1,0 +1,529 @@
+{
+  "base": "047c51700d584dc1515f680b134c4aafb337453d",
+  "engine_build_command": "BUILD_NAME=kotlin_passive scons platform=macos arch=arm64 target=editor metal=yes vulkan=no optimize=none debug_symbols=no scu_build=yes scu_limit=12 -j8",
+  "source_patch_sha256": {
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+    "patches/godot-4.8-stable/resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+    "patches/godot-4.8-stable/macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b",
+    "patches/godot-4.8-stable/gridmap-cell-replacements.patch": "e10c9790877351c5991feb82f9302f166ecf68625f99eced7a766d5686b98bf7"
+  },
+  "tested_input_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/gridmap_cell_replacements.py": "da622ed0c492fd109477544f416f8b0f7200c20c7c8076f9f8c705f6d3d44cf7",
+    "parity/gridmap-cell-replacements/probe.gd": "74d0b51768281c19281374d1f5b96c82ef7dd753205836e4d06a74a2a7a94167",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "579d048332e98c379d4ea42fd311813d752f1e0388e02cce8e056ed41c95ea6f",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "binding/src/nativeMain/kotlin/godot/scripting/GridMapEditor.kt": "178a10b4599da569c6418f946eb9ab10203bbe00e4ecf71b95bab89ed630546e",
+    "binding/src/scripts/kotlin/kotlin_grid_map_replacement_probe.kt": "8fcd9f9991b3c5765eb023b3aaf304190434d793108266d392bd6785d264b049",
+    "test-project/scripts/kotlin_grid_map_replacement_probe.kt": "8fcd9f9991b3c5765eb023b3aaf304190434d793108266d392bd6785d264b049",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "273cf1261eee23c4142635bd55f55e7758de638604469030c0ef07ea7d283dd1"
+  },
+  "debug_uuid": "CDD12620-DE7F-342B-9CDB-D827D6FCAD62",
+  "full_passive_suite": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "047c51700d584dc1515f680b134c4aafb337453d",
+    "cases": {
+      "multimesh": {
+        "passed": true,
+        "exit": 0,
+        "log": "multimesh.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/api_probe.tscn",
+          "--",
+          "--require-rendering-device"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "video": {
+        "passed": true,
+        "exit": 0,
+        "log": "video.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/video_stream_virtuals_probe.tscn",
+          "--",
+          "--require-rendering-device"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": false
+      },
+      "mouse": {
+        "passed": true,
+        "exit": 0,
+        "log": "mouse.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/mouse_probe.tscn",
+          "--",
+          "--probe=mouse_probe"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": false
+      },
+      "menu": {
+        "passed": true,
+        "exit": 0,
+        "log": "menu.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/native_menu_probe.tscn"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": false
+      },
+      "preview": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "preview-stop": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview-stop.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "gutter": {
+        "passed": true,
+        "exit": 0,
+        "log": "gutter.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "10200"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "gizmo": {
+        "passed": true,
+        "exit": 0,
+        "log": "gizmo.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/gizmo-project",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "tooltip": {
+        "passed": true,
+        "exit": 0,
+        "log": "tooltip.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/tooltip",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "connections": {
+        "passed": true,
+        "exit": 0,
+        "log": "connections.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/connections",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "runtime": {
+          "argv": [
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+            "--headless",
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/connections",
+            "--disable-crash-handler",
+            "res://scene/editor_gui_run.tscn",
+            "--",
+            "--connections-only"
+          ],
+          "exit": 0,
+          "log": "connections-runtime.log",
+          "scene": "connections-saved.tscn",
+          "scene_sha256": "44c4c086f9e70c60ef3862b8933ba067057cc70cc78e2ff68d5f0aae6e33ef3f"
+        },
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "codeedit-hover": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-hover.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/codeedit-hover",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "inspector": {
+        "passed": true,
+        "exit": 0,
+        "log": "inspector.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/inspector",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "runtime": {
+          "argv": [
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+            "--headless",
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-740zoow3/inspector",
+            "--disable-crash-handler",
+            "res://scene/editor_gui_run.tscn"
+          ],
+          "exit": 0,
+          "log": "inspector-runtime.log",
+          "scene": "inspector-saved.tscn",
+          "scene_sha256": "0add6a13ab8ed69198050d2f71a8b383d6cfb6f07cf0198292c7663829f89389"
+        },
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "codeedit_scan_recheck": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "047c51700d584dc1515f680b134c4aafb337453d",
+    "cases": {
+      "codeedit-hover": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-hover.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-g1yxjf1l/codeedit-hover",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "gridmap_replacement": {
+    "passed": true,
+    "versions": {
+      "official": "4.8.stable.official.6b1d9928d",
+      "window": "4.8.stable.kotlin_passive.6b1d9928d"
+    },
+    "binary_sha256": {
+      "window": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+      "official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+    },
+    "runs": {
+      "official": {
+        "passed": true,
+        "exit": 0,
+        "trace": [
+          "GRIDMAP_REGISTRY_OFFICIAL api_absent=true calls=0",
+          "GRIDMAP_REGISTRY_RESULT failures=0"
+        ],
+        "images_sha256": {},
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "conn_live": "0",
+          "conn_handout_live": "0",
+          "cb_held_live": "0"
+        },
+        "window_observation": null
+      },
+      "window": {
+        "passed": true,
+        "exit": 0,
+        "trace": [
+          "GRIDMAP_REGISTRY_POPUP visible=true embedded=false focus=false items=[\"Replace painted cells\"] menu_rect=[P: (1206.0, 1499.0), S: (214.0, 65.0)] hovered=GridMapCellReplacements:<MenuButton#1370614729460> events=[2, 2, 2] disabled=false current=true selection=true",
+          "GRIDMAP_REGISTRY_LIFETIME selection_closed=true last_expired=true",
+          "GRIDMAP_REGISTRY_NATIVE offered=true replaced=true undo=true redo=true cleaned=true",
+          "GRIDMAP_REGISTRY_METAL rendered=true before=(512, 256) after=(256, 512)",
+          "GRIDMAP_REGISTRY_RESULT failures=0"
+        ],
+        "images_sha256": {
+          "replacement-menu.png": "fa7803000922175b62beca31fdac19c5e3815763406f8d025c1c7a48ea78c4f9",
+          "before.png": "beccdaeb9013245de9ab4a75c856bb74723c50df3c8c55eb2248b45b65758005",
+          "after.png": "6c36ab38ea2898758e6fca49428aa1e2a99b99b29ff91107ab72ce76310c0357",
+          "undo.png": "beccdaeb9013245de9ab4a75c856bb74723c50df3c8c55eb2248b45b65758005",
+          "redo.png": "6c36ab38ea2898758e6fca49428aa1e2a99b99b29ff91107ab72ce76310c0357"
+        },
+        "kotlin_ledger": {
+          "instance_create": "3",
+          "instance_free": "3",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "conn_live": "0",
+          "conn_handout_live": "0",
+          "cb_held_live": "0"
+        },
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=false pointer_unchanged=false timeout=false child_exit=0"
+      }
+    }
+  },
+  "initial_window_pass": {
+    "passed": true,
+    "versions": {
+      "official": "4.8.stable.official.6b1d9928d",
+      "window": "4.8.stable.kotlin_passive.6b1d9928d"
+    },
+    "binary_sha256": {
+      "window": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+      "official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+    },
+    "runs": {
+      "official": {
+        "passed": true,
+        "exit": 0,
+        "trace": [
+          "GRIDMAP_REGISTRY_OFFICIAL api_absent=true calls=0",
+          "GRIDMAP_REGISTRY_RESULT failures=0"
+        ],
+        "images_sha256": {},
+        "window_observation": null
+      },
+      "window": {
+        "passed": true,
+        "exit": 0,
+        "trace": [
+          "GRIDMAP_REGISTRY_POPUP visible=true embedded=false focus=false items=[\"Replace painted cells\"] menu_rect=[P: (1206.0, 1499.0), S: (214.0, 65.0)] hovered=GridMapCellReplacements:<MenuButton#1370614729460> events=[2, 2, 2] disabled=false current=true selection=true",
+          "GRIDMAP_REGISTRY_LIFETIME selection_closed=true last_expired=true",
+          "GRIDMAP_REGISTRY_NATIVE offered=true replaced=true undo=true redo=true cleaned=true",
+          "GRIDMAP_REGISTRY_METAL rendered=true before=(512, 256) after=(256, 512)",
+          "GRIDMAP_REGISTRY_RESULT failures=0"
+        ],
+        "images_sha256": {
+          "replacement-menu.png": "fa7803000922175b62beca31fdac19c5e3815763406f8d025c1c7a48ea78c4f9",
+          "before.png": "beccdaeb9013245de9ab4a75c856bb74723c50df3c8c55eb2248b45b65758005",
+          "after.png": "6c36ab38ea2898758e6fca49428aa1e2a99b99b29ff91107ab72ce76310c0357",
+          "undo.png": "beccdaeb9013245de9ab4a75c856bb74723c50df3c8c55eb2248b45b65758005",
+          "redo.png": "6c36ab38ea2898758e6fca49428aa1e2a99b99b29ff91107ab72ce76310c0357"
+        },
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      }
+    }
+  },
+  "archive_sha256": "16de2500d3cd32ee95619590851f84b9c3ea3c4ef69a4960533455956cbf9961"
+}

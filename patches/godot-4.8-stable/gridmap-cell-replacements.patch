@@ -1,0 +1,163 @@
+diff --git a/modules/gridmap/editor/grid_map_editor_plugin.cpp b/modules/gridmap/editor/grid_map_editor_plugin.cpp
+index 85c2c08c3b..f14373aa46 100644
+--- a/modules/gridmap/editor/grid_map_editor_plugin.cpp
++++ b/modules/gridmap/editor/grid_map_editor_plugin.cpp
+@@ -35,6 +35,7 @@
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
+ #include "core/os/keyboard.h"
++#include "core/os/thread.h"
+ #include "editor/docks/editor_dock_manager.h"
+ #include "editor/editor_main_screen.h"
+ #include "editor/editor_node.h"
+@@ -64,6 +65,57 @@
+ #include "scene/main/window.h"
+ #include "servers/rendering/rendering_server.h"
+ 
++void GridMapEditor::_update_cell_replacement_menu_state() {
++	cell_replacement_menu->set_visible(!cell_replacements.is_empty());
++	const bool active_selection = node && _has_selection();
++	cell_replacement_menu->set_disabled(!active_selection);
++	if (!active_selection) {
++		cell_replacement_menu->get_popup()->hide();
++	}
++}
++
++void GridMapEditor::_populate_cell_replacement_menu() {
++	PopupMenu *popup = cell_replacement_menu->get_popup();
++	popup->clear();
++	Vector<StringName> expired;
++	for (const KeyValue<StringName, CellReplacement> &entry : cell_replacements) {
++		if (!entry.value.callback.is_valid()) {
++			expired.push_back(entry.key);
++			continue;
++		}
++		const int index = popup->get_item_count();
++		popup->add_item(entry.value.label, index);
++		popup->set_item_metadata(index, entry.key);
++	}
++	for (const StringName &id : expired) {
++		cell_replacements.erase(id);
++	}
++	_update_cell_replacement_menu_state();
++	if (cell_replacements.is_empty()) {
++		// MenuButton calls popup() after emitting about_to_popup.
++		popup->call_deferred(SNAME("hide"));
++	}
++}
++
++void GridMapEditor::_activate_cell_replacement(int p_id) {
++	if (!node || !_has_selection()) {
++		return;
++	}
++	PopupMenu *popup = cell_replacement_menu->get_popup();
++	const int index = popup->get_item_index(p_id);
++	if (index < 0) {
++		return;
++	}
++	const StringName id = popup->get_item_metadata(index);
++	const CellReplacement *entry = cell_replacements.getptr(id);
++	if (!entry || !entry->callback.is_valid()) {
++		return;
++	}
++	// The plugin may remove its registration from inside the callback.
++	Callable callback = entry->callback;
++	callback.call();
++}
++
+ void GridMapEditor::_menu_option(int p_option) {
+ 	switch (p_option) {
+ 		case MENU_OPTION_PREV_LEVEL: {
+@@ -243,6 +295,7 @@ void GridMapEditor::_update_cursor_transform() {
+ }
+ 
+ void GridMapEditor::_update_selection_transform() {
++	_update_cell_replacement_menu_state();
+ 	Transform3D xf_zero;
+ 	xf_zero.basis.set_zero();
+ 
+@@ -1871,6 +1924,15 @@ GridMapEditor::GridMapEditor() {
+ 	action_buttons->add_child(delete_action_button);
+ 	viewport_shortcut_buttons.push_back(delete_action_button);
+ 
++	cell_replacement_menu = memnew(MenuButton);
++	cell_replacement_menu->set_name("GridMapCellReplacements");
++	cell_replacement_menu->set_text(TTRC("Replace Cells"));
++	cell_replacement_menu->hide();
++	cell_replacement_menu->set_disabled(true);
++	cell_replacement_menu->connect(SNAME("about_to_popup"), callable_mp(this, &GridMapEditor::_populate_cell_replacement_menu));
++	cell_replacement_menu->get_popup()->connect(SNAME("id_pressed"), callable_mp(this, &GridMapEditor::_activate_cell_replacement));
++	action_buttons->add_child(cell_replacement_menu);
++
+ 	vsep = memnew(VSeparator);
+ 	toolbar->add_child(vsep);
+ 
+@@ -2238,7 +2300,31 @@ void GridMapEditorPlugin::_notification(int p_what) {
+ 	}
+ }
+ 
++bool GridMapEditorPlugin::add_cell_replacement(const StringName &p_id, const String &p_label, const Callable &p_callback) {
++	if (!Thread::is_main_thread() || !grid_map_editor || p_id.is_empty() || p_label.strip_edges().is_empty() || !p_callback.is_valid()) {
++		return false;
++	}
++	const GridMapEditor::CellReplacement *previous = grid_map_editor->cell_replacements.getptr(p_id);
++	if (previous && previous->callback.is_valid()) {
++		return false;
++	}
++	grid_map_editor->cell_replacements.insert(p_id, { p_label, p_callback });
++	grid_map_editor->_update_cell_replacement_menu_state();
++	return true;
++}
++
++bool GridMapEditorPlugin::remove_cell_replacement(const StringName &p_id) {
++	if (!Thread::is_main_thread() || !grid_map_editor) {
++		return false;
++	}
++	const bool removed = grid_map_editor->cell_replacements.erase(p_id);
++	grid_map_editor->_update_cell_replacement_menu_state();
++	return removed;
++}
++
+ void GridMapEditorPlugin::_bind_methods() {
++	ClassDB::bind_method(D_METHOD("add_cell_replacement", "id", "label", "callback"), &GridMapEditorPlugin::add_cell_replacement);
++	ClassDB::bind_method(D_METHOD("remove_cell_replacement", "id"), &GridMapEditorPlugin::remove_cell_replacement);
+ 	ClassDB::bind_method(D_METHOD("get_current_grid_map"), &GridMapEditorPlugin::get_current_grid_map);
+ 	ClassDB::bind_method(D_METHOD("set_selection", "begin", "end"), &GridMapEditorPlugin::set_selection);
+ 	ClassDB::bind_method(D_METHOD("clear_selection"), &GridMapEditorPlugin::clear_selection);
+diff --git a/modules/gridmap/editor/grid_map_editor_plugin.h b/modules/gridmap/editor/grid_map_editor_plugin.h
+index 62d5a85b49..e94b4dda7d 100644
+--- a/modules/gridmap/editor/grid_map_editor_plugin.h
++++ b/modules/gridmap/editor/grid_map_editor_plugin.h
+@@ -32,6 +32,7 @@
+ 
+ #include "../grid_map.h"
+ 
++#include "core/templates/hash_map.h"
+ #include "editor/docks/editor_dock.h"
+ #include "editor/plugins/editor_plugin.h"
+ #include "scene/gui/box_container.h"
+@@ -75,6 +76,15 @@ class GridMapEditor : public EditorDock {
+ 	bool valid_mb_press = false;
+ 	Panel *panel = nullptr;
+ 	MenuButton *options = nullptr;
++	MenuButton *cell_replacement_menu = nullptr;
++	struct CellReplacement {
++		String label;
++		Callable callback;
++	};
++	HashMap<StringName, CellReplacement> cell_replacements;
++	void _update_cell_replacement_menu_state();
++	void _populate_cell_replacement_menu();
++	void _activate_cell_replacement(int p_id);
+ 	SpinBox *floor = nullptr;
+ 	double accumulated_floor_delta = 0.0;
+ 
+@@ -323,6 +333,8 @@ public:
+ 	virtual bool handles(Object *p_object) const override;
+ 	virtual void make_visible(bool p_visible) override;
+ 
++	bool add_cell_replacement(const StringName &p_id, const String &p_label, const Callable &p_callback);
++	bool remove_cell_replacement(const StringName &p_id);
+ 	GridMap *get_current_grid_map() const;
+ 	void set_selection(const Vector3i &p_begin, const Vector3i &p_end);
+ 	void clear_selection();
