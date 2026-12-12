@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "base_commit": "106ebc767e070047ffe700aa9e39452ef5c7aaaf",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/inspector-resource-tooltip-refresh.patch": "019819f2687f7f00e50e0f26c7e609d172172867b316cc0317ec4b4fd8359dfc",
+    "patches/godot-4.8-stable/scene-tree-tooltip-refresh.patch": "bb5f67c0661e1f194c6b9baf61b3d24a087b7d5658621d4383e4b3b1caa0b442",
+    "patches/godot-4.8-stable/item-list-tooltip-refresh.patch": "1035df77f716093d5d24195f0d7b543cdb149c8fbbc1d15677fa797f06b6a4e8",
+    "binding/src/scripts/kotlin/kotlin_item_list_tooltip.kt": "66460277ee6e60e17738b5b2865740936f3ae4aec1dcfb442ecefc8bf69eb2dd",
+    "test-project/scripts/kotlin_item_list_tooltip.kt": "66460277ee6e60e17738b5b2865740936f3ae4aec1dcfb442ecefc8bf69eb2dd",
+    "parity/item-list-tooltip/probe.gd": "526649b3badbb04571b55eb15d14ebad4028818f0a69298599c0f77ada5fe2c6",
+    "parity/item-list-tooltip/run.py": "8ca680892e60a80e96a71943390bc769aef9ba9f0ae43f641ceba1fd8a01ee3b",
+    "parity/csharp-reference/scripts/ItemListTooltipReference.cs": "d68d13e895c9d2e215ecb035051017c30d6c158f1a1049540226432a98a4ff15"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "856184ea6a5956ae619752258c75c8d8c63c9b628a9b77f1d861ddf49af1cf60",
+      "product_dylib_sha256": "964cf8bbc5d73f2ddae2fe4a11637795201d89c84aa9b739048ac5df7a17747f",
+      "dylib_uuid": "7D00A908-C1A5-377B-9AA2-0495CC75A307",
+      "deployed_dylib_sha256": "db9d0345fea81548ad8add267d548c1db9297738e0230d392979902a3ce219e1",
+      "project_state": "8291bf793f98a1cbe17275f56358b39e594dceeca32736d956bc9f4822e21a02",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: project 027a1225b1ffca61 against a current 8291bf793f98a1cb \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "856184ea6a5956ae619752258c75c8d8c63c9b628a9b77f1d861ddf49af1cf60",
+      "product_dylib_sha256": "6434bb5cc2b75ad074332ab2502b828d7ef9d82a2eae0b673bd009aa5c81d9ca",
+      "dylib_uuid": "5F7A1457-B5E8-3351-B92F-CED789804699",
+      "deployed_dylib_sha256": "b43aef4b07afb22166713efbd4a0609bcddefe51ad492adfdbcb50f8c9fb677d",
+      "project_state": "8291bf793f98a1cbe17275f56358b39e594dceeca32736d956bc9f4822e21a02",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3313 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_ui_item_icon_clear": {
+    "editor": "4.8.stable.mono.official.6b1d9928d",
+    "sdk": "10.0.403",
+    "kotlin_exit": 0,
+    "csharp_exit": 0,
+    "runtime_unchanged": true
+  },
+  "headless_logs_sha256": "ebdfab932bae54287af49ab578f6ebe39f653ec39b5ec66b58a425f0294e1bd5"
+}

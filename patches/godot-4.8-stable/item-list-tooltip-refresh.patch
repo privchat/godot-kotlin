@@ -1,0 +1,53 @@
+--- a/scene/gui/item_list.h
++++ b/scene/gui/item_list.h
+@@ -108,6 +108,7 @@
+ 	int shift_anchor = -1;
+ 
+ 	bool shape_changed = true;
++	bool tooltip_refresh_pending = false;
+ 
+ 	bool ensure_selected_visible = false;
+ 	bool same_column_width = false;
+--- a/scene/gui/item_list.cpp
++++ b/scene/gui/item_list.cpp
+@@ -35,6 +35,7 @@
+ #include "core/object/class_db.h"
+ #include "core/os/os.h"
+ #include "scene/theme/theme_db.h"
++#include "scene/main/viewport.h"
+ #include "servers/display/accessibility_server.h"
+ #include "servers/rendering/rendering_server.h"
+ 
+@@ -178,6 +179,8 @@
+ 		items.write[p_idx].tooltip_enabled = p_enabled;
+ 		items.write[p_idx].accessibility_item_dirty = true;
+ 		queue_accessibility_update();
++		tooltip_refresh_pending = true;
++		queue_redraw();
+ 	}
+ }
+ 
+@@ -1432,6 +1435,11 @@
+ 
+ 		case NOTIFICATION_DRAW: {
+ 			force_update_list_size();
++			if (tooltip_refresh_pending) {
++				tooltip_refresh_pending = false;
++				callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(this);
++			}
++
+ 
+ 			Size2 scroll_bar_h_min = scroll_bar_h->is_visible() ? scroll_bar_h->get_bound_minimum_size() : Size2();
+ 			Size2 scroll_bar_v_min = scroll_bar_v->is_visible() ? scroll_bar_v->get_bound_minimum_size() : Size2();
+@@ -1993,9 +2001,11 @@
+ 
+ 	update_minimum_size();
+ 	shape_changed = false;
++	tooltip_refresh_pending = true;
+ }
+ 
+ void ItemList::_scroll_changed(double) {
++	tooltip_refresh_pending = true;
+ 	queue_redraw();
+ }
+ 
