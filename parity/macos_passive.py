@@ -35,7 +35,8 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
-TEMPLATE_CASES = ("codeedit-template-call", "codeedit-template-binary")
+BINARY_TEMPLATE_CASES = ("codeedit-template-binary", "codeedit-template-extension")
+TEMPLATE_CASES = ("codeedit-template-call", *BINARY_TEMPLATE_CASES)
 COMPLETION_CASES = ("codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", *TEMPLATE_CASES)
 EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", *COMPLETION_CASES, "inspector")
 
@@ -58,7 +59,9 @@ def prepare_binary_template_library(scratch, project, log):
     source.write_text("package completion.fixture\nclass Widget {\n"
                       "    fun binaryFormat(value: Int) = value + 3\n"
                       "    val binaryCount = 4\n"
-                      "    private val binarySecret = 7\n}\n")
+                      "    private val binarySecret = 7\n}\n"
+                      "fun Widget.extraFormat(value: Int) = binaryCount + value\n"
+                      "val Widget.extraWeight get() = binaryCount\n")
     library = scratch / "template-fixture.klib"
     with log.open("w") as output:
         subprocess.run([compiler, "-produce", "library", source, "-o", library],
@@ -115,12 +118,13 @@ def run_case(watcher, engine, project, name, environment, log):
         command = [*common, "--editor", "--single-window", "--quit-after", "4800"]
         environment = {key: value for key, value in environment.items()
                        if not key.startswith("GODOT_KOTLIN_COMPLETION_")
-                       or (name == "codeedit-template-binary" and key == "GODOT_KOTLIN_COMPLETION_BUILD_DIR")}
+                       or (name in BINARY_TEMPLATE_CASES and key == "GODOT_KOTLIN_COMPLETION_BUILD_DIR")}
         probe = {"codeedit-hover": "knativehover", "codeedit-completion": "knativecompletion",
                  "codeedit-quoted": "knativequotedcompletion", "codeedit-string": "knativestringcompletion",
                  "codeedit-rich-string": "knativerichstringcompletion",
                  "codeedit-template-call": "knativetemplatecallcompletion",
-                 "codeedit-template-binary": "knativetemplatebinarycompletion"}[name]
+                 "codeedit-template-binary": "knativetemplatebinarycompletion",
+                 "codeedit-template-extension": "knativetemplateextensioncompletion"}[name]
         environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE=probe,
                            GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            KONAN_DATA_DIR=os.environ.get("KONAN_DATA_DIR", str(Path.home() / ".konan")),
@@ -128,6 +132,12 @@ def run_case(watcher, engine, project, name, environment, log):
         if name == "codeedit-hover":
             markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
+        elif name == "codeedit-template-extension":
+            markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
+                            for case in ("stdlib_extension", "alias_extension", "wildcard_extension")) + tuple(
+                f"EDITOR_NATIVE_STRING case={case} refused=true preserved=true"
+                for case in ("wrong_extension_argument", "extension_not_imported", "extension_prefix_over_budget")
+            ) + ("EDITOR_NATIVE_STRING_RESULT failures=0",)
         elif name == "codeedit-template-binary":
             markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
                             for case in ("stdlib_property", "stdlib_call", "dependency_call", "dependency_property")) + tuple(
@@ -363,12 +373,13 @@ def main():
                      "GODOT_KOTLIN_PREVIEW_WAIT_FILE", "GODOT_KOTLIN_PASSIVE_POINTER"):
             environment.pop(name, None)
         Path(environment["HOME"]).mkdir()
+        binary_environment = environment
+        if set(BINARY_TEMPLATE_CASES).intersection(selected):
+            model = prepare_binary_template_library(scratch, completion_project, args.logs / "binary-dependency-build.log")
+            binary_environment = dict(environment, GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(model))
         for name in selected:
             case_project = case_projects.get(name, project)
-            case_environment = environment
-            if name == "codeedit-template-binary":
-                model = prepare_binary_template_library(scratch, case_project, args.logs / "binary-dependency-build.log")
-                case_environment = dict(environment, GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(model))
+            case_environment = binary_environment if name in BINARY_TEMPLATE_CASES else environment
             entry = run_case(watcher, engine, case_project,
                              name, case_environment, args.logs / f"{name}.log")
             report["cases"][name] = entry

@@ -130,6 +130,8 @@ func _enter_tree() -> void:
 		_kotlin_native_string_completion.call_deferred(false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatebinarycompletion":
 		_kotlin_native_string_completion.call_deferred(false, false, true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplateextensioncompletion":
+		_kotlin_native_string_completion.call_deferred(false, false, true, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativerichstringcompletion":
 		_kotlin_native_string_completion.call_deferred(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativestringcompletion":
@@ -10832,7 +10834,7 @@ func _kotlin_native_quoted_completion() -> void:
 	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_native_string_completion(rich := false, calls := false, binary := false) -> void:
+func _kotlin_native_string_completion(rich := false, calls := false, binary := false, extensions := false) -> void:
 	await _frames(15)
 	var filesystem := EditorInterface.get_resource_filesystem()
 	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
@@ -10884,7 +10886,17 @@ func _kotlin_native_string_completion(rich := false, calls := false, binary := f
 		var list_size := "package test.project\nval items = listOf(\"one\", \"two\")\nfun inspect() = \"🧪 total ${items.siOLD + 7} tail\"\n"
 		var list_slice := list_size.replace("items.siOLD + 7", "items.subLiOLD(fromIndex = 0, toIndex = 1).size")
 		var widget := "package test.project\nimport completion.fixture.Widget\nval widget: Widget? = null\nfun inspect() = \"\"\"🧪 ${widget?.binaryFoOLD(value = 2) ?: 0} tail\"\"\"\n"
-		if binary:
+		var substring := "package test.project\nval text = \"hello\"\nfun inspect() = \"🧪 ${text.substriOLD(startIndex = 1).length + 1} tail\"\n"
+		var extension_alias := widget.replace("import completion.fixture.Widget\n",
+			"import completion.fixture.Widget\nimport completion.fixture.extraFormat as decoratedFormat\n")
+		extension_alias = extension_alias.replace("binaryFoOLD", "decoratedFoOLD")
+		if extensions:
+			var wildcard := widget.replace("import completion.fixture.Widget", "import completion.fixture.*")
+			wildcard = wildcard.replace("binaryFoOLD(value = 2)", "extraWeiOLD")
+			positives = [["stdlib_extension", substring, KEY_ENTER, false, 2, "substri", "substring"],
+				["alias_extension", extension_alias, KEY_TAB, true, 4, "decoratedFo", "decoratedFormat"],
+				["wildcard_extension", wildcard, KEY_ENTER, false, 3, "extraWei", "extraWeight"]]
+		elif binary:
 			var widget_property := widget.replace("binaryFoOLD(value = 2)", "binaryCoOLD")
 			positives = [["stdlib_property", list_size, KEY_ENTER, false, 2, "si", "size"],
 				["stdlib_call", list_slice, KEY_TAB, true, 2, "subLi", "subList"],
@@ -10902,11 +10914,12 @@ func _kotlin_native_string_completion(rich := false, calls := false, binary := f
 			var exact := false
 			var undone := false
 			if offered:
-				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call"]:
+				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call", "stdlib_extension"]:
 					await RenderingServer.frame_post_draw
 					var image := editor.get_window().get_texture().get_image()
 					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
-					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-binary.png" if binary else
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-extension.png" if extensions else
+						"editor-codeedit-template-binary.png" if binary else
 						"editor-codeedit-template-call.png" if calls else
 							"editor-codeedit-rich-string.png" if rich else "editor-codeedit-string.png")) == OK,
 						"could not save string completion render")
@@ -10931,7 +10944,11 @@ func _kotlin_native_string_completion(rich := false, calls := false, binary := f
 			var wrong_argument := named_call.replace("bonus = 7", "bonus = true")
 			negatives = [["wrong_argument", wrong_argument, 3], ["ambiguous", ambiguous, 3],
 				["quoted_text", quoted_text, 3]]
-		if binary:
+		if extensions:
+			negatives = [["wrong_extension_argument", substring.replace("startIndex = 1", "startIndex = true"), 2],
+				["extension_not_imported", widget.replace("binaryFoOLD", "extraFoOLD"), 3],
+				["extension_prefix_over_budget", substring.replace("substriOLD", "sOLD"), 2]]
+		elif binary:
 			negatives = [["wrong_binary_argument", widget.replace("value = 2", "value = true"), 3],
 				["invisible_binary_property", widget.replace("binaryFoOLD(value = 2)", "binarySeOLD"), 3],
 				["wrong_binary_receiver", list_size.replace("listOf(\"one\", \"two\")", "3"), 2]]

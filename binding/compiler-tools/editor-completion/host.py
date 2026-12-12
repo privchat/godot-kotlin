@@ -50,6 +50,7 @@ QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
+TEMPLATE_MEMBER_CANDIDATES = 8
 ARGUMENT_LABEL_CANDIDATES = 4
 CALLABLE_REFERENCE_CANDIDATES = 4
 ANNOTATION_CANDIDATES = 4
@@ -1682,7 +1683,7 @@ def template_member_completions(source_text, sources, output, env, prefix, compl
     names = set()
     for source in sources:
         names.update(candidate.findall(anchor_source_text(source.read_text(encoding="utf-8"))))
-        if len(names) > BARE_EXPRESSION_CANDIDATES:
+        if len(names) > TEMPLATE_MEMBER_CANDIDATES:
             return "- false false"
 
     # Discover binary names from the expression's resolved receiver. The marker
@@ -1701,7 +1702,7 @@ def template_member_completions(source_text, sources, output, env, prefix, compl
         if code in (0, 1) and len(set(ANSWER.findall(stdout))) == 1:
             names.update(name for kind, name, _, _ in MEMBER.findall(stdout) if kind in kinds
                          and name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name))
-    if len(names) > BARE_EXPRESSION_CANDIDATES:
+    if len(names) > TEMPLATE_MEMBER_CANDIDATES:
         return "- false false"
     return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources, kinds=kinds)
 

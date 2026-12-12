@@ -17,6 +17,7 @@
 | 3.8 Connections、3.9 FileSystem 提示框 | 后台原生子窗口通过选目标、选方法、保存及撤销／重做。官方引擎无头回放验证 Kotlin 信号交付。真实渲染窗口通过提示框出现、移出隐藏及清理。实体指针和系统对话框仍待独立图形会话。 [窗口与回放实测](../logs/development/stable-4.8-native-pointer/README.md) |
 | 3.x CodeEdit 符号悬停 | 后台真实窗口以进程内指针触发 CodeEdit 的原生悬停计时与 Kotlin 源码解析。提示框移出隐藏、依赖变化失效并更新定位，草稿及磁盘源码保全。官方引擎无头复验依赖更新与已打开脚本改路径。 [悬停实测](../logs/development/stable-4.8-codeedit-hover/README.md) |
 | 3.x CodeEdit 候选范围 | 可选引擎在扩展语言候选中转交显式单行替换范围。普通 Kotlin 标识符在回车和 Shift+Tab 走同一原子编辑，保留后续表达式并可撤销。带反引号的具名参数也可按词替换。官方原版保持其安全边界，多美元及已验证的成员读取已通过。更复杂表达式、部分二进制扩展和跨行编辑待验。 [范围实测](../logs/development/stable-4.8-codeedit-completion-range/README.md) |
+| 3.x CodeEdit 模板内二进制扩展 | 标准库默认导入的扩展、KLIB 扩展别名及通配导入属性以原实参和完整表达式编译确认。真实窗口通过替换与撤销，并拒绝错型、未导入及超预算前缀。 [窗口与无头回归](../logs/development/stable-4.8-codeedit-template-extension/README.md) |
 | 3.x CodeEdit 模板内二进制库成员 | 从 K2 的接收者作用域发现标准库和无源码 KLIB 的名称，再用原接收者、实参与完整表达式逐项编译。真实窗口通过确认、撤销、无效参数与成员可见性拒绝。 [窗口与官方无头回归](../logs/development/stable-4.8-codeedit-template-binary/README.md) |
 | 3.x CodeEdit 模板内成员调用与运算 | 现有实参的成员调用、空安全调用及算式里的属性读取均通过编译验证和窗口确认。保留命名实参及运算符，可撤销；错型参数、歧义重载及嵌套字面文本拒绝。 [窗口实测](../logs/development/stable-4.8-codeedit-template-call/README.md) |
 | 3.x CodeEdit 多美元模板与成员读取 | 普通和原始字符串按插值阈值补全，额外美元保持。花括号内普通及安全访问的属性以完整调用点编译证明，错误接收者拒绝。真实窗口确认、撤销和源码保全通过。 [窗口实测](../logs/development/stable-4.8-codeedit-rich-template/README.md) |
