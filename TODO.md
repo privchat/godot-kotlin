@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-04／05／07／12 · 4.8-stable RD 图像通道与实时读回**。可选引擎修复二维及数组的 BGRA8 通道，并从真实编辑器验证 RD 原地更新能读到新像素。普通 ImageTexture 更新仍通过。 [双语窗口与编辑器证据](logs/development/stable-4.8-rd-image-readback/README.md)
+
 - [x] **P0-04／05／07／12 · 4.8-stable RD 体积纹理读回**。可选引擎按 mip 和深度顺序返回 RGBA8/BGRA8 的图像切片。双语核对逐字节结果、仅采样源拒绝读回、换源与清理。 [窗口与 GPU 对照](logs/development/stable-4.8-rd-volume-readback/README.md)
 
 - [x] **P0-05／07／12 · 4.8-stable RD 纹理替换拒绝**。可选引擎在 Metal 双后端及两种渲染线程下拒绝四种不兼容输入，保留句柄和画面并释放失败候选。 [双语对照](logs/development/stable-4.8-rd-texture-validation/README.md)

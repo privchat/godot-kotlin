@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "runs": {
+    "before-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=false regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "e78ab2752ef77bee7aef34a318a4a6c338db94caec4009b409455e94a39dff0b"
+    },
+    "before-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=false regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "e78ab2752ef77bee7aef34a318a4a6c338db94caec4009b409455e94a39dff0b"
+    },
+    "before-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=false regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "e78ab2752ef77bee7aef34a318a4a6c338db94caec4009b409455e94a39dff0b"
+    },
+    "before-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=false regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "e78ab2752ef77bee7aef34a318a4a6c338db94caec4009b409455e94a39dff0b"
+    },
+    "after-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=true regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "97d63d0d61c5a93c8c808be2222db9ed03e17127cbb277d28353148b5032114c"
+    },
+    "after-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=true regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "97d63d0d61c5a93c8c808be2222db9ed03e17127cbb277d28353148b5032114c"
+    },
+    "after-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=true regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "97d63d0d61c5a93c8c808be2222db9ed03e17127cbb277d28353148b5032114c"
+    },
+    "after-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_IMAGE_EDITOR editor=true old_red=true latest_green=true regular_updated=true detached=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "engine_sha256": "97d63d0d61c5a93c8c808be2222db9ed03e17127cbb277d28353148b5032114c"
+    }
+  }
+}

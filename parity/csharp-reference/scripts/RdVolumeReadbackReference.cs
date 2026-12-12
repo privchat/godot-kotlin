@@ -4,6 +4,24 @@ public partial class RdVolumeReadbackReference : Node
 {
     public void attach(Texture3Drd volume, Rid source) => volume.TextureRdRid = source;
 
+    public void attach_images(Texture2Drd flat, TextureLayeredRD layered, Rid flatSource, Rid layeredSource)
+    {
+        flat.TextureRdRid = flatSource;
+        layered.TextureRdRid = layeredSource;
+    }
+
+    public byte[] flat_data(Texture2Drd texture)
+    {
+        using var image = texture.GetImage();
+        return image?.GetData() ?? System.Array.Empty<byte>();
+    }
+
+    public byte[] layer_data(TextureLayeredRD texture, int layer)
+    {
+        using var image = texture.GetLayerData(layer);
+        return image?.GetData() ?? System.Array.Empty<byte>();
+    }
+
     public long[] snapshot(Texture3Drd volume)
     {
         var values = new System.Collections.Generic.List<long>();

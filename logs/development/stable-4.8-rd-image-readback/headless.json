@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "base_commit": "3ab7db7db87d30cf0188bd6ba50aedc6334d8ff8",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/rd-texture-bridge-ordering.patch": "17571edda528c075d4fd5b1b20c91697bcb761387dc12d3e630f6ba9d4833de0",
+    "patches/godot-4.8-stable/rd-texture-material-placeholder.patch": "ed8b8c63697a958724701ceab1bad605abf2b9d9444204ea2de4b56dff9ea922",
+    "patches/godot-4.8-stable/rd-texture-attachment-validation.patch": "9bb78951578f481da1fb4eef6b0f2c0ef6134237acc1e2dc3cb76d1f542700d2",
+    "patches/godot-4.8-stable/rd-volume-image-readback.patch": "46eeda876db507cc5b118b73c4709382e24b67d3db3ab8bcb05650f3283365c6",
+    "binding/src/scripts/kotlin/kotlin_rd_volume_readback.kt": "e232b8f4a1e592e459d0386884ca0631afb52fa21218325d2a4eebc2d9944ed3",
+    "test-project/scripts/kotlin_rd_volume_readback.kt": "e232b8f4a1e592e459d0386884ca0631afb52fa21218325d2a4eebc2d9944ed3",
+    "test-project/scripts/kotlin_rd_volume_readback.kt.uid": "814eb6bb8a9b4b454846b357540ce60123a8c46e9854796256ab657f1b63f105",
+    "patches/godot-4.8-stable/rd-image-readback-channels.patch": "a32e2baed49632918a86bdf7b63cbf7ac22e064cf60b6ce6cd5c6b2ed06d21fc",
+    "parity/rd-image-readback/probe.gd": "2d98f55e484c9b2de8d2c39d893cf1743eed114d83acd839559d0015f8f37b39",
+    "parity/rd-image-readback/run.py": "b5afc53811ef1e4c822d312c7fa0f52fe677ad2e970db9a9e9af438f71b37b58",
+    "parity/rd-image-readback/editor_probe.gd": "98d900ca630e7f791d012a5120c148e8c82d63e89d414ebba71d8f53ab16a859",
+    "parity/rd-image-readback/run_editor.py": "1f6b71adabe00663dfdd710aeee482b7df2795649618be1594abb13114cbb1fb",
+    "parity/rd-volume-readback/probe.gd": "c49c09b2efb3532154575e7cb2456eca4b75a291990a635cbeef740f4af72856",
+    "parity/rd-volume-readback/run.py": "0082a8a6409198695ef615a28f7559e333dc2acf886d5f7e4c37dda499164bcf",
+    "parity/csharp-reference/scripts/RdVolumeReadbackReference.cs": "24ae01c9b08af1a8ba75f51170cf828fb65ae7ad71c7197ac7e727356098a047",
+    "parity/passive_tooltip_matrix.py": "6b589b3a9c8a8096ead8159e55f398dd8b407e9de4d2abf6d03727f5495330c2",
+    "parity/passive_rd_matrix.py": "9ea955a2534ed3f074081de82806c6a77883299175aeb0d18a74144d4a9a4f7b"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "a64c955624bacb477f4a5aeea2333c2793aef542b70dfa4b9c6b6b7b42005bab",
+      "product_dylib_sha256": "755003f5b261c0d1653c68432844ff287986ffd513940df530aa359f3dd44888",
+      "dylib_uuid": "673F89FE-6F18-311A-89EF-7F07ADEF8307",
+      "deployed_dylib_sha256": "b4c41e6d14f5f978c27810da242451bc54ca8e431405cc01816427c50d8d9e5a",
+      "project_state": "e8a732edc551a71ff86ad3ad189911b4737204cf54173430215f35ca5360d962",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: project 2c403920f422cc88 against a current e8a732edc551a71f \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "a64c955624bacb477f4a5aeea2333c2793aef542b70dfa4b9c6b6b7b42005bab",
+      "product_dylib_sha256": "1441ed952e31e8f46b76974fdca52f8df4de8f2e9c78e5ad70585e62599a52f4",
+      "dylib_uuid": "C51A799D-38C9-3ABD-983E-9552227BB667",
+      "deployed_dylib_sha256": "572139a681ba4f17a2a99c5812269742d734811a53c1a76f1ad4d4582e25a5e0",
+      "project_state": "e8a732edc551a71ff86ad3ad189911b4737204cf54173430215f35ca5360d962",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3333 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_volume_handoff": {
+    "editor": "4.8.stable.mono.official.6b1d9928d",
+    "sdk": "10.0.403",
+    "kotlin_exit": 0,
+    "csharp_exit": 0,
+    "artifacts_match": true
+  },
+  "headless_logs_sha256": "628f08327de165e2e6fcc30795c3bc627f4ff516e7417d754357b06e57d00f1c"
+}

@@ -1,0 +1,80 @@
+--- a/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
+@@ -1915,17 +1915,27 @@
+ 	texture_3d_initialize(p_texture, Image::FORMAT_RGBA8, 4, 4, 4, false, texture_3d_placeholder);
+ }
+ 
++static void _normalize_texture_readback_channels(RD::DataFormat p_format, Vector<uint8_t> &r_data) {
++	if (p_format == RD::DATA_FORMAT_B8G8R8A8_UNORM || p_format == RD::DATA_FORMAT_B8G8R8A8_SRGB) {
++		uint8_t *rgba = r_data.ptrw();
++		for (int64_t i = 0; i < r_data.size(); i += 4) {
++			SWAP(rgba[i], rgba[i + 2]);
++		}
++	}
++}
++
+ Ref<Image> TextureStorage::texture_2d_get(RID p_texture) const {
+ 	Texture *tex = texture_owner.get_or_null(p_texture);
+ 	ERR_FAIL_NULL_V(tex, Ref<Image>());
+ 
+ #ifdef TOOLS_ENABLED
+-	if (tex->image_cache_2d.is_valid() && !tex->is_render_target) {
++	if (!tex->is_rd_view && tex->image_cache_2d.is_valid() && !tex->is_render_target) {
+ 		return tex->image_cache_2d;
+ 	}
+ #endif
+ 	Vector<uint8_t> data = RD::get_singleton()->texture_get_data(tex->rd_texture, 0);
+ 	ERR_FAIL_COND_V(data.is_empty(), Ref<Image>());
++	_normalize_texture_readback_channels(tex->rd_format, data);
+ 	Ref<Image> image;
+ 
+ 	// Expand RGB10_A2 into RGBAH.
+@@ -1964,7 +1974,7 @@
+ 	}
+ 
+ #ifdef TOOLS_ENABLED
+-	if (Engine::get_singleton()->is_editor_hint() && !tex->is_render_target) {
++	if (!tex->is_rd_view && Engine::get_singleton()->is_editor_hint() && !tex->is_render_target) {
+ 		tex->image_cache_2d = image;
+ 	}
+ #endif
+@@ -1978,6 +1988,7 @@
+ 
+ 	Vector<uint8_t> data = RD::get_singleton()->texture_get_data(tex->rd_texture, p_layer);
+ 	ERR_FAIL_COND_V(data.is_empty(), Ref<Image>());
++	_normalize_texture_readback_channels(tex->rd_format, data);
+ 	Ref<Image> image = Image::create_from_data(tex->width, tex->height, tex->mipmaps > 1, tex->validated_format, data);
+ 	if (image->is_empty()) {
+ 		const String &path_str = tex->path.is_empty() ? "with no path" : vformat("with path '%s'", tex->path);
+@@ -2010,12 +2021,7 @@
+ 		ERR_FAIL_COND_V(bs.offset >= (uint32_t)all_data.size(), Vector<Ref<Image>>());
+ 		ERR_FAIL_COND_V(bs.offset + bs.buffer_size > (uint32_t)all_data.size(), Vector<Ref<Image>>());
+ 		Vector<uint8_t> sub_region = all_data.slice(bs.offset, bs.offset + bs.buffer_size);
+-		if (tex->rd_format == RD::DATA_FORMAT_B8G8R8A8_UNORM) {
+-			uint8_t *rgba = sub_region.ptrw();
+-			for (int64_t j = 0; j < sub_region.size(); j += 4) {
+-				SWAP(rgba[j], rgba[j + 2]);
+-			}
+-		}
++		_normalize_texture_readback_channels(tex->rd_format, sub_region);
+ 
+ 		Ref<Image> img = Image::create_from_data(bs.size.width, bs.size.height, false, tex->validated_format, sub_region);
+ 		ERR_FAIL_COND_V(img->is_empty(), Vector<Ref<Image>>());
+@@ -2329,6 +2335,7 @@
+ 	rd_view.swizzle_b = imfmt.swizzle_b;
+ 	rd_view.swizzle_a = imfmt.swizzle_a;
+ 
++	texture.is_rd_view = true;
+ 	texture.rd_type = tf.texture_type;
+ 	texture.rd_format = imfmt.rd_format;
+ 	texture.rd_format_srgb = imfmt.rd_format_srgb;
+--- a/servers/rendering/renderer_rd/storage_rd/texture_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/texture_storage.h
+@@ -182,6 +182,7 @@
+ 		RenderTarget *render_target = nullptr;
+ 		bool is_render_target;
+ 		bool is_proxy;
++		bool is_rd_view = false;
+ 
+ 		Ref<Image> image_cache_2d;
+ 		String path;

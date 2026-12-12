@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| RD 二维及数组图像读回 | 可选引擎双语核对 BGRA8 更新前后的图像字节与材质像素，真实编辑器验证同柄更新与普通图像缓存。 [窗口和读回证据](../logs/development/stable-4.8-rd-image-readback/README.md) |
 | RD 体积纹理读回 | 可选引擎从公开入口按 mip 与深度交付图像，GPU 原地采样与读回分别验证。双语核对 RGBA8/BGRA8、仅采样源拒绝及解绑清理。 [窗口与读回证据](../logs/development/stable-4.8-rd-volume-readback/README.md) |
 | RD 材质纹理替换拒绝 | 可选引擎双语验证四种无效候选均保留已显示画面，失败槽释放，原材质可继续清空和重绑。覆盖 Metal 双后端及两种渲染线程。 [像素与清理证据](../logs/development/stable-4.8-rd-texture-validation/README.md) |
 | 持续绑定的 RD 材质纹理 | 可选引擎在清空时保留材质句柄并提供类型匹配的占位纹理。双语实际绘制覆盖 2D、数组、立方体、立方体数组和 3D。 [Metal 截图与对照](../logs/development/stable-4.8-rd-texture-material/README.md) |
