@@ -23,6 +23,10 @@ STYLEBOX_DRIVER = ROOT / "parity/stylebox-draw-rect/probe.gd"
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
 STYLEBOX_COUNTERS = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
+SHADER_DRIVER = ROOT / "parity/visual-shader-code/probe.gd"
+SHADER_TRACE = ["VISUAL_SHADER_CODE_SHARED ports=true generated=true removed=true released=true",
+                "VISUAL_SHADER_CODE_RESULT failures=0"]
+SHADER_FRAMES = ("generated", "edited", "removed")
 TOOLTIP_DRIVER = ROOT / "parity/game-control-tooltip/probe.gd"
 TOOLTIP_ARGS = ["--script", "res://tooltip-probe.gd"]
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
@@ -63,6 +67,12 @@ def stage_csharp(project, packages, case):
         (project / "stylebox-probe.gd").write_text(STYLEBOX_DRIVER.read_text().replace(
             "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"))
         return
+    if case == "visual-shader":
+        for name in ("VisualShaderCodeReference.cs", "BuildProfileLifetime.cs"):
+            shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
+        (project / "visual-shader-probe.gd").write_text(SHADER_DRIVER.read_text().replace(
+            "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"))
+        return
     source = (DRIVERS / f"{SCENE}.gd").read_text()
     for name in ("kotlin_probe_video_stream", "kotlin_probe_video_playback"):
         csharp = SCRIPTS[name] + ".cs"
@@ -83,6 +93,18 @@ def stage_csharp(project, packages, case):
 def set_tooltip_delay(project):
     with (project / "project.godot").open("a") as config:
         config.write("\n[gui]\ntimers/tooltip_delay_sec=0.02\n")
+
+
+def exact_frames(output, directory, prefix, frames):
+    traces = prefixed(output, prefix + " ")
+    images = {}
+    for step, fields in frames.items():
+        pattern = rf"{prefix} step={step} {re.escape(fields)} sha256=([a-f0-9]{{64}})"
+        image = directory / f"{step}.png"
+        matches = [match[1] for trace in traces if (match := re.fullmatch(pattern, trace))]
+        if len(matches) == 1 and image.is_file():
+            images[step] = {"rgba": matches[0], "png": sha256(image)}
+    return traces, images
 
 
 def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
@@ -109,14 +131,9 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
                 "frame_png_sha256": {tag: sha256(path) for tag, path in frames.items()} if rendered else None}
     if case == "stylebox":
         behavior = prefixed(output, "STYLEBOX_DRAW_RECT ")
-        frames = prefixed(output, "STYLEBOX_DRAW_RECT_METAL ")
-        digests = {}
-        for step, count in zip(STYLEBOX_FRAMES, (16, 8, 16, 0)):
-            pattern = rf"STYLEBOX_DRAW_RECT_METAL step={step} matches=true counts=\[{count}, {count}\] sha256=([a-f0-9]{{64}})"
-            image = shot_dir / f"{step}.png"
-            matching = [match[1] for trace in frames if (match := re.fullmatch(pattern, trace))]
-            if len(matching) == 1 and image.is_file():
-                digests[step] = {"rgba": matching[0], "png": sha256(image)}
+        fields = {step: f"matches=true counts=[{count}, {count}]"
+                  for step, count in zip(STYLEBOX_FRAMES, (16, 8, 16, 0))}
+        frames, digests = exact_frames(output, shot_dir, "STYLEBOX_DRAW_RECT_METAL", fields)
         rendered = (len(frames) == len(digests) == len(STYLEBOX_FRAMES)
                     and digests["original"] == digests["restored"]
                     and len({row["rgba"] for row in digests.values()}) == 3)
@@ -127,6 +144,14 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
                       and (not kotlin or lifetime))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": digests,
                 "kotlin_ledger": {key: counters.get(key) for key in STYLEBOX_COUNTERS} if kotlin else None}
+    if case == "visual-shader":
+        behavior = prefixed(output, "VISUAL_SHADER_CODE_SHARED ") + prefixed(output, "VISUAL_SHADER_CODE_RESULT ")
+        fields = {step: f"alpha={alpha} matches=true" for step, alpha in zip(SHADER_FRAMES, (96, 64, 255))}
+        frames, digests = exact_frames(output, shot_dir, "VISUAL_SHADER_CODE_GPU", fields)
+        rendered = (len(frames) == len(digests) == len(SHADER_FRAMES)
+                    and len({row["rgba"] for row in digests.values()}) == len(SHADER_FRAMES))
+        passed = bool(clean and behavior == SHADER_TRACE and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": digests}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -142,7 +167,7 @@ def main():
     parser.add_argument("--mono-engine", type=Path, required=True, help="passive .NET Godot executable")
     parser.add_argument("--official-mono-app", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
-    parser.add_argument("--case", choices=("video", "tooltip", "stylebox"), default="video")
+    parser.add_argument("--case", choices=("video", "tooltip", "stylebox", "visual-shader"), default="video")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=True)
@@ -167,7 +192,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    if args.case == "stylebox":
+    if args.case in {"stylebox", "visual-shader"}:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
         if signature != 0:
@@ -191,6 +216,8 @@ def main():
             set_tooltip_delay(kotlin)
         if args.case == "stylebox":
             shutil.copy2(STYLEBOX_DRIVER, kotlin / "stylebox-probe.gd")
+        if args.case == "visual-shader":
+            shutil.copy2(SHADER_DRIVER, kotlin / "visual-shader-probe.gd")
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
         stage_csharp(csharp, resources / "Tools/nupkgs", args.case)
@@ -204,7 +231,8 @@ def main():
         passive_mono = passive_app / "MacOS/Godot"
         shutil.copy2(mono_engine, passive_mono)
         test_args = {"tooltip": TOOLTIP_ARGS, "video": [f"res://scene/{SCENE}.tscn"],
-                     "stylebox": ["--script", "res://stylebox-probe.gd"]}[args.case]
+                     "stylebox": ["--script", "res://stylebox-probe.gd"],
+                     "visual-shader": ["--script", "res://visual-shader-probe.gd"]}[args.case]
         common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", *test_args]
         commands = {
             "official": [official, "--headless", "--path", csharp, *common],
@@ -216,6 +244,10 @@ def main():
         resolution = "320x180" if args.case == "tooltip" else "960x540"
         gpu = ["--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60",
                "--resolution", resolution, *common, "--", "--require-rendering-device"]
+        if args.case == "visual-shader":
+            gpu.append("--shared")
+            for command in (commands["official"], commands["official_kotlin"]):
+                command.extend(("--", "--shared"))
         commands["csharp"].extend(gpu)
         commands["kotlin"].extend(gpu)
         if args.case == "video":
@@ -227,7 +259,7 @@ def main():
             shot_dir.mkdir(exist_ok=True)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES):
+            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -238,7 +270,7 @@ def main():
     device_matches = results["csharp"]["metal_device"] == results["kotlin"]["metal_device"]
     frame_matches = args.case != "tooltip" or all(
         results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
-    if args.case == "stylebox":
+    if args.case in {"stylebox", "visual-shader"}:
         official_behavior_matches &= results["official_kotlin"]["behavior"] == results["kotlin"]["behavior"]
         frame_matches = results["csharp"]["images"] == results["kotlin"]["images"]
     passed = (all(result["passed"] for result in results.values()) and difference is None
@@ -251,7 +283,8 @@ def main():
         "runs": results, "unexpected_behavior_difference": difference,
         "official_behavior_matches": official_behavior_matches, "metal_device_matches": device_matches,
         "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None,
-              "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None}
+              "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None,
+              "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")

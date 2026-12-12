@@ -3,6 +3,53 @@ extends SceneTree
 func _initialize() -> void:
 	_probe.call_deferred()
 
+func _mount_shader(shader: Shader) -> SubViewport:
+	var container := SubViewportContainer.new()
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(64, 32)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(container)
+	container.add_child(viewport)
+	var color := ColorRect.new()
+	color.position = Vector2(16, 8)
+	color.size = Vector2(32, 16)
+	color.color = Color.WHITE
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	color.material = material
+	viewport.add_child(color)
+	return viewport
+
+func _verify_frame(viewport: SubViewport, step: String, expected: int) -> bool:
+	for _frame in range(3):
+		await process_frame
+	RenderingServer.force_draw(false)
+	var image := viewport.get_texture().get_image()
+	if image == null or image.get_size() != viewport.size:
+		print("VISUAL_SHADER_CODE_GPU_MISSING ", step)
+		return false
+	image.convert(Image.FORMAT_RGBA8)
+	var data := image.get_data()
+	var inside := Rect2i(16, 8, 32, 16)
+	var alpha: int = data[(inside.position.y * image.get_width() + inside.position.x) * 4 + 3]
+	var valid := alpha == expected
+	for y in image.get_height():
+		for x in image.get_width():
+			var point := Vector2i(x, y)
+			var pixel := (y * image.get_width() + x) * 4
+			var expected_alpha := expected if inside.has_point(point) else 0
+			if data[pixel + 3] != expected_alpha:
+				valid = false
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(data)
+	var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+	var saved := not directory.is_empty() and image.save_png(directory.path_join(step + ".png")) == OK
+	print("VISUAL_SHADER_CODE_GPU step=", step, " alpha=", alpha, " matches=", valid,
+		" sha256=", digest.finish().hex_encode())
+	return valid and saved
+
 func _probe() -> void:
 	var script := load("res://scripts/kotlin_visual_shader_code.kt") as Script
 	var node := script.new() as VisualShaderNodeCustom if script and script.can_instantiate() else null
@@ -23,9 +70,20 @@ func _probe() -> void:
 	var ports: bool = node.call("received_ports") == true and node.call("get_code_calls") >= 1
 	var generated := input_connected and output_connected and "shader_type canvas_item" in code \
 		and "parity_alpha_code" in code and " * 0.5;" in code and "COLOR.a =" in code
-	var passes := true
+	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
+	var passes := not gpu or RenderingServer.get_rendering_device() != null
+	if not passes:
+		print("VISUAL_SHADER_CODE_GPU_MISSING RenderingDevice")
+		quit(1)
+		return
+	var viewport := _mount_shader(shader) if gpu else null
+	if viewport != null:
+		var initial := await _verify_frame(viewport, "generated", 96)
+		constant.constant = 0.5
+		var edited := await _verify_frame(viewport, "edited", 64)
+		passes = initial and edited
 	if not "--shared" in OS.get_cmdline_user_args():
-		passes = _reject_wrong_ports(node)
+		passes = _reject_wrong_ports(node) and passes
 	var calls: int = node.call("get_code_calls")
 	shader.remove_node(stage, 2)
 	var removed: bool = not "parity_alpha_code" in shader.get_code() and node.call("get_code_calls") == calls
@@ -40,6 +98,10 @@ func _probe() -> void:
 		gc.free()
 	await process_frame
 	var released := weak.get_ref() == null
+	if viewport != null:
+		var cleared := await _verify_frame(viewport, "removed", 255)
+		passes = cleared and passes
+		viewport.get_parent().free()
 	print("VISUAL_SHADER_CODE_SHARED ports=", ports, " generated=", generated, " removed=", removed, " released=", released)
 	var passed := ports and generated and removed and released and passes
 	print("VISUAL_SHADER_CODE_RESULT failures=", 0 if passed else 1)
