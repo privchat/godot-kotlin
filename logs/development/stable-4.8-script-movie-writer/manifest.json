@@ -1,0 +1,189 @@
+{
+  "passed": true,
+  "same_capture": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binary_sha256": {
+    "stock_kotlin": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "stock_csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+    "fixed_kotlin": "9f1a117739e7b46e5cc0d68690959784445014a83ca16da30cc1bfa93d32627c",
+    "fixed_csharp": "70918c9de96a25359af72bf73a281fcbc915c1a407957889cdf4993b12527285"
+  },
+  "runs": {
+    "stock_kotlin": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "stock",
+      "trace": [],
+      "diagnostics": [
+        "ERROR: Can't find movie writer for file type, aborting: /private/tmp/gdk48-movie-script.k3bMmzJP/run-10895/stock_kotlin/render.kcap"
+      ],
+      "summary": null,
+      "artifact_sha256": null,
+      "frames": {},
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "stock_csharp": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "stock",
+      "trace": [],
+      "diagnostics": [
+        "ERROR: Can't find movie writer for file type, aborting: /private/tmp/gdk48-movie-script.k3bMmzJP/run-10895/stock_csharp/render.kcap"
+      ],
+      "summary": null,
+      "artifact_sha256": null,
+      "frames": {},
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "fixed_kotlin": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "record",
+      "trace": [
+        "SCRIPT_CAPTURE_BEGIN width=160 height=90 fps=30",
+        "SCRIPT_CAPTURE_FRAME index=0 width=160 height=90 samples=3200 color=red saved=true",
+        "SCRIPT_CAPTURE_FRAME index=1 width=160 height=90 samples=3200 color=green saved=true",
+        "SCRIPT_CAPTURE_FRAME index=2 width=160 height=90 samples=3200 color=red saved=true",
+        "SCRIPT_CAPTURE_FRAME index=3 width=160 height=90 samples=3200 color=green saved=true",
+        "SCRIPT_CAPTURE_END frames=4 audible=true valid=true written=true"
+      ],
+      "diagnostics": [],
+      "summary": "frames=4 audible=true valid=true",
+      "artifact_sha256": "f63415c44ffe6be913480b8ffa2ca87b09e261ce705f47f3cf0e0c14cbdfe4e9",
+      "frames": {
+        "render.kcap.0.png": "e8db0d7784d1584f6d8ea8864f1d6ba9e3ef00162c72c4dae3a617b4af250621",
+        "render.kcap.1.png": "692a325fdcfa07d253f03461c25b7f39113f0e63cdb7a7389b0970134480a3bf",
+        "render.kcap.2.png": "e8db0d7784d1584f6d8ea8864f1d6ba9e3ef00162c72c4dae3a617b4af250621",
+        "render.kcap.3.png": "692a325fdcfa07d253f03461c25b7f39113f0e63cdb7a7389b0970134480a3bf"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "fixed_csharp": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "record",
+      "trace": [
+        "SCRIPT_CAPTURE_BEGIN width=160 height=90 fps=30",
+        "SCRIPT_CAPTURE_FRAME index=0 width=160 height=90 samples=3200 color=red saved=true",
+        "SCRIPT_CAPTURE_FRAME index=1 width=160 height=90 samples=3200 color=green saved=true",
+        "SCRIPT_CAPTURE_FRAME index=2 width=160 height=90 samples=3200 color=red saved=true",
+        "SCRIPT_CAPTURE_FRAME index=3 width=160 height=90 samples=3200 color=green saved=true",
+        "SCRIPT_CAPTURE_END frames=4 audible=true valid=true written=true"
+      ],
+      "diagnostics": [],
+      "summary": "frames=4 audible=true valid=true",
+      "artifact_sha256": "f63415c44ffe6be913480b8ffa2ca87b09e261ce705f47f3cf0e0c14cbdfe4e9",
+      "frames": {
+        "render.kcap.0.png": "e8db0d7784d1584f6d8ea8864f1d6ba9e3ef00162c72c4dae3a617b4af250621",
+        "render.kcap.1.png": "692a325fdcfa07d253f03461c25b7f39113f0e63cdb7a7389b0970134480a3bf",
+        "render.kcap.2.png": "e8db0d7784d1584f6d8ea8864f1d6ba9e3ef00162c72c4dae3a617b4af250621",
+        "render.kcap.3.png": "692a325fdcfa07d253f03461c25b7f39113f0e63cdb7a7389b0970134480a3bf"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "discarded_kotlin": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "discard",
+      "trace": [],
+      "diagnostics": [
+        "ERROR: Can't find movie writer for file type, aborting: /private/tmp/gdk48-movie-script.k3bMmzJP/run-10895/discarded_kotlin/render.kcap"
+      ],
+      "summary": null,
+      "artifact_sha256": null,
+      "frames": {},
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "discarded_csharp": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "discard",
+      "trace": [],
+      "diagnostics": [
+        "ERROR: Can't find movie writer for file type, aborting: /private/tmp/gdk48-movie-script.k3bMmzJP/run-10895/discarded_csharp/render.kcap"
+      ],
+      "summary": null,
+      "artifact_sha256": null,
+      "frames": {},
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "active_discard_kotlin": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "discard-active",
+      "trace": [
+        "SCRIPT_CAPTURE_BEGIN width=160 height=90 fps=30",
+        "SCRIPT_CAPTURE_FRAME index=0 width=160 height=90 samples=3200 color=red saved=true",
+        "SCRIPT_CAPTURE_FRAME index=1 width=160 height=90 samples=3200 color=green saved=true"
+      ],
+      "diagnostics": [],
+      "summary": null,
+      "artifact_sha256": null,
+      "frames": {
+        "render.kcap.0.png": "e8db0d7784d1584f6d8ea8864f1d6ba9e3ef00162c72c4dae3a617b4af250621",
+        "render.kcap.1.png": "692a325fdcfa07d253f03461c25b7f39113f0e63cdb7a7389b0970134480a3bf"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "active_discard_csharp": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "discard-active",
+      "trace": [
+        "SCRIPT_CAPTURE_BEGIN width=160 height=90 fps=30",
+        "SCRIPT_CAPTURE_FRAME index=0 width=160 height=90 samples=3200 color=red saved=true",
+        "SCRIPT_CAPTURE_FRAME index=1 width=160 height=90 samples=3200 color=green saved=true"
+      ],
+      "diagnostics": [],
+      "summary": null,
+      "artifact_sha256": null,
+      "frames": {
+        "render.kcap.0.png": "e8db0d7784d1584f6d8ea8864f1d6ba9e3ef00162c72c4dae3a617b4af250621",
+        "render.kcap.1.png": "692a325fdcfa07d253f03461c25b7f39113f0e63cdb7a7389b0970134480a3bf"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "builtin_avi": {
+      "passed": true,
+      "exit": 0,
+      "purpose": "builtin",
+      "trace": [],
+      "diagnostics": [],
+      "summary": null,
+      "artifact_sha256": "5f9a036c029a681cf0d08b42141de953eca4a7f80a27746832f9cfc824cf128c",
+      "frames": {},
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    }
+  },
+  "tested_base": "28b0b329b7bd73888ce5e7fe64ea2bc6c1fbdb09",
+  "tested_inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "binding/src/scripts/kotlin/kotlin_movie_capture.kt": "930eaa8b27e8f2aa6dbea76fb65c141b5676fd0471e5d0dc8d0a01692ed939dd",
+    "test-project/scripts/kotlin_movie_capture.kt": "930eaa8b27e8f2aa6dbea76fb65c141b5676fd0471e5d0dc8d0a01692ed939dd",
+    "parity/macos-passive/watch.swift": "86edf35e93387f54ad33f631f7d2e7f4a06e3f618afb00b4e20458aeac3b06f0",
+    "parity/csharp-reference/scripts/MovieCaptureReference.cs": "77fc33b961c6203b82adb4bbe1d3292f50d0411ff5f1cdb30fa1cc9d7e75a9d3",
+    "patches/godot-4.8-stable/movie-writer-script-capture.patch": "a2a274c56aaee8385195dc9fb68f767efc4da508d0bb1bf93e851847fa076132",
+    "parity/movie-writer-script/game.gd": "50f4ea86d9373abab3a3ebfad0aeb9428de12fd48fc5d5bb599283bd3e7fc89f",
+    "parity/movie-writer-script/game.tscn": "8de686cf16350d01bf51558e68983cae1d4a474d88fe56bcefd74c39ca0bf675",
+    "parity/movie-writer-script/project.godot": "ce1edaf41575c47075e50e8ce5388fee19d97edc9e17688ca2c31cfb20a1f39f",
+    "parity/movie-writer-script/register.gd": "7e263bfc5d3cac92d524d124961c84020d9e43377364c28cdad41f834e5c8784",
+    "parity/movie-writer-script/run.py": "334c75a014af745fc22d9065827d638a9bd4fd2dc145044f6b9f8b6bd6fdfe41"
+  },
+  "native_avi_decoded": [
+    {
+      "codec_name": "mjpeg",
+      "codec_type": "video",
+      "width": 160,
+      "height": 90,
+      "nb_read_frames": "4"
+    },
+    {
+      "codec_name": "pcm_s16le",
+      "codec_type": "audio",
+      "sample_rate": "48000",
+      "channels": 2,
+      "nb_read_frames": "8"
+    }
+  ],
+  "raw_logs_sha256": "2d46265d1162d48ec003257e650a849234c6b07a2d3372f7998db300e24890e4"
+}

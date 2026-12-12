@@ -1,0 +1,269 @@
+diff --git a/main/main.cpp b/main/main.cpp
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -276,7 +276,8 @@
+ static int audio_output_latency = 0;
+ static bool disable_render_loop = false;
+ static int fixed_fps = -1;
+-static MovieWriter *movie_writer = nullptr;
++static ObjectID movie_writer_id;
++static bool script_movie_writer_started = false;
+ static bool disable_vsync = false;
+ static bool print_fps = false;
+ #ifdef TOOLS_ENABLED
+@@ -3842,10 +3843,8 @@
+ 		// We need to initialize the movie writer here in case
+ 		// one of the user-provided GDExtensions subclasses MovieWriter.
+ 		if (Engine::get_singleton()->get_write_movie_path() != String()) {
+-			movie_writer = MovieWriter::find_writer_for_file(Engine::get_singleton()->get_write_movie_path());
+-			if (movie_writer == nullptr) {
+-				ERR_PRINT("Can't find movie writer for file type, aborting: " + Engine::get_singleton()->get_write_movie_path());
+-				Engine::get_singleton()->set_write_movie_path(String());
++			if (MovieWriter *writer = MovieWriter::find_writer_for_file(Engine::get_singleton()->get_write_movie_path())) {
++				movie_writer_id = writer->get_instance_id();
+ 			}
+ 		}
+ 	}
+@@ -4053,6 +4052,24 @@
+ // Return value should be EXIT_SUCCESS if we start successfully
+ // and should move on to `OS::run`, and EXIT_FAILURE otherwise for
+ // an early exit with that error code.
++static void begin_movie_capture(MovieWriter *p_writer) {
++	Size2i movie_size = Size2i(GLOBAL_GET("display/window/size/viewport_width"), GLOBAL_GET("display/window/size/viewport_height"));
++	String stretch_mode = GLOBAL_GET("display/window/stretch/mode");
++	if (stretch_mode != "viewport") {
++		// `canvas_items` and `disabled` modes use the window size override instead,
++		// which allows for higher resolution recording with 2D elements designed for a lower resolution.
++		const int window_width_override = GLOBAL_GET("display/window/size/window_width_override");
++		if (window_width_override > 0) {
++			movie_size.width = window_width_override;
++		}
++		const int window_height_override = GLOBAL_GET("display/window/size/window_height_override");
++		if (window_height_override > 0) {
++			movie_size.height = window_height_override;
++		}
++	}
++	p_writer->begin(movie_size, fixed_fps, Engine::get_singleton()->get_write_movie_path());
++}
++
+ int Main::start() {
+ 	GodotProfileZone("start");
+ 	OS::get_singleton()->benchmark_begin_measure("Startup", "Main::Start");
+@@ -4883,22 +4900,8 @@
+ 		DisplayServer::get_singleton()->set_icon(icon);
+ 	}
+ 
+-	if (movie_writer) {
+-		Size2i movie_size = Size2i(GLOBAL_GET("display/window/size/viewport_width"), GLOBAL_GET("display/window/size/viewport_height"));
+-		String stretch_mode = GLOBAL_GET("display/window/stretch/mode");
+-		if (stretch_mode != "viewport") {
+-			// `canvas_items` and `disabled` modes use the window size override instead,
+-			// which allows for higher resolution recording with 2D elements designed for a lower resolution.
+-			const int window_width_override = GLOBAL_GET("display/window/size/window_width_override");
+-			if (window_width_override > 0) {
+-				movie_size.width = window_width_override;
+-			}
+-			const int window_height_override = GLOBAL_GET("display/window/size/window_height_override");
+-			if (window_height_override > 0) {
+-				movie_size.height = window_height_override;
+-			}
+-		}
+-		movie_writer->begin(movie_size, fixed_fps, Engine::get_singleton()->get_write_movie_path());
++	if (MovieWriter *movie_writer = Object::cast_to<MovieWriter>(ObjectDB::get_instance(movie_writer_id))) {
++		begin_movie_capture(movie_writer);
+ 	}
+ 
+ 	GDExtensionManager::get_singleton()->startup();
+@@ -4969,6 +4972,20 @@
+ 	GodotProfileZoneGroupedFirst(_profile_zone, "prepare");
+ 	iterating++;
+ 
++	// Project scripts first run _ready() when the platform initializes its main loop.
++	// Only retry a format that no native writer claimed during engine setup.
++	if (movie_writer_id.is_null() && !Engine::get_singleton()->get_write_movie_path().is_empty()) {
++		const String path = Engine::get_singleton()->get_write_movie_path();
++		if (MovieWriter *writer = MovieWriter::find_writer_for_file(path)) {
++			movie_writer_id = writer->get_instance_id();
++			script_movie_writer_started = true;
++			begin_movie_capture(writer);
++		} else {
++			ERR_PRINT("Can't find movie writer for file type, aborting: " + path);
++			Engine::get_singleton()->set_write_movie_path(String());
++		}
++	}
++
+ 	const uint64_t ticks = OS::get_singleton()->get_ticks_usec();
+ 	Engine::get_singleton()->_frame_ticks = ticks;
+ 	main_timer_sync.set_cpu_ticks_usec(ticks);
+@@ -5196,7 +5213,7 @@
+ 
+ 	iterating--;
+ 
+-	if (movie_writer) {
++	if (MovieWriter *movie_writer = Object::cast_to<MovieWriter>(ObjectDB::get_instance(movie_writer_id))) {
+ 		GodotProfileZoneGrouped(_profile_zone, "movie_writer->add_frame");
+ 		movie_writer->add_frame();
+ 	}
+@@ -5253,6 +5270,17 @@
+ 	return exit;
+ }
+ 
++void Main::finish_script_movie_capture() {
++	if (!script_movie_writer_started) {
++		return;
++	}
++	script_movie_writer_started = false;
++	if (MovieWriter *writer = Object::cast_to<MovieWriter>(ObjectDB::get_instance(movie_writer_id))) {
++		writer->end();
++	}
++	movie_writer_id = ObjectID();
++}
++
+ void Main::force_redraw() {
+ 	force_redraw_requested = true;
+ }
+@@ -5281,10 +5309,11 @@
+ 	}
+ #endif
+ 
+-	if (movie_writer) {
++	finish_script_movie_capture();
++	if (MovieWriter *movie_writer = Object::cast_to<MovieWriter>(ObjectDB::get_instance(movie_writer_id))) {
+ 		movie_writer->end();
+-		movie_writer = nullptr;
+-	}
++	}
++	movie_writer_id = ObjectID();
+ 
+ 	GDExtensionManager::get_singleton()->shutdown();
+ 
+diff --git a/main/main.h b/main/main.h
+--- a/main/main.h
++++ b/main/main.h
+@@ -79,6 +79,7 @@
+ 
+ 	static bool iteration();
+ 	static void force_redraw();
++	static void finish_script_movie_capture();
+ 
+ 	static bool is_iterating();
+ 
+diff --git a/scene/main/scene_tree.cpp b/scene/main/scene_tree.cpp
+--- a/scene/main/scene_tree.cpp
++++ b/scene/main/scene_tree.cpp
+@@ -42,6 +42,7 @@
+ #include "core/object/worker_thread_pool.h"
+ #include "core/os/os.h"
+ #include "core/profiling/profiling.h"
++#include "main/main.h"
+ #include "scene/animation/tween.h"
+ #include "scene/audio/audio_stream_player.h"
+ #include "scene/debugger/scene_debugger.h"
+@@ -854,6 +855,8 @@
+ }
+ 
+ void SceneTree::finalize() {
++	// Script writers can be owned by a project autoload. Finish before tearing down the scene.
++	Main::finish_script_movie_capture();
+ 	_flush_delete_queue();
+ 
+ 	_flush_ugc();
+diff --git a/servers/movie_writer/movie_writer.h b/servers/movie_writer/movie_writer.h
+--- a/servers/movie_writer/movie_writer.h
++++ b/servers/movie_writer/movie_writer.h
+@@ -57,8 +57,7 @@
+ 	enum {
+ 		MAX_WRITERS = 8
+ 	};
+-	static MovieWriter *writers[];
+-	static uint32_t writer_count;
++	static LocalVector<ObjectID> writers;
+ 
+ protected:
+ 	virtual uint32_t get_audio_mix_rate() const;
+@@ -76,6 +75,7 @@
+ 
+ 	GDVIRTUAL3R_REQUIRED(Error, _write_begin, const Size2i &, uint32_t, const String &)
+ 	GDVIRTUAL2R_REQUIRED(Error, _write_frame, const Ref<Image> &, GDExtensionPtr<const int32_t>)
++	GDVIRTUAL2R(Error, _write_frame_samples, const Ref<Image> &, const PackedInt32Array &)
+ 	GDVIRTUAL0_REQUIRED(_write_end)
+ 
+ 	static void _bind_methods();
+diff --git a/servers/movie_writer/movie_writer.cpp b/servers/movie_writer/movie_writer.cpp
+--- a/servers/movie_writer/movie_writer.cpp
++++ b/servers/movie_writer/movie_writer.cpp
+@@ -41,18 +41,24 @@
+ #include "servers/display/display_server_enums.h"
+ #include "servers/rendering/rendering_server.h"
+ 
+-MovieWriter *MovieWriter::writers[MovieWriter::MAX_WRITERS];
+-uint32_t MovieWriter::writer_count = 0;
++LocalVector<ObjectID> MovieWriter::writers;
+ 
+ void MovieWriter::add_writer(MovieWriter *p_writer) {
+-	ERR_FAIL_COND(writer_count == MAX_WRITERS);
+-	writers[writer_count++] = p_writer;
++	ERR_FAIL_NULL(p_writer);
++	for (int i = int(writers.size()) - 1; i >= 0; i--) {
++		if (!ObjectDB::get_instance(writers[i])) {
++			writers.remove_at(i);
++		}
++	}
++	ERR_FAIL_COND(writers.size() == MAX_WRITERS);
++	writers.push_back(p_writer->get_instance_id());
+ }
+ 
+ MovieWriter *MovieWriter::find_writer_for_file(const String &p_file) {
+-	for (int32_t i = writer_count - 1; i >= 0; i--) { // More recent last, to have override ability.
+-		if (writers[i]->handles_file(p_file)) {
+-			return writers[i];
++	for (int i = int(writers.size()) - 1; i >= 0; i--) { // Most recent writer takes precedence.
++		MovieWriter *writer = Object::cast_to<MovieWriter>(ObjectDB::get_instance(writers[i]));
++		if (writer && writer->handles_file(p_file)) {
++			return writer;
+ 		}
+ 	}
+ 	return nullptr;
+@@ -78,7 +84,17 @@
+ 
+ Error MovieWriter::write_frame(const Ref<Image> &p_image, const int32_t *p_audio_data) {
+ 	Error ret = ERR_UNCONFIGURED;
+-	GDVIRTUAL_CALL(_write_frame, p_image, p_audio_data, ret);
++	if (!GDVIRTUAL_IS_OVERRIDDEN(_write_frame) && GDVIRTUAL_IS_OVERRIDDEN(_write_frame_samples)) {
++		// Script languages without a native pointer marshaller receive owned audio samples.
++		PackedInt32Array samples;
++		samples.resize(audio_mix_buffer.size());
++		if (!samples.is_empty()) {
++			memcpy(samples.ptrw(), p_audio_data, samples.size() * sizeof(int32_t));
++		}
++		GDVIRTUAL_CALL(_write_frame_samples, p_image, samples, ret);
++	} else {
++		GDVIRTUAL_CALL(_write_frame, p_image, p_audio_data, ret);
++	}
+ 	return ret;
+ }
+ 
+@@ -146,6 +162,7 @@
+ 
+ 	GDVIRTUAL_BIND(_write_begin, "movie_size", "fps", "base_path")
+ 	GDVIRTUAL_BIND(_write_frame, "frame_image", "audio_frame_block")
++	GDVIRTUAL_BIND(_write_frame_samples, "frame_image", "interleaved_audio_samples")
+ 	GDVIRTUAL_BIND(_write_end)
+ 
+ 	GLOBAL_DEF(PropertyInfo(Variant::INT, "editor/movie_writer/mix_rate", PROPERTY_HINT_RANGE, "8000,192000,1,suffix:Hz"), 48000);
+@@ -164,9 +181,13 @@
+ 
+ void MovieWriter::set_extensions_hint() {
+ 	RBSet<String> found;
+-	for (uint32_t i = 0; i < writer_count; i++) {
++	for (const ObjectID &id : writers) {
++		MovieWriter *writer = Object::cast_to<MovieWriter>(ObjectDB::get_instance(id));
++		if (!writer) {
++			continue;
++		}
+ 		List<String> extensions;
+-		writers[i]->get_supported_extensions(&extensions);
++		writer->get_supported_extensions(&extensions);
+ 		for (const String &ext : extensions) {
+ 			found.insert(ext);
+ 		}
