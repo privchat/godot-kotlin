@@ -35,7 +35,7 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
-EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", "codeedit-completion", "inspector")
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", "codeedit-completion", "codeedit-quoted", "inspector")
 
 
 def sha256(path):
@@ -79,16 +79,26 @@ def run_case(watcher, engine, project, name, environment, log):
                            GODOT_KOTLIN_SHOT_DIR=str(log.parent))
         markers = ("EDITOR_GIZMO_DRAG_SETUP attached=true", "EDITOR_GIZMO_DRAG_STATE commit=true second=true restored=true",
                    "callbacks=true removed=true balanced=true", "EDITOR_GIZMO_DRAG_RESULT failures=0")
-    elif name in {"codeedit-hover", "codeedit-completion"}:
+    elif name in {"codeedit-hover", "codeedit-completion", "codeedit-quoted"}:
         command = [*common, "--editor", "--single-window", "--quit-after", "4800"]
         environment = {key: value for key, value in environment.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
-        environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE="knativehover" if name == "codeedit-hover" else "knativecompletion",
+        probe = {"codeedit-hover": "knativehover", "codeedit-completion": "knativecompletion",
+                 "codeedit-quoted": "knativequotedcompletion"}[name]
+        environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE=probe,
                            GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            KONAN_DATA_DIR=os.environ.get("KONAN_DATA_DIR", str(Path.home() / ".konan")),
                            GODOT_KOTLIN_SHOT_DIR=str(log.parent))
         if name == "codeedit-hover":
             markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
+        elif name == "codeedit-quoted":
+            supported = b"supports_single_line_completion_edits" in engine.read_bytes()
+            mode = "range" if supported else "legacy"
+            markers = (f"EDITOR_NATIVE_QUOTED mode={mode} refused=true preserved=true",
+                       "EDITOR_NATIVE_QUOTED_RESULT failures=0")
+            if supported:
+                markers += tuple(f"EDITOR_NATIVE_QUOTED case={case} offered=true exact=true undone=true"
+                                 for case in ("call_enter", "call_replace", "annotation"))
         else:
             markers = ("EDITOR_NATIVE_COMPLETION focus=true opened=true initial_index=0 keyboard_selection=true "
                        "accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true",
@@ -144,7 +154,8 @@ def run_case(watcher, engine, project, name, environment, log):
             else "interior_refused=true interior_applied=false"
         if range_marker not in output:
             missing.append("the engine-specific interior completion result")
-    if name in {"codeedit-hover", "codeedit-completion"}:
+    if name in {"codeedit-hover", "codeedit-completion"} or (
+            name == "codeedit-quoted" and b"supports_single_line_completion_edits" in engine.read_bytes()):
         frame = log.parent / f"editor-{name}.png"
         if not frame.is_file() or frame.stat().st_size < 20000:
             missing.append("the CodeEdit render")
@@ -260,16 +271,21 @@ def main():
         if "codeedit-hover" in selected:
             prepare_indexed_hover_project(hover_project)
         completion_project = scratch / "codeedit-completion"
-        if "codeedit-completion" in selected:
+        if {"codeedit-completion", "codeedit-quoted"}.intersection(selected):
             prepare_analysis_project(completion_project)
             (completion_project / "scripts/CompletionMembers.kt").write_text(
                 "package sdk.editor.completion\n"
                 "class CompletionReceiver { val windowChoiceAlpha = 1; val windowChoiceBeta = 2 }\n"
                 "fun currentReceiver(): CompletionReceiver = TODO()\n"
             )
+            (completion_project / "scripts/WindowQuotedLabels.kt").write_text(
+                "package audit.labels\n"
+                "fun trace(seed: String, `search keys tail`: String, count: Int) = seed + `search keys tail` + count\n"
+                "annotation class WindowTag(val `search keys tail`: String)\n"
+            )
         case_projects = {"gizmo": gizmo_project, "preview": preview, "preview-stop": preview,
                          "tooltip": tooltip_project, "codeedit-hover": hover_project,
-                         "codeedit-completion": completion_project}
+                         "codeedit-completion": completion_project, "codeedit-quoted": completion_project}
         for name in ("connections", "inspector"):
             if name in selected:
                 case_projects[name] = scratch / name

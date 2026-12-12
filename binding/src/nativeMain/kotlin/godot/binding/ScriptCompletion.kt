@@ -22,15 +22,22 @@ internal data class CompilerLookup(
 )
 internal data class CompletionLocation(val path: String, val line: Int)
 
-/**
- * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
- * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
- */
 private val supportsCompletionEditRange by lazy {
     godot.api.ClassDB.classHasMethod(godot.scripting.StringName("CodeEdit"),
         godot.scripting.StringName("supports_single_line_completion_edits"))
 }
 
+private fun completionEditRange(code: String, start: Int, end: Int): CompletionEditRange {
+    val lineStart = code.lastIndexOf('\n', start - 1) + 1
+    val from = code.substring(lineStart, start).count { !it.isLowSurrogate() }
+    val width = code.substring(start, end).count { it != '\uFFFF' && !it.isLowSurrogate() }
+    return CompletionEditRange(code.take(lineStart).count { it == '\n' }, from, from + width)
+}
+
+/**
+ * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
+ * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
+ */
 internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false): CompletionTarget? {
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
@@ -60,12 +67,18 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                         val after = KotlinEditorSource(code.substring(closing + 1)).mask()?.trimStart()
                         if ((!before.endsWith('(') && !before.endsWith(',')) ||
                             after == null || !after.startsWith('=') || after.startsWith("==")) return null
-                        // Keep both backticks and all text to the right of the caret in the compiler request.
                         val prefix = code.substring(lastBacktick + 1, caret).takeLastWhile(Char::isQuotedArgumentWordPart)
                         if (prefix.isEmpty()) return null
-                        val source = code.substring(0, caret - prefix.length) +
-                            QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(caret + 1)
-                        return CompletionTarget(prefix, null, before, compilerSource = source, compilerOnlyCompletion = true)
+                        val start = caret - prefix.length
+                        val end = if (supportsCompletionEditRange) {
+                            caret + 1 + code.substring(caret + 1, closing).takeWhile(Char::isQuotedArgumentWordPart).length
+                        } else caret + 1
+                        // The compiler still proves the entire authored call. Remove just the replaceable word
+                        // suffix when CodeEdit can replace it and keep both backticks and later words intact.
+                        val source = code.substring(0, start) + QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(end)
+                        val range = if (supportsCompletionEditRange) completionEditRange(code, start, end) else null
+                        return CompletionTarget(prefix, null, before, compilerSource = source,
+                            compilerOnlyCompletion = true, editRange = range)
                     }
                     // CodeEdit may report a word within the escaped identifier instead of its whole name.
                     val position = caret - lastBacktick - 1
@@ -108,12 +121,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             compilerLookup = lookup)
     }
     val prefix = if (interiorCompletion) code.substring(start, caret) else identifier
-    val editRange = if (interiorCompletion) {
-        val lineStart = code.lastIndexOf('\n', start - 1) + 1
-        val from = code.substring(lineStart, start).count { !it.isLowSurrogate() }
-        CompletionEditRange(code.take(lineStart).count { it == '\n' }, from,
-            from + identifier.count { !it.isLowSurrogate() })
-    } else null
+    val editRange = if (interiorCompletion) completionEditRange(code, start, end) else null
     val before = masked.substring(0, start).trimEnd()
     val emptyReceiver = identifier.isEmpty()
     if (emptyReceiver && (!before.endsWith('.') || before.endsWith("..") || !canCompile)) return null

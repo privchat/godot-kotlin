@@ -16,7 +16,8 @@
 | 3.x GridMap 替换菜单 | 4.8-stable 可选引擎允许注册自定义替换动作。Kotlin 动作由原生窗口触发，修改、撤销、重做和菜单清理通过，Metal 画面随格子恢复。官方版安全拒绝注册。 [GridMap 实测](../logs/development/stable-4.8-gridmap-replacements/README.md) |
 | 3.8 Connections、3.9 FileSystem 提示框 | 后台原生子窗口通过选目标、选方法、保存及撤销／重做。官方引擎无头回放验证 Kotlin 信号交付。真实渲染窗口通过提示框出现、移出隐藏及清理。实体指针和系统对话框仍待独立图形会话。 [窗口与回放实测](../logs/development/stable-4.8-native-pointer/README.md) |
 | 3.x CodeEdit 符号悬停 | 后台真实窗口以进程内指针触发 CodeEdit 的原生悬停计时与 Kotlin 源码解析。提示框移出隐藏、依赖变化失效并更新定位，草稿及磁盘源码保全。官方引擎无头复验依赖更新与已打开脚本改路径。 [悬停实测](../logs/development/stable-4.8-codeedit-hover/README.md) |
-| 3.x CodeEdit 候选范围 | 可选引擎在扩展语言候选中转交显式单行替换范围。普通 Kotlin 标识符在回车和 Shift+Tab 走同一原子编辑，保留后续表达式并可撤销。官方原版继续拒绝词中候选，带引号和跨行编辑待验。 [范围实测](../logs/development/stable-4.8-codeedit-completion-range/README.md) |
+| 3.x CodeEdit 候选范围 | 可选引擎在扩展语言候选中转交显式单行替换范围。普通 Kotlin 标识符在回车和 Shift+Tab 走同一原子编辑，保留后续表达式并可撤销。带反引号的具名参数也可按词替换。官方原版保持其安全边界，未闭合字符串及跨行编辑待验。 [范围实测](../logs/development/stable-4.8-codeedit-completion-range/README.md) |
+| 3.x CodeEdit 带反引号的具名参数 | 函数与注解中只替换经编译器证明的参数名单词，保留完整反引号和其他参数。后台窗口的回车、Shift+Tab、撤销及错型拒绝均已实测。 [带引号标签实测](../logs/development/stable-4.8-codeedit-quoted-label/README.md) |
 | 3.x CodeEdit 键盘补全 | 后台真实窗口的输入队列通过候选请求、选择、回车确认、撤销、取消和 Shift+Tab 词尾替换。词中拒绝与磁盘保全通过。正式版原生候选仍缺少逐项替换范围。 [补全实测](../logs/development/stable-4.8-codeedit-completion/README.md) |
 | 运行时 Control 提示框 | Kotlin 和 C# 用同一窗口驱动验证局部坐标、原文与翻译、拒绝、移出及释放。三种 Metal 帧及恢复底图通过，官方双引擎无头行为一致。 [提示框对照](../logs/development/stable-4.8-metal-control-tooltip/README.md) |
 | Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。XR VRS 等待支持设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |

@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativequotedcompletion":
+		_kotlin_native_quoted_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativecompletion":
 		_kotlin_native_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehover":
@@ -10751,6 +10753,76 @@ func _confirm_native_interior(editor: CodeEdit, interior: String, key: Key, shif
 	var undone := editor.text == interior
 	print("EDITOR_NATIVE_COMPLETION_RANGE shifted=", shifted, " candidate=", choice, " exact=", exact, " undone=", undone)
 	return exact and undone
+
+func _request_quoted_completion(editor: CodeEdit, source: String) -> void:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(1)
+	editor.set_caret_column(editor.get_line(1).find("OLD"))
+	_completion_key(editor, KEY_SPACE, true)
+
+func _kotlin_native_quoted_completion() -> void:
+	await _frames(15)
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
+	_check(indexed, "initial quoted completion scan did not finish")
+	if not indexed:
+		print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var saved := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	EditorInterface.set_main_screen_editor("Script")
+	await _frames(20)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and editor.is_visible_in_tree(), "quoted completion needs visible CodeEdit")
+	if editor != null and editor.is_visible_in_tree():
+		var original := editor.text
+		editor.grab_focus()
+		await _frames(3)
+		_check(editor.get_viewport().gui_get_focus_owner() == editor, "quoted completion has no local focus")
+		var ranges := editor.has_method("supports_single_line_completion_edits")
+		var call_source := "package test.project\nfun inspect() = audit.labels.trace(\"🧪\", `search keOLD tail` = \"kept\", count = 7)\n"
+		var annotation := "package test.project\n@audit.labels.WindowTag(`search keOLD tail` = \"kept\") fun inspect() = 0\n"
+		if ranges:
+			for row in [["call_enter", call_source, KEY_ENTER, false],
+					["call_replace", call_source, KEY_TAB, true], ["annotation", annotation, KEY_ENTER, false]]:
+				_request_quoted_completion(editor, row[1])
+				var offered := await _until_ms(func(): return _completion_names(editor) == ["keys"], 16000)
+				var exact := false
+				var undone := false
+				if offered:
+					if row[0] == "call_enter":
+						await RenderingServer.frame_post_draw
+						var image := editor.get_window().get_texture().get_image()
+						var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+						_check(image != null and image.save_png(directory.path_join("editor-codeedit-quoted.png")) == OK,
+							"could not save quoted completion render")
+					_completion_key(editor, row[2], false, false, row[3])
+					await _frames(2)
+					exact = editor.text == String(row[1]).replace("keOLD", "keys")
+					_completion_key(editor, KEY_Z, false, true)
+					await _frames(2)
+					undone = editor.text == row[1]
+				print("EDITOR_NATIVE_QUOTED case=", row[0], " offered=", offered, " exact=", exact, " undone=", undone)
+				_check(offered and exact and undone, "quoted label range failed for " + row[0])
+		var invalid := call_source.replace("count = 7", "count = \"wrong\"") if ranges else call_source
+		_request_quoted_completion(editor, invalid)
+		var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 6000)
+		var unchanged := editor.text == invalid and FileAccess.get_file_as_string(path) == saved
+		print("EDITOR_NATIVE_QUOTED mode=", "range" if ranges else "legacy", " refused=", not leaked, " preserved=", unchanged)
+		_check(not leaked and unchanged, "quoted label did not refuse the unsupported call")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == saved,
+			"quoted completion touched the saved script")
+	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_native_hover() -> void:
 	await _frames(15)
