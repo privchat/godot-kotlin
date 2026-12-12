@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatecallcompletion":
+		_kotlin_native_string_completion.call_deferred(false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativerichstringcompletion":
 		_kotlin_native_string_completion.call_deferred(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativestringcompletion":
@@ -10828,7 +10830,7 @@ func _kotlin_native_quoted_completion() -> void:
 	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_native_string_completion(rich := false) -> void:
+func _kotlin_native_string_completion(rich := false, calls := false) -> void:
 	await _frames(15)
 	var filesystem := EditorInterface.get_resource_filesystem()
 	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
@@ -10869,6 +10871,14 @@ func _kotlin_native_string_completion(rich := false) -> void:
 			positives = [["multi", multi, KEY_ENTER, false, 2], ["multi_extra", extra, KEY_TAB, true, 2],
 				["multi_raw", multi_raw, KEY_TAB, true, 3], ["member", member, KEY_ENTER, false, 3],
 				["safe_member", safe, KEY_TAB, true, 3]]
+		var named_call := "package test.project\nclass Actor { fun playerName(bonus: Int, label: String) = label + bonus; fun playerName(bonus: String, label: Int) = bonus + label }\nval actor = Actor()\nfun inspect() = \"🧪 Hi ${actor.playerNaOLD(bonus = 7, label = \"ok\").length + 1} tail\"\n"
+		var safe_call := "package test.project\nclass Actor { fun playerName(bonus: Int) = bonus + 1 }\nval actor: Actor? = null\nfun inspect() = \"\"\"🧪 Safe ${actor?.playerNaOLD(7) ?: 0} tail\"\"\"\n"
+		var operation := "package test.project\nclass Actor(val playerName: Int)\nval actor = Actor(2)\nfun inspect() = \"\"\"🧪 Total ${(actor.playerNaOLD + 7) * 2} tail\"\"\"\n"
+		var ambiguous := "package test.project\nclass Actor { fun playerName(count: Int = 1) = count; fun playerName(count: Long = 2L) = count }\nval actor = Actor()\nfun inspect() = \"🧪 Hi ${actor.playerNaOLD()} tail\"\n"
+		var quoted_text := "package test.project\nclass Actor { fun render(text: String) = text; val playerName = \"Ada\" }\nval actor = Actor()\nfun inspect() = \"🧪 Hi ${actor.render(\"actor.playerNaOLD\")} tail\"\n"
+		if calls:
+			positives = [["named_call", named_call, KEY_ENTER, false, 3], ["safe_call", safe_call, KEY_TAB, true, 3],
+				["operation", operation, KEY_ENTER, false, 3]]
 		for row in positives:
 			editor.cancel_code_completion()
 			editor.text = row[1]
@@ -10879,11 +10889,12 @@ func _kotlin_native_string_completion(rich := false) -> void:
 			var exact := false
 			var undone := false
 			if offered:
-				if row[0] in ["open_enter", "multi_raw"]:
+				if row[0] in ["open_enter", "multi_raw", "named_call"]:
 					await RenderingServer.frame_post_draw
 					var image := editor.get_window().get_texture().get_image()
 					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
-					_check(image != null and image.save_png(directory.path_join("editor-codeedit-rich-string.png" if rich else "editor-codeedit-string.png")) == OK,
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-call.png" if calls else
+							"editor-codeedit-rich-string.png" if rich else "editor-codeedit-string.png")) == OK,
 						"could not save string completion render")
 				_completion_key(editor, row[2], false, false, row[3])
 				await _frames(2)
@@ -10902,6 +10913,10 @@ func _kotlin_native_string_completion(rich := false) -> void:
 			var wrong_receiver := member.replace("Actor(\"Ada\")", "3")
 			var below_threshold := multi.replace("$$playerNaOLD", "$playerNaOLD")
 			negatives = [["below_threshold", below_threshold, 2], ["wrong_receiver", wrong_receiver, 3]]
+		if calls:
+			var wrong_argument := named_call.replace("bonus = 7", "bonus = true")
+			negatives = [["wrong_argument", wrong_argument, 3], ["ambiguous", ambiguous, 3],
+				["quoted_text", quoted_text, 3]]
 		for row in negatives:
 			editor.cancel_code_completion()
 			editor.text = row[1]

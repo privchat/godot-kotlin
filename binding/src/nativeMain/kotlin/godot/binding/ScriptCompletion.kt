@@ -332,6 +332,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
     private var index = 0
     private var templateLookup = false
     private var findingSimpleEntry = false
+    private var bracedCaretDepth = -1
     private var simpleEntry: SimpleStringEntry? = null
 
     fun simpleCompletionEntry(): SimpleStringEntry? {
@@ -369,7 +370,10 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                 source.startsWith("\"\"\"", index) -> if (!quoted("\"\"\"", depth)) return false
                 source[index] in "\"'`" -> if (!quoted(source[index].toString(), depth)) return false
                 interpolation -> {
-                    if (index == lookupCaret) templateLookup = true
+                    if (index == lookupCaret) {
+                        templateLookup = true
+                        if (findingSimpleEntry) bracedCaretDepth = depth
+                    }
                     val character = source[index]
                     hide()
                     if (character == '{') braces++
@@ -399,27 +403,18 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         return cursor
     }
 
-    private fun bracedCompletionEntry(opening: Int): SimpleStringEntry? {
-        var start = skipHorizontal(opening + 1)
-        var member = false
-        while (start < lookupCaret) {
-            var end = start
-            while (end < source.length && (end == lookupCaret || source[end].isIdentifierPart())) end++
-            if (end == start) return null
-            val next = skipHorizontal(end)
-            if (lookupCaret < end) {
-                return if (source.getOrNull(next) == '}') SimpleStringEntry(start, end, braced = true, member = member)
-                else null
-            }
-            val dotLength = when {
-                source.startsWith("?.", next) -> 2
-                source.getOrNull(next) == '.' -> 1
-                else -> return null
-            }
-            start = skipHorizontal(next + dotLength)
-            member = true
-        }
-        return null
+    private fun bracedCompletionEntry(opening: Int, closing: Int): SimpleStringEntry? {
+        if (lookupCaret !in (opening + 1) until closing) return null
+        var start = lookupCaret
+        while (start > opening + 1 && source[start - 1].isIdentifierPart()) start--
+        if (start == lookupCaret) return null
+        var end = lookupCaret + 1
+        while (end < closing && source[end].isIdentifierPart()) end++
+        var before = start - 1
+        while (before > opening && source[before] in " \t") before--
+        if (source[before] == '.') return SimpleStringEntry(start, end, braced = true, member = true)
+        if (skipHorizontal(opening + 1) != start || skipHorizontal(end) != closing) return null
+        return SimpleStringEntry(start, end, braced = true)
     }
 
     private fun quoted(delimiter: String, depth: Int): Boolean {
@@ -458,11 +453,12 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                     while (source.getOrNull(index) == '$') hide()
                     if (index - runStart >= threshold) {
                         if (source.getOrNull(index) == '{') {
-                            if (supportsEntry) {
-                                entry = bracedCompletionEntry(index) ?: entry
-                            }
+                            val opening = index
                             hide()
                             if (!scan(true, depth + 1)) return false
+                            if (supportsEntry && bracedCaretDepth == depth + 1) {
+                                entry = bracedCompletionEntry(opening, index - 1) ?: entry
+                            }
                         } else {
                             val nameStart = index
                             while (index < source.length &&

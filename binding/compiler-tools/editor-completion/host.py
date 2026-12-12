@@ -1674,13 +1674,17 @@ def template_member_completions(source_text, sources, output, env, prefix, compl
     if not complete_scope or coverage or not IDENTIFIER.fullmatch(prefix) or source_text.count(TEMPLATE_MEMBER_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(TEMPLATE_MEMBER_MARKER)
-    property_name = re.compile(r"(?<!\w)(?:val|var)\s+(" + re.escape(prefix) + r"\w+)")
+    call, _ = authored_call_arguments(after)
+    declaration = (r"\bfun\s+[^(){}=;]*?\b(" + re.escape(prefix) + r"\w+)\s*\(" if call
+                   else r"(?<!\w)(?:val|var)\s+(" + re.escape(prefix) + r"\w+)")
+    candidate = re.compile(declaration)
     names = set()
     for source in sources:
-        names.update(property_name.findall(anchor_source_text(source.read_text(encoding="utf-8"))))
+        names.update(candidate.findall(anchor_source_text(source.read_text(encoding="utf-8"))))
         if len(names) > BARE_EXPRESSION_CANDIDATES:
             return "- false false"
-    return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources, kinds=("4",))
+    kinds = ("1",) if call else ("4",)
+    return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources, kinds=kinds)
 
 
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,

@@ -4,7 +4,7 @@
 
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
-- Godot 4.8-stable 的后台窗口已验收 CodeEdit 键盘补全。可选引擎支持普通标识符和带反引号具名参数的范围编辑，以及未闭合普通字符串、原始字符串、多美元模板和编译器已证明的属性读取。确认、取消、撤销及草稿保全通过。 [窗口与编译器证据](../logs/development/stable-4.8-codeedit-rich-template/README.md)
+- Godot 4.8-stable 的后台窗口已验收 CodeEdit 键盘补全。可选引擎支持普通标识符和带反引号具名参数的范围编辑，以及未闭合普通字符串、原始字符串、多美元模板和编译器已证明的成员调用及属性读取。确认、取消、撤销及草稿保全通过。 [多美元模板](../logs/development/stable-4.8-codeedit-rich-template/README.md) · [成员调用](../logs/development/stable-4.8-codeedit-template-call/README.md)
 
 - 超预算项目的 if／when 分支先执行一条已证明的调用再返回函数值时，CodeEdit 可准确定位 Int 重载。前置调用实参错型或候选缺失时拒绝，草稿与磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-branch-call-numeric-watch-dictionary/manifest.json)
 
