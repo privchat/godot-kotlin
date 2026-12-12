@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| MovieWriter 编辑器文件过滤项 | 可选引擎打开项目设置时刷新格式。真实 Metal 编辑器经通用脚本探针对照注册前、注册后与释放后三次打开的文件选择器。 [窗口证据](../logs/development/stable-4.8-movie-writer-editor-filters/README.md) |
 | MovieWriter 脚本录制 | 可选引擎允许 Kotlin 和 C# autoload 注册录制器，在真实 Metal 窗口对照四帧画面、交错立体声音频、写完及释放。原生 AVI 回归通过。 [录制产物对照](../logs/development/stable-4.8-script-movie-writer/README.md) |
 | Inspector 资源悬停 | 可选引擎在真实后台窗口显示 Kotlin 资源路径与类型，指针静止时随替换刷新，清空时关闭。未修复版复现旧提示残留。 [窗口对照](../logs/development/stable-4.8-inspector-resource-hover/README.md) |
 | XR VRS Metal rate map | 模拟 XR 接口经真实 Forward Mobile 路径交付格式与 RID。Kotlin／C# 六帧一致，错格式与空 RID 保持基准。可选引擎修复 attachment 释放告警，Vulkan 和真机 XR 待验。 [双语窗口证据](../logs/development/stable-4.8-xr-vrs-metal/README.md) |

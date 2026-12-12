@@ -1,0 +1,18 @@
+--- a/editor/settings/project_settings_editor.cpp
++++ b/editor/settings/project_settings_editor.cpp
+@@ -68,6 +68,7 @@
+ #endif
+ 
+ 	_add_feature_overrides();
++	MovieWriter::set_extensions_hint();
+ 	general_settings_inspector->update_category_list();
+ 	set_process_shortcut_input(true);
+ 
+@@ -889,6 +890,4 @@
+ 	import_defaults_editor = memnew(ImportDefaultsEditor);
+ 	import_defaults_editor->set_name(TTRC("Import Defaults"));
+ 	tab_container->add_child(import_defaults_editor);
+-
+-	MovieWriter::set_extensions_hint(); // ensure extensions are properly displayed.
+-}
++}

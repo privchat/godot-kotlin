@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "runs": {
+    "before": {
+      "passed": true,
+      "exit": 1,
+      "filters": {
+        "initial": [
+          "*.avi",
+          "*.ogv",
+          "*.png"
+        ],
+        "registered": [
+          "*.avi",
+          "*.ogv",
+          "*.png"
+        ],
+        "released": [
+          "*.avi",
+          "*.ogv",
+          "*.png"
+        ]
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=1",
+      "screenshots": {
+        "initial": "8274a0abce4c91cbf5fb1838714a28f20bbdce9b7e8a42b7b85a31e1902792dd",
+        "released": "8274a0abce4c91cbf5fb1838714a28f20bbdce9b7e8a42b7b85a31e1902792dd",
+        "registered": "8274a0abce4c91cbf5fb1838714a28f20bbdce9b7e8a42b7b85a31e1902792dd"
+      },
+      "binary_sha256": "9f1a117739e7b46e5cc0d68690959784445014a83ca16da30cc1bfa93d32627c"
+    },
+    "after": {
+      "passed": true,
+      "exit": 0,
+      "filters": {
+        "initial": [
+          "*.avi",
+          "*.ogv",
+          "*.png"
+        ],
+        "registered": [
+          "*.avi",
+          "*.kcap",
+          "*.ogv",
+          "*.png"
+        ],
+        "released": [
+          "*.avi",
+          "*.ogv",
+          "*.png"
+        ]
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial": "446262232d92554a866661c0c241d51043d9e70b0f5da4ad71924996d7939e83",
+        "released": "446262232d92554a866661c0c241d51043d9e70b0f5da4ad71924996d7939e83",
+        "registered": "a8e3168753d59951ead061087b2b06545922a8aab59157aa13ae49de6d54bde5"
+      },
+      "binary_sha256": "5fe865482da09ee0ba78f6c2f96af3b64d4329a08c39ec23b4191592aadcd07d"
+    }
+  }
+}
