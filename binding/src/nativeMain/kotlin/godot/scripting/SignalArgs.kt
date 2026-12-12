@@ -9,6 +9,18 @@ import godot.binding.unwrapGodotObject
 import godot.binding.unwrapNode
 import godot.binding.unwrapNode2D
 import godot.binding.unwrapRefCounted
+import godot.gdext.GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+private fun SArg.packedBytesOrNull(): PackedByteArray? {
+    val packed = this as? SArg.Items ?: return null
+    if (packed.packedType != GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) return null
+    return PackedByteArray(packed.values.map { item ->
+        val value = (item as? CValue.Number)?.value ?: return null
+        if (value !in 0L..255L) return null
+        value.toUByte()
+    })
+}
 
 /**
  * The arguments of one signal emission, as a connected Kotlin handler sees them.
@@ -84,6 +96,12 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
     fun rid(index: Int): RID {
         val argument = values.getOrNull(index)
         return if (argument is SArg.Rid) RID(argument.id) else refused(index, "RID", argument)
+    }
+
+    /** An exact PACKED_BYTE_ARRAY snapshot, including an empty payload. A plain ARRAY is refused. */
+    fun packedByteArray(index: Int): PackedByteArray {
+        val argument = values.getOrNull(index)
+        return argument?.packedBytesOrNull() ?: refused(index, "PACKED_BYTE_ARRAY", argument)
     }
 
     /** P2-10 — a `NODE_PATH` argument. */

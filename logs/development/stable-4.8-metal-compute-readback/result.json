@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "versions": {
+    "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+    "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d"
+  },
+  "binaries": {
+    "kotlin": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8"
+  },
+  "kotlin_dylib_sha256": "6244f5d2fa4d66eff924694fe65a9da9429c65a71c433c865fab8c1d875709a7",
+  "runs": {
+    "mobile-kotlin": {
+      "passed": true,
+      "exit": 0,
+      "device": [
+        "COMPUTE_DEVICE Apple M3 Max (Apple9)"
+      ],
+      "trace": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_LIFETIME released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "mobile-csharp": {
+      "passed": true,
+      "exit": 0,
+      "device": [
+        "COMPUTE_DEVICE Apple M3 Max (Apple9)"
+      ],
+      "trace": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_LIFETIME released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "forward_plus-kotlin": {
+      "passed": true,
+      "exit": 0,
+      "device": [
+        "COMPUTE_DEVICE Apple M3 Max (Apple9)"
+      ],
+      "trace": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_LIFETIME released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "forward_plus-csharp": {
+      "passed": true,
+      "exit": 0,
+      "device": [
+        "COMPUTE_DEVICE Apple M3 Max (Apple9)"
+      ],
+      "trace": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_LIFETIME released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    }
+  }
+}
