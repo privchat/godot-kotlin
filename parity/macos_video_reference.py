@@ -25,6 +25,7 @@ SCRIPT_CASES = {
     "visual-shader": ("visual-shader-code", "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"),
     "render-texture": ("render-texture-clear", "kotlin_render_texture_clear.kt", "RenderTextureClearReference.cs"),
     "volume-texture": ("texture-volume-handoff", "kotlin_volume_slice_handoff.kt", "VolumeSliceHandoffReference.cs"),
+    "shader-default-texture": ("shader-default-texture-clear", "kotlin_shader_default_texture_render.kt", "ShaderDefaultTextureRenderReference.cs"),
 }
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
@@ -41,6 +42,16 @@ VOLUME_TRACE = [
     "typed=true artifact=true caller_live=true released=true texture_active=true"
     for round_ in range(3)
 ] + ["TEXTURE_VOLUME_HANDOFF_END disposed=true", "TEXTURE_VOLUME_HANDOFF_RESULT failures=0"]
+SHADER_DEFAULT_TRACE = ["SHADER_DEFAULT_SHARED initial=true assigned=true isolated=true rebound=true reverse=true released=true",
+                        "SHADER_DEFAULT_RESULT failures=0"]
+SHADER_DEFAULT_PIXELS = {
+    "initial": ("ffffffff", "ffffffff"),
+    "assigned": ("ff0000ff", "00ff00ff"),
+    "cleared_first": ("ffffffff", "00ff00ff"),
+    "rebound": ("0000ffff", "00ff00ff"),
+    "cleared_second": ("0000ffff", "ffffffff"),
+    "released": ("00000000", "00000000"),
+}
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 TOOLTIP_TRACE = [
@@ -57,6 +68,11 @@ def version(engine, expected):
     return observed
 
 
+def driver_path(case):
+    directory = SCRIPT_CASES[case][0]
+    return ROOT / "parity" / directory / ("render.gd" if case == "shader-default-texture" else "probe.gd")
+
+
 def stage_csharp(project, packages, case):
     for folder in ("scripts", "scene"):
         (project / folder).mkdir(parents=True)
@@ -68,11 +84,11 @@ def stage_csharp(project, packages, case):
         '</packageSources></configuration>\n'
     )
     if case in SCRIPT_CASES:
-        directory, kotlin, reference = SCRIPT_CASES[case]
+        _, kotlin, reference = SCRIPT_CASES[case]
         shutil.copy2(SOURCE / "scripts" / reference, project / "scripts")
         if case in {"stylebox", "visual-shader"}:
             shutil.copy2(SOURCE / "scripts" / "BuildProfileLifetime.cs", project / "scripts")
-        source = (ROOT / "parity" / directory / "probe.gd").read_text()
+        source = driver_path(case).read_text()
         (project / f"{case}-probe.gd").write_text(source.replace(kotlin, reference))
         if case == "tooltip":
             set_tooltip_delay(project)
@@ -182,6 +198,14 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
                     and len({row["rgba"] for row in images.values()}) == 3 and lifetime == expected_lifetime)
         passed = bool(clean and behavior == VOLUME_TRACE and (rendered if gpu else not frames and not lifetime))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "lifetime": lifetime, "images": images}
+    if case == "shader-default-texture":
+        behavior = prefixed(output, "SHADER_DEFAULT_SHARED ") + prefixed(output, "SHADER_DEFAULT_RESULT ")
+        fields = {step: f"left={left} right={right} matches=true"
+                  for step, (left, right) in SHADER_DEFAULT_PIXELS.items()}
+        frames, images = exact_frames(output, shot_dir, "SHADER_DEFAULT_GPU", fields)
+        rendered = len(frames) == len(images) == len({row["rgba"] for row in images.values()}) == len(fields)
+        passed = bool(clean and behavior == SHADER_DEFAULT_TRACE and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -223,7 +247,8 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    if args.case in {"stylebox", "visual-shader", "render-texture", "volume-texture"}:
+    image_cases = {"stylebox", "visual-shader", "render-texture", "volume-texture", "shader-default-texture"}
+    if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
         if signature != 0:
@@ -243,8 +268,7 @@ def main():
         kotlin = scratch / "kotlin"
         subprocess.run(["cp", "-cR", ROOT / "test-project", kotlin], check=True)
         if args.case in SCRIPT_CASES:
-            directory = SCRIPT_CASES[args.case][0]
-            shutil.copy2(ROOT / "parity" / directory / "probe.gd", kotlin / f"{args.case}-probe.gd")
+            shutil.copy2(driver_path(args.case), kotlin / f"{args.case}-probe.gd")
             if args.case == "tooltip":
                 set_tooltip_delay(kotlin)
         csharp = scratch / "csharp"
@@ -287,7 +311,8 @@ def main():
             shot_dir.mkdir(exist_ok=True)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES):
+            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
+                        *SHADER_DEFAULT_PIXELS):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -300,7 +325,7 @@ def main():
     device_matches = device_matches and any(metal_label in row for row in results["kotlin"]["metal_device"])
     frame_matches = args.case != "tooltip" or all(
         results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
-    if args.case in {"stylebox", "visual-shader", "render-texture", "volume-texture"}:
+    if args.case in image_cases:
         official_behavior_matches &= results["official_kotlin"]["behavior"] == results["kotlin"]["behavior"]
         frame_matches = results["csharp"]["images"] == results["kotlin"]["images"]
     passed = (all(result["passed"] for result in results.values()) and difference is None
@@ -316,7 +341,8 @@ def main():
               "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None,
               "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None,
               "render_texture_frame_matches": frame_matches if args.case == "render-texture" else None,
-              "volume_texture_frame_matches": frame_matches if args.case == "volume-texture" else None}
+              "volume_texture_frame_matches": frame_matches if args.case == "volume-texture" else None,
+              "shader_default_texture_frame_matches": frame_matches if args.case == "shader-default-texture" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")

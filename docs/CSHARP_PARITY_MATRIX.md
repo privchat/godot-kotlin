@@ -11,6 +11,7 @@
 | 3.x 编辑器扩展与 VCS | 无头回归覆盖原生合并审核面板、编辑器 Dock 布局的保存和恢复，以及官方 .NET 下的三种 Pull 程序集重建结果。 |
 | 5.x 调试 | Godot 编辑器无头断点专项通过。 |
 | 7.x macOS 导出 | 标准 Debug／Release 各通过 65 个 ARM64 包内探针，两档 PCK 一致。自定义 Kotlin Pack 双档从空目录运行通过。 |
+| Shader 默认采样器数组 | 同一运行时材质从两个槽采样。Kotlin 与 C# 在官方引擎无头验证绑定与生命周期，在 Metal Mobile 和 Forward+ 验证初始、设置、独立清空、重新绑定与释放，六帧逐像素一致。 [着色器纹理对照](../logs/development/stable-4.8-shader-default-texture-metal/README.md) |
 | 3.x 原生窗口与 5.x 调试 | 同提交源码的后台窗口构建通过单击、拖放、原生菜单回调和断点槽三轮调试。系统指针悬停与发行包 LaunchServices 仍待独立会话。 [窗口实测](../logs/development/stable-4.8-passive-desktop/README.md) |
 | 3.x Gizmo 手柄 | 真实 Metal 3D 编辑器视口测得 Kotlin 手柄拖动、提交和取消恢复。官方无头注册与重绘回归通过。 [Gizmo 实测](../logs/development/stable-4.8-gizmo-drag/README.md) |
 | 3.x GridMap 替换菜单 | 4.8-stable 可选引擎允许注册自定义替换动作。Kotlin 动作由原生窗口触发，修改、撤销、重做和菜单清理通过，Metal 画面随格子恢复。官方版安全拒绝注册。 [GridMap 实测](../logs/development/stable-4.8-gridmap-replacements/README.md) |

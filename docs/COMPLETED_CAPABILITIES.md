@@ -4,6 +4,8 @@
 
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
+- Metal Mobile 与 Forward+ 已验收 Shader 采样器数组的默认纹理，逐槽设置、重复清空、重新绑定和释放。Kotlin 与 C# 每个后端的六帧一致，官方双引擎无头同时通过。 [着色器纹理验收](../logs/development/stable-4.8-shader-default-texture-metal/README.md)
+
 - Godot 4.8-stable 的后台窗口已验收 CodeEdit 键盘补全。可选引擎支持普通标识符和带反引号具名参数的范围编辑，以及未闭合普通字符串、原始字符串、多美元模板和编译器已证明的成员调用及属性读取。确认、取消、撤销及草稿保全通过。 [多美元模板](../logs/development/stable-4.8-codeedit-rich-template/README.md) · [成员调用](../logs/development/stable-4.8-codeedit-template-call/README.md)
 
 - Kotlin 多行字符串模板可补全换行后的标识符、属性和空安全调用。真实 CodeEdit 窗口验收确认与撤销，保留缩进、换行、多行实参和磁盘源码。表达式内的行注释、块注释及嵌套块注释也通过确认与撤销。 [多行模板验收](../logs/development/stable-4.8-codeedit-template-continuation/README.md) · [注释边界验收](../logs/development/stable-4.8-codeedit-template-comments/README.md)
