@@ -11,6 +11,18 @@ import tempfile
 import editor_tooling as probe
 
 
+def prepare_indexed_hover_project(project):
+    probe.prepare_analysis_project(project)
+    scripts = project / "scripts"
+    (scripts / "HoverMembers.kt").write_text(
+        "package sdk.editor.hover\n"
+        "class FirstReceiver { fun hoverTarget(): Int = 1 }\n"
+        "class SecondReceiver { fun hoverTarget(): Int = 2 }\n"
+        "fun currentReceiver(): ReceiverType = TODO()\n"
+    )
+    (scripts / "HoverTypes.kt").write_text("package sdk.editor.hover\ntypealias ReceiverType = FirstReceiver\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
@@ -23,19 +35,12 @@ def main():
         subprocess.run(["cp", "-cR", probe.ROOT / "tools/Godot.app", app], check=True)
         (scratch / "_sc_").touch()
         project = scratch / "project"
-        probe.prepare_analysis_project(project)
+        prepare_indexed_hover_project(project)
         scripts = project / "scripts"
         declarations = scripts / "HoverMembers.kt"
-        declarations.write_text(
-            "package sdk.editor.hover\n"
-            "class FirstReceiver { fun hoverTarget(): Int = 1 }\n"
-            "class SecondReceiver { fun hoverTarget(): Int = 2 }\n"
-            "fun currentReceiver(): ReceiverType = TODO()\n"
-        )
         declarations_digest = hashlib.sha256(declarations.read_bytes()).hexdigest()
         dependency = scripts / "HoverTypes.kt"
-        original_type = "package sdk.editor.hover\ntypealias ReceiverType = FirstReceiver\n"
-        dependency.write_text(original_type)
+        original_type = dependency.read_text()
         env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
         env.update(GODOT_KOTLIN_EDITOR_PROBE="kindexedhoverinvalidation",
                    GODOT_KOTLIN_HOVER_INVALIDATION_MODE=args.mode,

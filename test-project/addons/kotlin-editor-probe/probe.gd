@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehover":
+		call_deferred("_kotlin_native_hover")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletiondelivery":
 		call_deferred("_kotlin_indexed_completion_delivery")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionrefresh":
@@ -10574,6 +10576,92 @@ fun inspect(): String = shared
 	print("KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT failures=", failures)
 	get_tree().quit(failures)
 
+func _kotlin_hover_text(editor: CodeEdit) -> String:
+	var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+	if panel == null or panel.get_child_count() != 1:
+		return ""
+	var label := panel.get_child(0) as Label
+	return label.text if label != null else ""
+
+func _kotlin_native_hover() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var saved := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	EditorInterface.set_main_screen_editor("Script")
+	await _frames(20)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and editor.is_visible_in_tree(), "native hover needs an on-screen CodeEdit")
+	if editor != null and editor.is_visible_in_tree():
+		var original := editor.text
+		var source := "package test.project\nimport sdk.editor.hover.currentReceiver\nfun inspect() = currentReceiver().hoverTarget()\n"
+		editor.text = source
+		editor.set_caret_line(0, false)
+		editor.scroll_vertical = 0
+		var filesystem := EditorInterface.get_resource_filesystem()
+		_check(await _until_ms(func(): return not filesystem.is_scanning(), 5000), "initial hover scan did not finish")
+		_check(await _until_ms(func(): return editor.symbol_tooltip_on_hover, 5000), "Kotlin did not enable CodeEdit hover")
+		await _frames(3)
+		var column := editor.get_line(2).find("hoverTarget") + 2
+		var glyph := editor.get_rect_at_line_column(2, column)
+		_check(glyph.size.x > 0 and glyph.size.y > 0, "hover token glyph is outside the editor")
+		var window := editor.get_window()
+		var transform := editor.get_global_transform_with_canvas()
+		var target := transform * Vector2(glyph.get_center())
+		var away := transform * Vector2(editor.size.x - 30, editor.size.y - 30)
+		var first_tooltip := func(): return _kotlin_hover_text(editor).ends_with("HoverMembers.kt:2")
+		var hidden := func(): return _kotlin_hover_text(editor).is_empty()
+		_send_native_pointer(window, InputEventMouseMotion.new(), target)
+		var first := await _until_ms(first_tooltip, 18000)
+		if first:
+			await RenderingServer.frame_post_draw
+			var shot_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+			var image := window.get_texture().get_image()
+			_check(image != null and image.save_png(shot_dir.path_join("editor-codeedit-hover.png")) == OK,
+				"could not capture CodeEdit's rendered tooltip")
+		_send_native_pointer(window, InputEventMouseMotion.new(), away)
+		var moved_away := await _until_ms(hidden, 2000)
+		_send_native_pointer(window, InputEventMouseMotion.new(), target)
+		var reopened := await _until_ms(first_tooltip, 18000)
+
+		var dependency := "res://scripts/HoverTypes.kt"
+		var old_type := FileAccess.get_file_as_string(dependency)
+		var changed := FileAccess.open(dependency, FileAccess.WRITE)
+		var written := changed != null and old_type.contains("FirstReceiver")
+		if changed != null:
+			changed.store_string(old_type.replace("FirstReceiver", "SecondReceiver"))
+			changed.close()
+		var filesystem_events := [0]
+		var on_filesystem_changed := func(): filesystem_events[0] += 1
+		filesystem.filesystem_changed.connect(on_filesystem_changed)
+		filesystem.scan()
+		var scanned := await _until_ms(func(): return filesystem_events[0] > 0 and not filesystem.is_scanning(), 8000)
+		var cleared := await _until_ms(hidden, 2000)
+		_send_native_pointer(window, InputEventMouseMotion.new(), away)
+		await _frames(2)
+		_send_native_pointer(window, InputEventMouseMotion.new(), target)
+		var fresh := await _until_ms(func(): return _kotlin_hover_text(editor).ends_with("HoverMembers.kt:3"), 18000)
+		var unchanged := editor.text == source and FileAccess.get_file_as_string(path) == saved
+		var restore := FileAccess.open(dependency, FileAccess.WRITE)
+		_check(restore != null, "could not restore hover dependency")
+		if restore != null:
+			restore.store_string(old_type)
+			restore.close()
+		filesystem.filesystem_changed.disconnect(on_filesystem_changed)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close hover tab")
+		await _frames(3)
+		print("EDITOR_NATIVE_HOVER first=", first, " moved_away=", moved_away, " reopened=", reopened,
+			" changed=", written and scanned, " cleared=", cleared, " fresh=", fresh, " unchanged=", unchanged)
+		_check(first and moved_away and reopened and written and scanned and cleared and fresh and unchanged,
+			"CodeEdit pointer hover, dependency invalidation or buffer preservation failed")
+	print("EDITOR_NATIVE_HOVER_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 func _kotlin_indexed_hover_invalidation() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -10592,12 +10680,7 @@ func _kotlin_indexed_hover_invalidation() -> void:
 		var old_type := FileAccess.get_file_as_string(dependency)
 		var declarations := "res://scripts/HoverMembers.kt"
 		var old_declarations := FileAccess.get_file_as_string(declarations)
-		var tooltip_text := func() -> String:
-			var panel := editor.get_node_or_null("KotlinSymbolTooltip")
-			if panel == null or panel.get_child_count() != 1:
-				return ""
-			var label := panel.get_child(0) as Label
-			return label.text if label != null else ""
+		var tooltip_text := _kotlin_hover_text.bind(editor)
 		var filesystem := EditorInterface.get_resource_filesystem()
 		var idle := await _until_ms(func(): return not filesystem.is_scanning(), 5000)
 		_check(idle, "initial project filesystem scan did not finish")

@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 
 from filesystem_editor import kotlin_ledger_balanced, prepare_kotlin_tooltip
+from editor_hover_invalidation import prepare_indexed_hover_project
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).with_name("macos-passive")
@@ -32,7 +33,7 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
-EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections")
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover")
 
 
 def sha256(path):
@@ -75,6 +76,15 @@ def run_case(watcher, engine, project, name, environment, log):
                            GODOT_KOTLIN_SHOT_DIR=str(log.parent))
         markers = ("EDITOR_GIZMO_DRAG_SETUP attached=true", "EDITOR_GIZMO_DRAG_STATE commit=true second=true restored=true",
                    "callbacks=true removed=true balanced=true", "EDITOR_GIZMO_DRAG_RESULT failures=0")
+    elif name == "codeedit-hover":
+        command = [*common, "--editor", "--single-window", "--quit-after", "4800"]
+        environment = {key: value for key, value in environment.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
+        environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE="knativehover",
+                           GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
+                           KONAN_DATA_DIR=os.environ.get("KONAN_DATA_DIR", str(Path.home() / ".konan")),
+                           GODOT_KOTLIN_SHOT_DIR=str(log.parent))
+        markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
+                   "EDITOR_NATIVE_HOVER_RESULT failures=0")
     elif name == "connections":
         command = [*common, "--editor", "--quit-after", "4800"]
         environment = dict(environment, GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE="native-connections",
@@ -116,6 +126,10 @@ def run_case(watcher, engine, project, name, environment, log):
         frame = log.parent / "editor-gizmo-drag.png"
         if not frame.is_file() or frame.stat().st_size < 20000:
             missing.append("the Metal editor frame after handle cancellation")
+    if name == "codeedit-hover":
+        frame = log.parent / "editor-codeedit-hover.png"
+        if not frame.is_file() or frame.stat().st_size < 20000:
+            missing.append("the CodeEdit tooltip render")
     if name == "tooltip":
         frame = log.parent / "editor-filesystem-tooltip.png"
         if (output.count("FILESYSTEM_TOOLTIP round=") != 2 or output.count("FILESYSTEM_KOTLIN_TOOLTIP round=") != 2
@@ -219,8 +233,11 @@ def main():
         if "connections" in selected:
             subprocess.run(["cp", "-cR", str(project), str(connections_project)], check=True)
             (connections_project / "scene/editor_gui.tscn").unlink(missing_ok=True)
+        hover_project = scratch / "codeedit-hover"
+        if "codeedit-hover" in selected:
+            prepare_indexed_hover_project(hover_project)
         case_projects = {"gizmo": gizmo_project, "preview": preview, "preview-stop": preview,
-                         "tooltip": tooltip_project, "connections": connections_project}
+                         "tooltip": tooltip_project, "connections": connections_project, "codeedit-hover": hover_project}
         environment = dict(os.environ, HOME=str(scratch / "home"), **{
             PASSIVE: "1", "GODOT_KOTLIN_TEST_OPENER": str(scratch / "external-opens.log"),
         })
