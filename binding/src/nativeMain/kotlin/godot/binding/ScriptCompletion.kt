@@ -8,7 +8,9 @@ internal data class CompletionTarget(
     val compilerSource: String? = null,
     val compilerLookup: CompilerLookup? = null,
     val compilerOnlyCompletion: Boolean = false,
+    val editRange: CompletionEditRange? = null,
 )
+internal data class CompletionEditRange(val line: Int, val start: Int, val end: Int)
 internal data class CompilerLookup(
     val start: Int,
     val end: Int,
@@ -24,6 +26,11 @@ internal data class CompletionLocation(val path: String, val line: Int)
  * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
  * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
  */
+private val supportsCompletionEditRange by lazy {
+    godot.api.ClassDB.classHasMethod(godot.scripting.StringName("CodeEdit"),
+        godot.scripting.StringName("supports_single_line_completion_edits"))
+}
+
 internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false): CompletionTarget? {
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
@@ -85,9 +92,9 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     while (end < code.length && code[end].isIdentifierPart()) end++
     val identifier = code.substring(start, caret) + code.substring(caret + 1, end)
     if (identifier.firstOrNull()?.isDigit() == true || (identifier.isEmpty() && symbol != null)) return null
-    if (symbol == null) {
-        if (end != caret + 1) return null
-    } else if (symbol != identifier) return null
+    val interiorCompletion = symbol == null && end != caret + 1
+    if (interiorCompletion && (!canCompile || start == caret || !supportsCompletionEditRange)) return null
+    if (symbol != null && symbol != identifier) return null
 
     val masked = KotlinEditorSource(code.substring(0, end)).mask()
     if (masked?.get(caret) != '\uFFFF') {
@@ -100,6 +107,13 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         return CompletionTarget(identifier, null, "", compilerSource = code.removeRange(caret, caret + 1),
             compilerLookup = lookup)
     }
+    val prefix = if (interiorCompletion) code.substring(start, caret) else identifier
+    val editRange = if (interiorCompletion) {
+        val lineStart = code.lastIndexOf('\n', start - 1) + 1
+        val from = code.substring(lineStart, start).count { !it.isLowSurrogate() }
+        CompletionEditRange(code.take(lineStart).count { it == '\n' }, from,
+            from + identifier.count { !it.isLowSurrogate() })
+    } else null
     val before = masked.substring(0, start).trimEnd()
     val emptyReceiver = identifier.isEmpty()
     if (emptyReceiver && (!before.endsWith('.') || before.endsWith("..") || !canCompile)) return null
@@ -114,6 +128,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val useSite = marker >= 0 && before.substring(marker + 1) in annotationUseSites
     val dottedAnnotation = symbol == null && before.endsWith('.') && before.hasQualifiedAnnotation()
     if (annotation || dottedAnnotation || (useSite && symbol == null)) {
+        if (interiorCompletion) return null
         val previous = before.getOrNull(marker - 1)
         if (previous?.isIdentifierPart() == true || previous == '`') return null
         if (symbol == null) {
@@ -123,6 +138,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         }
     }
     if (callableReference && symbol == null) {
+        if (interiorCompletion) return null
         if (!canCompile) return null
         val source = code.substring(0, start) + CALLABLE_REFERENCE_COMPLETION_MARKER + code.substring(end)
         return CompletionTarget(identifier, null, before, compilerSource = source, compilerOnlyCompletion = true)
@@ -144,12 +160,13 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val exactSource = lookup?.let { code.removeRange(caret, caret + 1) }
     val argumentLabel = canCompile && symbol == null && (before.endsWith('(') || before.endsWith(',')) &&
         KotlinEditorSource(suffix).mask()?.trimStart()?.let { it.startsWith('=') && !it.startsWith("==") } == true
+    if (interiorCompletion && (argumentLabel || trailingLambda)) return null
     if (!before.endsWith('.')) {
         val source = exactSource ?: if (canCompile && symbol == null) {
             code.substring(0, start) + BARE_EXPRESSION_COMPLETION_MARKER + code.substring(end)
         } else null
-        return CompletionTarget(identifier, null, before, compilerSource = source, compilerLookup = lookup,
-            compilerOnlyCompletion = argumentLabel || trailingLambda)
+        return CompletionTarget(prefix, null, before, compilerSource = source, compilerLookup = lookup,
+            compilerOnlyCompletion = argumentLabel || trailingLambda, editRange = editRange)
     }
     val safeCall = before.endsWith("?.")
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()
@@ -162,8 +179,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     } else null
     // The FIR checker does not need a receiver grammar. Keep qualified requests even when the fast
     // path cannot parse a trailing lambda, a generic function call, or another valid Kotlin receiver.
-    return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
-        safeCall, compilerSource, lookup, compilerOnlyCompletion = trailingLambda || emptyReceiver)
+    return CompletionTarget(prefix, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
+        safeCall, compilerSource, lookup, compilerOnlyCompletion = trailingLambda || emptyReceiver, editRange = editRange)
 }
 
 // Preserve an authored lambda before asking FIR for receiver candidates. The host

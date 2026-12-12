@@ -1009,13 +1009,20 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
         }
         symbols.asSequence().filter { (_, name) -> name.startsWith(target.prefix) && name != target.prefix }
             .distinctBy { it.second }.sortedBy { it.second }.take(64)
-            .map { (kind, name) -> CValue.Entries(listOf(
-                "kind" to CValue.Number(kind),
-                "display" to CValue.Text(name),
-                "insert_text" to CValue.Text(name),
-                "default_value" to CValue.Nil,
-                "location" to CValue.Number(if (kind == 10L) 1024L else 0L),
-            )) }.toList()
+            .map { (kind, name) -> CValue.Entries(buildList {
+                add("kind" to CValue.Number(kind))
+                add("display" to CValue.Text(name))
+                add("insert_text" to CValue.Text(name))
+                add("default_value" to CValue.Nil)
+                add("location" to CValue.Number(if (kind == 10L) 1024L else 0L))
+                target.editRange?.let { edit ->
+                    add("text_edit" to CValue.Entries(listOf(
+                        "line" to CValue.Number(edit.line.toLong()),
+                        "start_column" to CValue.Number(edit.start.toLong()),
+                        "end_column" to CValue.Number(edit.end.toLong()),
+                    )))
+                }
+            }) }.toList()
     }
     fillDictionary(rRet, listOf(
         "result" to CValue.Number(0L),

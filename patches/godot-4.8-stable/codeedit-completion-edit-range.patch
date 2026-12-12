@@ -1,0 +1,150 @@
+diff --git a/core/object/editor_language.h b/core/object/editor_language.h
+index 3422799fa5..da2b9b938d 100644
+--- a/core/object/editor_language.h
++++ b/core/object/editor_language.h
+@@ -93,6 +93,7 @@ public:
+ 		 * Note: This is used by the language server, there is no support in the builtin editor for this property at the moment.
+ 		 */
+ 		TextEdit text_edit;
++		bool apply_text_edit_in_code_edit = false;
+ 		Variant default_value;
+ 		int location = CompletionLocation::OTHER;
+ 		String theme_color_name;
+diff --git a/core/object/script_language_extension.h b/core/object/script_language_extension.h
+index 0fb68eeef6..c029d2b4a3 100644
+--- a/core/object/script_language_extension.h
++++ b/core/object/script_language_extension.h
+@@ -511,6 +511,31 @@ public:
+ 				option.display = op["display"];
+ 				ERR_CONTINUE(!op.has("insert_text"));
+ 				option.insert_text = op["insert_text"];
++				if (op.has("text_edit")) {
++					const Variant range = op["text_edit"];
++					if (range.get_type() != Variant::DICTIONARY) {
++						continue;
++					}
++					const Dictionary edit = range;
++					const Variant line = edit.get("line", Variant());
++					const Variant start = edit.get("start_column", Variant());
++					const Variant end = edit.get("end_column", Variant());
++					if (line.get_type() != Variant::INT || start.get_type() != Variant::INT || end.get_type() != Variant::INT) {
++						continue;
++					}
++					const int64_t row = line;
++					const int64_t first = start;
++					const int64_t last = end;
++					if (row < 0 || row > INT32_MAX || first < 0 || last <= first || last > INT32_MAX) {
++						continue;
++					}
++					option.text_edit.start_line = row;
++					option.text_edit.end_line = row;
++					option.text_edit.start_column = first;
++					option.text_edit.end_column = last;
++					option.text_edit.new_text = option.insert_text;
++					option.apply_text_edit_in_code_edit = true;
++				}
+ 				ERR_CONTINUE(!op.has("default_value"));
+ 				option.default_value = op["default_value"];
+ 				ERR_CONTINUE(!op.has("location"));
+diff --git a/editor/gui/code_editor.cpp b/editor/gui/code_editor.cpp
+index 2445d3d17c..0ddf66a019 100644
+--- a/editor/gui/code_editor.cpp
++++ b/editor/gui/code_editor.cpp
+@@ -1052,6 +1052,9 @@ void CodeTextEditor::_complete_request() {
+ 			font_color = completion_comment_color;
+ 		}
+ 		text_editor->add_code_completion_option((CodeEdit::CodeCompletionKind)e.kind, e.display, e.insert_text, font_color, _get_completion_icon(e), e.default_value, e.location);
++		if (e.apply_text_edit_in_code_edit) {
++			text_editor->set_code_completion_option_edit_range(e.text_edit.start_line, e.text_edit.start_column, e.text_edit.end_column);
++		}
+ 	}
+ 	text_editor->update_code_completion_options(forced);
+ }
+diff --git a/scene/gui/code_edit.cpp b/scene/gui/code_edit.cpp
+index d81df2d3c3..5ecf5a5251 100644
+--- a/scene/gui/code_edit.cpp
++++ b/scene/gui/code_edit.cpp
+@@ -2534,6 +2534,23 @@ void CodeEdit::add_code_completion_option(CodeCompletionKind p_type, const Strin
+ 	code_completion_option_submitted.push_back(completion_option);
+ }
+ 
++void CodeEdit::set_code_completion_option_edit_range(int p_line, int p_start, int p_end) {
++	ERR_FAIL_COND(code_completion_option_submitted.is_empty());
++	CodeCompletionOption &option = code_completion_option_submitted.back()->get();
++	option.has_edit_range = true;
++	if (get_caret_count() != 1 || has_selection() || p_line != get_caret_line() ||
++			p_start < 0 || p_end <= p_start || p_end > get_line(p_line).length() ||
++			get_caret_column() < p_start || get_caret_column() > p_end ||
++			option.insert_text.contains_char('\n') || option.insert_text.contains_char('\r')) {
++		return;
++	}
++	option.edit_line = p_line;
++	option.edit_start = p_start;
++	option.edit_end = p_end;
++	option.edit_caret = get_caret_column();
++	option.edit_version = get_version();
++}
++
+ void CodeEdit::update_code_completion_options(bool p_forced) {
+ 	code_completion_forced = p_forced;
+ 	code_completion_option_sources = code_completion_option_submitted;
+@@ -2605,6 +2622,24 @@ void CodeEdit::confirm_code_completion(bool p_replace) {
+ 		return;
+ 	}
+ 
++	const CodeCompletionOption selected = code_completion_options[code_completion_current_selected];
++	if (selected.has_edit_range) {
++		if (selected.edit_line == -1 || get_caret_count() != 1 || has_selection() ||
++				get_caret_line() != selected.edit_line || get_caret_column() != selected.edit_caret ||
++				get_version() != selected.edit_version) {
++			cancel_code_completion();
++			return;
++		}
++		const String insertion = selected.insert_text;
++		begin_complex_operation();
++		remove_text(selected.edit_line, selected.edit_start, selected.edit_line, selected.edit_end);
++		set_caret_column(selected.edit_start, false);
++		insert_text_at_caret(insertion);
++		end_complex_operation();
++		cancel_code_completion();
++		return;
++	}
++
+ 	char32_t caret_last_completion_char = 0;
+ 	begin_complex_operation();
+ 	begin_multicaret_edit();
+@@ -3201,6 +3236,8 @@ void CodeEdit::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("get_text_for_code_completion"), &CodeEdit::get_text_for_code_completion);
+ 	ClassDB::bind_method(D_METHOD("request_code_completion", "force"), &CodeEdit::request_code_completion, DEFVAL(false));
+ 	ClassDB::bind_method(D_METHOD("add_code_completion_option", "type", "display_text", "insert_text", "text_color", "icon", "value", "location"), &CodeEdit::add_code_completion_option, DEFVAL(Color(1, 1, 1)), DEFVAL(Ref<Resource>()), DEFVAL(Variant()), DEFVAL(LOCATION_OTHER));
++	ClassDB::bind_method(D_METHOD("set_code_completion_option_edit_range", "line", "start_column", "end_column"), &CodeEdit::set_code_completion_option_edit_range);
++	ClassDB::bind_method(D_METHOD("supports_single_line_completion_edits"), &CodeEdit::supports_single_line_completion_edits);
+ 	ClassDB::bind_method(D_METHOD("update_code_completion_options", "force"), &CodeEdit::update_code_completion_options);
+ 	ClassDB::bind_method(D_METHOD("get_code_completion_options"), &CodeEdit::get_code_completion_options);
+ 	ClassDB::bind_method(D_METHOD("get_code_completion_option", "index"), &CodeEdit::get_code_completion_option);
+diff --git a/scene/gui/code_edit.h b/scene/gui/code_edit.h
+index 0a03313521..4ebfbe348c 100644
+--- a/scene/gui/code_edit.h
++++ b/scene/gui/code_edit.h
+@@ -217,6 +217,12 @@ private:
+ 		Vector<Pair<int, int>> matches;
+ 		bool matches_dirty = true; // Must be set when mutating `matches`, so that sorting characteristics are recalculated.
+ 		int location = LOCATION_OTHER;
++		bool has_edit_range = false;
++		int edit_line = -1;
++		int edit_start = -1;
++		int edit_end = -1;
++		int edit_caret = -1;
++		uint64_t edit_version = 0;
+ 
+ 		TypedArray<int> get_option_characteristics(const String &p_base);
+ 		void clear_characteristics();
+@@ -526,6 +532,8 @@ public:
+ 	void request_code_completion(bool p_force = false);
+ 
+ 	void add_code_completion_option(CodeCompletionKind p_type, const String &p_display_text, const String &p_insert_text, const Color &p_text_color = Color(1, 1, 1), const Ref<Resource> &p_icon = Ref<Resource>(), const Variant &p_value = Variant(), int p_location = LOCATION_OTHER);
++	void set_code_completion_option_edit_range(int p_line, int p_start, int p_end);
++	bool supports_single_line_completion_edits() const { return true; }
+ 	void update_code_completion_options(bool p_forced = false);
+ 
+ 	TypedArray<Dictionary> get_code_completion_options() const;

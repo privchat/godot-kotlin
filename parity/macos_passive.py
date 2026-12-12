@@ -91,7 +91,7 @@ def run_case(watcher, engine, project, name, environment, log):
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
         else:
             markers = ("EDITOR_NATIVE_COMPLETION focus=true opened=true initial_index=0 keyboard_selection=true "
-                       "accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true interior_refused=true",
+                       "accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true",
                        "EDITOR_NATIVE_COMPLETION_RESULT failures=0")
     elif name in {"connections", "inspector"}:
         command = [*common, "--editor", "--quit-after", "4800"]
@@ -139,6 +139,11 @@ def run_case(watcher, engine, project, name, environment, log):
         frame = log.parent / "editor-gizmo-drag.png"
         if not frame.is_file() or frame.stat().st_size < 20000:
             missing.append("the Metal editor frame after handle cancellation")
+    if name == "codeedit-completion":
+        range_marker = "interior_refused=false interior_applied=true" if b"supports_single_line_completion_edits" in engine.read_bytes() \
+            else "interior_refused=true interior_applied=false"
+        if range_marker not in output:
+            missing.append("the engine-specific interior completion result")
     if name in {"codeedit-hover", "codeedit-completion"}:
         frame = log.parent / f"editor-{name}.png"
         if not frame.is_file() or frame.stat().st_size < 20000:

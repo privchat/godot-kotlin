@@ -1,0 +1,184 @@
+{
+  "source_base": "696a918587752a0c3d2c75defed88aa44103df0b",
+  "input_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_passive.py": "623dcb8daaa1163766e98895bc9b762646545f817b4c0a445e59c7c56ed753cc",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "parity/codeedit-completion-range/probe.gd": "e3dd677d24f33941cf5daa20eaf1298f83be1cb62c0fb2c7206a2816c8124870",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "a8119d1cb78322c640ca28f6e848db8ba2e5e253c3996a7530fc7e87997edd42",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptCompletion.kt": "2a21659e0c4b5f34db12e92ff08c596993f1dd04fef59a7d58c60d8ed6abe80a",
+    "binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt": "6aafa63bb3218fd916638f644664c5a49ef8073bee89231d623d1c53c1e95c7b",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "c8ccb17b078b7e9062bd1958073a657846530aa67f4143be3eac73562f3abef2",
+    "patches/godot-4.8-stable/codeedit-completion-edit-range.patch": "d3e2cfbb400d98962996fdd80bc9abe184254a1131f36ab980d10b577dee0178",
+    "binding/compiler-tools/editor-completion/host.py": "c37bd717b695cc7d8f3bac1e07211f3bc0499c805937071283c182f5d4cb9955",
+    "binding/build/compiler-tools/godot-editor-completion.jar": "a086936ee4b4e073d4a4884a17e146f10a9172f75a092e4a1da7ac1f6b312ab8",
+    "tools/Godot.app/Contents/MacOS/Godot": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+  },
+  "raw_logs_sha256": "9369867c2dfbda550688195533a371d5d2e6ef6aeef6fb6f58197d67970dfe04",
+  "binding_build_exit": 0,
+  "engine_build": {
+    "initial_exit": 2,
+    "retry_exit": 0,
+    "command": "BUILD_NAME=kotlin_passive scons platform=macos arch=arm64 target=editor metal=yes vulkan=no optimize=none debug_symbols=no scu_build=yes scu_limit=12 -j8"
+  },
+  "window_results": {
+    "patched": {
+      "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+      "engine_sha256": "b7866b454eee140573bb7181cd094faa66386e6f883ecf6a7db3cc46dcd464bc",
+      "patch_sha256": {
+        "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+        "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+        "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+      },
+      "base": "696a918587752a0c3d2c75defed88aa44103df0b",
+      "cases": {
+        "codeedit-completion": {
+          "passed": true,
+          "exit": 0,
+          "log": "codeedit-completion.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-fs_5mq6_/codeedit-completion",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--single-window",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        },
+        "codeedit-hover": {
+          "passed": true,
+          "exit": 0,
+          "log": "codeedit-hover.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-fs_5mq6_/codeedit-hover",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--single-window",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        }
+      },
+      "passed": true
+    },
+    "legacy": {
+      "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+      "engine_sha256": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+      "patch_sha256": {
+        "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+        "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+        "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+      },
+      "base": "696a918587752a0c3d2c75defed88aa44103df0b",
+      "cases": {
+        "codeedit-completion": {
+          "passed": true,
+          "exit": 0,
+          "log": "codeedit-completion.log",
+          "argv": [
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-3ha7y717/codeedit-completion",
+            "--disable-crash-handler",
+            "--audio-driver",
+            "Dummy",
+            "--rendering-method",
+            "mobile",
+            "--rendering-driver",
+            "metal",
+            "--max-fps",
+            "60",
+            "--editor",
+            "--single-window",
+            "--quit-after",
+            "4800"
+          ],
+          "metal": true,
+          "missing": [],
+          "front_unchanged": true,
+          "pointer_unchanged": true
+        }
+      },
+      "passed": true
+    }
+  },
+  "window_range_traces": {
+    "patched": [
+      "EDITOR_NATIVE_COMPLETION_REPLACE selected=1 choice=windowChoiceBeta text=\"fun inspect() = currentReceiver().windowChoiceBeta + 7\"",
+      "EDITOR_NATIVE_COMPLETION_RANGE shifted=false candidate=windowChoiceBeta exact=true undone=true",
+      "EDITOR_NATIVE_COMPLETION_RANGE shifted=true candidate=windowChoiceBeta exact=true undone=true",
+      "EDITOR_NATIVE_COMPLETION focus=true opened=true initial_index=0 keyboard_selection=true accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true interior_refused=false interior_applied=true requests=10 options=[]",
+      "EDITOR_NATIVE_COMPLETION_RESULT failures=0"
+    ],
+    "legacy": [
+      "EDITOR_NATIVE_COMPLETION_REPLACE selected=1 choice=windowChoiceBeta text=\"fun inspect() = currentReceiver().windowChoiceBeta + 7\"",
+      "EDITOR_NATIVE_COMPLETION focus=true opened=true initial_index=0 keyboard_selection=true accepted=true undo=true escaped=true preserved=true replaced=true replacement_undo=true interior_refused=true interior_applied=false requests=7 options=[]",
+      "EDITOR_NATIVE_COMPLETION_RESULT failures=0"
+    ]
+  },
+  "headless_ranges": {
+    "official": {
+      "exit": 0,
+      "markers": [
+        "CODEEDIT_COMPLETION_RANGE unavailable=true"
+      ]
+    },
+    "optional": {
+      "exit": 0,
+      "markers": [
+        "CODEEDIT_COMPLETION_RANGE replace=false offered=true applied=true undone=true",
+        "CODEEDIT_COMPLETION_RANGE replace=true offered=true applied=true undone=true",
+        "CODEEDIT_COMPLETION_RANGE bounds=true multiple=true stale=true moved=true",
+        "CODEEDIT_COMPLETION_RANGE_RESULT failures=0"
+      ]
+    }
+  },
+  "headless_official_delivery": {
+    "passed": true,
+    "engine_exit": 0,
+    "phase": "warm-cache",
+    "mode": "receiver",
+    "old_candidate": true,
+    "published": true,
+    "sealed": true,
+    "verification": [
+      "accepted",
+      "accepted",
+      "refused",
+      "accepted"
+    ],
+    "compiler_jobs": 2,
+    "indexed_fixture_restored": true,
+    "witness": [
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE stable_requery=true within_lease=true",
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY held=true retired=true stale_offered=false stale_options=[] fresh=true active_buffer_unchanged=true candidate_file_unchanged=true",
+      "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0"
+    ],
+    "sha256": "bdf77ba3eebedc9fc5c7214993ae2c486e4568ed4f9202847a8c4b6e7c7b751a"
+  }
+}

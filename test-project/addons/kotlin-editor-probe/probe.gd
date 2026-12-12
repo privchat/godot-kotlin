@@ -10660,6 +10660,8 @@ fun inspect() = currentReceiver().windowCho
 		var replaced := false
 		var replacement_undo := false
 		var interior_refused := false
+		var interior_applied := false
+		var range_supported := editor.has_method("supports_single_line_completion_edits")
 		if opened:
 			await RenderingServer.frame_post_draw
 			var shot_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
@@ -10702,19 +10704,25 @@ fun inspect() = currentReceiver().windowCho
 				replacement_undo = editor.text == suffix
 
 			var interior := suffix.replace("windowCho", "windowChoOld")
-			editor.text = interior
-			editor.set_caret_line(2)
-			editor.set_caret_column(editor.get_line(2).find("Old"))
-			var before_refusal: int = query_count[0]
-			_completion_key(editor, KEY_SPACE, true)
-			var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 5000)
-			interior_refused = not leaked and query_count[0] > before_refusal and editor.text == interior
+			if range_supported:
+				interior_applied = await _confirm_native_interior(editor, interior, KEY_ENTER, false, offered)
+				var shifted_applied := await _confirm_native_interior(editor, interior, KEY_TAB, true, offered)
+				interior_applied = interior_applied and shifted_applied
+			else:
+				editor.text = interior
+				editor.set_caret_line(2)
+				editor.set_caret_column(editor.get_line(2).find("Old"))
+				var before_refusal: int = query_count[0]
+				_completion_key(editor, KEY_SPACE, true)
+				var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 5000)
+				interior_refused = not leaked and query_count[0] > before_refusal and editor.text == interior
 		print("EDITOR_NATIVE_COMPLETION focus=", owns_focus, " opened=", opened, " initial_index=", initial_index,
 			" keyboard_selection=", second_selected, " accepted=", accepted, " undo=", undo, " escaped=", escaped,
 			" preserved=", unchanged, " replaced=", replaced, " replacement_undo=", replacement_undo,
-			" interior_refused=", interior_refused, " requests=", query_count[0], " options=", _completion_names(editor))
+			" interior_refused=", interior_refused, " interior_applied=", interior_applied, " requests=", query_count[0], " options=", _completion_names(editor))
 		_check(owns_focus and opened and initial_index == 0 and second_selected and accepted and undo
-			and escaped and unchanged and replaced and replacement_undo and interior_refused, "keyboard completion did not preserve the edit transaction")
+			and escaped and unchanged and replaced and replacement_undo
+			and (interior_applied if range_supported else interior_refused), "keyboard completion did not preserve the edit transaction")
 		editor.code_completion_requested.disconnect(on_request)
 		editor.cancel_code_completion()
 		editor.text = original
@@ -10723,6 +10731,26 @@ fun inspect() = currentReceiver().windowCho
 		_check(FileAccess.get_file_as_string(path) == saved, "native completion changed the source file")
 	print("EDITOR_NATIVE_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _confirm_native_interior(editor: CodeEdit, interior: String, key: Key, shifted: bool, offered: Callable) -> bool:
+	editor.text = interior
+	editor.set_caret_line(2)
+	editor.set_caret_column(editor.get_line(2).find("Old"))
+	_completion_key(editor, KEY_SPACE, true)
+	if not await _until_ms(offered, 18000):
+		return false
+	var selected := editor.get_code_completion_selected_index()
+	if selected not in [0, 1]:
+		return false
+	var choice := _completion_names(editor)[selected]
+	_completion_key(editor, key, false, false, shifted)
+	await _frames(2)
+	var exact := editor.text == interior.replace("windowChoOld", choice)
+	_completion_key(editor, KEY_Z, false, true)
+	await _frames(2)
+	var undone := editor.text == interior
+	print("EDITOR_NATIVE_COMPLETION_RANGE shifted=", shifted, " candidate=", choice, " exact=", exact, " undone=", undone)
+	return exact and undone
 
 func _kotlin_native_hover() -> void:
 	await _frames(15)
