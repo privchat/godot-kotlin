@@ -1,0 +1,47 @@
+diff --git a/scene/resources/animated_texture.cpp b/scene/resources/animated_texture.cpp
+--- a/scene/resources/animated_texture.cpp
++++ b/scene/resources/animated_texture.cpp
+@@ -30,6 +30,8 @@
+ 
+ #include "animated_texture.h"
+ 
++#include "core/io/image.h"
++
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
+ #include "core/object/message_queue.h"
+@@ -86,6 +88,10 @@
+ 
+ 	if (frames[current_frame].texture.is_valid()) {
+ 		RenderingServer::get_singleton()->texture_proxy_update(proxy, frames[current_frame].texture->get_rid());
++		proxy_is_blank = false;
++	} else if (!proxy_is_blank) {
++		RenderingServer::get_singleton()->texture_proxy_update(proxy, proxy_ph);
++		proxy_is_blank = true;
+ 	}
+ }
+ 
+@@ -281,8 +287,10 @@
+ }
+ 
+ AnimatedTexture::AnimatedTexture() {
+-	//proxy = RS::get_singleton()->texture_create();
+-	proxy_ph = RS::get_singleton()->texture_2d_placeholder_create();
++	// A missing frame must not keep displaying the previous frame or an error checkerboard.
++	Ref<Image> blank = Image::create_empty(1, 1, false, Image::FORMAT_RGBA8);
++	blank->fill(Color(0, 0, 0, 0));
++	proxy_ph = RS::get_singleton()->texture_2d_create(blank);
+ 	proxy = RS::get_singleton()->texture_proxy_create(proxy_ph);
+ 
+ 	RenderingServer::get_singleton()->texture_set_force_redraw_if_visible(proxy, true);
+diff --git a/scene/resources/animated_texture.h b/scene/resources/animated_texture.h
+--- a/scene/resources/animated_texture.h
++++ b/scene/resources/animated_texture.h
+@@ -47,6 +47,7 @@
+ private:
+ 	RID proxy_ph;
+ 	RID proxy;
++	bool proxy_is_blank = true;
+ 
+ 	struct Frame {
+ 		Ref<Texture2D> texture;

@@ -28,6 +28,7 @@ SCRIPT_CASES = {
     "shader-default-texture": ("shader-default-texture-clear", "kotlin_shader_default_texture_render.kt", "ShaderDefaultTextureRenderReference.cs"),
     "path-sprite-texture": ("path-keyed-sprite-textures", "kotlin_path_keyed_sprite_textures.kt", "PathKeyedSpriteTexturesReference.cs"),
     "path-material-overrides": ("path-keyed-material-overrides", "kotlin_path_keyed_material_overrides.kt", "PathKeyedMaterialOverridesReference.cs"),
+    "animation-blank": ("sprite-blank-frames", "kotlin_sprite_blank_frames.kt", "SpriteBlankFramesReference.cs"),
 }
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
@@ -59,6 +60,18 @@ PATH_MAP_CASES = {
     "path-material-overrides": ("PATH_KEYED_MATERIAL_OVERRIDES", "PATH_KEYED_MATERIAL_GPU"),
 }
 PATH_MAP_FRAMES = ("initial", "assigned", "declined", "replaced", "cleared")
+ANIMATION_BLANK_PIXELS = {
+    "sprite_live_before": "0000ffff", "sprite_live_cleared": "00000000",
+    "sprite_first": "ff0000ff", "sprite_inserted": "00000000",
+    "sprite_cleared": "00000000", "sprite_recovered": "00ff00ff",
+    "texture_initial": "00000000", "texture_before": "0000ffff", "texture_cleared": "00000000",
+    "texture_neighbor": "0000ffff", "texture_recovered": "00ff00ff",
+}
+ANIMATION_BLANK_TRACE = [
+    "ANIMATION_BLANK_SPRITE inserted=true live=true released=true played=true",
+    "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
+    "ANIMATION_BLANK_RESULT failures=0",
+]
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 TOOLTIP_TRACE = [
@@ -77,7 +90,8 @@ def version(engine, expected):
 
 def driver_path(case):
     directory = SCRIPT_CASES[case][0]
-    return ROOT / "parity" / directory / ("render.gd" if case == "shader-default-texture" else "probe.gd")
+    filename = "render.gd" if case in {"shader-default-texture", "animation-blank"} else "probe.gd"
+    return ROOT / "parity" / directory / filename
 
 
 def stage_csharp(project, packages, case):
@@ -227,6 +241,14 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
         atomic = strict == ([f"{prefix}_KOTLIN malformed_atomic=true"] if kotlin else [])
         passed = bool(clean and behavior == expected and atomic and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "strict": strict, "frame": frames, "images": images}
+    if case == "animation-blank":
+        behavior = prefixed(output, "ANIMATION_BLANK_SPRITE ") + prefixed(output, "ANIMATION_BLANK_TEXTURE ") \
+            + prefixed(output, "ANIMATION_BLANK_RESULT ")
+        fields = {step: f"center={color} matches=true" for step, color in ANIMATION_BLANK_PIXELS.items()}
+        frames, images = exact_frames(output, shot_dir, "ANIMATION_BLANK_GPU", fields)
+        rendered = len(frames) == len(images) == len(fields)
+        passed = bool(clean and behavior == ANIMATION_BLANK_TRACE and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -269,7 +291,7 @@ def main():
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
     image_cases = {"stylebox", "visual-shader", "render-texture", "volume-texture", "shader-default-texture",
-                   *PATH_MAP_CASES}
+                   "animation-blank", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
@@ -308,6 +330,8 @@ def main():
         test_args = ([f"res://scene/{SCENE}.tscn"] if args.case == "video"
                      else ["--script", f"res://{args.case}-probe.gd"])
         common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", *test_args]
+        if args.case == "animation-blank":
+            common.extend(("--fixed-fps", "60"))
         commands = {
             "official": [official, "--headless", "--path", csharp, *common],
             "csharp": [watcher, "50", passive_mono, "--path", csharp],
@@ -337,7 +361,7 @@ def main():
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
-                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES):
+                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -369,7 +393,8 @@ def main():
               "volume_texture_frame_matches": frame_matches if args.case == "volume-texture" else None,
               "shader_default_texture_frame_matches": frame_matches if args.case == "shader-default-texture" else None,
               "path_sprite_texture_frame_matches": frame_matches if args.case == "path-sprite-texture" else None,
-              "path_material_overrides_frame_matches": frame_matches if args.case == "path-material-overrides" else None}
+              "path_material_overrides_frame_matches": frame_matches if args.case == "path-material-overrides" else None,
+              "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")
