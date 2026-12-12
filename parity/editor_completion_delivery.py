@@ -108,9 +108,15 @@ def main():
                    GODOT_KOTLIN_COMPLETION_DELIVERY_HOST=str(args.host.resolve()),
                    GODOT_KOTLIN_COMPLETION_HOST=str(wrapper))
         engine = app / "Contents/MacOS/Godot"
-        result = subprocess.run([engine, "--headless", "--editor", "--path", project], capture_output=True,
-                                text=True, env=env, timeout=90)
-        output = result.stdout + result.stderr
+        try:
+            result = subprocess.run([engine, "--headless", "--editor", "--path", project], capture_output=True,
+                                    text=True, env=env, timeout=90)
+        except subprocess.TimeoutExpired as timeout:
+            output = (timeout.stdout or b"").decode(errors="replace") + (timeout.stderr or b"").decode(errors="replace")
+            exit_code = 124
+        else:
+            output = result.stdout + result.stderr
+            exit_code = result.returncode
         ready = json.loads(gate.read_text()) if gate.exists() else {}
         receipts = gate.with_suffix(".receipts")
         verification = receipts.read_text().splitlines() if receipts.exists() else []
@@ -118,11 +124,11 @@ def main():
         compiler_jobs = len(compiles.read_text().splitlines()) if compiles.exists() else 0
         restored = dependency.read_text() == original_types and hashlib.sha256(declared.read_bytes()).hexdigest() == declared_digest
     log = args.log_dir / "editor-completion-delivery.log"
-    log.write_text(output + f"\n[exit {result.returncode}]\n")
+    log.write_text(output + f"\n[exit {exit_code}]\n")
     markers = [line for line in output.splitlines() if line.startswith("KOTLIN_INDEXED_COMPLETION_DELIVERY")]
     unexpected = any("ERROR:" in line or "leaked at exit" in line or "Leaked instance" in line
                      for line in output.splitlines())
-    passed = (result.returncode == 0 and ready.get("old_candidate") is True and restored and not unexpected
+    passed = (exit_code == 0 and ready.get("old_candidate") is True and restored and not unexpected
               and "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0" in markers)
     published = args.phase != "before-publication"
     passed = passed and ready.get("published") is published
@@ -133,7 +139,7 @@ def main():
             "expired-cache": ["accepted", "accepted"],
         }[args.phase]
         passed = passed and ready.get("sealed") is True and verification == wanted and compiler_jobs == 2
-    report = {"passed": passed, "engine_exit": result.returncode, "phase": args.phase, "mode": args.mode,
+    report = {"passed": passed, "engine_exit": exit_code, "phase": args.phase, "mode": args.mode,
               "old_candidate": ready.get("old_candidate"), "published": ready.get("published"),
               "sealed": ready.get("sealed"), "verification": verification, "compiler_jobs": compiler_jobs,
               "indexed_fixture_restored": restored, "witness": markers,

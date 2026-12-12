@@ -109,6 +109,20 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     if (interiorCompletion && (!canCompile || start == caret || !supportsCompletionEditRange)) return null
     if (symbol != null && symbol != identifier) return null
 
+    if (symbol == null && canCompile && start < caret && code.getOrNull(start - 1) == '$' &&
+        supportsCompletionEditRange) {
+        val entry = KotlinEditorSource(code, caret).simpleCompletionEntry()
+        if (entry != null && entry.start == start && entry.end == end) {
+            val prefix = code.substring(start, caret)
+            val after = if (entry.missingQuoteAt != null) {
+                code.substring(end, entry.missingQuoteAt) + "\"" + code.substring(entry.missingQuoteAt)
+            } else code.substring(end)
+            val source = code.substring(0, start - 1) + "\${" + BARE_EXPRESSION_COMPLETION_MARKER + "}" + after
+            return CompletionTarget(prefix, null, "", compilerSource = source, compilerOnlyCompletion = true,
+                editRange = completionEditRange(code, start, end))
+        }
+    }
+
     val masked = KotlinEditorSource(code.substring(0, end)).mask()
     if (masked?.get(caret) != '\uFFFF') {
         // Keep template text masked for completion and the generated-table lookup.
@@ -293,12 +307,22 @@ private fun String.isTokenBoundary(offset: Int): Boolean {
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 
 /** Discard quoted content, including balanced Kotlin interpolations and nested block comments. */
+private data class SimpleStringEntry(val start: Int, val end: Int, val missingQuoteAt: Int? = null)
+
 private class KotlinEditorSource(private val source: String, private val lookupCaret: Int = -1) {
     var escapedIdentifier: IntRange? = null
         private set
     private val masked = source.toCharArray()
     private var index = 0
     private var templateLookup = false
+    private var findingSimpleEntry = false
+    private var simpleEntry: SimpleStringEntry? = null
+
+    fun simpleCompletionEntry(): SimpleStringEntry? {
+        findingSimpleEntry = true
+        scan(false, 0)
+        return simpleEntry
+    }
 
     fun mask(): String? = if (scan(false, 0)) masked.concatToString() else null
 
@@ -362,9 +386,19 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         var prefix = start
         while (source.getOrNull(prefix - 1) == '$') prefix--
         val threshold = (start - prefix).coerceAtLeast(1)
+        val plainString = findingSimpleEntry && delimiter == "\"" && depth == 0 && prefix == start
+        var entry: SimpleStringEntry? = null
         while (index < source.length) {
             when {
+                plainString && source[index] in "\r\n" -> {
+                    simpleEntry = entry?.copy(missingQuoteAt = index)
+                    return false
+                }
                 source.startsWith(delimiter, index) -> {
+                    if (entry != null) {
+                        simpleEntry = entry
+                        return false
+                    }
                     if (delimiter == "`" && lookupCaret in (start + 1) until index) {
                         escapedIdentifier = start..index
                         if (depth > 0) templateLookup = true
@@ -384,13 +418,19 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                             val nameStart = index
                             while (index < source.length &&
                                 (index == lookupCaret || source[index].isIdentifierPart())) hide()
-                            if (lookupCaret in nameStart until index && index - nameStart > 1) templateLookup = true
+                            if (lookupCaret in nameStart until index && index - nameStart > 1) {
+                                templateLookup = true
+                                if (plainString && nameStart == runStart + 1 && lookupCaret > nameStart) {
+                                    entry = SimpleStringEntry(nameStart, index)
+                                }
+                            }
                         }
                     }
                 }
                 else -> hide()
             }
         }
+        if (entry != null) simpleEntry = entry.copy(missingQuoteAt = index)
         return true
     }
 }

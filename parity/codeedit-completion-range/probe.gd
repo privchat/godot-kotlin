@@ -63,6 +63,20 @@ func run() -> void:
 	var moved := code.text == SOURCE
 	print("CODEEDIT_COMPLETION_RANGE bounds=", bounds, " multiple=", multiple, " stale=", stale, " moved=", moved)
 	failures += int(not (bounds and multiple and stale and moved))
+	if "--expect-string-ranges" in OS.get_cmdline_user_args():
+		var string_source := "\"greet $nameOLD + other"
+		code.add_string_delimiter("\"", "\"", true)
+		for replace in [false, true]:
+			var start := string_source.find("nameOLD")
+			prime(code, string_source, start + PREFIX.length())
+			submit(code, start, start + "nameOLD".length())
+			var offered := code.get_code_completion_options().size() == 1
+			code.confirm_code_completion(replace)
+			var exact := code.text == string_source.replace("nameOLD", "nameNew")
+			code.undo()
+			var undone := code.text == string_source
+			print("CODEEDIT_COMPLETION_STRING replace=", replace, " offered=", offered, " exact=", exact, " undone=", undone)
+			failures += int(not (offered and exact and undone))
 	code.queue_free()
 	await process_frame
 	print("CODEEDIT_COMPLETION_RANGE_RESULT failures=", failures)

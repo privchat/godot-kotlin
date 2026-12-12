@@ -35,7 +35,7 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
-EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", "codeedit-completion", "codeedit-quoted", "inspector")
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", "codeedit-completion", "codeedit-quoted", "codeedit-string", "inspector")
 
 
 def sha256(path):
@@ -79,11 +79,11 @@ def run_case(watcher, engine, project, name, environment, log):
                            GODOT_KOTLIN_SHOT_DIR=str(log.parent))
         markers = ("EDITOR_GIZMO_DRAG_SETUP attached=true", "EDITOR_GIZMO_DRAG_STATE commit=true second=true restored=true",
                    "callbacks=true removed=true balanced=true", "EDITOR_GIZMO_DRAG_RESULT failures=0")
-    elif name in {"codeedit-hover", "codeedit-completion", "codeedit-quoted"}:
+    elif name in {"codeedit-hover", "codeedit-completion", "codeedit-quoted", "codeedit-string"}:
         command = [*common, "--editor", "--single-window", "--quit-after", "4800"]
         environment = {key: value for key, value in environment.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
         probe = {"codeedit-hover": "knativehover", "codeedit-completion": "knativecompletion",
-                 "codeedit-quoted": "knativequotedcompletion"}[name]
+                 "codeedit-quoted": "knativequotedcompletion", "codeedit-string": "knativestringcompletion"}[name]
         environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE=probe,
                            GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            KONAN_DATA_DIR=os.environ.get("KONAN_DATA_DIR", str(Path.home() / ".konan")),
@@ -91,6 +91,13 @@ def run_case(watcher, engine, project, name, environment, log):
         if name == "codeedit-hover":
             markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
+        elif name == "codeedit-string":
+            markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
+                            for case in ("open_enter", "open_replace", "closed")) + (
+                "EDITOR_NATIVE_STRING case=literal refused=true preserved=true",
+                "EDITOR_NATIVE_STRING case=escaped refused=true preserved=true",
+                "EDITOR_NATIVE_STRING_RESULT failures=0",
+            )
         elif name == "codeedit-quoted":
             supported = b"supports_single_line_completion_edits" in engine.read_bytes()
             mode = "range" if supported else "legacy"
@@ -154,7 +161,7 @@ def run_case(watcher, engine, project, name, environment, log):
             else "interior_refused=true interior_applied=false"
         if range_marker not in output:
             missing.append("the engine-specific interior completion result")
-    if name in {"codeedit-hover", "codeedit-completion"} or (
+    if name in {"codeedit-hover", "codeedit-completion", "codeedit-string"} or (
             name == "codeedit-quoted" and b"supports_single_line_completion_edits" in engine.read_bytes()):
         frame = log.parent / f"editor-{name}.png"
         if not frame.is_file() or frame.stat().st_size < 20000:
@@ -271,7 +278,7 @@ def main():
         if "codeedit-hover" in selected:
             prepare_indexed_hover_project(hover_project)
         completion_project = scratch / "codeedit-completion"
-        if {"codeedit-completion", "codeedit-quoted"}.intersection(selected):
+        if {"codeedit-completion", "codeedit-quoted", "codeedit-string"}.intersection(selected):
             prepare_analysis_project(completion_project)
             (completion_project / "scripts/CompletionMembers.kt").write_text(
                 "package sdk.editor.completion\n"
@@ -285,7 +292,8 @@ def main():
             )
         case_projects = {"gizmo": gizmo_project, "preview": preview, "preview-stop": preview,
                          "tooltip": tooltip_project, "codeedit-hover": hover_project,
-                         "codeedit-completion": completion_project, "codeedit-quoted": completion_project}
+                         "codeedit-completion": completion_project, "codeedit-quoted": completion_project,
+                         "codeedit-string": completion_project}
         for name in ("connections", "inspector"):
             if name in selected:
                 case_projects[name] = scratch / name

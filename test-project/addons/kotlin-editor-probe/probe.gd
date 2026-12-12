@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativestringcompletion":
+		_kotlin_native_string_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativequotedcompletion":
 		_kotlin_native_quoted_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativecompletion":
@@ -10822,6 +10824,76 @@ func _kotlin_native_quoted_completion() -> void:
 		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == saved,
 			"quoted completion touched the saved script")
 	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_native_string_completion() -> void:
+	await _frames(15)
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
+	_check(indexed, "initial string completion scan did not finish")
+	if not indexed:
+		print("EDITOR_NATIVE_STRING_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var saved := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	EditorInterface.set_main_screen_editor("Script")
+	await _frames(20)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and editor.is_visible_in_tree(), "string completion needs visible CodeEdit")
+	if editor != null and editor.is_visible_in_tree():
+		var original := editor.text
+		editor.grab_focus()
+		await _frames(3)
+		_check(editor.get_viewport().gui_get_focus_owner() == editor, "string completion has no local focus")
+		var template := "package test.project\nval playerName = \"Player\"\nfun inspect() = \"🧪 Hi $playerNaOLD and keep this text\n"
+		var closed := template.strip_edges() + "\"\n"
+		for row in [["open_enter", template, KEY_ENTER, false], ["open_replace", template, KEY_TAB, true],
+				["closed", closed, KEY_ENTER, false]]:
+			editor.cancel_code_completion()
+			editor.text = row[1]
+			editor.set_caret_line(2)
+			editor.set_caret_column(editor.get_line(2).find("OLD"))
+			_completion_key(editor, KEY_SPACE, true)
+			var offered := await _until_ms(func(): return _completion_names(editor) == ["playerName"], 16000)
+			var exact := false
+			var undone := false
+			if offered:
+				if row[0] == "open_enter":
+					await RenderingServer.frame_post_draw
+					var image := editor.get_window().get_texture().get_image()
+					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-string.png")) == OK,
+						"could not save string completion render")
+				_completion_key(editor, row[2], false, false, row[3])
+				await _frames(2)
+				exact = editor.text == String(row[1]).replace("playerNaOLD", "playerName")
+				_completion_key(editor, KEY_Z, false, true)
+				await _frames(2)
+				undone = editor.text == row[1]
+			print("EDITOR_NATIVE_STRING case=", row[0], " offered=", offered, " exact=", exact, " undone=", undone,
+				" options=", _completion_names(editor))
+			_check(offered and exact and undone, "string template completion failed for " + row[0])
+		for row in [["literal", template.replace("$", "")], ["escaped", template.replace("$", "\\$")]]:
+			editor.cancel_code_completion()
+			editor.text = row[1]
+			editor.set_caret_line(2)
+			editor.set_caret_column(editor.get_line(2).find("OLD"))
+			_completion_key(editor, KEY_SPACE, true)
+			var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 4000)
+			var preserved: bool = editor.text == row[1] and FileAccess.get_file_as_string(path) == saved
+			print("EDITOR_NATIVE_STRING case=", row[0], " refused=", not leaked, " preserved=", preserved)
+			_check(not leaked and preserved, "non-template string offered a Kotlin candidate")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == saved,
+			"string completion changed the saved script")
+	print("EDITOR_NATIVE_STRING_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_native_hover() -> void:
