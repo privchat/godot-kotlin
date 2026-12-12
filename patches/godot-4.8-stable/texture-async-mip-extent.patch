@@ -1,0 +1,14 @@
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -8529,8 +8529,9 @@
+ 				for (uint32_t j = 0; j < request.frame_local_count; j++) {
+ 					uint32_t local_index = request.frame_local_index + j;
+ 					const RDD::BufferTextureCopyRegion &region = frames[p_frame].download_buffer_texture_copy_regions[local_index];
+-					uint32_t w = STEPIFY(request.width >> region.texture_subresource.mipmap, block_w);
+-					uint32_t h = STEPIFY(request.height >> region.texture_subresource.mipmap, block_h);
++					// Match the minimum block extent used to lay out each mip when scheduling the download.
++					uint32_t w = STEPIFY(MAX(block_w, request.width >> region.texture_subresource.mipmap), block_w);
++					uint32_t h = STEPIFY(MAX(block_h, request.height >> region.texture_subresource.mipmap), block_h);
+ 					uint32_t region_w = MIN(region_size, w - region.texture_offset.x);
+ 					uint32_t region_h = MIN(region_size, h - region.texture_offset.y);
+ 

@@ -1,0 +1,126 @@
+{
+  "passed": true,
+  "same_traces": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+    "before-csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+    "after-kotlin": "8179c93870840e8e65ab91ae9c6b60b0b3ccf3dbefc19ce65339beb018387f0a",
+    "after-csharp": "1a8714f90f427fe612a7e621445249b4cf5e42309b2dbc4f7f65de01cbab039a"
+  },
+  "kotlin_dylib_sha256": "eb25a3ab3a261a001ce732a635f19bdbd7dc139c30a989d71b987c58d62033e3",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=false updated_sync=true updated_async=false snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    }
+  }
+}

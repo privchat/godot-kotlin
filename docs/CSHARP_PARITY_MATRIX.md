@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 异步 GPU 纹理 mip 读回 | 原版内核在一边收缩到 1 后漏掉 mip 数据。可选内核修复后，Kotlin 与 C# 在 Metal 两后端的 7 类层、压缩与体积纹理逐字节一致。 [原版和修复版双语证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md) |
 | 本地 RenderingDevice 所有权 | Kotlin `LocalRenderingDevice` 与 C# `Free()` 在 Metal 双后端关闭计算设备。Kotlin 复验创建线程、异常回收、重复及跨线程关闭拒绝，保全共享设备。官方双引擎无头验证设备不可用。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md) |
 | RenderingDevice 计算与缓冲区读回 | Metal Mobile 和 Forward+ 执行同一存储缓冲区计算着色器。Kotlin 与 C# 对照 128 字节及 8 KiB 的同步、完整异步和指定范围异步读回，验证错型拒绝与释放。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md) |
 | MovieWriter 编辑器文件过滤项 | 可选引擎打开项目设置时刷新格式。真实 Metal 编辑器经通用脚本探针对照注册前、注册后与释放后三次打开的文件选择器。 [窗口证据](../logs/development/stable-4.8-movie-writer-editor-filters/README.md) |

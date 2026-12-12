@@ -1,0 +1,79 @@
+package test.project
+
+import godot.api.GodotError
+import godot.api.RDTextureFormat
+import godot.api.RDTextureView
+import godot.api.RenderingDevice
+import godot.scripting.Godot
+import godot.scripting.LocalRenderingDevice
+import godot.scripting.Node
+import godot.scripting.PackedByteArray
+
+class KotlinTextureMipReadback : Node() {
+    fun texture_round(
+        format: RDTextureFormat, view: RDTextureView, initial: PackedByteArray,
+        second: PackedByteArray, updated: PackedByteArray,
+    ): String {
+        val owner = LocalRenderingDevice.create() ?: return "device-unavailable"
+        val device = owner.device
+        val result = owner.use { rd -> runRound(rd, format, view, initial, second, updated) }
+        return "$result device_closed=${!device.isAlive && !owner.close()}"
+    }
+
+    private fun runRound(
+        device: RenderingDevice, format: RDTextureFormat, view: RDTextureView, initial: PackedByteArray,
+        second: PackedByteArray, updated: PackedByteArray,
+    ): String {
+        val first = initial.values.map(UByte::toLong)
+        val replacement = updated.values.map(UByte::toLong)
+        val hasSecondLayer = format.arrayLayers == 2L
+        val lastLayer = format.arrayLayers - 1
+        val last = if (hasSecondLayer) second.values.map(UByte::toLong) else first
+        val rows = if (hasSecondLayer) listOf(first, last) else listOf(first)
+        val texture = device.textureCreate(format, view, rows)
+        if (!texture.isValid) return "texture-unavailable"
+
+        val snapshots = mutableListOf<PackedByteArray>()
+        val callback = Godot.makeCallableArgs(this, "texture-mip-readback") { args ->
+            snapshots.add(args.packedByteArray(0))
+        }
+        val result = try {
+            val rejected = try {
+                device.textureGetDataAsync(texture, -1, callback)
+                false
+            } catch (_: IllegalArgumentException) {
+                true
+            }
+            val lastQueued = device.textureGetDataAsync(texture, lastLayer, callback)
+            val firstQueued = device.textureGetDataAsync(texture, 0, callback)
+            device.submit()
+            device.sync()
+            if (lastQueued != GodotError.OK || firstQueued != GodotError.OK || snapshots.size != 2) {
+                return "initial-requests failed callbacks=${snapshots.size}"
+            }
+
+            val originalLast = snapshots[0].values
+            val originalFirst = snapshots[1].values
+            val beforeUpdate = listOf(originalLast.toList(), originalFirst.toList())
+            val sync = device.textureGetData(texture, lastLayer) == last && device.textureGetData(texture, 0) == first
+            val async = originalLast.map(UByte::toLong) == last && originalFirst == initial.values
+            val update = device.textureUpdate(texture, lastLayer, replacement)
+            val updatedQueued = device.textureGetDataAsync(texture, lastLayer, callback)
+            device.submit()
+            device.sync()
+            if (update != GodotError.OK || updatedQueued != GodotError.OK || snapshots.size != 3) {
+                return "update-request failed callbacks=${snapshots.size}"
+            }
+            val unchanged = !hasSecondLayer || device.textureGetData(texture, 0) == first
+            val updatedSync = device.textureGetData(texture, lastLayer) == replacement && unchanged
+            val updatedAsync = snapshots[2].values == updated.values
+            val stable = snapshots.take(2).map { it.values } == beforeUpdate
+            "bytes=${initial.values.size} sync=$sync async=$async updated_sync=$updatedSync " +
+                "updated_async=$updatedAsync snapshots=$stable uint_refused=$rejected"
+        } finally {
+            callback.release()
+            device.freeRid(texture)
+        }
+        return "$result rid_freed=${!device.textureIsValid(texture)}"
+    }
+}

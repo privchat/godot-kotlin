@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "base_commit": "612663597591d46bf5230ad5142eb605f5e7fa0c",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/texture-async-mip-extent.patch": "a2f44fe860b3e9081de48c2b9432523ab2a7e0d35d24040426fc6419c847f168",
+    "binding/src/scripts/kotlin/kotlin_texture_mip_readback.kt": "fa58ff7218b09b2c73d1ef056e53c7954122603fa71d7ec4a06a5fe7721d3cd2",
+    "test-project/scripts/kotlin_texture_mip_readback.kt": "fa58ff7218b09b2c73d1ef056e53c7954122603fa71d7ec4a06a5fe7721d3cd2",
+    "parity/texture-async-mip-readback/probe.gd": "fedfdf72b0b2754a5a63b71c81d9f2806f779e9579d673f94804b5d9035e6b01",
+    "parity/texture-async-mip-readback/run.py": "263cb73c7a84f58c886d59c8c5bc30ff0dace5d3e54b6cfe5670cebc6c476b96",
+    "parity/csharp-reference/scripts/TextureMipReadbackReference.cs": "6aa0f95e911eff67644036d34220ff8885a2db8e6a1469accc10a0cd7f521afc"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "e155c23725d4bf1bdf49f2789e2ed096833748aff48fad4735ff09f1342c01ba",
+      "product_dylib_sha256": "e34d7fa4faf416d04d4e8a43667c01eef232d2a508e70373f6328bf21a386de2",
+      "dylib_uuid": "7B409FFB-813C-3818-9952-B1C269A6DC4E",
+      "deployed_dylib_sha256": "eb25a3ab3a261a001ce732a635f19bdbd7dc139c30a989d71b987c58d62033e3",
+      "project_state": "027a1225b1ffca61e8caa32ea14c083a9c1b84b673db6b4d0e17ffb906a24311",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: project cd500ed8c41620a0 against a current 027a1225b1ffca61 \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "e155c23725d4bf1bdf49f2789e2ed096833748aff48fad4735ff09f1342c01ba",
+      "product_dylib_sha256": "7c6491fed563206dda08b6f6b7d3036410e3def626afe1f703001ace6ccc8a50",
+      "dylib_uuid": "BE318100-8011-3DCB-8936-B46510EBF811",
+      "deployed_dylib_sha256": "55578f30356272f5b60e3606f82c45b525ea1302241df37bf9b861178b7cfca1",
+      "project_state": "027a1225b1ffca61e8caa32ea14c083a9c1b84b673db6b4d0e17ffb906a24311",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3308 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_packed_integral_arguments": {
+    "editor": "4.8.stable.mono.official.6b1d9928d",
+    "sdk": "10.0.403",
+    "kotlin_exit": 0,
+    "csharp_exit": 0,
+    "runtime_unchanged": true
+  },
+  "headless_logs_sha256": "b684acdade9154f0992a4d6164dd716fa4c1f7f2033f830ffaa5e97077d41b73"
+}
