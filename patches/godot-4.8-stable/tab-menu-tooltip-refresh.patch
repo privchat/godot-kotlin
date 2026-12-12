@@ -1,0 +1,36 @@
+--- a/scene/gui/tab_bar.cpp
++++ b/scene/gui/tab_bar.cpp
+@@ -769,6 +769,11 @@
+ 		} break;
+ 
+ 		case NOTIFICATION_DRAW: {
++			Viewport *viewport = get_viewport();
++			if (viewport->gui_get_hovered_control() == this) {
++				callable_mp(viewport, &Viewport::refresh_tooltip).call_deferred(this);
++			}
++
+ 			bool rtl = is_layout_rtl();
+ 			Vector2 size = get_size();
+ 
+@@ -1204,6 +1209,7 @@
+ 	ERR_FAIL_INDEX(p_tab, tabs.size());
+ 	tabs.write[p_tab].tooltip = p_tooltip;
+ 	queue_accessibility_update();
++	queue_redraw();
+ }
+ 
+ String TabBar::get_tab_tooltip(int p_tab) const {
+--- a/scene/gui/popup_menu.cpp
++++ b/scene/gui/popup_menu.cpp
+@@ -1168,6 +1168,11 @@
+ 
+ 		ofs.y += h;
+ 	}
++
++	// Resolve the current item again after the draw updated item offsets.
++	if (gui_get_hovered_control() == control) {
++		callable_mp(static_cast<Viewport *>(this), &Viewport::refresh_tooltip).call_deferred(control);
++	}
+ }
+ 
+ void PopupMenu::_update_search_bar_visibility() {

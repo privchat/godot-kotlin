@@ -137,6 +137,8 @@ ResourceFormatLoader._load 在引擎主线程可通过 ResourceLoadHandoff 交�
 
 `WebRTCDataChannelExtension` 的写入模式和就绪状态按引擎枚举值域校验，宽值及未知值使用原生初值 TEXT 或 CONNECTING。实际公开查询验证合法组合、八项非法返回、恢复、关闭和释放。 [验收](../logs/development/beta3-p0-webrtc-channel-enums/result.json)
 
+`TabContainer.setTabTooltip` 和 Godot 窗口中的 `PopupMenu.setItemTooltip` 在可选 4.8-stable 引擎上会刷新指针下的原生提示，并随隐藏、重排和删除跟随新命中项。 [双语窗口证据](../logs/development/stable-4.8-tab-menu-tooltip/README.md)
+
 多列 `Tree` 在可选 4.8-stable 引擎上会在重绘后刷新可见原生提示，覆盖 `TreeItem.setTooltipText`、`setButtonTooltipText`、`Tree.setColumnTitleTooltipText`、自动提示开关和行布局变更。 [双语窗口证据](../logs/development/stable-4.8-tree-tooltip/README.md)
 
 在可选 4.8-stable 引擎上，`ItemList.setItemTooltip` 和列表布局变更会在下一次重绘后刷新可见的原生提示。`setItemTooltipEnabled` 关闭当前项提示时会清理弹窗，清空自定义提示会使用该项名称。Kotlin 与 C# 的实际窗口行为已在两个 Metal 后端核对。 [双语窗口证据](../logs/development/stable-4.8-item-list-tooltip/README.md)

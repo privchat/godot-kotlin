@@ -38,7 +38,8 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
     return projects
 
 
-def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots):
+def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
+            before_screenshots=frozenset({"initial.png"})):
     parser = argparse.ArgumentParser(description=f"Compare {control} native tooltips before and after refresh")
     for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
@@ -100,7 +101,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 window = OBSERVATION.search(output)
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 expected = before if original else after
-                frames = {"initial.png"} if original else screenshots
+                frames = before_screenshots if original else screenshots
                 images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
                 passed = bool(code == 0 and window and window.groups() == ("true", "true")
                               and f" - {renderer} - Using Device" in output and not BAD_OUTPUT.search(output)
