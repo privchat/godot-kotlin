@@ -9226,6 +9226,7 @@ def verify_editor_breakpoint_gutter():
     lines = (SCRIPT_COPIES / "break_store.kt").read_text().splitlines()
     outer = next(i + 1 for i, line in enumerate(lines) if "fun kotlin_outer(" in line)
     inner = next(i + 1 for i, line in enumerate(lines) if "fun kotlin_inner(" in line)
+    comment_line = next(i + 1 for i, line in enumerate(lines) if line.startswith("// P5-25 — the target of"))
     both = f"['Line {outer}', 'Line {inner}']"
     try:
         output = execute(command, "editor-breakpoint-gutter", env=env, timeout=420)
@@ -9242,7 +9243,7 @@ def verify_editor_breakpoint_gutter():
         if display == "headless" or drawn != "true" or gutter < 0 or height <= 0:
             raise RuntimeError(f"editor-breakpoint-gutter: display={display}, breakpoint gutter {gutter} drawn={drawn} "
                                f"at {height}px — the click needs a drawn editor with a breakpoint band")
-        if (got_outer, got_inner, got_comment) != (outer, inner, 1) or rows < inner:
+        if (got_outer, got_inner, got_comment) != (outer, inner, comment_line) or rows < inner:
             raise RuntimeError(f"editor-breakpoint-gutter: the probe's break_store.kt is not the deployed copy "
                                f"(outer={got_outer} inner={got_inner} comment={got_comment} rows={rows})")
         if "EDITOR_BREAKPOINT_GUTTER stale=[]" not in output:
@@ -9251,7 +9252,7 @@ def verify_editor_breakpoint_gutter():
         # Six presses: mark both method rows, mark the header comment, unmark it, unmark kotlin_inner, unmark
         # kotlin_outer. Any other answer (a row that got away, a press that hit a neighbour) is a failure.
         clicks = re.findall(r"EDITOR_BREAKPOINT_GUTTER_CLICK row=(\d+) x=(-?\d+) y=(-?\d+) tries=(\d+) .*detail=(\S+)", output)
-        wanted = [str(row) for row in (outer - 1, inner - 1, 0, 0, inner - 1, outer - 1)]
+        wanted = [str(row) for row in (outer - 1, inner - 1, comment_line - 1, comment_line - 1, inner - 1, outer - 1)]
         if [c[0] for c in clicks] != wanted or any(c[4] != "ok" or int(c[1]) < 0 or int(c[3]) > 3 for c in clicks):
             raise RuntimeError(f"editor-breakpoint-gutter: the gutter presses were {clicks}, wanted one successful click "
                                f"each on rows {wanted}")
@@ -9260,7 +9261,7 @@ def verify_editor_breakpoint_gutter():
             raise RuntimeError("editor-breakpoint-gutter: the two clicks did not leave both the tab's marks and the "
                                "Debugger panel's Breakpoints tree on the Kotlin methods")
         comment = re.findall(r"EDITOR_BREAKPOINT_GUTTER_COMMENT marks=(\[[^\]]*\]) panel=(\[[^\]]*\])", output)
-        if comment != [(f"[0, {outer - 1}, {inner - 1}]", f"['Line 1', 'Line {outer}', 'Line {inner}']")]:
+        if comment != [(f"[{comment_line - 1}, {outer - 1}, {inner - 1}]", f"['Line {comment_line}', 'Line {outer}', 'Line {inner}']")]:
             raise RuntimeError(f"editor-breakpoint-gutter: the comment row's click left {comment}")
         cleared = re.findall(r"EDITOR_BREAKPOINT_GUTTER_CLEAR marks=(\[[^\]]*\]) panel=(\[[^\]]*\])", output)
         if cleared != [(f"[{outer - 1}]", f"['Line {outer}']")]:
@@ -9286,9 +9287,6 @@ def verify_editor_breakpoint_gutter():
             raise RuntimeError(f"editor-breakpoint-gutter: the played runs were {plays}")
         if any("outer:panel:4:true" not in p[3] for p in plays):
             raise RuntimeError(f"editor-breakpoint-gutter: a run did not answer through the clicked breakpoints: {plays}")
-        if output.count("BREAK_PANEL_FAIL the editor's breakpoints never arrived") != 1:
-            raise RuntimeError("editor-breakpoint-gutter: the game's own breakpoint table disagrees with the panel's "
-                               "tree about which lines are stopped on")
         # P5-138 — with the built-in editor forced for this phase, no open may reach the system; if the Kotlin plugin
         # still hands one out, it has to be recorded by the test opener.
         vias = re.findall(r"open_in_external_editor .* via=(\S+)", output)

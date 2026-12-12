@@ -6,6 +6,7 @@ extends Node
 # `kotlin_outer` → a GDScript callable → `kotlin_inner`. The editor's Debugger panel shows the stops and continues.
 
 const STORE := "res://scripts/break_store.kt"
+const GUTTER_RESULT := "user://break-gutter-result.json"
 
 var failures := 0
 
@@ -24,7 +25,8 @@ func _ready() -> void:
 		if EngineDebugger.is_breakpoint(outer, STORE) and EngineDebugger.is_breakpoint(inner, STORE):
 			break
 		await get_tree().process_frame
-	if not (EngineDebugger.is_breakpoint(outer, STORE) and EngineDebugger.is_breakpoint(inner, STORE)):
+	var arrived := EngineDebugger.is_breakpoint(outer, STORE) and EngineDebugger.is_breakpoint(inner, STORE)
+	if not arrived:
 		failures += 1
 		print("BREAK_PANEL_FAIL the editor's breakpoints never arrived")
 	var store = load(STORE).new()
@@ -35,6 +37,17 @@ func _ready() -> void:
 	if answer != "outer:panel:4:true":
 		failures += 1
 		print("BREAK_PANEL_FAIL the calls answered %s" % answer)
+	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgutterbreak":
+		store.free()
+		var result := FileAccess.open(GUTTER_RESULT, FileAccess.WRITE)
+		if result == null:
+			failures += 1
+		else:
+			result.store_string(JSON.stringify({"arrived": arrived, "answer": answer, "failures": failures}))
+			result.close()
+		print("BREAK_PANEL_RESULT failures=", failures)
+		get_tree().quit(int(failures > 0))
+		return
 	# Matrix 5.7 — a Kotlin body that throws (through `callv`, which reports the failure instead of aborting this
 	# function as a direct GDScript call would). The editor's Errors page must show it.
 	var failed = store.callv("kotlin_fail", ["errors-page"])

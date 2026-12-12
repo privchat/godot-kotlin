@@ -1,0 +1,21 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -101,7 +101,18 @@
+ void EditorResourcePreviewGenerator::DrawRequester::request_and_wait(RID p_viewport) {
+ 	if (EditorResourcePreview::get_singleton()->is_threaded()) {
+ 		RS::get_singleton()->connect(SNAME("frame_pre_draw"), callable_mp(this, &EditorResourcePreviewGenerator::DrawRequester::_prepare_draw).bind(p_viewport), Object::CONNECT_ONE_SHOT);
++		const String passive_trace = OS::get_singleton()->get_environment("GODOT_KOTLIN_PREVIEW_WAIT_FILE");
++		if (!passive_trace.is_empty()) {
++			Ref<FileAccess> file = FileAccess::open(passive_trace, FileAccess::WRITE);
++			if (file.is_valid()) {
++				file->store_line("waiting");
++			}
++			print_line("PASSIVE_PREVIEW_DRAW_WAIT");
++		}
+ 		semaphore.wait();
++		if (!passive_trace.is_empty()) {
++			print_line("PASSIVE_PREVIEW_DRAW_RELEASED");
++		}
+ 	} else {
+ 		// Avoid the main viewport and children being redrawn.
+ 		SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());

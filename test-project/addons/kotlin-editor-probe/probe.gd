@@ -6913,7 +6913,7 @@ func _debug_panel_errors(debugger: Node) -> void:
 # Clicks the panel's Continue button once it is enabled, and confirms the session left the break. Measured: about one
 # run in three, a click landing in the same frame the panel re-enabled the button did nothing; a second click (what a
 # person does) is allowed once and logged, so a real refusal still fails.
-func _panel_click_continue(debugger: Node, plugin) -> void:
+func _panel_click_continue(debugger: Node, plugin, signal_only := false) -> void:
 	for attempt in 2:
 		await _until(func(): return _panel_continue(debugger) != null and not _panel_continue(debugger).disabled, 300)
 		var go := _panel_continue(debugger)
@@ -6921,7 +6921,11 @@ func _panel_click_continue(debugger: Node, plugin) -> void:
 			return
 		await _frames(3)
 		var before: int = plugin.continues
-		await _gui_click(go)
+		if signal_only:
+			if not go.disabled:
+				go.pressed.emit()
+		else:
+			await _gui_click(go)
 		# `continued` fires once per resume; the next stop may follow at once, so "not breaked" is not the signal.
 		if await _until(func(): return plugin.continues > before or not plugin.session.is_active(), 120):
 			return
@@ -7005,18 +7009,17 @@ func _gutter_panel_lines(debugger: Node) -> Array:
 		return lines
 	return []
 
-func _gutter_after(text: String, needle: String) -> String:
-	var at := text.find(needle)
-	if at < 0:
-		return ""
-	return text.substr(at + needle.length()).split("\n")[0].strip_edges()
-
 # One real click in [row]'s breakpoint gutter: a motion and a left-button press and release pushed through the root,
 # the way the window delivers them. Returns the point that made the editor's own mark list differ from the state
 # before by exactly [row] — which covers marking an unmarked row and unmarking a marked one. The centre of the main
 # gutter's band goes first, its two edges after; a point that changed some *other* row undoes itself and is reported,
 # a point that changed nothing moves on.
 func _gutter_click(code: CodeEdit, row: int) -> Dictionary:
+	hide_bottom_panel()
+	get_editor_interface().set_main_screen_editor("Script")
+	get_editor_interface().edit_script(load(PANEL_STORE), row + 1, 1, false)
+	code.grab_focus()
+	await _frames(3)
 	var before := _gutter_marks(code)
 	var height: int = code.get_line_height()
 	code.unfold_line(row)
@@ -7051,7 +7054,8 @@ func _gutter_click(code: CodeEdit, row: int) -> Dictionary:
 			" marks=", str(_gutter_marks(code)), " hit=", str(changed), " detail=other-row")
 		return {"detail": "other-row", "marks": _gutter_marks(code)}
 	print("EDITOR_BREAKPOINT_GUTTER_CLICK row=", row, " x=-1 y=", y, " tries=", tries, " margin=", margin,
-		" height=", height, " marks=", str(_gutter_marks(code)), " detail=no-answer")
+		" height=", height, " hovered=", get_tree().root.gui_get_hovered_control(),
+		" code=", code.get_global_rect(), " marks=", str(_gutter_marks(code)), " detail=no-answer")
 	return {"detail": "no-answer", "marks": _gutter_marks(code)}
 
 # Plays the panel scene with whatever marks the editor holds, continues every stop it causes, and reports the run:
@@ -7060,12 +7064,18 @@ func _gutter_click(code: CodeEdit, row: int) -> Dictionary:
 func _gutter_play(plugin, debugger, index: int, expect: Array) -> Dictionary:
 	var out := {"connected": false, "finished": false, "stops": 0, "arrived": false, "answer": "", "failures": "-"}
 	var base: int = plugin.breaks
-	var output_base: int = plugin.output.size()
-	# The previous session's object stays alive after its scene ends; dropping the reference is what makes the wait
-	# below answer for *this* play rather than for the last one.
-	plugin.session = null
+	const result_path := "user://break-gutter-result.json"
+	if FileAccess.file_exists(result_path) and DirAccess.remove_absolute(result_path) != OK:
+		_check(false, "the previous played scene verdict could not be removed")
+		return out
+	# The editor may reuse an already allocated session ID for the next child process.
 	get_editor_interface().play_custom_scene(PANEL_SCENE)
-	if not await _until(func(): return plugin.session != null and plugin.session.is_active(), 1800):
+	if not await _until(func():
+		for current in plugin.get_sessions():
+			if current.is_active():
+				plugin.session = current
+				return true
+		return false, 1800):
 		print("EDITOR_BREAKPOINT_GUTTER_PLAY index=", index, " detail=no-session")
 		_check(false, "play %d of %s never connected to the editor's debugger" % [index, PANEL_SCENE])
 		return out
@@ -7088,21 +7098,27 @@ func _gutter_play(plugin, debugger, index: int, expect: Array) -> Dictionary:
 			_check(false, "play %d stop %d's top frame row is %s, not %s" % [index, out["stops"], str(rows.slice(0, 1)), top])
 		print("EDITOR_BREAKPOINT_GUTTER_STOP play=", index, " stop=", out["stops"], " line=", line, " function=", function,
 			" breaks=", plugin.breaks - base, " panel=", str(_gutter_panel_lines(debugger)), " detail=", detail)
-		await _panel_click_continue(debugger, plugin)
+		# Keep the click verdict on the gutter; passive runs resume through the actual Continue button binding.
+		await _panel_click_continue(debugger, plugin, OS.get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1")
 	out["finished"] = await _until(func(): return not plugin.session.is_active(), 3600)
-	var text := ""
-	for i in range(output_base, plugin.output.size()):
-		text += plugin.output[i] + "\n"
-	out["arrived"] = not text.contains("the editor's breakpoints never arrived")
-	out["answer"] = _gutter_after(text, "BREAK_PANEL_ANSWER ")
-	out["failures"] = _gutter_after(text, "BREAK_PANEL_RESULT failures=")
+	# The child writes its own verdict before disconnecting the debugger transport.
+	var result: Variant = JSON.parse_string(FileAccess.get_file_as_string(result_path)) if FileAccess.file_exists(result_path) else null
+	if result is Dictionary:
+		out["arrived"] = result.get("arrived", false)
+		out["answer"] = result.get("answer", "")
+		out["failures"] = str(int(result.get("failures", -1)))
 	print("EDITOR_BREAKPOINT_GUTTER_PLAY index=", index, " stops=", out["stops"], " arrived=", int(out["arrived"]),
 		" answer=", out["answer"], " failures=", out["failures"], " detail=", "finished" if out["finished"] else "did-not-finish")
 	if not out["finished"]:
 		_check(false, "play %d did not finish after its continues" % index)
 	return out
 
+const GUTTER_SAVE_BEFORE_RUN := "run/auto_save/save_before_running"
+var gutter_save_before_run: bool
+
+
 func _gutter_done(plugin) -> void:
+	get_editor_interface().get_editor_settings().set_setting(GUTTER_SAVE_BEFORE_RUN, gutter_save_before_run)
 	if get_editor_interface().is_playing_scene():
 		get_editor_interface().stop_playing_scene()
 	for text in plugin.output:
@@ -7113,15 +7129,20 @@ func _gutter_done(plugin) -> void:
 
 func _kotlin_breakpoint_gutter() -> void:
 	await _frames(30)
+	# This fixture plays the saved scene and edits only debugger marks.
+	var settings := get_editor_interface().get_editor_settings()
+	gutter_save_before_run = settings.get_setting(GUTTER_SAVE_BEFORE_RUN)
+	settings.set_setting(GUTTER_SAVE_BEFORE_RUN, false)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var outer := _panel_line("fun kotlin_outer(")
 	var inner := _panel_line("fun kotlin_inner(")
 	var comment := _panel_line("// P5-25 — the target of")
-	_check(outer > 0 and inner > outer and comment == 1,
+	_check(comment > 0 and outer > comment and inner > outer,
 		"break_store.kt read as outer=%d inner=%d comment=%d" % [outer, inner, comment])
 	var plugin := PanelPlugin.new()
 	add_debugger_plugin(plugin)
 	var script_editor := get_editor_interface().get_script_editor()
+	get_editor_interface().set_main_screen_editor("Script")
 	get_editor_interface().edit_script(load(PANEL_STORE), outer, 1, false)
 	await _frames(10)
 	var tab := script_editor.get_current_editor()
@@ -7163,6 +7184,9 @@ func _kotlin_breakpoint_gutter() -> void:
 	_check(_gutter_panel_lines(debugger) == ["Line %d" % outer, "Line %d" % inner],
 		"the Debugger panel lists %s" % str(_gutter_panel_lines(debugger)))
 	print("EDITOR_BREAKPOINT_GUTTER_SET marks=", str(_gutter_marks(code)), " panel=", str(_gutter_panel_lines(debugger)))
+	if failures > 0:
+		_gutter_done(plugin)
+		return
 	var first := await _gutter_play(plugin, debugger, 1, [[outer, "kotlin_outer"], [inner, "kotlin_inner"]])
 	_check(first["arrived"] and first["answer"].contains("outer:panel:4:true") and first["failures"] == "0",
 		"the played scene did not accept the clicked breakpoints: %s" % str(first))

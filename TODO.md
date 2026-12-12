@@ -19,15 +19,15 @@
 ## 第二组 · 环境与引擎入口
 
 - [ ] **P0-08 · GridMap 自定义替换**。等待官方或可选引擎入口后验证自定义替换注册和生命周期。[入口边界](logs/development/beta3-p0-collection-prefix-workflows/README.md)
-- [ ] **P0-09 · 实际窗口悬停**。在独立图形环境验证指针触发、提示框绘制及失效隐藏。
+- [ ] **P0-09 · 实际窗口悬停**。在独立图形会话验收系统指针触发、提示框绘制及失效隐藏。后台真实窗口已复现合成 motion 未完成 FileSystem 提示框交互。 [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
-- [ ] **P0-11 · 原生界面与应用窗口**。验证断点槽点击与绘制（P5-341）、原生菜单、Gizmo 拖拽、原生对话框、Connections 子窗口指针与 LaunchServices 游戏窗口。
-- [ ] **P0-12 · GPU 与视频输出**。用 RenderingDevice 验原版资源预览实际图像交付、像素读回、等待和取消，在真实设备检查 XR VRS 纹理格式派发、视频双帧像素和 MultiMesh 逐实例变换、颜色、自定义分量读回。[beta3 复验入口和无设备对照](logs/development/beta3-p0-editor-containers-ci/README.md)
-- [ ] **P0-13 · 签名、公证与最终产物**。本机未检出有效代码签名身份。取得 Developer ID Application 和发布凭据后给同一候选的独立应用签名及公证。核对与 Debug／Release 产物的来源关系、校验值和实际运行。
+- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽六次点击与五次 Kotlin 停点、Kotlin 单击与拖放，以及原生菜单六个回调。仍待独立图形会话复验 Gizmo 拖拽、原生对话框、Connections 原生子窗口指针与正式发行包的 LaunchServices 游戏窗口。 [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
+- [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览交付与像素读回、停机解除绘制等待、视频双帧及 MultiMesh 变换、颜色与自定义分量。XR VRS 格式派发仍需支持 VRS attachment 的渲染后端和设备。 [Metal 证据](logs/development/stable-4.8-passive-desktop/README.md)
+- [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
 ## 第三组 · 待执行的验收与发布
 
-- [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。在私有 Actions 实跑候选提交，下载该次运行的产物，核对清单、工具锁、十步结果和 Debug／Release 包摘要。 已核对 SSH 推送。GitHub CLI 在本机缺少私有 Actions 读取授权，远端运行及产物待核实。
+- [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
 ## 最近已验收
 

@@ -10,6 +10,8 @@
 | 3.x 编辑器扩展与 VCS | 无头回归覆盖原生合并审核面板、编辑器 Dock 布局的保存和恢复，以及官方 .NET 下的三种 Pull 程序集重建结果。 |
 | 5.x 调试 | Godot 编辑器无头断点专项通过。 |
 | 7.x macOS 导出 | 标准 Debug／Release 各通过 65 个 ARM64 包内探针，两档 PCK 一致。自定义 Kotlin Pack 双档从空目录运行通过。 |
+| 3.x 原生窗口与 5.x 调试 | 同提交源码的后台窗口构建通过单击、拖放、原生菜单回调和断点槽三轮调试。系统指针悬停与发行包 LaunchServices 仍待独立会话。 [窗口实测](../logs/development/stable-4.8-passive-desktop/README.md) |
+| Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。XR VRS 等待支持设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |
 | 同工作流 C# 对照 | 官方 .NET 编辑器与普通版 Kotlin 通过 36 个共用运行时探针和 209 组专项。 |
 
 [逐项日志与报告](../logs/development/stable-4.8-baseline/README.md)

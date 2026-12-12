@@ -1382,12 +1382,14 @@ func _property_channel() -> void:
 	var translation := Translation.new()
 	var mesh2 := MultiMesh.new()
 	mesh2.transform_format = MultiMesh.TRANSFORM_2D
+	mesh2.mesh = QuadMesh.new()
 	# `set_use_colors` refuses a non-zero instance count (multimesh.cpp:339), so the flag goes first.
 	mesh2.use_colors = true
 	mesh2.use_custom_data = true
 	mesh2.instance_count = 2
 	var mesh3 := MultiMesh.new()
 	mesh3.transform_format = MultiMesh.TRANSFORM_3D
+	mesh3.mesh = BoxMesh.new()
 	mesh3.instance_count = 1
 	var custom := VisualShaderNodeCustom.new()
 	var image := Image.create(2, 1, false, Image.FORMAT_RGBA8)
