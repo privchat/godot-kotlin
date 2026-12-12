@@ -20,6 +20,7 @@ PIXELS = [
 BEHAVIOR_PREFIX = "VIDEO_STREAM_VIRTUALS_"
 BAD_OUTPUT = re.compile(r"ERROR:|leaked at exit|Leaked instance|ObjectDB instances (?:were )?leaked", re.I)
 SCRIPT_CASES = {
+    "xr-vrs-metal": ("xr-vrs-metal", "kotlin_xr_rate_map.kt", "XrRateMapReference.cs"),
     "tooltip": ("game-control-tooltip", "kotlin_control_tooltip.kt", "ControlTooltipReference.cs"),
     "stylebox": ("stylebox-draw-rect", "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"),
     "visual-shader": ("visual-shader-code", "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"),
@@ -40,6 +41,7 @@ SHADER_FRAMES = ("generated", "edited", "removed")
 TEXTURE_TRACE = ["RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
                  "RENDER_TEXTURE_CLEAR_RESULT failures=0"]
 TEXTURE_FRAMES = ("assigned", "replaced", "cleared")
+XR_RATE_MAP_FRAMES = ("disabled", "wrong-format", "full-rate", "half-rate", "empty", "no-primary")
 SURFACE_MATERIAL_FRAMES = ("initial", "assigned", "after-boundary", "fallback", "previous-import", "cleared")
 VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
 VOLUME_TRACE = [
@@ -133,6 +135,26 @@ def stage_csharp(project, packages, case):
         "KotlinScript.new()", 'ClassDB.instantiate("KotlinScript")'))
 
 
+def stage_rate_map_fixture(scratch, projects, logs):
+    fixture = ROOT / "parity/xr-vrs-metal"
+    library = scratch / "libxr_rate_map_fixture.dylib"
+    code, _, _ = run(
+        ["xcrun", "clang", "-fobjc-arc", "-dynamiclib", "-arch", "arm64", "-Wall", "-Wextra",
+         "-Werror", "-Wno-cast-function-type-mismatch", "-I", ROOT / "binding/src/nativeInterop/cinterop",
+         "-framework", "Foundation", "-framework", "Metal", fixture / "rate_map.m", "-o", library],
+        logs / "metal-fixture-build.log", timeout=90,
+    )
+    if code:
+        raise SystemExit("The Metal rate-map fixture failed to build")
+    for project in projects:
+        shutil.copy2(library, project)
+        shutil.copy2(fixture / "device.gdextension", project)
+        (project / ".godot").mkdir(exist_ok=True)
+        with (project / ".godot/extension_list.cfg").open("a") as registry:
+            registry.write("\nres://device.gdextension\n")
+    return sha256(library)
+
+
 def set_tooltip_delay(project):
     with (project / "project.godot").open("a") as config:
         config.write("\n[gui]\ntimers/tooltip_delay_sec=0.02\n")
@@ -206,6 +228,21 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         refused = native == (["RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"] if kotlin else [])
         passed = bool(clean and behavior == TEXTURE_TRACE and refused and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": digests}
+    if case == "xr-vrs-metal":
+        behavior = prefixed(output, "XR_VRS_RESULT ")
+        frames, images = exact_frames(output, shot_dir, "XR_VRS_FRAME",
+                                      dict.fromkeys(XR_RATE_MAP_FRAMES, "captured=true"))
+        rendered = (len(frames) == len(images) == len(XR_RATE_MAP_FRAMES)
+                    and all(images[step] == images["disabled"] for step in XR_RATE_MAP_FRAMES if step != "half-rate")
+                    and images["half-rate"] != images["disabled"]
+                    and prefixed(output, "XR_VRS_RENDER ") == ["XR_VRS_RENDER actual_map=true"])
+        unchanged_desktop = observation is not None and observation.groups() == ("true", "true")
+        headless = not frames and prefixed(output, "XR_VRS_HEADLESS ") == ["XR_VRS_HEADLESS no_dispatch=true"]
+        bound_warnings = output.count("Deleted a texture while it was bound.")
+        passed = bool(clean and behavior == ["XR_VRS_RESULT failures=0"] and bound_warnings == 0
+                      and (rendered and unchanged_desktop if gpu else headless))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images,
+                "bound_attachment_warnings": bound_warnings}
     if case == "surface-material":
         behavior = prefixed(output, "SURFACE_MATERIAL_SLOTS ") + prefixed(output, "SURFACE_MATERIAL_SLOTS_RESULT ")
         native = prefixed(output, "SURFACE_MATERIAL_SLOTS_NATIVE ")
@@ -284,6 +321,8 @@ def main():
     parser.add_argument("--case", choices=("video", *SCRIPT_CASES), default="video")
     parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
     args = parser.parse_args()
+    if args.case == "xr-vrs-metal" and args.renderer != "mobile":
+        parser.error("The XR Metal rate-map route uses Forward Mobile")
     opengl = args.renderer == "gl_compatibility"
     if opengl and args.case not in {"animation-blank", "surface-material"}:
         parser.error("OpenGL is enabled for animation-blank and surface-material")
@@ -312,7 +351,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    image_cases = {"stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
+    image_cases = {"xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
                    "animation-blank", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
@@ -340,6 +379,7 @@ def main():
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
         stage_csharp(csharp, resources / "Tools/nupkgs", args.case)
+        metal_fixture_sha = stage_rate_map_fixture(scratch, (kotlin, csharp), logs) if args.case == "xr-vrs-metal" else None
         exit_code, _, _ = run([DOTNET, "build"], logs / "managed-build.log", cwd=csharp, env=env, timeout=120)
         if exit_code:
             raise SystemExit(f"The {args.case} reference failed to build")
@@ -383,7 +423,7 @@ def main():
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
-                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES):
+                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES, *XR_RATE_MAP_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -418,6 +458,9 @@ def main():
               "path_material_overrides_frame_matches": frame_matches if args.case == "path-material-overrides" else None,
               "surface_material_frame_matches": frame_matches if args.case == "surface-material" else None,
               "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None}
+    if args.case == "xr-vrs-metal":
+        report["xr_rate_map_frame_matches"] = frame_matches
+        report["metal_fixture_sha256"] = metal_fixture_sha
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")

@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "xr_rate_map_fixture_init"
+compatibility_minimum = "4.8"
+
+[libraries]
+macos.arm64 = "res://libxr_rate_map_fixture.dylib"

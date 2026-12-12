@@ -1,0 +1,173 @@
+extends SceneTree
+
+const FIXTURE := "res://scripts/kotlin_xr_rate_map.kt"
+const SIZE := Vector2i(320, 180)
+# The locked RenderingDevice keeps this texture usage bit internal to the renderer.
+const RATE_MAP_ATTACHMENT := 1 << 10
+
+var viewport: SubViewport
+var failed := false
+
+func _initialize() -> void:
+	verify.call_deferred()
+
+func require(condition: bool, message: String) -> void:
+	if not condition:
+		failed = true
+		print("XR_VRS_FAILURE ", message)
+
+func verify() -> void:
+	var adapter := load(FIXTURE).new() as XRInterfaceExtension
+	if adapter == null:
+		quit(1)
+		return
+	var previous: XRInterface = XRServer.primary_interface
+	XRServer.add_interface(adapter)
+	require(XRServer.find_interface(adapter.get_name()) == adapter, "registration")
+	XRServer.primary_interface = adapter
+	var rd := RenderingServer.get_rendering_device()
+	if "--require-rendering-device" in OS.get_cmdline_user_args():
+		if rd == null or not rd.has_feature(RenderingDevice.SUPPORTS_RASTERIZATION_RATE_MAP):
+			require(false, "Metal rasterization rate map unavailable")
+		else:
+			await exercise_renderer(adapter, rd)
+	else:
+		require(rd == null, "headless must not initialize RenderingDevice")
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_UNIFIED, RID())
+		for frame in range(4):
+			await process_frame
+		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, "headless dispatch")
+		print("XR_VRS_HEADLESS no_dispatch=", not failed)
+	XRServer.primary_interface = previous
+	XRServer.remove_interface(adapter)
+	require(XRServer.find_interface(adapter.get_name()) == null and XRServer.primary_interface == previous, "XR registry restoration")
+	var reference: WeakRef = weakref(adapter)
+	if adapter.has_method("ReleaseManagedReference"):
+		adapter.call("ReleaseManagedReference")
+	adapter = null
+	finish.call_deferred(reference)
+
+func finish(reference: WeakRef) -> void:
+	for frame in range(8):
+		await process_frame
+	require(reference.get_ref() == null, "script lifetime")
+	print("XR_VRS_RESULT failures=", int(failed))
+	quit(int(failed))
+
+func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> void:
+	var device := rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0)
+	var uniform := import_map(rd, device, 0)
+	var variable := import_map(rd, device, 1)
+	if not uniform.is_valid() or not variable.is_valid():
+		require(false, "native import returned invalid RID")
+	else:
+		setup_viewport()
+		viewport.vrs_mode = Viewport.VRS_DISABLED
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
+		var baseline := await capture("disabled")
+		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, "disabled dispatch")
+
+		viewport.vrs_mode = Viewport.VRS_XR
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_FRAGMENT_DENSITY_MAP, variable)
+		var declined := await capture("wrong-format")
+		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") == 0, "wrong format dispatch")
+		require(declined == baseline, "wrong format changed pixels")
+
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
+		var full_rate := await capture("full-rate")
+		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "full rate callback")
+		require(full_rate == baseline, "full density map changed pixels")
+
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
+		var half_rate := await capture("half-rate")
+		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "variable rate callback")
+		require(half_rate != baseline, "variable rate map did not affect pixels")
+
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, RID())
+		var invalid := await capture("empty")
+		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "empty RID callback")
+		require(invalid == baseline, "empty RID changed pixels")
+
+		XRServer.primary_interface = null
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
+		var detached := await capture("no-primary")
+		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, "detached dispatch")
+		require(detached == baseline, "detached interface changed pixels")
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_UNIFIED, RID())
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		viewport.get_parent().free()
+		viewport = null
+		await process_frame
+		await RenderingServer.frame_post_draw
+	for rid in [uniform, variable]:
+		if rid.is_valid():
+			rd.free_rid(rid)
+			require(not rd.texture_is_valid(rid), "live rate map after free")
+	print("XR_VRS_RENDER actual_map=", not failed)
+
+func import_map(rd: RenderingDevice, device: int, density: int) -> RID:
+	if device == 0 or not ClassDB.class_exists(&"XrRateMapFixture"):
+		return RID()
+	var native: int = ClassDB.class_call_static(&"XrRateMapFixture", &"replace_map", device, SIZE.x, SIZE.y, density)
+	if native == 0:
+		return RID()
+	var handle := rd.texture_create_from_extension(RenderingDevice.TEXTURE_TYPE_2D,
+		RenderingDevice.DATA_FORMAT_R8_UINT, RenderingDevice.TEXTURE_SAMPLES_1, RATE_MAP_ATTACHMENT,
+		native, SIZE.x, SIZE.y, 1, 1, 1)
+	# The Metal driver retains the imported map. Drop the fixture's strong reference.
+	ClassDB.class_call_static(&"XrRateMapFixture", &"replace_map", 0, 0, 0, 0)
+	return handle
+
+func setup_viewport() -> void:
+	viewport = SubViewport.new()
+	viewport.size = SIZE
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var display := TextureRect.new()
+	display.texture = viewport.get_texture()
+	root.add_child(display)
+	display.add_child(viewport)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 2.0
+	camera.position.z = 5.0
+	camera.environment = Environment.new()
+	camera.environment.background_mode = Environment.BG_COLOR
+	camera.environment.background_color = Color.BLACK
+	viewport.add_child(camera)
+	camera.make_current()
+	var plane := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.9, 1.5)
+	plane.mesh = quad
+	var stripes := Shader.new()
+	stripes.code = """shader_type spatial;
+render_mode unshaded;
+void fragment() {
+	ALBEDO = fract(UV.x * 13.0) < 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+}"""
+	var paint := ShaderMaterial.new()
+	paint.shader = stripes
+	plane.material_override = paint
+	viewport.add_child(plane)
+
+func capture(step: String) -> String:
+	for frame in range(6):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	if image == null or image.is_empty():
+		require(false, "missing frame " + step)
+		return ""
+	image.convert(Image.FORMAT_RGBA8)
+	var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join(step + ".png")
+	require(image.save_png(path) == OK, "save " + step)
+	if step == "disabled":
+		require(image.get_pixel(0, 0) == Color.BLACK and image.get_pixel(160, 90) != Color.BLACK,
+			"reference frame geometry")
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(image.get_data())
+	var digest := hash.finish().hex_encode()
+	print("XR_VRS_FRAME step=", step, " captured=true sha256=", digest)
+	return digest

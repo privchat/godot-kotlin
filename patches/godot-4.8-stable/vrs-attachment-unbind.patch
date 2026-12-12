@@ -1,0 +1,13 @@
+diff --git a/servers/rendering/rendering_device.cpp b/servers/rendering/rendering_device.cpp
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -6499,6 +6499,9 @@ void RenderingDevice::draw_list_end() {
+ 		if (texture->usage_flags & TEXTURE_USAGE_DEPTH_RESOLVE_ATTACHMENT_BIT) {
+ 			texture->bound = false;
+ 		}
++		if (texture->usage_flags & TEXTURE_USAGE_VRS_ATTACHMENT_BIT) {
++			texture->bound = false;
++		}
+ 	}
+ 
+ 	draw_list_bound_textures.clear();

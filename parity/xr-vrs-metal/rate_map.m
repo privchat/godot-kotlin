@@ -1,0 +1,132 @@
+/* Test-only GDExtension for creating a Metal fixture on Godot's logical device. */
+#import <Metal/Metal.h>
+#include "gdextension_interface.h"
+
+static GDExtensionInterfaceGetProcAddress lookup;
+static GDExtensionClassLibraryPtr extension;
+static GDExtensionTypeFromVariantConstructorFunc read_int;
+static GDExtensionVariantFromTypeConstructorFunc write_int;
+static GDExtensionInterfaceVariantGetType variant_type;
+static GDExtensionPtrDestructor destroy_name;
+static GDExtensionPtrDestructor destroy_string;
+static GDExtensionInterfaceStringNewWithUtf8Chars string_value;
+static GDExtensionInterfaceStringNameNewWithLatin1Chars string_name;
+
+/* NewStringName is pointer-sized on the locked macOS ARM64 ABI. */
+typedef uintptr_t Name;
+static Name fixture_class;
+
+static void make_map(void *unused, GDExtensionClassInstancePtr instance,
+        const GDExtensionConstVariantPtr *args, GDExtensionInt count,
+        GDExtensionVariantPtr result, GDExtensionCallError *error) {
+    (void)unused;
+    (void)instance;
+    int64_t result_value = 0;
+    int64_t parameters[4] = {0};
+    if (count != 4) {
+        error->error = count < 4 ? GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
+        error->expected = 4;
+        return;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (variant_type(args[i]) != GDEXTENSION_VARIANT_TYPE_INT) {
+            error->error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT;
+            error->argument = i;
+            error->expected = GDEXTENSION_VARIANT_TYPE_INT;
+            return;
+        }
+        read_int(&parameters[i], (GDExtensionVariantPtr)args[i]);
+    }
+    static id<MTLRasterizationRateMap> held_map;
+    if (parameters[0] == 0) {
+        held_map = nil;
+    } else if (parameters[1] > 0 && parameters[1] <= 4096 &&
+            parameters[2] > 0 && parameters[2] <= 4096 &&
+            (parameters[3] == 0 || parameters[3] == 1)) {
+        id<MTLDevice> device = (__bridge id<MTLDevice>)(void *)(uintptr_t)parameters[0];
+        float horizontal[] = {1.0f, parameters[3] == 0 ? 1.0f : 0.5f};
+        float vertical[] = {1.0f};
+        MTLRasterizationRateLayerDescriptor *layer = [[MTLRasterizationRateLayerDescriptor alloc]
+            initWithSampleCount:MTLSizeMake(2, 1, 1) horizontal:horizontal vertical:vertical];
+        MTLRasterizationRateMapDescriptor *description = [MTLRasterizationRateMapDescriptor
+            rasterizationRateMapDescriptorWithScreenSize:MTLSizeMake(parameters[1], parameters[2], 1)
+            layer:layer];
+        held_map = [device newRasterizationRateMapWithDescriptor:description];
+        result_value = (int64_t)(uintptr_t)(__bridge void *)held_map;
+    }
+    write_int(result, &result_value);
+    error->error = GDEXTENSION_CALL_OK;
+}
+
+static void destroy_instance(void *userdata, GDExtensionClassInstancePtr instance) {
+    (void)userdata;
+    (void)instance;
+}
+
+static void initialize(void *unused, GDExtensionInitializationLevel level) {
+    (void)unused;
+    if (level != GDEXTENSION_INITIALIZATION_SCENE) {
+        return;
+    }
+    Name parent, method, empty;
+    uintptr_t no_hint;
+    string_value(&no_hint, "");
+    string_name(&fixture_class, "XrRateMapFixture", false);
+    string_name(&parent, "Object", false);
+    string_name(&method, "replace_map", false);
+    string_name(&empty, "", false);
+    GDExtensionClassCreationInfo6 properties = {
+        .is_abstract = 1, .is_exposed = 1, .free_instance_func = destroy_instance,
+    };
+    ((GDExtensionInterfaceClassdbRegisterExtensionClass6)lookup("classdb_register_extension_class6"))(
+        extension, &fixture_class, &parent, &properties);
+    GDExtensionPropertyInfo integer = {
+        .type = GDEXTENSION_VARIANT_TYPE_INT, .name = &empty, .class_name = &empty, .hint_string = &no_hint,
+    };
+    GDExtensionPropertyInfo args[4] = {integer, integer, integer, integer};
+    GDExtensionClassMethodArgumentMetadata metadata[4] = {0};
+    GDExtensionClassMethodInfo entry = {
+        .name = &method, .call_func = make_map, .method_flags = GDEXTENSION_METHOD_FLAG_STATIC,
+        .has_return_value = 1, .return_value_info = &integer, .argument_count = 4,
+        .arguments_info = args, .arguments_metadata = metadata,
+    };
+    ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
+        extension, &fixture_class, &entry);
+    destroy_string(&no_hint);
+    destroy_name(&empty);
+    destroy_name(&method);
+    destroy_name(&parent);
+}
+
+static void deinitialize(void *unused, GDExtensionInitializationLevel level) {
+    (void)unused;
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) {
+        ((GDExtensionInterfaceClassdbUnregisterExtensionClass)lookup("classdb_unregister_extension_class"))(
+            extension, &fixture_class);
+        destroy_name(&fixture_class);
+    }
+}
+
+GDExtensionBool xr_rate_map_fixture_init(GDExtensionInterfaceGetProcAddress get_proc_address,
+        GDExtensionClassLibraryPtr library, GDExtensionInitialization *initialization) {
+    lookup = get_proc_address;
+    extension = library;
+    GDExtensionInterfaceGetVariantToTypeConstructor to_type =
+        (GDExtensionInterfaceGetVariantToTypeConstructor)lookup("get_variant_to_type_constructor");
+    GDExtensionInterfaceGetVariantFromTypeConstructor from_type =
+        (GDExtensionInterfaceGetVariantFromTypeConstructor)lookup("get_variant_from_type_constructor");
+    GDExtensionInterfaceVariantGetPtrDestructor get_destructor =
+        (GDExtensionInterfaceVariantGetPtrDestructor)lookup("variant_get_ptr_destructor");
+    read_int = to_type(GDEXTENSION_VARIANT_TYPE_INT);
+    write_int = from_type(GDEXTENSION_VARIANT_TYPE_INT);
+    destroy_name = get_destructor(GDEXTENSION_VARIANT_TYPE_STRING_NAME);
+    destroy_string = get_destructor(GDEXTENSION_VARIANT_TYPE_STRING);
+    string_value = (GDExtensionInterfaceStringNewWithUtf8Chars)lookup("string_new_with_utf8_chars");
+    variant_type = (GDExtensionInterfaceVariantGetType)lookup("variant_get_type");
+    string_name = (GDExtensionInterfaceStringNameNewWithLatin1Chars)lookup("string_name_new_with_latin1_chars");
+    initialization->minimum_initialization_level = GDEXTENSION_INITIALIZATION_SCENE;
+    initialization->userdata = NULL;
+    initialization->initialize = initialize;
+    initialization->deinitialize = deinitialize;
+    return 1;
+}

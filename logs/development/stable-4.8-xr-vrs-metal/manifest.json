@@ -1,0 +1,477 @@
+{
+  "passed": true,
+  "tested_base": "b55320b5bc91908027d91cd657bfae88c9a3b1dc",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_video_reference.py": "f69b5046417c994cefaa47ed41174b120fbdaae9b07c336ce4f1ddea1d782dff",
+    "parity/xr-vrs-metal/probe.gd": "f20dee9dafb6761dcf423656956ea6c5ce774f5d05c3d9088df558754978c13c",
+    "parity/xr-vrs-metal/rate_map.m": "c289c6615174da8d8ab1a4c3bea734d9289095f3673fce44508cd4835baefdbd",
+    "parity/xr-vrs-metal/device.gdextension": "36213a188d27406f10e5bdc362ccacb6720003e48c6bf6a65de754b8d1df9156",
+    "parity/csharp-reference/scripts/XrRateMapReference.cs": "5b260ee93144c4449fbdae0f940b45bcb928ab79e826358629062dc35e3fc178",
+    "binding/src/scripts/kotlin/kotlin_xr_rate_map.kt": "40a8ab594da64a6d03b1d719fbfadbd4a42774c736788fc66640a822c2bac71b",
+    "test-project/scripts/kotlin_xr_rate_map.kt": "40a8ab594da64a6d03b1d719fbfadbd4a42774c736788fc66640a822c2bac71b",
+    "patches/godot-4.8-stable/vrs-attachment-unbind.patch": "9c9cf1d000ee2b76b093c0351df1f3c1f8372c7b0d8d200c622a48d3a4bf3481",
+    "parity/macos-passive/watch.swift": "86edf35e93387f54ad33f631f7d2e7f4a06e3f618afb00b4e20458aeac3b06f0"
+  },
+  "capability": "VRS_CAPABILITY method=mobile rasterization_rate_map=true attachment_u8=false attachment_unorm=false",
+  "runs": {
+    "stock": {
+      "passed": false,
+      "case": "xr-vrs-metal",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+        "kotlin": "3067e39cd97c65570bdd0622df8178c0e2e0913490f882825ff01561c254e3e1",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {},
+          "bound_attachment_warnings": 0
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": false,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [
+            "XR_VRS_FRAME step=disabled captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=wrong-format captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=full-rate captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=half-rate captured=true sha256=ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+            "XR_VRS_FRAME step=empty captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=no-primary captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde"
+          ],
+          "images": {
+            "disabled": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "wrong-format": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "full-rate": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "half-rate": {
+              "rgba": "ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+              "png": "8172feac5f5d2bf8550089db26fbded2ee5b9f1465b2e60ce866d42dd5df9e60"
+            },
+            "empty": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "no-primary": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            }
+          },
+          "bound_attachment_warnings": 2
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": false,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [
+            "XR_VRS_FRAME step=disabled captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=wrong-format captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=full-rate captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=half-rate captured=true sha256=ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+            "XR_VRS_FRAME step=empty captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=no-primary captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde"
+          ],
+          "images": {
+            "disabled": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "wrong-format": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "full-rate": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "half-rate": {
+              "rgba": "ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+              "png": "8172feac5f5d2bf8550089db26fbded2ee5b9f1465b2e60ce866d42dd5df9e60"
+            },
+            "empty": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "no-primary": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            }
+          },
+          "bound_attachment_warnings": 2
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {},
+          "bound_attachment_warnings": 0
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "surface_material_frame_matches": null,
+      "animation_blank_frame_matches": null,
+      "xr_rate_map_frame_matches": true,
+      "metal_fixture_sha256": "1da9c21d4e5046aed420c804f6ebb2d07dea96bb64662d84bfa84849ee530935"
+    },
+    "patched": {
+      "passed": true,
+      "case": "xr-vrs-metal",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "d746d9ac3c8b18c7b69f60f1232c767423e49dd19edcc8b682d60ee598e91879",
+        "kotlin": "2e198cbf975f7adcf537eff2cb3baa3a98a33aa51ee288acf6e9891754cee450",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {},
+          "bound_attachment_warnings": 0
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [
+            "XR_VRS_FRAME step=disabled captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=wrong-format captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=full-rate captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=half-rate captured=true sha256=ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+            "XR_VRS_FRAME step=empty captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=no-primary captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde"
+          ],
+          "images": {
+            "disabled": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "wrong-format": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "full-rate": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "half-rate": {
+              "rgba": "ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+              "png": "8172feac5f5d2bf8550089db26fbded2ee5b9f1465b2e60ce866d42dd5df9e60"
+            },
+            "empty": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "no-primary": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            }
+          },
+          "bound_attachment_warnings": 0
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [
+            "XR_VRS_FRAME step=disabled captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=wrong-format captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=full-rate captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=half-rate captured=true sha256=ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+            "XR_VRS_FRAME step=empty captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+            "XR_VRS_FRAME step=no-primary captured=true sha256=20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde"
+          ],
+          "images": {
+            "disabled": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "wrong-format": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "full-rate": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "half-rate": {
+              "rgba": "ad1be6e829a978dc6869af459c8bf866d53a2c0cebd0b2a59ba80b883d55cfd1",
+              "png": "8172feac5f5d2bf8550089db26fbded2ee5b9f1465b2e60ce866d42dd5df9e60"
+            },
+            "empty": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            },
+            "no-primary": {
+              "rgba": "20630af913ecc1d64cdaf34095d8d10cc0a3fb0501cb215cf9a51b689eca3fde",
+              "png": "27438feeecc71dc6f3e82915dd79a80c4bfac970ab1aa712fd9a4679fac05538"
+            }
+          },
+          "bound_attachment_warnings": 0
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "XR_VRS_RESULT failures=0"
+          ],
+          "frame": [],
+          "images": {},
+          "bound_attachment_warnings": 0
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "surface_material_frame_matches": null,
+      "animation_blank_frame_matches": null,
+      "xr_rate_map_frame_matches": true,
+      "metal_fixture_sha256": "55b5466f8ec9f867109bc5a9e03aa2abb556567e905f7a3d0e29134015e70399"
+    },
+    "surface-regression": {
+      "passed": true,
+      "case": "surface-material",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "d746d9ac3c8b18c7b69f60f1232c767423e49dd19edcc8b682d60ee598e91879",
+        "kotlin": "2e198cbf975f7adcf537eff2cb3baa3a98a33aa51ee288acf6e9891754cee450",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true signaled=true saved=true released=true",
+            "SURFACE_MATERIAL_SLOTS_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true signaled=true saved=true released=true",
+            "SURFACE_MATERIAL_SLOTS_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [
+            "SURFACE_MATERIAL_GPU step=initial matches=true sha256=7b47939b1ea4bd32a1845787f266479334cfdc4bc621fea71b045585effa781b",
+            "SURFACE_MATERIAL_GPU step=assigned matches=true sha256=03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+            "SURFACE_MATERIAL_GPU step=after-boundary matches=true sha256=03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+            "SURFACE_MATERIAL_GPU step=fallback matches=true sha256=bfea00fbfc64d3a04ce0e7bf33b515b4b6a0ee9ff4b6f8986deeb0e402d3cc1e",
+            "SURFACE_MATERIAL_GPU step=previous-import matches=true sha256=f2614cf37a6b76f68c8bcc859d1f6e1195206b360d3004f255e8912b78961360",
+            "SURFACE_MATERIAL_GPU step=cleared matches=true sha256=e8aef484c65d445eb959a15c3f3230bad4a5df0f9f26933d3d1b5a732ed2a04c"
+          ],
+          "images": {
+            "initial": {
+              "rgba": "7b47939b1ea4bd32a1845787f266479334cfdc4bc621fea71b045585effa781b",
+              "png": "579acfc4b638f281b09bb3bd2df58101a7e2d59e87d88cc15e1fd868fdee8577"
+            },
+            "assigned": {
+              "rgba": "03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+              "png": "9c20461a13ad7d6eb1ad24aad5d4531a8b7b745854050a81d2df92affb5e5d50"
+            },
+            "after-boundary": {
+              "rgba": "03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+              "png": "9c20461a13ad7d6eb1ad24aad5d4531a8b7b745854050a81d2df92affb5e5d50"
+            },
+            "fallback": {
+              "rgba": "bfea00fbfc64d3a04ce0e7bf33b515b4b6a0ee9ff4b6f8986deeb0e402d3cc1e",
+              "png": "4e772335f7a3e3f19c8efdf7f098d1aad24c501ab8b543420a6ce26ecc558d31"
+            },
+            "previous-import": {
+              "rgba": "f2614cf37a6b76f68c8bcc859d1f6e1195206b360d3004f255e8912b78961360",
+              "png": "208f0ec880ea510fb8311702e4e28d68b376fc5c9dc1e451421d328d43bd858f"
+            },
+            "cleared": {
+              "rgba": "e8aef484c65d445eb959a15c3f3230bad4a5df0f9f26933d3d1b5a732ed2a04c",
+              "png": "fa8f5792d29ad9496c6a2ec7615e8504325585c64ede3e5beedb21145fd6c4f7"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true signaled=true saved=true released=true",
+            "SURFACE_MATERIAL_SLOTS_RESULT failures=0"
+          ],
+          "native": [
+            "SURFACE_MATERIAL_SLOTS_NATIVE refused=true intact=true"
+          ],
+          "frame": [
+            "SURFACE_MATERIAL_GPU step=initial matches=true sha256=7b47939b1ea4bd32a1845787f266479334cfdc4bc621fea71b045585effa781b",
+            "SURFACE_MATERIAL_GPU step=assigned matches=true sha256=03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+            "SURFACE_MATERIAL_GPU step=after-boundary matches=true sha256=03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+            "SURFACE_MATERIAL_GPU step=fallback matches=true sha256=bfea00fbfc64d3a04ce0e7bf33b515b4b6a0ee9ff4b6f8986deeb0e402d3cc1e",
+            "SURFACE_MATERIAL_GPU step=previous-import matches=true sha256=f2614cf37a6b76f68c8bcc859d1f6e1195206b360d3004f255e8912b78961360",
+            "SURFACE_MATERIAL_GPU step=cleared matches=true sha256=e8aef484c65d445eb959a15c3f3230bad4a5df0f9f26933d3d1b5a732ed2a04c"
+          ],
+          "images": {
+            "initial": {
+              "rgba": "7b47939b1ea4bd32a1845787f266479334cfdc4bc621fea71b045585effa781b",
+              "png": "579acfc4b638f281b09bb3bd2df58101a7e2d59e87d88cc15e1fd868fdee8577"
+            },
+            "assigned": {
+              "rgba": "03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+              "png": "9c20461a13ad7d6eb1ad24aad5d4531a8b7b745854050a81d2df92affb5e5d50"
+            },
+            "after-boundary": {
+              "rgba": "03a70e394f9698da49d89fda1f0a32d87dda3d62fbf9eb0a2bf04d3c554b20fd",
+              "png": "9c20461a13ad7d6eb1ad24aad5d4531a8b7b745854050a81d2df92affb5e5d50"
+            },
+            "fallback": {
+              "rgba": "bfea00fbfc64d3a04ce0e7bf33b515b4b6a0ee9ff4b6f8986deeb0e402d3cc1e",
+              "png": "4e772335f7a3e3f19c8efdf7f098d1aad24c501ab8b543420a6ce26ecc558d31"
+            },
+            "previous-import": {
+              "rgba": "f2614cf37a6b76f68c8bcc859d1f6e1195206b360d3004f255e8912b78961360",
+              "png": "208f0ec880ea510fb8311702e4e28d68b376fc5c9dc1e451421d328d43bd858f"
+            },
+            "cleared": {
+              "rgba": "e8aef484c65d445eb959a15c3f3230bad4a5df0f9f26933d3d1b5a732ed2a04c",
+              "png": "fa8f5792d29ad9496c6a2ec7615e8504325585c64ede3e5beedb21145fd6c4f7"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true preserved=true signaled=true saved=true released=true",
+            "SURFACE_MATERIAL_SLOTS_RESULT failures=0"
+          ],
+          "native": [
+            "SURFACE_MATERIAL_SLOTS_NATIVE refused=true intact=true"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": null,
+      "volume_texture_frame_matches": null,
+      "shader_default_texture_frame_matches": null,
+      "path_sprite_texture_frame_matches": null,
+      "path_material_overrides_frame_matches": null,
+      "surface_material_frame_matches": true,
+      "animation_blank_frame_matches": null
+    }
+  },
+  "raw_logs_sha256": "36cc751376d9e0610a01a888a358cbba5525b7bd71ab52c9a342e7b530227e0c"
+}
