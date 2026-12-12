@@ -406,6 +406,8 @@ Mesh 表面的 `_surface_get_array_len` 和 `_surface_get_array_index_len` 使�
 
 Texture2D、TextureLayered 和 Texture3D 的宽度、高度、mipmap 数、层数和深度回调按引擎原生 Int32 校验 Kotlin 返回值；超宽值使用 Godot 的 0 默认值。[真实 getter 与 C# 对照](../logs/development/beta3-p0-texture-callback-dimensions/result.json)
 
+`Texture3DRD.get_data()` 叠加可选体积纹理补丁后支持从标有 `TEXTURE_USAGE_CAN_COPY_FROM_BIT` 的全局 RD 源读回图像。依 mip 及深度排列切片，BGRA8 读回为 RGBA8。仅采样纹理拒绝 CPU 读取但仍正常渲染，未绑定时返回空数组。 [双语读回证据](../logs/development/stable-4.8-rd-volume-readback/README.md)
+
 `Texture3D._get_data()` 可返回 `TextureVolumeImages`，按原生顺序准备 CPU 图像切片。发布类型化 `Array[Image]` 后归还每个 Kotlin 引用。任一切片拒绝或无效时归还整批临时图像并发布类型化空数组。官方普通版与 .NET beta3 核对真实 `get_data()`、仍存活的纹理、切片释放及 PNG 保存重载。[验收](../logs/development/beta3-p0-texture-volume-handoff/result.json)
 
 `WebRTCDataChannelExtension` 的可用包数、频道 ID、最大包寿命、最大重传次数及已缓冲字节数使用原生有符号 Int32。超宽返回按引擎默认值 0 处理，合法的可靠性哨兵 −1 保留。官方 beta3 对照使用公开查询及轮询、状态和关闭入口。[C# 对照](../logs/development/beta3-p0-webrtc-channel-widths/result.json)

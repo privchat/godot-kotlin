@@ -1,0 +1,80 @@
+--- a/scene/resources/texture_rd.cpp
++++ b/scene/resources/texture_rd.cpp
+@@ -330,6 +330,14 @@
+ 	return texture_rid;
+ }
+ 
++Vector<Ref<Image>> Texture3DRD::get_data() const {
++	if (texture_rd_rid.is_null()) {
++		return Vector<Ref<Image>>();
++	}
++	ERR_FAIL_NULL_V(RS::get_singleton(), Vector<Ref<Image>>());
++	return RS::get_singleton()->texture_3d_get(texture_rid);
++}
++
+ void Texture3DRD::set_texture_rd_rid(RID p_texture_rd_rid) {
+ 	ERR_FAIL_NULL(RS::get_singleton());
+ 
+--- a/scene/resources/texture_rd.h
++++ b/scene/resources/texture_rd.h
+@@ -148,6 +148,7 @@
+ 	virtual int get_depth() const override;
+ 	virtual bool has_mipmaps() const override;
+ 	virtual RID get_rid() const override;
++	virtual Vector<Ref<Image>> get_data() const override;
+ 
+ 	void set_texture_rd_rid(RID p_texture_rd_rid);
+ 	RID get_texture_rd_rid() const;
+--- a/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
+@@ -1995,6 +1995,10 @@
+ 	ERR_FAIL_NULL_V(tex, Vector<Ref<Image>>());
+ 	ERR_FAIL_COND_V(tex->type != TextureStorage::TYPE_3D, Vector<Ref<Image>>());
+ 
++	// Sampling-only RD volumes can render normally without supporting CPU readback.
++	ERR_FAIL_COND_V_MSG(tex->buffer_slices_3d.is_empty(), Vector<Ref<Image>>(),
++			"Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT.");
++
+ 	Vector<uint8_t> all_data = RD::get_singleton()->texture_get_data(tex->rd_texture, 0);
+ 
+ 	ERR_FAIL_COND_V(all_data.size() != (int)tex->buffer_size_3d, Vector<Ref<Image>>());
+@@ -2006,6 +2010,12 @@
+ 		ERR_FAIL_COND_V(bs.offset >= (uint32_t)all_data.size(), Vector<Ref<Image>>());
+ 		ERR_FAIL_COND_V(bs.offset + bs.buffer_size > (uint32_t)all_data.size(), Vector<Ref<Image>>());
+ 		Vector<uint8_t> sub_region = all_data.slice(bs.offset, bs.offset + bs.buffer_size);
++		if (tex->rd_format == RD::DATA_FORMAT_B8G8R8A8_UNORM) {
++			uint8_t *rgba = sub_region.ptrw();
++			for (int64_t j = 0; j < sub_region.size(); j += 4) {
++				SWAP(rgba[j], rgba[j + 2]);
++			}
++		}
+ 
+ 		Ref<Image> img = Image::create_from_data(bs.size.width, bs.size.height, false, tex->validated_format, sub_region);
+ 		ERR_FAIL_COND_V(img->is_empty(), Vector<Ref<Image>>());
+@@ -2340,7 +2350,25 @@
+ 		texture.rd_texture_srgb = RD::get_singleton()->texture_create_shared(rd_view, p_rd_texture);
+ 	}
+ 
+-	// TODO figure out what to do with slices
++	if (texture.type == TYPE_3D && (tf.usage_bits & RD::TEXTURE_USAGE_CAN_COPY_FROM_BIT)) {
++		// RenderingDevice returns tightly packed data, with all depth slices of each mip contiguous.
++		uint32_t offset = 0;
++		for (uint32_t mip = 0; mip < tf.mipmaps; mip++) {
++			const uint32_t width = MAX(1u, tf.width >> mip);
++			const uint32_t height = MAX(1u, tf.height >> mip);
++			const uint32_t depth = MAX(1u, tf.depth >> mip);
++			const uint32_t size = Image::get_image_data_size(width, height, imfmt.image_format);
++			for (uint32_t z = 0; z < depth; z++) {
++				Texture::BufferSlice3D slice;
++				slice.size = Size2i(width, height);
++				slice.offset = offset;
++				slice.buffer_size = size;
++				texture.buffer_slices_3d.push_back(slice);
++				offset += size;
++			}
++		}
++		texture.buffer_size_3d = offset;
++	}
+ 
+ 	texture.width_2d = texture.width;
+ 	texture.height_2d = texture.height;

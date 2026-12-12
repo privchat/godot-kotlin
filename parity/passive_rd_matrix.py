@@ -14,7 +14,8 @@ from macos_video_reference import BAD_OUTPUT, version
 from passive_tooltip_matrix import stage
 
 
-def qualify(probe, description, marker, log_env, frames, expected_trace, diagnostics_match, image_check, before_option):
+def qualify(probe, description, marker, log_env, frames, expected_trace, diagnostics_match, image_check, before_option, *,
+            kotlin_fixture="kotlin_rd_texture_bridge.kt", csharp_fixture="RdTextureBridgeReference.cs"):
     parser = argparse.ArgumentParser(description=description)
     for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
@@ -38,8 +39,7 @@ def qualify(probe, description, marker, log_env, frames, expected_trace, diagnos
     with tempfile.TemporaryDirectory(prefix="godot-rd-texture-bridge-") as directory:
         scratch = Path(directory)
         resources = app / "Contents/Resources/GodotSharp"
-        projects = stage(scratch, resources, probe, "kotlin_rd_texture_bridge.kt",
-                         "RdTextureBridgeReference.cs", "RenderingDevice textures")
+        projects = stage(scratch, resources, probe, kotlin_fixture, csharp_fixture, "RenderingDevice textures")
         home = scratch / "home"
         home.mkdir()
         env = dict(os.environ, HOME=str(home), DOTNET_CLI_HOME=str(home), DOTNET_ROOT=str(DOTNET.parent),

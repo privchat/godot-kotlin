@@ -1,0 +1,348 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "b03b178d853f47d21df945cec96a61da29be422f6c1813833019f347e76348f6",
+    "before-csharp": "99ec3ccb9403de7d1ce70ef622776ce3ea9f359a5a9f392cd83a80054869864c",
+    "after-kotlin": "e78ab2752ef77bee7aef34a318a4a6c338db94caec4009b409455e94a39dff0b",
+    "after-csharp": "9ac56f7fe2bfa85c531b35e7fca98931c79702a9249e8d2f701948f58012b3a7"
+  },
+  "kotlin_dylib_sha256": "d1a78fd5657e6629b827476362634ee7feb7e38690310b6a18aff9e542943dfa",
+  "runs": {
+    "before-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "before-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Required virtual method Texture3DRD::_get_data must be overridden before calling."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-kotlin-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-kotlin-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-kotlin-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-kotlin-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-csharp-mobile-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-csharp-mobile-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-csharp-forward_plus-safe": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    },
+    "after-csharp-forward_plus-separate": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RD_VOLUME_CASE rgba matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE bgra matching_slices=true empty=false visible=true stable=true",
+        "RD_VOLUME_CASE sampling_only matching_slices=false empty=true visible=true stable=true",
+        "RD_VOLUME_LIFETIME initially_empty=true cleared=true released=true",
+        "RD_VOLUME_RESULT passed=true"
+      ],
+      "errors": [
+        "ERROR: Texture has no compatible CPU readback layout or lacks RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT."
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "frames": {
+        "rgba.png": "6f4b128b6a634ff38bbbd202b1cf5c3695d938c9759bb5b9d754a7fc32dd4980",
+        "bgra.png": "a31df0868ec2a80f7054a4d356ba0aa80954d8892905f20d5db803ffc1b281ef",
+        "sampling_only.png": "0465e286242ea867db1a6f3756dc5568f271471c37dae6d1ebb2eec8fbf93484"
+      }
+    }
+  },
+  "same_frames_before_after": true,
+  "native_image_texture_3d": {
+    "passed": true,
+    "log_sha256": {
+      "native-forward_plus-safe-after.log": "56898ec6f5162950bf24f5c6cd2743c506012384a98b91d7911a74d2be6b2d52",
+      "native-forward_plus-safe-before.log": "56898ec6f5162950bf24f5c6cd2743c506012384a98b91d7911a74d2be6b2d52",
+      "native-forward_plus-separate-after.log": "0ec2734a0ac3aa22b2b8a4b7a48e75b7189fecb8acf0b19f2247fbef91f9c0f9",
+      "native-forward_plus-separate-before.log": "0ec2734a0ac3aa22b2b8a4b7a48e75b7189fecb8acf0b19f2247fbef91f9c0f9",
+      "native-mobile-safe-after.log": "a82113105fd999b37df076c234327f53b532cb78df9e5f64307aec53a46ac62c",
+      "native-mobile-safe-before.log": "a82113105fd999b37df076c234327f53b532cb78df9e5f64307aec53a46ac62c",
+      "native-mobile-separate-after.log": "6fb76ff9946974ba00699198848e53ed824d3f2bed7e1a52e355988060a1d906",
+      "native-mobile-separate-before.log": "6fb76ff9946974ba00699198848e53ed824d3f2bed7e1a52e355988060a1d906"
+    }
+  }
+}
