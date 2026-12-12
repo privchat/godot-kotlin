@@ -19,9 +19,9 @@
 ## 第二组 · 环境与引擎入口
 
 - [ ] **P0-08 · GridMap 自定义替换**。等待官方或可选引擎入口后验证自定义替换注册和生命周期。[入口边界](logs/development/beta3-p0-collection-prefix-workflows/README.md)
-- [ ] **P0-09 · 实际窗口悬停**。在独立图形会话验收系统指针触发、提示框绘制及失效隐藏。后台真实窗口已复现合成 motion 未完成 FileSystem 提示框交互。 [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
+- [ ] **P0-09 · 实际窗口悬停**。后台真实窗口通过 FileSystem 的 Kotlin 提示框显示、移出隐藏与实例释放，采用进程内指针事件。仍需在独立图形会话复验实体指针及其他悬停入口。 [窗口证据](logs/development/stable-4.8-native-pointer/README.md)
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
-- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽六次点击与五次 Kotlin 停点、Kotlin 单击与拖放，以及原生菜单六个回调。Kotlin 3D Gizmo 在真实编辑器视口通过拖动提交和取消恢复。仍待独立图形会话复验原生对话框、Connections 原生子窗口指针与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md)
+- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽、Kotlin 单击与拖放、原生菜单、3D Gizmo 提交及取消，以及 Connections 原生子窗口的选择和保存。仍待独立图形会话复验实体指针操作、系统级对话框与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md) · [Connections 证据](logs/development/stable-4.8-native-pointer/README.md)
 - [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览交付与像素读回、停机解除绘制等待、视频双帧及 MultiMesh 变换、颜色与自定义分量。XR VRS 格式派发仍需支持 VRS attachment 的渲染后端和设备。 [Metal 证据](logs/development/stable-4.8-passive-desktop/README.md)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
@@ -30,6 +30,8 @@
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
 ## 最近已验收
+
+- [x] **后台 FileSystem 提示框与原生 Connections**。两轮 Kotlin 提示框成功显示和回收，原生连接和方法选择窗口保持后台。保存后的场景在官方引擎无头回放，Kotlin 接收器收到一次信号。 [窗口与回放证据](logs/development/stable-4.8-native-pointer/README.md)
 
 - [x] **P0-15 · 4.8-stable 全量无头复验**。Kotlin/Native 门禁、完整无头覆盖、Debug／Release 标准导出、示例及官方 C# 同工作流对照通过。双档导出各运行 65 个包内探针。 [正式版验收证据](logs/development/stable-4.8-baseline/README.md#全量无头回归)
 

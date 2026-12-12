@@ -35,6 +35,24 @@ def kotlin_ledger_balanced(output):
     return balanced
 
 
+def prepare_kotlin_tooltip(project):
+    shutil.copytree(FIXTURE / "addons", project / "addons", dirs_exist_ok=True)
+    shutil.copy2(FIXTURE / "sample.svg", project)
+    settings = project / "project.godot"
+    text = settings.read_text()
+    text, changed = re.subn(r'(?m)^enabled=PackedStringArray\((.*)\)$',
+                            r'enabled=PackedStringArray(\1, "res://addons/filesystem_parity/plugin.cfg")', text)
+    if changed != 1:
+        raise RuntimeError("expected one editor plugin list")
+    settings.write_text(text.replace('config/name="godot-kotlin-phase1"', 'config/name="FileSystem Kotlin parity probe"'))
+    addon = project / "addons/kotlin_tooltip_parity"
+    addon.mkdir()
+    (addon / "plugin.cfg").write_text(
+        '[plugin]\nname="Kotlin tooltip parity"\ndescription="Kotlin tooltip callback probe"\n'
+        'author="godot-kotlin"\nversion="1.0"\nscript="../../scripts/kotlin_tooltip_host.kt"\n'
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--window", action="store_true")
@@ -54,21 +72,7 @@ def main():
         env.pop("GODOT_KOTLIN_EDITOR_PROBE", None)
         if args.kotlin:
             subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
-            shutil.copytree(FIXTURE / "addons", project / "addons", dirs_exist_ok=True)
-            shutil.copy2(FIXTURE / "sample.svg", project)
-            settings = project / "project.godot"
-            text = settings.read_text()
-            text, changed = re.subn(r'(?m)^enabled=PackedStringArray\((.*)\)$',
-                                    r'enabled=PackedStringArray(\1, "res://addons/filesystem_parity/plugin.cfg")', text)
-            if changed != 1:
-                raise RuntimeError("expected one editor plugin list")
-            settings.write_text(text.replace('config/name="godot-kotlin-phase1"', 'config/name="FileSystem Kotlin parity probe"'))
-            addon = project / "addons/kotlin_tooltip_parity"
-            addon.mkdir()
-            (addon / "plugin.cfg").write_text(
-                '[plugin]\nname="Kotlin tooltip parity"\ndescription="Kotlin tooltip callback probe"\n'
-                'author="godot-kotlin"\nversion="1.0"\nscript="../../scripts/kotlin_tooltip_host.kt"\n'
-            )
+            prepare_kotlin_tooltip(project)
         else:
             shutil.copytree(FIXTURE, project)
         display = ["--single-window"] if args.window else ["--headless"]

@@ -18,11 +18,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var player = scene.get_node("Player")
 	var holder = scene.get_node("Holder")
-	var loadout = scene.get_node("Loadout")
 	player.call("kotlin_damaged", 5)
 	var after := str(holder.call("kotlin_state"))
 	print("EDITOR_GUI_RUN holder=", after)
 	_check(after.contains("hits=5 calls=1"), "the Connections-dock connection did not call kotlin_hit: %s" % after)
+	if "--connections-only" in OS.get_cmdline_user_args():
+		scene.queue_free()
+		await get_tree().process_frame
+		_done()
+		return
+	var loadout = scene.get_node("Loadout")
 	var describe := str(loadout.call("kotlin_item_describe"))
 	print("EDITOR_GUI_RUN item=", describe)
 	_check(describe != "none" and loadout.get("item").get_script().get_global_name() == &"KotlinItem",

@@ -113,14 +113,31 @@ func _check_menu(dock: Control, row: Dictionary) -> void:
 		probe = null
 		_expect(lifetime.get_ref() == null, "menu plugin retained after removal")
 
+func _passive_motion(window: Window, position: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.device = 512
+	event.window_id = window.get_window_id()
+	event.position = window.get_final_transform() * position
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
 func _motion(control: Control, local_position: Vector2) -> void:
+	var position := control.get_global_transform_with_canvas() * local_position
+	if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
+		_passive_motion(control.get_window(), position)
+		return
 	control.warp_mouse(local_position)
 	var event := InputEventMouseMotion.new()
-	event.position = control.get_global_transform_with_canvas() * local_position
+	event.position = position
 	event.global_position = event.position
 	control.get_viewport().push_input(event, true)
 
 func _dismiss(control: Control) -> void:
+	if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
+		var window := control.get_window()
+		_passive_motion(window, Vector2(2, window.get_visible_rect().size.y - 2))
+		return
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = Vector2(1, 1)
@@ -167,7 +184,7 @@ func _check_tooltip(dock: Control, row: Dictionary) -> void:
 		_dismiss(control)
 		probe = null
 		_expect(lifetime.get_ref() == null, "tooltip plugin retained after removal")
-		if round_index == 0:
+		if round_index == 0 and preview_count == 0:
 			get_editor_interface().get_resource_previewer().queue_resource_preview(SAMPLE, self, "_preview_ready", null)
 			var preview_ready := await _wait_for(func(): return preview_count == 1)
 			_expect(preview_ready, "preview cache not filled")
@@ -191,6 +208,12 @@ func _check_kotlin_tooltip(row: Dictionary) -> void:
 			var label: Label = marker.call()
 			_expect(label.text == "Kotlin tooltip 32x16" and label.is_inside_tree(), "Kotlin tooltip dimensions or parent incorrect")
 			tooltip_lifetime = weakref(label)
+			var shot_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+			if round_index == 0 and not shot_dir.is_empty():
+				await RenderingServer.frame_post_draw
+				var image := get_tree().root.get_texture().get_image()
+				_expect(image != null and image.save_png(shot_dir.path_join("editor-filesystem-tooltip.png")) == OK,
+					"could not capture the rendered Kotlin tooltip")
 		_dismiss(control)
 		var dismissed := await _wait_for(func(): return tooltip_lifetime == null or tooltip_lifetime.get_ref() == null)
 		_expect(dismissed, "Kotlin tooltip Control retained after dismissal")
@@ -224,9 +247,14 @@ func _run() -> void:
 				_expect(false, "FileSystem dock sample row absent before tooltip test")
 			else:
 				var original_mouse := get_tree().root.get_mouse_position()
+				if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
+					# The stock dock reads cached metadata in its tooltip constructor.
+					get_editor_interface().get_resource_previewer().queue_resource_preview(SAMPLE, self, "_preview_ready", null)
+					_expect(await _wait_for(func(): return preview_count == 1), "preview cache not filled before hover")
 				await _check_tooltip(dock, row)
 				if OS.get_environment("GODOT_KOTLIN_TOOLTIP") == "1":
 					await _check_kotlin_tooltip(row)
-				get_tree().root.warp_mouse(original_mouse)
+				if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1":
+					get_tree().root.warp_mouse(original_mouse)
 	print("FILESYSTEM_PARITY_RESULT failures=", failures, " display=", DisplayServer.get_name(), " cached=", preview_count)
 	get_tree().quit(0 if failures == 0 else 1)

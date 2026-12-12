@@ -1,0 +1,42 @@
+--- a/platform/macos/display_server_macos.h
++++ b/platform/macos/display_server_macos.h
+@@ -166,6 +166,10 @@
+ 		NSPoint delta;
+ 	};
+ 	List<WarpEvent> warp_events;
++	// Coordinates injected by the passive desktop acceptance runner.
++	bool passive_pointer_valid = false;
++	Point2i passive_pointer_position;
++
+ 	NSTimeInterval last_warp = 0;
+ 	bool ignore_warp = false;
+ 
+--- a/platform/macos/display_server_macos.mm
++++ b/platform/macos/display_server_macos.mm
+@@ -477,6 +477,15 @@
+ 
+ 		Ref<InputEventFromWindow> event_from_window = p_event;
+ 		if (event_from_window.is_valid() && event_from_window->get_window_id() != DisplayServerEnums::INVALID_WINDOW_ID) {
++			const Ref<InputEventMouse> injected_mouse = p_event;
++			const DisplayServerEnums::WindowID target = event_from_window->get_window_id();
++			if (injected_mouse.is_valid() && injected_mouse->get_device() == 512 && windows.has(target) &&
++					OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1" &&
++					OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1") {
++				passive_pointer_position = window_get_position(target) + Point2i(injected_mouse->get_position());
++				passive_pointer_valid = true;
++				mouse_enter_window(target);
++			}
+ 			// Send to a window.
+ 			if (windows.has(event_from_window->get_window_id())) {
+ 				Callable callable = windows[event_from_window->get_window_id()].input_event_callback;
+@@ -1422,6 +1431,10 @@
+ 
+ Point2i DisplayServerMacOS::mouse_get_position() const {
+ 	_THREAD_SAFE_METHOD_
++
++	if (passive_pointer_valid) {
++		return passive_pointer_position;
++	}
+ 
+ 	const NSPoint mouse_pos = [NSEvent mouseLocation];
+ 	const float scale = screen_get_max_scale();

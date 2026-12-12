@@ -92,6 +92,8 @@ func _enter_tree() -> void:
 		call_deferred("_build_loop")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "gui":
 		call_deferred("_gui_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-connections":
+		_gui_phase.call_deferred(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "opener":
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
@@ -5505,6 +5507,9 @@ func _root_point(viewport: Viewport, at: Vector2) -> Vector2:
 	return point
 
 func _press_at(viewport: Viewport, at: Vector2, double := false) -> void:
+	if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1" and viewport is Window and not viewport.is_embedded():
+		await _press_at_native_window(viewport, at, double)
+		return
 	var root := get_tree().root
 	var point := _root_point(viewport, at)
 	var move := InputEventMouseMotion.new()
@@ -5521,6 +5526,26 @@ func _press_at(viewport: Viewport, at: Vector2, double := false) -> void:
 		click.position = point
 		click.global_position = point
 		root.push_input(click, true)
+		await _frames(2)
+
+func _send_native_pointer(window: Window, event: InputEventMouse, at: Vector2) -> void:
+	event.device = 512
+	event.window_id = window.get_window_id()
+	event.position = window.get_final_transform() * at
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func _press_at_native_window(window: Window, at: Vector2, double: bool) -> void:
+	_send_native_pointer(window, InputEventMouseMotion.new(), at)
+	await _frames(1)
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		click.pressed = pressed
+		click.double_click = double and pressed
+		_send_native_pointer(window, click, at)
 		await _frames(2)
 
 func _gui_click(control: Control) -> void:
@@ -5573,7 +5598,7 @@ func _click_dock_tab(control: Control) -> bool:
 			return true
 	return false
 
-func _gui_phase() -> void:
+func _gui_phase(connections_only := false) -> void:
 	await _frames(10)
 	var root := Node2D.new()
 	root.name = "EditorGui"
@@ -5613,7 +5638,10 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows, _gui_script_rows, _gui_method_display]:
+	var steps := [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows, _gui_script_rows, _gui_method_display]
+	if connections_only:
+		steps = [_gui_connect]
+	for step in steps:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
 		var front := get_editor_interface().get_edited_scene_root()
@@ -5669,6 +5697,10 @@ func _gui_connect(edited: Node) -> void:
 	_check(dialog != null and dialog.visible, "the Connect... click did not open the connect dialog")
 	if dialog == null or not dialog.visible:
 		return
+	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-connections":
+		var native := not dialog.is_embedded() and dialog.get_window_id() != get_tree().root.get_window_id()
+		_check(native and not dialog.has_focus(), "ConnectDialog is not a passive native child window")
+		print("EDITOR_NATIVE_CONNECTIONS dialog_native=", native, " focused=", dialog.has_focus())
 	var scene_tree := _find_tree(_find_class(dialog, "SceneTreeEditor"))
 	var holder_item := _tree_find(scene_tree, func(item): return item.get_text(0) == "Holder")
 	_check(holder_item != null, "the dialog's scene tree does not list Holder")
@@ -5697,6 +5729,10 @@ func _gui_connect(edited: Node) -> void:
 			popup = child
 	print("EDITOR_GUI pick=", pick.get_global_rect(), " popup=", popup, " visible=", popup.visible if popup != null else false)
 	_check(popup != null and popup.visible, "the Pick click did not open the method picker")
+	if popup != null and OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-connections":
+		var native := not popup.is_embedded() and popup.get_window_id() != dialog.get_window_id()
+		_check(native and not popup.has_focus(), "the method picker is not a passive native child window")
+		print("EDITOR_NATIVE_CONNECTIONS picker_native=", native, " focused=", popup.has_focus())
 	var method_tree := _find_tree(popup) if popup != null else null
 	var method_names: Array = []
 	if method_tree != null:
