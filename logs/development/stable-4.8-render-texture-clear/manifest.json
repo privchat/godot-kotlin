@@ -1,0 +1,520 @@
+{
+  "source_base": "2be23fd4a2e3d40943872697d5d112ade6a5f5fd",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "engine_build": {
+    "exit": {
+      "ordinary": 0,
+      "dotnet": 0
+    },
+    "common": "BUILD_NAME=kotlin_passive scons platform=macos arch=arm64 target=editor metal=yes vulkan=no optimize=none debug_symbols=no scu_build=yes scu_limit=12 -j6",
+    "dotnet_option": "module_mono_enabled=yes"
+  },
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_video_reference.py": "5b9363913d2d37270d4c99262a2b92dfb206b6ba905541fc5b09a7868ec1c5b9",
+    "parity/render-texture-clear/probe.gd": "20ba894a72a2400dadf41e33d9d689294a46ce0d26d5dff13764d3099f95f0f7",
+    "parity/csharp-reference/scripts/RenderTextureClearReference.cs": "11a398e0bd855c616af3a656c49be074a0b26afc4577de57e478b89992427d09",
+    "test-project/scripts/kotlin_render_texture_clear.kt": "404647fb41cdc14e6c6bf0a80d38eb15fb463a1d80a5bb0279d1f0b96b1fe2ad",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "5cd853ee43e762f2559a5c20d886301d17fa5771c158bd8e15ca48f4351e1594",
+    "patches/godot-4.8-stable/decal-clear-render-buffer.patch": "ead73589f5ce40880c312daefea4e3631196f57c521167f949ad1d5a6b0faf58",
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df"
+  },
+  "raw_logs_sha256": "5e29f963170f2132b55b44aea4c56a81b930ee290286775459f9d58265c65dcc",
+  "patched": {
+    "patched-mobile": {
+      "passed": true,
+      "case": "render-texture",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+        "kotlin": "7492ecfb2490206e37ca0c07b66e8b42c83ac16639fa9a9b0a6a79208c7417bc",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=green emission=magenta matches=true sha256=9ab4880119fcb1119075c4a5cbde27b5ae17aba2a073ea3d16d8f04525ddfe49"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+              "png": "c3cd87d6a28963d9f5d41f983ef0b4246ecab46f78637e69fae4b2283e8c1da6"
+            },
+            "replaced": {
+              "rgba": "84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+              "png": "019934dbd124bb64da46d6b20afecabc9aba69e996a8b21194aac7340437ebef"
+            },
+            "cleared": {
+              "rgba": "9ab4880119fcb1119075c4a5cbde27b5ae17aba2a073ea3d16d8f04525ddfe49",
+              "png": "883038dbc905b6f79bf9b20e92824f23d0be52c0a500e7ee98d6f6cf00d3520c"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=green emission=magenta matches=true sha256=9ab4880119fcb1119075c4a5cbde27b5ae17aba2a073ea3d16d8f04525ddfe49"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+              "png": "c3cd87d6a28963d9f5d41f983ef0b4246ecab46f78637e69fae4b2283e8c1da6"
+            },
+            "replaced": {
+              "rgba": "84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+              "png": "019934dbd124bb64da46d6b20afecabc9aba69e996a8b21194aac7340437ebef"
+            },
+            "cleared": {
+              "rgba": "9ab4880119fcb1119075c4a5cbde27b5ae17aba2a073ea3d16d8f04525ddfe49",
+              "png": "883038dbc905b6f79bf9b20e92824f23d0be52c0a500e7ee98d6f6cf00d3520c"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": true
+    },
+    "patched-forward_plus": {
+      "passed": true,
+      "case": "render-texture",
+      "renderer": "forward_plus",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "126f126172e207209747d85a70b1c01078afacfcea7de780d5418d579060eed8",
+        "kotlin": "7492ecfb2490206e37ca0c07b66e8b42c83ac16639fa9a9b0a6a79208c7417bc",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=green emission=magenta matches=true sha256=fe5c142ab5c5e2c1a2790cd66da578f64e76fc99369f201d7bfb1ac7c08eaea8"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+              "png": "23adf346967e1ef3b4322a2c507f645d0e10ac3c5d05fc4315c9fa671eedfa91"
+            },
+            "replaced": {
+              "rgba": "6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+              "png": "ad786a3da6391eb3d4c19f2c40e94c3fece5c6362d746ed5d93df721f5accc0b"
+            },
+            "cleared": {
+              "rgba": "fe5c142ab5c5e2c1a2790cd66da578f64e76fc99369f201d7bfb1ac7c08eaea8",
+              "png": "beaec61d02040442c984cb55bb615b09eb0b54ce316b2db015cd8dae16071714"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 0,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=green emission=magenta matches=true sha256=fe5c142ab5c5e2c1a2790cd66da578f64e76fc99369f201d7bfb1ac7c08eaea8"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+              "png": "23adf346967e1ef3b4322a2c507f645d0e10ac3c5d05fc4315c9fa671eedfa91"
+            },
+            "replaced": {
+              "rgba": "6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+              "png": "ad786a3da6391eb3d4c19f2c40e94c3fece5c6362d746ed5d93df721f5accc0b"
+            },
+            "cleared": {
+              "rgba": "fe5c142ab5c5e2c1a2790cd66da578f64e76fc99369f201d7bfb1ac7c08eaea8",
+              "png": "beaec61d02040442c984cb55bb615b09eb0b54ce316b2db015cd8dae16071714"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": true,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": true
+    }
+  },
+  "unpatched": {
+    "unpatched-mobile": {
+      "passed": false,
+      "case": "render-texture",
+      "renderer": "mobile",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "d38d44a703caf9f78f72e5764f3b1b342c8971e23a6860e459e3a7bd95276361",
+        "kotlin": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 1,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": null,
+          "passed": false,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=1"
+          ],
+          "native": [],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=blue emission=magenta matches=false sha256=7a0a053a1064db0ec137f7a4aa829347acb1687aa51cda2b4a0801a4f43aec10"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+              "png": "c3cd87d6a28963d9f5d41f983ef0b4246ecab46f78637e69fae4b2283e8c1da6"
+            },
+            "replaced": {
+              "rgba": "84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+              "png": "019934dbd124bb64da46d6b20afecabc9aba69e996a8b21194aac7340437ebef"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 1,
+          "metal_device": [
+            "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": null,
+          "passed": false,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=1"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=blue emission=magenta matches=false sha256=7a0a053a1064db0ec137f7a4aa829347acb1687aa51cda2b4a0801a4f43aec10"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "136cb1fbe6b04fe3e48053909c2b26abe20fbb7e2a2e512ad10c299ac9c3e901",
+              "png": "c3cd87d6a28963d9f5d41f983ef0b4246ecab46f78637e69fae4b2283e8c1da6"
+            },
+            "replaced": {
+              "rgba": "84095f8adbd6564bc75d78ea29aca9079f026aa2d1f3e60a216df5d7cc5a005d",
+              "png": "019934dbd124bb64da46d6b20afecabc9aba69e996a8b21194aac7340437ebef"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": false,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": true
+    },
+    "unpatched-forward_plus": {
+      "passed": false,
+      "case": "render-texture",
+      "renderer": "forward_plus",
+      "versions": {
+        "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+        "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "official": "4.8.stable.mono.official.6b1d9928d",
+        "official_kotlin": "4.8.stable.official.6b1d9928d"
+      },
+      "binary_sha256": {
+        "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "csharp": "d38d44a703caf9f78f72e5764f3b1b342c8971e23a6860e459e3a7bd95276361",
+        "kotlin": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+        "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "runs": {
+        "official": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [],
+          "frame": [],
+          "images": {}
+        },
+        "csharp": {
+          "exit": 1,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": null,
+          "passed": false,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=1"
+          ],
+          "native": [],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=green emission=unknown matches=false sha256=46f33f16befebd47b837be4f6e44cc7179d7a5460cbdc01fa52d321f2cdc94c8"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+              "png": "23adf346967e1ef3b4322a2c507f645d0e10ac3c5d05fc4315c9fa671eedfa91"
+            },
+            "replaced": {
+              "rgba": "6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+              "png": "ad786a3da6391eb3d4c19f2c40e94c3fece5c6362d746ed5d93df721f5accc0b"
+            }
+          }
+        },
+        "kotlin": {
+          "exit": 1,
+          "metal_device": [
+            "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+          ],
+          "window_observation": null,
+          "passed": false,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=1"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [
+            "RENDER_TEXTURE_CLEAR_GPU step=assigned material=red decal=red emission=magenta matches=true sha256=32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+            "RENDER_TEXTURE_CLEAR_GPU step=replaced material=blue decal=blue emission=magenta matches=true sha256=6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+            "RENDER_TEXTURE_CLEAR_GPU step=cleared material=white decal=green emission=unknown matches=false sha256=46f33f16befebd47b837be4f6e44cc7179d7a5460cbdc01fa52d321f2cdc94c8"
+          ],
+          "images": {
+            "assigned": {
+              "rgba": "32f6ddb5fe8b9eb0ff708e82d90f25a74cd1af9ae4795626257862dd6d5f8bb2",
+              "png": "23adf346967e1ef3b4322a2c507f645d0e10ac3c5d05fc4315c9fa671eedfa91"
+            },
+            "replaced": {
+              "rgba": "6ac54b0accb38082c908c70ed5551aea90c9f9a86425ff33c557882056991549",
+              "png": "ad786a3da6391eb3d4c19f2c40e94c3fece5c6362d746ed5d93df721f5accc0b"
+            }
+          }
+        },
+        "official_kotlin": {
+          "exit": 0,
+          "metal_device": [],
+          "window_observation": null,
+          "passed": true,
+          "behavior": [
+            "RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+            "RENDER_TEXTURE_CLEAR_RESULT failures=0"
+          ],
+          "native": [
+            "RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"
+          ],
+          "frame": [],
+          "images": {}
+        }
+      },
+      "unexpected_behavior_difference": null,
+      "official_behavior_matches": false,
+      "metal_device_matches": true,
+      "tooltip_frame_matches": null,
+      "stylebox_frame_matches": null,
+      "visual_shader_frame_matches": null,
+      "render_texture_frame_matches": true
+    }
+  },
+  "first_trials": {
+    "decal_bug": "Metal Mobile still renders previous blue albedo with empty slot",
+    "fixture_issue": "Unshaded materials omit the normal setting when saved. Final scene uses lit material."
+  },
+  "runner_regressions": {
+    "stylebox": {
+      "official": 0,
+      "csharp": 0,
+      "kotlin": 0,
+      "official_kotlin": 0
+    },
+    "tooltip": {
+      "official": 0,
+      "csharp": 0,
+      "kotlin": 0,
+      "official_kotlin": 0
+    },
+    "video": {
+      "official": 0,
+      "csharp": 0,
+      "kotlin": 0
+    },
+    "visual-shader": {
+      "official": 0,
+      "csharp": 0,
+      "kotlin": 0,
+      "official_kotlin": 0
+    }
+  }
+}

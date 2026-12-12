@@ -18,6 +18,7 @@
 | 3.x CodeEdit 符号悬停 | 后台真实窗口以进程内指针触发 CodeEdit 的原生悬停计时与 Kotlin 源码解析。提示框移出隐藏、依赖变化失效并更新定位，草稿及磁盘源码保全。官方引擎无头复验依赖更新与已打开脚本改路径。 [悬停实测](../logs/development/stable-4.8-codeedit-hover/README.md) |
 | 运行时 Control 提示框 | Kotlin 和 C# 用同一窗口驱动验证局部坐标、原文与翻译、拒绝、移出及释放。三种 Metal 帧及恢复底图通过，官方双引擎无头行为一致。 [提示框对照](../logs/development/stable-4.8-metal-control-tooltip/README.md) |
 | Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。XR VRS 等待支持设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |
+| Metal 材质与贴花 C# 对照 | 官方双引擎无头通过纹理槽清空、回读、序列化和释放。未修复的 Metal Mobile 在清空后仍绘制旧纹理，Forward+ 漏绘相邻的发光贴花，两种语言一致。可选渲染器修复后，Mobile 和 Forward+ 的替换与清空画面在两端一致，发光贴花保留。 [贴花证据](../logs/development/stable-4.8-render-texture-clear/README.md) |
 | Metal VisualShader C# 对照 | 自定义节点使用真实图连接生成画布材质，修改节点输入后在同一材质刷新，移除节点后恢复并释放。两端三帧 Alpha 分别为 96、64、255，RGBA 逐像素一致。官方普通版和 .NET 无头对照通过。 [VisualShader 实测](../logs/development/stable-4.8-visual-shader-metal/README.md) |
 | Metal StyleBox C# 对照 | 原生底部 TabContainer 使用回调返回的矩形高度执行竖直翻转，顶部保持原样。两种语言的原始、替换、恢复和释放四帧逐像素一致，官方普通版与 .NET 无头行为一致。 [StyleBox 实测](../logs/development/stable-4.8-stylebox-metal/README.md) |
 | Metal 视频 C# 对照 | 同源码的普通版与 .NET 后台构建用同一场景运行 Kotlin 与 C#，两帧 RGBA 逐项吻合，清空流后透明。官方 .NET 无头复核调度与清空行为，播放实例即时释放时序差异单列。 [视频对照](../logs/development/stable-4.8-metal-video-csharp/README.md) |

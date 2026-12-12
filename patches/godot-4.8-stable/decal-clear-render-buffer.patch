@@ -1,0 +1,25 @@
+diff --git a/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp b/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
+index a5157cbe50..c20c32a536 100644
+--- a/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/texture_storage.cpp
+@@ -4253,6 +4253,10 @@ void TextureStorage::update_decal_buffer(const PagedArray<RID> &p_decals, const
+ 			continue;
+ 		}
+ 		Decal *decal = decal_owner.get_or_null(decal_instance->decal);
++		if (!decal || (!decal->textures[RSE::DECAL_TEXTURE_ALBEDO].is_valid() && !decal->textures[RSE::DECAL_TEXTURE_EMISSION].is_valid())) {
++			// Skip inactive decals before reserving a buffer slot or mapping a forward ID.
++			continue;
++		}
+ 
+ 		Transform3D xform = decal_instance->transform;
+ 
+@@ -4335,9 +4339,6 @@ void TextureStorage::update_decal_buffer(const PagedArray<RID> &p_decals, const
+ 			dd.albedo_rect[2] = rect.size.x;
+ 			dd.albedo_rect[3] = rect.size.y;
+ 		} else {
+-			if (!emission_tex.is_valid()) {
+-				continue; //no albedo, no emission, no decal.
+-			}
+ 			dd.albedo_rect[0] = 0;
+ 			dd.albedo_rect[1] = 0;
+ 			dd.albedo_rect[2] = 0;

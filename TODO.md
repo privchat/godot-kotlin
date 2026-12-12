@@ -21,7 +21,7 @@
 - [ ] **P0-09 · 实际窗口悬停**。后台真实窗口已通过 FileSystem、CodeEdit 和运行时 Control 提示框。运行时 Control 的自定义、原文和翻译图像与 C# 逐像素一致。现有结果采用进程内指针事件，实体指针和其余悬停入口仍需独立图形会话。 [FileSystem 证据](logs/development/stable-4.8-native-pointer/README.md) · [CodeEdit 证据](logs/development/stable-4.8-codeedit-hover/README.md) · [运行时 Control 证据](logs/development/stable-4.8-metal-control-tooltip/README.md)
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽、Kotlin 单击与拖放、原生菜单、3D Gizmo 提交及取消、Connections 原生子窗口，以及 Inspector 原生资源菜单和节点对话框。仍待独立图形会话复验实体指针操作、系统级对话框与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md) · [Inspector 证据](logs/development/stable-4.8-native-inspector/README.md)
-- [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览、可选引擎的 Kotlin 预览工作线程与像素读回、停机等待解除、视频双帧及 MultiMesh 变换、颜色与自定义分量。XR VRS 格式派发仍需支持 VRS attachment 的渲染后端和设备。 [原版 Metal 证据](logs/development/stable-4.8-passive-desktop/README.md) · [Kotlin 预览证据](logs/development/stable-4.8-kotlin-preview-metal/README.md)
+- [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览、可选引擎的 Kotlin 预览工作线程与像素读回、停机等待解除、视频双帧及 MultiMesh 变换、颜色与自定义分量。锁定引擎的 Metal Mobile 存在贴花清空后的旧纹理，Forward+ 会漏绘相邻发光贴花，可选渲染器补丁已双语复验，官方版需随上游更新复验。XR VRS 格式派发仍需支持 VRS attachment 的渲染后端和设备。 [贴花证据](logs/development/stable-4.8-render-texture-clear/README.md) [原版 Metal 证据](logs/development/stable-4.8-passive-desktop/README.md) · [Kotlin 预览证据](logs/development/stable-4.8-kotlin-preview-metal/README.md)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
 ## 第三组 · 待执行的验收与发布
@@ -31,6 +31,8 @@
 ## 最近已验收
 
 - [x] **P0-08 · GridMap 自定义替换**。4.8-stable 可选引擎提供原生菜单注册。Kotlin 动作替换选中格、保留未匹配与未选中格，可撤销和重做。清空选择、注销及失效回调的菜单清理通过，Metal 回读与格子状态一致。官方版安全拒绝注册。 [窗口与 GPU 证据](logs/development/stable-4.8-gridmap-replacements/README.md)
+
+- [x] **P0-05／07／12 · 4.8-stable 材质与贴花纹理清空**。官方双引擎无头通过替换、空值、相邻槽保护、序列化和释放。可选引擎修复 Metal 贴花清空后的旧纹理，Mobile 和 Forward+ 与 C# 画面一致，发光贴花保留。 [复现和修复证据](logs/development/stable-4.8-render-texture-clear/README.md)
 
 - [x] **P0-05／07／12 · 4.8-stable VisualShader 自定义代码**。官方双引擎无头核对端口、生成、移除和释放。后台 Metal 验证材质使用自定义代码、实时修改常量、移除节点后恢复，Kotlin 和 C# 三帧逐像素一致。 [Metal 与官方无头证据](logs/development/stable-4.8-visual-shader-metal/README.md)
 

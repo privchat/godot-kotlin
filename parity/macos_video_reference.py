@@ -19,16 +19,21 @@ PIXELS = [
 ]
 BEHAVIOR_PREFIX = "VIDEO_STREAM_VIRTUALS_"
 BAD_OUTPUT = re.compile(r"ERROR:|leaked at exit|Leaked instance|ObjectDB instances (?:were )?leaked", re.I)
-STYLEBOX_DRIVER = ROOT / "parity/stylebox-draw-rect/probe.gd"
+SCRIPT_CASES = {
+    "tooltip": ("game-control-tooltip", "kotlin_control_tooltip.kt", "ControlTooltipReference.cs"),
+    "stylebox": ("stylebox-draw-rect", "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"),
+    "visual-shader": ("visual-shader-code", "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"),
+    "render-texture": ("render-texture-clear", "kotlin_render_texture_clear.kt", "RenderTextureClearReference.cs"),
+}
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
 STYLEBOX_COUNTERS = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
-SHADER_DRIVER = ROOT / "parity/visual-shader-code/probe.gd"
 SHADER_TRACE = ["VISUAL_SHADER_CODE_SHARED ports=true generated=true removed=true released=true",
                 "VISUAL_SHADER_CODE_RESULT failures=0"]
 SHADER_FRAMES = ("generated", "edited", "removed")
-TOOLTIP_DRIVER = ROOT / "parity/game-control-tooltip/probe.gd"
-TOOLTIP_ARGS = ["--script", "res://tooltip-probe.gd"]
+TEXTURE_TRACE = ["RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
+                 "RENDER_TEXTURE_CLEAR_RESULT failures=0"]
+TEXTURE_FRAMES = ("assigned", "replaced", "cleared")
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 TOOLTIP_TRACE = [
@@ -55,23 +60,15 @@ def stage_csharp(project, packages, case):
         f'<add key="GodotSharp" value="{packages.as_uri()}" />'
         '</packageSources></configuration>\n'
     )
-    if case == "tooltip":
-        name = "ControlTooltipReference.cs"
-        shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
-        (project / "tooltip-probe.gd").write_text(TOOLTIP_DRIVER.read_text().replace("kotlin_control_tooltip.kt", name))
-        set_tooltip_delay(project)
-        return
-    if case == "stylebox":
-        for name in ("StyleBoxDrawRectReference.cs", "BuildProfileLifetime.cs"):
-            shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
-        (project / "stylebox-probe.gd").write_text(STYLEBOX_DRIVER.read_text().replace(
-            "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"))
-        return
-    if case == "visual-shader":
-        for name in ("VisualShaderCodeReference.cs", "BuildProfileLifetime.cs"):
-            shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
-        (project / "visual-shader-probe.gd").write_text(SHADER_DRIVER.read_text().replace(
-            "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"))
+    if case in SCRIPT_CASES:
+        directory, kotlin, reference = SCRIPT_CASES[case]
+        shutil.copy2(SOURCE / "scripts" / reference, project / "scripts")
+        if case in {"stylebox", "visual-shader"}:
+            shutil.copy2(SOURCE / "scripts" / "BuildProfileLifetime.cs", project / "scripts")
+        source = (ROOT / "parity" / directory / "probe.gd").read_text()
+        (project / f"{case}-probe.gd").write_text(source.replace(kotlin, reference))
+        if case == "tooltip":
+            set_tooltip_delay(project)
         return
     source = (DRIVERS / f"{SCENE}.gd").read_text()
     for name in ("kotlin_probe_video_stream", "kotlin_probe_video_playback"):
@@ -152,6 +149,17 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
                     and len({row["rgba"] for row in digests.values()}) == len(SHADER_FRAMES))
         passed = bool(clean and behavior == SHADER_TRACE and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": digests}
+    if case == "render-texture":
+        behavior = prefixed(output, "RENDER_TEXTURE_CLEAR ") + prefixed(output, "RENDER_TEXTURE_CLEAR_RESULT ")
+        native = prefixed(output, "RENDER_TEXTURE_CLEAR_NATIVE ")
+        fields = {step: f"material={material} decal={decal} emission=magenta matches=true" for step, material, decal in
+                  (("assigned", "red", "red"), ("replaced", "blue", "blue"), ("cleared", "white", "green"))}
+        frames, digests = exact_frames(output, shot_dir, "RENDER_TEXTURE_CLEAR_GPU", fields)
+        rendered = (len(frames) == len(digests) == len(TEXTURE_FRAMES)
+                    and len({row["rgba"] for row in digests.values()}) == len(TEXTURE_FRAMES))
+        refused = native == (["RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"] if kotlin else [])
+        passed = bool(clean and behavior == TEXTURE_TRACE and refused and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": digests}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -167,7 +175,8 @@ def main():
     parser.add_argument("--mono-engine", type=Path, required=True, help="passive .NET Godot executable")
     parser.add_argument("--official-mono-app", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
-    parser.add_argument("--case", choices=("video", "tooltip", "stylebox", "visual-shader"), default="video")
+    parser.add_argument("--case", choices=("video", *SCRIPT_CASES), default="video")
+    parser.add_argument("--renderer", choices=("mobile", "forward_plus"), default="mobile")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=True)
@@ -192,7 +201,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    if args.case in {"stylebox", "visual-shader"}:
+    if args.case in {"stylebox", "visual-shader", "render-texture"}:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
         if signature != 0:
@@ -211,13 +220,11 @@ def main():
         env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
         kotlin = scratch / "kotlin"
         subprocess.run(["cp", "-cR", ROOT / "test-project", kotlin], check=True)
-        if args.case == "tooltip":
-            shutil.copy2(TOOLTIP_DRIVER, kotlin / "tooltip-probe.gd")
-            set_tooltip_delay(kotlin)
-        if args.case == "stylebox":
-            shutil.copy2(STYLEBOX_DRIVER, kotlin / "stylebox-probe.gd")
-        if args.case == "visual-shader":
-            shutil.copy2(SHADER_DRIVER, kotlin / "visual-shader-probe.gd")
+        if args.case in SCRIPT_CASES:
+            directory = SCRIPT_CASES[args.case][0]
+            shutil.copy2(ROOT / "parity" / directory / "probe.gd", kotlin / f"{args.case}-probe.gd")
+            if args.case == "tooltip":
+                set_tooltip_delay(kotlin)
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
         stage_csharp(csharp, resources / "Tools/nupkgs", args.case)
@@ -230,9 +237,8 @@ def main():
         (passive_app / "Resources/GodotSharp").symlink_to(resources, target_is_directory=True)
         passive_mono = passive_app / "MacOS/Godot"
         shutil.copy2(mono_engine, passive_mono)
-        test_args = {"tooltip": TOOLTIP_ARGS, "video": [f"res://scene/{SCENE}.tscn"],
-                     "stylebox": ["--script", "res://stylebox-probe.gd"],
-                     "visual-shader": ["--script", "res://visual-shader-probe.gd"]}[args.case]
+        test_args = ([f"res://scene/{SCENE}.tscn"] if args.case == "video"
+                     else ["--script", f"res://{args.case}-probe.gd"])
         common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", *test_args]
         commands = {
             "official": [official, "--headless", "--path", csharp, *common],
@@ -242,7 +248,7 @@ def main():
         if args.case != "video":
             commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
         resolution = "320x180" if args.case == "tooltip" else "960x540"
-        gpu = ["--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60",
+        gpu = ["--rendering-method", args.renderer, "--rendering-driver", "metal", "--max-fps", "60",
                "--resolution", resolution, *common, "--", "--require-rendering-device"]
         if args.case == "visual-shader":
             gpu.append("--shared")
@@ -259,7 +265,7 @@ def main():
             shot_dir.mkdir(exist_ok=True)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES):
+            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -267,10 +273,12 @@ def main():
     difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
                                              results["csharp"]["behavior"], results["kotlin"]["behavior"])
     official_behavior_matches = results["official"]["behavior"] == results["csharp"]["behavior"]
+    metal_label = {"mobile": "Forward Mobile", "forward_plus": "Forward+"}[args.renderer]
     device_matches = results["csharp"]["metal_device"] == results["kotlin"]["metal_device"]
+    device_matches = device_matches and any(metal_label in row for row in results["kotlin"]["metal_device"])
     frame_matches = args.case != "tooltip" or all(
         results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
-    if args.case in {"stylebox", "visual-shader"}:
+    if args.case in {"stylebox", "visual-shader", "render-texture"}:
         official_behavior_matches &= results["official_kotlin"]["behavior"] == results["kotlin"]["behavior"]
         frame_matches = results["csharp"]["images"] == results["kotlin"]["images"]
     passed = (all(result["passed"] for result in results.values()) and difference is None
@@ -278,13 +286,14 @@ def main():
     binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}
     if "official_kotlin" in results:
         binaries["official_kotlin"] = official_kotlin
-    report = {"passed": passed, "case": args.case, "versions": versions,
+    report = {"passed": passed, "case": args.case, "renderer": args.renderer, "versions": versions,
         "binary_sha256": {key: sha256(path) for key, path in binaries.items()},
         "runs": results, "unexpected_behavior_difference": difference,
         "official_behavior_matches": official_behavior_matches, "metal_device_matches": device_matches,
         "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None,
               "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None,
-              "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None}
+              "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None,
+              "render_texture_frame_matches": frame_matches if args.case == "render-texture" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")
