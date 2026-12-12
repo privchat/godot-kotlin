@@ -21,7 +21,7 @@
 - [ ] **P0-08 · GridMap 自定义替换**。等待官方或可选引擎入口后验证自定义替换注册和生命周期。[入口边界](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-09 · 实际窗口悬停**。后台真实窗口已通过 FileSystem 提示框生命周期，以及 CodeEdit 悬停绘制、移出隐藏、依赖变更失效与重新解析，采用进程内指针事件。仍需在独立图形会话复验实体指针和其余悬停入口。 [FileSystem 证据](logs/development/stable-4.8-native-pointer/README.md) · [CodeEdit 证据](logs/development/stable-4.8-codeedit-hover/README.md)
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
-- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽、Kotlin 单击与拖放、原生菜单、3D Gizmo 提交及取消，以及 Connections 原生子窗口的选择和保存。仍待独立图形会话复验实体指针操作、系统级对话框与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md) · [Connections 证据](logs/development/stable-4.8-native-pointer/README.md)
+- [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽、Kotlin 单击与拖放、原生菜单、3D Gizmo 提交及取消、Connections 原生子窗口，以及 Inspector 原生资源菜单和节点对话框。仍待独立图形会话复验实体指针操作、系统级对话框与正式发行包的 LaunchServices 游戏窗口。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md) · [Inspector 证据](logs/development/stable-4.8-native-inspector/README.md)
 - [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览交付与像素读回、停机解除绘制等待、视频双帧及 MultiMesh 变换、颜色与自定义分量。XR VRS 格式派发仍需支持 VRS attachment 的渲染后端和设备。 [Metal 证据](logs/development/stable-4.8-passive-desktop/README.md)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
@@ -30,6 +30,8 @@
 - [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [发布预检](logs/development/stable-4.8-passive-desktop/README.md)
 
 ## 最近已验收
+
+- [x] **Inspector 原生窗口与场景重开**。资源与节点选择、复杂属性编辑、撤销／重做通过后台真实窗口。官方引擎无头读回所保存的场景，核对 Kotlin 值和资源释放。 [窗口与回放证据](logs/development/stable-4.8-native-inspector/README.md)
 
 - [x] **CodeEdit 后台悬停**。真实窗口内悬停 Kotlin 调用，显示作者源码行。移出隐藏，依赖别名变化后清除过期提示并显示新声明，当前未保存编辑与磁盘源码保全。 [窗口与官方无头证据](logs/development/stable-4.8-codeedit-hover/README.md)
 

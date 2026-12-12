@@ -33,7 +33,7 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
-EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover")
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", "inspector")
 
 
 def sha256(path):
@@ -55,6 +55,7 @@ def make_preview_project(path):
 def run_case(watcher, engine, project, name, environment, log):
     common = ["--path", str(project), "--disable-crash-handler", "--audio-driver", "Dummy",
               "--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60"]
+    shots = log.parent / "inspector-frames" if name == "inspector" else log.parent
     if name in {"preview", "preview-stop"}:
         command = [*common, "--editor", "--single-window", "--quit-after", "2400"]
         markers = ("PASSIVE_PREVIEW_GPU ", "deferred=true initial=true repeat=true same_texture=true mesh_readback=true",
@@ -85,12 +86,17 @@ def run_case(watcher, engine, project, name, environment, log):
                            GODOT_KOTLIN_SHOT_DIR=str(log.parent))
         markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
                    "EDITOR_NATIVE_HOVER_RESULT failures=0")
-    elif name == "connections":
+    elif name in {"connections", "inspector"}:
         command = [*common, "--editor", "--quit-after", "4800"]
-        environment = dict(environment, GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE="native-connections",
-                           GODOT_KOTLIN_SHOT_DIR=str(log.parent))
+        shots.mkdir(exist_ok=True)
+        probe = "native-connections" if name == "connections" else "gui"
+        environment = dict(environment, GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE=probe,
+                           GODOT_KOTLIN_SHOT_DIR=str(shots))
         markers = ("EDITOR_NATIVE_CONNECTIONS dialog_native=true focused=false",
                    "EDITOR_NATIVE_CONNECTIONS picker_native=true focused=false", "EDITOR_GUI_RESULT failures=0")
+        if name == "inspector":
+            markers += ("EDITOR_NATIVE_INSPECTOR resource_menu_native=true focused=false",
+                        "EDITOR_NATIVE_INSPECTOR node_dialog_native=true focused=false")
     elif name == "gutter":
         command = [*common, "--editor", "--single-window", "--quit-after", "10200"]
         environment = dict(environment, GODOT_KOTLIN_EDITOR_PROBE="kgutterbreak",
@@ -135,29 +141,38 @@ def run_case(watcher, engine, project, name, environment, log):
         if (output.count("FILESYSTEM_TOOLTIP round=") != 2 or output.count("FILESYSTEM_KOTLIN_TOOLTIP round=") != 2
                 or not kotlin_ledger_balanced(output) or not frame.is_file() or frame.stat().st_size < 20000):
             missing.append("both tooltip lifecycles and the rendered Kotlin tooltip")
-    if name == "connections":
+    if name in {"connections", "inspector"}:
         scene = project / "scene/editor_gui.tscn"
         expected = '[connection signal="kotlin_damaged" from="Player" to="Holder" method="kotlin_hit"]'
         if not scene.is_file() or expected not in scene.read_text():
             missing.append("the native-dialog connection persisted in its scene")
-        frame = log.parent / "editor-gui-connect.png"
+        frame = shots / "editor-gui-connect.png"
         if not frame.is_file() or frame.stat().st_size < 3000:
             missing.append("the native ConnectDialog frame")
+        if name == "inspector":
+            for filename in ("editor-gui-picker.png", "editor-gui-node-picker.png"):
+                frame = shots / filename
+                if not frame.is_file() or frame.stat().st_size < 3000:
+                    missing.append(filename)
         if result.returncode == 0 and not missing:
-            runtime_log = log.with_name("connections-runtime.log")
+            saved_scene = log.with_name(f"{name}-saved.tscn")
+            shutil.copy2(scene, saved_scene)
+            runtime_log = log.with_name(f"{name}-runtime.log")
             official_engine = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
             runtime_command = [str(official_engine), "--headless", "--path", str(project),
-                               "--disable-crash-handler", "res://scene/editor_gui_run.tscn",
-                               "--", "--connections-only"]
+                               "--disable-crash-handler", "res://scene/editor_gui_run.tscn"]
+            if name == "connections":
+                runtime_command += ["--", "--connections-only"]
             with runtime_log.open("w") as stream:
                 runtime_run = subprocess.run(runtime_command, stdout=stream, stderr=subprocess.STDOUT,
                                              env=environment, timeout=60)
             runtime_output = runtime_log.read_text(errors="replace")
-            runtime = {"argv": runtime_command, "exit": runtime_run.returncode, "log": runtime_log.name}
+            runtime = {"argv": runtime_command, "exit": runtime_run.returncode, "log": runtime_log.name,
+                       "scene": saved_scene.name, "scene_sha256": sha256(saved_scene)}
             if (runtime_run.returncode != 0 or "hits=5 calls=1" not in runtime_output
                     or "EDITOR_GUI_RUN_RESULT failures=0" not in runtime_output
                     or re.search(r"ERROR:|Leaked instance|ObjectDB instances (?:were )?leaked", runtime_output)):
-                missing.append("the persisted signal calls the Kotlin receiver once in the official engine")
+                missing.append("the saved editor scene passes its Kotlin assertions in the official engine")
     metal = bool(re.search(r"^Metal .*", output, re.M))
     if name == "preview-stop" and not missing:
         if [output.index(marker) for marker in markers] != sorted(output.index(marker) for marker in markers):
@@ -229,15 +244,16 @@ def main():
         if "tooltip" in selected:
             subprocess.run(["cp", "-cR", str(project), str(tooltip_project)], check=True)
             prepare_kotlin_tooltip(tooltip_project)
-        connections_project = scratch / "connections"
-        if "connections" in selected:
-            subprocess.run(["cp", "-cR", str(project), str(connections_project)], check=True)
-            (connections_project / "scene/editor_gui.tscn").unlink(missing_ok=True)
         hover_project = scratch / "codeedit-hover"
         if "codeedit-hover" in selected:
             prepare_indexed_hover_project(hover_project)
         case_projects = {"gizmo": gizmo_project, "preview": preview, "preview-stop": preview,
-                         "tooltip": tooltip_project, "connections": connections_project, "codeedit-hover": hover_project}
+                         "tooltip": tooltip_project, "codeedit-hover": hover_project}
+        for name in ("connections", "inspector"):
+            if name in selected:
+                case_projects[name] = scratch / name
+                subprocess.run(["cp", "-cR", str(project), str(case_projects[name])], check=True)
+                (case_projects[name] / "scene/editor_gui.tscn").unlink(missing_ok=True)
         environment = dict(os.environ, HOME=str(scratch / "home"), **{
             PASSIVE: "1", "GODOT_KOTLIN_TEST_OPENER": str(scratch / "external-opens.log"),
         })

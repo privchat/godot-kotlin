@@ -5562,13 +5562,18 @@ func _click_tree_item(tree: Tree, item: TreeItem, double := false) -> void:
 	if double:
 		await _press_at(tree.get_viewport(), at, true)
 
-func _key(_viewport: Viewport, keycode: Key) -> void:
+func _key(viewport: Viewport, keycode: Key) -> void:
 	for pressed in [true, false]:
 		var key := InputEventKey.new()
 		key.keycode = keycode
 		key.physical_keycode = keycode
 		key.pressed = pressed
-		get_tree().root.push_input(key, true)
+		if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1" and viewport is Window and not viewport.is_embedded():
+			key.window_id = viewport.get_window_id()
+			Input.parse_input_event(key)
+			Input.flush_buffered_events()
+		else:
+			get_tree().root.push_input(key, true)
 		await _frames(1)
 
 # A click is retried (re-reading the item's rect) while a freshly opened dialog is still settling its layout.
@@ -5699,7 +5704,7 @@ func _gui_connect(edited: Node) -> void:
 	_check(dialog != null and dialog.visible, "the Connect... click did not open the connect dialog")
 	if dialog == null or not dialog.visible:
 		return
-	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-connections":
+	if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
 		var native := not dialog.is_embedded() and dialog.get_window_id() != get_tree().root.get_window_id()
 		_check(native and not dialog.has_focus(), "ConnectDialog is not a passive native child window")
 		print("EDITOR_NATIVE_CONNECTIONS dialog_native=", native, " focused=", dialog.has_focus())
@@ -5731,7 +5736,7 @@ func _gui_connect(edited: Node) -> void:
 			popup = child
 	print("EDITOR_GUI pick=", pick.get_global_rect(), " popup=", popup, " visible=", popup.visible if popup != null else false)
 	_check(popup != null and popup.visible, "the Pick click did not open the method picker")
-	if popup != null and OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "native-connections":
+	if popup != null and OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
 		var native := not popup.is_embedded() and popup.get_window_id() != dialog.get_window_id()
 		_check(native and not popup.has_focus(), "the method picker is not a passive native child window")
 		print("EDITOR_NATIVE_CONNECTIONS picker_native=", native, " focused=", popup.has_focus())
@@ -5845,6 +5850,10 @@ func _gui_resource_picker(edited: Node) -> void:
 	_check(menu != null, "a click on the Inspector's picker did not open its menu")
 	if menu == null:
 		return
+	if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
+		var native := not menu.is_embedded() and menu.get_window_id() != get_tree().root.get_window_id()
+		_check(native and not menu.has_focus(), "resource picker is not a passive native popup")
+		print("EDITOR_NATIVE_INSPECTOR resource_menu_native=", native, " focused=", menu.has_focus())
 	var target := -1
 	for i in menu.item_count:
 		if menu.get_item_text(i).contains("KotlinItem"):
@@ -5893,6 +5902,10 @@ func _gui_node_picker(edited: Node) -> void:
 	_check(dialog != null, "the Assign click did not open the node picker")
 	if dialog == null:
 		return
+	if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1":
+		var native := not dialog.is_embedded() and dialog.get_window_id() != get_tree().root.get_window_id()
+		_check(native and not dialog.has_focus(), "node picker is not a passive native dialog")
+		print("EDITOR_NATIVE_INSPECTOR node_dialog_native=", native, " focused=", dialog.has_focus())
 	var tree := _find_tree(dialog)
 	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0) == "Rider") != null)
 	var offered := _tree_items(tree.get_root(), []).filter(func(i): return i.is_selectable(0)).map(func(i): return i.get_text(0))
