@@ -24,6 +24,7 @@ SCRIPT_CASES = {
     "stylebox": ("stylebox-draw-rect", "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"),
     "visual-shader": ("visual-shader-code", "kotlin_visual_shader_code.kt", "VisualShaderCodeReference.cs"),
     "render-texture": ("render-texture-clear", "kotlin_render_texture_clear.kt", "RenderTextureClearReference.cs"),
+    "surface-material": ("surface-material-slots", "kotlin_surface_material_slots.kt", "SurfaceMaterialSlotsReference.cs"),
     "volume-texture": ("texture-volume-handoff", "kotlin_volume_slice_handoff.kt", "VolumeSliceHandoffReference.cs"),
     "shader-default-texture": ("shader-default-texture-clear", "kotlin_shader_default_texture_render.kt", "ShaderDefaultTextureRenderReference.cs"),
     "path-sprite-texture": ("path-keyed-sprite-textures", "kotlin_path_keyed_sprite_textures.kt", "PathKeyedSpriteTexturesReference.cs"),
@@ -39,6 +40,7 @@ SHADER_FRAMES = ("generated", "edited", "removed")
 TEXTURE_TRACE = ["RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true sibling=true volume=true signaled=true saved=true released=true",
                  "RENDER_TEXTURE_CLEAR_RESULT failures=0"]
 TEXTURE_FRAMES = ("assigned", "replaced", "cleared")
+SURFACE_MATERIAL_FRAMES = ("initial", "assigned", "after-boundary", "fallback", "previous-import", "cleared")
 VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
 VOLUME_TRACE = [
     f"TEXTURE_VOLUME_HANDOFF_ROUND round={round_} requested={0 if round_ == 1 else 2} "
@@ -204,6 +206,21 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         refused = native == (["RENDER_TEXTURE_CLEAR_NATIVE refused=true intact=true"] if kotlin else [])
         passed = bool(clean and behavior == TEXTURE_TRACE and refused and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": digests}
+    if case == "surface-material":
+        behavior = prefixed(output, "SURFACE_MATERIAL_SLOTS ") + prefixed(output, "SURFACE_MATERIAL_SLOTS_RESULT ")
+        native = prefixed(output, "SURFACE_MATERIAL_SLOTS_NATIVE ")
+        expected = ["SURFACE_MATERIAL_SLOTS set=true fallback=true cleared=true rebuilt=true "
+                    "preserved=true signaled=true saved=true released=true", "SURFACE_MATERIAL_SLOTS_RESULT failures=0"]
+        frames, images = exact_frames(output, shot_dir, "SURFACE_MATERIAL_GPU",
+                                      dict.fromkeys(SURFACE_MATERIAL_FRAMES, "matches=true"))
+        rendered = (len(frames) == len(images) == len(SURFACE_MATERIAL_FRAMES)
+                    and images["assigned"] == images["after-boundary"]
+                    and len({image["rgba"] for image in images.values()}) == len(SURFACE_MATERIAL_FRAMES) - 1)
+        no_wrap = native == (["SURFACE_MATERIAL_SLOTS_NATIVE refused=true intact=true"] if kotlin else [])
+        unchanged_desktop = observation is not None and observation.groups() == ("true", "true")
+        passed = bool(clean and behavior == expected and no_wrap
+                      and (rendered and unchanged_desktop if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": images}
     if case == "volume-texture":
         behavior = prefixed(output, "TEXTURE_VOLUME_HANDOFF_")
         fields = {step: f"left={left} right={right} matches=true" for step, left, right in
@@ -268,8 +285,8 @@ def main():
     parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
     args = parser.parse_args()
     opengl = args.renderer == "gl_compatibility"
-    if opengl and args.case != "animation-blank":
-        parser.error("OpenGL is enabled for the animation-blank probe")
+    if opengl and args.case not in {"animation-blank", "surface-material"}:
+        parser.error("OpenGL is enabled for animation-blank and surface-material")
     driver, device_key, device_prefix = ("opengl3", "opengl_device", "OpenGL API ") if opengl else (
         "metal", "metal_device", "Metal ")
     logs = args.logs.resolve()
@@ -295,7 +312,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    image_cases = {"stylebox", "visual-shader", "render-texture", "volume-texture", "shader-default-texture",
+    image_cases = {"stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
                    "animation-blank", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
@@ -366,7 +383,7 @@ def main():
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
-                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS):
+                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -399,6 +416,7 @@ def main():
               "shader_default_texture_frame_matches": frame_matches if args.case == "shader-default-texture" else None,
               "path_sprite_texture_frame_matches": frame_matches if args.case == "path-sprite-texture" else None,
               "path_material_overrides_frame_matches": frame_matches if args.case == "path-material-overrides" else None,
+              "surface_material_frame_matches": frame_matches if args.case == "surface-material" else None,
               "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():

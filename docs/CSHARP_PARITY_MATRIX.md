@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 多表面网格材质 | Metal Mobile、Forward+ 和 Compatibility／OpenGL 各六帧 Kotlin／C# 像素一致。覆盖清空后的材质回落、独立实例、相邻表面及 ImporterMesh 新旧产物。 [后台窗口与官方无头对照](../logs/development/stable-4.8-surface-material-gpu/README.md) |
 | 正式版全量无头回归 | 工具锁、原生门禁、双档导出及官方 .NET 对照均通过。Debug 和 Release 分别通过 65 与 65 项包内探针，官方 C# 共用 36 项通过。 [同批原始证据](../logs/development/stable-4.8-structured-text-dispatch/full-ci.json) |
 | 1.15 TextServerExtension 结构化文本 | Kotlin 与 C# 在可选引擎通过公开入口的分段回调、类型化空数组、原生回退与对象释放。官方普通版和 .NET 版均复现绕过回调。 [原始对照](../logs/development/stable-4.8-structured-text-dispatch/README.md) |
 | 1.x 类型化 API | 手写方法哈希全部匹配。原生整数位宽使用相同驱动对照 Kotlin 和官方 .NET。 |
