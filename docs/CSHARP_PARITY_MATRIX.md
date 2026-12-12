@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 富文本图标提示刷新 | 可选引擎双语验证原生窗口原位更新，其他键保留、滚动重命中、回退和回收。官方无头同工作流核对公开命中。 [窗口与官方证据](../logs/development/stable-4.8-rich-image-tooltip/README.md) |
 | RD 部分 mip 链 | 可选引擎二维和数组 Image 读回保留基础级，完整链逐级保真。双语验证 GPU 依旧采样已有 mip、材质句柄稳定和清理。 [GPU 与图像证据](../logs/development/stable-4.8-rd-partial-mips/README.md) |
 | RD 二维及数组图像读回 | 可选引擎双语核对 BGRA8 更新前后的图像字节与材质像素，真实编辑器验证同柄更新与普通图像缓存。 [窗口和读回证据](../logs/development/stable-4.8-rd-image-readback/README.md) |
 | RD 体积纹理读回 | 可选引擎从公开入口按 mip 与深度交付图像，GPU 原地采样与读回分别验证。双语核对 RGBA8/BGRA8、仅采样源拒绝及解绑清理。 [窗口与读回证据](../logs/development/stable-4.8-rd-volume-readback/README.md) |

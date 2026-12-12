@@ -1,0 +1,68 @@
+--- a/scene/gui/rich_text_label.cpp
++++ b/scene/gui/rich_text_label.cpp
+@@ -46,6 +46,7 @@
+ #include "scene/gui/scroll_bar.h"
+ #include "scene/main/scene_tree.h"
+ #include "scene/main/timer.h"
++#include "scene/main/viewport.h"
+ #include "scene/resources/atlas_texture.h"
+ #include "scene/resources/text_paragraph.h"
+ #include "scene/resources/texture.h"
+@@ -2194,6 +2195,7 @@
+ 	}
+ 
+ 	scroll_updated = true;
++	tooltip_refresh_pending = true;
+ 
+ 	queue_redraw();
+ }
+@@ -2804,8 +2806,12 @@
+ 				RenderingServer::get_singleton()->canvas_item_add_clip_ignore(ci, false);
+ 			}
+ 
+-			// Start text shaping.
++			// Shape the layout before rechecking the item under a stationary pointer.
+ 			if (_validate_line_caches()) {
++				if (tooltip_refresh_pending) {
++					tooltip_refresh_pending = false;
++					callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(this);
++				}
+ 				set_physics_process_internal(false); // Disable auto refresh, if text is fully processed.
+ 			} else {
+ 				// Draw loading progress bar.
+@@ -4149,8 +4155,13 @@
+ 	if (updating.load()) {
+ 		return false;
+ 	}
++	const int line_count = main->lines.size();
++	tooltip_refresh_pending = tooltip_refresh_pending ||
++			main->first_invalid_line.load() != line_count ||
++			main->first_resized_line.load() != line_count ||
++			main->first_invalid_font_line.load() != line_count;
+ 	validating.store(true);
+-	if (main->first_invalid_line.load() == (int)main->lines.size()) {
++	if (main->first_invalid_line.load() == line_count) {
+ 		MutexLock data_lock(data_mutex);
+ 		Rect2 text_rect = _get_text_rect();
+ 		int wrap_width = _get_wrap_width(text_rect);
+@@ -4646,8 +4657,9 @@
+ 				if (p_mask & UPDATE_COLOR) {
+ 					item->color = p_color;
+ 				}
+-				if (p_mask & UPDATE_TOOLTIP) {
++				if ((p_mask & UPDATE_TOOLTIP) && item->tooltip != p_tooltip) {
+ 					item->tooltip = p_tooltip;
++					tooltip_refresh_pending = true;
+ 				}
+ 				if (p_mask & UPDATE_PAD) {
+ 					item->pad = p_pad;
+--- a/scene/gui/rich_text_label.h
++++ b/scene/gui/rich_text_label.h
+@@ -554,6 +554,7 @@
+ 	bool scroll_active = true;
+ 	int scroll_w = 0;
+ 	bool scroll_updated = false;
++	bool tooltip_refresh_pending = false;
+ 	bool updating_scroll = false;
+ 	int first_line = 0;
+ 	int character_inside_first_drawn_subline = 0;

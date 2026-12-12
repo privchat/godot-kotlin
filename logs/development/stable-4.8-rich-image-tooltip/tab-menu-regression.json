@@ -1,0 +1,142 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "0691b7a317db249388e33b5684d1e19b2245140e51885ca716b332fed94367ac",
+    "before-csharp": "f2a73669e3ba609e7739ac911d3dd9d1c841ea64ea7539c27e95529adf89d4be",
+    "after-kotlin": "6f5f8a75553461aa80bad0eba4d3303535b6ca7d3e95f78af0421f88bb2eaff7",
+    "after-csharp": "158ff9e5ed00f6cba5c5dad0013d8eae12ade86d2d9dde7765e6bd3d92f6cc6f"
+  },
+  "kotlin_dylib_sha256": "efda6617374c37265281b9cb41a61dcb4a8f9cbb80f224a8570d430b2c6298e7",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      }
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      }
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      }
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=false stale=true stationary=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      }
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_TABS captured=true hidden=true shown=true reordered=true order=true cleared=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_MENU captured=true removed=true cleared=true stationary=true reopened=true hidden=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "tab-updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08",
+        "menu-updated.png": "076bcb96a369049e148e4ceb350a71f023fcd6549cf2d1dc3b8c2d354607263b"
+      }
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_TABS captured=true hidden=true shown=true reordered=true order=true cleared=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_MENU captured=true removed=true cleared=true stationary=true reopened=true hidden=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "tab-updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08",
+        "menu-updated.png": "076bcb96a369049e148e4ceb350a71f023fcd6549cf2d1dc3b8c2d354607263b"
+      }
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_TABS captured=true hidden=true shown=true reordered=true order=true cleared=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_MENU captured=true removed=true cleared=true stationary=true reopened=true hidden=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "tab-updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08",
+        "menu-updated.png": "076bcb96a369049e148e4ceb350a71f023fcd6549cf2d1dc3b8c2d354607263b"
+      }
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TAB_MENU_TOOLTIP tabs initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_TABS captured=true hidden=true shown=true reordered=true order=true cleared=true stationary=true",
+        "TAB_MENU_TOOLTIP menu initial=true native=true captured=true preserved=true raw=true updated=true stale=false stationary=true",
+        "TAB_MENU_TOOLTIP_MENU captured=true removed=true cleared=true stationary=true reopened=true hidden=true",
+        "TAB_MENU_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "menu-initial.png": "dc454a1074e39e9c0274baebe303754aeb78b2573eb781b455c4f5ff11f4eed8",
+        "tab-initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "tab-updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08",
+        "menu-updated.png": "076bcb96a369049e148e4ceb350a71f023fcd6549cf2d1dc3b8c2d354607263b"
+      }
+    }
+  }
+}

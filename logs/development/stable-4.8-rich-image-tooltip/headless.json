@@ -1,0 +1,86 @@
+{
+  "passed": true,
+  "base_commit": "bc54e0afba2377a46506b134578a048a5fe1bf65",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/inspector-resource-tooltip-refresh.patch": "019819f2687f7f00e50e0f26c7e609d172172867b316cc0317ec4b4fd8359dfc",
+    "patches/godot-4.8-stable/rich-text-image-tooltip-refresh.patch": "138355610a0655bcda95c4abfe68f976c72b943b49e239e8d08c90f349020f3d",
+    "binding/src/scripts/kotlin/kotlin_rich_image_tooltip.kt": "e4117d30f3e670dc817d99f6c9e5a90bbc937585d106b18e14c80547f3d2e9ff",
+    "test-project/scripts/kotlin_rich_image_tooltip.kt": "e4117d30f3e670dc817d99f6c9e5a90bbc937585d106b18e14c80547f3d2e9ff",
+    "test-project/scripts/kotlin_rich_image_tooltip.kt.uid": "0cd521610e8a3049f69a11776602c882085ac25933b1fceae6f5e61988183164",
+    "parity/rich-image-tooltip/probe.gd": "78997dca3dd47603ecf71be560817ef006a985c16cd04cf787674d3f39ac42a7",
+    "parity/rich-image-tooltip/run.py": "b8bc457cdb6b100ef8c8d16e921e034e5d7923b02bfd8770992e048bdcd31ea8",
+    "parity/rich-image-tooltip/run_reference.py": "9342312283764a3bad26311977eb9ff058d34abce3bccbe49cffe31959e6a675",
+    "parity/csharp-reference/scripts/RichImageTooltipReference.cs": "39b5a6b42bbb66ade7cf2551889e431b3275a4dcf1d6c66d5d2544e7387a9559",
+    "parity/passive_tooltip_matrix.py": "6b589b3a9c8a8096ead8159e55f398dd8b407e9de4d2abf6d03727f5495330c2"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "5d213c3c3631c6d803d4fc6dd29830bd68c820d90d2f05088919bcfe48f527b7",
+      "product_dylib_sha256": "6ae5b440ed569703063adf9dd8ea361271395ecbae750530b0963003e9252751",
+      "dylib_uuid": "0A863A3D-4B34-363C-B34A-CE8E8C6B1BC6",
+      "deployed_dylib_sha256": "efda6617374c37265281b9cb41a61dcb4a8f9cbb80f224a8570d430b2c6298e7",
+      "project_state": "031500d74bc0af9c6b5fb7fe170b482b8ff1c7c675dcb1dcec9847a31067da57",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: project e8a732edc551a71f against a current 031500d74bc0af9c \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "5d213c3c3631c6d803d4fc6dd29830bd68c820d90d2f05088919bcfe48f527b7",
+      "product_dylib_sha256": "654ede37aadda0cfd7988c45b350a96d31124378a3290463a760d6640ff01e4f",
+      "dylib_uuid": "864565AF-1C2B-3790-9F4C-8488E60E0B4B",
+      "deployed_dylib_sha256": "28656d6fb0ce8b2b07f6efdac2714513d69ca10692b41bcb65b8b9f1a759568f",
+      "project_state": "031500d74bc0af9c6b5fb7fe170b482b8ff1c7c675dcb1dcec9847a31067da57",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3338 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_tooltip_reference": {
+    "passed": true,
+    "runs": {
+      "kotlin": {
+        "passed": true,
+        "exit": 0,
+        "trace": [
+          "RICH_IMAGE_REFERENCE initial=true isolated=true updated=true fallback=true cleared=true released=true"
+        ],
+        "version": "4.8.stable.official.6b1d9928d",
+        "binary_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+      },
+      "csharp": {
+        "passed": true,
+        "exit": 0,
+        "trace": [
+          "RICH_IMAGE_REFERENCE initial=true isolated=true updated=true fallback=true cleared=true released=true"
+        ],
+        "version": "4.8.stable.mono.official.6b1d9928d",
+        "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847"
+      }
+    },
+    "kotlin_dylib_sha256": "efda6617374c37265281b9cb41a61dcb4a8f9cbb80f224a8570d430b2c6298e7",
+    "dotnet_sdk": "10.0.403"
+  },
+  "headless_logs_sha256": "cea75be8b695f44e65fec37ad6b3478da5eb92032027bd50b4f4b3d6ab94c44f"
+}
