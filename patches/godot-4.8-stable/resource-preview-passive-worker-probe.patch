@@ -1,0 +1,27 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -152,10 +152,12 @@
+ 	semaphore.post();
+ }
+ 
+-// Test-only switch for the headless CPU concurrency probe.
++// Also observe the normal worker in the passive Metal editor.
+ static bool _preview_worker_probe() {
+-	return DisplayServer::get_singleton()->get_name() == "headless" &&
+-			OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "1";
++	const bool passive_window = OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1" &&
++			OS::get_singleton()->get_environment("GODOT_KOTLIN_PREVIEW_METAL") == "1";
++	return OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "1" &&
++			(DisplayServer::get_singleton()->get_name() == "headless" || passive_window);
+ }
+ 
+ static bool _preview_idle_probe() {
+@@ -167,7 +169,7 @@
+ 	if (_preview_idle_probe()) {
+ 		return false;
+ 	}
+-	if (_preview_worker_probe()) {
++	if (DisplayServer::get_singleton()->get_name() == "headless" && _preview_worker_probe()) {
+ 		return true;
+ 	}
+ 	return RSG::rasterizer->can_create_resources_async();

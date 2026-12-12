@@ -1,12 +1,16 @@
 # Kotlin 资源预览
 
-macOS 可选引擎补丁已在锁定 Godot 4.8-beta3 `c51ff06e8` 验证 CPU 缩略图生成。四个补丁与 beta2 使用相同文件。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。
+macOS 可选引擎补丁已在锁定 Godot 4.8-stable 验证无头预览和 Metal 像素。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。
 
 预览工作线程只接触未挂载脚本的原生代理。代理向主线程发送 ID，主线程核对登记的代理仍是同一实例，再读取并调用 Kotlin 生成器。若渲染后端本身在主线程生成，代理直接调用。生成器始终由主线程持有和释放。支持 `_handles`、`_generate` 及 `_generate_from_path`，返回无脚本的原生 `ImageTexture` 或空值。旧 Map 回调收到只读文本快照。声明 PreviewMetadata 的新回调可按下述约束回写。请求尺寸沿用引擎回调签名。回调可生成 CPU 图像，须避免等待渲染器或同步等待预览工作线程。生成器应保持其纹理的工厂所有权凭证至引擎收到返回值，参见测试用例中的释放方式。
 
 插件应在卸载时以生成器 ID 调用 `removeMainThreadPreviewGenerator`。注销、脚本改变和关闭都会唤醒等待中的代理，使未执行的 Kotlin 调用失效。已经在主线程执行的回调可以自然返回，结果在取消后丢弃。脚本改变后下一轮由宿主显式注册新实例。Godot 缓存仍按原有资源键和失效规则管理已经生成的纹理。旧的原生注册路径仍提供给原有引擎调用方。
 
-## beta3 源码检查
+## 4.8-stable 验收
+
+锁定的 4.8-stable 源码可依次应用下列九份预览补丁。正式版无头工作线程、idle 和官方版拒绝对照均已通过。使用后台 Metal 编辑器时，原生预览工作线程沿正常的后端能力选择启动，代理在主线程交付 Kotlin 纹理。SubViewport 回读验证了缓存缩略图的像素，另验证了缩略图、元数据以及注销、重载和停止时的取消。 [正式版复验与结果](../logs/development/stable-4.8-kotlin-preview-metal/README.md)
+
+## 源码检查
 
 使用仓库 `tools.lock.json` 所指定的 Godot 提交。验证器读取提交中的三个源文件，在临时目录按顺序检查和应用补丁。原引擎仓库保持原状。
 

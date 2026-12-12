@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the optional Kotlin CPU preview in isolated source or headless editors."""
+"""Verify the optional Kotlin preview in isolated headless or passive Metal editors."""
 import argparse
 import json
 import os
@@ -100,6 +100,7 @@ def check_source(source_engine):
 
 def run(source_engine, source_project, mode):
     official = mode == "official"
+    metal = mode == "metal"
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-preview-") as temp:
         scratch = Path(temp)
         if source_engine.is_dir():
@@ -134,6 +135,7 @@ def run(source_engine, source_project, mode):
             raise RuntimeError(f"Probe user-data directory already exists: {user_data}")
         env = dict(os.environ, GODOT_PREVIEW_WORKER_PROBE="0", GODOT_KOTLIN_PREVIEW_PROBE="0")
         env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+        env.pop("GODOT_KOTLIN_PREVIEW_METAL", None)
         command = [engine, "--headless", "--editor", "--path", project, "--log-file", scratch / "run.log"]
         try:
             warm = subprocess.run(
@@ -144,9 +146,17 @@ def run(source_engine, source_project, mode):
                 print(warm.stdout, end="")
                 print(f"KOTLIN_PREVIEW_PREPARE exit={warm.returncode} mode={mode}")
                 return False
-            env.update(GODOT_PREVIEW_WORKER_PROBE={"worker": "1", "idle": "2", "official": "0"}[mode],
+            env.update(GODOT_PREVIEW_WORKER_PROBE={"worker": "1", "metal": "1", "idle": "2", "official": "0"}[mode],
                        GODOT_KOTLIN_PREVIEW_PROBE="1",
                        GODOT_KOTLIN_PREVIEW_OFFICIAL=str(int(official)))
+            if metal:
+                watcher = scratch / "watch"
+                subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
+                                ROOT / "parity/macos-passive/watch.swift", "-o", watcher], check=True)
+                env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PREVIEW_METAL="1")
+                command = [watcher, "50", engine, "--editor", "--single-window", "--path", project,
+                           "--disable-crash-handler", "--audio-driver", "Dummy",
+                           "--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60"]
             result = subprocess.run(
                 command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=65,
             )
@@ -163,11 +173,19 @@ def run(source_engine, source_project, mode):
     commit = locked_engine_commit()[:9]
     release = json.loads((ROOT / "tools.lock.json").read_text())["godot_release"]
     engine_marker = f"Godot Engine v{release.replace('-', '.')}.official.{commit}" if official else commit
+    markers = MARKERS[mode] if not metal else (
+        *(marker.replace("display=headless", "display=macOS") for marker in WORKER_MARKERS),
+        "KOTLIN_PREVIEW_METAL pixels_match=true",
+    )
     if (result.returncode != 0 or engine_marker not in result.stdout or FAILURE.search(result.stdout)
-            or any(result.stdout.count(marker) != 1 for marker in MARKERS[mode])):
+            or any(result.stdout.count(marker) != 1 for marker in markers)):
+        return False
+    if metal and (not re.search(r"^Metal .*", result.stdout, re.M) or not re.search(
+            r"^PASSIVE_OBSERVED activated=false front_unchanged=(?:true|false) pointer_unchanged=(?:true|false) "
+            r"timeout=false child_exit=0$", result.stdout, re.M)):
         return False
     counters = re.findall(r"script counters: (.*)", result.stdout)
-    if len(counters) != (2 if mode == "worker" else 1):
+    if len(counters) != (2 if mode in {"worker", "metal"} else 1):
         return False
     zero = ("instances_alive", "owned_live", "owned_gone", "pending_release", "script_refs_held",
             "boundary", "dispatch_error")
@@ -179,7 +197,7 @@ def run(source_engine, source_project, mode):
                 or ledger["owned_open"] != ledger["owned_released"] + ledger["owned_dropped_on_free"]
                 or (not official and ledger["owned_open"] < 2)):
             return False
-    return mode != "worker" or "hot reload: restored 1 script instance(s)" in result.stdout
+    return mode not in {"worker", "metal"} or "hot reload: restored 1 script instance(s)" in result.stdout
 
 
 def main():
@@ -189,15 +207,23 @@ def main():
     mode.add_argument("--official-only", type=Path, metavar="APP", help="run only the pinned official editor control")
     mode.add_argument("--check-source", type=Path, help="check patches against the locked Godot checkout without building")
     parser.add_argument("--official-app", type=Path, help="optional pinned official Godot.app control")
+    parser.add_argument("--metal", action="store_true", help="run the worker probe in a passive Metal window")
     parser.add_argument("--test-project", type=Path, default=ROOT / "test-project",
                         help="project containing the compiled debug binding and deployed script")
     args = parser.parse_args()
+    if args.metal and args.godot is None:
+        parser.error("--metal requires --godot")
     if args.check_source:
         return int(not check_source(args.check_source))
     if args.official_only:
         return int(not run(args.official_only, args.test_project, "official"))
-    passed = run(args.godot, args.test_project, "worker")
-    passed = run(args.godot, args.test_project, "idle") and passed
+    if args.metal:
+        image = args.godot.read_bytes()
+        if any(switch not in image for switch in (b"GODOT_KOTLIN_PASSIVE_WINDOW", b"GODOT_KOTLIN_PREVIEW_METAL")):
+            parser.error("--metal requires the compiled passive window and resource preview probe patches")
+    passed = run(args.godot, args.test_project, "metal" if args.metal else "worker")
+    if not args.metal:
+        passed = run(args.godot, args.test_project, "idle") and passed
     if args.official_app:
         passed = run(args.official_app, args.test_project, "official") and passed
     return int(not passed)

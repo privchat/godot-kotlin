@@ -56,6 +56,10 @@ func _run() -> void:
 	var cached: Array = await _preview(first)
 	_expect(_is_texture(cached) and cached[1].get_instance_id() == texture_id
 		and _generator.call("preview_calls") == 1, "the hot cache did not retain the native texture")
+	if OS.get_environment("GODOT_KOTLIN_PREVIEW_METAL") == "1" and _is_texture(cached):
+		var pixels_match := await _check_rendered_texture(cached[1])
+		_expect(pixels_match, "Metal did not render the cached Kotlin preview texture")
+		print("KOTLIN_PREVIEW_METAL pixels_match=", pixels_match)
 	var default_small: bool = _is_texture(cached) and cached[2] == null and _has_small_counts([1, 1, 0])
 	cached.clear()
 	print("KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true")
@@ -91,6 +95,29 @@ func _run() -> void:
 		"deadline": Time.get_ticks_msec() + 8000,
 	})
 	_service.queue_edited_resource_preview(pending_reload, self, &"_receive", null)
+
+func _check_rendered_texture(texture: Texture2D) -> bool:
+	if RenderingServer.get_rendering_device() == null:
+		return false
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(texture.get_size())
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var view := TextureRect.new()
+	view.texture = texture
+	view.size = Vector2(viewport.size)
+	viewport.add_child(view)
+	add_child(viewport)
+	await get_tree().process_frame
+	RenderingServer.force_draw(false)
+	var pixels := viewport.get_texture().get_image()
+	var matches := pixels != null and pixels.get_size() == viewport.size
+	if matches:
+		for position in [Vector2i(1, 1), Vector2i(6, 2)]:
+			var pixel := pixels.get_pixelv(position)
+			matches = (matches and absf(pixel.r - 0.2) < 0.02 and absf(pixel.g - 0.5) < 0.02
+				and absf(pixel.b - 0.8) < 0.02 and pixel.a > 0.99)
+	viewport.free()
+	return matches
 
 func _verify_small_previews(default_small: bool) -> void:
 	var direct := await _check_small_preview("direct", [1, 0, 2], Vector2(3, 2))
