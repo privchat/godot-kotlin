@@ -18,7 +18,17 @@ public partial class StyleBoxDrawRectReference : StyleBox
 
     public override Vector2 _GetMinimumSize() => _minimumSize;
 
-    public override void _Draw(Rid toCanvasItem, Rect2 rect) { }
+    private bool _paintProbe;
+
+    public void kotlin_enable_draw_rect_paint() => _paintProbe = true;
+
+    public override void _Draw(Rid toCanvasItem, Rect2 rect)
+    {
+        if (!_paintProbe)
+            return;
+        RenderingServer.CanvasItemAddRect(toCanvasItem, new Rect2(rect.Position + new Vector2(3, 1), new Vector2(4, 2)), new Color(1, 0, 1));
+        RenderingServer.CanvasItemAddRect(toCanvasItem, new Rect2(rect.Position + new Vector2(3, 5), new Vector2(4, 2)), new Color(0, 1, 1));
+    }
 
     public long kotlin_draw_rect_calls() => _drawRectCalls;
     public bool kotlin_draw_rect_valid() => _positiveDrawRect;

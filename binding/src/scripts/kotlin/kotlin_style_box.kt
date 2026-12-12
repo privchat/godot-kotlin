@@ -3,7 +3,9 @@
 // `_test_mask`. A bottom-position TabContainer also reaches `_get_draw_rect` while drawing its tabs.
 package test.project
 
+import godot.api.RenderingServer
 import godot.api.StyleBox
+import godot.scripting.Color
 import godot.scripting.RID
 import godot.scripting.Rect2
 import godot.scripting.Vector2
@@ -15,6 +17,11 @@ class KotlinStyleBox : StyleBox() {
     var minimumAsks = 0L
     private var drawRectCalls = 0L
     private var positiveDrawRect = true
+    private var paintProbe = false
+
+    fun kotlin_enable_draw_rect_paint() {
+        paintProbe = true
+    }
 
     fun _get_draw_rect(rect: Rect2): Rect2 {
         drawRectCalls++
@@ -30,6 +37,10 @@ class KotlinStyleBox : StyleBox() {
         draws++
         rects.add("${rect.size.x.toLong()}x${rect.size.y.toLong()}")
         canvasSeen = toCanvasItem.id != 0L
+        if (paintProbe) {
+            RenderingServer.canvasItemAddRect(toCanvasItem, Rect2(rect.position + Vector2(3.0, 1.0), Vector2(4.0, 2.0)), Color(1.0, 0.0, 1.0))
+            RenderingServer.canvasItemAddRect(toCanvasItem, Rect2(rect.position + Vector2(3.0, 5.0), Vector2(4.0, 2.0)), Color(0.0, 1.0, 1.0))
+        }
     }
 
     private var minimumSize = Vector2(30.0, 20.0)

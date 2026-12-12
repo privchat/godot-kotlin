@@ -1,0 +1,180 @@
+{
+  "source_base": "8f2c575aeed2006be167f9c7f46e510f2e5bf527",
+  "inputs_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_video_reference.py": "fb56ce8d64e3ea3e0bd168d5bf33f1e89073bee66167793461e1f6cfb38228e8",
+    "parity/stylebox-draw-rect/probe.gd": "481ea5414467a9b30e4ede5b34444cdc6e65bbb2343163db78f1502a860d3d8b",
+    "parity/csharp-reference/scripts/StyleBoxDrawRectReference.cs": "9c869993acaf9ac552d22f360b2c7c41d6955ddf2f81b1cff6a9c1d906bc2041",
+    "parity/csharp-reference/scripts/BuildProfileLifetime.cs": "de3e77a9632ecdd7b0d4f4e29bd2dc85d553857bde8c3d19824a2a9ad943ce97",
+    "binding/src/scripts/kotlin/kotlin_style_box.kt": "9b1f94e23306aa65d99dc7b4fd4dee8bbae016b5cbb22c9a2fbde461ade55c63",
+    "test-project/scripts/kotlin_style_box.kt": "9b1f94e23306aa65d99dc7b4fd4dee8bbae016b5cbb22c9a2fbde461ade55c63",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "5cd853ee43e762f2559a5c20d886301d17fa5771c158bd8e15ca48f4351e1594",
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df"
+  },
+  "raw_logs_sha256": "7ca3c9054d1dbd2c9756596e96bf84f15ccb054f6df98e9c0a56b68dbad54414",
+  "stylebox": {
+    "passed": true,
+    "case": "stylebox",
+    "versions": {
+      "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+      "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+      "official": "4.8.stable.mono.official.6b1d9928d",
+      "official_kotlin": "4.8.stable.official.6b1d9928d"
+    },
+    "binary_sha256": {
+      "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp": "d38d44a703caf9f78f72e5764f3b1b342c8971e23a6860e459e3a7bd95276361",
+      "kotlin": "d9c6605da1ac6fb019d33ca4dfe5e124ee5731f95980a2c63b49066589e0893b",
+      "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+    },
+    "runs": {
+      "official": {
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": null
+      },
+      "csharp": {
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"
+        ],
+        "frame": [
+          "STYLEBOX_DRAW_RECT_METAL step=original matches=true counts=[16, 16] sha256=bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+          "STYLEBOX_DRAW_RECT_METAL step=replaced matches=true counts=[8, 8] sha256=2ea202f018a70334414aee2a772d40dfa7b487e2b4db7f6513809361db59413a",
+          "STYLEBOX_DRAW_RECT_METAL step=restored matches=true counts=[16, 16] sha256=bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+          "STYLEBOX_DRAW_RECT_METAL step=released matches=true counts=[0, 0] sha256=0ba56931abcaf43e85cee8ffd2517cff8ab4e656615d304f883043aecb13ecfe"
+        ],
+        "images": {
+          "original": {
+            "rgba": "bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+            "png": "8507c22f3d8db748f197aaa640e534b2d70eaf285f55bd743cd3ef0cb0579f33"
+          },
+          "replaced": {
+            "rgba": "2ea202f018a70334414aee2a772d40dfa7b487e2b4db7f6513809361db59413a",
+            "png": "03df9dc484bcb691786d87ac163b4068d30ea20a75b73b8b076f520877dbd828"
+          },
+          "restored": {
+            "rgba": "bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+            "png": "8507c22f3d8db748f197aaa640e534b2d70eaf285f55bd743cd3ef0cb0579f33"
+          },
+          "released": {
+            "rgba": "0ba56931abcaf43e85cee8ffd2517cff8ab4e656615d304f883043aecb13ecfe",
+            "png": "c3786dd75361f773788357b39159ec9722be7534acadd890fb84c4d3599d0078"
+          }
+        },
+        "kotlin_ledger": null
+      },
+      "kotlin": {
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"
+        ],
+        "frame": [
+          "STYLEBOX_DRAW_RECT_METAL step=original matches=true counts=[16, 16] sha256=bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+          "STYLEBOX_DRAW_RECT_METAL step=replaced matches=true counts=[8, 8] sha256=2ea202f018a70334414aee2a772d40dfa7b487e2b4db7f6513809361db59413a",
+          "STYLEBOX_DRAW_RECT_METAL step=restored matches=true counts=[16, 16] sha256=bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+          "STYLEBOX_DRAW_RECT_METAL step=released matches=true counts=[0, 0] sha256=0ba56931abcaf43e85cee8ffd2517cff8ab4e656615d304f883043aecb13ecfe"
+        ],
+        "images": {
+          "original": {
+            "rgba": "bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+            "png": "8507c22f3d8db748f197aaa640e534b2d70eaf285f55bd743cd3ef0cb0579f33"
+          },
+          "replaced": {
+            "rgba": "2ea202f018a70334414aee2a772d40dfa7b487e2b4db7f6513809361db59413a",
+            "png": "03df9dc484bcb691786d87ac163b4068d30ea20a75b73b8b076f520877dbd828"
+          },
+          "restored": {
+            "rgba": "bb8bf8705cc6991789e40fdc823fc9c71b20e977d6ff471f95d62726e56590e7",
+            "png": "8507c22f3d8db748f197aaa640e534b2d70eaf285f55bd743cd3ef0cb0579f33"
+          },
+          "released": {
+            "rgba": "0ba56931abcaf43e85cee8ffd2517cff8ab4e656615d304f883043aecb13ecfe",
+            "png": "c3786dd75361f773788357b39159ec9722be7534acadd890fb84c4d3599d0078"
+          }
+        },
+        "kotlin_ledger": {
+          "instance_create": "2",
+          "instance_free": "2",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      },
+      "official_kotlin": {
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": {
+          "instance_create": "2",
+          "instance_free": "2",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      }
+    },
+    "unexpected_behavior_difference": null,
+    "official_behavior_matches": true,
+    "metal_device_matches": true,
+    "tooltip_frame_matches": null,
+    "stylebox_frame_matches": true
+  },
+  "negative_control": {
+    "input": "C# callback returns original rectangle height",
+    "graphics_rejected": true,
+    "behavior_passed": true,
+    "exit": 1,
+    "failing_frames": [
+      "original",
+      "restored"
+    ]
+  },
+  "initial_trial": {
+    "exit": 1,
+    "failure": "native tab label overlaps cyan band",
+    "fixed_by": "transparent font colors in the rendering fixture"
+  },
+  "shared_runner_regressions": {
+    "tooltip": {
+      "passed": true,
+      "exit": {
+        "official": 0,
+        "csharp": 0,
+        "kotlin": 0,
+        "official_kotlin": 0
+      }
+    },
+    "video": {
+      "passed": true,
+      "exit": {
+        "official": 0,
+        "csharp": 0,
+        "kotlin": 0
+      }
+    }
+  }
+}

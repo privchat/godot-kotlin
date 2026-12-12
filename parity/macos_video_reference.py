@@ -19,6 +19,10 @@ PIXELS = [
 ]
 BEHAVIOR_PREFIX = "VIDEO_STREAM_VIRTUALS_"
 BAD_OUTPUT = re.compile(r"ERROR:|leaked at exit|Leaked instance|ObjectDB instances (?:were )?leaked", re.I)
+STYLEBOX_DRIVER = ROOT / "parity/stylebox-draw-rect/probe.gd"
+STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
+STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
+STYLEBOX_COUNTERS = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
 TOOLTIP_DRIVER = ROOT / "parity/game-control-tooltip/probe.gd"
 TOOLTIP_ARGS = ["--script", "res://tooltip-probe.gd"]
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
@@ -52,6 +56,12 @@ def stage_csharp(project, packages, case):
         shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
         (project / "tooltip-probe.gd").write_text(TOOLTIP_DRIVER.read_text().replace("kotlin_control_tooltip.kt", name))
         set_tooltip_delay(project)
+        return
+    if case == "stylebox":
+        for name in ("StyleBoxDrawRectReference.cs", "BuildProfileLifetime.cs"):
+            shutil.copy2(SOURCE / "scripts" / name, project / "scripts")
+        (project / "stylebox-probe.gd").write_text(STYLEBOX_DRIVER.read_text().replace(
+            "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"))
         return
     source = (DRIVERS / f"{SCENE}.gd").read_text()
     for name in ("kotlin_probe_video_stream", "kotlin_probe_video_playback"):
@@ -97,6 +107,26 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir):
         return {**result, "passed": passed, "behavior": behavior, "frame": frame,
                 "localized": localized, "enum_trace": enum_trace,
                 "frame_png_sha256": {tag: sha256(path) for tag, path in frames.items()} if rendered else None}
+    if case == "stylebox":
+        behavior = prefixed(output, "STYLEBOX_DRAW_RECT ")
+        frames = prefixed(output, "STYLEBOX_DRAW_RECT_METAL ")
+        digests = {}
+        for step, count in zip(STYLEBOX_FRAMES, (16, 8, 16, 0)):
+            pattern = rf"STYLEBOX_DRAW_RECT_METAL step={step} matches=true counts=\[{count}, {count}\] sha256=([a-f0-9]{{64}})"
+            image = shot_dir / f"{step}.png"
+            matching = [match[1] for trace in frames if (match := re.fullmatch(pattern, trace))]
+            if len(matching) == 1 and image.is_file():
+                digests[step] = {"rgba": matching[0], "png": sha256(image)}
+        rendered = (len(frames) == len(digests) == len(STYLEBOX_FRAMES)
+                    and digests["original"] == digests["restored"]
+                    and len({row["rgba"] for row in digests.values()}) == 3)
+        ledger = prefixed(output, "[godot-kotlin] script counters: ")
+        counters = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger[0])) if len(ledger) == 1 else {}
+        lifetime = [counters.get(key) for key in STYLEBOX_COUNTERS] == ["2", "2", "0", "0", "0"]
+        passed = bool(clean and behavior == STYLEBOX_TRACE and (rendered if gpu else not frames)
+                      and (not kotlin or lifetime))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": digests,
+                "kotlin_ledger": {key: counters.get(key) for key in STYLEBOX_COUNTERS} if kotlin else None}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -112,7 +142,7 @@ def main():
     parser.add_argument("--mono-engine", type=Path, required=True, help="passive .NET Godot executable")
     parser.add_argument("--official-mono-app", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
-    parser.add_argument("--case", choices=("video", "tooltip"), default="video")
+    parser.add_argument("--case", choices=("video", "tooltip", "stylebox"), default="video")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=True)
@@ -128,7 +158,7 @@ def main():
         "csharp": version(mono_engine, f"{release}.mono.kotlin_passive.{commit}"),
         "official": version(official, f"{release}.mono.official.{commit}"),
     }
-    if args.case == "tooltip":
+    if args.case != "video":
         versions["official_kotlin"] = version(official_kotlin, f"{release}.official.{commit}")
     for engine in (kotlin_engine, mono_engine):
         image = engine.read_bytes()
@@ -137,6 +167,11 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
+    if args.case == "stylebox":
+        signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
+                              logs / "official-kotlin-signature.log")
+        if signature != 0:
+            raise SystemExit("The official ordinary Godot bundle failed signature verification")
     with tempfile.TemporaryDirectory(prefix="godot-metal-reference-") as path:
         scratch = Path(path)
         watcher = scratch / "watch"
@@ -154,6 +189,8 @@ def main():
         if args.case == "tooltip":
             shutil.copy2(TOOLTIP_DRIVER, kotlin / "tooltip-probe.gd")
             set_tooltip_delay(kotlin)
+        if args.case == "stylebox":
+            shutil.copy2(STYLEBOX_DRIVER, kotlin / "stylebox-probe.gd")
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
         stage_csharp(csharp, resources / "Tools/nupkgs", args.case)
@@ -166,14 +203,15 @@ def main():
         (passive_app / "Resources/GodotSharp").symlink_to(resources, target_is_directory=True)
         passive_mono = passive_app / "MacOS/Godot"
         shutil.copy2(mono_engine, passive_mono)
-        test_args = TOOLTIP_ARGS if args.case == "tooltip" else [f"res://scene/{SCENE}.tscn"]
+        test_args = {"tooltip": TOOLTIP_ARGS, "video": [f"res://scene/{SCENE}.tscn"],
+                     "stylebox": ["--script", "res://stylebox-probe.gd"]}[args.case]
         common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", *test_args]
         commands = {
             "official": [official, "--headless", "--path", csharp, *common],
             "csharp": [watcher, "50", passive_mono, "--path", csharp],
             "kotlin": [watcher, "50", kotlin_engine, "--path", kotlin],
         }
-        if args.case == "tooltip":
+        if args.case != "video":
             commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
         resolution = "320x180" if args.case == "tooltip" else "960x540"
         gpu = ["--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60",
@@ -189,17 +227,20 @@ def main():
             shot_dir.mkdir(exist_ok=True)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in TOOLTIP_FRAMES:
+            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
                                     case=args.case, shot_dir=shot_dir)
-    difference = unexpected_trace_difference(SCENE if args.case == "video" else "tooltip",
+    difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
                                              results["csharp"]["behavior"], results["kotlin"]["behavior"])
     official_behavior_matches = results["official"]["behavior"] == results["csharp"]["behavior"]
     device_matches = results["csharp"]["metal_device"] == results["kotlin"]["metal_device"]
     frame_matches = args.case != "tooltip" or all(
         results["csharp"][key] == results["kotlin"][key] for key in ("frame", "localized", "frame_png_sha256"))
+    if args.case == "stylebox":
+        official_behavior_matches &= results["official_kotlin"]["behavior"] == results["kotlin"]["behavior"]
+        frame_matches = results["csharp"]["images"] == results["kotlin"]["images"]
     passed = (all(result["passed"] for result in results.values()) and difference is None
               and official_behavior_matches and device_matches and frame_matches)
     binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}
@@ -209,7 +250,8 @@ def main():
         "binary_sha256": {key: sha256(path) for key, path in binaries.items()},
         "runs": results, "unexpected_behavior_difference": difference,
         "official_behavior_matches": official_behavior_matches, "metal_device_matches": device_matches,
-        "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None}
+        "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None,
+              "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, result in results.items():
         print(f"{name}: {'passed' if result['passed'] else 'failed'} ({result['exit']})")
