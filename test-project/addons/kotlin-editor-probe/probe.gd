@@ -128,6 +128,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_indexed_hover_invalidation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatecallcompletion":
 		_kotlin_native_string_completion.call_deferred(false, true)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativetemplatebinarycompletion":
+		_kotlin_native_string_completion.call_deferred(false, false, true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativerichstringcompletion":
 		_kotlin_native_string_completion.call_deferred(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativestringcompletion":
@@ -10830,7 +10832,7 @@ func _kotlin_native_quoted_completion() -> void:
 	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_native_string_completion(rich := false, calls := false) -> void:
+func _kotlin_native_string_completion(rich := false, calls := false, binary := false) -> void:
 	await _frames(15)
 	var filesystem := EditorInterface.get_resource_filesystem()
 	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
@@ -10879,26 +10881,38 @@ func _kotlin_native_string_completion(rich := false, calls := false) -> void:
 		if calls:
 			positives = [["named_call", named_call, KEY_ENTER, false, 3], ["safe_call", safe_call, KEY_TAB, true, 3],
 				["operation", operation, KEY_ENTER, false, 3]]
+		var list_size := "package test.project\nval items = listOf(\"one\", \"two\")\nfun inspect() = \"🧪 total ${items.siOLD + 7} tail\"\n"
+		var list_slice := list_size.replace("items.siOLD + 7", "items.subLiOLD(fromIndex = 0, toIndex = 1).size")
+		var widget := "package test.project\nimport completion.fixture.Widget\nval widget: Widget? = null\nfun inspect() = \"\"\"🧪 ${widget?.binaryFoOLD(value = 2) ?: 0} tail\"\"\"\n"
+		if binary:
+			var widget_property := widget.replace("binaryFoOLD(value = 2)", "binaryCoOLD")
+			positives = [["stdlib_property", list_size, KEY_ENTER, false, 2, "si", "size"],
+				["stdlib_call", list_slice, KEY_TAB, true, 2, "subLi", "subList"],
+				["dependency_call", widget, KEY_ENTER, false, 3, "binaryFo", "binaryFormat"],
+				["dependency_property", widget_property, KEY_TAB, true, 3, "binaryCo", "binaryCount"]]
 		for row in positives:
 			editor.cancel_code_completion()
 			editor.text = row[1]
 			editor.set_caret_line(row[4])
 			editor.set_caret_column(editor.get_line(row[4]).find("OLD"))
 			_completion_key(editor, KEY_SPACE, true)
-			var offered := await _until_ms(func(): return _completion_names(editor) == ["playerName"], 16000)
+			var prefix: String = row[5] if binary else "playerNa"
+			var candidate: String = row[6] if binary else "playerName"
+			var offered := await _until_ms(func(): return _completion_names(editor) == [candidate], 16000)
 			var exact := false
 			var undone := false
 			if offered:
-				if row[0] in ["open_enter", "multi_raw", "named_call"]:
+				if row[0] in ["open_enter", "multi_raw", "named_call", "dependency_call"]:
 					await RenderingServer.frame_post_draw
 					var image := editor.get_window().get_texture().get_image()
 					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
-					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-call.png" if calls else
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-template-binary.png" if binary else
+						"editor-codeedit-template-call.png" if calls else
 							"editor-codeedit-rich-string.png" if rich else "editor-codeedit-string.png")) == OK,
 						"could not save string completion render")
 				_completion_key(editor, row[2], false, false, row[3])
 				await _frames(2)
-				exact = editor.text == String(row[1]).replace("playerNaOLD", "playerName")
+				exact = editor.text == String(row[1]).replace(prefix + "OLD", candidate)
 				_completion_key(editor, KEY_Z, false, true)
 				await _frames(2)
 				undone = editor.text == row[1]
@@ -10917,13 +10931,24 @@ func _kotlin_native_string_completion(rich := false, calls := false) -> void:
 			var wrong_argument := named_call.replace("bonus = 7", "bonus = true")
 			negatives = [["wrong_argument", wrong_argument, 3], ["ambiguous", ambiguous, 3],
 				["quoted_text", quoted_text, 3]]
+		if binary:
+			negatives = [["wrong_binary_argument", widget.replace("value = 2", "value = true"), 3],
+				["invisible_binary_property", widget.replace("binaryFoOLD(value = 2)", "binarySeOLD"), 3],
+				["wrong_binary_receiver", list_size.replace("listOf(\"one\", \"two\")", "3"), 2]]
 		for row in negatives:
 			editor.cancel_code_completion()
 			editor.text = row[1]
 			editor.set_caret_line(row[2])
 			editor.set_caret_column(editor.get_line(row[2]).find("OLD"))
 			_completion_key(editor, KEY_SPACE, true)
-			var leaked := await _until_ms(func(): return not _completion_names(editor).is_empty(), 4000)
+			var leaked := false
+			if binary:
+				var started := await _until_ms(_kotlin_completion_has_job, 2000)
+				var stopped := await _until_ms(func(): return not _kotlin_completion_has_job(), 16000)
+				_check(started and stopped, "binary template refusal must follow a finished compiler request")
+				leaked = not _completion_names(editor).is_empty()
+			else:
+				leaked = await _until_ms(func(): return not _completion_names(editor).is_empty(), 4000)
 			var preserved: bool = editor.text == row[1] and FileAccess.get_file_as_string(path) == saved
 			print("EDITOR_NATIVE_STRING case=", row[0], " refused=", not leaked, " preserved=", preserved)
 			_check(not leaked and preserved, "non-template string offered a Kotlin candidate")

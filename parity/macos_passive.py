@@ -12,7 +12,7 @@ import tempfile
 
 from filesystem_editor import kotlin_ledger_balanced, prepare_kotlin_tooltip
 from editor_hover_invalidation import prepare_indexed_hover_project
-from editor_tooling import prepare_analysis_project
+from editor_tooling import compiler_toolchain, prepare_analysis_project
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).with_name("macos-passive")
@@ -35,12 +35,44 @@ RUNTIME_CASES = {
     "menu": ("native_menu_probe", "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true",
              "MENU_RESULT failures=0"),
 }
-EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", "codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", "codeedit-template-call", "inspector")
+TEMPLATE_CASES = ("codeedit-template-call", "codeedit-template-binary")
+COMPLETION_CASES = ("codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", *TEMPLATE_CASES)
+EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", *COMPLETION_CASES, "inspector")
 
 
 def sha256(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def prepare_binary_template_library(scratch, project, log):
+    compiler, env = compiler_toolchain(os.environ)
+    build = ROOT / "binding/build"
+    model = scratch / "binary-template-build"
+    tools = model / "compiler-tools"
+    dependencies = tools / "gradle-dependencies"
+    dependencies.mkdir(parents=True)
+    (model / "classes").symlink_to(build / "classes")
+    (tools / "godot-editor-completion.jar").symlink_to(build / "compiler-tools/godot-editor-completion.jar")
+    source = scratch / "Widget.kt"
+    source.write_text("package completion.fixture\nclass Widget {\n"
+                      "    fun binaryFormat(value: Int) = value + 3\n"
+                      "    val binaryCount = 4\n"
+                      "    private val binarySecret = 7\n}\n")
+    library = scratch / "template-fixture.klib"
+    with log.open("w") as output:
+        subprocess.run([compiler, "-produce", "library", source, "-o", library],
+                       env=env, stdout=output, stderr=subprocess.STDOUT, timeout=30, check=True)
+    digest = sha256(library)
+    destination = f"dep-{digest}.klib"
+    library.rename(dependencies / destination)
+    (dependencies / "attachments.json").write_text(json.dumps({
+        "version": 1, "project": str(project.resolve()), "complete": True,
+        "libraries": [{"id": "templatefixture", "klib": destination, "klib_sha256": digest}],
+    }) + "\n")
+    shutil.copy2(source, log.parent / source.name)
+    shutil.copy2(dependencies / "attachments.json", log.parent / "binary-dependency.json")
+    return model
 
 
 def make_preview_project(path):
@@ -79,13 +111,16 @@ def run_case(watcher, engine, project, name, environment, log):
                            GODOT_KOTLIN_SHOT_DIR=str(log.parent))
         markers = ("EDITOR_GIZMO_DRAG_SETUP attached=true", "EDITOR_GIZMO_DRAG_STATE commit=true second=true restored=true",
                    "callbacks=true removed=true balanced=true", "EDITOR_GIZMO_DRAG_RESULT failures=0")
-    elif name in {"codeedit-hover", "codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", "codeedit-template-call"}:
+    elif name in ("codeedit-hover", *COMPLETION_CASES):
         command = [*common, "--editor", "--single-window", "--quit-after", "4800"]
-        environment = {key: value for key, value in environment.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
+        environment = {key: value for key, value in environment.items()
+                       if not key.startswith("GODOT_KOTLIN_COMPLETION_")
+                       or (name == "codeedit-template-binary" and key == "GODOT_KOTLIN_COMPLETION_BUILD_DIR")}
         probe = {"codeedit-hover": "knativehover", "codeedit-completion": "knativecompletion",
                  "codeedit-quoted": "knativequotedcompletion", "codeedit-string": "knativestringcompletion",
                  "codeedit-rich-string": "knativerichstringcompletion",
-                 "codeedit-template-call": "knativetemplatecallcompletion"}[name]
+                 "codeedit-template-call": "knativetemplatecallcompletion",
+                 "codeedit-template-binary": "knativetemplatebinarycompletion"}[name]
         environment.update(GODOT_KOTLIN_PASSIVE_POINTER="1", GODOT_KOTLIN_EDITOR_PROBE=probe,
                            GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            KONAN_DATA_DIR=os.environ.get("KONAN_DATA_DIR", str(Path.home() / ".konan")),
@@ -93,6 +128,12 @@ def run_case(watcher, engine, project, name, environment, log):
         if name == "codeedit-hover":
             markers = ("EDITOR_NATIVE_HOVER first=true moved_away=true reopened=true changed=true cleared=true fresh=true unchanged=true",
                        "EDITOR_NATIVE_HOVER_RESULT failures=0")
+        elif name == "codeedit-template-binary":
+            markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
+                            for case in ("stdlib_property", "stdlib_call", "dependency_call", "dependency_property")) + tuple(
+                f"EDITOR_NATIVE_STRING case={case} refused=true preserved=true"
+                for case in ("wrong_binary_argument", "invisible_binary_property", "wrong_binary_receiver")
+            ) + ("EDITOR_NATIVE_STRING_RESULT failures=0",)
         elif name == "codeedit-template-call":
             markers = tuple(f"EDITOR_NATIVE_STRING case={case} offered=true exact=true undone=true"
                             for case in ("named_call", "safe_call", "operation")) + tuple(
@@ -178,7 +219,7 @@ def run_case(watcher, engine, project, name, environment, log):
             else "interior_refused=true interior_applied=false"
         if range_marker not in output:
             missing.append("the engine-specific interior completion result")
-    if name in {"codeedit-hover", "codeedit-completion", "codeedit-string", "codeedit-rich-string", "codeedit-template-call"} or (
+    if name in ("codeedit-hover", "codeedit-completion", "codeedit-string", "codeedit-rich-string", *TEMPLATE_CASES) or (
             name == "codeedit-quoted" and b"supports_single_line_completion_edits" in engine.read_bytes()):
         frame = log.parent / f"editor-{name}.png"
         if not frame.is_file() or frame.stat().st_size < 20000:
@@ -295,7 +336,7 @@ def main():
         if "codeedit-hover" in selected:
             prepare_indexed_hover_project(hover_project)
         completion_project = scratch / "codeedit-completion"
-        if {"codeedit-completion", "codeedit-quoted", "codeedit-string", "codeedit-rich-string", "codeedit-template-call"}.intersection(selected):
+        if set(COMPLETION_CASES).intersection(selected):
             prepare_analysis_project(completion_project)
             (completion_project / "scripts/CompletionMembers.kt").write_text(
                 "package sdk.editor.completion\n"
@@ -309,9 +350,7 @@ def main():
             )
         case_projects = {"gizmo": gizmo_project, "preview": preview, "preview-stop": preview,
                          "tooltip": tooltip_project, "codeedit-hover": hover_project,
-                         "codeedit-completion": completion_project, "codeedit-quoted": completion_project,
-                         "codeedit-string": completion_project, "codeedit-rich-string": completion_project,
-                         "codeedit-template-call": completion_project}
+                         **dict.fromkeys(COMPLETION_CASES, completion_project)}
         for name in ("connections", "inspector"):
             if name in selected:
                 case_projects[name] = scratch / name
@@ -326,8 +365,12 @@ def main():
         Path(environment["HOME"]).mkdir()
         for name in selected:
             case_project = case_projects.get(name, project)
+            case_environment = environment
+            if name == "codeedit-template-binary":
+                model = prepare_binary_template_library(scratch, case_project, args.logs / "binary-dependency-build.log")
+                case_environment = dict(environment, GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(model))
             entry = run_case(watcher, engine, case_project,
-                             name, environment, args.logs / f"{name}.log")
+                             name, case_environment, args.logs / f"{name}.log")
             report["cases"][name] = entry
             print(f"{name}: {'passed' if entry['passed'] else 'failed'} ({entry['exit']})", flush=True)
     report["passed"] = all(entry["passed"] for entry in report["cases"].values())

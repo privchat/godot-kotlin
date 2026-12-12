@@ -1675,6 +1675,7 @@ def template_member_completions(source_text, sources, output, env, prefix, compl
         return "- false false"
     before, _, after = source_text.partition(TEMPLATE_MEMBER_MARKER)
     call, _ = authored_call_arguments(after)
+    kinds = ("1",) if call else ("4",)
     declaration = (r"\bfun\s+[^(){}=;]*?\b(" + re.escape(prefix) + r"\w+)\s*\(" if call
                    else r"(?<!\w)(?:val|var)\s+(" + re.escape(prefix) + r"\w+)")
     candidate = re.compile(declaration)
@@ -1683,7 +1684,25 @@ def template_member_completions(source_text, sources, output, env, prefix, compl
         names.update(candidate.findall(anchor_source_text(source.read_text(encoding="utf-8"))))
         if len(names) > BARE_EXPRESSION_CANDIDATES:
             return "- false false"
-    kinds = ("1",) if call else ("4",)
+
+    # Discover binary names from the expression's resolved receiver. The marker
+    # pass only supplies spellings. Each spelling still needs a clean compile
+    # at the original selector, with its original arguments and expected type.
+    if source_text.count(RECEIVER_MARKER) == 0:
+        work = output.parent / "template-receiver"
+        work.mkdir()
+        buffer = work / "buffer.kt"
+        arguments = "" if call else f"({RECEIVER_ARGUMENT_MARKER})"
+        buffer.write_text(before + RECEIVER_MARKER + arguments + after, encoding="utf-8")
+        receiver_env = dict(env, GODOT_KOTLIN_COMPLETION_SCOPED_RECEIVER_MENU_PREFIX=prefix)
+        diagnostics = []
+        code, stdout = compile_sources([buffer, *sources[1:]], work / "answer", receiver_env,
+                                       diagnostics=diagnostics)
+        if code in (0, 1) and len(set(ANSWER.findall(stdout))) == 1:
+            names.update(name for kind, name, _, _ in MEMBER.findall(stdout) if kind in kinds
+                         and name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name))
+    if len(names) > BARE_EXPRESSION_CANDIDATES:
+        return "- false false"
     return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources, kinds=kinds)
 
 
