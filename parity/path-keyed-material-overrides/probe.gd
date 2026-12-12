@@ -37,6 +37,7 @@ func _material(name: String, color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.resource_name = name
 	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
 
 
@@ -69,14 +70,53 @@ func _applied(left: MeshInstance3D, right: MeshInstance3D, id: int) -> bool:
 		and left.material_override.get_instance_id() == id and right.material_override.get_instance_id() == id
 
 
-func _replace(resource: Resource, scene: Node, left: MeshInstance3D, right: MeshInstance3D, old: int) -> Array:
+func _replace(resource: Resource, scene: Node, left: MeshInstance3D, right: MeshInstance3D, old: int, viewport: SubViewport) -> Array:
 	var material := _material("Edit", EDIT_COLOR)
 	resource.set(FIELD, _map({LEFT: material, OTHER: material}))
 	var refused: bool = resource.call("apply_overrides", scene) == false and _applied(left, right, old)
+	var preserved := await _frame(viewport, "declined", Color.WHITE, Color.WHITE)
 	resource.set(FIELD, _map({LEFT: material, RIGHT: null}))
 	var applied: bool = resource.call("apply_overrides", scene) == true \
 		and left.material_override == material and right.material_override == null
-	return [weakref(material), material.get_instance_id(), applied, refused]
+	return [weakref(material), material.get_instance_id(), applied, refused, preserved]
+
+
+func _show_mesh(instance: MeshInstance3D, x: float, color: Color) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.5, 1.5)
+	quad.material = _material("Base", color)
+	instance.mesh = quad
+	instance.position.x = x
+
+
+func _frame(viewport: SubViewport, stage: String, left: Color, right: Color) -> bool:
+	if viewport == null:
+		return true
+	for frame in 3:
+		await process_frame
+	RenderingServer.force_draw(false)
+	var image := viewport.get_texture().get_image()
+	if image == null or image.get_size() != viewport.size:
+		return false
+	image.convert(Image.FORMAT_RGBA8)
+	var matches := true
+	for y in image.get_height():
+		for x in image.get_width():
+			var expected := Color(0, 0, 0, 0)
+			if y >= 4 and y < 28:
+				if x >= 4 and x < 28:
+					expected = left
+				elif x >= 36 and x < 60:
+					expected = right
+			var pixel := image.get_pixel(x, y)
+			matches = absf(pixel.r - expected.r) < 0.035 and absf(pixel.g - expected.g) < 0.035 \
+				and absf(pixel.b - expected.b) < 0.035 and pixel.a == expected.a and matches
+	var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(image.get_data())
+	print("PATH_KEYED_MATERIAL_GPU step=", stage, " matches=", matches, " sha256=", digest.finish().hex_encode())
+	return matches and not directory.is_empty() and image.save_png(directory.path_join(stage + ".png")) == OK
 
 
 func _roundtrip(resource: Resource, format: String, expected_empty: bool) -> bool:
@@ -141,15 +181,42 @@ func _probe() -> void:
 	var seeded := _seed(resource)
 	await _collect_wrappers()
 	var retained: bool = seeded[0].get_ref() != null and _matches(resource.get(FIELD), {LEFT: seeded[1], RIGHT: seeded[1]})
+	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
+	if gpu and RenderingServer.get_rendering_device() == null:
+		push_error("Path-keyed material frames require a rendering device")
+		quit(1)
+		return
+	var viewport: SubViewport
+	if gpu:
+		var container := SubViewportContainer.new()
+		viewport = SubViewport.new()
+		viewport.size = Vector2i(64, 32)
+		viewport.transparent_bg = true
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(container)
+		container.add_child(viewport)
 	var scene := Node3D.new()
-	root.add_child(scene)
+	var parent: Node = viewport if gpu else root
+	parent.add_child(scene)
 	var left := _mesh(scene, "左")
 	var right := _mesh(scene, "右")
+	if gpu:
+		_show_mesh(left, -1, Color.RED)
+		_show_mesh(right, 1, Color.LIME)
+		var camera := Camera3D.new()
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = 2.0
+		camera.position.z = 3
+		scene.add_child(camera)
+		camera.make_current()
 	var other := Node3D.new()
 	other.name = "Other"
 	scene.add_child(other)
+	var initial_frame := await _frame(viewport, "initial", Color.RED, Color.LIME)
 	var applied: bool = resource.call("apply_overrides", scene) == true and _applied(left, right, seeded[1])
-	var replaced := _replace(resource, scene, left, right, seeded[1])
+	var assigned_frame := await _frame(viewport, "assigned", Color.WHITE, Color.WHITE)
+	var replaced := await _replace(resource, scene, left, right, seeded[1], viewport)
+	var replaced_frame := await _frame(viewport, "replaced", EDIT_COLOR, Color.LIME)
 	applied = applied and replaced[2]
 	await _collect_wrappers()
 	var released: bool = seeded[0].get_ref() == null and replaced[0].get_ref() != null
@@ -163,6 +230,7 @@ func _probe() -> void:
 	var cleared: bool = _matches(resource.get(FIELD), {LEFT: 0, RIGHT: 0}) \
 		and left.material_override != null and resource.call("apply_overrides", scene) == true \
 		and left.material_override == null and right.material_override == null
+	var cleared_frame := await _frame(viewport, "cleared", Color.RED, Color.LIME)
 	await _collect_wrappers()
 	released = released and replaced[0].get_ref() == null
 	resource.set(FIELD, _map({}))
@@ -174,10 +242,13 @@ func _probe() -> void:
 	var refs := [weakref(resource), weakref(scene), weakref(left), weakref(right), orphan]
 	resource = null
 	scene.free()
+	if gpu:
+		viewport.get_parent().free()
 	await _collect_wrappers()
 	var cleanup := refs.all(func(ref: WeakRef): return ref.get_ref() == null)
 	var passed: bool = defaults and seeded[2] and seeded[3] and retained and applied and replaced[3] \
-		and released and text and binary and strict and cleared and cleanup
+		and released and text and binary and strict and cleared and cleanup \
+		and initial_frame and assigned_frame and replaced[4] and replaced_frame and cleared_frame
 	print("PATH_KEYED_MATERIAL_OVERRIDES_SHARED defaults=", defaults, " methods=", seeded[2],
 		" detached=", seeded[3], " retained=", retained, " applied=", applied, " refused=", replaced[3],
 		" released=", released, " text=", text, " binary=", binary, " cleared=", cleared, " cleanup=", cleanup)

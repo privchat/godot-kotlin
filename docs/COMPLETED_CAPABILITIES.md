@@ -4,6 +4,8 @@
 
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
+- NodePath 材质覆盖字典已通过 Metal Mobile 与 Forward+ 的 3D 渲染对照。无效目标保留整帧，逐槽置空恢复对应网格的原材质，官方双引擎无头复核配置读回与释放。 [路径材质验收](../logs/development/stable-4.8-path-material-overrides-metal/README.md)
+
 - NodePath 纹理字典已在 Metal Mobile 和 Forward+ 验收 Sprite2D 与 HUD 同帧交付。无效目标保留整帧，替换只更新目标，空值清空画面。官方双引擎无头也通过保存读回和资源释放。 [路径纹理验收](../logs/development/stable-4.8-path-sprite-texture-metal/README.md)
 
 - Metal Mobile 与 Forward+ 已验收 Shader 采样器数组的默认纹理，逐槽设置、重复清空、重新绑定和释放。Kotlin 与 C# 每个后端的六帧一致，官方双引擎无头同时通过。 [着色器纹理验收](../logs/development/stable-4.8-shader-default-texture-metal/README.md)
