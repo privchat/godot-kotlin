@@ -1,0 +1,53 @@
+--- a/scene/gui/tree.cpp
++++ b/scene/gui/tree.cpp
+@@ -46,6 +46,7 @@
+ #include "scene/gui/text_edit.h"
+ #include "scene/main/scene_tree.h"
+ #include "scene/main/timer.h"
++#include "scene/main/viewport.h"
+ #include "scene/main/window.h"
+ #include "scene/theme/theme_db.h"
+ #include "servers/display/display_server.h"
+@@ -1639,6 +1640,9 @@
+ void TreeItem::set_tooltip_text(int p_column, const String &p_tooltip) {
+ 	ERR_FAIL_INDEX(p_column, cells.size());
+ 	cells.write[p_column].tooltip = p_tooltip;
++	if (tree) {
++		tree->queue_redraw();
++	}
+ }
+ 
+ String TreeItem::get_tooltip_text(int p_column) const {
+@@ -5770,6 +5774,12 @@
+ 				theme_cache.focus_style->draw(ci, Rect2(Point2(), get_size()));
+ 				RenderingServer::get_singleton()->canvas_item_add_clip_ignore(ci, false);
+ 			}
++
++			// An already visible tooltip must follow the item under a stationary pointer.
++			Viewport *viewport = get_viewport();
++			if (viewport->gui_get_hovered_control() == this) {
++				callable_mp(viewport, &Viewport::refresh_tooltip).call_deferred(this);
++			}
+ 		} break;
+ 
+ 		case NOTIFICATION_THEME_CHANGED:
+@@ -6564,6 +6574,7 @@
+ void Tree::set_column_title_tooltip_text(int p_column, const String &p_tooltip) {
+ 	ERR_FAIL_INDEX(p_column, columns.size());
+ 	columns.write[p_column].title_tooltip = p_tooltip;
++	queue_redraw();
+ }
+ 
+ String Tree::get_column_title_tooltip_text(int p_column) const {
+@@ -7473,7 +7484,11 @@
+ }
+ 
+ void Tree::set_auto_tooltip(bool p_enable) {
++	if (enable_auto_tooltip == p_enable) {
++		return;
++	}
+ 	enable_auto_tooltip = p_enable;
++	queue_redraw();
+ }
+ 
+ bool Tree::is_auto_tooltip_enabled() const {

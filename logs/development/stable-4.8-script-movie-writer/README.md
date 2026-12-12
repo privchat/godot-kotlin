@@ -27,3 +27,5 @@ python3 -B parity/movie-writer-script/run.py \
 ```
 
 [运行清单与产物摘要](manifest.json) · [原始日志与录像产物](raw-logs.zip)
+
+录制测试场景的资源和节点标识已补齐。原版与可选补丁版的原生 Metal 双语矩阵复跑 9 组通过。 [场景标识及录制复验](../stable-4.8-tree-tooltip/README.md#官方无头回归与双档导出)

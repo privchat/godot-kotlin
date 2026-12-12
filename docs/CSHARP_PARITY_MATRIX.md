@@ -9,6 +9,8 @@
 | RenderingDevice 计算与缓冲区读回 | Metal Mobile 和 Forward+ 执行同一存储缓冲区计算着色器。Kotlin 与 C# 对照 128 字节及 8 KiB 的同步、完整异步和指定范围异步读回，验证错型拒绝与释放。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md) |
 | MovieWriter 编辑器文件过滤项 | 可选引擎打开项目设置时刷新格式。真实 Metal 编辑器经通用脚本探针对照注册前、注册后与释放后三次打开的文件选择器。 [窗口证据](../logs/development/stable-4.8-movie-writer-editor-filters/README.md) |
 | MovieWriter 脚本录制 | 可选引擎允许 Kotlin 和 C# autoload 注册录制器，在真实 Metal 窗口对照四帧画面、交错立体声音频、写完及释放。原生 AVI 回归通过。 [录制产物对照](../logs/development/stable-4.8-script-movie-writer/README.md) |
+| 运行时多列 Tree 原生提示 | 可选引擎在指针静止时刷新单元格、行内按钮和列标题，随折叠、展开、删除和清空更新。Kotlin 与 C# 的 Metal 双后端截图一致。 [后台窗口证据](../logs/development/stable-4.8-tree-tooltip/README.md) |
+| 本批官方无头回归 | 初次运行在录制夹具的场景标识门禁退出 1。补齐两项元数据后复跑失败门禁及后续阶段，并单独复验 9 组实际录制。双档各 65 项包内探针通过，官方 .NET 36 项共享探针通过。 [初次日志与复跑证据](../logs/development/stable-4.8-tree-tooltip/full-ci.json) |
 | 运行时 ItemList 原生提示 | 可选引擎在列表布局和内容变化后刷新当前项。两种语言在两个 Metal 后端验证旧文案复现、改名、重排、滚动、删除和关闭提示，截图一致。 [游戏窗口证据](../logs/development/stable-4.8-item-list-tooltip/README.md) |
 | 场景树节点描述悬停 | 可选引擎在实际 Scene Dock 原生提示中刷新节点描述。后台 Metal 复现旧提示残留，修复后验证多行合并、已删除节点跳过和切换场景清理。 [原生窗口证据](../logs/development/stable-4.8-scene-tree-tooltip/README.md) |
 | Inspector 资源悬停 | 可选引擎在真实后台窗口显示 Kotlin 资源路径与类型，指针静止时随替换刷新，清空时关闭。未修复版复现旧提示残留。 [窗口对照](../logs/development/stable-4.8-inspector-resource-hover/README.md) |

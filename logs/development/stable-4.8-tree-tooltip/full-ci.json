@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "mode": "full-coverage-with-recorded-metadata-gate-replay",
+  "initial_failure": "FAILED: verify-scene-uids: parity/movie-writer-script/game.tscn: no uid in its [gd_scene] header; parity/movie-writer-script/game.tscn: node line without unique_id: [node name=\"MovieCaptureGame\" type=\"Node\"]",
+  "initial_run": {
+    "commit": "05572dad5853d8d4d6ec128b718e7967de240768",
+    "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+    "steps": [
+      {
+        "command": "dev.py setup --from /private/tmp/gdk48stable",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "setup",
+          "--from",
+          "/private/tmp/gdk48stable"
+        ],
+        "log": "logs/development/ci-dev-setup.log",
+        "exit": 0,
+        "seconds": 2,
+        "log_sha256": "d0f23520b4647f6d252d0cc09a4292279ae205ab8ea41cbb322bab56971acf84"
+      },
+      {
+        "command": "dev.py build",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "build"
+        ],
+        "log": "logs/development/ci-dev-build.log",
+        "exit": 0,
+        "seconds": 10,
+        "log_sha256": "6a9d151918da7e1a2654cbaac30f6be2d9c02b4cc5179f2baf59c38a87cfed65"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "verify-native-only"
+        ],
+        "log": "logs/development/ci-dev-verify-native-only.log",
+        "exit": 0,
+        "seconds": 109,
+        "log_sha256": "0868838c284e50956171298bd973f5d5197d7903316a61bb96bfdea36942dbd4"
+      },
+      {
+        "command": "dev.py check --headless",
+        "argv": [
+          "/opt/homebrew/opt/python@3.15/bin/python3.15",
+          "-u",
+          "dev.py",
+          "check",
+          "--headless"
+        ],
+        "log": "logs/development/ci-dev-check.log",
+        "exit": 1,
+        "seconds": 18277,
+        "log_sha256": "039654b6a3abe198b03b0d87722aff322311cff8d99fcb00318b3606a020e6e4"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": false,
+    "state": "finished",
+    "planned_steps": 8
+  },
+  "continuation": [
+    {
+      "name": "scene-uids-and-ide-debug",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-Bu",
+        "-c",
+        "import dev; dev.verify_scene_uids(); dev.verify_ide_debug()"
+      ],
+      "exit": 0,
+      "seconds": 11,
+      "sha256": "8644393738fe2050b024e1ad43dc257dcb2807ea1dca6be6240af65f66ff0815"
+    },
+    {
+      "name": "export-debug",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-Bu",
+        "dev.py",
+        "export-macos"
+      ],
+      "exit": 0,
+      "seconds": 57,
+      "sha256": "40247655febb86b73308c68d6389226099dc1f08191399ab967609246097ae93"
+    },
+    {
+      "name": "export-release",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-Bu",
+        "dev.py",
+        "export-macos-release"
+      ],
+      "exit": 0,
+      "seconds": 50,
+      "sha256": "6fc7658c90604dd74e16d056e01ef166a1a245cbb02496225ed452e733eaf167"
+    },
+    {
+      "name": "demo-headless",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-Bu",
+        "demo.py",
+        "check",
+        "--headless"
+      ],
+      "exit": 0,
+      "seconds": 77,
+      "sha256": "c0917a7f4b790366fdb3fd11d08e5c15ebe809b680f8037263015966cf1329b6"
+    },
+    {
+      "name": "official-csharp",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-Bu",
+        "parity/csharp_reference.py",
+        "--mono-archive",
+        "/private/tmp/gdk48stable/Godot_v4.8-stable_mono_macos.arm64.zip"
+      ],
+      "exit": 0,
+      "seconds": 1168,
+      "sha256": "25f9a26230c4fbecf28245bba9ef66b55e990da1eedf7a13ebafb33351639be5"
+    }
+  ],
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/movie-writer-script/game.tscn": "7d646d2fd6ac4488bfea2cf5159273ac021fa35203fd0375f167a101f4b4f402",
+    "binding/src/scripts/kotlin/kotlin_tree_tooltip.kt": "1d30b6214f0b91cdbf26c79f972468d9583ab7ea052f0e7593dfbcf16d003e7d",
+    "test-project/scripts/kotlin_tree_tooltip.kt": "1d30b6214f0b91cdbf26c79f972468d9583ab7ea052f0e7593dfbcf16d003e7d",
+    "test-project/scripts/kotlin_tree_tooltip.kt.uid": "3f5f4d6ea9f3715eadb9791075046afbaadd083d5f9edca147d84ce5197e8ace",
+    "parity/csharp-reference/scripts/TreeTooltipReference.cs": "6c7ca3492e0377c5f1fc451c1a09ba8b5c6f60e1ef15a81399782b74c1cc21a6",
+    "parity/passive_tooltip_matrix.py": "8848be83bb6f5325135e3715f413070cd2f6fa64054789cad7b821eaa4ef4a15",
+    "parity/item-list-tooltip/run.py": "a2caaaacfd95bcde8f5c917e7e316295fa8265435c6ea2a7e62fbe28b5a6a120",
+    "parity/tree-tooltip/probe.gd": "dc5d8ab062b207cfa2d7083485b2a44d949900dbba22e33472388830bb1def71",
+    "parity/tree-tooltip/run.py": "9009bbfc860f28b6e207dbbc7b06741107f9e8e4f623b37c54ab186e08c21e5e",
+    "patches/godot-4.8-stable/inspector-resource-tooltip-refresh.patch": "019819f2687f7f00e50e0f26c7e609d172172867b316cc0317ec4b4fd8359dfc",
+    "patches/godot-4.8-stable/scene-tree-tooltip-refresh.patch": "bb5f67c0661e1f194c6b9baf61b3d24a087b7d5658621d4383e4b3b1caa0b442",
+    "patches/godot-4.8-stable/item-list-tooltip-refresh.patch": "1035df77f716093d5d24195f0d7b543cdb149c8fbbc1d15677fa797f06b6a4e8",
+    "patches/godot-4.8-stable/tree-tooltip-refresh.patch": "6151b77f528ead3fbe719e4b32cfe7a298e420a34a6c4ee33b485b5769fe85f2"
+  },
+  "exports": {
+    "debug": {
+      "pck_sha256": "53bd6c040ff0da94eb91e1be06f0c4fca265783da95850927bebab1453f6cadd",
+      "product_dylib_uuid": "99589A95-C449-3EB1-93E2-E6AA056293DB",
+      "product_dylib_sha256": "aab2dafdbef0a6b20c98c5996c59013ed809124aa2d9655cc285fa4f22d7e3c1",
+      "deployed_dylib_sha256": "74fd9880b94c5fa5b96c1e8592176fa89e5d4fc9dcd3b4fc6bcd5906ee22a93a",
+      "project_state": "3d9d6cb61c1c4616473f9880f026a265b2c9d01715dc32ed7a60801c31a8042e",
+      "cross_variant_checks": "skipped: library b43aef4b07afb221 against a deployed 5e504e1a087adfee, project 8291bf793f98a1cb against a current 3d9d6cb61c1c4616 \u2014 re-export both variants after touching a source to keep the compare live",
+      "probes": 65,
+      "local_signature_exit": 0,
+      "jvm_linkage": false,
+      "diagnostics_match_verified_baseline_by_scene": true
+    },
+    "release": {
+      "pck_sha256": "53bd6c040ff0da94eb91e1be06f0c4fca265783da95850927bebab1453f6cadd",
+      "product_dylib_uuid": "BE75E60B-8690-3A70-853B-450A453753DF",
+      "product_dylib_sha256": "47c8c059c6e58f88b8b1e47a060c9ea20d3df332216f5aaab760b7f91db58d97",
+      "deployed_dylib_sha256": "5e504e1a087adfeebf62a4245e4f890f2ff3e2bd6dbd224f54ef09ef1bd5fb18",
+      "project_state": "3d9d6cb61c1c4616473f9880f026a265b2c9d01715dc32ed7a60801c31a8042e",
+      "cross_variant_checks": "both variants exported from the current build and the current project",
+      "probes": 65,
+      "local_signature_exit": 0,
+      "jvm_linkage": false,
+      "diagnostics_match_verified_baseline_by_scene": true
+    }
+  },
+  "csharp": {
+    "editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.stable.mono.official.6b1d9928d",
+      "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847"
+    },
+    "dotnet_sdk": {
+      "path": "/usr/local/share/dotnet/dotnet",
+      "version": "10.0.403"
+    },
+    "shared_probes": 36,
+    "matching_lines": 337,
+    "passed_top_level_groups": 209
+  },
+  "movie_cases": 9,
+  "native_only_rejections": {
+    "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+    "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+    "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+    "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+    "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+    "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+    "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+    "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+    "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+  },
+  "logs_sha256": "7ab35ff9bb10d01b7bdb0b0fd55de841b53880345368b5c688c699b540954f9d"
+}

@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "runs": {
+    "before": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SCENE_TOOLTIP shown=true native=true captured=true row_updated=true refreshed=false old_gone=false stationary=true",
+        "SCENE_TOOLTIP_LEGACY_BATCH target_applied=true sibling_applied=false"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "before.png": "76c6d69a488b7736d4eadda8c7651aa13536ede89804a41ef52ff6e9c5f6da07"
+      },
+      "binary_sha256": "b556b95c3edcde4f6bba4138bfd050b0fe177ec5347d95ff1c62d9e4a7bd4e3e"
+    },
+    "after": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SCENE_TOOLTIP shown=true native=true captured=true row_updated=true refreshed=true old_gone=true stationary=true",
+        "SCENE_TOOLTIP_BATCH both_rows=true latest=true intermediate_gone=true captured=true stationary=true",
+        "SCENE_TOOLTIP_DELETE removed=true no_deleted_tip=true remaining=true stationary=true",
+        "SCENE_TOOLTIP_SWITCH new_scene=true no_old_tab_tip=true native=true captured=true passed=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "batched.png": "4266be4b968b5fc4777ffcd53a8ce536fe0e40790394630b65414075f4247b49",
+        "before.png": "76c6d69a488b7736d4eadda8c7651aa13536ede89804a41ef52ff6e9c5f6da07",
+        "after.png": "cf5062958bfc3b92d29c9a7249abbd7081f142b8f4409dca29d06b6ce083ee62"
+      },
+      "binary_sha256": "0691b7a317db249388e33b5684d1e19b2245140e51885ca716b332fed94367ac"
+    }
+  }
+}
