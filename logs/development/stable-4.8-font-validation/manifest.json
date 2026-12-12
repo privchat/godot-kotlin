@@ -1,0 +1,484 @@
+{
+  "base": "3b5410b490bbadb282a4289027ca88e56af8d040",
+  "official_dotnet_archive": {
+    "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+    "release_date_utc": "2026-12-10",
+    "published_size": 96933994,
+    "published_digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+    "local_size": 96933994,
+    "local_sha256": "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "source_patch_sha256": {
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+    "patches/godot-4.8-stable/resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+    "patches/godot-4.8-stable/macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+  },
+  "tested_input_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/font_validation.py": "5a44401850e048bb304715fd3749ec70e02d40e754ec27ae71722056b30b7299",
+    "parity/font-validation/probe.gd": "7ba323fe9e6a0f20a853c4e6b44b3100aaa56b92df1f597b8dc1f39364be7bdb",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "parity/csharp-reference/scripts/FontValidationReference.cs": "66395f6bec715d35fd975ad24b66b953b504fc088386fc32d93d1ce4a9e3a600",
+    "binding/src/scripts/kotlin/kotlin_font_validation.kt": "2aaaf16bf94022e49933b1bc8d2f050617064da3e63f3d3d3444454e09eca7a0",
+    "test-project/scripts/kotlin_font_validation.kt": "2aaaf16bf94022e49933b1bc8d2f050617064da3e63f3d3d3444454e09eca7a0",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "1fd9ac1fdc8e3aeb140db85098ebe01b89e7154b55a48b741716d94ba4c9df2c"
+  },
+  "debug_uuid": "EF9C89A8-13A7-338A-9B76-00B54886C9B4",
+  "full_passive_suite": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "a278336d4f898695c82e95144b5b2e07cdd71b2ebe0262e2c5e140db4c5210c6",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "3b5410b490bbadb282a4289027ca88e56af8d040",
+    "cases": {
+      "multimesh": {
+        "passed": true,
+        "exit": 0,
+        "log": "multimesh.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/api_probe.tscn",
+          "--",
+          "--require-rendering-device"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "video": {
+        "passed": true,
+        "exit": 0,
+        "log": "video.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/video_stream_virtuals_probe.tscn",
+          "--",
+          "--require-rendering-device"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "mouse": {
+        "passed": true,
+        "exit": 0,
+        "log": "mouse.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/mouse_probe.tscn",
+          "--",
+          "--probe=mouse_probe"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "menu": {
+        "passed": true,
+        "exit": 0,
+        "log": "menu.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/native_menu_probe.tscn"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "preview": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "preview-stop": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview-stop.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "gutter": {
+        "passed": true,
+        "exit": 0,
+        "log": "gutter.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "10200"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "gizmo": {
+        "passed": true,
+        "exit": 0,
+        "log": "gizmo.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/gizmo-project",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "tooltip": {
+        "passed": true,
+        "exit": 0,
+        "log": "tooltip.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/tooltip",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "connections": {
+        "passed": true,
+        "exit": 0,
+        "log": "connections.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/connections",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "runtime": {
+          "argv": [
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+            "--headless",
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/connections",
+            "--disable-crash-handler",
+            "res://scene/editor_gui_run.tscn",
+            "--",
+            "--connections-only"
+          ],
+          "exit": 0,
+          "log": "connections-runtime.log",
+          "scene": "connections-saved.tscn",
+          "scene_sha256": "aeb23d864859a195071a4c59605018e75d652b5e760b29afa717bfee3c83078f"
+        },
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "codeedit-hover": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-hover.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/codeedit-hover",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "inspector": {
+        "passed": true,
+        "exit": 0,
+        "log": "inspector.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/inspector",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "runtime": {
+          "argv": [
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+            "--headless",
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-p8vf0mqn/inspector",
+            "--disable-crash-handler",
+            "res://scene/editor_gui_run.tscn"
+          ],
+          "exit": 0,
+          "log": "inspector-runtime.log",
+          "scene": "inspector-saved.tscn",
+          "scene_sha256": "5f2b879b9d0fb89eeff947e60c95262149347373a9bad28d394c3a5e71c069ad"
+        },
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "official_font_import": {
+    "passed": true,
+    "font_source": "thirdparty/fonts/Inter_Regular.woff2",
+    "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "font_sha256": "e06f6b1bc553aaea4e4668023ed0ab0a147129c3107f511bc7d03d361b0ae085",
+    "metal_frame_matches": null,
+    "runs": {
+      "kotlin": {
+        "passed": true,
+        "exit": 0,
+        "version": "4.8.stable.official.6b1d9928d",
+        "binary_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+        "trace": [
+          "FONT_VALIDATION_CASE step=accept valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=reject valid=false payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=recover valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_RESULT failures=0"
+        ],
+        "diagnostics": [
+          "ERROR: Error importing 'res://probe-font.woff2'."
+        ],
+        "frame": [],
+        "window_observation": null
+      },
+      "csharp": {
+        "passed": true,
+        "exit": 0,
+        "version": "4.8.stable.mono.official.6b1d9928d",
+        "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+        "trace": [
+          "FONT_VALIDATION_CASE step=accept valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=reject valid=false payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=recover valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_RESULT failures=0"
+        ],
+        "diagnostics": [
+          "ERROR: Error importing 'res://probe-font.woff2'."
+        ],
+        "frame": [],
+        "window_observation": null
+      }
+    }
+  },
+  "metal_font_import": {
+    "passed": true,
+    "font_source": "thirdparty/fonts/Inter_Regular.woff2",
+    "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "font_sha256": "e06f6b1bc553aaea4e4668023ed0ab0a147129c3107f511bc7d03d361b0ae085",
+    "metal_frame_matches": true,
+    "runs": {
+      "kotlin": {
+        "passed": true,
+        "exit": 0,
+        "version": "4.8.stable.kotlin_passive.6b1d9928d",
+        "binary_sha256": "a278336d4f898695c82e95144b5b2e07cdd71b2ebe0262e2c5e140db4c5210c6",
+        "trace": [
+          "FONT_VALIDATION_CASE step=accept valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=reject valid=false payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=recover valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_RESULT failures=0"
+        ],
+        "diagnostics": [
+          "ERROR: Error importing 'res://probe-font.woff2'."
+        ],
+        "frame": [
+          "FONT_VALIDATION_METAL size=(128, 56) sha256=6e503dd3e6f42490ca0b799a1d25a9ddc6515dd09f88ab19f184cde97292d981"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "csharp": {
+        "passed": true,
+        "exit": 0,
+        "version": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+        "binary_sha256": "d38d44a703caf9f78f72e5764f3b1b342c8971e23a6860e459e3a7bd95276361",
+        "trace": [
+          "FONT_VALIDATION_CASE step=accept valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=reject valid=false payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_CASE step=recover valid=true payload=true callback=true primary_restored=true rid_released=true",
+          "FONT_VALIDATION_RESULT failures=0"
+        ],
+        "diagnostics": [
+          "ERROR: Error importing 'res://probe-font.woff2'."
+        ],
+        "frame": [
+          "FONT_VALIDATION_METAL size=(128, 56) sha256=6e503dd3e6f42490ca0b799a1d25a9ddc6515dd09f88ab19f184cde97292d981"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      }
+    }
+  },
+  "archive_sha256": "7cdd4a7a5edf07711d819bc9469dad16458547c2e9f90e1efcf293d99e05034b"
+}

@@ -5,7 +5,7 @@
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
 | 1.x 类型化 API | 手写方法哈希全部匹配。原生整数位宽使用相同驱动对照 Kotlin 和官方 .NET。 |
-| 1.15 脚本虚方法 | 正式版源码重算分母。字体状态、形状缓冲及 run／span 用例通过公开 TextServer 入口。 |
+| 1.15 脚本虚方法 | 正式版源码重算分母。字体状态、形状缓冲及 run／span 用例通过公开 TextServer 入口。动态字体导入的 `_font_validate` 在官方普通版与 .NET 对照通过接受、拒绝、恢复及清理，后台 Metal 字形回读一致。 [字体导入对照](../logs/development/stable-4.8-font-validation/README.md) |
 | 3.x Inspector 数据 | 类型化对象元数据与 Inspector 资源剪贴板用例在 Kotlin 和官方 .NET 均通过。 |
 | 3.x Inspector 原生选择器与复杂属性 | 后台 Metal 编辑器通过原生资源菜单、节点对话框、数组及字典行编辑、撤销／重做与保存。官方引擎无头读回 Kotlin 资源、节点引用、数据与继承属性，并验证释放。 [窗口与场景回放](../logs/development/stable-4.8-native-inspector/README.md) |
 | 3.x 编辑器扩展与 VCS | 无头回归覆盖原生合并审核面板、编辑器 Dock 布局的保存和恢复，以及官方 .NET 下的三种 Pull 程序集重建结果。 |
