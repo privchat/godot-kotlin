@@ -16,6 +16,7 @@
 | 3.8 Connections、3.9 FileSystem 提示框 | 后台原生子窗口通过选目标、选方法、保存及撤销／重做。官方引擎无头回放验证 Kotlin 信号交付。真实渲染窗口通过提示框出现、移出隐藏及清理。实体指针和系统对话框仍待独立图形会话。 [窗口与回放实测](../logs/development/stable-4.8-native-pointer/README.md) |
 | 3.x CodeEdit 符号悬停 | 后台真实窗口以进程内指针触发 CodeEdit 的原生悬停计时与 Kotlin 源码解析。提示框移出隐藏、依赖变化失效并更新定位，草稿及磁盘源码保全。官方引擎无头复验依赖更新与已打开脚本改路径。 [悬停实测](../logs/development/stable-4.8-codeedit-hover/README.md) |
 | Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。XR VRS 等待支持设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |
+| Metal 视频 C# 对照 | 同源码的普通版与 .NET 后台构建用同一场景运行 Kotlin 与 C#，两帧 RGBA 逐项吻合，清空流后透明。官方 .NET 无头复核调度与清空行为，播放实例即时释放时序差异单列。 [视频对照](../logs/development/stable-4.8-metal-video-csharp/README.md) |
 | 3.x Kotlin 资源预览 | 4.8-stable 可选引擎的正常预览工作线程、Kotlin 主线程交付、Metal 像素、缩略图和元数据及三种取消路径通过。官方未修改版无头核对可选注册入口缺席。 [工作线程与像素证据](../logs/development/stable-4.8-kotlin-preview-metal/README.md) |
 | 同工作流 C# 对照 | 官方 .NET 编辑器与普通版 Kotlin 通过 36 个共用运行时探针和 209 组专项。 |
 

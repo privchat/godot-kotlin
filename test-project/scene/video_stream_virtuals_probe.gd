@@ -79,6 +79,7 @@ func _exercise_rendered_frames(stream_script: Script, playback_script: Script) -
 
 	var viewport := SubViewport.new()
 	viewport.size = image.get_size()
+	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport)
 	var player := VideoStreamPlayer.new()
@@ -95,12 +96,22 @@ func _exercise_rendered_frames(stream_script: Script, playback_script: Script) -
 		RenderingServer.force_draw(false)
 		var pixels := viewport.get_texture().get_image()
 		var matches := pixels != null and pixels.get_size() == image.get_size()
+		var samples := PackedStringArray()
 		if matches:
 			for x in [1, 6]:
-				matches = matches and pixels.get_pixel(x, 4).is_equal_approx(image.get_pixel(x, 4))
+				var sample := pixels.get_pixel(x, 4)
+				samples.append(sample.to_html())
+				matches = matches and sample.is_equal_approx(image.get_pixel(x, 4))
 		_check(matches, "rendered video pixels in frame %d" % frame)
-		print("VIDEO_GPU_READBACK frame=", frame, " matches=", matches)
+		print("VIDEO_GPU_READBACK frame=", frame, " matches=", matches, " rgba=", ",".join(samples))
 	player.stream = null
+	await get_tree().process_frame
+	RenderingServer.force_draw(false)
+	var cleared := viewport.get_texture().get_image()
+	var blank := (cleared != null and cleared.get_size() == image.get_size() and player.get_video_texture() == null
+		and cleared.get_pixel(1, 4).a == 0.0 and cleared.get_pixel(6, 4).a == 0.0)
+	_check(blank, "clearing the video stream clears both rendered samples")
+	print("VIDEO_GPU_CLEAR blank=", blank)
 	viewport.free()
 
 

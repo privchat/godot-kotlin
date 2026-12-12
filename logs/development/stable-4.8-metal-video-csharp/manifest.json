@@ -1,0 +1,544 @@
+{
+  "base": "7e8588f35fd4f0da96ad1a8866340f992d219d5a",
+  "mono_build_command": "BUILD_NAME=kotlin_passive scons platform=macos arch=arm64 target=editor metal=yes vulkan=no optimize=none debug_symbols=no scu_build=yes scu_limit=12 module_mono_enabled=yes -j8",
+  "dotnet_cli": "10.0.403",
+  "official_dotnet_archive": {
+    "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+    "release_date_utc": "2026-12-10",
+    "published_size": 96933994,
+    "published_digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+    "local_size": 96933994,
+    "local_sha256": "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "official_packages_sha256": {
+    "Godot.NET.Sdk.4.8.0.nupkg": "79b24267d0530eeec2587236409551f2572ed4f77e6b691ad4b421c6d5f09928",
+    "Godot.SourceGenerators.4.8.0.nupkg": "483366f7fb3685439d03f8cf6ea45e78b0fd80bca032ec9ab1dbd54440c3fa71",
+    "GodotSharp.4.8.0.nupkg": "0c5646c43d8dbbcf376706e37264239abd9524aac047083f6cf47b9c7ce8568c",
+    "GodotSharpEditor.4.8.0.nupkg": "a7b37bf940e78d806065c79e37a5bb3a694baeeb97d6455d1f61021ba798a9c9"
+  },
+  "source_patch_sha256": {
+    "patches/godot-4.8-stable/macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+    "patches/godot-4.8-stable/resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+    "patches/godot-4.8-stable/macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+  },
+  "tested_input_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_video_reference.py": "015f55bd42a9628dff4a81746077876b790c7bba40e77f9c3ad63d1e13b8d309",
+    "parity/macos_passive.py": "74b93ea0da188003e958781a7f8d54db1ad25b37fac30f39d6be9e07a36cd378",
+    "parity/macos-passive/watch.swift": "de4cce4ab04281c3336d132ded4c2b90e59ba8f47a9a49cb6e240e3051fa6e8c",
+    "parity/csharp-reference/CSharpReference.csproj": "6b1eb1f808b1f36af1b6994e33962743c6fec06e4b7ed0e6e75104170fa6c3ac",
+    "parity/csharp-reference/scripts/KotlinProbeVideoStream.cs": "e7d3ffbb3da5ec9dee9bceaede5ff5504e06ca139f269033a3494bf8e1b4c14e",
+    "parity/csharp-reference/scripts/KotlinProbeVideoPlayback.cs": "e148cc01ef3ca4ee1c1d61015a603baf3c527bc50ed460806babb97b2701ab75",
+    "test-project/scene/video_stream_virtuals_probe.gd": "8f1782ca5a7c487bdea6efb713a83ceeb2690c363e7f7c28142582a44f385178",
+    "test-project/scene/video_stream_virtuals_probe.tscn": "9f0b42e5f38db339504b2c3bee227dc6b66de14683d623fa187d2b735f58603d",
+    "test-project/scene/probe_result.gd": "da56ef50797eab4c28059d1f57b900353b0e717f0ca4e4d1b0296220ee7b2130",
+    "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib": "31e266dac5a16d0541049979c23f67439ad1756e0ffee4bcd4b26ebd629fb59d"
+  },
+  "full_passive_suite": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "a278336d4f898695c82e95144b5b2e07cdd71b2ebe0262e2c5e140db4c5210c6",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "resource-preview-wait-trace.patch": "6918508c49e3f496d283e0434d08c55ec92302a349b33e576b9bd2b3d9ba0654",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "7e8588f35fd4f0da96ad1a8866340f992d219d5a",
+    "cases": {
+      "multimesh": {
+        "passed": true,
+        "exit": 0,
+        "log": "multimesh.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/api_probe.tscn",
+          "--",
+          "--require-rendering-device"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "video": {
+        "passed": true,
+        "exit": 0,
+        "log": "video.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/video_stream_virtuals_probe.tscn",
+          "--",
+          "--require-rendering-device"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "mouse": {
+        "passed": true,
+        "exit": 0,
+        "log": "mouse.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/mouse_probe.tscn",
+          "--",
+          "--probe=mouse_probe"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": false
+      },
+      "menu": {
+        "passed": true,
+        "exit": 0,
+        "log": "menu.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--resolution",
+          "960x540",
+          "--quit-after",
+          "3000",
+          "res://scene/native_menu_probe.tscn"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "preview": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "preview-stop": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview-stop.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "gutter": {
+        "passed": true,
+        "exit": 0,
+        "log": "gutter.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/runtime",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "10200"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": false
+      },
+      "gizmo": {
+        "passed": true,
+        "exit": 0,
+        "log": "gizmo.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/gizmo-project",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "tooltip": {
+        "passed": true,
+        "exit": 0,
+        "log": "tooltip.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/tooltip",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "connections": {
+        "passed": true,
+        "exit": 0,
+        "log": "connections.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/connections",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "runtime": {
+          "argv": [
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+            "--headless",
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/connections",
+            "--disable-crash-handler",
+            "res://scene/editor_gui_run.tscn",
+            "--",
+            "--connections-only"
+          ],
+          "exit": 0,
+          "log": "connections-runtime.log",
+          "scene": "connections-saved.tscn",
+          "scene_sha256": "5db71d00be871aaf0d20c08503d90efbc289ab07524779751abd78030c22cc64"
+        },
+        "front_unchanged": false,
+        "pointer_unchanged": true
+      },
+      "codeedit-hover": {
+        "passed": true,
+        "exit": 0,
+        "log": "codeedit-hover.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/codeedit-hover",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "inspector": {
+        "passed": true,
+        "exit": 0,
+        "log": "inspector.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/inspector",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "runtime": {
+          "argv": [
+            "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+            "--headless",
+            "--path",
+            "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-a21j4vw_/inspector",
+            "--disable-crash-handler",
+            "res://scene/editor_gui_run.tscn"
+          ],
+          "exit": 0,
+          "log": "inspector-runtime.log",
+          "scene": "inspector-saved.tscn",
+          "scene_sha256": "588f42412c77cf08c3e6a8445d05acfee9bf99cb9efa4cc672a39ff2f02fc1fe"
+        },
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "initial_pixels": {
+    "passed": true,
+    "versions": {
+      "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+      "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+      "official": "4.8.stable.mono.official.6b1d9928d"
+    },
+    "binary_sha256": {
+      "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp": "d38d44a703caf9f78f72e5764f3b1b342c8971e23a6860e459e3a7bd95276361",
+      "kotlin": "a278336d4f898695c82e95144b5b2e07cdd71b2ebe0262e2c5e140db4c5210c6"
+    },
+    "runs": {
+      "official": {
+        "exit": 0,
+        "passed": true,
+        "behavior": [
+          "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RELEASE immediate=false",
+          "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+        ],
+        "pixels": [],
+        "metal_device": [],
+        "window_observation": null
+      },
+      "csharp": {
+        "exit": 0,
+        "passed": true,
+        "behavior": [
+          "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RELEASE immediate=false",
+          "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+        ],
+        "pixels": [
+          "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
+          "VIDEO_GPU_READBACK frame=1 matches=true rgba=0000ffff,ffffffff"
+        ],
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "kotlin": {
+        "exit": 0,
+        "passed": true,
+        "behavior": [
+          "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RELEASE immediate=true",
+          "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+        ],
+        "pixels": [
+          "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
+          "VIDEO_GPU_READBACK frame=1 matches=true rgba=0000ffff,ffffffff"
+        ],
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      }
+    },
+    "unexpected_behavior_difference": null,
+    "official_behavior_matches": true
+  },
+  "metal_video_and_official_control": {
+    "passed": true,
+    "versions": {
+      "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+      "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+      "official": "4.8.stable.mono.official.6b1d9928d"
+    },
+    "binary_sha256": {
+      "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp": "d38d44a703caf9f78f72e5764f3b1b342c8971e23a6860e459e3a7bd95276361",
+      "kotlin": "a278336d4f898695c82e95144b5b2e07cdd71b2ebe0262e2c5e140db4c5210c6"
+    },
+    "runs": {
+      "official": {
+        "exit": 0,
+        "passed": true,
+        "behavior": [
+          "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RELEASE immediate=false",
+          "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+        ],
+        "pixels": [],
+        "blank": [],
+        "metal_device": [],
+        "window_observation": null
+      },
+      "csharp": {
+        "exit": 0,
+        "passed": true,
+        "behavior": [
+          "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RELEASE immediate=false",
+          "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+        ],
+        "pixels": [
+          "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
+          "VIDEO_GPU_READBACK frame=1 matches=true rgba=0000ffff,ffffffff"
+        ],
+        "blank": [
+          "VIDEO_GPU_CLEAR blank=true"
+        ],
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "kotlin": {
+        "exit": 0,
+        "passed": true,
+        "behavior": [
+          "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RELEASE immediate=true",
+          "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+          "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+        ],
+        "pixels": [
+          "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
+          "VIDEO_GPU_READBACK frame=1 matches=true rgba=0000ffff,ffffffff"
+        ],
+        "blank": [
+          "VIDEO_GPU_CLEAR blank=true"
+        ],
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=false pointer_unchanged=false timeout=false child_exit=0"
+      }
+    },
+    "unexpected_behavior_difference": null,
+    "official_behavior_matches": true,
+    "metal_device_matches": true
+  },
+  "archive_sha256": "6b618fb3b01e6b954dc3580671555a2d073b2008b8ab2ca72e001ff8530cbc23"
+}
