@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_qualified_package_calls")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativerichstringcompletion":
+		_kotlin_native_string_completion.call_deferred(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativestringcompletion":
 		_kotlin_native_string_completion.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativequotedcompletion":
@@ -10826,7 +10828,7 @@ func _kotlin_native_quoted_completion() -> void:
 	print("EDITOR_NATIVE_QUOTED_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_native_string_completion() -> void:
+func _kotlin_native_string_completion(rich := false) -> void:
 	await _frames(15)
 	var filesystem := EditorInterface.get_resource_filesystem()
 	var indexed := await _until_ms(func(): return not filesystem.is_scanning(), 20000)
@@ -10855,9 +10857,19 @@ func _kotlin_native_string_completion() -> void:
 		var braced := template.replace("$playerNaOLD", "${  playerNaOLD }")
 		var raw := "package test.project\nval playerName = \"Player\"\nfun inspect() = \"\"\"First line\n🧪 $playerNaOLD and keep this\nLast line\"\"\"\n"
 		var raw_braced := raw.replace("$playerNaOLD", "${ playerNaOLD }")
-		for row in [["open_enter", template, KEY_ENTER, false, 2], ["open_replace", template, KEY_TAB, true, 2],
-				["closed", closed, KEY_ENTER, false, 2], ["braced", braced, KEY_TAB, true, 2],
-				["raw", raw, KEY_ENTER, false, 3], ["raw_braced", raw_braced, KEY_TAB, true, 3]]:
+		var positives := [["open_enter", template, KEY_ENTER, false, 2], ["open_replace", template, KEY_TAB, true, 2],
+			["closed", closed, KEY_ENTER, false, 2], ["braced", braced, KEY_TAB, true, 2],
+			["raw", raw, KEY_ENTER, false, 3], ["raw_braced", raw_braced, KEY_TAB, true, 3]]
+		var multi := "package test.project\nval playerName = \"Player\"\nfun inspect() = $$\"🧪 literal $playerNaKEEP, active $$playerNaOLD tail\"\n"
+		var extra := "package test.project\nval playerName = \"Player\"\nfun inspect() = $$\"extra literal dollar: $$$playerNaOLD tail\"\n"
+		var multi_raw := "package test.project\nval playerName = \"Player\"\nfun inspect() = $$\"\"\"First line\n🧪 literal $playerNaKEEP, active $${ playerNaOLD } tail\nLast line\"\"\"\n"
+		var member := "package test.project\nclass Actor(val playerName: String)\nval actor = Actor(\"Ada\")\nfun inspect() = \"🧪 Hi ${actor.playerNaOLD} tail\"\n"
+		var safe := "package test.project\nclass Actor(val playerName: String)\nval actor: Actor? = null\nfun inspect() = \"\"\"🧪 Hi ${actor?.playerNaOLD} tail\"\"\"\n"
+		if rich:
+			positives = [["multi", multi, KEY_ENTER, false, 2], ["multi_extra", extra, KEY_TAB, true, 2],
+				["multi_raw", multi_raw, KEY_TAB, true, 3], ["member", member, KEY_ENTER, false, 3],
+				["safe_member", safe, KEY_TAB, true, 3]]
+		for row in positives:
 			editor.cancel_code_completion()
 			editor.text = row[1]
 			editor.set_caret_line(row[4])
@@ -10867,11 +10879,11 @@ func _kotlin_native_string_completion() -> void:
 			var exact := false
 			var undone := false
 			if offered:
-				if row[0] == "open_enter":
+				if row[0] in ["open_enter", "multi_raw"]:
 					await RenderingServer.frame_post_draw
 					var image := editor.get_window().get_texture().get_image()
 					var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
-					_check(image != null and image.save_png(directory.path_join("editor-codeedit-string.png")) == OK,
+					_check(image != null and image.save_png(directory.path_join("editor-codeedit-rich-string.png" if rich else "editor-codeedit-string.png")) == OK,
 						"could not save string completion render")
 				_completion_key(editor, row[2], false, false, row[3])
 				await _frames(2)
@@ -10884,8 +10896,13 @@ func _kotlin_native_string_completion() -> void:
 			_check(offered and exact and undone, "string template completion failed for " + row[0])
 		var raw_unclosed := raw.trim_suffix("\"\"\"\n")
 		var unsupported := braced.replace("playerNaOLD }", "playerNaOLD + 3 }")
-		for row in [["literal", template.replace("$", ""), 2], ["escaped", template.replace("$", "\\$"), 2],
-				["raw_unclosed", raw_unclosed, 3], ["braced_expression", unsupported, 2]]:
+		var negatives := [["literal", template.replace("$", ""), 2], ["escaped", template.replace("$", "\\$"), 2],
+				["raw_unclosed", raw_unclosed, 3], ["braced_expression", unsupported, 2]]
+		if rich:
+			var wrong_receiver := member.replace("Actor(\"Ada\")", "3")
+			var below_threshold := multi.replace("$$playerNaOLD", "$playerNaOLD")
+			negatives = [["below_threshold", below_threshold, 2], ["wrong_receiver", wrong_receiver, 3]]
+		for row in negatives:
 			editor.cancel_code_completion()
 			editor.text = row[1]
 			editor.set_caret_line(row[2])

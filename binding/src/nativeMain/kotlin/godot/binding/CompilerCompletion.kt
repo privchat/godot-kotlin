@@ -36,6 +36,7 @@ import kotlin.io.encoding.Base64
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 internal const val CALLABLE_REFERENCE_COMPLETION_MARKER = "__godot_kotlin_editor_reference_42"
 internal const val BARE_EXPRESSION_COMPLETION_MARKER = "__godot_kotlin_editor_value_42"
+internal const val TEMPLATE_MEMBER_COMPLETION_MARKER = "__godot_kotlin_editor_template_member_42"
 internal const val QUOTED_ARGUMENT_COMPLETION_MARKER = "__godot_kotlin_editor_quoted_label_42"
 internal const val ANNOTATION_COMPLETION_MARKER = "__godot_kotlin_editor_annotation_42"
 
@@ -124,7 +125,7 @@ internal object CompilerCompletion {
         val isExactCompletion: Boolean
             get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source ||
                 BARE_EXPRESSION_COMPLETION_MARKER in source || ANNOTATION_COMPLETION_MARKER in source ||
-                QUOTED_ARGUMENT_COMPLETION_MARKER in source ||
+                QUOTED_ARGUMENT_COMPLETION_MARKER in source || TEMPLATE_MEMBER_COMPLETION_MARKER in source ||
                 (prefix.isEmpty() && COMPILER_COMPLETION_MARKER in source))
 
         val isOrdinaryCompletion: Boolean

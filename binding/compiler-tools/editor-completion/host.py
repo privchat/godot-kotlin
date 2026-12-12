@@ -39,6 +39,7 @@ CONTEXT_COMPLETION_CANDIDATES = 4
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
+TEMPLATE_MEMBER_MARKER = "__godot_kotlin_editor_template_member_42"
 ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
 # These separators split words in both stock CodeEdit confirmation modes.
@@ -1669,6 +1670,19 @@ def quoted_argument_completions(source_text, sources, output, env, prefix, compl
                                       quoted_context=(earlier, tail, right[len(tail):]))
 
 
+def template_member_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+    if not complete_scope or coverage or not IDENTIFIER.fullmatch(prefix) or source_text.count(TEMPLATE_MEMBER_MARKER) != 1:
+        return "- false false"
+    before, _, after = source_text.partition(TEMPLATE_MEMBER_MARKER)
+    property_name = re.compile(r"(?<!\w)(?:val|var)\s+(" + re.escape(prefix) + r"\w+)")
+    names = set()
+    for source in sources:
+        names.update(property_name.findall(anchor_source_text(source.read_text(encoding="utf-8"))))
+        if len(names) > BARE_EXPRESSION_CANDIDATES:
+            return "- false false"
+    return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources, kinds=("4",))
+
+
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
                                 attached_source=None):
     if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
@@ -2014,6 +2028,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if QUOTED_ARGUMENT_MARKER in source_text:
             return quoted_argument_completions(source_text, sources, output, env, prefix, complete_scope,
                                                coverage, compile_sources)
+        if TEMPLATE_MEMBER_MARKER in source_text:
+            return template_member_completions(source_text, sources, output, env, prefix, complete_scope, coverage,
+                                               compile_sources)
         if BARE_EXPRESSION_MARKER in source_text:
             def attached_source(stdout, property_read):
                 records = set(BINARY.findall(stdout))
@@ -5918,7 +5935,7 @@ def main():
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
-                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER, QUOTED_ARGUMENT_MARKER))
+                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER, QUOTED_ARGUMENT_MARKER, TEMPLATE_MEMBER_MARKER))
                     if not exact_completion and RECEIVER_MARKER.encode("ascii") in request_source:
                         menu_text = request_source.decode("utf-8")
                         before, marker, suffix = menu_text.partition(RECEIVER_MARKER)

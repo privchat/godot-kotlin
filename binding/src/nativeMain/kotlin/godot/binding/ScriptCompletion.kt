@@ -38,7 +38,7 @@ private fun String.mayStartTemplateEntry(start: Int): Boolean {
     if (getOrNull(start - 1) == '$') return true
     var before = start - 1
     while (before >= 0 && this[before] in " \t") before--
-    return getOrNull(before) == '{' && getOrNull(before - 1) == '$'
+    return getOrNull(before) == '.' || (getOrNull(before) == '{' && getOrNull(before - 1) == '$')
 }
 
 /**
@@ -51,7 +51,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
         RECEIVER_ARGUMENT_MARKER !in code &&
         CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code &&
-        ANNOTATION_COMPLETION_MARKER !in code && QUOTED_ARGUMENT_COMPLETION_MARKER !in code
+        ANNOTATION_COMPLETION_MARKER !in code && QUOTED_ARGUMENT_COMPLETION_MARKER !in code &&
+        TEMPLATE_MEMBER_COMPLETION_MARKER !in code
     if (symbol != null || canCompile) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         val lastBacktick = code.lastIndexOf('`', caret - 1)
@@ -116,7 +117,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     if (interiorCompletion && (!canCompile || start == caret || !supportsCompletionEditRange)) return null
     if (symbol != null && symbol != identifier) return null
 
-    if (symbol == null && canCompile && start < caret && code.mayStartTemplateEntry(start) &&
+    val masked = KotlinEditorSource(code.substring(0, end)).mask()
+    if (masked?.get(caret) != '\uFFFF' && symbol == null && canCompile && start < caret && code.mayStartTemplateEntry(start) &&
         supportsCompletionEditRange) {
         val entry = KotlinEditorSource(code, caret).simpleCompletionEntry()
         if (entry != null && entry.start == start && entry.end == end) {
@@ -124,14 +126,14 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             val after = if (entry.missingQuoteAt != null) {
                 code.substring(end, entry.missingQuoteAt) + "\"" + code.substring(entry.missingQuoteAt)
             } else code.substring(end)
-            val source = if (entry.braced) code.substring(0, start) + BARE_EXPRESSION_COMPLETION_MARKER + after
-            else code.substring(0, start - 1) + "\${" + BARE_EXPRESSION_COMPLETION_MARKER + "}" + after
+            val marker = if (entry.member) TEMPLATE_MEMBER_COMPLETION_MARKER else BARE_EXPRESSION_COMPLETION_MARKER
+            val source = if (entry.braced) code.substring(0, start) + marker + after
+            else code.substring(0, start) + "{" + marker + "}" + after
             return CompletionTarget(prefix, null, "", compilerSource = source, compilerOnlyCompletion = true,
                 editRange = completionEditRange(code, start, end))
         }
     }
 
-    val masked = KotlinEditorSource(code.substring(0, end)).mask()
     if (masked?.get(caret) != '\uFFFF') {
         // Keep template text masked for completion and the generated-table lookup.
         // An explicit symbol can use its exact compiler offset in a Kotlin string entry.
@@ -318,6 +320,7 @@ private data class SimpleStringEntry(
     val start: Int,
     val end: Int,
     val braced: Boolean = false,
+    val member: Boolean = false,
     val missingQuoteAt: Int? = null,
 )
 
@@ -390,16 +393,33 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         }
     }
 
+    private fun skipHorizontal(position: Int): Int {
+        var cursor = position
+        while (cursor < source.length && source[cursor] in " \t") cursor++
+        return cursor
+    }
+
     private fun bracedCompletionEntry(opening: Int): SimpleStringEntry? {
-        var start = opening + 1
-        while (source.getOrNull(start)?.let { it in " \t" } == true) start++
-        if (lookupCaret <= start) return null
-        var end = start
-        while (end < source.length && (end == lookupCaret || source[end].isIdentifierPart())) end++
-        if (lookupCaret !in start until end) return null
-        var close = end
-        while (source.getOrNull(close)?.let { it in " \t" } == true) close++
-        return if (source.getOrNull(close) == '}') SimpleStringEntry(start, end, braced = true) else null
+        var start = skipHorizontal(opening + 1)
+        var member = false
+        while (start < lookupCaret) {
+            var end = start
+            while (end < source.length && (end == lookupCaret || source[end].isIdentifierPart())) end++
+            if (end == start) return null
+            val next = skipHorizontal(end)
+            if (lookupCaret < end) {
+                return if (source.getOrNull(next) == '}') SimpleStringEntry(start, end, braced = true, member = member)
+                else null
+            }
+            val dotLength = when {
+                source.startsWith("?.", next) -> 2
+                source.getOrNull(next) == '.' -> 1
+                else -> return null
+            }
+            start = skipHorizontal(next + dotLength)
+            member = true
+        }
+        return null
     }
 
     private fun quoted(delimiter: String, depth: Int): Boolean {
@@ -411,7 +431,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         var prefix = start
         while (source.getOrNull(prefix - 1) == '$') prefix--
         val threshold = (start - prefix).coerceAtLeast(1)
-        val supportsEntry = findingSimpleEntry && interpolates && depth == 0 && prefix == start
+        val supportsEntry = findingSimpleEntry && interpolates && depth == 0
         val plainString = supportsEntry && delimiter.length == 1
         var entry: SimpleStringEntry? = null
         while (index < source.length) {
@@ -438,7 +458,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                     while (source.getOrNull(index) == '$') hide()
                     if (index - runStart >= threshold) {
                         if (source.getOrNull(index) == '{') {
-                            if (supportsEntry && index == runStart + 1) {
+                            if (supportsEntry) {
                                 entry = bracedCompletionEntry(index) ?: entry
                             }
                             hide()
@@ -449,7 +469,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                                 (index == lookupCaret || source[index].isIdentifierPart())) hide()
                             if (lookupCaret in nameStart until index && index - nameStart > 1) {
                                 templateLookup = true
-                                if (supportsEntry && nameStart == runStart + 1 && lookupCaret > nameStart) {
+                                if (supportsEntry && lookupCaret > nameStart) {
                                     entry = SimpleStringEntry(nameStart, index)
                                 }
                             }
