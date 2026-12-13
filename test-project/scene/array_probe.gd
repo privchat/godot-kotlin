@@ -186,19 +186,14 @@ func _ready() -> void:
 	_check(int(store.call("kotlin_probe", big)) == 64, "A-k", "the walk reported %s elements" %
 		int(store.call("kotlin_probe", big)))
 
-	# A-l: container churn. Every built slot has to be released, and the only witness is resident memory,
-	# because a leaked Variant moves no ledger this binding keeps.
-	var churn_input = [1, 2, 3, 4]
-	var churn_words = ["one", "two"]
-	var churn_table = {"a": "1", "b": "2"}
-	var churn_scores = {"a": 1, "b": 2}
+	# A-l: measure a full batch after the same workload has warmed the allocator.
+	# Record cold RSS separately so first-touch pages do not look like sustained growth.
+	var cold_rss: float = _rss_kib()
+	_churn_containers(store)
 	var loop_rss: float = _rss_kib()
-	for round in ROUNDS:
-		store.call("kotlin_scale", churn_input, round + 1)
-		store.call("kotlin_tally", churn_words)
-		store.call("kotlin_prefix", churn_table)
-		store.call("kotlin_mixed", churn_input, "r", churn_words, churn_scores, true)
+	_churn_containers(store)
 	var loop_rss_after: float = _rss_kib()
+	print("ARRAY_WARMUP=", 4 * ROUNDS, " crossings rss_kib=", loop_rss - cold_rss)
 	print("ARRAY_LOOP_ONLY=", 4 * ROUNDS, " crossings rss_kib=", loop_rss_after - loop_rss)
 	_check(loop_rss_after - loop_rss < float(LOOP_RSS_LIMIT_KIB), "A-l",
 		"%d container crossings grew resident memory by %d KiB" % [4 * ROUNDS, int(loop_rss_after - loop_rss)])
@@ -402,6 +397,17 @@ func _method(list: Array, name: String) -> Variant:
 		if str(entry["name"]) == name:
 			return entry
 	return null
+
+func _churn_containers(store: Object) -> void:
+	var input := [1, 2, 3, 4]
+	var words := ["one", "two"]
+	var table := {"a": "1", "b": "2"}
+	var scores := {"a": 1, "b": 2}
+	for round in ROUNDS:
+		store.call("kotlin_scale", input, round + 1)
+		store.call("kotlin_tally", words)
+		store.call("kotlin_prefix", table)
+		store.call("kotlin_mixed", input, "r", words, scores, true)
 
 func _rss_kib() -> float:
 	# Our own process, read the way an operator would. Deliberately only ever called outside a measured window.

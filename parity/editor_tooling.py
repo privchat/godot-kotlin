@@ -892,7 +892,9 @@ def engine_probe_timeout(mode):
                    "kbudgetnamedlocalscope", "kbudgetinferredcallbacknavigation",
                    "kbudgetcallbackbodycompletion"):
         timeout = 300
-    elif mode in ANALYSIS_PROBES or mode == "kcompilercompletion":
+    elif mode == "kcompilercompletion":
+        timeout = 1320
+    elif mode in ANALYSIS_PROBES:
         timeout = 1080
     elif mode in ("kbudgetpsigenericowners", "kbudgetpsidelegates", "kbudgetpsiinterfacedelegation", "kbudgetpsiinferreddelegates", "kbudgetpsisourcewrites", "kbudgetpsireceiverchains", "kbudgetpsireceivercompletion"):
         timeout = 380
@@ -3555,9 +3557,11 @@ val String.p5244ExternalLength get() = length
             def run_session(session):
                 executable, test_project, environment, terminal = session
                 session_started = time.monotonic()
+                # Leave CPU time for the compiler and source-receipt workers in the real editor probe.
+                frame_cap = ["--max-fps", "60"] if mode == "kcompilercompletion" else []
                 try:
                     result = subprocess.run(
-                        [executable, "--headless", "--editor", "--path", test_project, *watchdog],
+                        [executable, "--headless", "--editor", "--path", test_project, *frame_cap, *watchdog],
                         capture_output=True, text=True,
                         timeout=timeout,
                         env=environment,

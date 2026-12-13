@@ -1134,8 +1134,16 @@ def compare_dependency_rename(binary, project, env, dev):
 def compare_resource_uid(binary, project, env, dev):
     """Check the editor ResourceLoader UID query and fallback through two registered loaders."""
     scripts = {"csharp": "ResourceUidLoaderReference.cs", "kotlin": "kotlin_resource_loader.kt"}
+
+    def prepare_fixture(workspace):
+        # The loader probe uses only its own temporary resource. Exclude the copied
+        # game scenes, which can carry unrelated UID cache work into this editor.
+        scenes = workspace / "scene"
+        if scenes.is_dir():
+            shutil.rmtree(scenes)
+
     result = run_editor_asset_workflow(binary, project, env, dev, "resourceuid", scripts,
-                                       lambda _project: None, editor_flags=("--disable-crash-handler",))
+                                       prepare_fixture, editor_flags=("--disable-crash-handler",))
     common = [
         "CSHARP_RESOURCEUID case=large observed=9223372036854775807 expected=9223372036854775807",
         "CSHARP_RESOURCEUID case=zero observed=0 expected=0",

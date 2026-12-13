@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "binding_builds": {
+    "patched_window_and_patched_headless": "1f0177154358a9356a166877008c72b5af61a736acbabe191936f794f98b5f22",
+    "hover_window": "7babb42b52a8793991f5b0723f27297eb531630b6d0f7bb0a1020540ef979b99",
+    "persistent_wire_window": "7babb42b52a8793991f5b0723f27297eb531630b6d0f7bb0a1020540ef979b99",
+    "official_headless": "7babb42b52a8793991f5b0723f27297eb531630b6d0f7bb0a1020540ef979b99",
+    "official_debug_export": "815cc0aab21ad024822c80e76a9a2b79c3896aad9c0abe4f81ea3f0469f79ce6"
+  },
+  "base_commit": "dc06a15ef02ef321483cd070db90c1839efa9206",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/graphedit-connection-hover-refresh.patch": "a11ab894c89994081e2d2f800e5848d1e81e1ecf3f1621ca8962c77f6ea3bcf3",
+    "binding/src/scripts/kotlin/kotlin_graph_connection_snapshots.kt": "c39bed0ddf8feb67a84b4d503d3682c00af54431de3a494a84a17c2c7b9a6b76",
+    "test-project/scripts/kotlin_graph_connection_snapshots.kt": "c39bed0ddf8feb67a84b4d503d3682c00af54431de3a494a84a17c2c7b9a6b76",
+    "parity/csharp-reference/scripts/GraphConnectionSnapshotsReference.cs": "8cda902f032d6abc7f39c28cf458424e940c9b6180c031653d978f4b47c7c65f",
+    "patches/godot-4.8-stable/graphedit-suspended-connection-geometry.patch": "1db2e0febc8fa3931fc4e1823e073070457ed17379d1a463399418c0f39bd9aa",
+    "parity/graph-wire-lifecycle/probe.gd": "6f29d14c4ae2d4260edda5e72da1204de4e3effe55fbe81da9e5593ceb4eff96",
+    "parity/graph-wire-lifecycle/run.py": "85d7306d0bdef82aa42ebbed7d284f25924abab7b30d1810f17de5db646c0f71",
+    "parity/passive_rd_matrix.py": "9ea955a2534ed3f074081de82806c6a77883299175aeb0d18a74144d4a9a4f7b",
+    "parity/graph-connection-hover/probe.gd": "92cb510cf07bdbcf6a1df57ef5bb08888c2039d71d7d1a0607103227c90441b0",
+    "parity/graph-connection-hover/run.py": "4ab7488dfc482b3e32f6442856f7d7270b849fd7328212487afcfc14c875750b",
+    "parity/graph-connection-snapshots/probe.gd": "4993935d5fc6eacd63bb700942432a442cae4e108dfb6d590ed96f52e35ec4ff",
+    "parity/graph-connection-snapshots/run.py": "58ceec733d6f94a9b79bef2b6ed94e66d27b3834469dc545396f0aaec8124c70",
+    "parity/passive_tooltip_matrix.py": "6b589b3a9c8a8096ead8159e55f398dd8b407e9de4d2abf6d03727f5495330c2",
+    "patches/godot-4.8-stable/graphedit-drag-target-refresh.patch": "0ca7f76016ea74507067919db25c7a9222a9e653290d8cfece55e69a82f80f65",
+    "binding/src/scripts/kotlin/kotlin_graph_drag_targets.kt": "c7930cb5cfcd95f70f80abc64feccb4061860da4b9525cfd5e2608967dba3d82",
+    "test-project/scripts/kotlin_graph_drag_targets.kt": "c7930cb5cfcd95f70f80abc64feccb4061860da4b9525cfd5e2608967dba3d82",
+    "test-project/scripts/kotlin_graph_drag_targets.kt.uid": "d270e116d93473f1d7e054e81fe3a426545c1d2cf0dfe0ebbbd8d44e572505c7",
+    "parity/csharp-reference/scripts/GraphDragTargetsReference.cs": "190c5df64119ca3299a585da825704c9da59d283e353fc1eb16f6beaaf2a8d31",
+    "parity/graph-drag-targets/probe.gd": "0439bdfaade371c7bc190f9b80371839aa3fd6df6129f7e235492eb1a325d15d",
+    "parity/graph-drag-targets/run.py": "c69537b64c163157338b27e84497040f6e118b685550a6953ffd61d837220dca",
+    "dev.py": "207b0833a03d9b0a5519539668a626920d1607a2add179468465023c1fafac2c",
+    "binding/compiler-tools/editor-completion/host.py": "a50187c4447f509882373f9db97c58760599c108ab0b2b74a62d312854d37502",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "fec1f3d81cd1327aa4e47a5e3a0151042c06e957a8d4b449e691a6d7ba976f8b",
+    "test-project/scene/array_probe.gd": "5442587f4c5d392ed81b08caa5ac8a4bf0999069a2b14861228f942066cdf138",
+    "parity/editor_tooling.py": "ddef0d134b355d99126727eea759ee10e19f3a1f46a1f347275b82e5368a1b3d",
+    "binding/src/nativeMain/kotlin/godot/binding/CompilerCompletion.kt": "1712dd98f76bdeae2835a23cf26fc5365faa81f7419440cff44d05866ddf0027",
+    "parity/csharp-named-flat-packed-inspector/probe.gd": "4f5cb0c57e8842da09109d24869e9d11221e3bf19e1c193edaa20cc7992aeadb",
+    "parity/csharp-grouped-geometry-inspector/probe.gd": "d7537b4d073aad65891035b356d411d7769378cf66e5272437092b04f4ceabf0",
+    "parity/csharp_reference.py": "52cdeb17a7b544a12559b97b155fbe18aecf0fc662c58e5b2d877c174f7dc612",
+    "parity/csharp-resourceuid/probe.gd": "62d5da1a80afe66e4ca86a25728251c8b7b2d75c72814abd438eb8346809b768",
+    "parity/csharp-editor-inspection/probe.gd": "d183abc53528d0532681eb0683d2bbbfbb4d15ebcb2ae7a3a8bad1fbb02597dc"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "pck_sha256": "9a465190fb86a374aa8b3f932bc0f7495adacd5f3ab46fab58ac65faa51d260d",
+      "product_dylib_sha256": "874dd3817eab649af512d2de3bd4651b6806beb47e60c523a0136da500ca80af",
+      "dylib_uuid": "FBAEE33D-093E-3F9F-872E-16B1D2496448",
+      "deployed_dylib_sha256": "815cc0aab21ad024822c80e76a9a2b79c3896aad9c0abe4f81ea3f0469f79ce6",
+      "project_state": "24edc43e27a55e86e5e3a1ba4e91e804d6d52b81fc85b19285a8176d41cb31a1",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "skipped: library 48375b4b238828c7 against a deployed f0e72c413dd0400b, project 41e4c02f102cc9fc against a current 24edc43e27a55e86 \u2014 re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probes": 65,
+      "pck_sha256": "9a465190fb86a374aa8b3f932bc0f7495adacd5f3ab46fab58ac65faa51d260d",
+      "product_dylib_sha256": "faf89a9ed6e9b07150175d2107cb9a0bd21f3413d72c43a9e1b4402ee5b627c0",
+      "dylib_uuid": "E4696146-9C51-3321-B695-12E800A06EE5",
+      "deployed_dylib_sha256": "f0e72c413dd0400b2ca12cad2a9e26e8fd110aa0d565f459860659c916fe7ebd",
+      "project_state": "24edc43e27a55e86e5e3a1ba4e91e804d6d52b81fc85b19285a8176d41cb31a1",
+      "codesign_verify_exit": 0,
+      "jvm_linkage": false,
+      "packed_script_sources": [],
+      "diagnostics_match_verified_baseline_by_scene": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    }
+  },
+  "native_only": {
+    "rejections": {
+      "annotation-handwritten": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`",
+      "annotation-use-site": "src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`",
+      "annotation-file-target": "src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`",
+      "annotation-array": "src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`",
+      "star-import-kotlin-jvm": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`",
+      "star-import-java": "src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`",
+      "annotation-generated": "build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`",
+      "jvm-target": "JVM compilation target `jvm` (jvm) \u2014 this product is Kotlin/Native only",
+      "jvm-dependency": "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`"
+    },
+    "clean": "verifyNativeOnly: 3348 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM"
+  },
+  "official_csharp_graph_reference": {
+    "archive": {
+      "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+      "release_date_utc": "2026-12-10",
+      "published_size": 96933994,
+      "published_digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "local_size": 96933994,
+      "local_sha256": "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "engine": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.stable.mono.official.6b1d9928d",
+      "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847"
+    },
+    "dotnet_build": {
+      "exit": 0,
+      "seconds": 2.2,
+      "log": "dotnet-build.log"
+    },
+    "passed": true,
+    "dotnet": "10.0.403",
+    "kotlin_engine": "4.8.stable.official.6b1d9928d",
+    "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "kotlin_engine_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+    "kotlin_library_sha256": "7babb42b52a8793991f5b0723f27297eb531630b6d0f7bb0a1020540ef979b99",
+    "kotlin_built_deploy_match": true,
+    "kotlin_engine_codesign_exit": 0,
+    "cases": {
+      "passed": true,
+      "kotlin_preflight": {
+        "exit": 0,
+        "diagnostics": [],
+        "extension_discovered": true,
+        "log": "csharp-reference-graph-connection-snapshots-kotlin-warmup.log"
+      },
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.6,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.5,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    }
+  },
+  "patched_graph_reference": {
+    "engine_sha256": {
+      "kotlin": "ac0336aa242dda50a5910e80d8919305f744f0ba36359802dd8823fb720edf16",
+      "csharp": "45880c4f979a747c5cbed3dd77175fd560a5db1d04340b86dc8477e864cfddbe"
+    },
+    "binding_sha256": "1f0177154358a9356a166877008c72b5af61a736acbabe191936f794f98b5f22",
+    "cases": {
+      "passed": true,
+      "kotlin_preflight": {
+        "exit": 0,
+        "diagnostics": [],
+        "extension_discovered": true,
+        "log": "csharp-reference-graph-connection-snapshots-kotlin-warmup.log"
+      },
+      "csharp": {
+        "exit": 0,
+        "seconds": 1.9,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.7,
+        "trace": [
+          "GRAPH_CONNECTION_SNAPSHOTS_SHARED metadata=true all=true incident=true point=true rect=true invalid=true threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
+          "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-graph-connection-snapshots-kotlin.log",
+        "passed": true,
+        "cleanup": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        }
+      }
+    },
+    "passed": true
+  },
+  "headless_logs_sha256": "166c7c38c58028410157114975bade98f16717e8e27fb95898c7a794369505d1"
+}

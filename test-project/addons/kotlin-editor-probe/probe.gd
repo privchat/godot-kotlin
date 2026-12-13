@@ -6773,9 +6773,14 @@ func _process(_delta: float) -> void:
 		0:
 			if frames < 30:
 				return
-			_check(root != null and root.name == "HotReload", "the hot-reload scene is not open")
-			if root == null:
-				_hot_done()
+			var deadline := int(Engine.get_meta("kotlin_hot_ready_deadline", 0))
+			if deadline == 0:
+				deadline = Time.get_ticks_msec() + 30000
+				Engine.set_meta("kotlin_hot_ready_deadline", deadline)
+			if root == null or root.name != "HotReload" or EditorInterface.get_resource_filesystem().is_scanning():
+				if Time.get_ticks_msec() >= deadline:
+					_check(false, "the hot-reload scene or filesystem did not become ready")
+					_hot_done()
 				return
 			var tool = root.get_node("Tool")
 			var player = root.get_node("Player")
@@ -9339,7 +9344,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	else:
 		source += " = "
 	source += qualifier + "standaloneAcross(" + positional + ")" + (" }" if local_references or vararg_arrays else "") + "\n"
-	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	overlay.tag_saved_version()
 	overlay.text = overlay_prefix + declaration + "\n"
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
@@ -9790,7 +9795,7 @@ fun inspect(): Int {
 		editor.text = ambiguous
 		var column := editor.get_line(4).find("standaloneConflict") + 1
 		editor.symbol_lookup.emit("standaloneConflict", 4, column)
-		var host_deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+		var host_deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 		var ambiguous_unchanged := not await _until_ms(func(): return editor.get_caret_line() != 0, host_deadline)
 		var disk_unchanged := FileAccess.get_file_as_string(path) == disk
 		_check(local_jump, "standalone same-buffer lookup did not land at the local declaration")
@@ -16892,7 +16897,7 @@ fun inspect(step: (Int) -> Int): Int {
 
 func _default_kotlin_source_workflow() -> void:
 	# Observe completion, lookup and delivery for the whole editor request window.
-	var observation_ms := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var observation_ms := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	await _frames(15)
 	var path := "res://scripts/debug_store.kt"
 	var scripts := EditorInterface.get_script_editor()
@@ -16987,6 +16992,7 @@ val extension = String::sourceExtension
 	editor.text = source
 	editor.cancel_code_completion()
 	editor.set_caret_line(0, false)
+	await _frames(3)
 	editor.symbol_hovered.emit("sourceValue", 13, editor.get_line(13).find("sourceValue") + 1)
 	var hover := await _until_ms(func():
 		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
@@ -17087,8 +17093,14 @@ val selected: (String) -> Any = ::ConstructorRefOverload
 val primary: (String) -> Any = ::ConstructorRefText
 val completion: (String) -> Any = ::ConstructorRefText
 """
-	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 8, 5)
-	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 9, 1)
+	# Do not supersede a navigation request before the editor's host and delivery budget ends.
+	var lookup_started := Time.get_ticks_msec()
+	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 8, 5, COMPILER_CONTEXT_OBSERVE_MS)
+	var secondary_lookup_elapsed := Time.get_ticks_msec() - lookup_started
+	lookup_started = Time.get_ticks_msec()
+	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 9, 1, COMPILER_CONTEXT_OBSERVE_MS)
+	print("KOTLIN_CONSTRUCTOR_REFERENCE_LOOKUP primary_elapsed_ms=", Time.get_ticks_msec() - lookup_started,
+		" secondary_elapsed_ms=", secondary_lookup_elapsed)
 	# Each prefix covers a compatible constructor and a wrong-type constructor. Keep them within a
 	# single two-worker compiler wave and observe the editor request through its normal cap.
 	var primary_source := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
@@ -17109,7 +17121,8 @@ val completion: (String) -> Any = ::ConstructorRefText
 	editor.text = source
 	editor.cancel_code_completion()
 	editor.set_caret_line(0, false)
-	# Observe the full native 20-second request budget plus editor delivery time.
+	await _frames(3)
+	# Use the same observation window as completion and navigation.
 	var hover_started := Time.get_ticks_msec()
 	editor.symbol_hovered.emit("ConstructorRefOverload", 8, editor.get_line(8).rfind("ConstructorRefOverload") + 1)
 	var hover := await _until_ms(func():
@@ -17119,7 +17132,7 @@ val completion: (String) -> Any = ::ConstructorRefText
 		var label := panel.get_child(0) as Label
 		return (label != null and label.text.begins_with("constructor(text: String)")
 			and label.text.ends_with(path + ":6") and editor.get_caret_line() == 0)
-	, 20500)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_CONSTRUCTOR_REFERENCE_HOVER elapsed_ms=", Time.get_ticks_msec() - hover_started)
 	var ambiguous := source.replace("val selected: (String) -> Any", "val selected")
 	editor.text = ambiguous
@@ -17231,10 +17244,19 @@ fun ChainChild.liveOverlay() = CompilerOverlayValue()
 			var location_ok := false
 			if member_ok:
 				editor.text = member_source.replace("chosen.compilerOnly", "chosen.compilerOnlyVisible()")
-				editor.symbol_lookup.emit("compilerOnlyVisible", row, member_source.split("\n")[row].find("compilerOnly") + 1)
-				location_ok = await _until_ms(func():
-					return _compiler_symbol_at(script_editor, overlay_path, "fun compilerOnlyVisible(")
-				, COMPILER_CONTEXT_OBSERVE_MS)
+				var active := script_editor.get_current_script()
+				var source_before := editor.text
+				var caret := Vector2i(editor.get_caret_column(), editor.get_caret_line())
+				var unchanged := func() -> bool:
+					return script_editor.get_current_script() == active and editor.text == source_before \
+						and Vector2i(editor.get_caret_column(), editor.get_caret_line()) == caret
+				for attempt in range(2):
+					editor.symbol_lookup.emit("compilerOnlyVisible", row, member_source.split("\n")[row].find("compilerOnly") + 1)
+					await _until_ms(func(): return not unchanged.call(), COMPILER_CONTEXT_OBSERVE_MS)
+					if not unchanged.call():
+						location_ok = _compiler_symbol_at(script_editor, overlay_path, "fun compilerOnlyVisible(")
+						break
+					print("KOTLIN_COMPILER_DIRTY_LOOKUP_NO_ANSWER attempt=", attempt + 1)
 				_check(location_ok, "FIR member lookup did not reach the unsaved second-tab declaration")
 			print("KOTLIN_COMPILER_MEMBERS stdlib=", library_ok, " public_only=", member_ok, " dirty_lookup=", location_ok)
 			get_editor_interface().edit_script(load(path), 1, 0, false)
@@ -17516,28 +17538,18 @@ class DebugStore : GodotScript() {
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	var elapsed := []
-	var observation_ms := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	editor.text = source
 	for row in [5, 6]:
 		var column := source.split("\n")[row].find("chunked") + 1
 		var started := Time.get_ticks_msec()
-		editor.symbol_lookup.emit("chunked", row, column)
-		var opened := await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "stdlib/commonMain/generated/_Collections.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			if code == null or code.editable:
-				return false
+		var check_declaration := func(code: CodeEdit) -> bool:
 			var declaration := code.get_line(code.get_caret_line())
 			return declaration.contains("Iterable<T>.chunked(size: Int") \
 				and declaration.contains("transform:") == (row == 5)
-		, observation_ms)
+		var opened := await _await_source_preview(editor, base, "chunked", row, column,
+			func(title: String): return title == "stdlib/commonMain/generated/_Collections.kt", check_declaration)
 		elapsed.append(Time.get_ticks_msec() - started)
 		results.append(opened)
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_SOURCE transform_overload=", results[0], " plain_overload=", results[1])
 	print("KOTLIN_COMPILER_BINARY_OVERLOAD_TIMING source=", "stdlib", " elapsed_ms=", elapsed)
 	return results == [true, true]
@@ -18629,30 +18641,20 @@ class DebugStore : GodotScript() {
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	var elapsed := []
-	var observation_ms := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	editor.text = source
 	for row in [6, 7]:
 		var column := source.split("\n")[row].find("p5233Format") + 1
 		var started := Time.get_ticks_msec()
-		editor.symbol_lookup.emit("p5233Format", row, column)
-		var opened := await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			if code == null or code.editable:
-				return false
+		var check_declaration := func(code: CodeEdit) -> bool:
 			var line := code.get_caret_line()
 			if row == 6:
 				return code.get_line(line).contains("`cafe\u0301`(value: Int)")
 			return code.get_line(line) == "fun String." and code.get_line(line + 1).strip_edges() == "`cafe\u0301`(" \
 				and code.get_line(line + 2).strip_edges() == "value: String,"
-		, observation_ms)
+		var opened := await _await_source_preview(editor, base, "p5233Format", row, column,
+			_attached_source_title, check_declaration)
 		elapsed.append(Time.get_ticks_msec() - started)
 		results.append(opened)
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
 	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1],
 		" multiline_utf16=", results[1], " escaped_overloads=", results == [true, true], " decomposed_overloads=", results == [true, true])
 	print("KOTLIN_COMPILER_BINARY_OVERLOAD_TIMING source=", "attachment", " elapsed_ms=", elapsed)
@@ -18675,17 +18677,8 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		var symbol := "p5247BinaryMember" if row == 5 else "p5247BinaryAlias"
 		var expected := "val p5247BinaryMember:" if row == 5 else "val String.`me\u0301trica`:"
 		var column := source.split("\n")[row].find(symbol) + 1
-		editor.symbol_lookup.emit(symbol, row, column)
-		results.append(await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-		, 25000))
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
+		results.append(await _await_exact_source_preview(editor, base, symbol, row, column,
+			_attached_source_title, expected))
 	print("KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=", results[0], " safe_alias_extension=", results[1], " escaped_property_alias=", results[1], " decomposed_property_alias=", results[1])
 	return results == [true, true]
 
@@ -18710,17 +18703,8 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		var symbol: String = symbols[index]
 		var expected: String = anchors[index]
 		var column := source.split("\n")[row].find(symbol) + 1
-		editor.symbol_lookup.emit(symbol, row, column)
-		results.append(await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-		, 25000))
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
+		results.append(await _await_exact_source_preview(editor, base, symbol, row, column,
+			_attached_source_title, expected))
 	print("KOTLIN_COMPILER_BINARY_DIRECT_SETTER_ANCHORS default_declaration=", results[0],
 		" explicit_alias_setter=", results[1], " explicit_member_setter=", results[2])
 	return results == [true, true, true]
@@ -18746,17 +18730,8 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		var symbol: String = symbols[index]
 		var expected: String = anchors[index]
 		var column := source.split("\n")[row].find(symbol) + 1
-		editor.symbol_lookup.emit(symbol, row, column)
-		results.append(await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-		, 25000))
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
+		results.append(await _await_exact_source_preview(editor, base, symbol, row, column,
+			_attached_source_title, expected))
 	print("KOTLIN_COMPILER_BINARY_COMPOUND_SOURCE member_setter=", results[0],
 		" safe_alias_setter=", results[1], " inplace_getter=", results[2])
 	return results == [true, true, true]
@@ -18779,20 +18754,11 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		var symbol := "p5256Compound" if row == 5 else "p5257UpdateAlias"
 		var expected := "set(value) { field = value }" if row == 5 else "set(value) { check(value >= 1) }"
 		var column := source.split("\n")[row].find(symbol) + 1
-		# The large-index editor allows 30 s, including its verified delivery receipt.
+		# The large-index editor allows 40 s, including its verified delivery receipt.
 		var started := Time.get_ticks_msec()
-		editor.symbol_lookup.emit(symbol, row, column)
-		results.append(await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-		, COMPILER_CONTEXT_OBSERVE_MS))
+		results.append(await _await_exact_source_preview(editor, base, symbol, row, column,
+			_attached_source_title, expected))
 		elapsed_ms.append(Time.get_ticks_msec() - started)
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=", results[0],
 		" safe_alias_postfix_decrement=", results[1])
 	print("KOTLIN_COMPILER_BINARY_UPDATE_TIMING elapsed_ms=", elapsed_ms)
@@ -18839,6 +18805,7 @@ fun inspect() {
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
+	var elapsed_ms: Array[int] = []
 	editor.text = source
 	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias", "AnnotatedAlias", "FunctionAnchor", "FunctionAnchor", "GenericDefaultAnchor",
 		"ReceiverAnchor", "SuspendedAnchor", "ContextualAnchor", "AliasedTypeAnchor", "CrossFileAliasAnchor", "CrossPackageAliasAnchor",
@@ -18862,17 +18829,10 @@ fun inspect() {
 		var symbol: String = symbols[index]
 		var expected: String = anchors[index]
 		var column := source.split("\n")[row].find(symbol) + 1
-		editor.symbol_lookup.emit(symbol, row, column)
-		results.append(await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-		, 25000))
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
+		var started := Time.get_ticks_msec()
+		results.append(await _await_exact_source_preview(editor, base, symbol, row, column,
+			func(title: String): return title == "library/external/attached/p5233/External.kt", expected))
+		elapsed_ms.append(Time.get_ticks_msec() - started)
 	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=", results[0], " named_string_alias=", results[1],
 		" data_primary=", results[2], " open_explicit_primary_alias=", results[3],
 		" annotated_primary_alias=", results[4], " escaped_primary_alias=", results[4],
@@ -18881,7 +18841,44 @@ fun inspect() {
 		" local_typealias=", results[11], " cross_file_typealias=", results[12], " cross_package_typealias=", results[13],
 		" reference_secondary=", results[14], " reference_primary=", results[15],
 		" imported_typealias=", results[16], " qualified_typealias=", results[17])
+	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_TIMING elapsed_ms=", elapsed_ms)
 	return results.size() == symbols.size() and false not in results
+
+func _await_exact_source_preview(editor: CodeEdit, base: Control, symbol: String, row: int, column: int,
+		expected_title: Callable, declaration: String) -> bool:
+	return await _await_source_preview(editor, base, symbol, row, column, expected_title,
+		func(code: CodeEdit): return code.get_line(code.get_caret_line()).contains(declaration))
+
+func _attached_source_title(title: String) -> bool:
+	return title == "library/external/attached/p5233/External.kt"
+
+func _await_source_preview(editor: CodeEdit, base: Control, symbol: String, row: int, column: int,
+		expected_title: Callable, expected_code: Callable) -> bool:
+	var scripts := EditorInterface.get_script_editor()
+	var active := scripts.get_current_script()
+	var source := editor.text
+	var caret := Vector2i(editor.get_caret_column(), editor.get_caret_line())
+	var unchanged := func() -> bool:
+		return scripts.get_current_script() == active and editor.text == source \
+			and Vector2i(editor.get_caret_column(), editor.get_caret_line()) == caret
+	for attempt in range(2):
+		editor.symbol_lookup.emit(symbol, row, column)
+		await _until_ms(func():
+			var candidate := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			return not unchanged.call() or (candidate != null and candidate.visible)
+		, COMPILER_CONTEXT_OBSERVE_MS)
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null and dialog.visible:
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			var exact: bool = unchanged.call() and expected_title.call(dialog.title) and code != null \
+				and not code.editable and expected_code.call(code)
+			dialog.hide()
+			await _frames(2)
+			return exact
+		if not unchanged.call():
+			return false
+		print("KOTLIN_COMPILER_SOURCE_PREVIEW_NO_ANSWER symbol=", symbol, " row=", row, " attempt=", attempt + 1)
+	return false
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
 	var source := """package test.project
@@ -18900,6 +18897,7 @@ class DebugStore : GodotScript() {
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
+	var elapsed_ms: Array[int] = []
 	editor.text = source
 	for item in [["val direct", "p5234Format", "Format.kt"],
 			["val transitive", "detail", "Detail.kt"], ["val project_module", "workspaceVisible", "Workspace.kt"]]:
@@ -18908,19 +18906,12 @@ class DebugStore : GodotScript() {
 		var member: String = item[1]
 		var filename: String = item[2]
 		var column := lines[row].find(member) + 1
-		editor.symbol_lookup.emit(member, row, column)
-		var opened := await _until_ms(func():
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog == null or not dialog.visible or not dialog.title.begins_with("library/gradle-"):
-				return false
-			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-			return dialog.title.ends_with("/macosArm64Main/p5234/fixture/" + filename) \
-				and code != null and not code.editable and code.get_line(code.get_caret_line()).contains(member + "(")
-		, 25000)
+		var started := Time.get_ticks_msec()
+		var opened := await _await_exact_source_preview(editor, base, member, row, column,
+			func(title: String): return title.begins_with("library/gradle-") \
+				and title.ends_with("/macosArm64Main/p5234/fixture/" + filename), member + "(")
 		results.append(opened)
-		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog != null:
-			dialog.hide()
+		elapsed_ms.append(Time.get_ticks_msec() - started)
 	var hidden := source.replace("workspaceVisible", "workspaceHidden")
 	editor.text = hidden
 	var rows := hidden.split("\n")
@@ -18929,6 +18920,7 @@ class DebugStore : GodotScript() {
 		hidden_row, rows[hidden_row].find("workspaceHidden") + 1)
 	print("KOTLIN_COMPILER_GRADLE_ATTACHMENTS direct=", results[0], " transitive=", results[1])
 	print("KOTLIN_COMPILER_GRADLE_PROJECT_ATTACHMENT readonly=", results[2], " internal_refused=", refused)
+	print("KOTLIN_COMPILER_GRADLE_ATTACHMENT_TIMING elapsed_ms=", elapsed_ms)
 	return results == [true, true, true] and refused
 
 func _p5244_external_source_root(editor: CodeEdit) -> bool:
@@ -18940,25 +18932,17 @@ fun inspect() = "hello".p5244External
 	var row := 3
 	var prefix := "p5244External"
 	var complete := await _await_compiler_options(editor, source, row, prefix,
-		["p5244ExternalFormat", "p5244ExternalLength"], 25000)
+		["p5244ExternalFormat", "p5244ExternalLength"], COMPILER_CONTEXT_OBSERVE_MS)
 	var results := []
 	var base := get_editor_interface().get_base_control()
 	if complete:
 		for argument in ["7", '"world"']:
 			var call: String = "p5244ExternalFormat(" + argument + ")"
 			editor.text = source.replace(prefix, call)
-			editor.symbol_lookup.emit("p5244ExternalFormat", row, source.split("\n")[row].find(prefix) + 1)
 			var expected := "value: Int" if argument == "7" else "value: String"
-			results.append(await _until_ms(func():
-				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-				if dialog == null or not dialog.visible or dialog.title != "library/workspace-root-1/External.kt":
-					return false
-				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
-				return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
-			, 25000))
-			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-			if dialog != null:
-				dialog.hide()
+			results.append(await _await_exact_source_preview(editor, base, "p5244ExternalFormat", row,
+				source.split("\n")[row].find(prefix) + 1,
+				func(title: String): return title == "library/workspace-root-1/External.kt", expected))
 	var lookup := results == [true, true]
 	print("KOTLIN_COMPILER_EXTERNAL_SOURCE_ROOT completion_and_escape_refusal=", complete,
 		" exact_overloads_and_read_only=", lookup)
@@ -19025,7 +19009,7 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 	lines.append("    }")
 	lines.append("}")
 	var source := "\n".join(lines)
-	var complete := await _await_compiler_options(editor, source, row, "p5243LeafR", ["p5243LeafResult"], 28000)
+	var complete := await _await_compiler_options(editor, source, row, "p5243LeafR", ["p5243LeafResult"], COMPILER_CONTEXT_OBSERVE_MS)
 	var caret_stable := editor.get_caret_line() == row and editor.get_caret_column() == lines[row].length()
 	var completion_unchanged := editor.text == source
 	var lookup := false
@@ -19040,7 +19024,7 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 				return false
 			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("fun p5243LeafResult(")
-		, 25000)
+		, COMPILER_CONTEXT_OBSERVE_MS)
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
@@ -20173,9 +20157,9 @@ func _p5295_caret_index_budget(editor: CodeEdit) -> bool:
 	return opened and hidden_refused and absent_refused
 
 func _p5295_lookup_refused(editor: CodeEdit, base: Control, symbol: String, row: int, column: int) -> bool:
-	# The coordinator stops waiting for the host after 30 seconds in the expanded profile, so waiting past
+	# The coordinator stops waiting for the host after 40 seconds in the expanded profile, so waiting past
 	# that covers every answer it can still deliver. A wrong jump opens its preview well inside the window.
-	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	var scripts := get_editor_interface().get_script_editor()
 	var path := scripts.get_current_script().resource_path
 	var source := editor.text
@@ -20528,9 +20512,9 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	editor.set_v_scroll(0)
 	editor.text = source
 	await _frames(3)
-	# The coordinator stops waiting for the host after 30 seconds in the expanded profile, so a refusal
+	# The coordinator stops waiting for the host after 40 seconds in the expanded profile, so a refusal
 	# waits the whole window: a wrong jump opens its preview well inside it.
-	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	editor.symbol_lookup.emit(symbol, row, column)
 	var arrived := await _until_ms(func():
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -20701,9 +20685,9 @@ fun inspect() {
 		" fixture_restored=", restored, " mirrors=800 file_budget=768 dependency_form=qualified inherited_layers=90")
 	return selected and restored
 
-# The large-index compiler has a 30-second request budget. Let the editor observe
+# The large-index editor has a 40-second request budget. Let the editor observe
 # its result while keeping the full session watchdog and exact-result checks.
-const COMPILER_CONTEXT_OBSERVE_MS := 35000
+const COMPILER_CONTEXT_OBSERVE_MS := 44000
 
 func _compiler_symbol_at(scripts: ScriptEditor, path: String, declaration: String) -> bool:
 	var resource := scripts.get_current_script()

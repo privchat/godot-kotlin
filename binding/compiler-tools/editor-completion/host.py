@@ -49,6 +49,8 @@ QUOTED_ARGUMENT_SEPARATOR = r"""[\t !"'#%&*+,\-.=?@^|~]+"""
 QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
+# Leave part of the editor's 40-second expanded request for the delivery receipts.
+LARGE_INDEX_HOST_SECONDS = 35
 BARE_EXPRESSION_CANDIDATES = 4
 TEMPLATE_MEMBER_CANDIDATES = 8
 ARGUMENT_LABEL_CANDIDATES = 4
@@ -1946,6 +1948,19 @@ def callable_reference_lookup(source, lookup):
     return preserved_mask(text)[:offset].rstrip().endswith("::")
 
 
+def buffered_callable_reference(source, lookup):
+    text = source.read_text(encoding="utf-8")
+    start, end = map(int, lookup.split(":"))
+    units = text.encode("utf-16-le")
+    name = units[start * 2:end * 2].decode("utf-16-le", errors="surrogatepass")
+    if not IDENTIFIER.fullmatch(name):
+        return False
+    offset = len(units[:start * 2].decode("utf-16-le", errors="surrogatepass"))
+    masked = preserved_mask(text)
+    return masked[:offset].rstrip().endswith("::") and any(
+        event[0] in ("name", "fun") and event[1] == name for event in declaration_scan(masked))
+
+
 def completion_tools(env):
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
     konan = Path(env.get("KONAN_DATA_DIR", Path.home() / ".konan"))
@@ -2032,23 +2047,29 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # The first pass sees the whole selected project index. On a binary lookup, unrelated
     # source errors may prevent IR generation. Retry against the deployed libraries and
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
-    deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
+    deadline = time.monotonic() + (LARGE_INDEX_HOST_SECONDS if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
     if request_deadline is not None:
         deadline = min(deadline, request_deadline)
     if deadline <= time.monotonic() or not source.is_file():
         return ""
 
-    def compile_sources(inputs, destination=output, process_env=env, *, diagnostics=None):
+    def compile_sources(inputs, destination=output, process_env=env, *, diagnostics=None, metadata_only=False):
+        output_options = ("-Xmetadata-klib",) if metadata_only else ()
         return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
                                 "-library", klib, "-library", interop, "-friend-modules", klib,
-                                f"-Xplugin={plugin}", *PROJECT_NATIVE_OPT_INS, *libraries, *inputs, "-o", destination],
+                                f"-Xplugin={plugin}", *PROJECT_NATIVE_OPT_INS, *output_options, *libraries,
+                                *inputs, "-o", destination],
                                process_env, source, deadline, diagnostics=diagnostics)
 
     if not env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
         source_text = source.read_text(encoding="utf-8")
         if CALLABLE_REFERENCE_MARKER in source_text:
+            def check_reference(inputs, destination, process_env):
+                # Reference menus need the full FIR type check but never resolve binary source coordinates.
+                return compile_sources(inputs, destination, process_env, metadata_only=pin == "2.4.21")
+
             return reference_completions(source_text, sources, output, env, prefix, complete_scope,
-                                         coverage, attachments, compile_sources)
+                                         coverage, attachments, check_reference)
         if QUOTED_ARGUMENT_MARKER in source_text:
             return quoted_argument_completions(source_text, sources, output, env, prefix, complete_scope,
                                                coverage, compile_sources)
@@ -2086,7 +2107,17 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # Keep the compiler's diagnostic stream separate from plugin records. Error reports
     # can echo arbitrary source text that must never be interpreted as a destination.
     diagnostics = []
-    exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup or scoped_receiver_menu else None)
+    exit_code, stdout = None, ""
+    if lookup and pin == "2.4.21" and buffered_callable_reference(source, lookup):
+        code, candidate = compile_sources(sources, output.with_name("reference-metadata"), metadata_only=True)
+        declarations = set(MEMBER.findall(candidate))
+        if code == 1 and not declarations:
+            return ""  # The IR source mapper requires a FIR selection.
+        # Only a clean result in this buffer can skip the existing diagnostic and IR path.
+        if code == 0 and len(declarations) == 1 and next(iter(declarations))[2] == "buffer.kt":
+            exit_code, stdout = code, candidate
+    if exit_code is None:
+        exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup or scoped_receiver_menu else None)
     members = sorted(set(MEMBER.findall(stdout)))
     if lookup:
         # These exact results require clean compilation of the directive or surrounding value,
@@ -5941,7 +5972,7 @@ def main():
                     env["GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"] = "1"
                     caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
-                lookup_deadline = time.monotonic() + (23 if large else 15)
+                lookup_deadline = time.monotonic() + (LARGE_INDEX_HOST_SECONDS if large else 15)
                 psi_attempted = []
                 lookup_shape = psi_lookup_shape(source, lookup, env, lookup_deadline, psi_attempted) if lookup else None
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
@@ -6068,7 +6099,7 @@ def main():
                     result = infer([*compiler_inputs, *indexed, *receiver_chain_stubs], scratch / "probe",
                                    env, len(compiler_inputs), complete and root_model_complete, attachment_drops, attachments, prefix,
                                    standalone_scope=standalone_scope, budget_proven_jump=bool(budget_proof),
-                                   request_deadline=lookup_deadline if psi_attempted else None,
+                                   request_deadline=lookup_deadline if large or psi_attempted else None,
                                    verified_lookup=verified_lookup, scoped_effect_lookup=scoped_effect_lookup,
                                    scoped_owner_type_lookup=scoped_owner_type_lookup,
                                    scoped_interface_delegate_lookup=scoped_interface_delegate_lookup,

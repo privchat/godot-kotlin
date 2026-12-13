@@ -1,0 +1,134 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "bba8dd7219da1867326ea56074f2b82bdf4fe94a286604692686799b70ffa510",
+    "before-csharp": "68a751d45b19997e91ef2b9ce58f1c8bf4b951f002a1e1b4adff148c814d0bc9",
+    "after-kotlin": "ac0336aa242dda50a5910e80d8919305f744f0ba36359802dd8823fb720edf16",
+    "after-csharp": "45880c4f979a747c5cbed3dd77175fd560a5db1d04340b86dc8477e864cfddbe"
+  },
+  "kotlin_dylib_sha256": "7babb42b52a8793991f5b0723f27297eb531630b6d0f7bb0a1020540ef979b99",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=false stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "scrolled.png": "067906de7911df2c5d841c5d88672a59450e1d86abcd07056ed4acc4875d911f"
+      }
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=false stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "scrolled.png": "067906de7911df2c5d841c5d88672a59450e1d86abcd07056ed4acc4875d911f"
+      }
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=false stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "scrolled.png": "067906de7911df2c5d841c5d88672a59450e1d86abcd07056ed4acc4875d911f"
+      }
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=false stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "scrolled.png": "067906de7911df2c5d841c5d88672a59450e1d86abcd07056ed4acc4875d911f"
+      }
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=true stationary=true",
+        "GRAPH_HOVER_LAYOUT zoom=true restored=true moved=true moved_back=true removed=true stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "zoom.png": "e11b8f59d93c2fbf52da938289726c14cbc5d3070311b532391d5c28aff2dad6",
+        "moved.png": "cbcdc74daedc4cbac73577a0819c886f66f8c5fb0ebbd978ade27f6ae9a2612b",
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "removed.png": "738a01a525af85b327f40787e32b339345c3b46112e3ee53340074394a7314b9",
+        "scrolled.png": "ce9ebbc52a8c2ca597374b17452b421be7edd030e26b8f67a83263de30cefd32"
+      }
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=true stationary=true",
+        "GRAPH_HOVER_LAYOUT zoom=true restored=true moved=true moved_back=true removed=true stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "zoom.png": "e11b8f59d93c2fbf52da938289726c14cbc5d3070311b532391d5c28aff2dad6",
+        "moved.png": "cbcdc74daedc4cbac73577a0819c886f66f8c5fb0ebbd978ade27f6ae9a2612b",
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "removed.png": "738a01a525af85b327f40787e32b339345c3b46112e3ee53340074394a7314b9",
+        "scrolled.png": "ce9ebbc52a8c2ca597374b17452b421be7edd030e26b8f67a83263de30cefd32"
+      }
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=true stationary=true",
+        "GRAPH_HOVER_LAYOUT zoom=true restored=true moved=true moved_back=true removed=true stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "zoom.png": "e11b8f59d93c2fbf52da938289726c14cbc5d3070311b532391d5c28aff2dad6",
+        "moved.png": "cbcdc74daedc4cbac73577a0819c886f66f8c5fb0ebbd978ade27f6ae9a2612b",
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "removed.png": "738a01a525af85b327f40787e32b339345c3b46112e3ee53340074394a7314b9",
+        "scrolled.png": "ce9ebbc52a8c2ca597374b17452b421be7edd030e26b8f67a83263de30cefd32"
+      }
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_HOVER initial_hit=true initial_color=true scrolled_hit=true scrolled_highlight=true stationary=true",
+        "GRAPH_HOVER_LAYOUT zoom=true restored=true moved=true moved_back=true removed=true stationary=true",
+        "GRAPH_HOVER_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "zoom.png": "e11b8f59d93c2fbf52da938289726c14cbc5d3070311b532391d5c28aff2dad6",
+        "moved.png": "cbcdc74daedc4cbac73577a0819c886f66f8c5fb0ebbd978ade27f6ae9a2612b",
+        "initial.png": "f3cad06afabbbdb6024b71a925c94ab5880dd3d468e0ef0aafce663c2cc18ebe",
+        "removed.png": "738a01a525af85b327f40787e32b339345c3b46112e3ee53340074394a7314b9",
+        "scrolled.png": "ce9ebbc52a8c2ca597374b17452b421be7edd030e26b8f67a83263de30cefd32"
+      }
+    }
+  }
+}

@@ -257,6 +257,13 @@ func _probe() -> void:
 	get_undo_redo().clear_history(get_undo_redo().get_object_history_id(resource), false)
 	resource = null
 	var passed := seeded and metadata and edited and undo_redo and cleaned
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
+	passed = passed and quiet_frames == 120
 	print(TRACE + "_SHARED seeded=", seeded, " metadata=", metadata,
 		" edited=", edited, " undo_redo=", undo_redo, " widgets_released=", cleaned)
 	print(TRACE + "_RESULT failures=", 0 if passed else 1)

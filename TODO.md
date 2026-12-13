@@ -22,13 +22,19 @@
 - [ ] **P0-10 · VS Code CodeLLDB 附着与恢复**。在装有 VS Code 和 CodeLLDB 的独立图形环境，用开发签名进程验证选进程、作者源码映射、断点、继续与恢复。[本机条件](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-11 · 原生界面与应用窗口**。后台真实窗口已通过断点槽、Kotlin 单击与拖放、原生菜单、3D Gizmo 提交及取消、Connections 原生子窗口，以及 Inspector 原生资源菜单和节点对话框。后台模板的 Debug／Release 导出包均已通过 LaunchServices 游戏窗口、单击、拖放和清理。 [应用包窗口证据](logs/development/stable-4.8-launchservices-passive-app/README.md) 正式发行包的 LaunchServices 窗口仍需 Developer ID 签名与公证后复验，实体指针和系统级对话框仍需独立图形会话。 [Gizmo 证据](logs/development/stable-4.8-gizmo-drag/README.md) · [窗口证据](logs/development/stable-4.8-passive-desktop/README.md) · [Inspector 证据](logs/development/stable-4.8-native-inspector/README.md)
 - [ ] **P0-12 · GPU 与视频输出**。Apple M3 Max 的真实 Metal 已通过原版网格和纹理预览、可选引擎的 Kotlin 预览工作线程与像素读回、停机等待解除、视频双帧、MultiMesh 变换、颜色与自定义分量，以及两个 Metal 后端的 Shader 采样器数组逐槽更新和 NodePath 纹理与材质交付。多表面材质清空及导入网格重建已在 Metal 双后端和 Compatibility 验收。Metal 的 MovieWriter 脚本录制和原生 AVI 已实跑。 持续绑定的 ShaderMaterial 已验证五种 RD 纹理在未就绪、清空及重新绑定时的实际采样。 [材质证据](logs/development/stable-4.8-rd-texture-material/README.md) 全局 RenderingDevice 的二维、数组和三维纹理已验 Metal 实际采样和原地计算更新。可选引擎修复旧 RID、独立线程请求顺序、主线程通知和关闭，官方原版待上游复验。 [GPU 交付证据](logs/development/stable-4.8-rd-texture-bridge/README.md) Metal Mobile 与 Forward+ 已对照 Kotlin 和 C# 的计算着色器、同步与异步缓冲区读回及清理。 可选引擎已修复非方形和压缩纹理的异步 mip 重组，双语在 Metal 两后端复验，官方原版待上游更新后复验。 [纹理读回证据](logs/development/stable-4.8-texture-async-mip-readback/README.md) [GPU 计算读回证据](logs/development/stable-4.8-metal-compute-readback/README.md) [录像证据](logs/development/stable-4.8-script-movie-writer/README.md)  [表面材质证据](logs/development/stable-4.8-surface-material-gpu/README.md) 锁定引擎的 Metal Mobile 存在贴花清空后的旧纹理，Forward+ 会漏绘相邻发光贴花，可选渲染器补丁已双语复验，官方版需随上游更新复验。 官方引擎的 AnimatedTexture 在清空当前帧后仍显示旧纹理，独立透明代理补丁已在两个 Metal 后端与 macOS Compatibility／OpenGL 双语复验，官方版仍待上游复验。 [Compatibility 对照](logs/development/stable-4.8-animation-blank-opengl/README.md) [动画空帧证据](logs/development/stable-4.8-animation-blank-metal/README.md)XR VRS 的 Metal rasterization rate map 已完成真实 GPU 双语验收。清理告警已由可选补丁消除，官方版待上游复验。Vulkan attachment 格式与真机 XR 运行时仍待相应设备。 [Metal XR VRS 证据](logs/development/stable-4.8-xr-vrs-metal/README.md) [贴花证据](logs/development/stable-4.8-render-texture-clear/README.md) [原版 Metal 证据](logs/development/stable-4.8-passive-desktop/README.md) · [Kotlin 预览证据](logs/development/stable-4.8-kotlin-preview-metal/README.md)
-- [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [发布签名预检](logs/development/stable-4.8-codeedit-template-comments/README.md#发布条件复核)
+- [ ] **P0-13 · 签名、公证与最终产物**。本机预检得到零个有效签名身份和缺失的 `godot-kotlin` 公证配置。取得 Developer ID Application 签名身份和有效公证凭据后，对同一候选双档应用签名公证，核对来源、校验值和运行结果。 [本轮发布预检](logs/development/stable-4.8-graph-drag-targets/README.md#发布条件)
 
 ## 第三组 · 待执行的验收与发布
 
-- [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [远端认证预检](logs/development/stable-4.8-codeedit-template-comments/README.md#发布条件复核)
+- [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [本轮远端认证预检](logs/development/stable-4.8-graph-drag-targets/README.md#发布条件)
 
 ## 最近已验收
+
+- [x] **4.8-stable 本轮全量无头回归**。按失败点续跑完成各阶段，Debug／Release 各 65 项包内探针通过。官方 .NET 同工作流通过 36 项共享探针和 209 组对照，其中两组在最终候选上单独复跑。 [分段回归与产物证据](logs/development/stable-4.8-graph-drag-targets/full-ci.json)
+
+- [x] **P0-01／02 · 4.8-stable 构造器引用**。官方无头 CodeEdit 复验主构造器与重载次构造器的导航、补全、悬停和歧义拒绝。源码引用使用锁定编译器的 FIR 检查。 [专项证据](logs/development/stable-4.8-graph-drag-targets/README.md#构造器引用回归)
+
+- [x] **P0-05／07／11 · 4.8-stable GraphEdit 拖线**。可选引擎在松手时重新命中端口。Kotlin 与 C# 在后台 Metal 窗口验证双向拖线、目标移除或禁用、滚动、有效松手位置和同名起点替换。官方版随上游更新复验误连。 [窗口与信号证据](logs/development/stable-4.8-graph-drag-targets/README.md)
 
 - [x] **P0-05／07／11／12 · 4.8-stable GraphEdit 持久连线**。可选引擎在端点或端口缺失时保留连线数据，挂起画布、缩略图和命中，恢复后按当前布局重建。普通连线清理也通过。 [窗口与数据证据](logs/development/stable-4.8-graph-wire-lifecycle/README.md)
 

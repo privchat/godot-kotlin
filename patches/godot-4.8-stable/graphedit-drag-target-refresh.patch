@@ -1,0 +1,403 @@
+--- a/scene/gui/graph_edit.cpp
++++ b/scene/gui/graph_edit.cpp
+@@ -462,6 +462,9 @@
+ 		connections_layer->set_position(-scroll_offset);
+ 		connection_hover_refresh_pending = true;
+ 		connections_layer->queue_redraw();
++		if (connecting) {
++			callable_mp(this, &GraphEdit::_update_top_connection_layer).call_deferred();
++		}
+ 	}
+ 	set_block_minimum_size_adjust(false);
+ 	awaiting_scroll_offset_update = false;
+@@ -782,6 +785,9 @@
+ 			if (connections_layer != nullptr && connections_layer->is_inside_tree()) {
+ 				connections_layer->queue_redraw();
+ 			}
++			if (connecting && is_inside_tree()) {
++				callable_mp(this, &GraphEdit::_update_top_connection_layer).call_deferred();
++			}
+ 		}
+ 
+ 		GraphFrame *frame = Object::cast_to<GraphFrame>(graph_element);
+@@ -1054,6 +1060,93 @@
+ 	}
+ 
+ 	return false;
++}
++
++void GraphEdit::_begin_connection_drag() {
++	GraphNode *source = Object::cast_to<GraphNode>(get_node_or_null(NodePath(connecting_from_node)));
++	if (!source) {
++		return;
++	}
++	connecting_from_id = source->get_instance_id();
++	connecting_pointer_position = connecting_to_point;
++	connecting = true;
++	emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, connecting_from_output);
++}
++
++GraphNode *GraphEdit::_get_connection_drag_source() const {
++	GraphNode *source = ObjectDB::get_instance<GraphNode>(connecting_from_id);
++	if (!source || !source->is_visible_in_tree() || source->get_parent() != this || source->get_name() != connecting_from_node) {
++		return nullptr;
++	}
++	const int ports = connecting_from_output ? source->get_output_port_count() : source->get_input_port_count();
++	if (connecting_from_port_index < 0 || connecting_from_port_index >= ports) {
++		return nullptr;
++	}
++	const int type = connecting_from_output ? source->get_output_port_type(connecting_from_port_index) : source->get_input_port_type(connecting_from_port_index);
++	return type >= 0 ? source : nullptr;
++}
++
++void GraphEdit::_update_mouse_connection_target(const Vector2 &p_position, GraphNode *p_source) {
++	connecting_to_point = p_position;
++	connecting_target_valid = false;
++	if (!connecting_valid) {
++		return;
++	}
++
++	const bool target_input = connecting_from_output;
++	connecting_type = target_input ? p_source->get_output_port_type(connecting_from_port_index) : p_source->get_input_port_type(connecting_from_port_index);
++	const Vector2 mouse = p_position / zoom;
++	for (int i = get_child_count() - 1; i >= 0; i--) {
++		GraphNode *target = Object::cast_to<GraphNode>(get_child(i));
++		if (!target || !target->is_visible_in_tree()) {
++			continue;
++		}
++
++		const int port_count = target_input ? target->get_input_port_count() : target->get_output_port_count();
++		for (int port = 0; port < port_count; port++) {
++			const int type = target_input ? target->get_input_port_type(port) : target->get_output_port_type(port);
++			const ConnectionType type_pair = target_input ? ConnectionType(connecting_type, type) : ConnectionType(type, connecting_type);
++			if (type != connecting_type && !target->is_ignoring_valid_connection_type() && !valid_connection_types.has(type_pair)) {
++				continue;
++			}
++			const Ref<Texture2D> icon = target->theme_cache.port;
++			ERR_CONTINUE(icon.is_null());
++			Vector2i port_size = icon->get_size();
++			const int slot = target_input ? target->get_input_port_slot(port) : target->get_output_port_slot(port);
++			Control *child = Object::cast_to<Control>(target->get_child(slot, false));
++			port_size.height = MAX(port_size.height, child ? child->get_size().y : 0);
++			const bool hit = target_input ? is_in_input_hotzone(target, port, mouse, port_size) : is_in_output_hotzone(target, port, mouse, port_size);
++			if (!hit) {
++				continue;
++			}
++			const StringName name = target->get_name();
++			const ObjectID id = target->get_instance_id();
++			const bool accepted = target_input ? is_node_hover_valid(connecting_from_node, connecting_from_port_index, name, port) :
++					is_node_hover_valid(name, port, connecting_from_node, connecting_from_port_index);
++			if (!connecting) {
++				return;
++			}
++			if (ObjectDB::get_instance(id) != target) {
++				return; // The virtual callback removed a node while we were traversing the children.
++			}
++			if (accepted && target->get_parent() == this && target->is_visible_in_tree()) {
++				const int current_ports = target_input ? target->get_input_port_count() : target->get_output_port_count();
++				if (port < current_ports) {
++					const Vector2 port_position = target_input ? target->get_input_port_position(port) : target->get_output_port_position(port);
++					connecting_target_valid = true;
++					connecting_to_point = port_position * zoom + target->get_position();
++					connecting_target_node = name;
++					connecting_target_port_index = port;
++					return;
++				}
++			}
++		}
++
++		// A node at the pointer blocks hotzones behind it.
++		if (Rect2(target->get_position(), target->get_size() * zoom).has_point(p_position)) {
++			break;
++		}
++	}
+ }
+ 
+ void GraphEdit::start_keyboard_connecting(GraphNode *p_node, int p_in_port, int p_out_port) {
+@@ -1084,8 +1177,7 @@
+ 							emit_signal(SNAME("disconnection_request"), conn->from_node, conn->from_port, conn->to_node, conn->to_port);
+ 							fr = get_node(NodePath(connecting_from_node));
+ 							if (Object::cast_to<GraphNode>(fr)) {
+-								connecting = true;
+-								emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, true);
++								_begin_connection_drag();
+ 							}
+ 						}
+ 						return;
+@@ -1102,9 +1194,8 @@
+ 		connecting_target_valid = false;
+ 		connecting_to_point = pos;
+ 		if (connecting_type >= 0) {
+-			connecting = true;
+ 			just_disconnected = false;
+-			emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, false);
++			_begin_connection_drag();
+ 		}
+ 		return;
+ 	}
+@@ -1131,8 +1222,7 @@
+ 							emit_signal(SNAME("disconnection_request"), conn->from_node, conn->from_port, conn->to_node, conn->to_port);
+ 							to = get_node(NodePath(connecting_from_node)); // Maybe it was erased.
+ 							if (Object::cast_to<GraphNode>(to)) {
+-								connecting = true;
+-								emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, false);
++								_begin_connection_drag();
+ 							}
+ 						}
+ 						return;
+@@ -1149,9 +1239,8 @@
+ 		connecting_target_valid = false;
+ 		connecting_to_point = pos;
+ 		if (connecting_type >= 0) {
+-			connecting = true;
+ 			just_disconnected = false;
+-			emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, true);
++			_begin_connection_drag();
+ 		}
+ 		return;
+ 	}
+@@ -1161,9 +1250,16 @@
+ 	if (!p_node) {
+ 		return;
+ 	}
++	if (!connecting) {
++		return;
++	}
++	if (!_get_connection_drag_source()) {
++		force_connection_drag_end();
++		return;
++	}
+ 	connecting_valid = true;
+ 	connecting_target_valid = false;
+-	if (p_in_port != -1) {
++	if (p_in_port >= 0 && p_in_port < p_node->get_input_port_count()) {
+ 		Vector2 pos = p_node->get_input_port_position(p_in_port) * zoom + p_node->get_position();
+ 
+ 		int type = p_node->get_input_port_type(p_in_port);
+@@ -1174,7 +1270,7 @@
+ 			connecting_target_port_index = p_in_port;
+ 		}
+ 	}
+-	if (p_out_port != -1) {
++	if (p_out_port >= 0 && p_out_port < p_node->get_output_port_count()) {
+ 		Vector2 pos = p_node->get_output_port_position(p_out_port) * zoom + p_node->get_position();
+ 
+ 		int type = p_node->get_output_port_type(p_out_port);
+@@ -1262,8 +1358,7 @@
+ 										emit_signal(SNAME("disconnection_request"), conn->from_node, conn->from_port, conn->to_node, conn->to_port);
+ 										to = get_node(NodePath(connecting_from_node)); // Maybe it was erased.
+ 										if (Object::cast_to<GraphNode>(to)) {
+-											connecting = true;
+-											emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, false);
++											_begin_connection_drag();
+ 										}
+ 									}
+ 									return;
+@@ -1280,9 +1375,8 @@
+ 					connecting_target_valid = false;
+ 					connecting_to_point = pos;
+ 					if (connecting_type >= 0) {
+-						connecting = true;
+ 						just_disconnected = false;
+-						emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, true);
++						_begin_connection_drag();
+ 					}
+ 					return;
+ 				}
+@@ -1318,8 +1412,7 @@
+ 										emit_signal(SNAME("disconnection_request"), conn->from_node, conn->from_port, conn->to_node, conn->to_port);
+ 										fr = get_node(NodePath(connecting_from_node));
+ 										if (Object::cast_to<GraphNode>(fr)) {
+-											connecting = true;
+-											emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, true);
++											_begin_connection_drag();
+ 										}
+ 									}
+ 									return;
+@@ -1336,9 +1429,8 @@
+ 					connecting_target_valid = false;
+ 					connecting_to_point = pos;
+ 					if (connecting_type >= 0) {
+-						connecting = true;
+ 						just_disconnected = false;
+-						emit_signal(SNAME("connection_drag_started"), connecting_from_node, connecting_from_port_index, false);
++						_begin_connection_drag();
+ 					}
+ 					return;
+ 				}
+@@ -1348,83 +1440,26 @@
+ 
+ 	Ref<InputEventMouseMotion> mm = p_ev;
+ 	if (mm.is_valid() && connecting && !keyboard_connecting) {
+-		connecting_to_point = mm->get_position();
++		connecting_pointer_position = mm->get_position();
++		connecting_valid = just_disconnected || click_pos.distance_to(connecting_pointer_position / zoom) > MIN_DRAG_DISTANCE_FOR_VALID_CONNECTION;
+ 		minimap->queue_redraw();
+ 		callable_mp(this, &GraphEdit::_update_top_connection_layer).call_deferred();
+-
+-		connecting_valid = just_disconnected || click_pos.distance_to(connecting_to_point / zoom) > MIN_DRAG_DISTANCE_FOR_VALID_CONNECTION;
+-
+-		if (connecting_valid) {
+-			Vector2 mpos = mm->get_position() / zoom;
+-			for (int i = get_child_count() - 1; i >= 0; i--) {
+-				GraphNode *graph_node = Object::cast_to<GraphNode>(get_child(i));
+-				if (!graph_node || !graph_node->is_visible_in_tree()) {
+-					continue;
+-				}
+-
+-				Ref<Texture2D> port_icon = graph_node->theme_cache.port;
+-
+-				if (!connecting_from_output) {
+-					for (int j = 0; j < graph_node->get_output_port_count(); j++) {
+-						Vector2 pos = graph_node->get_output_port_position(j) * zoom + graph_node->get_position();
+-						Vector2i port_size = Vector2i(port_icon->get_width(), port_icon->get_height());
+-
+-						// Determine slot height.
+-						int slot_index = graph_node->get_output_port_slot(j);
+-						Control *child = Object::cast_to<Control>(graph_node->get_child(slot_index, false));
+-						port_size.height = MAX(port_size.height, child ? child->get_size().y : 0);
+-
+-						int type = graph_node->get_output_port_type(j);
+-						if ((type == connecting_type || graph_node->is_ignoring_valid_connection_type() ||
+-									valid_connection_types.has(ConnectionType(type, connecting_type))) &&
+-								is_in_output_hotzone(graph_node, j, mpos, port_size)) {
+-							if (!is_node_hover_valid(graph_node->get_name(), j, connecting_from_node, connecting_from_port_index)) {
+-								continue;
+-							}
+-							connecting_target_valid = true;
+-							connecting_to_point = pos;
+-							connecting_target_node = graph_node->get_name();
+-							connecting_target_port_index = j;
+-							return;
+-						}
+-					}
+-					connecting_target_valid = false;
+-				} else {
+-					for (int j = 0; j < graph_node->get_input_port_count(); j++) {
+-						Vector2 pos = graph_node->get_input_port_position(j) * zoom + graph_node->get_position();
+-						Vector2i port_size = Vector2i(port_icon->get_width(), port_icon->get_height());
+-
+-						// Determine slot height.
+-						int slot_index = graph_node->get_input_port_slot(j);
+-						Control *child = Object::cast_to<Control>(graph_node->get_child(slot_index, false));
+-						port_size.height = MAX(port_size.height, child ? child->get_size().y : 0);
+-
+-						int type = graph_node->get_input_port_type(j);
+-						if ((type == connecting_type || graph_node->is_ignoring_valid_connection_type() || valid_connection_types.has(ConnectionType(connecting_type, type))) &&
+-								is_in_input_hotzone(graph_node, j, mpos, port_size)) {
+-							if (!is_node_hover_valid(connecting_from_node, connecting_from_port_index, graph_node->get_name(), j)) {
+-								continue;
+-							}
+-							connecting_target_valid = true;
+-							connecting_to_point = pos;
+-							connecting_target_node = graph_node->get_name();
+-							connecting_target_port_index = j;
+-							return;
+-						}
+-					}
+-					connecting_target_valid = false;
+-				}
+-
+-				// This prevents interactions with a port hotzone that is behind another node.
+-				Rect2 graph_node_rect = Rect2(graph_node->get_position(), graph_node->get_size() * zoom);
+-				if (graph_node_rect.has_point(mm->get_position())) {
+-					break;
+-				}
+-			}
+-		}
+-	}
+-
+-	if (mb.is_valid() && mb->get_button_index() == MouseButton::LEFT && !mb->is_pressed()) {
++	}
++
++	if (mb.is_valid() && mb->get_button_index() == MouseButton::LEFT && !mb->is_pressed() && connecting && !keyboard_connecting) {
++		GraphNode *source = _get_connection_drag_source();
++		if (!source) {
++			force_connection_drag_end();
++			return;
++		}
++		_update_mouse_connection_target(mb->get_position(), source);
++		if (!connecting) {
++			return;
++		}
++		if (!_get_connection_drag_source()) {
++			force_connection_drag_end();
++			return;
++		}
+ 		if (connecting_valid) {
+ 			if (connecting && connecting_target_valid) {
+ 				if (connecting_from_output) {
+@@ -1797,8 +1832,25 @@
+ 		return;
+ 	}
+ 
+-	GraphNode *graph_node_from = Object::cast_to<GraphNode>(get_node_or_null(NodePath(connecting_from_node)));
+-	ERR_FAIL_NULL(graph_node_from);
++	GraphNode *graph_node_from = _get_connection_drag_source();
++	if (!graph_node_from) {
++		dragged_connection_line->clear_points();
++		force_connection_drag_end();
++		return;
++	}
++
++	if (!keyboard_connecting) {
++		_update_mouse_connection_target(connecting_pointer_position, graph_node_from);
++		if (!connecting) {
++			return;
++		}
++		graph_node_from = _get_connection_drag_source();
++		if (!graph_node_from) {
++			dragged_connection_line->clear_points();
++			force_connection_drag_end();
++			return;
++		}
++	}
+ 
+ 	Vector2 from_pos = graph_node_from->get_position() / zoom;
+ 	Vector2 to_pos = connecting_to_point / zoom;
+@@ -1817,9 +1869,9 @@
+ 		from_color = graph_node_from->get_input_port_color(connecting_from_port_index);
+ 	}
+ 
+-	if (connecting_target_valid) {
+-		GraphNode *graph_node_to = Object::cast_to<GraphNode>(get_node_or_null(NodePath(connecting_target_node)));
+-		ERR_FAIL_NULL(graph_node_to);
++	GraphNode *graph_node_to = connecting_target_valid ? Object::cast_to<GraphNode>(get_node_or_null(NodePath(connecting_target_node))) : nullptr;
++	if (graph_node_to && graph_node_to->is_visible_in_tree() && connecting_target_port_index >= 0 &&
++			connecting_target_port_index < (connecting_from_output ? graph_node_to->get_input_port_count() : graph_node_to->get_output_port_count())) {
+ 		if (connecting_from_output) {
+ 			to_type = graph_node_to->get_input_port_type(connecting_target_port_index);
+ 			to_color = graph_node_to->get_input_port_color(connecting_target_port_index);
+@@ -2464,6 +2516,8 @@
+ 
+ 	connecting = false;
+ 	connecting_valid = false;
++	connecting_from_id = ObjectID();
++	connecting_target_valid = false;
+ 	keyboard_connecting = false;
+ 	minimap->queue_redraw();
+ 	queue_redraw();
+--- a/scene/gui/graph_edit.h
++++ b/scene/gui/graph_edit.h
+@@ -203,9 +203,11 @@
+ 	bool keyboard_connecting = false;
+ 	bool connecting = false;
+ 	StringName connecting_from_node;
++	ObjectID connecting_from_id;
+ 	bool connecting_from_output = false;
+ 	int connecting_type = 0;
+ 	Color connecting_color;
++	Vector2 connecting_pointer_position;
+ 	Vector2 connecting_to_point; // In local screen space.
+ 	bool connecting_target_valid = false;
+ 	StringName connecting_target_node;
+@@ -339,6 +341,9 @@
+ 	void _update_scroll_offset();
+ 	void _scrollbar_moved(double);
+ 	virtual void gui_input(const Ref<InputEvent> &p_ev) override;
++	void _begin_connection_drag();
++	GraphNode *_get_connection_drag_source() const;
++	void _update_mouse_connection_target(const Vector2 &p_position, GraphNode *p_source);
+ 	void _top_connection_layer_input(const Ref<InputEvent> &p_ev);
+ 
+ 	float _get_shader_line_width();

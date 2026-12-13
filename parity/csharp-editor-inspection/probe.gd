@@ -68,5 +68,13 @@ func _probe() -> void:
 		editor.inspect_object(null)
 	for key in [EVENTS, HANDLES, TARGET]:
 		Engine.remove_meta(key)
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
+	if quiet_frames != 120:
+		failures += 1
 	print("CSHARP_EDITOR_INSPECTION_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

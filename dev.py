@@ -10471,7 +10471,7 @@ def verify_editor_source_workflow():
     # This session contains several sequential references and two refusal windows.
     # Its outer budget must leave room for the existing host and delivery deadlines.
     output = execute(command,
-                     "editor-source-workflow", env=env, timeout=420)
+                     "editor-source-workflow", env=env, timeout=520)
     marker = (
         "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true "
         "generic_lambda=true hover=true hover_cleared=true wrong_body_refused=true disk_unchanged=true"
@@ -10483,7 +10483,7 @@ def verify_editor_source_workflow():
     # Keep separate editor sessions for independent full-index proofs. Each request
     # still uses the ordinary launcher settings and the unmodified compiler deadline.
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "kreferencecompletionworkflow"
-    output = execute(command, "editor-reference-completion", env=env, timeout=180)
+    output = execute(command, "editor-reference-completion", env=env, timeout=220)
     marker = ("KOTLIN_REFERENCE_COMPLETION expected_type=true bound_receiver=true "
               "unbound_receiver=true property_type=true")
     if marker not in output or "KOTLIN_REFERENCE_COMPLETION_RESULT failures=0" not in output:
@@ -10491,8 +10491,9 @@ def verify_editor_source_workflow():
     print("editor-reference-completion: passed")
 
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "kconstructorreference"
+    # Observe two lookups, two completions, hover and the ambiguity refusal.
     output = execute(command,
-                     "editor-constructor-reference", env=env, timeout=180)
+                     "editor-constructor-reference", env=env, timeout=290)
     marker = ("KOTLIN_CONSTRUCTOR_REFERENCE primary=true overloaded_secondary=true "
               "typed_completion=true hover=true hover_cleared=true ambiguous_refused=true")
     if marker not in output or "KOTLIN_CONSTRUCTOR_REFERENCE_RESULT failures=0" not in output:
@@ -15659,7 +15660,7 @@ def main():
 
         # The large graph used 705 seconds on its own in the frozen beta3 run.
         # Give it a separate process budget while keeping per-session limits and every mode.
-        print(editor_suite("parity/editor_tooling.py", "editor-compiler-graph", 1320,
+        print(editor_suite("parity/editor_tooling.py", "editor-compiler-graph", 1500,
                            "--compiler", "--skip-compiler-context", "--only", "kcompilercompletion").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-completion", 3600,
                            "--compiler", "--skip-compiler-context", "--skip-compiler-graph").strip())

@@ -99,6 +99,13 @@ func _probe() -> void:
 	for instance_id in previous:
 		cleaned = cleaned and not is_instance_id_valid(instance_id)
 	var passed := first_changed and second_changed and untouched and cleaned
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
+	passed = passed and quiet_frames == 120
 	print("CSHARP_GROUPED_GEOMETRY_INSPECTOR_CLEANUP independent=", untouched, " cleaned=", cleaned)
 	print("CSHARP_GROUPED_GEOMETRY_INSPECTOR_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)

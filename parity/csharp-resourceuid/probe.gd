@@ -47,7 +47,11 @@ func _run() -> void:
 	var absent := ResourceLoader.get_resource_uid(PATH) == ResourceUID.INVALID_ID
 	primary = null
 	fallback = null
-	for _i in range(10):
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
 	print("CSHARP_RESOURCEUID_RESULT unregistered=", unregistered, " absent=", absent)
-	get_tree().quit(0 if passed and unregistered and absent else 1)
+	get_tree().quit(0 if passed and unregistered and absent and quiet_frames == 120 else 1)
