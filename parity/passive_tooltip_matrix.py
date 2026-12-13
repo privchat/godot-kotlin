@@ -39,15 +39,20 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
 
 
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
-            before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=()):
+            before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
+            script_pairs=(), managed_helpers=(), compare_threads=False):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
-    for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
+    options = ("engine", "mono") if compare_threads else ("before", "before-mono", "after", "after-mono")
+    for name in (*options, "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
-    binaries = {"before-kotlin": args.before.resolve(), "before-csharp": args.before_mono.resolve(),
-                "after-kotlin": args.after.resolve(), "after-csharp": args.after_mono.resolve()}
+    profiles = ("safe", "separate") if compare_threads else ("before", "after")
+    binaries = {}
+    for profile in profiles:
+        binaries[profile + "-kotlin"] = (args.engine if compare_threads else getattr(args, profile)).resolve()
+        binaries[profile + "-csharp"] = (args.mono if compare_threads else getattr(args, profile + "_mono")).resolve()
     release = LOCK["godot_release"].replace("-", ".")
     for name, binary in binaries.items():
         suffix = "mono.kotlin_passive" if name.endswith("csharp") else "kotlin_passive"
@@ -64,6 +69,13 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
         scratch = Path(directory)
         resources = app / "Contents/Resources/GodotSharp"
         projects = stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, control)
+        for kt, cs in script_pairs:
+            shutil.copy2(ROOT / "test-project/scripts" / kt, projects["kotlin"] / "scripts")
+            shutil.copy2(SOURCE / "scripts" / cs, projects["csharp"] / "scripts")
+            driver = projects["csharp"] / "probe.gd"
+            driver.write_text(driver.read_text().replace(kt, cs))
+        for cs in managed_helpers:
+            shutil.copy2(SOURCE / "scripts" / cs, projects["csharp"] / "scripts")
         for helper in helpers:
             for project in projects.values():
                 shutil.copy2(helper, project / helper.name)
@@ -88,7 +100,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 suffix = "mono.official" if language == "csharp" else "official"
                 version(engine, f"{release}.{suffix}.{LOCK['engine_commit'][:9]}")
                 command = [engine, "--headless", "--path", projects[language], "--script", "res://probe.gd",
-                           "--", "--expect-stale"]
+                           *([] if compare_threads else ["--", "--expect-stale"])]
                 code, output, _ = run(command, logs / f"official-{language}.log", env=env, timeout=40)
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
@@ -96,6 +108,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 official[language] = {"passed": ok, "exit": code, "sha256": sha256(engine),
                                       "trace": traces, "diagnostics": errors}
                 print(f"official-{language}: {'passed' if ok else 'failed'} ({code})", flush=True)
+        if compare_threads:
+            env["GODOT_KOTLIN_WAIT_QUIET"] = "1"
         watcher = scratch / "watch"
         subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
                         FIXTURES / "watch.swift", "-o", watcher], check=True)
@@ -117,6 +131,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 command = [watcher, "30", binary, "--path", projects[language], "--disable-crash-handler",
                            "--rendering-method", method, "--rendering-driver", "metal", "--audio-driver", "Dummy",
                            "--script", "res://probe.gd"]
+                if compare_threads:
+                    command.extend(("--render-thread", build))
                 if original:
                     command.extend(("--", "--expect-stale"))
                 # Only retry a clean, passive child if the surrounding desktop changed.
@@ -124,7 +140,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 attempts = []
                 for attempt in range(3):
                     code, output, _ = run(command, output_folder / "engine.log",
-                                          env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=40)
+                                          env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=70 if compare_threads else 40)
                     window = OBSERVATION.search(output)
                     if (code or not window or window.groups() == ("true", "true") or attempt == 2
                             or any(BAD_OUTPUT.search(line) for line in output.splitlines())):
@@ -152,7 +168,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
         binding_hash = sha256(binding)
 
     matched = all(runs[f"{build}-kotlin-{method}"]["screenshots"] == runs[f"{build}-csharp-{method}"]["screenshots"]
-                  for build in ("before", "after") for method in ("mobile", "forward_plus"))
+                  for build in profiles for method in ("mobile", "forward_plus"))
     passed = matched and all(result["passed"] for result in (*runs.values(), *official.values()))
     report = {"passed": passed, "same_language_frames": matched, "engine_commit": LOCK["engine_commit"],
               "binaries": {name: sha256(binary) for name, binary in binaries.items()},

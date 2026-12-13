@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／P0-11／P0-12 · 按钮跨脚本换绑**。双语同一按钮连续点击、错型替换、重绑和释放已验。八个后台 Metal 窗口与两个官方无头对照通过。[记录](logs/development/stable-4.8-script-rebind/README.md)
+
 - [x] **P0-07 · 按基类借用派生脚本**。同实例、错型、负索引、换绑与释放通过官方 C# 对照和双档导出。原先仅检查标记名的差异行已改为逐项核对完整值和次数。[证据](logs/development/stable-4.8-cross-script/README.md)
 
 - [x] **4.8-stable 完整无头回归**。修复压力场景后从头连续通过 8 步，Debug 和 Release 各 65 项，官方 C# 共享探针 36 项、专项 209 组。[验收及限制](logs/development/stable-4.8-main-ci/README.md)

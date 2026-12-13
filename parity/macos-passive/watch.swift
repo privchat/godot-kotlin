@@ -21,8 +21,32 @@ if bundleLaunch {
     task.arguments = launchArguments
 }
 let workspace = NSWorkspace.shared
+// Wait out desktop activity before a background interaction run. Never synthesize OS input.
+let monitorDesktop = ProcessInfo.processInfo.environment["GODOT_KOTLIN_WAIT_QUIET"] == "1"
+if monitorDesktop {
+    let end = Date().addingTimeInterval(30)
+    var since = Date()
+    var point = CGEvent(source: nil)?.location
+    var front = workspace.frontmostApplication?.processIdentifier
+    while Date().timeIntervalSince(since) < 1.0 {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        let current = CGEvent(source: nil)?.location
+        let app = workspace.frontmostApplication?.processIdentifier
+        if current != point || app != front {
+            point = current
+            front = app
+            since = Date()
+        }
+        if Date() >= end {
+            print("PASSIVE_BUSY child_started=false")
+            exit(75)
+        }
+    }
+}
 let initialPointer = CGEvent(source: nil)?.location
 let initialFront = workspace.frontmostApplication?.processIdentifier
+var pointerChanged = false
+var frontChanged = false
 var testActivated = false
 var bundleRegistered = false
 var bundleWindow = false
@@ -62,6 +86,10 @@ do {
 let deadline = Date().addingTimeInterval(timeout)
 while task.isRunning && !testActivated && Date() < deadline {
     observe(workspace.frontmostApplication)
+    if monitorDesktop {
+        pointerChanged = pointerChanged || CGEvent(source: nil)?.location != initialPointer
+        frontChanged = frontChanged || workspace.frontmostApplication?.processIdentifier != initialFront
+    }
     if bundleLaunch, let app = workspace.runningApplications.first(where: matchesBundle) {
         observeBundleWindow(app)
     }
@@ -92,8 +120,8 @@ RunLoop.current.run(until: Date().addingTimeInterval(0.05))
 observe(workspace.frontmostApplication)
 center.removeObserver(observer)
 let finalPointer = CGEvent(source: nil)?.location
-let pointerUnchanged = initialPointer != nil && initialPointer == finalPointer
-let frontUnchanged = initialFront != nil && initialFront == workspace.frontmostApplication?.processIdentifier
+let pointerUnchanged = !pointerChanged && initialPointer != nil && initialPointer == finalPointer
+let frontUnchanged = !frontChanged && initialFront != nil && initialFront == workspace.frontmostApplication?.processIdentifier
 print("PASSIVE_OBSERVED activated=\(testActivated) front_unchanged=\(frontUnchanged) pointer_unchanged=\(pointerUnchanged) timeout=\(timedOut) child_exit=\(task.terminationStatus)")
 if bundleLaunch {
     print("PASSIVE_LAUNCHSERVICES registered=\(bundleRegistered) window=\(bundleWindow)")

@@ -1,0 +1,222 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "safe-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "safe-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0",
+    "separate-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "separate-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0"
+  },
+  "kotlin_dylib_sha256": "7a73f5bbb35aa592b9da95a1a6e84e8577f512b6b1822f541d8e8fe0b745d6e1",
+  "runs": {
+    "safe-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "safe-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "safe-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "safe-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "separate-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "separate-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "separate-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    },
+    "separate-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "wrong.png": "e6f2f4d6f24caa726f51e2f73f2881fe6bc51c4e5fb99d99229e276d8ac963b4",
+        "rebound.png": "d334dc500efa0620b4778ffcb183387efb20be57ff741f29c681df4c3bf501fa",
+        "derived.png": "4c79f3d579a3fa90cc58139ef9d5032bd6a8762d4a72afc58c313ae62f726b4d",
+        "repeat.png": "68d328b44f4c5b11b163d5474ee86910059de54e3fdca08a3c4ee530835157ab",
+        "freed.png": "7194256d5d69f2fac119bbe6e2dc64340134dce985a707eff7144ad869130c85"
+      },
+      "diagnostics": []
+    }
+  },
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_API signals=5",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+        "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+        "BORROW_UI step=wrong answer=missing hits=-1",
+        "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+        "BORROW_UI step=freed answer=missing hits=-2",
+        "BORROW_UI_API signals=5",
+        "BORROW_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  }
+}
