@@ -1,0 +1,443 @@
+{
+  "engine_sha256": {
+    "debug": "636d491703ef32efaa28cbe54f85d66bbb4676613194090e1e5c9511221d1fc7",
+    "release": "e49a7af0335d625a949f73ffa17ec6434caa502bc04005ee7d2023fe3c0ce1c6"
+  },
+  "products": {
+    "debug": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "1EF9B0DB-33F2-4A3A-8C83-CBE456703926",
+      "library_uuid": "FA69F56F-A7F6-3FC3-935B-D7F656825017",
+      "artifact_matches": true,
+      "pck_sha256": "ff533d7c468836d35a9f9c3e00025b47abbd2f3c68cd23a74e2bd01172c951dd",
+      "pck_bytes": 1371764,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "graph_frames": {},
+        "texture_frames": {},
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": null,
+        "input_frame_sha256": null,
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "desktop_changes": [
+          "debug-attempt-0"
+        ]
+      },
+      "touch": {
+        "mobile-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": []
+        },
+        "mobile-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": []
+        },
+        "forward_plus-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": []
+        },
+        "forward_plus-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": [
+            "debug-touch-forward_plus-separate-attempt-0",
+            "debug-touch-forward_plus-separate-attempt-1"
+          ]
+        }
+      }
+    },
+    "release": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "516288CF-91D4-45C0-A0DB-C8D6A8C0729B",
+      "library_uuid": "76626EE5-71A2-3AC3-9DFD-5EA43D9C3736",
+      "artifact_matches": true,
+      "pck_sha256": "ff533d7c468836d35a9f9c3e00025b47abbd2f3c68cd23a74e2bd01172c951dd",
+      "pck_bytes": 1371764,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "graph_frames": {},
+        "texture_frames": {},
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": null,
+        "input_frame_sha256": null,
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "desktop_changes": []
+      },
+      "touch": {
+        "mobile-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": []
+        },
+        "mobile-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": [
+            "release-touch-mobile-separate-attempt-0"
+          ]
+        },
+        "forward_plus-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": [
+            "release-touch-forward_plus-safe-attempt-0"
+          ]
+        },
+        "forward_plus-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "down.png": "33c413da78cfc53926e5c322de12290f089435a2c68e15603c68c89c362d7885",
+            "cross.png": "d7fec6dccf11870ba6724b35c52760cd987409f2e4573721ce18c9a3f702c332",
+            "cancel.png": "0f0acb85f468bf32d25eb5754e1ec21d93c2189c704ecda5be62e3a38af902bf",
+            "reuse.png": "912ab3e7e79c1a8b05d943418a251d0b6b723d8180e6b82543aacbcecbd19e95",
+            "finish.png": "9e95b1d758caca103e69c93d76fef9e378dd777968d8a09b27fe37a995ca5e38"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "desktop_changes": [
+            "release-touch-forward_plus-separate-attempt-0"
+          ]
+        }
+      }
+    }
+  },
+  "template": {
+    "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+    "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+    "passive_zip_sha256": "9db24a6c913df2e91291ee4538ee1cfcdc7b592baee618ad0b6522974c514172"
+  },
+  "pck_matches": true,
+  "distinct_uuids": true,
+  "passed": true
+}

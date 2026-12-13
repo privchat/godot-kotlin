@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／11／12 · 按住双指时改变子视口布局**。两指交叉、单指取消、复用索引及同控件独立释放通过官方双语无头和可选双档 Metal 应用验收。80 帧逐像素复核。实体触屏另验。[证据](logs/development/stable-4.8-touch-resize/README.md)
+
 - [x] **P0-07／P0-11／P0-12 · 方法回调身份**。无参、单 Long 方法可重复取回并断开，独立闭包分别执行。官方双语对照 342 行相同、30 行已知差异。可选双档应用的两种 Metal 后端及线程模式已验。[记录](logs/development/stable-4.8-method-callback/README.md)
 
 - [x] **P0-07／P0-11／P0-12 · 双档应用内跨脚本换绑**。两档各通过点击拖放、四组 Metal 换绑及清理。40 帧核对双语参考与背景区域。[包内证据](logs/development/stable-4.8-script-rebind-apps/README.md)

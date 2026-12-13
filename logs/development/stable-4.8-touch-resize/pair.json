@@ -1,0 +1,219 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "safe-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "safe-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0",
+    "separate-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "separate-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0"
+  },
+  "kotlin_dylib_sha256": "fecf0e33671484e0febf1294841e6578e855e597d8a8abf3c2c7d7511c86b50e",
+  "runs": {
+    "safe-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": []
+    },
+    "safe-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": []
+    },
+    "safe-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": [],
+      "desktop_changes": [
+        "safe-csharp-mobile-desktop-change-0"
+      ]
+    },
+    "safe-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": [],
+      "desktop_changes": [
+        "safe-csharp-forward_plus-desktop-change-0",
+        "safe-csharp-forward_plus-desktop-change-1"
+      ]
+    },
+    "separate-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": []
+    },
+    "separate-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": []
+    },
+    "separate-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": []
+    },
+    "separate-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "cancel.png": "c024655d5ee4ff8a38e475b7d4e0c05313efbcf0e1ec242855b607c7098aad2f",
+        "down.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "reuse.png": "e961bb448ec64273709d200ee3842164378f89398a4c3f5223c90c88b23222aa",
+        "cross.png": "9c09a162178449dd39e707b003e345105ae06b6b847b5f8fc98a817030d54fca",
+        "finish.png": "40b39ed1d03a0fcabdd3e45dc7ffd083b416b765f5c82df6b0f400662cbd7482"
+      },
+      "diagnostics": []
+    }
+  },
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  }
+}
