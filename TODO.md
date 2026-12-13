@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／11／12 · 小地图和 HUD 共用离屏纹理**。两种 Metal 后端和两种渲染线程模式下，Debug、Release、Kotlin 和 C# 的 128 帧逐像素核对通过。[导出应用及压力场景](logs/development/stable-4.8-viewport-apps/README.md)
+
 - [x] **P0-09／11／12 · 按钮动态快捷键**。可选引擎修复改键后悬停提示停留在旧值的问题。两种 Metal 后端核对 Kotlin、C# 和双档应用截图，官方双档各通过 65 项包内探针。[验收记录](logs/development/stable-4.8-button-shortcut-tooltip/README.md)
 
 - [x] **P0-07／P0-11／P0-12 · 本地 GPU 设备与导出**。可选 Metal 补丁修复空帧关闭时缺少完成信号。双语计算、异步纹理读回、两档应用与两种渲染线程模式已验收。[证据](logs/development/stable-4.8-metal-empty-fence/README.md)

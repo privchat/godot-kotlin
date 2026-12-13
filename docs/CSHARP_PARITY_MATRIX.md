@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| SubViewport 双目标输出 | 官方无头双语核对状态和清理。可选应用在 Metal Mobile、Forward+ 的两种线程模式上核对缩放、冻结、清屏与解绑，128 帧均与预期画布一致。[双档对照](../logs/development/stable-4.8-viewport-apps/README.md) |
 | 按钮改键与提示 | 官方 Kotlin 扩展和 .NET 版 C# 的无头 API 操作一致。可选 Metal 引擎上双语和双档应用的原生提示截图一致，官方窗口刷新仍待上游验证。[复现与对照](../logs/development/stable-4.8-button-shortcut-tooltip/README.md) |
 | Metal 局部设备生命周期与包内计算 | 官方无头无设备分支双语一致。可选补丁修复双语空帧告警，八次包内运行与相应普通版和 Mono 的计算、读回结果一致。官方版待上游复验。[证据](../logs/development/stable-4.8-metal-empty-fence/README.md) |
 | 可选引擎连续交互 | 八组 Kotlin／C# 逐帧对照及一组原生场景树验证。双档导出连线回调与双语参考一致。实体输入、官方发行版集成仍待验。[74 次窗口及 4 次应用](../logs/development/stable-4.8-interaction-profile/README.md) |

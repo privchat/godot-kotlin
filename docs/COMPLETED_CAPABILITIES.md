@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 同一个离屏视口能同时驱动精灵和 HUD，支持单次刷新、冻结、缩放、清屏、恢复和解绑。可选 Metal 引擎的 Debug、Release 包与 Kotlin、C# 参考画面一致。[逐像素记录](../logs/development/stable-4.8-viewport-apps/README.md)
+
 - 可选引擎支持鼠标静止时刷新按钮快捷键提示，替换与清空后不会继续响应旧快捷键资源。已在 Metal Mobile 与 Forward+ 验证 Kotlin、C# 和 Debug／Release 应用。[原生提示验收](../logs/development/stable-4.8-button-shortcut-tooltip/README.md)
 
 - 局部 RenderingDevice 支持空设备关闭与重开。可选 Metal 引擎已消除关闭时的同步告警，Debug／Release 导出应用均实测计算和七类纹理的同步、异步读回。[验收记录](../logs/development/stable-4.8-metal-empty-fence/README.md)

@@ -1,0 +1,142 @@
+{
+  "stress": {
+    "pre": [
+      {
+        "log": "pre/1.log",
+        "rss_kib": [
+          9056.0
+        ],
+        "exit": 1
+      },
+      {
+        "log": "pre/2.log",
+        "rss_kib": [
+          9360.0
+        ],
+        "exit": 1
+      },
+      {
+        "log": "pre/3.log",
+        "rss_kib": [
+          -30960.0
+        ],
+        "exit": 0
+      },
+      {
+        "log": "pre/4.log",
+        "rss_kib": [
+          9504.0
+        ],
+        "exit": 1
+      },
+      {
+        "log": "pre/5.log",
+        "rss_kib": [
+          8848.0
+        ],
+        "exit": 1
+      },
+      {
+        "log": "pre/6.log",
+        "rss_kib": [
+          9200.0
+        ],
+        "exit": 1
+      }
+    ],
+    "post": [
+      {
+        "log": "post/1.log",
+        "rss_kib": [
+          9376.0,
+          16.0
+        ],
+        "exit": 0
+      },
+      {
+        "log": "post/2.log",
+        "rss_kib": [
+          -31200.0,
+          32.0
+        ],
+        "exit": 0
+      },
+      {
+        "log": "post/3.log",
+        "rss_kib": [
+          9680.0,
+          288.0
+        ],
+        "exit": 0
+      },
+      {
+        "log": "post/4.log",
+        "rss_kib": [
+          8944.0,
+          288.0
+        ],
+        "exit": 0
+      },
+      {
+        "log": "post/5.log",
+        "rss_kib": [
+          9392.0,
+          -40320.0
+        ],
+        "exit": 0
+      },
+      {
+        "log": "post/6.log",
+        "rss_kib": [
+          9184.0,
+          288.0
+        ],
+        "exit": 0
+      }
+    ]
+  },
+  "viewport": {
+    "passed": true,
+    "frames": {
+      "mobile-safe": {
+        "csharp": 8,
+        "kotlin": 8,
+        "debug": 8,
+        "release": 8
+      },
+      "mobile-separate": {
+        "csharp": 8,
+        "kotlin": 8,
+        "debug": 8,
+        "release": 8
+      },
+      "forward_plus-safe": {
+        "csharp": 8,
+        "kotlin": 8,
+        "debug": 8,
+        "release": 8
+      },
+      "forward_plus-separate": {
+        "csharp": 8,
+        "kotlin": 8,
+        "debug": 8,
+        "release": 8
+      }
+    },
+    "checked_pixels": 66355200
+  },
+  "engine_sha256": {
+    "debug": "636d491703ef32efaa28cbe54f85d66bbb4676613194090e1e5c9511221d1fc7",
+    "release": "e49a7af0335d625a949f73ffa17ec6434caa502bc04005ee7d2023fe3c0ce1c6"
+  },
+  "tested_source": "9b38a3e8bd1750187316b01099e053b2a189d96a",
+  "input_sha256": {
+    "test-project/scene/stress_probe.gd": "4961315f2a4725698ad867ccf69f15bd2ea2ffbd88a7150f08bc3dbb2f8cd047",
+    "parity/macos_launchservices.py": "108e74bd7df1c5bcaf38e464a605f5de7d4f7dddc0b9df90e120bb67b83a2240",
+    "parity/viewport-render-target/verify.py": "0968775df83cb3dc97543eacf259eb08fa9897a339cef9a8c06c9ba22bc7930c",
+    "parity/viewport-render-target/probe.gd": "0ef0fecbc43450362da3d696deee61fb123b5589ec41c22bea60ceb178d925de",
+    "parity/csharp-reference/scripts/ViewportRenderTargetReference.cs": "b7a05acc6fe12e81b688055b1712a7d7ad7f5456de13ca94977340b5f2600e32",
+    "test-project/scripts/kotlin_viewport_render_target.kt": "10c74f00a267883972cb4daeeb6bea2ded3ac852bd09eaecd1ef52341f290bfe",
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c"
+  }
+}

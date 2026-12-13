@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 from metadata_shutdown import shutdown_stats
@@ -152,16 +153,32 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
     mouse.write_text(source.replace(marker, call + marker))
 
 
+def stage_tree_probe(project, folder, name):
+    # Templates use the project scene router. Adapt only the SceneTree lifecycle and
+    # member access, keeping all interactions and checks shared with the language pair.
+    probe = (ROOT / "parity" / folder / "probe.gd").read_text()
+    probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
+    probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
+    (project / f"scene/{name}.gd").write_text(probe)
+    (project / f"scene/{name}.tscn").write_text(
+        f'[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scene/{name}.gd" id="1"]\n'
+        '\n[node name="QualificationProbe" type="Node"]\nscript = ExtResource("1")\n')
+
+
 def observe_bundle(variant, app, watcher, home, logs, **options):
     # Preserve attempts separately. A retry requires a clean child, no activation
     # and a measured desktop change. Never retry failed app behavior or a timeout.
     attempts = []
-    for attempt in range(3):
+    attempts_limit = 5 if options.get("viewport") else 3
+    for attempt in range(attempts_limit):
+        if attempt:
+            # Avoid immediately launching another window in the middle of desktop activity.
+            time.sleep(min(2 ** attempt, 8))
         folder = logs / f"{variant}-attempt-{attempt}"
         folder.mkdir()
         observation = _observe_once(variant, app, watcher, home.with_name(f"{home.name}-{attempt}"),
                                     folder, **options)
-        if not observation.pop("desktop_changed_only") or attempt == 2:
+        if not observation.pop("desktop_changed_only") or attempt + 1 == attempts_limit:
             for path in folder.iterdir():
                 path.rename(logs / path.name)
             folder.rmdir()
@@ -171,7 +188,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
 
 
 def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False,
-                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None):
+                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None, viewport=None):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -185,14 +202,39 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if shortcut:
         command[-1] = "--probe=shortcut_probe"
         command[command.index("--args"):command.index("--args")] = ["--env", f"KEY_TOOLTIP_LOGS={home}"]
-    if compute:
+    if viewport:
+        command[-1] = "--probe=viewport_probe"
+        command[command.index("--args"):command.index("--args")] = ["--env", f"GODOT_KOTLIN_SHOT_DIR={home}"]
+    if compute or viewport:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=45)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
-    marker = "KEY_TOOLTIP_RESULT" if shortcut else "MOUSE_RESULT"
+    marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
     if marker not in output and engine_log.exists():
         output = engine_log.read_text(errors="replace")
     diagnostics = stderr.read_text(errors="replace") if stderr.exists() else ""
+    if viewport:
+        from macos_video_reference import BAD_OUTPUT, outcome, VIEWPORT_PIXELS
+
+        shots = logs / variant
+        shots.mkdir()
+        for step in VIEWPORT_PIXELS:
+            image = home / (step + ".png")
+            if image.is_file():
+                shutil.copy2(image, shots)
+        capture = outcome(code, output + "\n" + diagnostics + "\n" + observed,
+                          gpu=True, kotlin=True, case="viewport-target", shot_dir=shots,
+                          device_key="metal_device", device_prefix="Metal ")
+        reference = viewport[f"{method}-{thread}"]["runs"]["csharp"]
+        matches = (capture["images"] == reference["images"] and capture["frame"] == reference["frame"]
+                   and capture["behavior"] == reference["behavior"] and capture["metal_device"] == reference["metal_device"]
+                   and "PROBE_REQUEST channel=argv scene=viewport_probe" in output
+                   and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed)
+        observation = OBSERVATION.search(observed)
+        changed = bool(code == 0 and matches and observation and observation.groups() != ("true", "true")
+                       and not BAD_OUTPUT.search(output + diagnostics)
+                       and capture["kotlin_ledger"] == viewport[f"{method}-{thread}"]["runs"]["kotlin"]["kotlin_ledger"])
+        return {**capture, "passed": capture["passed"] and matches, "desktop_changed_only": changed}
     if shortcut:
         reference = shortcut["runs"]["after-kotlin-" + method]
         trace = [line for line in output.splitlines() if line.startswith("KEY_TOOLTIP")]
@@ -297,7 +339,20 @@ def main():
     parser.add_argument("--compute-readback", action="store_true", help="Check local GPU compute and async texture reads")
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     parser.add_argument("--shortcut-tooltip", type=Path, help="Also run the exported button probe against a paired reference JSON")
+    parser.add_argument("--viewport-target", type=Path, help="Compare packaged SubViewport frames with four ref-<backend>-<thread> runs")
     args = parser.parse_args()
+    viewport = {}
+    if args.viewport_target:
+        for backend in ("mobile", "forward_plus"):
+            for mode in ("safe", "separate"):
+                key = f"{backend}-{mode}"
+                ref = json.loads((args.viewport_target / ("ref-" + key) / "result.json").read_text())
+                if not (ref["case"] == "viewport-target" and ref["passed"] and ref["renderer"] == backend
+                        and ref["render_thread"] == mode and ref["viewport_target_frame_matches"]
+                        and ref["runs"]["kotlin"]["images"] == ref["runs"]["csharp"]["images"]
+                        and ref["binary_sha256"]["official_kotlin"] == sha256(dev.ENGINE)):
+                    parser.error(f"Invalid viewport reference {key}")
+                viewport[key] = ref
     shortcut = None
     if args.shortcut_tooltip:
         shortcut = json.loads(args.shortcut_tooltip.read_text())
@@ -332,15 +387,9 @@ def main():
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
         if shortcut:
-            # Templates use the project scene router. Adapt only the SceneTree lifecycle and
-            # member access, keeping all interactions and checks shared with the language pair.
-            probe = (ROOT / "parity/shortcut-tooltip/probe.gd").read_text()
-            probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
-            probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
-            (project / "scene/shortcut_probe.gd").write_text(probe)
-            (project / "scene/shortcut_probe.tscn").write_text(
-                '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scene/shortcut_probe.gd" id="1"]\n'
-                '\n[node name="ShortcutProbe" type="Node"]\nscript = ExtResource("1")\n')
+            stage_tree_probe(project, "shortcut-tooltip", "shortcut_probe")
+        if viewport:
+            stage_tree_probe(project, "viewport-render-target", "viewport_probe")
         expected_sources = len(list((project / "scripts").glob("*.kt")))
         configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
         home = scratch / "export-home"
@@ -374,6 +423,15 @@ def main():
                             observed = observe_bundle(name, app, watcher, scratch / name, logs,
                                                       method=method, shortcut=shortcut)
                             entry["shortcut"][method] = observed
+                            entry["passed"] &= observed["passed"]
+                    if viewport and entry["passed"]:
+                        entry["viewport"] = {}
+                        for key in viewport:
+                            method, mode = key.split("-")
+                            name = f"{variant}-viewport-{key}"
+                            observed = observe_bundle(name, app, watcher, scratch / name, logs,
+                                                      method=method, thread=mode, viewport=viewport)
+                            entry["viewport"][key] = observed
                             entry["passed"] &= observed["passed"]
             report["products"][variant] = entry
         products = report["products"]
