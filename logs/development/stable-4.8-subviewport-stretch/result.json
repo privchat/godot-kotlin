@@ -1,0 +1,182 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "758348f8b4d48093d4c7f2971688b436e5dab0e224acad2d2696e362abd2daab",
+    "before-csharp": "7273a41cabdddbec9f98e0bad7da02ba193cbdc44c332c2104fcf1e29dce61c1",
+    "after-kotlin": "af55556e5914d797a8d757f1453a28625627ac0df8325ff099d6af3bc7efb104",
+    "after-csharp": "016dd7d3e78fb9437a468ed135c8737a4a9aad9633fc4188a0a4893ce4744828"
+  },
+  "kotlin_dylib_sha256": "29c618a52d73647d161b6d427ff1db2ed5dbad2bd0e68ff4df80e308a0934377",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE right drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE bottom drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE right drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE bottom drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE right drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE bottom drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE right drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE bottom drawn=true aligned=false hover=false click=false focus=false",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE right drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE bottom drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE right drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE bottom drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE right drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE bottom drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "VIEW_EDGE exact drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE both drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE right drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE bottom drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE reset drawn=true aligned=true hover=true click=true focus=true",
+        "VIEW_EDGE_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "82175cffd6da595054a3e328ccef9aca85ed16987e422bd9d5ffc7c16f0a3dd5",
+        "bottom.png": "9db9e1bcd4de8461163bb408faf2ddfd456df57741aa391ed4161c9e6d1e0bb6",
+        "reset.png": "d02489059bf5a0298e1c59b681aa45a9f81aad837cd45e88f215e2338b7c1993",
+        "both.png": "5c1c67024e01e8fcdbe4394f0875c4bec94b251bb14d19ae0d73054da75ebb4b",
+        "right.png": "bdbb8daa15dc2f5d963177d966a7f23d6a3a3761d623407128847051dcc5c45b"
+      },
+      "diagnostics": []
+    }
+  }
+}

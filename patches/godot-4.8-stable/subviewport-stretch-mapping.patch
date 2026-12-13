@@ -1,0 +1,76 @@
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -3436,9 +3436,6 @@
+ 			return;
+ 		}
+ 		Vector2 pos = c->get_global_transform_with_canvas().affine_inverse().xform(p_pos);
+-		if (c->is_stretch_enabled()) {
+-			pos /= c->get_stretch_shrink();
+-		}
+ 
+ 		for (int i = 0; i < c->get_child_count(); i++) {
+ 			SubViewport *v = Object::cast_to<SubViewport>(c->get_child(i));
+@@ -3448,7 +3445,11 @@
+ 			if (notify_embedded_viewports) {
+ 				v->notification(NOTIFICATION_VP_MOUSE_ENTER);
+ 			}
+-			v->_update_mouse_over(v->get_final_transform().affine_inverse().xform(pos));
++			Vector2 local_pos = pos;
++			if (c->is_stretch_enabled() && c->get_size().x > 0 && c->get_size().y > 0) {
++				local_pos *= Vector2(v->get_size()) / c->get_size();
++			}
++			v->_update_mouse_over(v->get_final_transform().affine_inverse().xform(local_pos));
+ 		}
+ 
+ 		Viewport *section_root = get_section_root_viewport();
+@@ -5769,7 +5770,7 @@
+ 	SubViewportContainer *c = Object::cast_to<SubViewportContainer>(get_parent());
+ 	if (c) {
+ 		if (c->is_stretch_enabled()) {
+-			container_transform.scale(Vector2(c->get_stretch_shrink(), c->get_stretch_shrink()));
++			container_transform.scale(c->get_size() / Vector2(get_size()).max(Vector2(1, 1)));
+ 		}
+ 		container_transform = c->get_viewport()->get_screen_transform_internal(p_absolute_position) * c->get_global_transform_with_canvas() * container_transform;
+ 	} else {
+@@ -5789,7 +5790,7 @@
+ 	}
+ 	Transform2D container_transform;
+ 	if (c->is_stretch_enabled()) {
+-		container_transform.scale(Vector2(c->get_stretch_shrink(), c->get_stretch_shrink()));
++		container_transform.scale(c->get_size() / Vector2(get_size()).max(Vector2(1, 1)));
+ 	}
+ 	return c->get_screen_transform() * container_transform * get_final_transform();
+ }
+--- a/scene/gui/subviewport_container.cpp
++++ b/scene/gui/subviewport_container.cpp
+@@ -222,13 +222,7 @@
+ 		}
+ 	}
+ 
+-	if (stretch && shrink > 1) {
+-		Transform2D xform;
+-		xform.scale(Vector2(1, 1) / shrink);
+-		_send_event_to_viewports(p_event->xformed_by(xform));
+-	} else {
+-		_send_event_to_viewports(p_event);
+-	}
++	_send_event_to_viewports(p_event);
+ }
+ 
+ void SubViewportContainer::_send_event_to_viewports(const Ref<InputEvent> &p_event) {
+@@ -238,6 +232,14 @@
+ 			continue;
+ 		}
+ 
+-		c->push_input(p_event);
++		// Drawing stretches the integer render target over the entire Control.
++		// A nominal shrink factor loses the remainder at the right and bottom edges.
++		if (stretch && _is_propagated_in_gui_input(p_event) && get_size().x > 0 && get_size().y > 0) {
++			Transform2D xform;
++			xform.scale(Vector2(c->get_size()) / get_size());
++			c->push_input(p_event->xformed_by(xform));
++		} else {
++			c->push_input(p_event);
++		}
+ 	}
+ }

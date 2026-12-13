@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| SubViewportContainer 拉伸与点击 | 官方两版均有边缘坐标偏差。可选引擎修复后，Kotlin 与 C# 在 Mobile 和 Forward+ 的最后一个可见像素均可悬停、点击和获取焦点。 [实测证据](../logs/development/stable-4.8-subviewport-stretch/README.md) |
 | 本轮官方全量无头回归 | 分段完成工具准备、构建、无 JVM 门禁、编辑器及调试器回归、双档导出和示例。双档各 65 项包内探针通过。官方 .NET 的 36 项共享探针与 209 组对照通过，两组包含同构建独立复跑。 [阶段退出码和产物](../logs/development/stable-4.8-graph-drag-targets/full-ci.json) |
 | Kotlin 构造器引用 | 官方无头 CodeEdit 验证主构造器与重载次构造器的导航、带期望类型的补全、悬停和歧义拒绝。 [专项证据](../logs/development/stable-4.8-graph-drag-targets/README.md#构造器引用回归) |
 | GraphEdit 拖线与松手 | 可选引擎在松手时按当前指针与端口状态重新命中。双语验证正反向连接、目标失效转为空白处放下、起点被替换后取消。悬停回调改动源端／目标类型、兼容规则或目标名称时拒绝误连，恢复后仍可连接。原版行为仍待上游更新复验。 [Metal 窗口与信号证据](../logs/development/stable-4.8-graph-drag-targets/README.md) · [回调变更复验](../logs/development/stable-4.8-graph-drag-callback/README.md) |

@@ -2,6 +2,8 @@
 
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
+- 可选引擎的子视口按实际渲染尺寸换算指针坐标。动态变更缩小倍数后，Kotlin 与 C# 在窗口边缘收到一致的焦点回调。 [后台窗口验收](../logs/development/stable-4.8-subviewport-stretch/README.md)
+
 - 官方 4.8-stable macOS ARM64 无头回归、Kotlin/Native 门禁、Debug／Release 标准导出、示例与官方 C# 对照通过。两档导出各通过 65 个包内探针，C# 对照完成 36 个共用运行时探针和 209 组专项。 [全量验收证据](../logs/development/stable-4.8-baseline/README.md#全量无头回归)
 
 - 可选 4.8-stable 引擎已完成异步纹理 mip 读回修复。在 Metal 双后端与 C# 对照七类纹理，覆盖数组层、3D、BC3 和更新后的旧快照保全。 [GPU 证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md)
