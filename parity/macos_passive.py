@@ -223,6 +223,7 @@ def run_case(watcher, engine, project, name, environment, log):
         if name in {"multimesh", "video"}:
             command += ["--", "--require-rendering-device"]
         elif name == "mouse":
+            environment = dict(environment, GODOT_KOTLIN_PASSIVE_POINTER="1")
             command += ["--", "--probe=mouse_probe"]
     timeout = 180 if name == "gutter" else 80
     with log.open("w") as output:
@@ -232,6 +233,8 @@ def run_case(watcher, engine, project, name, environment, log):
     observed = OBSERVATION.search(output)
     missing = [marker for marker in markers if marker not in output]
     runtime = None
+    if name == "mouse" and not re.search(r"^MOUSE_DRAG source=drag=1 .*dropped=payload@20,30->50,40$", output, re.M):
+        missing.append("exact drop in target Control coordinates")
     if name == "menu" and sorted(re.findall(r"^MENU_CASE (\w+)", output, re.M)) != [
         "ds_item", "ds_key", "nm_close", "nm_item", "nm_key", "nm_open"
     ]:

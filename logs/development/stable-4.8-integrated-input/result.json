@@ -1,0 +1,239 @@
+{
+  "base": "7b0b08bd01d1ad53404770a6fc64e6c26712884c",
+  "engine": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/macos_launchservices.py": "3770f3fb8b49d9f4138a7cf5e01513179e26690eb1c1f4ff7fc63a9ce5099dfe",
+    "parity/macos-passive/export_input.gd": "76a83464b4a6a6371bb3b74a2f735de62220b4b3885bcb2b57c42132e29c32ca",
+    "parity/macos_input_pair.py": "77b5936aaafe3807be08d8d6abe8300c226688062f72703d5cbf88e1fe47efce",
+    "test-project/scene/mouse_probe.gd": "93ece0b17cca4fb36b8e96b1d0f9e01958ef5fb79cc04334b9d06e2721c62703"
+  },
+  "editor_hashes": {
+    "Godot": "353a3e36ee1fc3c175af0a1c5bf4b14a940891f54d39fe195b4980c9bb7449f6",
+    "GodotMono": "fe3122bf9e471d8a30a9aac7061a5bee25b2c14f5c573cc2b442c945ba05967c"
+  },
+  "diff_sha256": "a89ed15e458105c445f9372a06c00ca4be656e3909e89b52c27b3b0ca5799d33",
+  "raw_sha256": "578fd96b541f62d52cf6a3744e0667a16c67e2fa1ec98f339bb98bb9f33b5dbd",
+  "apps": {
+    "engine_sha256": {
+      "debug": "4bc8f9533535107bc753cef4e30f1e7e29eb5797a71460c1d041c5cd2fd88527",
+      "release": "dd48c5cf2591912cd9c91254f2949e5533c9f9f3863fe6a8593885182c0d678a"
+    },
+    "products": {
+      "debug": {
+        "export_exit": 0,
+        "signature_exit": 0,
+        "engine_uuid": "AC9DEC5E-C988-48E7-9CA2-4D37C9349536",
+        "library_uuid": "89E8465E-30EB-3ACC-86E8-46B0351DE06C",
+        "artifact_matches": true,
+        "pck_sha256": "c3e450a48360e6dcee9af344648e78508fac837e17384ec8b0ab5b0e5736faf6",
+        "pck_bytes": 1367628,
+        "skipped_kt_sources": 428,
+        "passed": true,
+        "launch": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        },
+        "forward_plus": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        }
+      },
+      "release": {
+        "export_exit": 0,
+        "signature_exit": 0,
+        "engine_uuid": "CAA0425A-760A-43FD-AE18-B508EE6EB572",
+        "library_uuid": "D81B4A1B-3F61-3FA7-B67F-91E389B31647",
+        "artifact_matches": true,
+        "pck_sha256": "c3e450a48360e6dcee9af344648e78508fac837e17384ec8b0ab5b0e5736faf6",
+        "pck_bytes": 1367628,
+        "skipped_kt_sources": 428,
+        "passed": true,
+        "launch": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        },
+        "forward_plus": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        }
+      }
+    },
+    "template": {
+      "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+      "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+      "passive_zip_sha256": "ae1a7ee7ca852392bb6e31e90dab92ac52581ea3eec26b5e6627ebce785c0863"
+    },
+    "pck_matches": true,
+    "distinct_uuids": true,
+    "passed": true,
+    "same_input_frames": true
+  },
+  "pair": {
+    "passed": true,
+    "matched": true,
+    "runs": {
+      "kotlin-mobile": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      },
+      "kotlin-forward_plus": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      },
+      "csharp-mobile": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      },
+      "csharp-forward_plus": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      }
+    }
+  },
+  "export_matches_pair": true
+}

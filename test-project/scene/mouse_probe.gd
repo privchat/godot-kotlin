@@ -38,6 +38,8 @@ func _ready() -> void:
 	var dst := str(target.call("kotlin_drag_state"))
 	print("MOUSE_DRAG source=", src, " target=", dst)
 	_check(src.begins_with("drag=1 ") and dst.contains("dropped=payload@20,30->"), "the drag did not go Kotlin source → Kotlin target: %s / %s" % [src, dst])
+	if _passive_pointer():
+		_check(dst.ends_with("dropped=payload@20,30->50,40"), "drop missed the injected local point: %s" % dst)
 	await RenderingServer.frame_post_draw
 	var frame := get_viewport().get_texture().get_image()
 	var saved := frame.save_png("user://mouse_probe_frame.png") if frame != null else ERR_CANT_CREATE
@@ -66,7 +68,16 @@ func _control(at: Vector2) -> Control:
 func _window_point(control: Control, local: Vector2) -> Vector2:
 	return get_tree().root.get_final_transform() * (control.get_global_transform() * local)
 
-func _send(event: InputEvent) -> void:
+func _passive_pointer() -> bool:
+	return OS.get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1" \
+		and OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") == "1"
+
+func _send(event: InputEventMouse) -> void:
+	# _perform_drop reads get_local_mouse_position(). The background display driver only
+	# tracks explicit device 512 events addressed to this window.
+	if _passive_pointer():
+		event.device = 512
+		event.window_id = get_window().get_window_id()
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 	await get_tree().process_frame

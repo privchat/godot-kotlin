@@ -34,8 +34,9 @@ def require_passive_templates(engines):
     commit = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"][:9]
     expected = f"{release}.kotlin_passive.{commit}"
     for variant, engine in engines.items():
-        if PASSIVE.encode() not in engine.read_bytes():
-            raise ValueError(f"{variant} template lacks passive-window support")
+        data = engine.read_bytes()
+        if PASSIVE.encode() not in data or b"GODOT_KOTLIN_PASSIVE_POINTER" not in data:
+            raise ValueError(f"{variant} template lacks passive window or pointer support")
         version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
         if version != expected:
             raise ValueError(f"{variant} template version {version!r}, expected {expected!r}")
@@ -101,7 +102,20 @@ def verify_product(variant, app, engine, logs, export, expected_sources):
     return result
 
 
-def observe_bundle(variant, app, watcher, home, logs):
+def stage_input_probe(project):
+    # Only the exported qualification copy receives this optional extension.
+    mouse = project / "scene/mouse_probe.gd"
+    source = mouse.read_text()
+    marker = '\tprint("MOUSE_RESULT failures=", failures)'
+    if source.count(marker) != 1:
+        raise ValueError("Expected one mouse probe exit")
+    shutil.copy2(FIXTURES / "export_input.gd", project / "scene/export_input.gd")
+    call = ('\tvar integrated := await preload("res://scene/export_input.gd").new().run(get_tree().root)\n'
+            '\t_check(integrated, "Packaged keyboard or touch callback mismatch")\n')
+    mouse.write_text(source.replace(marker, call + marker))
+
+
+def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, method="mobile"):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -110,7 +124,7 @@ def observe_bundle(variant, app, watcher, home, logs):
                "--env", f"{PASSIVE}=1", "--env", "GODOT_KOTLIN_PASSIVE_POINTER=1",
                "--env", f"HOME={home}", "--env", f"CFFIXED_USER_HOME={home}", "--env", "GODOT_KOTLIN_PROBE=",
                "--args", "--disable-crash-handler", "--audio-driver", "Dummy", "--log-file", engine_log,
-               "--rendering-method", "mobile", "--rendering-driver", "metal", "--max-fps", "60",
+               "--rendering-method", method, "--rendering-driver", "metal", "--max-fps", "60",
                "--resolution", "960x540", "--quit-after", "1800", "--", "--probe=mouse_probe"]
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=45)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
@@ -133,17 +147,26 @@ def observe_bundle(variant, app, watcher, home, logs):
                       "PROBE_CLEANUP scene=mouse_probe failures=0")
     window = re.search(r"^MOUSE_WINDOW display=macOS .* focused=false$", output, re.M)
     click = re.search(r"^MOUSE_CLICK .* clicks=1 ", output, re.M)
-    drag = re.search(r"^MOUSE_DRAG source=drag=1 .*dropped=payload@20,30->", output, re.M)
-    metal = re.search(r"^Metal [^\r\n]*Forward Mobile[^\r\n]*Using Device[^\r\n]*$", output, re.M)
+    drag = re.search(r"^MOUSE_DRAG source=drag=1 .*dropped=payload@20,30->50,40$", output, re.M)
+    backend = "Forward Mobile" if method == "mobile" else "Forward+"
+    metal = re.search(rf"^Metal [^\r\n]*{re.escape(backend)}[^\r\n]*Using Device[^\r\n]*$", output, re.M)
     registered = "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
-    passed = (code == 0 and observation and registered and window and click and drag and metal and verdict == expected
+    integrated_hash = None
+    if integrated:
+        evidence = user / "export_input.png"
+        marker = "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true"
+        if output.splitlines().count(marker) == 1 and evidence.is_file() and evidence.stat().st_size > 1000:
+            shutil.copy2(evidence, logs / f"{variant}-input.png")
+            integrated_hash = sha256(evidence)
+    passed = (code == 0 and observation and observation.groups() == ("true", "true")
+              and (not integrated or integrated_hash) and registered and window and click and drag and metal and verdict == expected
               and all(line in output for line in expected_lines)
               and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
               and png.is_file() and png.stat().st_size > 1000)
     return {"passed": bool(passed), "launcher_exit": code, "window_observation": observation[0] if observation else None,
             "launchservices_window": registered, "metal": metal[0] if metal else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
-            "verdict": verdict, "frame_png_sha256": sha256(png) if png.is_file() else None}
+            "verdict": verdict, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
 
 
 def main():
@@ -151,6 +174,8 @@ def main():
     for variant in VARIANTS:
         parser.add_argument(f"--{variant}-engine", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
+    parser.add_argument("--integrated-input", action="store_true",
+                        help="Exercise the focus and subviewport patches in both Metal backends")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
@@ -166,6 +191,8 @@ def main():
         report["template"] = make_template(template, engines)
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
+        if args.integrated_input:
+            stage_input_probe(project)
         expected_sources = len(list((project / "scripts").glob("*.kt")))
         configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
         home = scratch / "export-home"
@@ -180,9 +207,16 @@ def main():
             if code == 0 and app.is_dir() and not dev.export_log_errors(export):
                 entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
                 if entry["passed"]:
-                    launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs)
+                    launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs,
+                                            integrated=args.integrated_input)
                     entry["launch"] = launch
                     entry["passed"] = launch["passed"]
+                    if args.integrated_input and launch["passed"]:
+                        name = f"{variant}-forward-plus"
+                        second = observe_bundle(name, app, watcher, scratch / f"{name}-home", logs,
+                                                integrated=True, method="forward_plus")
+                        entry["forward_plus"] = second
+                        entry["passed"] = second["passed"]
             report["products"][variant] = entry
         products = report["products"]
         report["pck_matches"] = ("pck_sha256" in products["debug"] and
@@ -192,6 +226,13 @@ def main():
                                        for key in ("engine_uuid", "library_uuid"))
         report["passed"] = (report["pck_matches"] and report["distinct_uuids"]
                             and all(product.get("passed") for product in products.values()))
+        if args.integrated_input:
+            report["same_input_frames"] = all(
+                products["debug"].get(backend, {}).get("input_frame_sha256") and
+                products["debug"][backend]["input_frame_sha256"] ==
+                products["release"].get(backend, {}).get("input_frame_sha256")
+                for backend in ("launch", "forward_plus"))
+            report["passed"] = report["passed"] and report["same_input_frames"]
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for variant, entry in report["products"].items():
         print(f"{variant}: {'passed' if entry.get('passed') else 'failed'}")

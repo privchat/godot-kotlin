@@ -2,6 +2,8 @@
 
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
+- 后台模板导出的 Debug 和 Release 应用已验证精确拖放落点、键盘失效路径回退及双指捕获，两个 Metal 后端与双语对照画面一致。 [应用窗口与官方模板证据](../logs/development/stable-4.8-integrated-input/README.md)
+
 - Kotlin 可在 Control 的 GUI 回调中区分多指触摸、拖动和取消，读取缩放位移与屏幕原始位移。可选引擎已验收子视口边缘捕获。 [双语验收](../logs/development/stable-4.8-subviewport-touch/README.md)
 
 - 可选引擎的子视口按实际渲染尺寸换算指针坐标。动态变更缩小倍数后，Kotlin 与 C# 在窗口边缘收到一致的焦点回调。 [后台窗口验收](../logs/development/stable-4.8-subviewport-stretch/README.md)
