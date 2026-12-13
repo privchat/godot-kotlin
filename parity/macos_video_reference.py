@@ -41,7 +41,7 @@ COMPOSITOR_FRAMES = {
 }
 COMPOSITOR_TRACE = ["COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
                     "COMPOSITOR_RESULT passed=true"]
-VIEWPORT_PIXELS = {
+BASE_VIEWPORT_PIXELS = {
     "red": ("ff0000ff", "32x24", "ff0000ff"),
     "frozen": ("ff0000ff", "32x24", "ff0000ff"),
     "green": ("00ff00ff", "32x24", "00ff00ff"),
@@ -51,6 +51,16 @@ VIEWPORT_PIXELS = {
     "recovered": ("ffff00ff", "48x36", "ffff00ff"),
     "detached": ("ffff00ff", "48x36", "000000ff"),
 }
+VIEWPORT_PIXELS = {
+    **BASE_VIEWPORT_PIXELS,
+    "split": ("ffff00ff", "48x36", "ffff00ff", "00ffffff"),
+    "independent": ("ff0000ff", "48x36", "ff0000ff", "00ffffff"),
+    "switched": ("00ffffff", "40x28", "00ffffff"),
+    "retired": ("00ffffff", "40x28", "00ffffff"),
+    "hud_only": ("ff00ffff", "40x28", "000000ff", "ff00ffff"),
+    "all_off": ("ff00ffff", "40x28", "000000ff"),
+}
+VIEWPORT_SWITCH = "VIEWPORT_SWITCH independent=true released=true"
 VIEWPORT_TRACE = [
     "VIEWPORT_SHARED config=true bound=true stable=true detached=true released=true",
     "VIEWPORT_RESULT passed=true",
@@ -202,7 +212,7 @@ def script_ownership(output):
     return {key: values.get(key) for key in counters}
 
 
-def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix):
+def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False):
     observation = OBSERVATION.search(output)
     device = prefixed(output, device_prefix)
     result = {"exit": exit_code, device_key: device,
@@ -336,17 +346,21 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images}
     if case == "viewport-target":
         behavior = prefixed(output, "VIEWPORT_SHARED ") + prefixed(output, "VIEWPORT_RESULT ")
-        fields = {step: f"target={target} size={size} left={sample} right={sample} matches=true"
-                  for step, (target, size, sample) in VIEWPORT_PIXELS.items()}
+        specs = BASE_VIEWPORT_PIXELS if legacy_viewport else VIEWPORT_PIXELS
+        fields = {step: f"target={target} size={size} left={left} right={right[0] if right else left} matches=true"
+                  for step, (target, size, left, *right) in specs.items()}
         frames, images = exact_frames(output, shot_dir, "VIEWPORT_GPU", fields)
         rendered = (len(frames) == len(images) == len(fields)
                     and images["red"] == images["frozen"]
                     and images["resized"] == images["retained"]
                     and images["cleared"] == images["detached"]
-                    and len({row["rgba"] for row in images.values()}) == 5)
+                    and (legacy_viewport or (images["switched"] == images["retired"]
+                                             and images["all_off"] == images["detached"]))
+                    and len({row["rgba"] for row in images.values()}) == (5 if legacy_viewport else 9))
         ownership = script_ownership(output) if kotlin else None
         lifetime = not kotlin or list(ownership.values()) == ["1", "1", "0", "0", "0"]
-        passed = bool(clean and behavior == VIEWPORT_TRACE and lifetime and (rendered if gpu else not frames))
+        switched = prefixed(output, "VIEWPORT_SWITCH ") == ([] if legacy_viewport else [VIEWPORT_SWITCH])
+        passed = bool(clean and switched and behavior == VIEWPORT_TRACE and lifetime and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images,
                 "kotlin_ledger": ownership}
     if case == "compositor-callback":
@@ -385,8 +399,8 @@ def main():
     if args.case == "xr-vrs-metal" and args.renderer != "mobile":
         parser.error("The XR Metal rate-map route uses Forward Mobile")
     opengl = args.renderer == "gl_compatibility"
-    if opengl and args.case not in {"animation-blank", "surface-material"}:
-        parser.error("OpenGL is enabled for animation-blank and surface-material")
+    if opengl and args.case not in {"animation-blank", "surface-material", "viewport-target"}:
+        parser.error("OpenGL is enabled for animation-blank, surface-material and viewport-target")
     driver, device_key, device_prefix = ("opengl3", "opengl_device", "OpenGL API ") if opengl else (
         "metal", "metal_device", "Metal ")
     logs = args.logs.resolve()

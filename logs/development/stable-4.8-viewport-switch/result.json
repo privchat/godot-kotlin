@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "frames": {
+    "mobile-safe": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "mobile-separate": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "forward_plus-safe": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "forward_plus-separate": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "gl_compatibility-safe": {
+      "csharp": 14,
+      "kotlin": 14
+    }
+  },
+  "checked_pixels": 130636800,
+  "library_uuids": {
+    "debug": "1FD29B51-A7A3-38AB-B6AA-DF239BCC0920",
+    "release": "78034572-273A-3015-86A3-6AD2763426AC"
+  },
+  "pck_sha256": "e4daec0e2ddd2c283add1a3ca16b017310815350ec542754a038705ab28bf2af",
+  "source_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/viewport-render-target/probe.gd": "cde08d233387629f7c9f607e0048e715bd9bc45713c2bb3809967c8405b3a7c7",
+    "parity/viewport-render-target/verify.py": "007bc868a5acf19cfe7bbe27c2826d8ac25107469f6208e991660e57c88c1bbc",
+    "parity/macos_video_reference.py": "359d207f56aaf51732cbc7ea788473f72012270be90c24c15bd550795febd514",
+    "parity/macos_launchservices.py": "efa570fe532bf7139452c861b67e6d3b60eed460ab45d2e919d6773420c124d0",
+    "parity/macos-passive/watch.swift": "79bed00cb8c017e542f58e991ebf32fc6f8e8388a3e01173d0bb9bd768684295",
+    "binding/src/scripts/kotlin/kotlin_viewport_render_target.kt": "10c74f00a267883972cb4daeeb6bea2ded3ac852bd09eaecd1ef52341f290bfe",
+    "parity/csharp-reference/scripts/ViewportRenderTargetReference.cs": "b7a05acc6fe12e81b688055b1712a7d7ad7f5456de13ca94977340b5f2600e32"
+  }
+}

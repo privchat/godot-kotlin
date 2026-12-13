@@ -30,6 +30,7 @@
 
 ## 最近已验收
 
+- [x] **P0-11／12 · 视口切换与 HUD 隔离**。双语核对两个独立视口、切换来源、释放旧视口及只解绑精灵。Metal 双后端、两种线程模式和双档应用通过，另验 OpenGL 安全线程。共 252 帧。[像素与应用交互](logs/development/stable-4.8-viewport-switch/README.md)
 - [x] **P0-04／07／11 · 单钩子场景还原**。工具脚本只提供还原值时跟随父场景，只判断普通 Int 可还原时与 C# 一样写回 0。两种场景均已核对原生点击、撤销重做、保存与修改父文件后的重载。[修复前后和图标差异](logs/development/stable-4.8-inspector-single/README.md)
 - [x] **P0-04／07／11 · 工具脚本原生还原**。修复工具脚本的默认还原抢先采用脚本初值，继承根和场内实例现在恢复父场景值。双语对照自定义还原、越界直接写入、撤销重做和父文件变更。[失败与修复证据](logs/development/stable-4.8-inspector-tool/README.md)
 - [x] **P0-04／07／11 · 继承场景和场内实例还原**。Int 与脚本枚举经原生还原后跟随父文件更新，独立速度覆盖不变。双语核对 112 个编辑状态、16 张 Metal 截图与 48 条游戏读数。[验收记录](logs/development/stable-4.8-inspector-inheritance/README.md)
