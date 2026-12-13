@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／P0-11／P0-12 · 双档应用内跨脚本换绑**。两档各通过点击拖放、四组 Metal 换绑及清理。40 帧核对双语参考与背景区域。[包内证据](logs/development/stable-4.8-script-rebind-apps/README.md)
+
 - [x] **P0-07／P0-11／P0-12 · 按钮跨脚本换绑**。双语同一按钮连续点击、错型替换、重绑和释放已验。八个后台 Metal 窗口与两个官方无头对照通过。[记录](logs/development/stable-4.8-script-rebind/README.md)
 
 - [x] **P0-07 · 按基类借用派生脚本**。同实例、错型、负索引、换绑与释放通过官方 C# 对照和双档导出。原先仅检查标记名的差异行已改为逐项核对完整值和次数。[证据](logs/development/stable-4.8-cross-script/README.md)

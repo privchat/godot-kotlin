@@ -1,0 +1,440 @@
+{
+  "engine_sha256": {
+    "debug": "636d491703ef32efaa28cbe54f85d66bbb4676613194090e1e5c9511221d1fc7",
+    "release": "e49a7af0335d625a949f73ffa17ec6434caa502bc04005ee7d2023fe3c0ce1c6"
+  },
+  "products": {
+    "debug": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "1EF9B0DB-33F2-4A3A-8C83-CBE456703926",
+      "library_uuid": "8AAB209F-55F1-33E8-BDDA-EB99E618345B",
+      "artifact_matches": true,
+      "pck_sha256": "0080530e2406dc6d88829a5633547086160dbfbf7d86470c09a49941bf2ea1e5",
+      "pck_bytes": 1368944,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "graph_frames": {},
+        "texture_frames": {},
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": null,
+        "input_frame_sha256": null,
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "desktop_changes": []
+      },
+      "rebind": {
+        "mobile-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        },
+        "mobile-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        },
+        "forward_plus-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        },
+        "forward_plus-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        }
+      }
+    },
+    "release": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "516288CF-91D4-45C0-A0DB-C8D6A8C0729B",
+      "library_uuid": "07E86885-F27F-34AE-AD15-D8F6934F9DCE",
+      "artifact_matches": true,
+      "pck_sha256": "0080530e2406dc6d88829a5633547086160dbfbf7d86470c09a49941bf2ea1e5",
+      "pck_bytes": 1368944,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "graph_frames": {},
+        "texture_frames": {},
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": null,
+        "input_frame_sha256": null,
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "desktop_changes": []
+      },
+      "rebind": {
+        "mobile-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        },
+        "mobile-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        },
+        "forward_plus-safe": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        },
+        "forward_plus-separate": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "derived.png": "3b4469a277a67aa197f51d117a53519270cd0f91c48d757d13269c707e2bb882",
+            "repeat.png": "19f580b0cc4183a4c3c021d32a1ffa6d352d60c16589f828cdb2f074b26a58c9",
+            "wrong.png": "a3a0eb8f18bc9ee48ad4a2d2214698ae19ae0e541d634292af7254d1892d57e3",
+            "rebound.png": "b2af72dee60d645c238f04e692974510c05dad8244cbf048718785357fb831f5",
+            "freed.png": "8415744ecde594439fbd4357bd33ad814e4c4657e60029195c19dba4844485e3"
+          },
+          "trace": [
+            "BORROW_UI step=derived answer=target attacks for 15 hits=1",
+            "BORROW_UI step=repeat answer=target attacks for 15 hits=2",
+            "BORROW_UI step=wrong answer=missing hits=-1",
+            "BORROW_UI step=rebound answer=target attacks for 24 hits=1",
+            "BORROW_UI step=freed answer=missing hits=-2",
+            "BORROW_UI_INPUT clicks=5 outside=0 pixels=true",
+            "BORROW_UI_RESULT passed=true released=true"
+          ],
+          "frame_mismatches": {},
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "rebind_probe"
+          },
+          "desktop_changes": []
+        }
+      }
+    }
+  },
+  "template": {
+    "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+    "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+    "passive_zip_sha256": "9db24a6c913df2e91291ee4538ee1cfcdc7b592baee618ad0b6522974c514172"
+  },
+  "pck_matches": true,
+  "distinct_uuids": true,
+  "passed": true
+}

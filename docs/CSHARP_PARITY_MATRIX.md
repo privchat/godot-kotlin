@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 2.11 跨脚本换绑的应用入口 | 可选模板 Debug 与 Release 从 LaunchServices 启动，单击、拖放和换绑通过。40 张画面按后端与线程对照可选 .NET 参考，七项清理归零。[包内结果](../logs/development/stable-4.8-script-rebind-apps/README.md) |
 | 2.11 按钮调用派生脚本 | 官方双语无头信号与可选 Metal 窗口实测。五步交互、两种渲染线程、两个后端共 40 帧相符。实体指针与该场景的正式发行包未验。[结果](../logs/development/stable-4.8-script-rebind/README.md) |
 | 2.11 跨脚本借用与官方对照 | 基类、派生类、路径和负索引取回同一实例。错型异常按语义归一，换绑和释放均复验。该场景 15 行相同。36 个场景合计 340 行相同、31 行有明确差异，另有 209 组专项通过。[实测及范围](../logs/development/stable-4.8-cross-script/README.md) |
 | 官方 4.8-stable 全量无头 | 八步连续通过。双档各 65 项，36 个共享探针和 209 组专项通过。14 个共享探针有 33 行已知语言差异，仍需区分运行时语义和元数据。[记录](../logs/development/stable-4.8-main-ci/README.md) |

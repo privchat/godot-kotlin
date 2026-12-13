@@ -1,0 +1,81 @@
+"""Read the archived language pair and compare native packaged input and frames."""
+from io import BytesIO
+import hashlib
+import json
+import re
+import shutil
+from zipfile import ZipFile
+
+from PIL import Image
+
+import dev
+from macos_passive import OBSERVATION, ROOT, sha256
+
+STEPS = ("derived", "repeat", "wrong", "rebound", "freed")
+
+
+def references(directory):
+    report = json.loads((directory / "result.json").read_text())
+    commit = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
+    if not (report["passed"] and report["same_language_frames"] and report["engine_commit"] == commit
+            and report["kotlin_dylib_sha256"] == sha256(dev.DEPLOYED)):
+        raise ValueError("Run script-rebind with the current Debug deployment first")
+    result = {}
+    with ZipFile(directory / "evidence.zip") as archive:
+        if json.loads(archive.read("result.json")) != report:
+            raise ValueError("The paired report and archive differ")
+        for backend in ("mobile", "forward_plus"):
+            for thread in ("safe", "separate"):
+                key = backend + "-" + thread
+                a, b = [f"{thread}-{lang}-{backend}" for lang in ("kotlin", "csharp")]
+                kt, cs = (report["runs"][name] for name in (a, b))
+                if not (kt["passed"] and cs["passed"] and kt["screenshots"] == cs["screenshots"]
+                        and kt["trace"] == cs["trace"] and len(cs["trace"]) == 7):
+                    raise ValueError(f"Missing language agreement for {key}")
+                frames = {}
+                for step in STEPS:
+                    file = step + ".png"
+                    data = archive.read(b + "/" + file)
+                    if hashlib.sha256(data).hexdigest() != cs["screenshots"][file]:
+                        raise ValueError(f"Invalid reference {b}/{file}")
+                    image = Image.open(BytesIO(data)).convert("RGB")
+                    if image.size != (480, 260):
+                        raise ValueError("Unexpected reference canvas")
+                    # The exported project is larger, with the same 1:1 top-left layout.
+                    canvas = Image.new("RGB", (960, 540), image.getpixel((479, 259)))
+                    canvas.paste(image)
+                    frames[file] = canvas.tobytes()
+                result[key] = (cs["trace"], frames)
+    return result
+
+
+def observe(reference, variant, method, home, logs, code, observed, output, diagnostics):
+    trace, expected = reference
+    actual = [line for line in output.splitlines() if line.startswith("BORROW_UI")]
+    frames, errors = {}, {}
+    for file, pixels in expected.items():
+        image_path = home / file
+        if image_path.is_file():
+            shutil.copy2(image_path, logs / f"{variant}-{file}")
+            image = Image.open(image_path).convert("RGB")
+            frames[file] = sha256(image_path)
+            if image.size != (960, 540) or image.tobytes() != pixels:
+                errors[file] = list(image.size)
+    observation = OBSERVATION.search(observed)
+    renderer = "Forward Mobile" if method == "mobile" else "Forward+"
+    path = dev.project_user_dir(home) / "probe-result.json"
+    verdict = json.loads(path.read_text()) if path.is_file() else None
+    if path.is_file():
+        shutil.copy2(path, logs / f"{variant}-probe-result.json")
+    clean = {"scene": "rebind_probe", "failures": 0, "platform": "macOS", "arm64": True,
+             "callables_balanced": True, "cleanup": dict.fromkeys(dev.CLEANUP_CELLS, 0)}
+    valid = bool(code == 0 and observation and "PROBE_REQUEST channel=argv scene=rebind_probe" in output
+                 and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
+                 and "PROBE_CLEANUP scene=rebind_probe failures=0" in output and verdict == clean
+                 and f" - {renderer} - Using Device" in output and "Metal " in output and actual == trace
+                 and not errors and frames.keys() == expected.keys() and len(set(frames.values())) == 5
+                 and not re.search(r"ERROR:|leaked at exit|Leaked instance", output + diagnostics, re.I))
+    changed = valid and observation.groups() != ("true", "true")
+    return {"passed": valid and not changed, "desktop_changed_only": changed, "launcher_exit": code,
+            "window": observation[0] if observation else None, "frames": frames, "trace": actual,
+            "frame_mismatches": errors, "verdict": verdict}

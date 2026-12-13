@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **应用内脚本替换**。可选模板 Debug 与 Release 已验证连续点击、错型拒绝、重新绑定和释放。两种 Metal 后端与两种渲染线程均通过[窗口与像素复核](../logs/development/stable-4.8-script-rebind-apps/README.md)。
+
 - **按钮触发跨脚本调用**。连续命中保留状态，错型和已释放目标拒绝调用，挂回派生脚本后使用新实例。可选后台引擎已实测 [Metal 双语画面](../logs/development/stable-4.8-script-rebind/README.md)。
 
 - **4.8-stable 跨脚本访问**。使用 `node.asScriptOrNull<T>()`、`getScriptNode<T>(path)`、`getScriptChild<T>(-1)` 及可空形式取回当前脚本。支持派生类向基类借用。脚本替换后应重新查询。[官方双语与导出实测](../logs/development/stable-4.8-cross-script/README.md)

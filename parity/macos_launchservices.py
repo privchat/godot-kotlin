@@ -159,6 +159,11 @@ def stage_tree_probe(project, folder, name):
     probe = (ROOT / "parity" / folder / "probe.gd").read_text()
     probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
     probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
+    if name == "rebind_probe":
+        stop = "get_tree().quit("
+        if probe.count(stop) != 1:
+            raise ValueError("Unexpected script-rebind lifecycle")
+        probe = probe.replace(stop, 'preload("res://scene/probe_result.gd").finish(get_tree(), "rebind_probe", ')
     (project / f"scene/{name}.gd").write_text(probe)
     (project / f"scene/{name}.tscn").write_text(
         f'[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scene/{name}.gd" id="1"]\n'
@@ -188,7 +193,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
 
 
 def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False,
-                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None, viewport=None):
+                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None, viewport=None, rebind=None):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -205,14 +210,24 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if viewport:
         command[-1] = "--probe=viewport_probe"
         command[command.index("--args"):command.index("--args")] = ["--env", f"GODOT_KOTLIN_SHOT_DIR={home}"]
-    if compute or viewport:
+    if rebind:
+        command[-1] = "--probe=rebind_probe"
+        command[command.index("--args"):command.index("--args")] = ["--env", f"BORROW_UI_LOGS={home}"]
+    if compute or viewport or rebind:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
-    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=45)
+    quiet = rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
+    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=80 if quiet else 45,
+                         env=dict(os.environ, GODOT_KOTLIN_WAIT_QUIET="1") if quiet else None)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
     marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
+    if rebind:
+        marker = "BORROW_UI_RESULT"
     if marker not in output and engine_log.exists():
         output = engine_log.read_text(errors="replace")
     diagnostics = stderr.read_text(errors="replace") if stderr.exists() else ""
+    if rebind:
+        from rebind_products import observe
+        return observe(rebind, variant, method, home, logs, code, observed, output, diagnostics)
     if viewport:
         from macos_video_reference import BAD_OUTPUT, outcome, VIEWPORT_PIXELS
 
@@ -340,7 +355,12 @@ def main():
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     parser.add_argument("--shortcut-tooltip", type=Path, help="Also run the exported button probe against a paired reference JSON")
     parser.add_argument("--viewport-target", type=Path, help="Compare packaged SubViewport frames with four ref-<backend>-<thread> runs")
+    parser.add_argument("--script-rebind", type=Path, help="Compare both apps with archived script-rebind references")
     args = parser.parse_args()
+    rebind = {}
+    if args.script_rebind:
+        from rebind_products import references
+        rebind = references(args.script_rebind)
     viewport = {}
     if args.viewport_target:
         for backend in ("mobile", "forward_plus"):
@@ -386,6 +406,8 @@ def main():
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
+        if rebind:
+            stage_tree_probe(project, "script-rebind", "rebind_probe")
         if shortcut:
             stage_tree_probe(project, "shortcut-tooltip", "shortcut_probe")
         if viewport:
@@ -423,6 +445,15 @@ def main():
                             observed = observe_bundle(name, app, watcher, scratch / name, logs,
                                                       method=method, shortcut=shortcut)
                             entry["shortcut"][method] = observed
+                            entry["passed"] &= observed["passed"]
+                    if rebind and entry["passed"]:
+                        entry["rebind"] = {}
+                        for key, reference in rebind.items():
+                            method, mode = key.split("-")
+                            name = f"{variant}-rebind-{key}"
+                            observed = observe_bundle(name, app, watcher, scratch / name, logs,
+                                                      method=method, thread=mode, rebind=reference)
+                            entry["rebind"][key] = observed
                             entry["passed"] &= observed["passed"]
                     if viewport and entry["passed"]:
                         entry["viewport"] = {}
