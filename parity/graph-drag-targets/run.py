@@ -21,4 +21,5 @@ if __name__ == "__main__":
         Path(__file__).with_name("probe.gd"), control="GraphEdit drag",
         kotlin_fixture="kotlin_graph_drag_targets.kt", csharp_fixture="GraphDragTargetsReference.cs",
         marker=MARKER, before=BEFORE, after=AFTER, screenshots=FRAMES, before_screenshots=FRAMES,
+        helpers=(Path(__file__).with_name("drag.gd"),),
     ))

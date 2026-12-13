@@ -39,7 +39,7 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
 
 
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
-            before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None):
+            before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=()):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
@@ -64,6 +64,9 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
         scratch = Path(directory)
         resources = app / "Contents/Resources/GodotSharp"
         projects = stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, control)
+        for helper in helpers:
+            for project in projects.values():
+                shutil.copy2(helper, project / helper.name)
         home = scratch / "home"
         home.mkdir()
         env = dict(os.environ, HOME=str(home), DOTNET_CLI_HOME=str(home), DOTNET_ROOT=str(DOTNET.parent),
@@ -119,7 +122,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 # Only retry a clean, passive child if the surrounding desktop changed.
                 # Preserve all attempts, never retry activation, timeouts or probe failures.
                 attempts = []
-                for attempt in range(3 if official_traces is not None else 1):
+                for attempt in range(3):
                     code, output, _ = run(command, output_folder / "engine.log",
                                           env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=40)
                     window = OBSERVATION.search(output)

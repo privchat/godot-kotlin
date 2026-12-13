@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 可选引擎可组合编辑器预览、悬停提示和 GraphEdit 修复。Debug 和 Release 应用在两个 Metal 后端验证了拖线过程中目标失效与恢复。[组合验收](../logs/development/stable-4.8-interaction-profile/README.md)
+
 - 可选编辑器会在插件变更或重启后重新生成脚本提供的文件缩略图。同一注册期间可复用热缓存。已对照 C# 并复验 FileSystem 悬停和渐变像素。[验收](../logs/development/stable-4.8-preview-path/README.md)
 
 - 可选编辑器的预览插件重新启用后，同一已编辑资源和先前没有预览的资源都能重新生成图像。[双语对照](../logs/development/stable-4.8-preview-refresh/README.md)

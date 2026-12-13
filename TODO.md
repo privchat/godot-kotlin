@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／P0-11／P0-12 · 交互与 Metal 组合**。九组后台窗口对照通过。双档导出在两个 Metal 后端复验连线吸附、目标失效、纹理读回与释放。[窗口与导出证据](logs/development/stable-4.8-interaction-profile/README.md)
+
 - [x] **P0-07／P0-09／P0-12 · 文件资源预览**。可选编辑器修复脚本预览插件启停、重开后磁盘旧图与空结果残留，核对原生渐变、网格和 FileSystem 悬停。[对照与证据](logs/development/stable-4.8-preview-path/README.md)
 
 - [x] **P0-07／P0-12 · 资源预览插件重新启用**。修复可选编辑器中旧缩略图和空结果跨注册残留。双语在 Metal 两后端复验同一资源、撤销与热缓存。[修复前后证据](logs/development/stable-4.8-preview-refresh/README.md)

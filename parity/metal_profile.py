@@ -30,7 +30,21 @@ PATCHES = (
 )
 
 
-def compose(engine, *, editor_preview=False):
+# Apply dependent patches after the layout and hover paths they extend.
+INTERACTION_PATCHES = (
+    "item-list-tooltip-refresh",
+    "tree-tooltip-refresh",
+    "tab-menu-tooltip-refresh",
+    "rich-text-image-tooltip-refresh",
+    "rich-text-link-hover-refresh",
+    "graphedit-connection-hover-refresh",
+    "graphedit-suspended-connection-geometry",
+    "graphedit-drag-target-refresh",
+    "scene-tree-tooltip-refresh",
+)
+
+
+def compose(engine, *, editor_preview=False, interactions=False):
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     if lock["godot_release"] != "4.8-stable":
         raise ValueError("Requalify the Metal profile before changing the release")
@@ -65,6 +79,9 @@ def compose(engine, *, editor_preview=False):
             for name in ("editor-help-deferred-shutdown", "editor-preview-registration-cache",
                          "editor-preview-path-cache", "editor-gradient-preview-worker"):
                 run("apply", "--cached", "--whitespace=error-all", str(patches / (name + ".patch")))
+        if interactions:
+            for name in INTERACTION_PATCHES:
+                run("apply", "--cached", "--whitespace=error-all", str(patches / (name + ".patch")))
         run("diff", "--cached", "--check", commit)
         return run("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv",
                    "--src-prefix=a/", "--dst-prefix=b/", "--abbrev=10", commit)
@@ -75,7 +92,8 @@ if __name__ == "__main__":
     parser.add_argument("engine", type=Path, help="Local clone at the locked upstream commit")
     parser.add_argument("output", type=Path, help="New patch file, must not exist")
     parser.add_argument("--editor-preview", action="store_true", help="Include preview dispatch without test hooks")
+    parser.add_argument("--interactions", action="store_true", help="Include stationary tooltips and GraphEdit fixes")
     args = parser.parse_args()
-    patch = compose(args.engine, editor_preview=args.editor_preview)
+    patch = compose(args.engine, editor_preview=args.editor_preview, interactions=args.interactions)
     with args.output.open("xb") as stream:
         stream.write(patch)

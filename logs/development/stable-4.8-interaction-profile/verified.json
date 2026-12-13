@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "windows": {
+    "scene-tree-tooltip": 2,
+    "item-list-tooltip": 8,
+    "tree-tooltip": 8,
+    "tab-menu-tooltip": 8,
+    "rich-image-tooltip": 8,
+    "rich-link-hover": 8,
+    "graph-connection-hover": 8,
+    "graph-wire-lifecycle": 16,
+    "graph-drag-targets": 8
+  },
+  "application_instances": {
+    "debug": {
+      "instance_create": 9,
+      "instance_free": 9,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "pending_release": 0,
+      "owned_live": 0
+    },
+    "debug-forward-plus": {
+      "instance_create": 9,
+      "instance_free": 9,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "pending_release": 0,
+      "owned_live": 0
+    },
+    "release": {
+      "instance_create": 9,
+      "instance_free": 9,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "pending_release": 0,
+      "owned_live": 0
+    },
+    "release-forward-plus": {
+      "instance_create": 9,
+      "instance_free": 9,
+      "instances_alive": 0,
+      "script_refs_held": 0,
+      "pending_release": 0,
+      "owned_live": 0
+    }
+  },
+  "binaries": {
+    "before-kotlin": "96275d2863abce96a54a2dffff2eda766c42ee49eedb38629cc46fec22941372",
+    "before-csharp": "a1a17b815e339968a8bcd79009dcd3c2b81f40037da970d3cb95516831bac483",
+    "after-kotlin": "1734c4e7816efce4c0cf94fc555297d0b5edc9d45ddbbf177ebd645331d0d97e",
+    "after-csharp": "e33ec9405e396fce2df643d8aacb675f90280b2d5bfa7b9e0a99348ff744e4f9"
+  },
+  "templates": {
+    "debug": "b99a92a251df6f9a33023c568a9f1278ae8eef0854963701194572015ed7f2a0",
+    "release": "46b6396f98ff4971670a3c0a43bc2adb50d929b4dea988f09b89e8ecaa384c24"
+  },
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+}

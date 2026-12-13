@@ -107,7 +107,7 @@ MENU_TRACE = ("EXPORT_MENU baseline=true reordered=true suppressed=true opened=t
               "selected=true released=true hits=[11, 11, 11]")
 
 
-def stage_input_probe(project, *, menu=False, gpu=False):
+def stage_input_probe(project, *, menu=False, gpu=False, graph=False):
     # Only the exported qualification copy receives this optional extension.
     mouse = project / "scene/mouse_probe.gd"
     source = mouse.read_text()
@@ -135,10 +135,33 @@ def stage_input_probe(project, *, menu=False, gpu=False):
         call += ('\tvar gpu := await preload("res://scene/readback.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_rd_volume_readback.kt", "user://", false)\n'
                  '\t_check(gpu, "GPU texture readback mismatch")\n')
+    if graph:
+        shutil.copy2(ROOT / "parity/graph-drag-targets/drag.gd", project / "scene/drag.gd")
+        call += ('\tvar drag_ok := await preload("res://scene/drag.gd").new().run(get_tree().root, '
+                 '"res://scripts/kotlin_graph_drag_targets.kt", "user://", false)\n'
+                 '\t_check(drag_ok, "GraphEdit connection lifecycle mismatch")\n')
     mouse.write_text(source.replace(marker, call + marker))
 
 
-def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False, method="mobile"):
+def observe_bundle(variant, app, watcher, home, logs, **options):
+    # Preserve attempts separately. A retry requires a clean child, no activation
+    # and a measured desktop change. Never retry failed app behavior or a timeout.
+    attempts = []
+    for attempt in range(3):
+        folder = logs / f"{variant}-attempt-{attempt}"
+        folder.mkdir()
+        observation = _observe_once(variant, app, watcher, home.with_name(f"{home.name}-{attempt}"),
+                                    folder, **options)
+        if not observation.pop("desktop_changed_only") or attempt == 2:
+            for path in folder.iterdir():
+                path.rename(logs / path.name)
+            folder.rmdir()
+            observation["desktop_changes"] = attempts
+            return observation
+        attempts.append(folder.name)
+
+
+def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False, graph=False, method="mobile"):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -196,15 +219,26 @@ def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, menu=
                 textures[label] = sha256(frame)
     gpu_ok = (len(textures) == 2 and textures["partial"] == textures["complete"]
               and output.splitlines().count("RD_PARTIAL_RESULT passed=true") == 1)
-    passed = (code == 0 and (not gpu or gpu_ok) and (not menu or menu_hash) and observation and observation.groups() == ("true", "true")
+    graph_frames = {}
+    if graph:
+        for label in ("snapped", "departed"):
+            frame = user / f"{label}.png"
+            if frame.is_file() and frame.stat().st_size > 256:
+                shutil.copy2(frame, logs / f"{variant}-{label}.png")
+                graph_frames[label + ".png"] = sha256(frame)
+    graph_ok = (len(set(graph_frames.values())) == 2
+                and output.splitlines().count("GRAPH_DRAG_TARGET_RESULT passed=true released=true") == 1
+                and "DRAG MISMATCH" not in output)
+    passed = (code == 0 and (not graph or graph_ok) and (not gpu or gpu_ok) and (not menu or menu_hash) and observation
               and (not integrated or integrated_hash) and registered and window and click and drag and metal and verdict == expected
               and all(line in output for line in expected_lines)
               and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
               and png.is_file() and png.stat().st_size > 1000)
-    return {"passed": bool(passed), "launcher_exit": code, "window_observation": observation[0] if observation else None,
+    changed = bool(passed and observation.groups() != ("true", "true"))
+    return {"passed": bool(passed and not changed), "desktop_changed_only": changed, "launcher_exit": code, "window_observation": observation[0] if observation else None,
             "launchservices_window": registered, "metal": metal[0] if metal else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
-            "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
+            "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
 
 
 def main():
@@ -216,7 +250,9 @@ def main():
                         help="Exercise the focus and subviewport patches in both Metal backends")
     parser.add_argument("--menu-actions", action="store_true", help="Include same-title menu routing and integrated input")
     parser.add_argument("--gpu-readback", action="store_true", help="Include RD partial and complete mip chains")
+    parser.add_argument("--graph-drag", action="store_true", help="Include GraphEdit drag callbacks after GPU readback")
     args = parser.parse_args()
+    args.gpu_readback |= args.graph_drag
     args.menu_actions |= args.gpu_readback
     args.integrated_input |= args.menu_actions
     logs = args.logs.resolve()
@@ -234,7 +270,7 @@ def main():
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
-            stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback)
+            stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag)
         expected_sources = len(list((project / "scripts").glob("*.kt")))
         configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
         home = scratch / "export-home"
@@ -250,13 +286,13 @@ def main():
                 entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
                 if entry["passed"]:
                     launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs,
-                                            integrated=args.integrated_input, menu=args.menu_actions, gpu=args.gpu_readback)
+                                            integrated=args.integrated_input, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag)
                     entry["launch"] = launch
                     entry["passed"] = launch["passed"]
                     if args.integrated_input and launch["passed"]:
                         name = f"{variant}-forward-plus"
                         second = observe_bundle(name, app, watcher, scratch / f"{name}-home", logs,
-                                                integrated=True, menu=args.menu_actions, gpu=args.gpu_readback, method="forward_plus")
+                                                integrated=True, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, method="forward_plus")
                         entry["forward_plus"] = second
                         entry["passed"] = second["passed"]
             report["products"][variant] = entry
@@ -289,6 +325,12 @@ def main():
                 products["release"].get(backend, {}).get("texture_frames")
                 for backend in ("launch", "forward_plus"))
             report["passed"] = report["passed"] and report["same_texture_frames"]
+        if args.graph_drag:
+            report["same_graph_frames"] = all(
+                products["debug"].get(backend, {}).get("graph_frames") and
+                products["debug"][backend]["graph_frames"] == products["release"].get(backend, {}).get("graph_frames")
+                for backend in ("launch", "forward_plus"))
+            report["passed"] = bool(report["passed"] and report["same_graph_frames"])
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for variant, entry in report["products"].items():
         print(f"{variant}: {'passed' if entry.get('passed') else 'failed'}")
