@@ -1,0 +1,397 @@
+{
+  "base": "4d5fa8ef17d133a40cbbbf80b709de0796e0d563",
+  "baseline": {
+    "passed": false,
+    "matched": true,
+    "sha256": {
+      "kotlin-official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "kotlin-kotlin_passive": "1f09f8eac7bfd0d0db001b174b1f4036c45bf64aed607d9fa3c36853a149d83f",
+      "csharp-official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp-kotlin_passive": "f1eee74313b35ae619a784f15e7056a1dc0e6df4ea075b6411f584250d6738ec",
+      "binding": "bf07312f358a0b9b31f77f9232deb19104eda9abc93b76b78f86885609d13975"
+    },
+    "results": {
+      "kotlin-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=false deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "kotlin-mobile": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=false",
+          "PAIR_DISK generated=true cleared=false fresh=false calls=1",
+          "PAIR_RESULT passed=false registered=true deliveries=29 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      },
+      "kotlin-forward_plus": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=true",
+          "PAIR_DISK generated=false cleared=false fresh=false calls=0",
+          "PAIR_RESULT passed=false registered=true deliveries=29 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      },
+      "csharp-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=true deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "csharp-mobile": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=false",
+          "PAIR_DISK generated=true cleared=false fresh=false calls=1",
+          "PAIR_RESULT passed=false registered=true deliveries=29 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      },
+      "csharp-forward_plus": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=true",
+          "PAIR_DISK generated=false cleared=false fresh=false calls=0",
+          "PAIR_RESULT passed=false registered=true deliveries=29 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      }
+    }
+  },
+  "after": {
+    "passed": true,
+    "matched": true,
+    "sha256": {
+      "kotlin-official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "kotlin-kotlin_passive": "96275d2863abce96a54a2dffff2eda766c42ee49eedb38629cc46fec22941372",
+      "csharp-official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp-kotlin_passive": "a1a17b815e339968a8bcd79009dcd3c2b81f40037da970d3cb95516831bac483",
+      "binding": "bf07312f358a0b9b31f77f9232deb19104eda9abc93b76b78f86885609d13975"
+    },
+    "results": {
+      "kotlin-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=false deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "kotlin-mobile": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=false",
+          "PAIR_DISK generated=true cleared=true fresh=true calls=3",
+          "PAIR_GRADIENT delivered=32",
+          "PAIR_RESULT passed=true registered=true deliveries=61 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "gradient.png": "25c0365fc8a5d709e07443d6151790db5e0c469b558456c2bd61c8f9953f7a37",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "path-restored.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "path-added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "kotlin-forward_plus": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=true",
+          "PAIR_DISK generated=true cleared=true fresh=true calls=3",
+          "PAIR_GRADIENT delivered=32",
+          "PAIR_RESULT passed=true registered=true deliveries=61 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "gradient.png": "25c0365fc8a5d709e07443d6151790db5e0c469b558456c2bd61c8f9953f7a37",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "path-restored.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "path-added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "csharp-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=true deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "csharp-mobile": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=false",
+          "PAIR_DISK generated=true cleared=true fresh=true calls=3",
+          "PAIR_GRADIENT delivered=32",
+          "PAIR_RESULT passed=true registered=true deliveries=61 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "gradient.png": "25c0365fc8a5d709e07443d6151790db5e0c469b558456c2bd61c8f9953f7a37",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "path-restored.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "path-added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "csharp-forward_plus": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_INDEX prior=true",
+          "PAIR_DISK generated=true cleared=true fresh=true calls=3",
+          "PAIR_GRADIENT delivered=32",
+          "PAIR_RESULT passed=true registered=true deliveries=61 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "gradient.png": "25c0365fc8a5d709e07443d6151790db5e0c469b558456c2bd61c8f9953f7a37",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "path-restored.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "path-added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      }
+    }
+  },
+  "windows": {
+    "engine": "4.8.stable.kotlin_passive.6b1d9928d",
+    "engine_sha256": "96275d2863abce96a54a2dffff2eda766c42ee49eedb38629cc46fec22941372",
+    "patch_sha256": {
+      "macos-passive-window.patch": "ef6d61fcffa79c34e5ecf56f1f5dcd98d7a983aeea852c076ecf5abdd50962df",
+      "macos-passive-pointer.patch": "a5d08e4ddf257a56b10070017bad5ea06d27b3304aa1588b6e8a1abcd486af5b"
+    },
+    "base": "4d5fa8ef17d133a40cbbbf80b709de0796e0d563",
+    "cases": {
+      "preview": {
+        "passed": true,
+        "exit": 0,
+        "log": "preview.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-ee_gt2vl/preview",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "2400"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      },
+      "tooltip": {
+        "passed": true,
+        "exit": 0,
+        "log": "tooltip.log",
+        "argv": [
+          "--path",
+          "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-passive-ee_gt2vl/tooltip",
+          "--disable-crash-handler",
+          "--audio-driver",
+          "Dummy",
+          "--rendering-method",
+          "mobile",
+          "--rendering-driver",
+          "metal",
+          "--max-fps",
+          "60",
+          "--editor",
+          "--single-window",
+          "--quit-after",
+          "4800"
+        ],
+        "metal": true,
+        "missing": [],
+        "front_unchanged": true,
+        "pointer_unchanged": true
+      }
+    },
+    "passed": true
+  },
+  "unchanged_images": 40,
+  "paired_images": 26,
+  "gradient_requests": 128,
+  "archive_sha256": "c2b88e2e896c805eb987133080dfe3ad41690a4585a39587098d4000c7c0529f",
+  "inputs": {
+    "parity/csharp-reference/scripts/PreviewPixelsReference.cs": "867e67a4f750619575fd43f3586c44e5b0df507adf296b60bbb2fe3bb05e9a14",
+    "parity/editor-preview-pair/probe.gd": "6b846662e6f2cae547593d3e3ad8eef822c3c78a2e379a69f1c79e37f137d3c0",
+    "parity/editor_preview_pair.py": "1cc3ded441a2e20334e5726704f4352cbbd82de1510582349cd572343674d880",
+    "parity/macos_passive.py": "a17b18a969a2c1cc7585290954a32d14322bb76543a173dc37f7b94bc9b298d3",
+    "parity/metal_profile.py": "8b8cabf38c58df0ac21358b36337503d1c1f21c00000b9cd765931e74a80fc24",
+    "patches/godot-4.8-stable/.gitattributes": "30c1070be96d435881051d4dff84157f90a390c9e774e8ac5bacdf0294dc7757",
+    "patches/godot-4.8-stable/editor-gradient-preview-worker.patch": "39e3da0b641472f7d4eb549d7a0e305cc90d49fa4bf63efb5ef1255a69d23211",
+    "patches/godot-4.8-stable/editor-preview-path-cache.patch": "12bbce05347b3616d8db70e86db4ab69d6462c6e0b030a42a01d56274f7220fb",
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "test-project/scripts/kotlin_preview_metadata_generator.kt": "8d06ed76a59bba6d265d53c79ce532840f29c4cb412053a8d360e3663ed2898f"
+  }
+}

@@ -1,0 +1,219 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -148,7 +148,7 @@
+ 	erp->_thread();
+ }
+ 
+-void EditorResourcePreview::_preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata, uint64_t p_revision) {
++void EditorResourcePreview::_preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata, uint64_t p_revision, bool p_session_only) {
+ 	{
+ 		MutexLock lock(preview_mutex);
+ 
+@@ -166,19 +166,20 @@
+ 		item.preview = p_texture;
+ 		item.small_preview = p_small_texture;
+ 		item.last_hash = p_hash;
++		item.session_only = p_session_only;
+ 		item.modified_time = modified_time;
+ 		item.preview_metadata = p_metadata;
+ 
+ 		// A claimed request can finish after removal. Deliver it to its original
+-		// receiver without repopulating the new registry's edited-resource cache.
+-		if (!p_path.begins_with("ID:") || generator_revision == p_revision) {
++		// receiver without repopulating the new registry's preview cache.
++		if (generator_revision == p_revision) {
+ 			cache[p_path] = item;
+ 		}
+ 	}
+ 	p_callback.call_deferred(p_path, p_texture, p_small_texture);
+ }
+ 
+-void EditorResourcePreview::_generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, const QueueItem &p_item, const String &cache_base, Dictionary &p_metadata) {
++void EditorResourcePreview::_generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, QueueItem &p_item, const String &cache_base, Dictionary &p_metadata) {
+ 	String type;
+ 
+ 	uint64_t started_at = OS::get_singleton()->get_ticks_usec();
+@@ -223,6 +224,7 @@
+ 				continue;
+ 			}
+ 			active_generator = generator;
++			p_item.session_only = session_generators.has(generator->get_instance_id());
+ 		}
+ 
+ 		Ref<Texture2D> generated;
+@@ -301,7 +303,7 @@
+ 				modtime = MAX(modtime, FileAccess::get_modified_time(import_path));
+ 			}
+ 
+-			_write_preview_cache(f, thumbnail_size, has_small_texture, modtime, FileAccess::get_md5(p_item.path), p_metadata);
++			_write_preview_cache(f, thumbnail_size, has_small_texture, modtime, FileAccess::get_md5(p_item.path), p_metadata, p_item.session_only);
+ 		}
+ 	}
+ 
+@@ -312,8 +314,9 @@
+ 
+ const Dictionary EditorResourcePreview::get_preview_metadata(const String &p_path) const {
+ 	MutexLock lock(preview_mutex);
+-	ERR_FAIL_COND_V(!cache.has(p_path), Dictionary());
+-	return cache[p_path].preview_metadata;
++	// FileSystemDock may ask while a generator change has invalidated the entry.
++	const Item *item = cache.getptr(p_path);
++	return item ? item->preview_metadata : Dictionary();
+ }
+ 
+ void EditorResourcePreview::_iterate() {
+@@ -332,7 +335,7 @@
+ 	if (cached && (item.resource.is_null() || cached->last_hash == item.edited_hash)) {
+ 		Item cached_item = cache[item.path];
+ 		// Already has it because someone loaded it, just let it know it's ready.
+-		_preview_ready(item.path, cached_item.last_hash, cached_item.preview, cached_item.small_preview, item.callback, cached_item.preview_metadata, revision);
++		_preview_ready(item.path, cached_item.last_hash, cached_item.preview, cached_item.small_preview, item.callback, cached_item.preview_metadata, revision, cached_item.session_only);
+ 		preview_mutex.unlock();
+ 		return;
+ 	}
+@@ -347,7 +350,7 @@
+ 	if (item.resource.is_valid()) {
+ 		Dictionary preview_metadata;
+ 		_generate_preview(texture, small_texture, item, String(), preview_metadata);
+-		_preview_ready(item.path, item.edited_hash, texture, small_texture, item.callback, preview_metadata, revision);
++		_preview_ready(item.path, item.edited_hash, texture, small_texture, item.callback, preview_metadata, revision, item.session_only);
+ 		return;
+ 	}
+ 
+@@ -435,16 +438,18 @@
+ 			_generate_preview(texture, small_texture, item, cache_base, preview_metadata);
+ 		}
+ 	}
+-	_preview_ready(item.path, 0, texture, small_texture, item.callback, preview_metadata);
+-}
+-
+-void EditorResourcePreview::_write_preview_cache(Ref<FileAccess> p_file, int p_thumbnail_size, bool p_has_small_texture, uint64_t p_modified_time, const String &p_hash, const Dictionary &p_metadata) {
++	_preview_ready(item.path, 0, texture, small_texture, item.callback, preview_metadata, revision, item.session_only);
++}
++
++void EditorResourcePreview::_write_preview_cache(Ref<FileAccess> p_file, int p_thumbnail_size, bool p_has_small_texture, uint64_t p_modified_time, const String &p_hash, const Dictionary &p_metadata, bool p_session_only) {
+ 	p_file->store_line(itos(p_thumbnail_size));
+ 	p_file->store_line(itos(p_has_small_texture));
+ 	p_file->store_line(itos(p_modified_time));
+ 	p_file->store_line(p_hash);
+ 	p_file->store_line(VariantUtilityFunctions::var_to_str(p_metadata).replace_char('\n', ' '));
+-	p_file->store_line(itos(CURRENT_METADATA_VERSION));
++	// Script output has no durable generator identity. Preserve metadata for
++	// consumers, but never reuse these pixels across registry changes or restarts.
++	p_file->store_line(itos(p_session_only ? 0 : CURRENT_METADATA_VERSION));
+ }
+ 
+ void EditorResourcePreview::_read_preview_cache(Ref<FileAccess> p_file, int *r_thumbnail_size, bool *r_has_small_texture, uint64_t *r_modified_time, String *r_hash, Dictionary *r_metadata, bool *r_outdated) {
+@@ -583,29 +588,40 @@
+ 	p_callback.call(p_path, cached.preview, cached.small_preview);
+ }
+ 
+-void EditorResourcePreview::_invalidate_edited_previews_locked() {
++void EditorResourcePreview::_invalidate_generator_previews_locked() {
+ 	generator_revision++;
+ 	// Both positive and negative entries depend on the installed generators.
+-	// Leave the imported-file preview cache and disk timestamps untouched.
++	// Keep successful native file previews, which precede plugin generators.
+ 	for (auto it = cache.begin(); it != cache.end();) {
+ 		auto current = it;
+ 		++it;
+-		if (current->key.begins_with("ID:")) {
++		if (current->key.begins_with("ID:") || current->value.session_only || current->value.preview.is_null()) {
+ 			cache.remove(current);
+ 		}
+ 	}
++}
++
++void EditorResourcePreview::_add_session_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
++	ERR_FAIL_COND(p_generator.is_null());
++	MutexLock lock(preview_mutex);
++	session_generators.insert(p_generator->get_instance_id());
++	preview_generators.push_back(p_generator);
++	_invalidate_generator_previews_locked();
+ }
+ 
+ void EditorResourcePreview::add_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
+ 	MutexLock lock(preview_mutex);
+ 	preview_generators.push_back(p_generator);
+-	_invalidate_edited_previews_locked();
++	_invalidate_generator_previews_locked();
+ }
+ 
+ void EditorResourcePreview::remove_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
+ 	MutexLock lock(preview_mutex);
+-	if (preview_generators.erase(p_generator)) {
+-		_invalidate_edited_previews_locked();
++	if (p_generator.is_valid() && preview_generators.erase(p_generator)) {
++		if (!preview_generators.has(p_generator)) {
++			session_generators.erase(p_generator->get_instance_id());
++		}
++		_invalidate_generator_previews_locked();
+ 	}
+ }
+ 
+@@ -813,7 +829,7 @@
+ 		return false;
+ 	}
+ 	main_thread_generators.insert(id, MainThreadPreviewRegistration{ p_target, proxy, changed });
+-	add_preview_generator(proxy);
++	_add_session_generator(proxy);
+ 	return true;
+ }
+ 
+@@ -873,7 +889,7 @@
+ void EditorResourcePreview::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("queue_resource_preview", "path", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_resource_preview);
+ 	ClassDB::bind_method(D_METHOD("queue_edited_resource_preview", "resource", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_edited_resource_preview);
+-	ClassDB::bind_method(D_METHOD("add_preview_generator", "generator"), &EditorResourcePreview::add_preview_generator);
++	ClassDB::bind_method(D_METHOD("add_preview_generator", "generator"), &EditorResourcePreview::_add_session_generator);
+ 	ClassDB::bind_method(D_METHOD("remove_preview_generator", "generator"), &EditorResourcePreview::remove_preview_generator);
+ 	ClassDB::bind_method(D_METHOD("add_main_thread_preview_generator", "generator"), &EditorResourcePreview::add_main_thread_preview_generator);
+ 	ClassDB::bind_method(D_METHOD("remove_main_thread_preview_generator", "generator_id"), &EditorResourcePreview::remove_main_thread_preview_generator);
+--- a/editor/inspector/editor_resource_preview.h
++++ b/editor/inspector/editor_resource_preview.h
+@@ -77,12 +77,13 @@
+ class EditorResourcePreview : public Node {
+ 	GDCLASS(EditorResourcePreview, Node);
+ 
+-	static constexpr int CURRENT_METADATA_VERSION = 1; // Increment this number to invalidate all previews.
++	static constexpr int CURRENT_METADATA_VERSION = 2; // Increment this number to invalidate all previews.
+ 	inline static EditorResourcePreview *singleton = nullptr;
+ 
+ 	struct QueueItem {
+ 		Ref<Resource> resource;
+ 		uint32_t edited_hash = 0;
++		bool session_only = false;
+ 		String path;
+ 		Callable callback;
+ 	};
+@@ -100,15 +101,18 @@
+ 		Ref<Texture2D> small_preview;
+ 		Dictionary preview_metadata;
+ 		uint32_t last_hash = 0;
++		bool session_only = false;
+ 		uint64_t modified_time = 0;
+ 	};
+ 
+ 	HashMap<String, Item> cache;
++	HashSet<ObjectID> session_generators;
+ 	uint64_t generator_revision = 0;
+-	void _invalidate_edited_previews_locked();
++	void _add_session_generator(const Ref<EditorResourcePreviewGenerator> &p_generator);
++	void _invalidate_generator_previews_locked();
+ 
+-	void _preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata, uint64_t p_revision = 0);
+-	void _generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, const QueueItem &p_item, const String &cache_base, Dictionary &p_metadata);
++	void _preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata, uint64_t p_revision, bool p_session_only);
++	void _generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, QueueItem &p_item, const String &cache_base, Dictionary &p_metadata);
+ 
+ 	int small_thumbnail_size = -1;
+ 
+@@ -117,7 +121,7 @@
+ 	static void _idle_callback(); // For other rendering drivers (i.e., OpenGL).
+ 	void _iterate();
+ 
+-	void _write_preview_cache(Ref<FileAccess> p_file, int p_thumbnail_size, bool p_has_small_texture, uint64_t p_modified_time, const String &p_hash, const Dictionary &p_metadata);
++	void _write_preview_cache(Ref<FileAccess> p_file, int p_thumbnail_size, bool p_has_small_texture, uint64_t p_modified_time, const String &p_hash, const Dictionary &p_metadata, bool p_session_only = false);
+ 	void _read_preview_cache(Ref<FileAccess> p_file, int *r_thumbnail_size, bool *r_has_small_texture, uint64_t *r_modified_time, String *r_hash, Dictionary *r_metadata, bool *r_outdated);
+ 
+ 	// Protected by preview_mutex. An already claimed generator may finish after removal.

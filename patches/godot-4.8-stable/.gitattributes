@@ -1,1 +1,3 @@
 editor-preview-registration-cache.patch -whitespace
+editor-preview-path-cache.patch -whitespace
+editor-gradient-preview-worker.patch -whitespace

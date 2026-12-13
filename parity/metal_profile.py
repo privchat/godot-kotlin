@@ -62,7 +62,8 @@ def compose(engine, *, editor_preview=False):
                 # The third context line is an include added only by the test hooks.
                 context = ["-C2"] if patch.name == "editor-resource-preview-kotlin-default-small.patch" else []
                 run("apply", "--cached", "--whitespace=error-all", *context, str(patch))
-            for name in ("editor-help-deferred-shutdown", "editor-preview-registration-cache"):
+            for name in ("editor-help-deferred-shutdown", "editor-preview-registration-cache",
+                         "editor-preview-path-cache", "editor-gradient-preview-worker"):
                 run("apply", "--cached", "--whitespace=error-all", str(patches / (name + ".patch")))
         run("diff", "--cached", "--check", commit)
         return run("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv",

@@ -40,5 +40,18 @@ public partial class PreviewPixelsReference : EditorResourcePreviewGenerator
         return ImageTexture.CreateFromImage(image);
     }
 
+    private int paths;
+    public long preview_calls() => Volatile.Read(ref paths);
+
+    public override Texture2D _GenerateFromPath(string path, Vector2I size, Godot.Collections.Dictionary metadata)
+    {
+        Interlocked.Increment(ref paths);
+        metadata["kotlin_probe"] = "path";
+        metadata["caption"] = "Kotlin ✓ preview";
+        using var image = Image.CreateEmpty(8, 4, false, Image.Format.Rgba8);
+        image.Fill(new Color(0.2f, 0.5f, 0.8f, 1f));
+        return ImageTexture.CreateFromImage(image);
+    }
+
     public void release_reference() => Dispose();
 }

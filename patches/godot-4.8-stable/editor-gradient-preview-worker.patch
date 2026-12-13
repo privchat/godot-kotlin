@@ -1,0 +1,27 @@
+--- a/editor/inspector/editor_preview_plugins.cpp
++++ b/editor/inspector/editor_preview_plugins.cpp
+@@ -934,11 +934,19 @@
+ Ref<Texture2D> EditorGradientPreviewPlugin::generate(const Ref<Resource> &p_from, const Size2 &p_size, Dictionary &p_metadata) const {
+ 	Ref<Gradient> gradient = p_from;
+ 	if (gradient.is_valid()) {
+-		Ref<GradientTexture1D> ptex;
+-		ptex.instantiate();
+-		ptex->set_width(p_size.width * GRADIENT_PREVIEW_TEXTURE_SCALE_FACTOR * EDSCALE);
+-		ptex->set_gradient(gradient);
+-		return ImageTexture::create_from_image(ptex->get_image());
++		// The preview worker must not race a deferred GradientTexture1D update
++		// on the main thread, or read back a texture that is still being created.
++		const int width = CLAMP(int(p_size.width * GRADIENT_PREVIEW_TEXTURE_SCALE_FACTOR * EDSCALE), 1, 16384);
++		Ref<Image> image = Image::create_empty(width, 1, false, Image::FORMAT_RGBA8);
++		uint8_t *pixels = image->ptrw();
++		for (int i = 0; i < width; ++i) {
++			const Color color = gradient->get_color_at_offset(float(i) / MAX(width - 1, 1));
++			pixels[i * 4] = uint8_t(color.get_r8());
++			pixels[i * 4 + 1] = uint8_t(color.get_g8());
++			pixels[i * 4 + 2] = uint8_t(color.get_b8());
++			pixels[i * 4 + 3] = uint8_t(color.get_a8());
++		}
++		return ImageTexture::create_from_image(image);
+ 	}
+ 	return Ref<Texture2D>();
+ }

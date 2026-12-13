@@ -23,11 +23,18 @@ func _receive(key: String, texture: Texture2D, small: Texture2D, tag: String) ->
 
 func fetch(item: Resource, tag: String) -> Array:
 	service.queue_edited_resource_preview(item, self, &"_receive", tag)
+	return await wait_reply("ID:" + str(item.get_instance_id()), tag)
+
+func fetch_path(path: String, tag: String) -> Array:
+	service.queue_resource_preview(path, self, &"_receive", tag)
+	return await wait_reply(path, tag)
+
+func wait_reply(key: String, tag: String) -> Array:
 	var deadline := Time.get_ticks_msec() + 4000
 	while not replies.has(tag) and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	var result: Array = replies.get(tag, ["", null, null])
-	check(result[0] == "ID:" + str(item.get_instance_id()), "delivery " + tag)
+	check(result[0] == key, "delivery " + tag)
 	return result
 
 func draw_texture(texture: Texture2D, name_tag: String, padded: bool) -> void:
@@ -127,6 +134,88 @@ func replace_generator(kotlin: bool) -> void:
 		if fresh:
 			await draw_texture(row[1], tag, false)
 
+func verify_gradients() -> void:
+	# Unique files force generation even when another renderer has warmed the cache.
+	var requests := {}
+	for i in 32:
+		var path := "res://fixtures/ramp-%s-%s.tres" % [OS.get_process_id(), i]
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		check(file != null, "gradient fixture")
+		if file == null:
+			return
+		file.store_string('[gd_resource type="Gradient" format=3]\n\n[resource]\n')
+		file.close()
+		var tag := "ramp-%s" % i
+		requests[tag] = path
+		service.queue_resource_preview(path, self, &"_receive", tag)
+	var delivered := 0
+	for tag in requests:
+		var row := await wait_reply(requests[tag], tag)
+		if not (row[1] is ImageTexture and row[2] is ImageTexture):
+			check(false, "gradient delivery " + tag)
+			continue
+		var ramp: Image = row[1].get_image()
+		if ramp == null or ramp.get_height() != 1 or ramp.get_width() < 2:
+			check(false, "gradient dimensions")
+			continue
+		var correct := true
+		for x in ramp.get_width():
+			var pixel := ramp.get_pixel(x, 0)
+			var level := float(x) / (ramp.get_width() - 1)
+			if absf(pixel.r - level) > 0.004 or pixel.r != pixel.g or pixel.g != pixel.b or pixel.a != 1.0:
+				correct = false
+				break
+		check(correct, "gradient pixels " + tag)
+		if delivered == 0:
+			check(ramp.save_png(OS.get_environment("PAIR_LOGS").path_join("gradient.png")) == OK, "gradient capture")
+		if correct:
+			delivered += 1
+	print("PAIR_GRADIENT delivered=", delivered)
+
+func exercise_disk(kotlin: bool) -> void:
+	var native := "res://fixtures/gradient.tres"
+	var gradient := await fetch_path(native, "gradient")
+	check(gradient[1] is ImageTexture and gradient[2] is ImageTexture, "native preview")
+	var path := "res://fixtures/saved.tres"
+	var other := "res://fixtures/missing.tres"
+	var cache := EditorInterface.get_editor_paths().get_cache_dir()
+	var digest := ProjectSettings.globalize_path(path).md5_text()
+	var index := cache.path_join("resthumb-%s.txt" % digest)
+	generator = EditorResourcePreviewGenerator.new()
+	generator.set_script(load("res://scripts/kotlin_preview_metadata_generator.kt" if kotlin else SCRIPT))
+	var weak: WeakRef = weakref(generator)
+	print("PAIR_INDEX prior=", FileAccess.file_exists(index))
+	check(register(kotlin), "path registration")
+	var original := await fetch_path(path, "saved")
+	var hot := await fetch_path(path, "saved-hot")
+	var generated: bool = original[1] != null and hot == original and generator.call("preview_calls") == 1
+	var lines := FileAccess.get_file_as_string(index).split("\n")
+	var metadata: Variant = str_to_var(lines[4]) if lines.size() > 4 else null
+	check(metadata == {"kotlin_probe": "path", "caption": "Kotlin ✓ preview"}, "path metadata")
+	unregister(kotlin)
+	var removed := await fetch_path(path, "path-removed")
+	var blank := await fetch_path(other, "path-miss")
+	var cleared: bool = removed[1] == null and removed[2] == null and blank[1] == null
+	check(register(kotlin), "path registration restored")
+	var restored := await fetch_path(path, "path-restored")
+	var added := await fetch_path(other, "path-added")
+	var repeat := await fetch_path(path, "path-repeat")
+	var fresh: bool = restored[1] != null and restored[1] != original[1] and restored == repeat \
+			and added[1] != null and generator.call("preview_calls") == 3
+	var unchanged := await fetch_path(native, "gradient-hot")
+	check(gradient == unchanged, "native cache evicted")
+	print("PAIR_DISK generated=", generated, " cleared=", cleared, " fresh=", fresh, " calls=", generator.call("preview_calls"))
+	check(generated and cleared and fresh, "path registry cache")
+	if restored[1] and added[1]:
+		await draw_texture(restored[1], "path-restored", false)
+		await draw_texture(added[1], "path-added", false)
+	unregister(kotlin)
+	if not kotlin:
+		generator.call("release_reference")
+	generator = null
+	await get_tree().process_frame
+	check(weak.get_ref() == null, "path generator retained")
+
 func _run() -> void:
 	for frame in 15:
 		await get_tree().process_frame
@@ -159,6 +248,8 @@ func _run() -> void:
 	if not official:
 		var missing := await fetch(Resource.new(), "removed")
 		check(missing[1] == null and missing[2] == null, "generated after removal")
+		await exercise_disk(kotlin)
+		await verify_gradients()
 	for frame in 60:
 		await get_tree().process_frame
 	check(weak.get_ref() == null, "retained generator")

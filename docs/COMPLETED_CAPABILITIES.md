@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 可选编辑器会在插件变更或重启后重新生成脚本提供的文件缩略图。同一注册期间可复用热缓存。已对照 C# 并复验 FileSystem 悬停和渐变像素。[验收](../logs/development/stable-4.8-preview-path/README.md)
+
 - 可选编辑器的预览插件重新启用后，同一已编辑资源和先前没有预览的资源都能重新生成图像。[双语对照](../logs/development/stable-4.8-preview-refresh/README.md)
 
 - 可选 4.8-stable 编辑器能显示直接生成或自动缩放的资源预览小图，支持生成器拒绝和回退。Metal 双后端的像素与缓存行为已对照 C#。[运行记录](../logs/development/stable-4.8-preview-pair/README.md)

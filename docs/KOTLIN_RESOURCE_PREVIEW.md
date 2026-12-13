@@ -1,6 +1,8 @@
 # Kotlin 资源预览
 
-使用当前 `--editor-preview` 组合时，添加或移除生成器后，请重新调用 `queue_edited_resource_preview`。引擎会丢弃已编辑资源的旧预览和空结果。已接收的纹理不会自动替换，调用方应忽略旧请求的延迟交付。磁盘文件预览仍走独立缓存。[重启用与撤销验收](../logs/development/stable-4.8-preview-refresh/README.md)
+使用当前 `--editor-preview` 组合时，按路径调用 `queue_resource_preview` 可以刷新重新启用后的脚本缩略图。脚本磁盘元数据仍可读取，图像只在本次注册期间复用。首次升级时旧索引按需重建，之后成功的内置预览保留磁盘缓存。[缓存规则与验证](../logs/development/stable-4.8-preview-path/README.md)
+
+使用当前 `--editor-preview` 组合时，添加或移除生成器后，请重新调用 `queue_edited_resource_preview`。引擎会丢弃已编辑资源的旧预览和空结果。已接收的纹理不会自动替换，调用方应忽略旧请求的延迟交付。[重启用与撤销验收](../logs/development/stable-4.8-preview-refresh/README.md)
 
 在 Metal 组合中使用 `parity/metal_profile.py --editor-preview` 可加入预览代理，无需测试调度开关。常规组合默认不包含该入口。[双语预览的构建与复验](../logs/development/stable-4.8-preview-pair/README.md)
 

@@ -16,7 +16,7 @@ from passive_tooltip_matrix import stage
 
 PROBE = Path(__file__).with_name("editor-preview-pair") / "probe.gd"
 MODES = ("direct", "automatic", "refused", "fallback")
-FRAMES = {"replaced.png", "added.png", "undo-small.png"} | {m + ".png" for m in MODES} | {m + "-small.png" for m in MODES if m != "refused"}
+FRAMES = {"gradient.png", "path-restored.png", "path-added.png", "replaced.png", "added.png", "undo-small.png"} | {m + ".png" for m in MODES} | {m + "-small.png" for m in MODES if m != "refused"}
 
 
 def main():
@@ -45,6 +45,7 @@ def main():
         scratch = Path(directory).resolve()
         resources = apps["csharp"] / "Contents/Resources/GodotSharp"
         projects = stage(scratch, resources, PROBE, "kotlin_preview_generator.kt", "PreviewPixelsReference.cs", "Preview")
+        shutil.copy2(ROOT / "test-project/scripts/kotlin_preview_metadata_generator.kt", projects["kotlin"] / "scripts")
         digest["binding"] = sha256(projects["kotlin"] / BINDING)
         bundle = scratch / "managed.app/Contents"
         (bundle / "MacOS").mkdir(parents=True)
@@ -65,6 +66,12 @@ def main():
         subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
                         FIXTURES / "watch.swift", "-o", watcher], check=True)
         for lang, project in projects.items():
+            fixtures = project / "fixtures"
+            fixtures.mkdir()
+            (fixtures / ".gdignore").touch()
+            (fixtures / "gradient.tres").write_text('[gd_resource type="Gradient" format=3]\n\n[resource]\n')
+            for filename in ("saved.tres", "missing.tres"):
+                (fixtures / filename).write_text('[gd_resource type="Resource" format=3]\n\n[resource]\n')
             folder = project / "addons/preview_probe"
             folder.mkdir(parents=True)
             (project / "probe.gd").rename(folder / "probe.gd")
@@ -91,7 +98,7 @@ def main():
                     window = OBSERVATION.search(output)
                     if (not renderer or code or not window or window.groups() == ("true", "true")
                             or BAD_OUTPUT.search(output) or attempt == 2
-                            or "PAIR_RESULT passed=true registered=true deliveries=20 released=true" not in output):
+                            or "PAIR_RESULT passed=true registered=true deliveries=61 released=true" not in output):
                         break
                     archive = logs / f"{name}-desktop-change-{attempt}"
                     folder.rename(archive)
@@ -100,7 +107,7 @@ def main():
                 trace = [line for line in output.splitlines() if line.startswith("PAIR_")]
                 images = {p.name: sha256(p) for p in folder.glob("*.png")}
                 registered = "true" if renderer or lang == "csharp" else "false"
-                end = f"PAIR_RESULT passed=true registered={registered} deliveries={20 if renderer else 0} released=true"
+                end = f"PAIR_RESULT passed=true registered={registered} deliveries={61 if renderer else 0} released=true"
                 ok = bool(not code and not BAD_OUTPUT.search(output) and trace and trace[-1] == end)
                 if lang == "kotlin":
                     counters = next((line for line in output.splitlines() if "script counters:" in line), "")
@@ -109,13 +116,21 @@ def main():
                 if renderer:
                     ok = bool(ok and window and window.groups() == ("true", "true")
                               and f" - {renderer} - Using Device" in output and set(images) == FRAMES
-                              and [row.split()[1] for row in trace[:-3]] == list(MODES)
-                              and trace[-3:-1] == [f"PAIR_CYCLE {tag} cleared=true fresh=true cached=true"
+                              and len(trace) == 10 and trace[-2] == "PAIR_GRADIENT delivered=32"
+                              and trace[-4] == ("PAIR_INDEX prior=true" if method == "forward_plus" or attempts
+                                                 else "PAIR_INDEX prior=false")
+                              and trace[-3] == "PAIR_DISK generated=true cleared=true fresh=true calls=3"
+                              and [row.split()[1] for row in trace[:-6]] == list(MODES)
+                              and trace[-6:-4] == [f"PAIR_CYCLE {tag} cleared=true fresh=true cached=true"
                                                    for tag in ("replaced", "added")])
                 results[name] = dict(passed=ok, desktop_changes=attempts, exit=code, trace=trace, images=images, window=window[0] if window else None)
                 print(name, ok, flush=True)
-    matched = all(results["kotlin-" + method][key] == results["csharp-" + method][key]
-                  for method in ("mobile", "forward_plus") for key in ("trace", "images"))
+    def comparable(row):
+        # Desktop retries can turn a cold start into a warm one in only one language.
+        return row["images"], [line for line in row["trace"] if not line.startswith("PAIR_INDEX ")]
+
+    matched = all(comparable(results["kotlin-" + method]) == comparable(results["csharp-" + method])
+                  for method in ("mobile", "forward_plus"))
     passed = matched and all(row["passed"] for row in results.values())
     (logs / "result.json").write_text(json.dumps(dict(passed=passed, matched=matched, sha256=digest,
                                                     results=results), indent=2) + "\n")

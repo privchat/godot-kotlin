@@ -331,11 +331,20 @@ def main():
     version = subprocess.check_output([str(engine), "--headless", "--version"], text=True).strip()
     expected = lock["godot_release"].replace("-", ".") + ".kotlin_passive." + lock["engine_commit"][:9]
     image = engine.read_bytes()
-    if version != expected or any(witness not in image for witness in
-                                  (PASSIVE.encode(), b"GODOT_KOTLIN_PREVIEW_WAIT_FILE", b"GODOT_KOTLIN_PASSIVE_POINTER")):
+    # The wait trace is only used by the forced shutdown test. A production
+    # preview profile can run normal preview and tooltip cases without that hook.
+    required = [PASSIVE.encode(), b"GODOT_KOTLIN_PASSIVE_POINTER"]
+    if not args.case or "preview-stop" in args.case:
+        required.append(b"GODOT_KOTLIN_PREVIEW_WAIT_FILE")
+    patches = [patch for patch in PATCHES if patch.name != "resource-preview-wait-trace.patch"
+               or b"GODOT_KOTLIN_PREVIEW_WAIT_FILE" in image]
+    missing = [marker.decode() for marker in required if marker not in image]
+    if missing:
+        raise SystemExit(f"Missing required engine markers: {', '.join(missing)}")
+    if version != expected:
         raise SystemExit(f"Expected passive engine {expected}, found {version}")
     args.logs.mkdir(parents=True, exist_ok=True)
-    report = {"engine": version, "engine_sha256": sha256(engine), "patch_sha256": {patch.name: sha256(patch) for patch in PATCHES},
+    report = {"engine": version, "engine_sha256": sha256(engine), "patch_sha256": {patch.name: sha256(patch) for patch in patches},
               "base": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
               "cases": {}}
     with tempfile.TemporaryDirectory(prefix="godot-passive-") as temporary:
