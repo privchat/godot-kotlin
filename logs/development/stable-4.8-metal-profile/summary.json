@@ -1,0 +1,145 @@
+{
+  "base": "bd2ffe009a3fc6384894637dd6a36d664ecc4a81",
+  "lock": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+  "profile": "dd99a97944ed48ce83e00797d24b31519c57799f3369f249fc9a1abb38925c91",
+  "binaries": {
+    "kotlin": "e1712c3b12dfb20778362e4048e6dd870542d173d4649420de508fdc895c7f93",
+    "csharp": "0851d8c082b9772ece2e687bc279184d69580f7d89df41f042c19a0f547de1b4"
+  },
+  "counts": {
+    "control_window": 52,
+    "combined_window": 70,
+    "official_headless": 16
+  },
+  "runs": {
+    "rd-texture-material": {
+      "exit": 0,
+      "counts": {
+        "control_window": 8,
+        "combined_window": 8
+      },
+      "report": "ad169e74b0e8a8a8aad7a4b4945e42007149f706d191b46f95c24ffac8f66771"
+    },
+    "rd-texture-bridge": {
+      "exit": 0,
+      "counts": {
+        "control_window": 8,
+        "combined_window": 8
+      },
+      "report": "d49c6ff52a31a5026a843a63ab087613f7ec1066e3de5d753f58e129379006ea"
+    },
+    "rd-texture-validation": {
+      "exit": 0,
+      "counts": {
+        "control_window": 8,
+        "combined_window": 8
+      },
+      "report": "34aa4f4bad6e533ad06ac3c112aea36cfab3d3673625b41a3d65d06f3c193c89"
+    },
+    "xr-vrs-metal-mobile": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "fd251f6baf991bf616f1682d046d42ce18fddf4e5ddf7c1de7ada962ec17ef4b"
+    },
+    "rd-volume-readback": {
+      "exit": 0,
+      "counts": {
+        "control_window": 8,
+        "combined_window": 8
+      },
+      "report": "377fe2348b112849c7b6cb8042c6d921312f8e73fe158ab94f1cb046c2b5ac1b"
+    },
+    "render-texture-mobile": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "db9649dcb9efeefc89d627eac939a2b8e8671566d5c408a71cca4f557fb430c7"
+    },
+    "render-texture-forward_plus": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "5a255e1378f01ecb9c094dbb0786158a38336b0dc73fcff94662f87bfba5ac8b"
+    },
+    "rd-image-readback": {
+      "exit": 0,
+      "counts": {
+        "control_window": 8,
+        "combined_window": 8
+      },
+      "report": "9c5506f58d3e8ba77157d9058df4606b767ed383e97eae27ad115c7e6127858c"
+    },
+    "animation-blank-mobile": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "eb3ec62ebb90bc0f1507ffddedc1f40db6d9e83e2b77377ec1ed4c9689690147"
+    },
+    "animation-blank-forward_plus": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "0378587630bda9566ade01350ce48945c805e4aa203b693442eff37220e9a97f"
+    },
+    "rd-partial-mips": {
+      "exit": 0,
+      "counts": {
+        "control_window": 8,
+        "combined_window": 8
+      },
+      "report": "240429c6c9a7292434715292ad1e48ce7fcdc31279e5c29f17cff941821db688"
+    },
+    "compositor-callback-mobile": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "fc3633e898c9cf3fa100603d7dc96a170f67d23faac4958d73c2ec541c8f8b26"
+    },
+    "compositor-callback-forward_plus": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 2,
+        "combined_window": 2
+      },
+      "report": "23472c7851f49328a5c08dc6447bdcdbd97eb21184fc7593971acf8d70a0afaa"
+    },
+    "texture-async-mip-readback": {
+      "exit": 0,
+      "counts": {
+        "control_window": 4,
+        "combined_window": 4
+      },
+      "report": "124ccd3c3c5ce28be1b218d5ba8dbdba18e12506a44b8d07307503cd0c41fc73"
+    },
+    "video-mobile": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 1,
+        "combined_window": 2
+      },
+      "report": "95a173e4d31323f4f0c66a7d6aec17a25c432af95f4dbec2c00df36374de3cbe"
+    },
+    "video-forward_plus": {
+      "exit": 0,
+      "counts": {
+        "official_headless": 1,
+        "combined_window": 2
+      },
+      "report": "3d863a071b2624a7dfc9fc6e795bbfca97495a638839d476a977762638794574"
+    }
+  },
+  "archive": "6aa4085d1b20ee61a4877db7871826065dee6a5fee7d3f5d04154a1d8cb96057"
+}

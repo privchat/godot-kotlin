@@ -2,6 +2,8 @@
 
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
+- 可用 [Metal 补丁组合工具](../parity/metal_profile.py) 为普通版、Mono 和双档模板生成一致的锁定源码差异。后台应用的菜单操作和二维及数组纹理读回可在同一窗口验收。[GPU 与导出记录](../logs/development/stable-4.8-metal-profile/README.md)
+
 - 在可选后台模板的 Debug／Release 应用内，快捷键跳过禁用和隐藏项，点击菜单触发正确动作，销毁后无残留回调。拖放、子视口和菜单画面已对照双语参考程序。[菜单动作回归](../logs/development/stable-4.8-menu-actions/README.md)
 
 - 可选游戏引擎补丁让同名菜单重排后仍保留各自的提示、隐藏和禁用状态。指针静止时，更新、隐藏、重排或移除当前项会重新命中并刷新提示。[官方对照和窗口回归](../logs/development/stable-4.8-menu-bar-tooltip/README.md)

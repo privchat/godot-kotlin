@@ -10,7 +10,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify(directory):
+def verify(directory, *, gpu=False):
     def report(name):
         return json.loads((directory / name / "result.json").read_text())
 
@@ -20,6 +20,10 @@ def verify(directory):
     frames = {"mouse_probe_frame.png": ("frame", "frame_png_sha256"),
               "export_input.png": ("input", "input_frame_sha256"),
               "export_menu.png": ("menu", "menu_frame_sha256")}
+    if gpu:
+        rd = report("rd-partial-mips")
+        if not (rd["passed"] and rd["same_language_frames"] and apps["same_texture_frames"]):
+            raise ValueError("Missing RD acceptance in a reference or app")
     result = {}
     for method, slot, suffix in (("mobile", "launch", ""), ("forward_plus", "forward_plus", "-forward-plus")):
         expected = fixed["runs"]["kotlin-" + method]["frames"]
@@ -57,10 +61,25 @@ def verify(directory):
                     and ledger["instances_alive"] == ledger["owned_live"] == 0):
                 raise ValueError(f"{name}: unexpected cleanup {ledger}")
             result[name] = dict(frames=expected, ledger=ledger)
+            if gpu:
+                for label in ("partial", "complete"):
+                    actual = digest(directory / "apps" / f"{name}-{label}.png")
+                    if actual != launch["texture_frames"][label]:
+                        raise ValueError(f"{name}: {label} app frame mismatch")
+                    for language in ("kotlin", "csharp"):
+                        for mode in ("safe", "separate"):
+                            ref = f"after-{language}-{method}-{mode}"
+                            frame = label + ".png"
+                            if (not rd["runs"][ref]["passed"] or actual != rd["runs"][ref]["frames"][frame]
+                                    or actual != digest(directory / "rd-partial-mips" / ref / frame)):
+                                raise ValueError(f"{name}: {label} differs from {ref}")
+                result[name]["textures"] = launch["texture_frames"]
     return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Parent of before, pair and apps log directories")
-    print(json.dumps(verify(parser.parse_args().directory), indent=2))
+    parser.add_argument("--gpu-readback", action="store_true", help="Also compare both mip frames with rd-partial-mips")
+    args = parser.parse_args()
+    print(json.dumps(verify(args.directory, gpu=args.gpu_readback), indent=2))

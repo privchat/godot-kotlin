@@ -1,0 +1,70 @@
+{
+  "debug": {
+    "frames": {
+      "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+      "export_menu.png": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+      "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+    },
+    "ledger": {
+      "instance_create": 8,
+      "instance_free": 8,
+      "instances_alive": 0,
+      "owned_live": 0
+    },
+    "textures": {
+      "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+      "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+    }
+  },
+  "release": {
+    "frames": {
+      "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+      "export_menu.png": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+      "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+    },
+    "ledger": {
+      "instance_create": 8,
+      "instance_free": 8,
+      "instances_alive": 0,
+      "owned_live": 0
+    },
+    "textures": {
+      "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+      "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+    }
+  },
+  "debug-forward-plus": {
+    "frames": {
+      "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+      "export_menu.png": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+      "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+    },
+    "ledger": {
+      "instance_create": 8,
+      "instance_free": 8,
+      "instances_alive": 0,
+      "owned_live": 0
+    },
+    "textures": {
+      "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+      "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+    }
+  },
+  "release-forward-plus": {
+    "frames": {
+      "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+      "export_menu.png": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+      "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+    },
+    "ledger": {
+      "instance_create": 8,
+      "instance_free": 8,
+      "instances_alive": 0,
+      "owned_live": 0
+    },
+    "textures": {
+      "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+      "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+    }
+  }
+}

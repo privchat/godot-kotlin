@@ -1,0 +1,195 @@
+{
+  "engine_sha256": {
+    "debug": "acfe0f51765d4caa60c0cc527483204e47da111ff030e3a70091a721bec8103b",
+    "release": "827f179061acaf0c4224de8255eba57ecb91fb1252682244f074f721292331aa"
+  },
+  "products": {
+    "debug": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "CAB084BC-4D3E-4248-AD1F-33E4E1725708",
+      "library_uuid": "71DBE295-1685-324B-AC50-E11F0E09199C",
+      "artifact_matches": true,
+      "pck_sha256": "ab148806a2f74ec97cf651696cb469633f12ed28663e06ff7e130f85db8dc530",
+      "pck_bytes": 1377660,
+      "skipped_kt_sources": 428,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "texture_frames": {
+          "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+          "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+        },
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+      },
+      "forward_plus": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "texture_frames": {
+          "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+          "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+        },
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+      }
+    },
+    "release": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "DADAAA3B-EA53-4B5A-A20B-D50BBD444FBD",
+      "library_uuid": "8388A398-6ABF-3D05-9A04-2CD978362FFB",
+      "artifact_matches": true,
+      "pck_sha256": "ab148806a2f74ec97cf651696cb469633f12ed28663e06ff7e130f85db8dc530",
+      "pck_bytes": 1377660,
+      "skipped_kt_sources": 428,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "texture_frames": {
+          "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+          "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+        },
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+      },
+      "forward_plus": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "texture_frames": {
+          "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+          "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4"
+        },
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+      }
+    }
+  },
+  "template": {
+    "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+    "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+    "passive_zip_sha256": "132b7d59d48f9f2e93625986b841c78ed459dd643890f168308de8f957952edd"
+  },
+  "pck_matches": true,
+  "distinct_uuids": true,
+  "passed": true,
+  "same_input_frames": true,
+  "same_menu_frames": true,
+  "same_texture_frames": true
+}

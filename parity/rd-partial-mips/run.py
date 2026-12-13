@@ -30,5 +30,5 @@ def frame_identity(fixed, images):
 if __name__ == "__main__":
     raise SystemExit(qualify(Path(__file__).with_name("probe.gd"), __doc__, "RD_PARTIAL_", "RD_PARTIAL_LOGS",
                              {"partial.png", "complete.png"}, trace, diagnostics, frame_identity,
-                             "--expect-missing-partial-mips", kotlin_fixture="kotlin_rd_volume_readback.kt",
+                             "--expect-missing-partial-mips", shared_scripts=("readback.gd",), kotlin_fixture="kotlin_rd_volume_readback.kt",
                              csharp_fixture="RdVolumeReadbackReference.cs"))
