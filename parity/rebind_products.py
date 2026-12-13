@@ -27,10 +27,13 @@ def references(directory, scene="rebind_probe"):
             and report["kotlin_dylib_sha256"] == sha256(dev.DEPLOYED)):
         raise ValueError("Rebuild the paired window evidence for the current Debug deployment first")
     result = {}
+    renderers = ["mobile", "forward_plus"]
+    if report.get("compatibility"):
+        renderers.append("gl_compatibility")
     with ZipFile(directory / "evidence.zip") as archive:
         if json.loads(archive.read("result.json")) != report:
             raise ValueError("The paired report and archive differ")
-        for backend in ("mobile", "forward_plus"):
+        for backend in renderers:
             for thread in ("safe", "separate"):
                 key = backend + "-" + thread
                 a, b = [f"{thread}-{lang}-{backend}" for lang in ("kotlin", "csharp")]
@@ -39,17 +42,20 @@ def references(directory, scene="rebind_probe"):
                         and kt["trace"] == cs["trace"] and len(cs["trace"]) == count
                         and cs["trace"][-1] == marker + "_RESULT passed=true released=true"):
                     raise ValueError(f"Missing language agreement for {key}")
+                mode = "RGBA" if backend == "gl_compatibility" else "RGB"
                 frames = {}
                 for step in steps:
                     file = step + ".png"
                     data = archive.read(b + "/" + file)
                     if hashlib.sha256(data).hexdigest() != cs["screenshots"][file]:
                         raise ValueError(f"Invalid reference {b}/{file}")
-                    image = Image.open(BytesIO(data)).convert("RGB")
+                    image = Image.open(BytesIO(data))
+                    if image.mode != mode:
+                        raise ValueError(f"Unexpected {backend} format: {image.mode}")
                     if image.size != (480, 260):
                         raise ValueError("Unexpected reference canvas")
                     # The exported project is larger, with the same 1:1 top-left layout.
-                    canvas = Image.new("RGB", (960, 540), image.getpixel((479, 259)))
+                    canvas = Image.new(mode, (960, 540), image.getpixel((479, 259)))
                     canvas.paste(image)
                     frames[file] = canvas.tobytes()
                 result[key] = (scene, marker, cs["trace"], frames)
@@ -59,17 +65,21 @@ def references(directory, scene="rebind_probe"):
 def observe(reference, variant, method, home, logs, code, observed, output, diagnostics):
     scene, marker, trace, expected = reference
     actual = [line for line in output.splitlines() if line.startswith(marker)]
+    gl = method == "gl_compatibility"
+    mode = "RGBA" if gl else "RGB"
     frames, errors = {}, {}
     for file, pixels in expected.items():
         image_path = home / file
         if image_path.is_file():
             shutil.copy2(image_path, logs / f"{variant}-{file}")
-            image = Image.open(image_path).convert("RGB")
+            image = Image.open(image_path)
             frames[file] = sha256(image_path)
-            if image.size != (960, 540) or image.tobytes() != pixels:
+            if image.mode != mode or image.size != (960, 540) or image.tobytes() != pixels:
                 errors[file] = list(image.size)
     observation = OBSERVATION.search(observed)
-    renderer = "Forward Mobile" if method == "mobile" else "Forward+"
+    renderer = {"mobile": "Forward Mobile", "forward_plus": "Forward+", "gl_compatibility": "Compatibility"}[method]
+    device = "OpenGL API " if gl else "Metal "
+    rendered = any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
     path = dev.project_user_dir(home) / "probe-result.json"
     verdict = json.loads(path.read_text()) if path.is_file() else None
     if path.is_file():
@@ -79,7 +89,7 @@ def observe(reference, variant, method, home, logs, code, observed, output, diag
     valid = bool(code == 0 and observation and f"PROBE_REQUEST channel=argv scene={scene}" in output
                  and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
                  and f"PROBE_CLEANUP scene={scene} failures=0" in output and verdict == clean
-                 and f" - {renderer} - Using Device" in output and "Metal " in output and actual == trace
+                 and rendered and actual == trace
                  and not errors and frames.keys() == expected.keys() and len(set(frames.values())) == 5
                  and not re.search(r"ERROR:|leaked at exit|Leaked instance", output + diagnostics, re.I))
     changed = valid and observation.groups() != ("true", "true")

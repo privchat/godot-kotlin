@@ -45,7 +45,12 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
     options = ("engine", "mono") if compare_threads else ("before", "before-mono", "after", "after-mono")
     for name in (*options, "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
+    if compare_threads:
+        parser.add_argument("--compatibility", action="store_true", help="Also compare OpenGL on both render threads")
     args = parser.parse_args()
+    renderers = {"mobile": "Forward Mobile", "forward_plus": "Forward+"}
+    if compare_threads and args.compatibility:
+        renderers["gl_compatibility"] = "Compatibility"
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     profiles = ("safe", "separate") if compare_threads else ("before", "after")
@@ -124,12 +129,15 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 (mono / "Resources/GodotSharp").symlink_to(resources, target_is_directory=True)
                 shutil.copy2(binary, mono / "MacOS/Godot")
                 binary = mono / "MacOS/Godot"
-            for method, renderer in (("mobile", "Forward Mobile"), ("forward_plus", "Forward+")):
+            for method, renderer in renderers.items():
+                gl = method == "gl_compatibility"
+                driver = "opengl3" if gl else "metal"
+                device = "OpenGL API " if gl else "Metal "
                 name = f"{kind}-{method}"
                 output_folder = logs / name
                 output_folder.mkdir()
                 command = [watcher, "30", binary, "--path", projects[language], "--disable-crash-handler",
-                           "--rendering-method", method, "--rendering-driver", "metal", "--audio-driver", "Dummy",
+                           "--rendering-method", method, "--rendering-driver", driver, "--audio-driver", "Dummy",
                            "--script", "res://probe.gd"]
                 if compare_threads:
                     command.extend(("--render-thread", build))
@@ -156,7 +164,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 expected_errors = list(before_diagnostics) if original else []
                 images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
                 passed = bool(code == 0 and window and window.groups() == ("true", "true")
-                              and f" - {renderer} - Using Device" in output and errors == expected_errors
+                              and any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
+                              and errors == expected_errors
                               and traces == [*expected, f"{marker}_RESULT passed=true released=true"] and set(images) == frames
                               and len(set(images.values())) == len(images))
                 runs[name] = {"passed": passed, "exit": code, "trace": traces,
@@ -168,11 +177,13 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
         binding_hash = sha256(binding)
 
     matched = all(runs[f"{build}-kotlin-{method}"]["screenshots"] == runs[f"{build}-csharp-{method}"]["screenshots"]
-                  for build in profiles for method in ("mobile", "forward_plus"))
+                  for build in profiles for method in renderers)
     passed = matched and all(result["passed"] for result in (*runs.values(), *official.values()))
     report = {"passed": passed, "same_language_frames": matched, "engine_commit": LOCK["engine_commit"],
               "binaries": {name: sha256(binary) for name, binary in binaries.items()},
               "kotlin_dylib_sha256": binding_hash, "runs": runs}
+    if compare_threads and args.compatibility:
+        report["compatibility"] = True
     if official:
         report["official_headless"] = official
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")

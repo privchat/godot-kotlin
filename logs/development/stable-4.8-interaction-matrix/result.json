@@ -1,0 +1,45 @@
+{
+  "base": "58bb552db4f11a803a5cddbe3f0d0958a60ffeea",
+  "engine": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "products": {
+    "debug": {
+      "library_uuid": "1FD29B51-A7A3-38AB-B6AA-DF239BCC0920",
+      "deployed_sha256": "90677d4e08e90b15b95e6e9ba95d70f311a99ef62cd8cc81324a16539b89e95e",
+      "pck_sha256": "b3c187dc8c6da1ae20d1c34aa4e53ccd7cc68c242ba6c46df47f5239531baefc",
+      "pck_bytes": 1390300,
+      "skipped_kt_sources": 429
+    },
+    "release": {
+      "library_uuid": "78034572-273A-3015-86A3-6AD2763426AC",
+      "deployed_sha256": "7e02c4151a66587c03f8012ee42c25416f35970a53d8967bdbf13cc03f0fb327",
+      "pck_sha256": "b3c187dc8c6da1ae20d1c34aa4e53ccd7cc68c242ba6c46df47f5239531baefc",
+      "pck_bytes": 1390300,
+      "skipped_kt_sources": 429
+    }
+  },
+  "frames": {
+    "touch": 120,
+    "slots": 120,
+    "callback": 120,
+    "rebind": 120
+  },
+  "official_headless": 8,
+  "editor_windows": 48,
+  "application_windows": 50,
+  "source_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/passive_tooltip_matrix.py": "b5ac7067ec8d091d84c8d6435396ad3770ada4f6d8041044d932a72098f7b338",
+    "parity/rebind_products.py": "d18e68ddbf6dc5d6b67a3d9fea5cc406070410b4c4fe68f26e96dcbd66945e99",
+    "parity/macos_launchservices.py": "f3e7b8c37480349df3f88d6ca850623443fa820a6cc9783da52c13c8ef490029",
+    "parity/verify_interaction_matrix.py": "2486fb22d0afcb982ed63b6fa047d1b5311af6f0e42b9e5444a1e2b17e40a916",
+    "parity/touch-resize/run.py": "ea0c359d263e129608944c0c0ba75e97d4446864516bc4904660d0b6ee600ad5",
+    "parity/touch-resize/probe.gd": "4d29a1e4d43d2b5d3e8c90a7d40908e80c1d823d1e06c0fea015e2052a7185b6",
+    "parity/slot-roundtrip/run.py": "4c7884c65b3c39aa14ebc09d79666e34b472304efafc3b2a6ccb165485826795",
+    "parity/slot-roundtrip/probe.gd": "ac257fb064b8163ba104ee96b9507506462fc114a6845aea65bd3eb72e6cdf8b",
+    "parity/method-callback/run.py": "2a1cbd458a5cb8742b2663b8ef9691a4aee4b81c52326ee11cf1c467cc63f9a1",
+    "parity/method-callback/probe.gd": "3ff3bc012af5de230f571a5fc4908383cfb6aceb4a4e04de43d2123d1e8c7126",
+    "parity/script-rebind/run.py": "6f0c3cfae86f0b1ed142c05b40f0ff20d1edd3cffb238fbada37205874b7f304",
+    "parity/script-rebind/probe.gd": "a50670d6e02dfd5f54c02d17103ba2635930e4926c33988c1df9203d81db070e",
+    "parity/method-callback/lifetime.gd": "17ac5f4b9483539681d8e8ee5a7c56f8e9a09cdd23515e85dd1decfd6e3420a9"
+  }
+}
