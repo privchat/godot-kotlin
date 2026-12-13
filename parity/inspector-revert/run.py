@@ -30,11 +30,16 @@ query = """var binding: KotlinScript = target.get_script()
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--official-mono-app", type=Path, required=True)
+parser.add_argument("--inheritance", action="store_true")
 parser.add_argument("--baseline", type=Path, help="Run against the previous Inspector plugin")
 parser.add_argument("--engine", type=Path)
 parser.add_argument("--mono", type=Path)
 parser.add_argument("--logs", type=Path, required=True)
 args = parser.parse_args()
+if args.inheritance:
+    if args.baseline:
+        parser.error("inheritance requires the current plugin")
+    import inherited
 logs = args.logs.resolve()
 logs.mkdir(parents=True)
 app = args.official_mono_app.resolve()
@@ -65,6 +70,8 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
         (project / "scalars.tscn").write_text(
             f'[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/{file}" id="1"]\n'
             '[node name="Holder" type="Node2D"]\nscript = ExtResource("1")\n[node name="Child" type="Node2D" parent="."]\n')
+        if args.inheritance:
+            (plugin / "plugin.cfg").write_text('[plugin]\nname="Inheritance check"\nscript="inherited.gd"\n')
         plugins = ['"res://addons/scalars/plugin.cfg"']
         if kt and args.baseline:
             shutil.copy2(args.baseline, project / "addons/godot-kotlin/kotlin_exact_int64_inspector.gd")
@@ -105,10 +112,12 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                                  GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
             cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", "900", "--max-fps", "60"])
             for attempt in range(3):
+                if args.inheritance:
+                    inherited.prepare(project)
                 current = logs / (name + ".log")
                 code, output, _ = run(cmd, current, env=child_env, timeout=100)
                 trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]
-                passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == (36 if window else 20) and "ERROR:" not in output
+                passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == (28 if args.inheritance else 36 if window else 20) and "ERROR:" not in output
                 if not window or not passed:
                     break
                 observation = OBSERVATION.search(output)
@@ -123,7 +132,9 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
             print(name, passed, code, len(trace), flush=True)
             if not passed:
                 break
-            if window:
+            if args.inheritance:
+                inherited.reload_saved(project, logs, name, engine, env)
+            elif window:
                 reverted = project / "reverted.tscn"
                 shutil.copy2(reverted, logs / (name + "-reverted.tscn"))
                 if any(line.startswith(("lives = ", "speed = ", "count = ", "stance = ")) for line in reverted.read_text().splitlines()):

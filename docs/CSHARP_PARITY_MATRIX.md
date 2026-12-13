@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 3.2／3.5 继承与实例覆盖 | 官方双语无头保存和重载、可选 Metal 编辑器原生还原均通过。继承根和实例的 Int 与脚本枚举恢复父值，父文件更新后两端读数一致，其他覆盖保留。限非工具脚本。[场景、截图与轨迹](../logs/development/stable-4.8-inspector-inheritance/README.md) |
 | 3.2／3.5 标量保存与还原 | 官方双语无头保存重载、可选 Metal 编辑器原生还原和撤销重做通过。有效值与还原后保存结果一致。越界 Int 在 C# 截断，非法枚举序号在 C# 保留，Kotlin 拒绝两者且插件提示。运行时还原查询仍有语言差异。[逐项对照](../logs/development/stable-4.8-inspector-revert/README.md) |
 | 3.4 Inspector 非空列表 | 官方双语无头编辑和运行时重载、可选双语 Metal 窗口 Add Element 均通过。Kotlin 提示首个空槽，撤销和填满会清除提示。非空列表整次拒绝与 C# 接受仍有区别。[操作与截图](../logs/development/stable-4.8-inspector-slot-warning/README.md) |
 | 3.4 可空对象列表的场景重载 | 两端重排、文本和二进制重载、全空写回及实际 Label 显示一致。Kotlin 要求元素声明可空。非空写入、原生数组类型和回收时机的差异仍保留。[官方对照和双档应用](../logs/development/stable-4.8-slot-roundtrip/README.md) |
