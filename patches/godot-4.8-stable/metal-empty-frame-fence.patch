@@ -1,0 +1,13 @@
+diff --git a/drivers/metal/metal3_objects.h b/drivers/metal/metal3_objects.h
+index 7d7d4fad9d..58d7916610 100644
+--- a/drivers/metal/metal3_objects.h
++++ b/drivers/metal/metal3_objects.h
+@@ -564,4 +564,6 @@ public:
+ 
+-	_FORCE_INLINE_ MTL::CommandBuffer *get_command_buffer() const {
+-		return commandBuffer.get();
++	_FORCE_INLINE_ MTL::CommandBuffer *get_command_buffer() {
++		// A local device may finish an empty frame without ever opening an
++		// encoder. Fence signals still need a real buffer on the same queue.
++		return command_buffer();
+ 	}

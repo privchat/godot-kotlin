@@ -22,6 +22,7 @@ MARKERS = [
     "COMPUTE_READBACK groups=1 bytes=128 result=complete",
     "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
     "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+    "COMPUTE_IDLE cycles=4 released=true active_live=true",
     "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
 ]
 KOTLIN_OWNERSHIP = [
@@ -38,6 +39,7 @@ def stage_projects(scratch, official_mono_app):
     kotlin = scratch / "kotlin"
     for project in (managed, kotlin):
         (project / "scripts").mkdir(parents=True)
+        shutil.copy2(HERE / "compute.gd", project)
         shutil.copy2(SOURCE / "project.godot", project)
     probe = (HERE / "probe.gd").read_text()
     (managed / "probe.gd").write_text(probe.replace(KOTLIN, CSHARP))
@@ -63,6 +65,10 @@ def main():
     parser.add_argument("--mono-engine", type=Path, required=True)
     parser.add_argument("--official-mono-app", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
+    parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe",
+                        help="Use this thread mode on the candidate engine")
+    parser.add_argument("--expect-empty-fence-warning", action="store_true",
+                        help="Require the known upstream warning on an unpatched control")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
@@ -121,26 +127,33 @@ def main():
                            "--rendering-method", method, "--rendering-driver", "metal", "--audio-driver", "Dummy",
                            "--resolution", "160x90", "--script", "res://probe.gd"]
                 name = f"{method}-{language}"
-                code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
-                observation = OBSERVATION.search(output)
-                device = prefixed(output, "COMPUTE_DEVICE ")
-                markers = [line for line in prefixed(output, "COMPUTE_") if not line.startswith("COMPUTE_DEVICE ")]
-                ownership = prefixed(output, "LOCAL_DEVICE_")
-                expected_ownership = KOTLIN_OWNERSHIP if language == "kotlin" else []
-                renderer = "Forward Mobile" if method == "mobile" else "Forward+"
-                passed = bool(code == 0 and observation and observation.groups() == ("true", "true")
-                              and f"Metal 4.0 - {renderer}" in output and len(device) == 1
-                              and device[0] != "COMPUTE_DEVICE unavailable"
-                              and markers == MARKERS and ownership == expected_ownership
-                              and BAD_OUTPUT.search(output) is None and LEAKED_RID.search(output) is None)
+                command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
+                for attempt in range(3):
+                    code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
+                    observation = OBSERVATION.search(output)
+                    device = prefixed(output, "COMPUTE_DEVICE ")
+                    markers = [line for line in prefixed(output, "COMPUTE_") if not line.startswith("COMPUTE_DEVICE ")]
+                    ownership = prefixed(output, "LOCAL_DEVICE_")
+                    expected_ownership = KOTLIN_OWNERSHIP if language == "kotlin" else []
+                    renderer = "Forward Mobile" if method == "mobile" else "Forward+"
+                    warnings = output.count("Never signaled fence.")
+                    valid = bool(code == 0 and observation and warnings == int(args.expect_empty_fence_warning)
+                                  and f"Metal 4.0 - {renderer}" in output and len(device) == 1
+                                  and device[0] != "COMPUTE_DEVICE unavailable"
+                                  and markers == MARKERS and ownership == expected_ownership
+                                  and BAD_OUTPUT.search(output) is None and LEAKED_RID.search(output) is None)
+                    passed = valid and observation.groups() == ("true", "true")
+                    if passed or not valid or attempt == 2:
+                        break
+                    (logs / f"{name}.log").rename(logs / f"{name}-desktop-change-{attempt}.log")
                 runs[name] = {"passed": passed, "exit": code, "device": device, "trace": markers,
-                              "ownership": ownership,
+                              "ownership": ownership, "empty_fence_warnings": warnings,
                               "window": observation[0] if observation else None}
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         kotlin_dylib = next((projects["kotlin"] / "addons/godot-kotlin/bin/debug").glob("*.dylib"))
         binding_hash = sha256(kotlin_dylib)
     passed = all(result["passed"] for result in runs.values())
-    report = {"passed": passed, "engine_commit": LOCK["engine_commit"], "versions": versions,
+    report = {"passed": passed, "render_thread": args.render_thread, "engine_commit": LOCK["engine_commit"], "versions": versions,
               "binaries": {language: sha256(binary) for language, binary in binaries.items()},
               "kotlin_dylib_sha256": binding_hash, "runs": runs}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")

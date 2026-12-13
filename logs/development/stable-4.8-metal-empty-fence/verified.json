@@ -1,0 +1,215 @@
+{
+  "passed": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "pck_sha256": "930c90620ea15785c0ff508a10c44c0a20c0fdff5cfe5cdf39142a67f185670c",
+  "applications": {
+    "safe-debug": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "safe-release": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "safe-debug-forward-plus": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "safe-release-forward-plus": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "separate-debug": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "separate-release": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "separate-debug-forward-plus": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    },
+    "separate-release-forward-plus": {
+      "instances_released": 13,
+      "traces": [
+        "COMPUTE_READBACK groups=1 bytes=128 result=complete",
+        "COMPUTE_READBACK groups=64 bytes=8192 result=complete",
+        "COMPUTE_PAYLOAD empty=true other_packed_rejected=true unpacked_rejected=true bytes=true",
+        "COMPUTE_IDLE cycles=4 released=true active_live=true",
+        "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true",
+        "TEXTURE_MIPS square bytes=340 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS wide bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS tall bytes=224 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS thin bytes=64 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS volume bytes=584 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS multi_region bytes=9308 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true",
+        "TEXTURE_MIPS bc3 bytes=144 sync=true async=true updated_sync=true updated_async=true snapshots=true uint_refused=true rid_freed=true device_closed=true"
+      ],
+      "frames": {
+        "partial": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "complete": "b1c1737c0fa5a831850d1a2b24f95d6fa22d8056a23a2911bf157686e81a8fe4",
+        "menu": "b1fc956b4fef241811a258c94c4986a8b8ad231934c33737c5a874c8662ab421",
+        "frame": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "input": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+        "snapped": "2b52b2f6f1c97805510ded1e1ea0bcd9b5760ea94f84e0ae8260e1d86fd6a15b",
+        "departed": "3e0c29a0b9ac0ff327a6248acb557b70867610d2338464cb0c44686e1efa8631"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "control": {
+    "ordinary": "1734c4e7816efce4c0cf94fc555297d0b5edc9d45ddbbf177ebd645331d0d97e",
+    "mono": "e33ec9405e396fce2df643d8aacb675f90280b2d5bfa7b9e0a99348ff744e4f9",
+    "combined.patch": "2f7f487c6e6bc9e30e5d61267e7934c4b328e0fe54a746be029c804a2bbe5a23"
+  },
+  "candidate": {
+    "ordinary": "db076ef4035c07d8e946d50c2b3949fa6e5a561335c29d65e3bd95dd19db011f",
+    "mono": "28b67863e04f645751ca13a72ec64272345275bbbf71bac1f0c25dc5a335d0eb",
+    "debug": "ea322e76392f05391e2f4cfbe11a4c2ec67341a0c2f214208c8a9e2b766b31cf",
+    "release": "a15d3aa45547b6f5b0fa1abcb433990233e363d5f109c707711f049a93d1f36e",
+    "combined.patch": "b1ac57797f5bf533d54d96cb8fa0b2542b3f5ea580ca117797b695fdde105346"
+  }
+}

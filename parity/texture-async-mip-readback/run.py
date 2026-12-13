@@ -31,6 +31,7 @@ def stage(scratch, resources):
     for language, fixture in (("kotlin", KOTLIN), ("csharp", CSHARP)):
         project = projects[language] = scratch / language
         (project / "scripts").mkdir(parents=True)
+        shutil.copy2(HERE / "mips.gd", project)
         shutil.copy2(SOURCE / "project.godot", project)
         (project / "probe.gd").write_text(probe.replace(KOTLIN, fixture))
     kotlin = projects["kotlin"]
@@ -64,6 +65,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for engine in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + engine, type=Path, required=True)
+    parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe",
+                        help="Use this thread mode on the candidate engine")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
@@ -113,15 +116,22 @@ def main():
                            "--resolution", "160x90", "--script", "res://probe.gd"]
                 if original:
                     command.extend(("--", "--expect-incorrect-mips"))
-                code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
-                window = OBSERVATION.search(output)
-                traces = prefixed(output, "TEXTURE_MIPS ")
-                expected = f"TEXTURE_MIPS_RESULT passed=true expected_bug={str(original).lower()}"
-                passed = bool(code == 0 and window and window.groups() == ("true", "true")
-                              and f" - {renderer} - Using Device" in output
-                              and prefixed(output, "TEXTURE_MIPS_RESULT ") == [expected]
-                              and valid_rows(traces, original)
-                              and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))
+                if not original:
+                    command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
+                for attempt in range(3):
+                    code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
+                    window = OBSERVATION.search(output)
+                    traces = prefixed(output, "TEXTURE_MIPS ")
+                    expected = f"TEXTURE_MIPS_RESULT passed=true expected_bug={str(original).lower()}"
+                    valid = bool(code == 0 and window
+                                  and f" - {renderer} - Using Device" in output
+                                  and prefixed(output, "TEXTURE_MIPS_RESULT ") == [expected]
+                                  and valid_rows(traces, original)
+                                  and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))
+                    passed = valid and window.groups() == ("true", "true")
+                    if passed or not valid or attempt == 2:
+                        break
+                    (logs / f"{name}.log").rename(logs / f"{name}-desktop-change-{attempt}.log")
                 runs[name] = {"passed": passed, "exit": code, "trace": traces, "window": window[0] if window else None}
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         library = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
@@ -129,7 +139,7 @@ def main():
     matched = all(runs[f"{build}-kotlin-{method}"]["trace"] == runs[f"{build}-csharp-{method}"]["trace"]
                   for build in ("before", "after") for method in ("mobile", "forward_plus"))
     passed = matched and all(result["passed"] for result in runs.values())
-    report = {"passed": passed, "same_traces": matched, "engine_commit": LOCK["engine_commit"],
+    report = {"passed": passed, "render_thread": args.render_thread, "same_traces": matched, "engine_commit": LOCK["engine_commit"],
               "binaries": {name: sha256(binary) for name, binary in binaries.items()},
               "kotlin_dylib_sha256": binding_hash, "runs": runs}
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")

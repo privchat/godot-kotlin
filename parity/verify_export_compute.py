@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Compare Metal application callbacks with both language drivers, including teardown."""
+import argparse
+import json
+from pathlib import Path
+import re
+
+from verify_interactions import OBSERVED, digest, require
+
+ROOT = Path(__file__).resolve().parents[1]
+COMMIT = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
+WARNING = "Never signaled fence."
+SIZES = dict(square=340, wide=224, tall=224, thin=64, volume=584, multi_region=9308, bc3=144)
+
+
+def read_report(path):
+    data = json.loads((path / "result.json").read_text())
+    require(data["passed"], path)
+    return data
+
+
+def window(path, mode):
+    output = path.read_text()
+    require(OBSERVED in output and "[exit 0]" in output, path)
+    if mode:
+        require(f"--render-thread {mode}" in output.splitlines()[0], path)
+    return output
+
+
+def check_device(output, idle_warning=False):
+    require(output.count(WARNING) == int(idle_warning), "empty frame fence")
+    require(not re.search(r"ERROR:|timeout waiting for fence|leaked at exit|RIDs? of type .* leaked", output, re.I),
+            "device diagnostics")
+
+
+def verify(directory):
+    builds = json.loads((directory / "builds.json").read_text())
+    candidate = builds["candidate"]
+    require(digest(directory / "combined.patch") == candidate["combined.patch"], "candidate patch")
+    before = read_report(directory / "idle-before")
+    require(before["engine_commit"] == COMMIT, "control")
+    proof = {}
+    packs = set()
+    for mode in ("safe", "separate"):
+        compute = read_report(directory / f"compute-{mode}")
+        mips = read_report(directory / f"mips-{mode}")
+        folder = directory / f"apps-{mode}"
+        apps = read_report(folder)
+        require(compute["engine_commit"] == mips["engine_commit"] == COMMIT, mode)
+        require(compute["render_thread"] == mips["render_thread"] == mode, mode)
+        require(before["kotlin_dylib_sha256"] == compute["kotlin_dylib_sha256"] == mips["kotlin_dylib_sha256"], mode)
+        require(apps["pck_matches"] and apps["distinct_uuids"] and apps["same_graph_frames"]
+                and apps["same_input_frames"] and apps["same_texture_frames"] and apps["same_menu_frames"], mode)
+        for variant in ("debug", "release"):
+            product = apps["products"][variant]
+            packs.add(product["pck_sha256"])
+            require(product["metadata"]["passed"] and product["skipped_kt_sources"] > 0 and product["pck_bytes"] > 0, variant)
+            require(apps["engine_sha256"][variant] == candidate[variant], variant)
+        for lang in ("kotlin", "csharp"):
+            key = "ordinary" if lang == "kotlin" else "mono"
+            require(before["binaries"][lang] == builds["control"][key] and
+                    compute["binaries"][lang] == candidate[key], key)
+            require(compute["binaries"][lang] == mips["binaries"]["after-" + lang] != before["binaries"][lang], lang)
+            log = (directory / f"compute-{mode}/headless-{lang}.log").read_text()
+            require("4.8.stable." in log and ".official." in log and "--headless" in log
+                    and "LOCAL_DEVICE_NO_RENDERER unavailable=true close_refused=true" in log and "[exit 0]" in log, lang)
+        for backend, suffix, slot in (("mobile", "", "launch"), ("forward_plus", "-forward-plus", "forward_plus")):
+            traces = {}
+            for lang in ("kotlin", "csharp"):
+                key = f"{backend}-{lang}"
+                control = window(directory / f"idle-before/{key}.log", "safe")
+                check_device(control, True)
+                current = window(directory / f"compute-{mode}/{key}.log", mode)
+                check_device(current)
+                trace = compute["runs"][key]["trace"]
+                require(trace == before["runs"][key]["trace"] and len(trace) == 5
+                        and "COMPUTE_IDLE cycles=4 released=true active_live=true" in trace, key)
+                for output in (control, current):
+                    require([line for line in output.splitlines() if line.startswith("COMPUTE_")
+                             and not line.startswith("COMPUTE_DEVICE ")] == trace, key)
+                for kind in ("before", "after"):
+                    name = f"{kind}-{lang}-{backend}"
+                    output = window(directory / f"mips-{mode}/{name}.log", mode if kind == "after" else None)
+                    check_device(output)
+                    rows = mips["runs"][name]["trace"]
+                    require(rows == [line for line in output.splitlines() if line.startswith("TEXTURE_MIPS ")], name)
+                    expected = []
+                    for case, size in SIZES.items():
+                        valid = str(kind == "after" or case == "square").lower()
+                        expected.append(f"TEXTURE_MIPS {case} bytes={size} sync=true async={valid} updated_sync=true "
+                                        f"updated_async={valid} snapshots=true uint_refused=true rid_freed=true device_closed=true")
+                    require(rows == expected, name)
+                traces[lang] = trace + rows
+            require(traces["kotlin"] == traces["csharp"], backend)
+            for variant in ("debug", "release"):
+                product = apps["products"][variant]
+                require(product["artifact_matches"] and product["export_exit"] == product["signature_exit"] == 0, variant)
+                launch = product[slot]
+                name = variant + suffix
+                launcher = window(folder / f"{name}-launcher.log", mode)
+                require(f"--rendering-method {backend} --rendering-driver metal" in launcher, name)
+                require("PASSIVE_LAUNCHSERVICES registered=true window=true" in launcher and launch["passed"], name)
+                output = (folder / f"{name}-app.log").read_text()
+                check_device(output + (folder / f"{name}-app-stderr.log").read_text())
+                require("TEXTURE_MIPS_RESULT passed=true expected_bug=false" in output and
+                        "MOUSE_RESULT failures=0" in output and "PROBE_CLEANUP scene=mouse_probe failures=0" in output, name)
+                require([line for line in output.splitlines() if line.startswith(("COMPUTE_", "TEXTURE_MIPS "))
+                         and not line.startswith("COMPUTE_DEVICE ")] == traces["csharp"], name)
+                require([line for line in output.splitlines() if line.startswith("LOCAL_DEVICE_")] ==
+                        compute["runs"][backend + "-kotlin"]["ownership"], name)
+                counters, = [line for line in output.splitlines() if "script counters:" in line]
+                ledger = dict(re.findall(r"\b(\w+)=(\d+)", counters))
+                require(ledger["instance_create"] == ledger["instance_free"] == "13" and
+                        all(ledger[k] == "0" for k in ("instances_alive", "owned_live", "pending_release",
+                                                       "script_refs_held", "instance_create_fail")), name)
+                frames = dict(launch["texture_frames"], menu=launch["menu_frame_sha256"],
+                              frame=launch["frame_png_sha256"], input=launch["input_frame_sha256"])
+                frames.update({Path(k).stem: v for k, v in launch["graph_frames"].items()})
+                require(len(frames) == 7 and all(digest(folder / f"{name}-{k}.png") == v for k, v in frames.items()), name)
+                proof[f"{mode}-{name}"] = dict(instances_released=13, traces=traces["csharp"], frames=frames)
+    require(len(packs) == 1 and len({tuple(sorted(p["frames"].items())) for p in proof.values()}) == 1,
+            "pack or frame divergence between thread modes")
+    return dict(passed=True, engine_commit=COMMIT, pck_sha256=packs.pop(), applications=proof)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    print(json.dumps(verify(parser.parse_args().directory), indent=2))

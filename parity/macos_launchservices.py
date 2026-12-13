@@ -107,7 +107,7 @@ MENU_TRACE = ("EXPORT_MENU baseline=true reordered=true suppressed=true opened=t
               "selected=true released=true hits=[11, 11, 11]")
 
 
-def stage_input_probe(project, *, menu=False, gpu=False, graph=False):
+def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=False):
     # Only the exported qualification copy receives this optional extension.
     mouse = project / "scene/mouse_probe.gd"
     source = mouse.read_text()
@@ -140,6 +140,15 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False):
         call += ('\tvar drag_ok := await preload("res://scene/drag.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_graph_drag_targets.kt", "user://", false)\n'
                  '\t_check(drag_ok, "GraphEdit connection lifecycle mismatch")\n')
+    if compute:
+        for folder, script in (("compute-readback", "compute"), ("texture-async-mip-readback", "mips")):
+            shutil.copy2(ROOT / "parity" / folder / f"{script}.gd", project / f"scene/{script}.gd")
+        call += ('\tvar compute := preload("res://scene/compute.gd").new().run(get_tree().root, '
+                 '"res://scripts/kotlin_compute_readback.kt")\n'
+                 '\t_check(compute, "Compute buffer or device lifecycle mismatch")\n'
+                 '\tvar mips := preload("res://scene/mips.gd").new().run(get_tree().root, '
+                 '"res://scripts/kotlin_texture_mip_readback.kt")\n'
+                 '\t_check(mips, "Async texture readback mismatch")\n')
     mouse.write_text(source.replace(marker, call + marker))
 
 
@@ -161,7 +170,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
         attempts.append(folder.name)
 
 
-def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False, graph=False, method="mobile"):
+def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False, graph=False, compute=False, thread="safe", method="mobile"):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -172,6 +181,8 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
                "--args", "--disable-crash-handler", "--audio-driver", "Dummy", "--log-file", engine_log,
                "--rendering-method", method, "--rendering-driver", "metal", "--max-fps", "60",
                "--resolution", "960x540", "--quit-after", "1800", "--", "--probe=mouse_probe"]
+    if compute:
+        command[command.index("--"):command.index("--")] = ["--render-thread", thread]
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=45)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
     if "MOUSE_RESULT" not in output and engine_log.exists():
@@ -229,7 +240,15 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     graph_ok = (len(set(graph_frames.values())) == 2
                 and output.splitlines().count("GRAPH_DRAG_TARGET_RESULT passed=true released=true") == 1
                 and "DRAG MISMATCH" not in output)
-    passed = (code == 0 and (not graph or graph_ok) and (not gpu or gpu_ok) and (not menu or menu_hash) and observation
+    compute_ok = (output.splitlines().count("TEXTURE_MIPS_RESULT passed=true expected_bug=false") == 1
+                  and "Never signaled fence." not in output + diagnostics
+                  and "COMPUTE_IDLE cycles=4 released=true active_live=true" in output
+                  and output.count("COMPUTE_READBACK groups=") == 2
+                  and "LOCAL_DEVICE_OWNERSHIP wrong_thread=true worker_owned=true owner_live=true scope_released=true shared_live=true" in output
+                  and "LOCAL_DEVICE_EXTERNAL freed=true" in output
+                  and "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true" in output
+                  and not re.search(r"RIDs? of type .* (?:was|were) leaked", output + diagnostics, re.I))
+    passed = (code == 0 and (not compute or compute_ok) and (not graph or graph_ok) and (not gpu or gpu_ok) and (not menu or menu_hash) and observation
               and (not integrated or integrated_hash) and registered and window and click and drag and metal and verdict == expected
               and all(line in output for line in expected_lines)
               and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
@@ -251,7 +270,12 @@ def main():
     parser.add_argument("--menu-actions", action="store_true", help="Include same-title menu routing and integrated input")
     parser.add_argument("--gpu-readback", action="store_true", help="Include RD partial and complete mip chains")
     parser.add_argument("--graph-drag", action="store_true", help="Include GraphEdit drag callbacks after GPU readback")
+    parser.add_argument("--compute-readback", action="store_true", help="Check local GPU compute and async texture reads")
+    parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     args = parser.parse_args()
+    if args.render_thread != "safe" and not args.compute_readback:
+        parser.error("--render-thread separate requires --compute-readback")
+    args.graph_drag |= args.compute_readback
     args.gpu_readback |= args.graph_drag
     args.menu_actions |= args.gpu_readback
     args.integrated_input |= args.menu_actions
@@ -270,7 +294,7 @@ def main():
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
-            stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag)
+            stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
         expected_sources = len(list((project / "scripts").glob("*.kt")))
         configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
         home = scratch / "export-home"
@@ -286,13 +310,15 @@ def main():
                 entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
                 if entry["passed"]:
                     launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs,
-                                            integrated=args.integrated_input, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag)
+                                            integrated=args.integrated_input, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag,
+                                            compute=args.compute_readback, thread=args.render_thread)
                     entry["launch"] = launch
                     entry["passed"] = launch["passed"]
                     if args.integrated_input and launch["passed"]:
                         name = f"{variant}-forward-plus"
                         second = observe_bundle(name, app, watcher, scratch / f"{name}-home", logs,
-                                                integrated=True, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, method="forward_plus")
+                                                integrated=True, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag,
+                                                compute=args.compute_readback, thread=args.render_thread, method="forward_plus")
                         entry["forward_plus"] = second
                         entry["passed"] = second["passed"]
             report["products"][variant] = entry
