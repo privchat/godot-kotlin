@@ -12,6 +12,7 @@ import dev
 from macos_passive import OBSERVATION, ROOT, sha256
 
 CASES = {
+    "slot_roundtrip_probe": ("SLOT_UI", ("live", "text", "moved", "binary", "cleared"), 6),
     "touch_resize_probe": ("RESIZE_UI", ("down", "cross", "cancel", "reuse", "finish"), 6),
     "rebind_probe": ("BORROW_UI", ("derived", "repeat", "wrong", "rebound", "freed"), 7),
     "method_callback_probe": ("METHOD_UI", ("single", "pair", "other", "none", "once"), 6),

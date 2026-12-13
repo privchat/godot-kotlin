@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 场景中的可空对象列表**。导出的 Node2D 和 LabelSettings 可空元素数组在场景重载后保留位置、重复引用及全空长度。用实际 Label 验证恢复后的样式。[原始证据](../logs/development/stable-4.8-slot-roundtrip/README.md)
+
 - **4.8-stable · 子视口触摸输入**。改变容器位置、缩放和子控件布局时，Kotlin GUI 回调能保持双指捕获。可在同一控件释放一个触点后继续拖动另一个。已验进程内输入，未验硬件触屏。[适用范围](../logs/development/stable-4.8-touch-resize/README.md)
 
 - **4.8-stable · 方法信号连接**。主线程上通过 `Godot.methodCallable(this, Player::onPressed)` 重新取回同一脚本实例的方法，可识别重复连接并断开。支持无参、单 Long，返回 Unit。换绑和销毁使旧引用失效。显式释放前要先断开连接。[官方对照、生命周期与后台按钮验收](../logs/development/stable-4.8-method-callback/README.md)

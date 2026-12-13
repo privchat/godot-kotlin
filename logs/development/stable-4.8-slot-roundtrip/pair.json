@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "safe-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "safe-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0",
+    "separate-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "separate-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0"
+  },
+  "kotlin_dylib_sha256": "fecf0e33671484e0febf1294841e6578e855e597d8a8abf3c2c7d7511c86b50e",
+  "runs": {
+    "safe-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "safe-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "safe-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "safe-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "separate-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "separate-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "separate-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    },
+    "separate-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "moved.png": "2185cf04dc395e31a9788dbe8644bc7511b819bd45bc5d9ee2d464eac2d427e7",
+        "cleared.png": "8762daae278e4582317fe4063369c8ae3bfc484caff853a766c564e38feff84d",
+        "binary.png": "53eee0678655bef1996d629c8c98ab4e97a352a5806536ca3eccb85cd79ce6fb",
+        "text.png": "fb8911732e13d32b327e50648fe6cb7eb1bb6d55a5c68c8f57254674af9c00b4",
+        "live.png": "4be04d6efad0926fb30863a74e6fd9d749b3467c4773f05cd1a2415c49401545"
+      },
+      "diagnostics": []
+    }
+  },
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "SLOT_UI step=live looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=text looks=-+16+-+24+16+- squad=-+A+-+B+A+- identity=true",
+        "SLOT_UI step=moved looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=binary looks=24+-+16+-+24+- squad=B+-+A+-+B+- identity=true",
+        "SLOT_UI step=cleared looks=-+-+- squad=-+-+- identity=true",
+        "SLOT_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  }
+}

@@ -159,7 +159,7 @@ def stage_tree_probe(project, folder, name):
     probe = (ROOT / "parity" / folder / "probe.gd").read_text()
     probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
     probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
-    if name in ("rebind_probe", "method_callback_probe", "touch_resize_probe"):
+    if name in ("rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
         stop = "get_tree().quit("
         if probe.count(stop) != 1:
             raise ValueError(f"Unexpected {name} lifecycle")
@@ -359,10 +359,12 @@ def main():
     parser.add_argument("--script-rebind", type=Path, help="Compare both apps with archived script-rebind references")
     parser.add_argument("--method-callback", type=Path, help="Verify packaged Button.pressed against paired method references")
     parser.add_argument("--touch-resize", type=Path, help="Verify multitouch capture across live viewport changes")
+    parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
     args = parser.parse_args()
     interactions = {}
     for key, folder, scene, directory in (
         ("rebind", "script-rebind", "rebind_probe", args.script_rebind),
+        ("slots", "slot-roundtrip", "slot_roundtrip_probe", args.slot_roundtrip),
         ("touch", "touch-resize", "touch_resize_probe", args.touch_resize),
         ("callback", "method-callback", "method_callback_probe", args.method_callback),
     ):

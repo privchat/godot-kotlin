@@ -91,6 +91,12 @@ python3 demo.py play
 | 构建、部署与编辑循环 | 用固定输入生成脚本绑定并通过 Gradle 构建。在编辑器触发重建，分阶段部署下一次启动用的原生库。已有构建失败回滚与受影响标签刷新证据。 | [构建与开发循环](docs/CSHARP_PARITY_MATRIX.md#4-构建与开发循环) |
 | 原生产物、导出与实跑 | macOS Apple Silicon 支持 Debug／Release、无 Kotlin 源码 PCK 和独立应用。产物可以无头运行，支持 Native-only 检查、库摘要校验、dSYM UUID 对照和已验收的崩溃符号化。 | [macOS 核销表](docs/MACOS_SIGNOFF.md)、[正式十步回归与导出产物](logs/development/beta3-formal-f0c6096-all-ten-steps/manifest.json) |
 
+### 保存带空位的队伍和资源列表
+
+队伍、装备栏等需要固定槽位时，把可空标记放在元素类型上。例如 `@Export var squad: List<Node2D?> = listOf()` 和 `@Export var looks: List<LabelSettings?> = listOf()`。场景内引用的子节点需设置正确的 `owner`，才能随场景打包。读取空位时用安全调用，例如 `squad.getOrNull(index)?.name`。
+
+Kotlin 的 `List<Node2D>` 收到含空位的数组会拒绝整次写入并保留旧值。从 C# 的 `Array<Node2D>` 迁移时，如果允许空位，请显式使用 `Node2D?`。[保存、重载与画面对照](logs/development/stable-4.8-slot-roundtrip/README.md)
+
 ### 用同一个方法连接和断开信号
 
 需要用方法引用重新查找连接时，在主线程把脚本实例和未绑定方法一起传给 `Godot.methodCallable`。例如在脚本中为按钮和伤害事件提供回调。
