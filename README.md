@@ -97,6 +97,8 @@ python3 demo.py play
 
 Kotlin 的 `List<Node2D>` 收到含空位的数组会拒绝整次写入并保留旧值。从 C# 的 `Array<Node2D>` 迁移时，如果允许空位，请显式使用 `Node2D?`。[保存、重载与画面对照](logs/development/stable-4.8-slot-roundtrip/README.md)
 
+启用 Kotlin 编辑器插件后，如果非空对象列表出现空位，Inspector 会标出第一个需要填写或删除的位置，例如 `strictLooks[1]` 表示第二格。编辑器仍允许暂存并保存。运行前请填满或删除空位，直到警告消失。修改元素的可空声明后需重新构建并重启编辑器，提示依据已加载的编译表。[界面与撤销示例](logs/development/stable-4.8-inspector-slot-warning/README.md)
+
 ### 用同一个方法连接和断开信号
 
 需要用方法引用重新查找连接时，在主线程把脚本实例和未绑定方法一起传给 `Godot.methodCallable`。例如在脚本中为按钮和伤害事件提供回调。

@@ -560,6 +560,14 @@ internal object KotlinScriptType {
         )
         registerNativeMethod(
             classHandle,
+            "kotlin_requires_object_elements",
+            arguments = listOf("property" to GDEXTENSION_VARIANT_TYPE_STRING),
+            returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+            call = staticCFunction(::gdScriptRequiresObjectElementsCall),
+            ptrcall = staticCFunction(::gdScriptRequiresObjectElementsPtrCall),
+        )
+        registerNativeMethod(
+            classHandle,
             "kotlin_compiled_source_digest",
             arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
             returnType = GDEXTENSION_VARIANT_TYPE_STRING,
@@ -2664,6 +2672,40 @@ private fun gdScriptInstanceStateCall(
             ScriptOwner.withOwner(state.scriptUser) { state.snapshot() }
         }
     )
+}
+
+// Godot exposes identical Array[Object] hints for List<T> and List<T?>. Query the same
+// generated table used by the setter instead of inferring nullability from source text.
+private fun requiresObjectElements(instance: GDExtensionClassInstancePtr?, name: String?): Boolean {
+    val property = boundClassOf(instance)?.properties?.firstOrNull { it.name == name } ?: return false
+    return property.type == GDEXTENSION_VARIANT_TYPE_ARRAY &&
+        property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() && !property.elementNullable
+}
+
+private fun gdScriptRequiresObjectElementsCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
+    val name = frame.stringArg(0)
+    if (name == null) {
+        frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING)
+        return
+    }
+    variantWriteBool(rReturn, requiresObjectElements(instance, name))
+}
+
+private fun gdScriptRequiresObjectElementsPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(rReturn, requiresObjectElements(instance, stringFromSlot(args?.get(0))))
 }
 
 /** `KotlinScript.kotlin_bind_class(class_name)` — binds a generated table by class name. */

@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 3.4 Inspector 非空列表 | 官方双语无头编辑和运行时重载、可选双语 Metal 窗口 Add Element 均通过。Kotlin 提示首个空槽，撤销和填满会清除提示。非空列表整次拒绝与 C# 接受仍有区别。[操作与截图](../logs/development/stable-4.8-inspector-slot-warning/README.md) |
 | 3.4 可空对象列表的场景重载 | 两端重排、文本和二进制重载、全空写回及实际 Label 显示一致。Kotlin 要求元素声明可空。非空写入、原生数组类型和回收时机的差异仍保留。[官方对照和双档应用](../logs/development/stable-4.8-slot-roundtrip/README.md) |
 | 子视口动态布局与双指捕获 | 官方双语无头对照及可选 Metal 后台窗口和双档应用通过。按住期间变更缩放，核对局部与原始位移、交叉拖动、取消与索引复用。限进程内事件和可整除尺寸。[80 帧及回调记录](../logs/development/stable-4.8-touch-resize/README.md) |
 | 6.3 方法回调身份与按钮交互 | 官方双语重复连接均返回 31，监听者保留一个，分别断开及独立闭包投递通过。36 个共享探针有 342 行相同、30 行已知差异，209 组专项通过。另用可选模板核对两档应用的 Metal 帧。事件桥初始连接数仍不同。[对照和边界](../logs/development/stable-4.8-method-callback/README.md) |

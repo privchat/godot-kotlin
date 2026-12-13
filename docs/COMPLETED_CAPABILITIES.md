@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 非空列表提示**。Kotlin 编辑器插件根据编译表区分可空与非空对象元素。非工具脚本的原生数组控件暂存空位时，显示首个问题索引，填满后自动清除。节点与资源列表均验证撤销、重做、切换目标及场景重载。[记录](../logs/development/stable-4.8-inspector-slot-warning/README.md)
+
 - **4.8-stable · 场景中的可空对象列表**。导出的 Node2D 和 LabelSettings 可空元素数组在场景重载后保留位置、重复引用及全空长度。用实际 Label 验证恢复后的样式。[原始证据](../logs/development/stable-4.8-slot-roundtrip/README.md)
 
 - **4.8-stable · 子视口触摸输入**。改变容器位置、缩放和子控件布局时，Kotlin GUI 回调能保持双指捕获。可在同一控件释放一个触点后继续拖动另一个。已验进程内输入，未验硬件触屏。[适用范围](../logs/development/stable-4.8-touch-resize/README.md)

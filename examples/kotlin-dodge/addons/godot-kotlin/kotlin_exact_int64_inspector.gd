@@ -117,6 +117,67 @@ func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
 	return script != null and script.is_class("KotlinScript")
 
+# Keep the engine's Array editor, including its own undo history. Editor placeholders
+# can store a null even where the compiled runtime setter refuses the entire array.
+func _parse_property(object: Object, type: Variant.Type, name: String, hint_type: PropertyHint,
+		hint_string: String, usage_flags: int, _wide: bool) -> bool:
+	if type != TYPE_ARRAY or hint_type != PROPERTY_HINT_TYPE_STRING or not hint_string.begins_with("24/"):
+		return false
+	if not (usage_flags & PROPERTY_USAGE_SCRIPT_VARIABLE):
+		return false
+	var script: Script = object.get_script()
+	# Older deployed bindings don't have this query. Never guess from the type hint.
+	if script != null and script.has_method("kotlin_requires_object_elements") and script.call("kotlin_requires_object_elements", name):
+		add_custom_control(RequiredSlotWarning.new(object, name))
+	return false
+
+
+class RequiredSlotWarning extends Label:
+	var _target: WeakRef
+	var _inspector: EditorInspector
+	var _key: String
+
+	func _init(target: Object, key: String) -> void:
+		_target = weakref(target)
+		_key = key
+		name = "KotlinRequiredSlots_" + key
+		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _enter_tree() -> void:
+		add_theme_color_override("font_color", get_theme_color("warning_color", "Editor"))
+		# The native inspector emits property_edited for both do and undo. Undoing
+		# directly through a scene history need not notify the global manager.
+		var parent := get_parent()
+		while parent != null and not parent is EditorInspector:
+			parent = parent.get_parent()
+		_inspector = parent as EditorInspector
+		if _inspector != null:
+			_inspector.property_edited.connect(_edited, CONNECT_DEFERRED)
+		EditorInterface.get_editor_undo_redo().version_changed.connect(_refresh, CONNECT_DEFERRED)
+		_refresh()
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_inspector):
+			_inspector.property_edited.disconnect(_edited)
+		_inspector = null
+		EditorInterface.get_editor_undo_redo().version_changed.disconnect(_refresh)
+
+	func _edited(property: String) -> void:
+		if property == _key:
+			_refresh()
+
+	func _refresh() -> void:
+		if not is_inside_tree():
+			return
+		var target: Object = _target.get_ref()
+		var values: Variant = target.get(_key) if is_instance_valid(target) else null
+		var index: int = values.find(null) if values is Array else -1
+		visible = index >= 0
+		text = ("Kotlin: Fill or remove %s[%d]. The runtime rejects the entire list if any slot is empty." % [_key, index]) if visible else ""
+
+
 func _parse_begin(object: Object) -> void:
 	for info in object.get_property_list():
 		var usage: int = info.usage
