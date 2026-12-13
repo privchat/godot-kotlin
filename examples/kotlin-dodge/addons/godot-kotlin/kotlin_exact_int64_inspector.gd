@@ -189,10 +189,12 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and hint.begins_with("godot_kotlin:group_"):
 			var shape := hint.trim_prefix("godot_kotlin:group_").split("_")
 			if shape.size() == 4 and shape[0] in ["string", "stringname", "long", "ulong"] and shape[1] in ["long", "ulong"] \
-				and shape[2] in ["long", "ulong", "double"] and shape[3] in ["nullable", "nonnull"]:
+				and shape[2] in ["long", "ulong", "double", "int32"] and shape[3] in ["nullable", "nonnull"]:
 				var outer_width := IntegerCellRange.UINT64 if shape[0] == "ulong" else IntegerCellRange.INT64
 				var key_width := IntegerCellRange.UINT64 if shape[1] == "ulong" else IntegerCellRange.INT64
 				var cell_width := IntegerCellRange.UINT64 if shape[2] == "ulong" else IntegerCellRange.INT64
+				if shape[2] == "int32":
+					cell_width = IntegerCellRange.INT32
 				var cell_type := TYPE_FLOAT if shape[2] == "double" else TYPE_INT
 				add_property_editor(info.name, ExactIntegerMap.new(shape[0] in ["long", "ulong"], false, shape[3] == "nullable",
 					cell_type, false, true, cell_width, outer_width, false, key_width, shape[0] == "stringname"), false, label)
@@ -967,7 +969,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			if colon >= 0:
 				var spelling := entry.substr(0, colon).strip_edges()
 				key = _uint64_bits(spelling) if _group_key_range == IntegerCellRange.UINT64 else _int64(spelling)
-			if key == null or result.has(key):
+			if key == null or not _within_cell_range(key, _group_key_range) or result.has(key):
 				_report("Line %d needs distinct %s integer keys." % [line, _range_description(_group_key_range)])
 				return null
 			var token := entry.substr(colon + 1).strip_edges()
@@ -980,7 +982,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				continue
 			if token != "null":
 				value = _uint64_bits(token) if unsigned else _int64(token)
-			if value == null and (token != "null" or not _nullable_cells):
+			if (value == null and (token != "null" or not _nullable_cells)) or (value != null and not _within_cell_range(value, _cell_range)):
 				var expected := "a %s integer" % _range_description(_cell_range)
 				if _nullable_cells:
 					expected += " or null"
