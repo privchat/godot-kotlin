@@ -8,41 +8,9 @@ extends Node2D
 # Nothing here reads a language-private ledger. The GDScript twins below carry the same `as TwinTarget` /
 # `get_node_or_null` shapes so the engine's own parser anchors what a native scripting language answers.
 #
-# The two languages reach the same answers by different routes. C# hands back the script class's OWN managed object:
-# InteropUtils.UnmanagedGetManaged asks for the CSharpInstance's tied handle first
-# (GodotSharp/Core/NativeInterop/InteropUtils.cs:22-26), and that object was created as the script's CLR type
-# (Bridge/ScriptManagerBridge.cs:145/:158/:160, from CSharpInstance::_internal_new_managed,
-# modules/mono/csharp_script.cpp:1879-1900), so `as CrossTarget` is ordinary CLR type identity. Kotlin has no managed
-# wrapper per node: the generated cast guards liveness (NodeAccess.kt:30) then compares the per-instance HOLDER type
-# (`KotlinScriptType.instanceState(instanceId) as? holder`, script-tables.gradle.kts:7824-7828, KotlinScript.kt:742).
-# The soft getters match too: `GetNodeOrNull<T>` = `GetNodeOrNull(path) as T` (NodeExtensions.cs:80-83) and
-# `GetChildOrNull<T>` = a bounds-checked `GetChild(idx) as T` (:126-130) against Kotlin's getNodeOrNull /
-# getNode2DOrNull (Node.kt:146-155), which resolve through Node.get_node_or_null (NodeAccess.kt:419-425, silent on a
-# missing path) and filter the native class with an object cast (:412-416).
-#
-# Cells that must hold in BOTH languages increment `failures`: a typed child borrow calls the sibling's body, a child
-# with no script is refused, a path lookup calls the target and refuses a missing path / a scriptless node / a native
-# Node / a node carrying a DIFFERENT script class, the native Node2D filter accepts self and a parent path and refuses
-# a plain Node and a missing path, a cross-script write is visible through Object.get and the hit counter proves the
-# calls ran on the live instance, two borrows of one node are the same instance, the self node borrows as its own
-# class and not as the sibling's, the typed getter answers ok/null/null, a freed target stops resolving, and the
-# GDScript twin answers the same contract.
-#
-# Two faces are language differences, printed as data and never asserted as a shared pass/fail:
-#   1. CROSS_SCRIPT_HARD — C# also spells a THROWING typed getter, `GetNode<T>` = `(T)(object)GetNode(path)`
-#      (NodeExtensions.cs:45-48, InvalidCastException documented at :38-40), so a node carrying a different script
-#      class raises InvalidCastException there. Kotlin generates only the null-returning `as<Class>(): <Class>?`
-#      (script-tables.gradle.kts:7825) and has no throwing generic node getter, so the same question answers null.
-#   2. CROSS_SCRIPT_HEIR — C#'s `as CrossTarget` succeeds on a CrossHeir node because CLR identity includes base
-#      types. Kotlin's cast compares the holder type, and a CrossHeir node's state is a `crossheir` holder, so
-#      `asCrossTarget()` answers null while `asCrossHeir()` answers the instance — even though the holder's `user`
-#      IS a CrossTarget by Kotlin inheritance. Making that cast inheritance-aware is its own slice: it changes every
-#      emitted table, so it needs byte-identical reruns and its own negatives.
-#
-# Out of scope this round: the captured-borrow-after-free ownership face and the wrong-argument-type refusal stay with
-# the Kotlin-only typed_node / boundary evidence; script inheritance CHAINS (method/property/signal merging) are
-# chain_probe's cell, not this one.
-
+# Kotlin borrows the live scriptUser from the instance table. C# resolves its tied managed instance.
+# Both must see the same object by base, leaf, path and child, and reject unrelated types.
+# The throwing getters normalize only their respective type exceptions to "wrong-type".
 class TwinTarget:
 	extends Node2D
 	var power := 10
@@ -187,13 +155,29 @@ func _typed() -> void:
 	_check(visual_get == "null", "the scriptless node answered '%s' want=null" % visual_get)
 	print("CROSS_SCRIPT_TYPED foe=", foe_get, " ally=", ally_get, " visual=", visual_get)
 
-# --- 2.11 the throwing getter: C# raises InvalidCastException, Kotlin has only the null-returning cast (data) ----
 func _hard() -> void:
-	print("CROSS_SCRIPT_HARD answer=", str(actor.call("kotlin_hard_cast", "Ally")))
+	var wrong := str(actor.call("kotlin_hard_cast", "Ally"))
+	var exact := str(actor.call("kotlin_hard_cast", "Foe"))
+	var derived := str(actor.call("kotlin_hard_cast", "Heir"))
+	_check(wrong == "wrong-type" and exact == "ok" and derived == "ok", "throwing typed getter")
+	print("CROSS_SCRIPT_HARD answer=", wrong, " exact=", exact, " derived=", derived)
 
-# --- 2.11 inheritance: C# `as Base` succeeds on a subclass, Kotlin's holder comparison is exact-type (data) ------
 func _heir() -> void:
-	print("CROSS_SCRIPT_HEIR ", str(actor.call("kotlin_heir_cast")))
+	var identity := str(actor.call("kotlin_heir_cast"))
+	_check(identity == "base=true leaf=true same=true refused=true", "typed lookup: " + identity)
+	print("CROSS_SCRIPT_HEIR ", identity)
+	var heir: Node = actor.get_node("Heir")
+	var attack := str(actor.call("kotlin_find_target", "Heir"))
+	_check(attack == "target attacks for 15" and heir.call("kotlin_hits") == 1, "base call missed leaf state")
+	heir.set_script(actor_res)
+	var swapped := str(actor.call("kotlin_typed_get", "Heir"))
+	heir.set_script(heir_res)
+	var rebound := str(actor.call("kotlin_heir_cast"))
+	_check(swapped == "null" and rebound == identity and heir.call("kotlin_hits") == 0, "stale script after swap")
+	heir.free()
+	var freed := str(actor.call("kotlin_typed_get", "Heir"))
+	_check(freed == "null", "freed leaf resolved")
+	print("CROSS_SCRIPT_SWAP attack=", attack, " swapped=", swapped, " rebound=", rebound == identity, " freed=", freed)
 
 # --- 2.11 a freed target stops resolving through both the borrow and the native filter (shared) -----------------
 func _freed() -> void:

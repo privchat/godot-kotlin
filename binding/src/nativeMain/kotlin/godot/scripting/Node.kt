@@ -130,6 +130,39 @@ open class Node : GodotObject() {
 
     fun setProcess(enabled: Boolean) = NodeAccess.setProcess(instanceId, enabled)
 
+    // Resolve the current script on each borrow. The generated holder is per file,
+    // whereas its user object carries the actual Kotlin inheritance hierarchy.
+    @PublishedApi
+    internal fun attachedScript(): GodotScript? {
+        if (!NodeAccess.isAlive(instanceId)) return null
+        return godot.binding.KotlinScriptType.instanceState(instanceId)?.scriptUser
+    }
+
+    /** Borrow the live Kotlin script, including a derived script, without acquiring ownership. */
+    inline fun <reified T : GodotScript> asScriptOrNull(): T? = attachedScript() as? T
+
+    inline fun <reified T : GodotScript> getScriptNodeOrNull(path: String): T? =
+        getNodeOrNull(path)?.asScriptOrNull<T>()
+
+    inline fun <reified T : GodotScript> getScriptNodeOrNull(path: NodePath): T? =
+        getScriptNodeOrNull<T>(path.path)
+
+    /** The existing getNode path error is preserved. A wrong or absent script throws ClassCastException. */
+    inline fun <reified T : GodotScript> getScriptNode(path: String): T =
+        getNode(path).asScriptOrNull<T>() ?: throw ClassCastException("Incompatible Kotlin script at $path")
+
+    inline fun <reified T : GodotScript> getScriptNode(path: NodePath): T = getScriptNode<T>(path.path)
+
+    /** Non-internal children use Godot's signed indices, including -1 for the last child. */
+    inline fun <reified T : GodotScript> getScriptChildOrNull(index: Long): T? {
+        val count = childCount
+        if (index < -count || index >= count) return null
+        return getChild(index).asScriptOrNull<T>()
+    }
+
+    inline fun <reified T : GodotScript> getScriptChild(index: Long): T =
+        getChild(index).asScriptOrNull<T>() ?: throw ClassCastException("Incompatible Kotlin script at child $index")
+
     fun getChild(index: Long): Node = getChild(index, includeInternal = false)
 
     /** With [includeInternal], the index includes the internal front and back groups. */

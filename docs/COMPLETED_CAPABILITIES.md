@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable 跨脚本访问**。使用 `node.asScriptOrNull<T>()`、`getScriptNode<T>(path)`、`getScriptChild<T>(-1)` 及可空形式取回当前脚本。支持派生类向基类借用。脚本替换后应重新查询。[官方双语与导出实测](../logs/development/stable-4.8-cross-script/README.md)
+
 - 官方 4.8-stable 在 macOS arm64 上完整通过构建、无头主回归、原生门禁、双档导出、示例和官方 .NET 工作流对照。[8 步记录及范围](../logs/development/stable-4.8-main-ci/README.md)
 
 - 同一个离屏视口能同时驱动精灵和 HUD，支持单次刷新、冻结、缩放、清屏、恢复和解绑。可选 Metal 引擎的 Debug、Release 包与 Kotlin、C# 参考画面一致。[逐像素记录](../logs/development/stable-4.8-viewport-apps/README.md)

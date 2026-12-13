@@ -9815,8 +9815,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
     blank()
     line("/** Borrow the typed Kotlin script attached to this live node; wrong script types return null. */")
     line("fun godot.scripting.Node.as${script.className}(): ${script.packageName}.${script.className}? {")
-    line("    if (!NodeAccess.isAlive(instanceId)) return null")
-    line("    return (KotlinScriptType.instanceState(instanceId) as? $holder)?.user")
+    line("    return asScriptOrNull<${script.packageName}.${script.className}>()")
     line("}")
 
     for (method in script.methods) {

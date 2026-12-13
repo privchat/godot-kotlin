@@ -1,20 +1,4 @@
-// P5-323 — matrix 2.11 (cross-script calls): the caller half of the shared cell, paired with CrossActor.cs. Every
-// method here borrows a typed script off a live node and calls it, which is the row's trigger (`other as Enemy` /
-// `GetNode<T>`); the GDScript driver asserts the answers from outside, over Object.call and Object.get.
-//
-// The borrow is the generated `as<Class>()` extension (script-tables.gradle.kts:7824-7828): a liveness guard
-// (NodeAccess.isAlive, NodeAccess.kt:30) then `KotlinScriptType.instanceState(instanceId) as? holder` (KotlinScript.kt:742)
-// and the holder's `user`. A node with no script, a node with a DIFFERENT script class and a freed node all answer
-// null, so the caller's `?:` branch is the refusal. C# reaches the same answers by CLR type identity on the managed
-// object the engine hands back (InteropUtils.cs:11-48, ScriptManagerBridge.cs:145/:158/:160).
-//
-// The typed node getters differ in spelling, not in the shared answers: Kotlin's `getNodeOrNull` / `getNode2DOrNull`
-// (Node.kt:146-155) resolve through Node.get_node_or_null (NodeAccess.kt:419-425, silent on a missing path) and filter
-// the native class with an object cast (:412-416); C#'s `GetNodeOrNull<T>` / `GetChildOrNull<T>` are
-// `GetNodeOrNull(path) as T` (NodeExtensions.cs:80-83) and a bounds-checked `GetChild(idx) as T` (:126-130).
-//
-// `kotlin_hard_cast` is the data face: C# spells the throwing `GetNode<T>` there, Kotlin has only the null-returning
-// cast, so the two answers differ by design and the driver prints them without asserting equality.
+// The same live script instance is available through its base and leaf types.
 package test.project
 
 import godot.binding.asCrossActor
@@ -54,12 +38,24 @@ class CrossActor : Node2D() {
 
     fun kotlin_typed_get(path: String): String = if (getNodeOrNull(path)?.asCrossTarget() != null) "ok" else "null"
 
-    /** Kotlin's only typed node getter is null-returning; there is no `getNode<T>` that throws on a wrong script. */
-    fun kotlin_hard_cast(path: String): String = if (getNodeOrNull(path)?.asCrossTarget() != null) "ok" else "null"
+    fun kotlin_hard_cast(path: String): String = try {
+        getScriptNode<CrossTarget>(path)
+        "ok"
+    } catch (_: ClassCastException) {
+        "wrong-type"
+    }
 
     fun kotlin_heir_cast(): String {
         val node = getNodeOrNull("Heir")
-        return "base=${node?.asCrossTarget() != null} leaf=${node?.asCrossHeir() != null}"
+        val base = node?.asCrossTarget()
+        val leaf = node?.asCrossHeir()
+        val same = base != null && base === leaf && base === getScriptNodeOrNull<CrossTarget>("Heir") &&
+            base === getScriptNode<CrossTarget>(godot.scripting.NodePath("Heir")) &&
+            base === getScriptChild<CrossTarget>(-1) && base === getScriptChildOrNull<CrossHeir>(-1)
+        val refused = getScriptChildOrNull<CrossTarget>(childCount) == null &&
+            getScriptChildOrNull<CrossTarget>(-childCount - 1) == null &&
+            getScriptNodeOrNull<CrossHeir>("Foe") == null && getScriptNodeOrNull<CrossTarget>("Missing") == null
+        return "base=${base != null} leaf=${leaf != null} same=$same refused=$refused"
     }
 
     fun kotlin_plain(x: Long): Long = x * 2

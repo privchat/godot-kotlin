@@ -1,13 +1,4 @@
-// C# counterpart of binding/src/scripts/kotlin/cross_actor.kt (P5-323, matrix 2.11): the caller half of the shared
-// cross-script cell. The row's trigger is `other as Enemy` / `GetNode<T>`; here the soft spellings are
-// `GetChildOrNull<T>` (a bounds-checked `GetChild(idx) as T`, GodotSharp/Core/Extensions/NodeExtensions.cs:126-130) and
-// `GetNodeOrNull<T>` (`GetNodeOrNull(path) as T`, :80-83). Both answer null for a node with no script, a node with a
-// different script class and a missing path, which is what Kotlin's generated `as<Class>(): <Class>?` answers through
-// its holder comparison (script-tables.gradle.kts:7824-7828).
-//
-// `kotlin_hard_cast` is the data face: C# also has the throwing `GetNode<T>` = `(T)(object)GetNode(path)` (:45-48,
-// InvalidCastException documented at :38-40), which Kotlin does not spell at all. The driver prints the two answers
-// without asserting equality. `kotlin_heir_cast` is the second data face (see CrossHeir.cs).
+// Shared typed-node and script inheritance checks in cross_script_probe.gd.
 using System;
 using Godot;
 
@@ -62,14 +53,24 @@ public partial class CrossActor : Node2D
         }
         catch (InvalidCastException)
         {
-            return "InvalidCastException";
+            return "wrong-type";
         }
     }
 
     public string kotlin_heir_cast()
     {
         var node = GetNodeOrNull<Node>("Heir");
-        return $"base={KFormat.B(node is CrossTarget)} leaf={KFormat.B(node is CrossHeir)}";
+        var target = node as CrossTarget;
+        var leaf = node as CrossHeir;
+        bool same = target != null && ReferenceEquals(target, leaf)
+            && ReferenceEquals(target, GetNodeOrNull<CrossTarget>("Heir"))
+            && ReferenceEquals(target, GetNode<CrossTarget>("Heir"))
+            && ReferenceEquals(target, GetChild<CrossTarget>(-1))
+            && ReferenceEquals(target, GetChildOrNull<CrossHeir>(-1));
+        bool refused = GetChildOrNull<CrossTarget>(GetChildCount()) == null
+            && GetChildOrNull<CrossTarget>(-GetChildCount() - 1) == null
+            && GetNodeOrNull<CrossHeir>("Foe") == null && GetNodeOrNull<CrossTarget>("Missing") == null;
+        return $"base={KFormat.B(target != null)} leaf={KFormat.B(leaf != null)} same={KFormat.B(same)} refused={KFormat.B(refused)}";
     }
 
     public long kotlin_plain(long x) => x * 2;

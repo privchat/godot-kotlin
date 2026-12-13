@@ -1,0 +1,166 @@
+{
+  "null_slot_probe": [
+    [
+      "NULL_SLOT_NULLABLE looks=looks=7+- squad=squad=Slot+- looks_typed=false: squad_typed=false:",
+      "NULL_SLOT_NULLABLE looks=looks=7+- squad=squad=Slot+- looks_typed=true:LabelSettings squad_typed=true:Node2D"
+    ],
+    [
+      "NULL_SLOT_NONNULL looks_size=2 null_kept=true read=strict=7+- typed=false:",
+      "NULL_SLOT_NONNULL looks_size=1 null_kept=false read=strict=7 typed=true:LabelSettings"
+    ],
+    [
+      "NULL_SLOT_NONNULL squad_size=2 null_kept=true read=strictSquad=Strict+- typed=false:",
+      "NULL_SLOT_NONNULL squad_size=1 null_kept=false read=strictSquad=Strict typed=true:Node2D"
+    ],
+    [
+      "NULL_SLOT_OWN held=true refs=2 size=1 id_alive=true",
+      "NULL_SLOT_OWN held=true refs=1 size=1 id_alive=true"
+    ],
+    [
+      "NULL_SLOT_CLEAR id_alive=true",
+      "NULL_SLOT_CLEAR id_alive=false"
+    ]
+  ],
+  "export_scalar_probe": [
+    [
+      "EXPORT_SCALAR_REVERT label:false/<null> count:false/<null> ratio:false/<null> armed:false/<null> lives:false/<null> pace:false/<null> tag:false/<null> speed:false/<null> stance:false/<null>",
+      "EXPORT_SCALAR_REVERT label:true/scalarstore count:true/4 ratio:true/0.5 armed:true/true lives:true/3 pace:true/1.5 tag:true/idle speed:true/10 stance:true/1"
+    ],
+    [
+      "EXPORT_SCALAR_ENUM hint_string=IDLE,GUARD,CHARGE class_name= usage=4102 twin_hint_string=IDLE:0,GUARD:1,CHARGE:2 twin_class_name= twin_usage=4102",
+      "EXPORT_SCALAR_ENUM hint_string=IDLE:0,GUARD:1,CHARGE:2 class_name=ExportScalarStore.ScalarStance usage=69638 twin_hint_string=IDLE:0,GUARD:1,CHARGE:2 twin_class_name= twin_usage=4102"
+    ],
+    [
+      "EXPORT_SCALAR_ENUM_EDGE at2=2 at3=3 atneg1=-1 read=-1",
+      "EXPORT_SCALAR_ENUM_EDGE at2=2 at3=2 atneg1=2 read=CHARGE"
+    ],
+    [
+      "EXPORT_SCALAR_INT_EDGE lives_after=0 read=0",
+      "EXPORT_SCALAR_INT_EDGE lives_after=7 read=7"
+    ]
+  ],
+  "export_object_probe": [
+    [
+      "EXPORT_OBJECT_OWNERSHIP refs_after_set=2 refs_after_null=2 read=8x4",
+      "EXPORT_OBJECT_OWNERSHIP refs_after_set=2 refs_after_null=1 read=8x4"
+    ]
+  ],
+  "method_meta_probe": [
+    [
+      "METHOD_META_DEFAULT defaults_size=0 defaults=[] twin_defaults=[5]",
+      "METHOD_META_DEFAULT defaults_size=1 defaults=[5] twin_defaults=[5]"
+    ],
+    [
+      "METHOD_META_OMITTED call=<null> twin=8",
+      "METHOD_META_OMITTED call=8 twin=8"
+    ],
+    [
+      "METHOD_META_VARARG args=1 arg0_type=31 vararg_flag=false",
+      "METHOD_META_VARARG args=0 arg0_type=-1 vararg_flag=true"
+    ],
+    [
+      "METHOD_META_VARARG_CALL positional=<null>",
+      "METHOD_META_VARARG_CALL positional=6"
+    ]
+  ],
+  "enum_meta_probe": [
+    [
+      "ENUM_META_USAGE rank_arg=6 rank_ret=6 next_arg=6 next_ret=6 plain_arg=6 plain_ret=6",
+      "ENUM_META_USAGE rank_arg=65542 rank_ret=6 next_arg=65542 next_ret=65542 plain_arg=6 plain_ret=6"
+    ],
+    [
+      "ENUM_META_CLASS rank_arg= rank_ret= next_arg= next_ret=",
+      "ENUM_META_CLASS rank_arg=EnumMetaStore.Posture rank_ret= next_arg=EnumMetaStore.Posture next_ret=EnumMetaStore.Posture"
+    ]
+  ],
+  "bind_meta_probe": [
+    [
+      "BIND_META_RELAY relay=1",
+      "BIND_META_RELAY relay=0"
+    ]
+  ],
+  "accessor_meta_probe": [
+    [
+      "ACCESSOR_META_REVERT hp:false/<null> title:false/<null> doubled:false/<null>",
+      "ACCESSOR_META_REVERT hp:true/10 title:true/Knight doubled:true/4"
+    ],
+    [
+      "ACCESSOR_META_LIST names=AccessorMetaStore,label,hp,title doubled_listed=false derived_listed=false derived_get=100 hpWrites_listed=false",
+      "ACCESSOR_META_LIST names=accessor_meta_store.kt,label,hp,title,doubled doubled_listed=true derived_listed=false derived_get=<null> hpWrites_listed=false"
+    ],
+    [
+      "ACCESSOR_META_USAGE doubled=<null> derived=<null> hpWrites=<null>",
+      "ACCESSOR_META_USAGE doubled=4102 derived=<null> hpWrites=<null>"
+    ]
+  ],
+  "cross_script_probe": [
+    [
+      "CROSS_SCRIPT_HARD answer=wrong-type exact=ok derived=ok",
+      "CROSS_SCRIPT_HARD answer=wrong-type exact=ok derived=ok"
+    ],
+    [
+      "CROSS_SCRIPT_HEIR base=true leaf=true same=true refused=true",
+      "CROSS_SCRIPT_HEIR base=true leaf=true same=true refused=true"
+    ],
+    [
+      "CROSS_SCRIPT_SWAP attack=target attacks for 15 swapped=null rebound=true freed=null",
+      "CROSS_SCRIPT_SWAP attack=target attacks for 15 swapped=null rebound=true freed=null"
+    ]
+  ],
+  "ref_life_probe": [
+    [
+      "REF2_BORROW count=2",
+      "REF2_BORROW count=1"
+    ],
+    [
+      "REF2_BORROW_DROP alive=true",
+      "REF2_BORROW_DROP alive=false"
+    ],
+    [
+      "REF2_TAIL alive=true",
+      "REF2_TAIL alive=false"
+    ]
+  ],
+  "null_semantics_probe": [
+    [
+      "NULL_STRING answer=text:",
+      "NULL_STRING answer=null"
+    ],
+    [
+      "NULL_DEFAULT_META size=0",
+      "NULL_DEFAULT_META size=1"
+    ],
+    [
+      "NULL_NONNULL answer=node",
+      "NULL_NONNULL answer=<null>"
+    ]
+  ],
+  "signal_ownership_probe": [
+    [
+      "OWN_EVENT_BASELINE connections=1 middleman=true",
+      "OWN_EVENT_BASELINE connections=0 middleman=false"
+    ],
+    [
+      "OWN_LANG_DUP second=31 explicit=1 args=1 valid=true",
+      "OWN_LANG_DUP second=0 explicit=2 args=0 valid=true"
+    ]
+  ],
+  "logger_virtuals_probe": [
+    [
+      "LOGGER_VIRTUALS_RELEASE immediate=false",
+      "LOGGER_VIRTUALS_RELEASE immediate=true"
+    ]
+  ],
+  "audio_stream_virtuals_probe": [
+    [
+      "AUDIO_STREAM_VIRTUALS_RELEASE immediate=false",
+      "AUDIO_STREAM_VIRTUALS_RELEASE immediate=true"
+    ]
+  ],
+  "video_stream_virtuals_probe": [
+    [
+      "VIDEO_STREAM_VIRTUALS_RELEASE immediate=false",
+      "VIDEO_STREAM_VIRTUALS_RELEASE immediate=true"
+    ]
+  ]
+}

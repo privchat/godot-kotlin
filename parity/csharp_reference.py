@@ -25,6 +25,7 @@
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
 import argparse
+from itertools import zip_longest
 import configparser
 import hashlib
 import json
@@ -232,22 +233,9 @@ PROBES = [
     # (Bridge/ScriptManagerBridge.cs:145/:158/:160, from CSharpInstance::_internal_new_managed,
     # modules/mono/csharp_script.cpp:1879-1900) — so `as CrossTarget` is ordinary CLR type identity, and the soft
     # getters are `GetNodeOrNull(path) as T` (NodeExtensions.cs:80-83) and a bounds-checked `GetChild(idx) as T`
-    # (:126-130). Kotlin has no managed wrapper per node: the generated cast guards liveness (NodeAccess.kt:30) then
-    # compares the per-instance HOLDER type (`KotlinScriptType.instanceState(instanceId) as? holder`,
-    # script-tables.gradle.kts:7824-7828, KotlinScript.kt:742), and its getNodeOrNull / getNode2DOrNull (Node.kt:146-155)
-    # resolve through Node.get_node_or_null (NodeAccess.kt:419-425, silent on a missing path) and filter the native
-    # class with an object cast (:412-416). Two faces are language differences and are recorded as data, never as a
-    # shared pass/fail: (1) the hard cast — C# also spells a THROWING getter, `GetNode<T>` = `(T)(object)GetNode(path)`
-    # (NodeExtensions.cs:45-48, InvalidCastException documented at :38-40), so a node carrying a different script class
-    # raises InvalidCastException there, while Kotlin generates only the null-returning `as<Class>(): <Class>?`
-    # (script-tables.gradle.kts:7825) and has no throwing generic node getter; (2) inheritance — C#'s `as CrossTarget`
-    # succeeds on a CrossHeir node because CLR identity includes base types, while Kotlin's holder comparison is
-    # exact-type, so the same node borrows as CrossHeir but not as CrossTarget even though the holder's `user` IS a
-    # CrossTarget by Kotlin inheritance. Making that cast inheritance-aware is its own slice (it changes every emitted
-    # table). The GDScript twin's own `as TwinTarget` / get_node_or_null answers are shared assertions anchoring what
-    # the engine's native scripting language answers for the same shapes. The captured-borrow-after-free ownership face
-    # and the wrong-argument-type refusal stay in the Kotlin-only typed_node / boundary evidence; inheritance CHAINS
-    # (method/property/signal merging) are chain_probe's cell.
+    # (:126-130). Kotlin resolves the current scriptUser and checks the user's Kotlin type.
+    # Wrong-type exceptions are checked by each caller. The shared driver compares the result,
+    # base/leaf identity, bounds, script replacement and release with no language exemptions.
     ("cross_script_probe", "cross-script-probe", "CROSS_SCRIPT", 600),
     # P5-324 (matrix 6.2): the script-swap/reclaim parity cell. The matrix's C# column said only "GC 处理", a document
     # inference; this driver measures what actually happens. Shared assertions over the engine's own mount channel:
@@ -433,24 +421,9 @@ PROBES = [
 DEBUGGER_SCENES = {"engine_profiler_reference_probe"}
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
-# The non-media observations differed in the archived P5-335 shared-driver report. Each driver still checks
-# its own expected engine behavior. Any new exception needs a named observation and parity-matrix evidence.
-LANGUAGE_DIFFERENCES = {
-    "null_slot_probe": {"NULL_SLOT_NULLABLE", "NULL_SLOT_NONNULL", "NULL_SLOT_OWN", "NULL_SLOT_CLEAR"},
-    "export_scalar_probe": {"EXPORT_SCALAR_REVERT", "EXPORT_SCALAR_ENUM", "EXPORT_SCALAR_ENUM_EDGE", "EXPORT_SCALAR_INT_EDGE"},
-    "export_object_probe": {"EXPORT_OBJECT_OWNERSHIP"},
-    "method_meta_probe": {"METHOD_META_DEFAULT", "METHOD_META_OMITTED", "METHOD_META_VARARG", "METHOD_META_VARARG_CALL"},
-    "enum_meta_probe": {"ENUM_META_USAGE", "ENUM_META_CLASS"},
-    "bind_meta_probe": {"BIND_META_RELAY"},
-    "accessor_meta_probe": {"ACCESSOR_META_REVERT", "ACCESSOR_META_LIST", "ACCESSOR_META_USAGE"},
-    "cross_script_probe": {"CROSS_SCRIPT_HARD", "CROSS_SCRIPT_HEIR"},
-    "ref_life_probe": {"REF2_BORROW", "REF2_BORROW_DROP", "REF2_TAIL"},
-    "null_semantics_probe": {"NULL_STRING", "NULL_DEFAULT_META", "NULL_NONNULL"},
-    "signal_ownership_probe": {"OWN_EVENT_BASELINE", "OWN_LANG_DUP"},
-    "logger_virtuals_probe": {"LOGGER_VIRTUALS_RELEASE"},
-    "audio_stream_virtuals_probe": {"AUDIO_STREAM_VIRTUALS_RELEASE"},
-    "video_stream_virtuals_probe": {"VIDEO_STREAM_VIRTUALS_RELEASE"},
-}
+# Reviewed paired observations, in driver order. Keep fixed regressions here even after both sides agree.
+TRACE_PATH = ROOT / "parity/csharp_trace_contracts.json"
+TRACE_CONTRACTS = json.loads(TRACE_PATH.read_text(encoding="utf-8"))
 
 REFERENCE_LIFECYCLES = {
     "logger_virtuals_probe": ("LOGGER_VIRTUALS_RELEASE", "LOGGER_VIRTUALS_CONCURRENT workers=2 receiver=48 twin=48 exact=true"),
@@ -460,16 +433,26 @@ REFERENCE_LIFECYCLES = {
 
 
 def unexpected_trace_difference(scene, csharp, kotlin):
-    """Return the first mismatching row or size, allowing only paired language-specific observations."""
-    allowed = LANGUAGE_DIFFERENCES.get(scene, ())
-    for index, (cs, kt) in enumerate(zip(csharp, kotlin), start=1):
-        if cs == kt:
-            continue
-        marker = cs.split(" ", 1)[0]
-        if marker not in allowed or marker != kt.split(" ", 1)[0]:
+    """Require the full ordered contract, including repeated markers and omissions on both sides."""
+    required = TRACE_CONTRACTS.get(scene, ())
+    markers = {line.partition(" ")[0] for pair in required for line in pair}
+    cursor = 0
+    for index, (cs, kt) in enumerate(zip_longest(csharp, kotlin), start=1):
+        if cs is None or kt is None:
+            return {"row": index, "csharp_count": len(csharp), "kotlin_count": len(kotlin)}
+        if cs.partition(" ")[0] in markers or kt.partition(" ")[0] in markers:
+            expected = required[cursor] if cursor < len(required) else None
+            if [cs, kt] != expected:
+                # A managed wrapper may already have been collected by the observation frame.
+                release = REFERENCE_LIFECYCLES.get(scene, (None,))[0]
+                if not (release and expected == [f"{release} immediate=false", f"{release} immediate=true"]
+                        and cs == kt == f"{release} immediate=true"):
+                    return {"row": index, "csharp": cs, "kotlin": kt, "expected": expected}
+            cursor += 1
+        elif cs != kt:
             return {"row": index, "csharp": cs, "kotlin": kt}
-    if len(csharp) != len(kotlin):
-        return {"csharp_count": len(csharp), "kotlin_count": len(kotlin)}
+    if cursor < len(required):
+        return {"missing": required[cursor]}
     return None
 
 
@@ -6150,7 +6133,7 @@ def main():
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
-    report = {"work": str(WORK), "base_commit": head.stdout.strip() if head.returncode == 0 else None,
+    report = {"trace_contracts_sha256": sha256(TRACE_PATH), "work": str(WORK), "base_commit": head.stdout.strip() if head.returncode == 0 else None,
               "tools_lock_sha256": sha256(ROOT / "tools.lock.json"), "passed": False}
     if full_reference:
         save_report(report)
@@ -6328,9 +6311,10 @@ def main():
         result_line = cs_results[0] if len(cs_results) == 1 else None
         trace_results_passed = (cs_results == [expected_result] and kt_results == [expected_result]
                                 and cs_lines[-1:] == [expected_result] and kt_lines[-1:] == [expected_result])
-        same = [l for l in cs_lines if l in kt_lines]
-        only_cs = [l for l in cs_lines if l not in kt_lines]
-        only_kt = [l for l in kt_lines if l not in cs_lines]
+        pairs = list(zip_longest(cs_lines, kt_lines))
+        same = [cs for cs, kt in pairs if cs == kt]
+        only_cs = [cs for cs, kt in pairs if cs is not None and cs != kt]
+        only_kt = [kt for cs, kt in pairs if kt is not None and cs != kt]
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
