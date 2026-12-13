@@ -26,10 +26,10 @@ internal object Phase1B {
     var spriteHandle: NativeClassHandle? = null
 
     /** The single exported property of NativeSprite; kept alive for the extension lifetime. */
-    val labelProperty = ExportedProperty("label", GDEXTENSION_VARIANT_TYPE_STRING)
-    val labelPropertyArray: CArrayPointer<GDExtensionPropertyInfo> by lazy {
+    val labelProperty by SceneSlot { ExportedProperty("label", GDEXTENSION_VARIANT_TYPE_STRING, cachedStringName("label")) }
+    val labelPropertyArray: CArrayPointer<GDExtensionPropertyInfo> by SceneSlot<CArrayPointer<GDExtensionPropertyInfo>>({ nativeHeap.free(it) }) {
         nativeHeap.allocArray<GDExtensionPropertyInfo>(1).also { array ->
-            val empty = makeStringName("")
+            val empty = cachedStringName("")
             array[0].type = GDEXTENSION_VARIANT_TYPE_STRING
             array[0].name = labelProperty.nameRef.address
             array[0].class_name = empty.address

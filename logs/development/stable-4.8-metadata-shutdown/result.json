@@ -1,0 +1,530 @@
+{
+  "base": "aba3fad239c97750d51f2511130581a37e17cfc8",
+  "engine": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/metadata_reload.gd": "8850c9ddb9e88ea951995cdb6dec257b3dfff9c4443e4f2ece928121eae1e374",
+    "parity/metadata_shutdown.py": "b5cf0b176f122b905b3c1219fa8372cc101ed93dc6351c816900d346ad920151",
+    "binding/src/nativeMain/kotlin/godot/binding/ClassRegistration.kt": "5e61557fc801bcd2acdbd0000c5150748ac37f0fe4d17268ba54b2fe19fdccad",
+    "binding/src/nativeMain/kotlin/godot/binding/Entry.kt": "8078d8c37caed028f355338da49aa78ed844812ab5d6042db18f7e119b5c4cad",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt": "a7e9d82e734521361370fb632797f9506730eea9830f93c1b207cd00fb5dbe33",
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinScriptProperties.kt": "ee4b5d438c948c2982f6807c023bec32ab2826ba57247976cbc4c17fb3eea42f",
+    "binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt": "75cf5db22a53336371616225b0e8b2c1a7e2e4874c08232695d9e8adeba594c8",
+    "binding/src/nativeMain/kotlin/godot/binding/NativeHello.kt": "3f53deddf5b6680566748708a7479511269748fafd9bf1176a65f6fb5b2f3ae6",
+    "binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt": "f085c55ccdfbdc6c48fc497a21c863cedd2d7cb912e40299bbe9ffe9f6521a70",
+    "parity/macos_launchservices.py": "380e915866dda44aca601b317e9ecac5c775e0ff586e19839465a6bf2957e963",
+    "parity/macos-passive/export_input.gd": "76a83464b4a6a6371bb3b74a2f735de62220b4b3885bcb2b57c42132e29c32ca",
+    "parity/macos_input_pair.py": "77b5936aaafe3807be08d8d6abe8300c226688062f72703d5cbf88e1fe47efce",
+    "test-project/scene/mouse_probe.gd": "93ece0b17cca4fb36b8e96b1d0f9e01958ef5fb79cc04334b9d06e2721c62703"
+  },
+  "editor_hashes": {
+    "Godot": "353a3e36ee1fc3c175af0a1c5bf4b14a940891f54d39fe195b4980c9bb7449f6",
+    "GodotMono": "fe3122bf9e471d8a30a9aac7061a5bee25b2c14f5c573cc2b442c945ba05967c"
+  },
+  "diff_sha256": "a89ed15e458105c445f9372a06c00ca4be656e3909e89b52c27b3b0ca5799d33",
+  "metadata": {
+    "probes": {
+      "method_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            1,
+            78,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": false,
+        "csharp_diagnostics": [
+          "SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_default (via call)' in base 'Node2D (MethodMetaStore.cs)'.",
+          "SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_vararg (via call)' in base 'Node2D (MethodMetaStore.cs)'."
+        ],
+        "passed": true
+      },
+      "signal_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            2,
+            78,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": true,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "member_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            3,
+            77,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": true,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "container_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            2,
+            126,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": true,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "enum_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            1,
+            77,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": false,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "math_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            3,
+            98,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": true,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "bind_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            4,
+            84,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": false,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "accessor_meta_probe": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            3,
+            91,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "csharp_exit": 0,
+        "mismatch": null,
+        "identical": false,
+        "csharp_diagnostics": [],
+        "passed": true
+      },
+      "Main": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            0,
+            32,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "passed": true
+      },
+      "phase1b": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            2,
+            86,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "passed": true
+      },
+      "threaded_load": {
+        "exit": 0,
+        "shutdown": {
+          "releases": 1,
+          "released": [
+            3,
+            121,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "passed": true
+      }
+    },
+    "provenance": {
+      "asset": "Godot_v4.8-stable_mono_macos.arm64.zip",
+      "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+      "release_date_utc": "2026-12-10",
+      "published_size": 96933994,
+      "published_digest": "sha256:71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "local_size": 96933994,
+      "local_sha256": "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22",
+      "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+      "matches": true
+    },
+    "editor": {
+      "codesign_verify_exit": 0,
+      "authority": [
+        "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+        "Developer ID Certification Authority",
+        "Apple Root CA"
+      ],
+      "team": "6K46PWY5DM",
+      "version": "4.8.stable.mono.official.6b1d9928d",
+      "binary_sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847"
+    },
+    "build": 0,
+    "import": 0,
+    "input": {
+      "engine_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "deployed_library_sha256": "9fc7ad3da6ac5ddc4f222082e81fd2a890ff5b0c1b56acd8318211a31daccc53",
+      "built_library_sha256": "9fc7ad3da6ac5ddc4f222082e81fd2a890ff5b0c1b56acd8318211a31daccc53"
+    },
+    "phase1b_diagnostics": [
+      "ERROR: Cannot get class 'NativeNode2D'.",
+      "ERROR: Class 'NativeNode2D' can only be instantiated by editor.",
+      "ERROR: Class type: 'NativeNode2D' is not instantiable."
+    ],
+    "reload": {
+      "exit": 0,
+      "releases": [
+        [
+          "6",
+          "150",
+          "1"
+        ],
+        [
+          "4",
+          "99",
+          "1"
+        ],
+        [
+          "4",
+          "99",
+          "1"
+        ]
+      ],
+      "passed": true
+    },
+    "passed": true
+  },
+  "raw_sha256": "3d4b83de1c999fd403a02def355958d2bb78c48c6ac682cfff71f6bef53de26c",
+  "apps": {
+    "engine_sha256": {
+      "debug": "4bc8f9533535107bc753cef4e30f1e7e29eb5797a71460c1d041c5cd2fd88527",
+      "release": "dd48c5cf2591912cd9c91254f2949e5533c9f9f3863fe6a8593885182c0d678a"
+    },
+    "products": {
+      "debug": {
+        "export_exit": 0,
+        "metadata": {
+          "releases": 1,
+          "released": [
+            2,
+            85,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "signature_exit": 0,
+        "engine_uuid": "AC9DEC5E-C988-48E7-9CA2-4D37C9349536",
+        "library_uuid": "774BC053-30B8-3E13-B3E3-EBA278AFDF26",
+        "artifact_matches": true,
+        "pck_sha256": "c3e450a48360e6dcee9af344648e78508fac837e17384ec8b0ab5b0e5736faf6",
+        "pck_bytes": 1367628,
+        "skipped_kt_sources": 428,
+        "passed": true,
+        "launch": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        },
+        "forward_plus": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        }
+      },
+      "release": {
+        "export_exit": 0,
+        "metadata": {
+          "releases": 1,
+          "released": [
+            2,
+            85,
+            0
+          ],
+          "orphans": 0,
+          "unclaimed": 0,
+          "passed": true
+        },
+        "signature_exit": 0,
+        "engine_uuid": "CAA0425A-760A-43FD-AE18-B508EE6EB572",
+        "library_uuid": "CA6A287F-E0D7-30C7-81D1-FB1947C8BDB7",
+        "artifact_matches": true,
+        "pck_sha256": "c3e450a48360e6dcee9af344648e78508fac837e17384ec8b0ab5b0e5736faf6",
+        "pck_bytes": 1367628,
+        "skipped_kt_sources": 428,
+        "passed": true,
+        "launch": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        },
+        "forward_plus": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "launchservices_window": true,
+          "metal": "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)",
+          "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "clicked": true,
+          "dragged": true,
+          "verdict": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "mouse_probe"
+          },
+          "input_frame_sha256": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537",
+          "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0"
+        }
+      }
+    },
+    "template": {
+      "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+      "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+      "passive_zip_sha256": "ae1a7ee7ca852392bb6e31e90dab92ac52581ea3eec26b5e6627ebce785c0863"
+    },
+    "pck_matches": true,
+    "distinct_uuids": true,
+    "passed": true,
+    "same_input_frames": true
+  },
+  "pair": {
+    "passed": true,
+    "matched": true,
+    "runs": {
+      "kotlin-mobile": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      },
+      "kotlin-forward_plus": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      },
+      "csharp-mobile": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      },
+      "csharp-forward_plus": {
+        "passed": true,
+        "exit": 0,
+        "frames": {
+          "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+          "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+        },
+        "rows": [
+          "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+          "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+          "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+          "MOUSE_FRAME size=(960, 540) saved=0",
+          "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+          "MOUSE_RESULT failures=0"
+        ]
+      }
+    }
+  },
+  "export_matches_pair": true
+}

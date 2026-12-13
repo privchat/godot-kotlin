@@ -158,6 +158,7 @@ private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitiali
     kotlinLanguageRegistered = false
     Phase1B.unregister()
     NativeHello.unregister()
+    releaseSceneMetadata()
 }
 
 @OptIn(ExperimentalForeignApi::class)

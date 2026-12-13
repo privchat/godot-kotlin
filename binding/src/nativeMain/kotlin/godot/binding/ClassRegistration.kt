@@ -111,7 +111,7 @@ internal fun unregisterNativeClass(className: String) {
 internal class ExportedProperty(
     val name: String,
     val type: GDExtensionVariantType,
-    val nameRef: StringNameRef = makeStringName(name),
+    val nameRef: StringNameRef,
 )
 
 @OptIn(ExperimentalForeignApi::class)
@@ -169,6 +169,7 @@ internal fun registerNativeClass(
         handle.virtualTableUserdata = tableRef.asCPointer()
     }
     register.invoke(Gd.library, handle.nameRef.address, handle.parentRef.address, creation.ptr)
+    nativeHeap.free(creation)
     registeredClasses[className] = handle
     report("registered $className : $parentClass")
     return handle
@@ -189,6 +190,7 @@ internal fun registerNativeMethod(
     call: GDExtensionClassMethodCall,
     ptrcall: GDExtensionClassMethodPtrCall? = null,
     methodUserdata: COpaquePointer? = null,
+    isConst: Boolean = false,
 ): Boolean {
     val register = Gd.registerExtensionClassMethod ?: return false
     val empty = makeStringName("")
@@ -239,7 +241,7 @@ internal fun registerNativeMethod(
     method.method_userdata = methodUserdata
     method.call_func = call
     method.ptrcall_func = ptrcall
-    method.method_flags = GDEXTENSION_METHOD_FLAG_NORMAL
+    method.method_flags = if (isConst) GDEXTENSION_METHOD_FLAG_NORMAL or GDEXTENSION_METHOD_FLAG_CONST else GDEXTENSION_METHOD_FLAG_NORMAL
     method.has_return_value = if (returnType == null) 0u else 1u
     method.return_value_info = info.ptr
     method.return_value_metadata = GDEXTENSION_METHOD_ARGUMENT_METADATA_NONE

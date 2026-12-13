@@ -21,54 +21,22 @@ internal object NativeHello {
     const val PARENT_NAME: String = "Object"
     const val HELLO: String = "Hello from Kotlin/Native"
 
-    var className: StringNameRef? = null
-    var parentName: StringNameRef? = null
-    var notificationClass: StringNameRef? = null
-    var notificationMethod: StringNameRef? = null
-    var registered = false
+    private var handle: NativeClassHandle? = null
+    val className get() = handle?.nameRef
+    val parentName get() = handle?.parentRef
 
     fun register() {
-        if (registered) return
-        val classRef = makeStringName(CLASS_NAME)
-        val parentRef = makeStringName(PARENT_NAME)
-        className = classRef
-        parentName = parentRef
-
-        val creation = nativeHeap.alloc<GDExtensionClassCreationInfo6>()
-        creation.is_virtual = 0u
-        creation.is_abstract = 0u
-        creation.is_exposed = 1u
-        creation.is_runtime = 1u
-        creation.icon_path = null
-        creation.set_func = null
-        creation.get_func = null
-        creation.get_property_list_func = null
-        creation.free_property_list_func = null
-        creation.property_can_revert_func = null
-        creation.property_get_revert_func = null
-        creation.validate_property_func = null
-        creation.notification_func = null
-        creation.to_string_func = null
-        creation.reference_func = null
-        creation.unreference_func = null
-        creation.create_instance_func = staticCFunction(::gdNativeHelloCreateInstance)
-        creation.free_instance_func = staticCFunction(::gdNativeHelloFreeInstance)
-        creation.recreate_instance_func = staticCFunction(::gdNativeHelloRecreateInstance)
-        creation.get_virtual_func = null
-        creation.get_virtual_call_data_func = null
-        creation.call_virtual_with_data_func = null
-        creation.class_userdata = null
-
-        val register = Gd.registerExtensionClass6
-        if (register == null) {
-            report("classdb_register_extension_class6 unavailable")
-            return
-        }
-        register.invoke(Gd.library, classRef.address, parentRef.address, creation.ptr)
-
-        registerHelloMethod(classRef)
-        // NativeHello is never unregistered, so it is a safe carrier for the reload probe.
-        val helloHandle = NativeClassHandle(CLASS_NAME, classRef, parentRef)
+        if (handle != null) return
+        val helloHandle = registerNativeClass(
+            CLASS_NAME, PARENT_NAME, staticCFunction(::gdNativeHelloCreateInstance),
+            staticCFunction(::gdNativeHelloFreeInstance), staticCFunction(::gdNativeHelloRecreateInstance),
+        ) ?: return
+        handle = helloHandle
+        registerNativeMethod(
+            helloHandle, "hello", returnType = GDEXTENSION_VARIANT_TYPE_STRING,
+            call = staticCFunction(::gdNativeHelloCall), ptrcall = staticCFunction(::gdNativeHelloPtrCall),
+            isConst = true,
+        )
         registerNativeMethod(
             helloHandle,
             "phase1b_unregister",
@@ -83,50 +51,11 @@ internal object NativeHello {
             call = staticCFunction(::gdPhase1bRegisterCall),
             ptrcall = staticCFunction(::gdPhase1bRegisterPtrCall),
         )
-        registered = true
-        report("registered $CLASS_NAME")
-    }
-
-    private fun registerHelloMethod(classRef: StringNameRef) {
-        val methodRef = makeStringName("hello")
-        val emptyRef = makeStringName("")
-        val resultRef = makeStringName("result")
-
-        val returnType = nativeHeap.alloc<GDExtensionPropertyInfo>()
-        returnType.type = GDEXTENSION_VARIANT_TYPE_STRING
-        returnType.name = resultRef.address
-        returnType.class_name = emptyRef.address
-        returnType.hint = PROPERTY_HINT_NONE
-        returnType.hint_string = emptyString()
-        returnType.usage = PROPERTY_USAGE_DEFAULT
-
-        val method = nativeHeap.alloc<GDExtensionClassMethodInfo>()
-        method.name = methodRef.address
-        method.method_userdata = null
-        method.call_func = staticCFunction(::gdNativeHelloCall)
-        method.ptrcall_func = staticCFunction(::gdNativeHelloPtrCall)
-        method.method_flags = GDEXTENSION_METHOD_FLAG_NORMAL or GDEXTENSION_METHOD_FLAG_CONST
-        method.has_return_value = 1u
-        method.return_value_info = returnType.ptr
-        method.return_value_metadata = GDEXTENSION_METHOD_ARGUMENT_METADATA_NONE
-        method.argument_count = 0u
-        method.arguments_info = null
-        method.arguments_metadata = null
-        method.default_argument_count = 0u
-        method.default_arguments = null
-
-        val registerMethod = Gd.registerExtensionClassMethod
-        if (registerMethod == null) {
-            report("classdb_register_extension_class_method unavailable")
-            return
-        }
-        registerMethod.invoke(Gd.library, classRef.address, method.ptr)
     }
 
     fun unregister() {
-        if (!registered) return
-        Gd.unregisterExtensionClass?.invoke(Gd.library, className?.address)
-        registered = false
+        unregisterNativeClass(CLASS_NAME)
+        handle = null
     }
 }
 
@@ -180,10 +109,8 @@ private fun gdNativeHelloRecreateInstance(
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun postInitialize(objectPtr: GDExtensionObjectPtr?) {
-    val classRef = NativeHello.notificationClass
-        ?: makeStringName(NativeHello.PARENT_NAME).also { NativeHello.notificationClass = it }
-    val methodRef = NativeHello.notificationMethod
-        ?: makeStringName("notification").also { NativeHello.notificationMethod = it }
+    val classRef = cachedStringName(NativeHello.PARENT_NAME)
+    val methodRef = cachedStringName("notification")
     val methodBind = Gd.getMethodBind?.invoke(classRef.address, methodRef.address, NOTIFICATION_HASH) ?: return
     memScoped {
         // `Object.notification(what: int /*int32*/, reversed: bool)`: `PtrToArg<int32_t>::EncodeT` is

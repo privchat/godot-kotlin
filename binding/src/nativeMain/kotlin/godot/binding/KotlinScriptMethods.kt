@@ -205,7 +205,7 @@ internal sealed class ArityAnswer {
 }
 
 /**
- * The engine-facing mirror of a [ScriptClass]'s methods: one permanent `GDExtensionMethodInfo` array.
+ * The engine-facing mirror of a [ScriptClass]'s methods: one scene-lifetime `GDExtensionMethodInfo` array.
  *
  * Same ownership contract as the property table — `ScriptInstanceExtension::get_method_list` copies every
  * element into a `MethodInfo` and then calls `free_method_list_func(instance, minfo, mcount)`
@@ -220,14 +220,14 @@ internal sealed class ArityAnswer {
  * engine's own `sizeof(Variant)` rather than by this binding's slot width. The return value's own `name` is
  * empty, which is what a `PropertyInfo(Variant::Type)` makes it in the engine.
  */
-internal class MethodInfoTable(methods: List<ScriptMethod>) {
-    private val nameRefs = methods.map { makeStringName(it.name) }
-    private val argumentNameRefs = methods.map { method -> method.arguments.map { makeStringName(it.name) } }
-    private val argumentClassRefs = methods.map { method -> method.arguments.map { makeStringName(it.enumClass) } }
-    private val returnClassRefs = methods.map { makeStringName(it.returnEnumClass) }
+internal class MethodInfoTable(private val methods: List<ScriptMethod>) {
+    private val nameRefs = methods.map { cachedStringName(it.name) }
+    private val argumentNameRefs = methods.map { method -> method.arguments.map { cachedStringName(it.name) } }
+    private val argumentClassRefs = methods.map { method -> method.arguments.map { cachedStringName(it.enumClass) } }
+    private val returnClassRefs = methods.map { cachedStringName(it.returnEnumClass) }
 
     /** Shared by every empty `class_name` and every return value name — both are the same interned `StringName("")`. */
-    private val emptyName = makeStringName("")
+    private val emptyName = cachedStringName("")
 
     /**
      * One argument array per method, in the same order as [methods]; null where the method takes nothing,
@@ -256,24 +256,29 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
      * One default-value block per method that has defaults, in the same order as [methods]; null where it has none.
      *
      * The block is `defaults.size * engineVariantLongs` longs, and each Variant starts where the *engine's* stride
-     * says, not where a [VariantSlot] would — the consumer indexes the field as an inline array of Variants. The
-     * storage is permanent for the same reason the name StringNames are, and a String default therefore keeps one
-     * unreleased Variant per declaration: bounded by the table's size, and the same class of permanent allocation
-     * as every other `makeStringName` here.
+     * says, not where a [VariantSlot] would — the consumer indexes the field as an inline array of Variants. The table owns the
+     * blocks and destroys each constructed value with the same stride at SCENE teardown.
      *
      * Nothing is published when the witness has not answered ([engineVariantLongs] is 0) rather than guessing a
      * stride: `default_argument_count` stays 0 and the call site still substitutes the value, so a metadata miss
      * is a listing gap and not a misread array.
      */
+    private val defaultStride = engineVariantLongs
     private val defaultBlocks: List<CPointer<COpaquePointerVar>?> = run {
-        val stride = engineVariantLongs
+        val stride = defaultStride
         if (stride == 0L) return@run methods.map { null }
         methods.map { method ->
             method.defaults.takeIf { it.isNotEmpty() }?.let { defaults ->
                 val block = nativeHeap.allocArray<LongVar>(defaults.size * stride.toInt())
                 for (index in defaults.indices) {
                     val slot = (block + index * stride)!!.reinterpret<COpaquePointerVar>()
-                    defaults[index].writeInto(slot)
+                    if (!defaults[index].writeInto(slot)) {
+                        for (prior in 0 until index) {
+                            Gd.variantDestroy?.invoke((block + prior * stride)!!)
+                        }
+                        nativeHeap.free(block)
+                        return@let null
+                    }
                 }
                 block.reinterpret()
             }
@@ -283,6 +288,18 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
     val count: UInt = methods.size.toUInt()
     val array: CArrayPointer<GDExtensionMethodInfo> =
         nativeHeap.allocArray<GDExtensionMethodInfo>(methods.size.coerceAtLeast(1))
+
+    fun release() {
+        for ((index, block) in defaultBlocks.withIndex()) {
+            if (block == null) continue
+            for (offset in 0 until methods[index].defaults.size) {
+                Gd.variantDestroy?.invoke((block.reinterpret<LongVar>() + offset * defaultStride)!!)
+            }
+            nativeHeap.free(block)
+        }
+        argumentArrays.forEach { if (it != null) nativeHeap.free(it) }
+        nativeHeap.free(array)
+    }
 
     init {
         for (index in methods.indices) {
@@ -358,7 +375,7 @@ internal class ScriptClass(
     val sourceDigest: String = "",
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
-    private val nameRefs = methods.map { cachedStringName(it.name) }
+    private val nameRefs by SceneSlot { methods.map { cachedStringName(it.name) } }
     val completionMethods: List<String> by lazy { methods.map { it.name }.distinct() }
 
     fun completionPropertyType(name: String): String? =
@@ -378,11 +395,11 @@ internal class ScriptClass(
         return candidates.distinct().singleOrNull()
     }
 
-    private val propertyRefs = properties.map { cachedStringName(it.name) }
-    private val signalRefs = signals.map { cachedStringName(it.name) }
+    private val propertyRefs by SceneSlot { properties.map { cachedStringName(it.name) } }
+    private val signalRefs by SceneSlot { signals.map { cachedStringName(it.name) } }
 
     /** The engine-facing mirror of [properties]; built on first use because it allocates outside the heap. */
-    private val propertyInfo: PropertyInfoTable by lazy { PropertyInfoTable(withScriptCategories(properties, includeLeaf = false)) }
+    private val propertyInfo: PropertyInfoTable by SceneSlot(PropertyInfoTable::release) { PropertyInfoTable(withScriptCategories(properties, includeLeaf = false)) }
 
     /** Matrix 2.4 — [properties] with a section header per declaring script, for the engine's property lists. */
     val listedProperties: List<ScriptProperty> by lazy { withScriptCategories(properties) }
@@ -397,8 +414,8 @@ internal class ScriptClass(
      */
     val refBearingProperties: List<ScriptProperty> = properties.filter { it.holdsReferences }
 
-    /** The engine-facing mirror of [methods]; same lazy discipline, and the same permanent-storage contract. */
-    private val methodInfo: MethodInfoTable by lazy { MethodInfoTable(methods) }
+    /** The engine-facing mirror of [methods]; same lazy discipline, and the same scene-lifetime contract. */
+    private val methodInfo: MethodInfoTable by SceneSlot(MethodInfoTable::release) { MethodInfoTable(methods) }
 
     /**
      * The first entry under this name — the answer for the channels that have no argument count to ask with.

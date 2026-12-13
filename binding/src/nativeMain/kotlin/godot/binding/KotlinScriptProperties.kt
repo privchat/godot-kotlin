@@ -1960,7 +1960,7 @@ internal fun variantWriteFloat(slot: GDExtensionVariantPtr?, value: Double): Boo
  * [core/object/script_language_extension.h:824-827](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L824))
  * and then calls `free_property_list_func(instance, pinfo, pcount)`
  * ([same file:829-831](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L829)).
- * A permanent table satisfies that contract — the list only has to stay valid until the free callback, and
+ * A scene-lifetime table satisfies that contract — the list only has to stay valid until the free callback, and
  * freeing nothing there is honest as long as the storage is never reallocated. The count drives the loop;
  * there is no null sentinel on this path, and the `pcount > 0` class-category block in the same function is
  * TOOLS-only, so leaving `get_class_category_func` null makes the engine push `Script::get_class_category()`
@@ -1976,12 +1976,14 @@ internal fun variantWriteFloat(slot: GDExtensionVariantPtr?, value: Double): Boo
  * `class_name=LabelSettings`) and an empty answer here would advertise a shape GDScript properties do not have.
  */
 internal class PropertyInfoTable(private val properties: List<ScriptProperty>) {
-    private val nameRefs = properties.map { makeStringName(it.name) }
-    private val classRefs = properties.map { makeStringName(it.className) }
+    private val nameRefs = properties.map { cachedStringName(it.name) }
+    private val classRefs = properties.map { cachedStringName(it.className) }
     private val hintStrings: List<GDExtensionStringPtr> = properties.map { internedString(it.hintString) }
     val count: UInt = properties.size.toUInt()
     val array: CArrayPointer<GDExtensionPropertyInfo> =
         nativeHeap.allocArray<GDExtensionPropertyInfo>(properties.size.coerceAtLeast(1))
+
+    fun release() = nativeHeap.free(array)
 
     init {
         for (index in properties.indices) {
@@ -1998,7 +2000,7 @@ internal class PropertyInfoTable(private val properties: List<ScriptProperty>) {
 }
 
 /**
- * Process-lifetime Godot `String` storage, for `hint_string` and anything else the engine only ever reads
+ * Scene-lifetime Godot `String` storage, for `hint_string` and anything else the engine only ever reads
  * through a pointer. `emptyString()` already covers the empty case.
  *
  * Locked for the same reason and with the same single exception as `cachedStringName`: the table is shared by
@@ -2007,6 +2009,16 @@ internal class PropertyInfoTable(private val properties: List<ScriptProperty>) {
  * engine call inside the region runs once per distinct hint string.
  */
 private val internedStrings = HashMap<String, GDExtensionStringPtr>()
+
+internal fun releaseInternedStrings(): Int {
+    val strings = withBindingLock { internedStrings.values.toList().also { internedStrings.clear() } }
+    val destroy = Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING)
+    for (string in strings) {
+        destroy?.invoke(string)
+        nativeHeap.free(string)
+    }
+    return strings.size
+}
 
 internal fun internedString(value: String): GDExtensionStringPtr {
     if (value.isEmpty()) return emptyString()

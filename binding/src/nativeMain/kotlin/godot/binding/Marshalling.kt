@@ -30,18 +30,18 @@ internal fun makeStringName(value: String): StringNameRef {
 /**
  * `GDExtensionPropertyInfo.hint_string` is a Godot `String`, not a StringName
  * (gdextension_interface.h:214), and ClassDB copies it during registration — so this slot needs
- * engine-owned `String` storage that outlives every registration call. Built once per process.
+ * engine-owned `String` storage that outlives every registration call. Released at SCENE teardown.
  */
 @OptIn(ExperimentalForeignApi::class)
 private var emptyStringVar: COpaquePointerVar? = null
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun emptyString(): GDExtensionStringPtr {
+internal fun emptyString(): GDExtensionStringPtr = withBindingLock {
     val variable = emptyStringVar ?: nativeHeap.alloc<COpaquePointerVar>().also {
         stringConstructUtf8(it.ptr, ByteArray(0))
         emptyStringVar = it
     }
-    return variable.ptr
+    variable.ptr
 }
 
 /**
@@ -51,11 +51,8 @@ internal fun emptyString(): GDExtensionStringPtr {
  * thread (measured: `load_off=10 load_main=0` in scene/threaded_load.gd). An unlocked `getOrPut` racing a
  * `put` is a HashMap resize race, which is a corrupt map rather than a wrong count.
  *
- * This is also the one locked region that reaches the engine: `makeStringName` interns through
- * `string_name_new_with_utf8_chars`. It stays inside because a double-checked version would construct the name
- * twice on a first-use race and 4.8 has no `string_name_destroy` proc to give the loser back, and the cold branch
- * runs once per distinct name ever. The engine's side is its own StringName mutex, and no engine path calls an
- * extension while holding it, so there is no order to invert here.
+ * Intern inside the lock so a first-use race never allocates a second native handle.
+ * The engine does not invoke extension callbacks under its StringName mutex.
  */
 @OptIn(ExperimentalForeignApi::class)
 private val stringNameCache = HashMap<String, StringNameRef>()
@@ -63,6 +60,44 @@ private val stringNameCache = HashMap<String, StringNameRef>()
 @OptIn(ExperimentalForeignApi::class)
 internal fun cachedStringName(value: String): StringNameRef =
     withBindingLock { stringNameCache.getOrPut(value) { makeStringName(value) } }
+
+// Generated script classes can outlive a SCENE registration in a resident library.
+// Only initialized slots join the cleanup list. Lazy initialization is synchronized;
+// teardown runs exclusively after unregistering callbacks, including the worker loader.
+private val sceneReleases = mutableListOf<() -> Unit>()
+
+internal class SceneSlot<T>(private val release: (T) -> Unit = {}, private val create: () -> T) {
+    private fun fresh(): Lazy<T> = lazy {
+        val value = create()
+        withBindingLock {
+            sceneReleases.add {
+                slot = fresh()
+                release(value)
+            }
+        }
+        value
+    }
+
+    private var slot: Lazy<T> = fresh()
+    operator fun getValue(owner: Any?, property: kotlin.reflect.KProperty<*>): T = slot.value
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun releaseSceneMetadata() {
+    val tables = withBindingLock { sceneReleases.toList().also { sceneReleases.clear() } }
+    // Destroy dependent tables and their default Variants before the shared strings.
+    // No binding mutex is held across an engine destructor.
+    tables.asReversed().forEach { it() }
+    val names = withBindingLock { stringNameCache.values.toList().also { stringNameCache.clear() } }
+    names.forEach { it.release() }
+    val hints = releaseInternedStrings()
+    emptyStringVar?.let {
+        Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING)?.invoke(it.ptr)
+        nativeHeap.free(it)
+        emptyStringVar = null
+    }
+    report("scene metadata released: slots=${tables.size} names=${names.size} hints=$hints")
+}
 
 /**
  * Writes a Godot `String` into a Variant return slot, then destroys the temporary String.

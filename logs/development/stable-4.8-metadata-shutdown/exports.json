@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "same_pck": true,
+  "variants": {
+    "debug": {
+      "command": [
+        "python3",
+        "-B",
+        "dev.py",
+        "export-macos"
+      ],
+      "exit": 0,
+      "architecture": "arm64",
+      "product": "binding/build/macos/KotlinPreview.app",
+      "executable_sha256": "cd761e198ccde3de372f42553f3821068842b350462ec216d7eedaaebed3dfda",
+      "pck_sha256": "d506c8afe8f3d4e861010c4b69e3a061327b88abd64a6e98aad7411204ec2815",
+      "template_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+      "project_state": "4bd79c8b4cecf0c0f13f4fdce52272ef20307ee87a8255112a32ab678e602e99",
+      "product_dylib_sha256": "503db0303458a0428c532f6a688890633db308feac9608df64c2989a212a7000",
+      "product_dylib_uuid": "774BC053-30B8-3E13-B3E3-EBA278AFDF26",
+      "deployed_dylib_sha256": "9fc7ad3da6ac5ddc4f222082e81fd2a890ff5b0c1b56acd8318211a31daccc53",
+      "packaged_probes_passed": 65,
+      "packed_kotlin_source_count": 0,
+      "links_jvm": false
+    },
+    "release": {
+      "command": [
+        "python3",
+        "-B",
+        "dev.py",
+        "export-macos-release"
+      ],
+      "exit": 0,
+      "architecture": "arm64",
+      "product": "binding/build/macos-release/KotlinPreview.app",
+      "executable_sha256": "0b8454777a083fe6848c69e53fb77b0c091f0e6adeb86eb98dc7e87c2412a8cd",
+      "pck_sha256": "d506c8afe8f3d4e861010c4b69e3a061327b88abd64a6e98aad7411204ec2815",
+      "template_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+      "project_state": "4bd79c8b4cecf0c0f13f4fdce52272ef20307ee87a8255112a32ab678e602e99",
+      "product_dylib_sha256": "64e5cabe0526863e156ddda0652e06edc469448ca197bd9f0997a462c0f832ae",
+      "product_dylib_uuid": "CA6A287F-E0D7-30C7-81D1-FB1947C8BDB7",
+      "deployed_dylib_sha256": "cb891c6fc8b58e2176bbb4e045b799381d221f3640503cb979a69b406902c9de",
+      "packaged_probes_passed": 65,
+      "packed_kotlin_source_count": 0,
+      "links_jvm": false
+    }
+  },
+  "raw_logs_sha256": "05441e9d2b4436d371c8bbb0790d180f3c209e4618921db879b74d1d80d1d308"
+}

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import zipfile
 
+from metadata_shutdown import shutdown_stats
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, ROOT, sha256
 
 sys.path.insert(0, str(ROOT))
@@ -203,8 +204,8 @@ def main():
             app.parent.mkdir()
             code, export = run([dev.ENGINE, "--headless", "--verbose", "--disable-crash-handler", "--path", project,
                                 f"--export-{variant}", preset, app], logs / f"{variant}-export.log", timeout=240, env=env)
-            entry = {"export_exit": code}
-            if code == 0 and app.is_dir() and not dev.export_log_errors(export):
+            entry = {"export_exit": code, "metadata": shutdown_stats(export)}
+            if code == 0 and app.is_dir() and entry["metadata"]["passed"] and not dev.export_log_errors(export):
                 entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
                 if entry["passed"]:
                     launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs,
