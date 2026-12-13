@@ -1,0 +1,586 @@
+{
+  "passed": true,
+  "source_parent": "60980bbf7cb3c94431125bc06cec71bd71894a97",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "versions": {
+    "kotlin": "4.8.stable.kotlin_passive.6b1d9928d",
+    "csharp": "4.8.stable.mono.kotlin_passive.6b1d9928d",
+    "official": "4.8.stable.mono.official.6b1d9928d",
+    "official_kotlin": "4.8.stable.official.6b1d9928d"
+  },
+  "binary_sha256": {
+    "official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+    "csharp": "7273a41cabdddbec9f98e0bad7da02ba193cbdc44c332c2104fcf1e29dce61c1",
+    "kotlin": "758348f8b4d48093d4c7f2971688b436e5dab0e224acad2d2696e362abd2daab",
+    "official_kotlin": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b"
+  },
+  "kotlin_dylib_sha256": "5d96e09e3b32c2d094729b5514901507686709eed31d3b75bcf7854f9f5414b8",
+  "input_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "binding/src/scripts/kotlin/kotlin_compositor_callback.kt": "429419e78ca343e6ef7ad3ae929b7b81a157cb972af5fc88d4211ab32a3106e1",
+    "test-project/scripts/kotlin_compositor_callback.kt": "429419e78ca343e6ef7ad3ae929b7b81a157cb972af5fc88d4211ab32a3106e1",
+    "test-project/scripts/kotlin_compositor_callback.kt.uid": "4caa6450f9dce5e642a7972a21c4b21435b2f1854345e79c5f5fd2055bf7a59a",
+    "parity/csharp-reference/scripts/CompositorCallbackReference.cs": "c4245d4e3d8673718b738dda6b0b297a31c9eba39cf0072c2dc5c25bbcbfb905",
+    "parity/csharp-reference/scripts/BuildProfileLifetime.cs": "de3e77a9632ecdd7b0d4f4e29bd2dc85d553857bde8c3d19824a2a9ad943ce97",
+    "parity/compositor-callback/probe.gd": "b201829f7aa277dafb6ade188e43367d8b8b325119b382bbe13fa337e8643f3e",
+    "parity/macos_video_reference.py": "d24383e22e93c272826752243aae7284d4d00ba9be11158b5aeb7eaca7519b3b",
+    "patches/godot-4.8-stable/render-thread-device-shutdown.patch": "d39bb56eee5f0fe93986cf82b90744c3c195773111e694af6f2dd11509961e2f"
+  },
+  "verified_windows": 8,
+  "matching_frame_pairs": 24,
+  "runs": {
+    "mobile-safe": {
+      "official": {
+        "attempt": "mobile-safe",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": null
+      },
+      "csharp": {
+        "attempt": "mobile-safe",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": null
+      },
+      "kotlin": {
+        "attempt": "mobile-safe",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      },
+      "official_kotlin": {
+        "attempt": "mobile-safe",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      }
+    },
+    "mobile-separate": {
+      "official": {
+        "attempt": "mobile-separate",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": null
+      },
+      "csharp": {
+        "attempt": "mobile-separate",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": null
+      },
+      "official_kotlin": {
+        "attempt": "mobile-separate",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      },
+      "kotlin": {
+        "attempt": "mobile-separate-retry",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      }
+    },
+    "forward_plus-safe": {
+      "official": {
+        "attempt": "forward_plus-safe",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": null
+      },
+      "official_kotlin": {
+        "attempt": "forward_plus-safe",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      },
+      "csharp": {
+        "attempt": "forward_plus-safe-retry",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": null
+      },
+      "kotlin": {
+        "attempt": "forward_plus-safe-retry",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      }
+    },
+    "forward_plus-separate": {
+      "official": {
+        "attempt": "forward_plus-separate",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": null
+      },
+      "kotlin": {
+        "attempt": "forward_plus-separate",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      },
+      "official_kotlin": {
+        "attempt": "forward_plus-separate",
+        "exit": 0,
+        "metal_device": [],
+        "window_observation": null,
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [],
+        "images": {},
+        "kotlin_ledger": {
+          "instance_create": "1",
+          "instance_free": "1",
+          "instances_alive": "0",
+          "owned_live": "0",
+          "pending_release": "0"
+        }
+      },
+      "csharp": {
+        "attempt": "forward_plus-separate-retry",
+        "exit": 0,
+        "metal_device": [
+          "Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M3 Max (Apple9)"
+        ],
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "passed": true,
+        "behavior": [
+          "COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+          "COMPOSITOR_RESULT passed=true"
+        ],
+        "frame": [
+          "COMPOSITOR_GPU step=clean center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=active center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=resolved center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=disabled center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+          "COMPOSITOR_GPU step=enabled center=ff0000ff corner=ff0000ff matches=true sha256=48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+          "COMPOSITOR_GPU step=detached center=00ff00ff corner=0000ffff matches=true sha256=ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f"
+        ],
+        "images": {
+          "clean": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "active": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "resolved": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "disabled": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          },
+          "enabled": {
+            "rgba": "48451ddda12449b68fd59eec43db8e37e5124426686cee4af6f5fb52b855929d",
+            "png": "3068fd4014397231bc5971123dcc951b4e75322e0d376f34d4fafeb9a8253036"
+          },
+          "detached": {
+            "rgba": "ce39d510c938001e1d4fb4f8031354fcc553c0e6dc21d5119c9dc13fcfb02a5f",
+            "png": "fc4e52a1195cd2c8640b10061edd7429e69b1f55fab9b3f3d194c88ce66941ca"
+          }
+        },
+        "kotlin_ledger": null
+      }
+    }
+  },
+  "raw_logs_sha256": "2a8064bfecb977f4ab12c9fcf82e41f4ad3f0b002118a5225ef37d6660aebb25"
+}

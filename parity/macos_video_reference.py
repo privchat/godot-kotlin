@@ -32,7 +32,15 @@ SCRIPT_CASES = {
     "path-material-overrides": ("path-keyed-material-overrides", "kotlin_path_keyed_material_overrides.kt", "PathKeyedMaterialOverridesReference.cs"),
     "animation-blank": ("sprite-blank-frames", "kotlin_sprite_blank_frames.kt", "SpriteBlankFramesReference.cs"),
     "viewport-target": ("viewport-render-target", "kotlin_viewport_render_target.kt", "ViewportRenderTargetReference.cs"),
+    "compositor-callback": ("compositor-callback", "kotlin_compositor_callback.kt", "CompositorCallbackReference.cs"),
 }
+COMPOSITOR_FRAMES = {
+    step: ("ff0000ff", "ff0000ff") if applied else ("00ff00ff", "0000ffff")
+    for step, applied in (("clean", False), ("active", True), ("resolved", True), ("disabled", False),
+                          ("enabled", True), ("detached", False))
+}
+COMPOSITOR_TRACE = ["COMPOSITOR_SHARED configured=true skipped=true thread_ok=true callback_ok=true released=true",
+                    "COMPOSITOR_RESULT passed=true"]
 VIEWPORT_PIXELS = {
     "red": ("ff0000ff", "32x24", "ff0000ff"),
     "frozen": ("ff0000ff", "32x24", "ff0000ff"),
@@ -126,7 +134,7 @@ def stage_csharp(project, packages, case):
     if case in SCRIPT_CASES:
         _, kotlin, reference = SCRIPT_CASES[case]
         shutil.copy2(SOURCE / "scripts" / reference, project / "scripts")
-        if case in {"stylebox", "visual-shader", *PATH_MAP_CASES}:
+        if case in {"stylebox", "visual-shader", "compositor-callback", *PATH_MAP_CASES}:
             shutil.copy2(SOURCE / "scripts" / "BuildProfileLifetime.cs", project / "scripts")
         source = driver_path(case).read_text()
         (project / f"{case}-probe.gd").write_text(source.replace(kotlin, reference))
@@ -185,6 +193,13 @@ def exact_frames(output, directory, prefix, frames):
         if len(matches) == 1 and image.is_file():
             images[step] = {"rgba": matches[0], "png": sha256(image)}
     return traces, images
+
+
+def script_ownership(output):
+    counters = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
+    ledger = prefixed(output, "[godot-kotlin] script counters: ")
+    values = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger[0])) if len(ledger) == 1 else {}
+    return {key: values.get(key) for key in counters}
 
 
 def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix):
@@ -329,13 +344,25 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
                     and images["resized"] == images["retained"]
                     and images["cleared"] == images["detached"]
                     and len({row["rgba"] for row in images.values()}) == 5)
-        counters = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
-        ledger = prefixed(output, "[godot-kotlin] script counters: ")
-        values = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger[0])) if len(ledger) == 1 else {}
-        lifetime = not kotlin or [values.get(key) for key in counters] == ["1", "1", "0", "0", "0"]
+        ownership = script_ownership(output) if kotlin else None
+        lifetime = not kotlin or list(ownership.values()) == ["1", "1", "0", "0", "0"]
         passed = bool(clean and behavior == VIEWPORT_TRACE and lifetime and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images,
-                "kotlin_ledger": {key: values.get(key) for key in counters} if kotlin else None}
+                "kotlin_ledger": ownership}
+    if case == "compositor-callback":
+        behavior = prefixed(output, "COMPOSITOR_SHARED ") + prefixed(output, "COMPOSITOR_RESULT ")
+        fields = {step: f"center={center} corner={corner} matches=true"
+                  for step, (center, corner) in COMPOSITOR_FRAMES.items()}
+        frames, images = exact_frames(output, shot_dir, "COMPOSITOR_GPU", fields)
+        rendered = (len(frames) == len(images) == len(fields)
+                    and images["clean"] == images["disabled"] == images["detached"]
+                    and images["active"] == images["resolved"] == images["enabled"]
+                    and images["active"] != images["clean"])
+        ownership = script_ownership(output) if kotlin else None
+        lifetime = not kotlin or list(ownership.values()) == ["1", "1", "0", "0", "0"]
+        passed = bool(clean and behavior == COMPOSITOR_TRACE and lifetime and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images,
+                "kotlin_ledger": ownership}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -381,13 +408,13 @@ def main():
     for engine in (kotlin_engine, mono_engine):
         image = engine.read_bytes()
         if PASSIVE.encode() not in image or (
-                args.case in {"tooltip", "viewport-target"} and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
+                args.case in {"tooltip", "viewport-target", "compositor-callback"} and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
             parser.error(f"{engine} lacks the required passive window/input support")
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
     image_cases = {"xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
-                   "animation-blank", "viewport-target", *PATH_MAP_CASES}
+                   "animation-blank", "viewport-target", "compositor-callback", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
@@ -402,6 +429,7 @@ def main():
         home.mkdir()
         env = dict(os.environ, HOME=str(home), DOTNET_CLI_HOME=str(home), DOTNET_ROOT=str(DOTNET.parent),
                    DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+                   DOTNET_GENERATE_ASPNET_CERTIFICATE="false",
                    NUGET_PACKAGES=str(scratch / "packages"), **{PASSIVE: "1"})
         env.pop("GODOT_KOTLIN_PROBE", None)
         env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
@@ -449,6 +477,9 @@ def main():
         if args.case in PATH_MAP_CASES:
             commands["official"].extend(("--", "--shared"))
             commands["csharp"].append("--shared")
+        if args.case == "compositor-callback" and args.render_thread == "separate":
+            commands["csharp"].append("--separate")
+            commands["kotlin"].append("--separate")
         if args.case == "video":
             commands["kotlin"].append(f"--probe={SCENE}")
         results = {}
@@ -456,11 +487,12 @@ def main():
             rendered = name in {"csharp", "kotlin"}
             shot_dir = logs / name
             shot_dir.mkdir(exist_ok=True)
-            trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case in {"tooltip", "viewport-target"} and rendered)),
+            trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(
+                             args.case in {"tooltip", "viewport-target", "compositor-callback"} and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
                         *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES,
-                        *XR_RATE_MAP_FRAMES, *VIEWPORT_PIXELS):
+                        *XR_RATE_MAP_FRAMES, *VIEWPORT_PIXELS, *COMPOSITOR_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -495,7 +527,8 @@ def main():
               "path_material_overrides_frame_matches": frame_matches if args.case == "path-material-overrides" else None,
               "surface_material_frame_matches": frame_matches if args.case == "surface-material" else None,
               "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None,
-              "viewport_target_frame_matches": frame_matches if args.case == "viewport-target" else None}
+              "viewport_target_frame_matches": frame_matches if args.case == "viewport-target" else None,
+              "compositor_callback_frame_matches": frame_matches if args.case == "compositor-callback" else None}
     if args.case == "xr-vrs-metal":
         report["xr_rate_map_frame_matches"] = frame_matches
         report["metal_fixture_sha256"] = metal_fixture_sha
