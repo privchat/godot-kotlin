@@ -1,0 +1,132 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "996919b64b93f3e754480268e25b643872f76224f29e5fb05e094ebbcaba4d14",
+    "before-csharp": "da9a3e5463df5e39d4dd552f1451f4a0dbd955fa1dd242f1f1dbf4990723a57a",
+    "after-kotlin": "b0aa803fff463520507f862474a1babf6a20d20caa7db94e09afb8c8581813f7",
+    "after-csharp": "0b80dfc7a3b8ebfe04edf14c673e33943c84766e45d6c2f66c0e479670669187"
+  },
+  "kotlin_dylib_sha256": "815cc0aab21ad024822c80e76a9a2b79c3896aad9c0abe4f81ea3f0469f79ce6",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=stale",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "97d2dd7e89e5cb1e13cc26141f4aad1c685e3d940dedba43f1c9d386c9a7750a",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=stale",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "97d2dd7e89e5cb1e13cc26141f4aad1c685e3d940dedba43f1c9d386c9a7750a",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=stale",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "97d2dd7e89e5cb1e13cc26141f4aad1c685e3d940dedba43f1c9d386c9a7750a",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=stale",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "97d2dd7e89e5cb1e13cc26141f4aad1c685e3d940dedba43f1c9d386c9a7750a",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=true",
+        "GRAPH_DRAG_TARGET_CHANGES disabled=true scrolled=true release_position=true replaced=true",
+        "GRAPH_DRAG_TARGET_CALLBACK target_type=true source_type=true changed_rule=true reverse_rename=true recovered=true",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "8c5cdf56f94df7e7a82c19c3354fd2c6e5509e5352a03b9885429f4d33d6d11e",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=true",
+        "GRAPH_DRAG_TARGET_CHANGES disabled=true scrolled=true release_position=true replaced=true",
+        "GRAPH_DRAG_TARGET_CALLBACK target_type=true source_type=true changed_rule=true reverse_rename=true recovered=true",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "8c5cdf56f94df7e7a82c19c3354fd2c6e5509e5352a03b9885429f4d33d6d11e",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=true",
+        "GRAPH_DRAG_TARGET_CHANGES disabled=true scrolled=true release_position=true replaced=true",
+        "GRAPH_DRAG_TARGET_CALLBACK target_type=true source_type=true changed_rule=true reverse_rename=true recovered=true",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "8c5cdf56f94df7e7a82c19c3354fd2c6e5509e5352a03b9885429f4d33d6d11e",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "GRAPH_DRAG_TARGET valid=true reverse=true departed=true",
+        "GRAPH_DRAG_TARGET_CHANGES disabled=true scrolled=true release_position=true replaced=true",
+        "GRAPH_DRAG_TARGET_CALLBACK target_type=true source_type=true changed_rule=true reverse_rename=true recovered=true",
+        "GRAPH_DRAG_TARGET_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "departed.png": "8c5cdf56f94df7e7a82c19c3354fd2c6e5509e5352a03b9885429f4d33d6d11e",
+        "snapped.png": "1e6d1a819c36bf384fb6f4071a4e7fb5602f236210c2e4f1eb420979e7f12619"
+      }
+    }
+  },
+  "tested_inputs_sha256": {
+    "patches/godot-4.8-stable/graphedit-drag-target-refresh.patch": "d1404bfacfbf499e0825b56332218f244bcab85add77c71717007e017e1fdf64",
+    "parity/graph-drag-targets/probe.gd": "6b46282bc53517e633b69037fe6e87efc57d763d3270d0c3d2db53d31145efe8",
+    "parity/graph-drag-targets/run.py": "9450269839398d5d00409729a5672c346cccf69c59f53dc1d7e331fddccd5782"
+  },
+  "raw_logs_sha256": "c5eb3f0b2eedba730abfa9dcf09843dd3834cf7c0ead1e8807372e47ca64cf02"
+}

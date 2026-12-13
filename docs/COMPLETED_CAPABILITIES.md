@@ -10,6 +10,7 @@
 - 官方 4.8-stable 本轮分段完成全量无头回归。Debug 与 Release 各通过 65 项包内探针，官方 .NET 完成 36 项共享探针和 209 组对照。 [完整记录](../logs/development/stable-4.8-graph-drag-targets/full-ci.json)
 - 官方 4.8-stable 的无头 CodeEdit 已复验 Kotlin 构造器引用。主构造器和重载次构造器按期望类型补全及导航，悬停展示目标声明，歧义时保留原缓冲区与光标。 [专项证据](../logs/development/stable-4.8-graph-drag-targets/README.md#构造器引用回归)
 - 可选 4.8-stable 引擎已验 GraphEdit 拖线松手时重查当前端口。正向与反向连接、移除或禁用目标、滚动、释放点改变、同名起点替换均通过 Kotlin 与 C# 后台 Metal 对照。 [信号与截图](../logs/development/stable-4.8-graph-drag-targets/README.md)
+- 可选 4.8-stable 引擎会在 GraphEdit 悬停回调返回后核对端口和连接规则。Kotlin 与 C# 在 Metal 双后端验证源端或目标改类型、兼容规则移除、反向连接目标改名时拒绝误连，恢复后的正常拖线通过。 [回调变更证据](../logs/development/stable-4.8-graph-drag-callback/README.md)
 - 可选 4.8-stable 引擎已验 GraphEdit 持久连线的端点、端口缺失与恢复。画布、缩略图及点和矩形查询一致，普通连线回收通过。 [双语窗口证据](../logs/development/stable-4.8-graph-wire-lifecycle/README.md)
 - 可选 4.8-stable 引擎已验 GraphEdit 连线高亮在平移、缩放与节点移动后更新。Metal 窗口核对实际连线像素、公开命中和删除清理。 [双语窗口证据](../logs/development/stable-4.8-graph-connection-hover/README.md)
 - 可选 4.8-stable 引擎已验富文本链接悬停事件与原生提示在滚动后保持一致，并验证清空及结束回调中的内容变更。 [双语窗口验收](../logs/development/stable-4.8-rich-link-hover/README.md)

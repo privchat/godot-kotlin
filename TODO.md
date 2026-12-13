@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-05／07／11 · GraphEdit 悬停回调改动端口**。可选 4.8-stable 引擎在回调返回后重新核对节点、端口、连接规则和命中。后台 Metal 的 Kotlin 与 C# 对照验证拒绝误连，以及配置复原后正常拖线。官方版待上游复验。 [窗口与信号证据](logs/development/stable-4.8-graph-drag-callback/README.md)
+
 - [x] **4.8-stable 本轮全量无头回归**。按失败点续跑完成各阶段，Debug／Release 各 65 项包内探针通过。官方 .NET 同工作流通过 36 项共享探针和 209 组对照，其中两组在最终候选上单独复跑。 [分段回归与产物证据](logs/development/stable-4.8-graph-drag-targets/full-ci.json)
 
 - [x] **P0-01／02 · 4.8-stable 构造器引用**。官方无头 CodeEdit 复验主构造器与重载次构造器的导航、补全、悬停和歧义拒绝。源码引用使用锁定编译器的 FIR 检查。 [专项证据](logs/development/stable-4.8-graph-drag-targets/README.md#构造器引用回归)

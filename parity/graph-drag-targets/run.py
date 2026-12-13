@@ -12,6 +12,7 @@ BEFORE = [f"{MARKER} valid=true reverse=true departed=stale"]
 AFTER = [
     f"{MARKER} valid=true reverse=true departed=true",
     f"{MARKER}_CHANGES disabled=true scrolled=true release_position=true replaced=true",
+    f"{MARKER}_CALLBACK target_type=true source_type=true changed_rule=true reverse_rename=true recovered=true",
 ]
 
 

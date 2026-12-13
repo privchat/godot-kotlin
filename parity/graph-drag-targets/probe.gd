@@ -2,6 +2,16 @@ extends SceneTree
 
 const FIXTURE := "res://scripts/kotlin_graph_drag_targets.kt"
 
+class CallbackGraph extends GraphEdit:
+	var on_hover: Callable
+
+	func _is_node_hover_valid(_from: StringName, _from_port: int, _to: StringName, _to_port: int) -> bool:
+		if on_hover.is_valid():
+			var pending := on_hover
+			on_hover = Callable()
+			pending.call()
+		return true
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -75,7 +85,7 @@ func _run() -> void:
 		quit(1)
 		return
 	root.add_child(fixture)
-	var graph := GraphEdit.new()
+	var graph := CallbackGraph.new()
 	graph.size = Vector2(468, 250)
 	graph.show_grid = false
 	graph.minimap_enabled = false
@@ -134,6 +144,41 @@ func _run() -> void:
 		var release_position := _expect(fixture, "release position", empty)
 
 		await _begin(fixture, start, end)
+		graph.on_hover = func(): target.set_slot_type_left(0, 2)
+		_mouse(end, "release")
+		var changed_target := not graph.on_hover.is_valid() and _expect(fixture, "callback target type", empty)
+		target.set_slot_type_left(0, 1)
+		await _settle()
+
+		await _begin(fixture, start, end)
+		graph.on_hover = func(): source.set_slot_type_right(0, 2)
+		_mouse(end, "release")
+		var changed_source := not graph.on_hover.is_valid() and _expect(fixture, "callback source type", empty)
+		source.set_slot_type_right(0, 1)
+		await _settle()
+
+		target.set_slot_type_left(0, 2)
+		graph.add_valid_connection_type(1, 2)
+		await _begin(fixture, start, end)
+		graph.on_hover = func(): graph.remove_valid_connection_type(1, 2)
+		_mouse(end, "release")
+		var changed_rule := not graph.on_hover.is_valid() and _expect(fixture, "callback compatibility rule", empty)
+		target.set_slot_type_left(0, 1)
+		await _settle()
+
+		await _begin(fixture, end, start)
+		graph.on_hover = func(): source.name = "Renamed"
+		_mouse(start, "release")
+		var renamed := not graph.on_hover.is_valid() and _expect(fixture, "callback reverse target rename",
+			["start:Target:0:false", "empty:to:Target:0", "end"])
+		source.name = "Source"
+		await _settle()
+
+		await _begin(fixture, start, end)
+		_mouse(end, "release")
+		var recovered := _expect(fixture, "callback recovery", [start_output, connect, "end"])
+
+		await _begin(fixture, start, end)
 		graph.remove_child(source)
 		_add_node(graph, "Source", Vector2(24, 55))
 		await _settle()
@@ -143,7 +188,10 @@ func _run() -> void:
 
 		print("GRAPH_DRAG_TARGET_CHANGES disabled=", disabled, " scrolled=", scrolled,
 			" release_position=", release_position, " replaced=", replaced)
+		print("GRAPH_DRAG_TARGET_CALLBACK target_type=", changed_target, " source_type=", changed_source,
+			" changed_rule=", changed_rule, " reverse_rename=", renamed, " recovered=", recovered)
 		passed = passed and disabled and scrolled and release_position and replaced
+		passed = passed and changed_target and changed_source and changed_rule and renamed and recovered
 
 	var graph_id := graph.get_instance_id()
 	graph.free()
