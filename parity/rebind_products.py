@@ -11,15 +11,19 @@ from PIL import Image
 import dev
 from macos_passive import OBSERVATION, ROOT, sha256
 
-STEPS = ("derived", "repeat", "wrong", "rebound", "freed")
+CASES = {
+    "rebind_probe": ("BORROW_UI", ("derived", "repeat", "wrong", "rebound", "freed"), 7),
+    "method_callback_probe": ("METHOD_UI", ("single", "pair", "other", "none", "once"), 6),
+}
 
 
-def references(directory):
+def references(directory, scene="rebind_probe"):
+    marker, steps, count = CASES[scene]
     report = json.loads((directory / "result.json").read_text())
     commit = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
     if not (report["passed"] and report["same_language_frames"] and report["engine_commit"] == commit
             and report["kotlin_dylib_sha256"] == sha256(dev.DEPLOYED)):
-        raise ValueError("Run script-rebind with the current Debug deployment first")
+        raise ValueError("Rebuild the paired window evidence for the current Debug deployment first")
     result = {}
     with ZipFile(directory / "evidence.zip") as archive:
         if json.loads(archive.read("result.json")) != report:
@@ -30,10 +34,11 @@ def references(directory):
                 a, b = [f"{thread}-{lang}-{backend}" for lang in ("kotlin", "csharp")]
                 kt, cs = (report["runs"][name] for name in (a, b))
                 if not (kt["passed"] and cs["passed"] and kt["screenshots"] == cs["screenshots"]
-                        and kt["trace"] == cs["trace"] and len(cs["trace"]) == 7):
+                        and kt["trace"] == cs["trace"] and len(cs["trace"]) == count
+                        and cs["trace"][-1] == marker + "_RESULT passed=true released=true"):
                     raise ValueError(f"Missing language agreement for {key}")
                 frames = {}
-                for step in STEPS:
+                for step in steps:
                     file = step + ".png"
                     data = archive.read(b + "/" + file)
                     if hashlib.sha256(data).hexdigest() != cs["screenshots"][file]:
@@ -45,13 +50,13 @@ def references(directory):
                     canvas = Image.new("RGB", (960, 540), image.getpixel((479, 259)))
                     canvas.paste(image)
                     frames[file] = canvas.tobytes()
-                result[key] = (cs["trace"], frames)
+                result[key] = (scene, marker, cs["trace"], frames)
     return result
 
 
 def observe(reference, variant, method, home, logs, code, observed, output, diagnostics):
-    trace, expected = reference
-    actual = [line for line in output.splitlines() if line.startswith("BORROW_UI")]
+    scene, marker, trace, expected = reference
+    actual = [line for line in output.splitlines() if line.startswith(marker)]
     frames, errors = {}, {}
     for file, pixels in expected.items():
         image_path = home / file
@@ -67,11 +72,11 @@ def observe(reference, variant, method, home, logs, code, observed, output, diag
     verdict = json.loads(path.read_text()) if path.is_file() else None
     if path.is_file():
         shutil.copy2(path, logs / f"{variant}-probe-result.json")
-    clean = {"scene": "rebind_probe", "failures": 0, "platform": "macOS", "arm64": True,
+    clean = {"scene": scene, "failures": 0, "platform": "macOS", "arm64": True,
              "callables_balanced": True, "cleanup": dict.fromkeys(dev.CLEANUP_CELLS, 0)}
-    valid = bool(code == 0 and observation and "PROBE_REQUEST channel=argv scene=rebind_probe" in output
+    valid = bool(code == 0 and observation and f"PROBE_REQUEST channel=argv scene={scene}" in output
                  and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
-                 and "PROBE_CLEANUP scene=rebind_probe failures=0" in output and verdict == clean
+                 and f"PROBE_CLEANUP scene={scene} failures=0" in output and verdict == clean
                  and f" - {renderer} - Using Device" in output and "Metal " in output and actual == trace
                  and not errors and frames.keys() == expected.keys() and len(set(frames.values())) == 5
                  and not re.search(r"ERROR:|leaked at exit|Leaked instance", output + diagnostics, re.I))

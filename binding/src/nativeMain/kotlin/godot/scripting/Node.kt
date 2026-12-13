@@ -394,6 +394,22 @@ object Godot {
         )
 
     /**
+     * A stable main-thread callable for an unbound method reference, e.g. Player::onPressed.
+     * Repeated requests on this script share the same registration until release or detach.
+     * Disconnect before explicit release. Use makeCallableArgs for independent closures.
+     */
+    fun <T : GodotScript> methodCallable(owner: T, method: kotlin.reflect.KFunction1<T, Unit>): Callable =
+        owner.methodCallback(method) {
+            godot.binding.CallableBridge.makeMethodHandout(owner.instanceId, method.name, 0) { method(owner) }
+        }
+
+    /** One Godot INT argument, e.g. Godot.methodCallable(this, Player::onDamage). */
+    fun <T : GodotScript> methodCallable(owner: T, method: kotlin.reflect.KFunction2<T, Long, Unit>): Callable =
+        owner.methodCallback(method) {
+            godot.binding.CallableBridge.makeMethodHandout(owner.instanceId, method.name, 1) { method(owner, it.long(0)) }
+        }
+
+    /**
      * Builds a `Callable` out of a Kotlin closure and answers a wrapper that GDScript can hold.
      *
      * This is the outgoing half of the `Callable` boundary type: a script returns one, the caller stores it in a

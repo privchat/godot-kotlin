@@ -78,6 +78,19 @@ annotation class Icon(val path: String)
 open class GodotScript {
     /** Unique identity of this Kotlin script incarnation, independent of the engine object id. */
     internal val referenceIdentity = Any()
+    // Unbound references only. The registration belongs to this incarnation, never the reused node ID.
+    private var methodCallbacks: MutableMap<kotlin.reflect.KFunction<*>, Callable>? = null
+
+    internal fun methodCallback(method: kotlin.reflect.KFunction<*>, make: () -> Long): Callable {
+        check(godot.api.Thread.isMainThread()) { "Method callbacks require the main thread" }
+        godot.binding.OwnedRefs.requireOwner(this)
+        val cache = methodCallbacks ?: mutableMapOf<kotlin.reflect.KFunction<*>, Callable>().also { methodCallbacks = it }
+        cache[method]?.takeIf { it.isValid() }?.let { return it }
+        val id = make()
+        check(id > 0L) { "Could not register method callback ${method.name}" }
+        return Callable.ofHandout(id).also { cache[method] = it }
+    }
+
     /** The script class name. */
     var scriptName: String = ""
         internal set

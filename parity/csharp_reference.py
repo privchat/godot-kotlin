@@ -279,11 +279,7 @@ PROBES = [
     # leaves the handler's callable valid (:2402-2417). Those are shared assertions, measured as DELTAS over a
     # per-emitter baseline: C# self-connects an EventSignalMiddleman for every [Signal] when the instance is tied
     # (csharp_script.cpp:1429 -> :1949-1964, no flags), so its absolute connection count is one higher everywhere.
-    # That baseline is the first language-shaped cell. The second is each store's own "callable for the same
-    # handler": C# Callable.From<long>(method group) becomes a ManagedCallable whose compare_equal falls through to
-    # Delegate.Equals (managed_callable.cpp:42-56, DelegateUtils.cs:24), so two of them are ONE connection; the
-    # Kotlin handout leaves equal_func null (CallableBridge.kt:782-784) and compares by call_func + userdata
-    # (gdextension_interface.cpp:65-73), so two of them are TWO. Both are printed as data.
+    # Method references must deduplicate within one instance. Independent captures remain distinct.
     ("signal_ownership_probe", "signal-ownership-probe", "OWN_", 600),
     # P5-328 (matrix 1.14): the typed singleton entry points. C# does not emit a Kotlin-shaped `object`: a singleton
     # becomes `static partial class` plus a separate `<Name>Instance` type and a lazily fetched `Singleton` property

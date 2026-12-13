@@ -91,6 +91,26 @@ python3 demo.py play
 | 构建、部署与编辑循环 | 用固定输入生成脚本绑定并通过 Gradle 构建。在编辑器触发重建，分阶段部署下一次启动用的原生库。已有构建失败回滚与受影响标签刷新证据。 | [构建与开发循环](docs/CSHARP_PARITY_MATRIX.md#4-构建与开发循环) |
 | 原生产物、导出与实跑 | macOS Apple Silicon 支持 Debug／Release、无 Kotlin 源码 PCK 和独立应用。产物可以无头运行，支持 Native-only 检查、库摘要校验、dSYM UUID 对照和已验收的崩溃符号化。 | [macOS 核销表](docs/MACOS_SIGNOFF.md)、[正式十步回归与导出产物](logs/development/beta3-formal-f0c6096-all-ten-steps/manifest.json) |
 
+### 用同一个方法连接和断开信号
+
+需要用方法引用重新查找连接时，在主线程把脚本实例和未绑定方法一起传给 `Godot.methodCallable`。例如在脚本中为按钮和伤害事件提供回调。
+
+```kotlin
+import godot.scripting.Callable
+import godot.scripting.Godot
+import godot.scripting.GodotScript
+
+class Player : GodotScript() {
+    var hits = 0L
+    fun onPressed() { hits++ }
+    fun onDamage(amount: Long) { hits += amount }
+    fun pressHandler(): Callable = Godot.methodCallable(this, Player::onPressed)
+    fun damageHandler(): Callable = Godot.methodCallable(this, Player::onDamage)
+}
+```
+
+当前支持无参或单个 `Long` 参数，返回 `Unit`。同一脚本实例的同一方法重复取回共享连接身份，可以用新取得的引用断开原连接。先断开再显式释放，释放会使所有共享引用失效。换脚本或销毁宿主后不要复用旧引用。需要独立闭包时仍用 `Godot.makeCallable` 或 `Godot.makeCallableArgs`。[实测范围](logs/development/stable-4.8-method-callback/README.md)
+
 ## 与 Godot C# 对比
 
 对照使用同一 Godot 4.8-beta3 引擎提交的官方 .NET 编辑器。冻结版本 `f0c6096e5` 的十步无头验收全部通过，其中包括 **36 个共享探针**，Debug 和 Release 导出产物各运行 **64 个场景**。这些结果适用于该冻结版本。后续提交按专项记录。 [十步实跑证据](logs/development/beta3-formal-f0c6096-all-ten-steps/manifest.json) · [逐项能力矩阵](docs/CSHARP_PARITY_MATRIX.md)

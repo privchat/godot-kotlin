@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 方法信号连接**。主线程上通过 `Godot.methodCallable(this, Player::onPressed)` 重新取回同一脚本实例的方法，可识别重复连接并断开。支持无参、单 Long，返回 Unit。换绑和销毁使旧引用失效。显式释放前要先断开连接。[官方对照、生命周期与后台按钮验收](../logs/development/stable-4.8-method-callback/README.md)
+
 - **应用内脚本替换**。可选模板 Debug 与 Release 已验证连续点击、错型拒绝、重新绑定和释放。两种 Metal 后端与两种渲染线程均通过[窗口与像素复核](../logs/development/stable-4.8-script-rebind-apps/README.md)。
 
 - **按钮触发跨脚本调用**。连续命中保留状态，错型和已释放目标拒绝调用，挂回派生脚本后使用新实例。可选后台引擎已实测 [Metal 双语画面](../logs/development/stable-4.8-script-rebind/README.md)。

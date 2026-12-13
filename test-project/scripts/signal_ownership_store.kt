@@ -1,16 +1,3 @@
-// P5-327 — matrix 6.3 (closure / Callable / signal ownership), source.
-//
-// The C# reference (parity/csharp-reference/scripts/SignalOwnershipStore.cs) publishes the same signal and the same
-// handler method. The shared driver signal_ownership_probe.gd measures connection IDENTITY and the two teardown
-// orders through the engine's own Object.connect / disconnect / is_connected / get_signal_connection_list, in BOTH
-// the Kotlin project and the official .NET reference project. Nothing here reads a language-private ledger.
-//
-// kotlin_handler_callable() is the one deliberately language-shaped cell: each side hands back "a callable for the
-// same handler" in its own idiom. Kotlin builds a fresh closure handout, whose engine custom callable carries
-// equal_func = null (CallableBridge.kt:782-784) and therefore compares by call_func + userdata pointer
-// (gdextension_interface.cpp:65-73). C# hands back Callable.From<long>(kotlin_on_ping), whose ManagedCallable
-// compares by delegate handle and then Delegate.Equals (managed_callable.cpp:42-56, DelegateUtils.cs:24). The driver
-// prints what the engine does with two of them as data, never as a shared pass/fail.
 package test.project
 
 import godot.scripting.Callable
@@ -37,6 +24,21 @@ class SignalOwnershipStore : GodotScript() {
     /** A pure method for the bind-identity cell, which connects and disconnects without ever emitting. */
     fun kotlin_plain(x: Long): Long = x * 2L
 
-    /** 6.3 — a fresh closure handout each call: the Kotlin spelling of "a callable for kotlin_on_ping". */
-    fun kotlin_handler_callable(): Callable = Godot.makeCallable(this, "kotlin_on_ping") { _ -> hits = hits + 1 }
+    fun kotlin_handler_callable(): Callable = Godot.methodCallable(this, SignalOwnershipStore::kotlin_on_ping)
+
+    fun kotlin_click() { hits += 10L }
+
+    fun kotlin_click_callable(): Callable = Godot.methodCallable(this, SignalOwnershipStore::kotlin_click)
+
+    fun kotlin_fresh_callable(): Callable = Godot.makeCallable(this, "fresh") { _ -> hits += 1L }
+
+    fun kotlin_callback_guards(): Boolean {
+        val before = hits
+        val one = kotlin_handler_callable()
+        val zero = kotlin_click_callable()
+        return !one.callWith() && !one.callWith("wrong") && !one.callWith(1L, 2L) &&
+            !zero.call(1L) && !zero.callWith(1L) && hits == before
+    }
+
+    fun kotlin_release_handler(): Boolean = kotlin_handler_callable().release()
 }

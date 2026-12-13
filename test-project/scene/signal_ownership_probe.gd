@@ -31,13 +31,8 @@ extends Node
 # OWN_EVENT_BASELINE prints that difference as DATA; every shared cell asserts `baseline + n`, never an absolute
 # count, so the identity claim stays the engine's claim in both languages.
 #
-# The other language-shaped cell is OWN_LANG_DUP: each store hands back "a callable for the same handler" in its own
-# idiom (Kotlin Godot.makeCallable handout, C# Callable.From<long>(method group)). It is printed as DATA, never
-# asserted as a shared pass, because the two custom-callable identity rules differ by design: CallableBridge.kt:782-784
-# leaves equal_func null so CallableCustomExtension compares call_func + userdata (gdextension_interface.cpp:65-73),
-# while ManagedCallable::compare_equal falls through to Delegate.Equals (managed_callable.cpp:42-56,
-# DelegateUtils.cs:24). OWN_TWIN_DUP anchors the same experiment with a GDScript method callable on a GDScript
-# emitter — this driver's own signal, the same code and the same zero baseline in both projects, so it is shared.
+# Method-group identity is shared. Two independent captures must still connect separately.
+# OWN_TWIN_DUP anchors duplicate refusal with a GDScript method on a GDScript emitter.
 
 const STORE_PATH := "res://scripts/signal_ownership_store.kt"
 
@@ -225,7 +220,7 @@ func _handler_dies_first() -> void:
 	emitter.disconnect("kotlin_ping", witness)
 	_drop(emitter)
 
-# --- 6.3 each language's own "same handler" callable, twice: DATA, not a shared gate ------------------------------
+# --- 6.3 typed method identity vs independent closures
 func _language_callable() -> void:
 	var emitter := _host()
 	var handler := _host()
@@ -238,8 +233,36 @@ func _language_callable() -> void:
 	_check(one == OK, "the language handout could not connect: %s" % str(one))
 	var two := emitter.connect("kotlin_ping", second)
 	var explicit := _connections(emitter) - baseline
+	var other := _host()
+	var different: Callable = other.call("kotlin_handler_callable")
+	_check(first == second and first != different, "method identity did not include the receiver")
+	_check(two == ERR_INVALID_PARAMETER and explicit == 1, "a typed handler connected twice")
+	_check(first.get_argument_count() == 1 and first.is_valid(), "typed callback arity or validity changed")
+	_check(emitter.connect("kotlin_ping", different) == OK, "different receiver refused")
+	emitter.emit_signal("kotlin_ping", 3)
+	_check(handler.call("kotlin_hits") == 1 and other.call("kotlin_hits") == 1, "typed handler delivery count")
+	_check(emitter.is_connected("kotlin_ping", second), "second lookup did not find first connection")
+	emitter.disconnect("kotlin_ping", second)
+	emitter.emit_signal("kotlin_ping", 4)
+	_check(handler.call("kotlin_hits") == 1 and other.call("kotlin_hits") == 2, "wrong receiver disconnected")
+	emitter.disconnect("kotlin_ping", different)
+	_drop(other)
 	print("OWN_LANG_DUP second=", two, " explicit=", explicit,
 		" args=", first.get_argument_count(), " valid=", first.is_valid())
+	var click: Callable = handler.call("kotlin_click_callable")
+	_check(click == handler.call("kotlin_click_callable") and click != first and click.get_argument_count() == 0, "zero argument method identity")
+	click.call()
+	_check(handler.call("kotlin_hits") == 11, "zero argument method not invoked")
+	var a: Callable = handler.call("kotlin_fresh_callable")
+	var b: Callable = handler.call("kotlin_fresh_callable")
+	_check(a != b and a != first and b != first, "independent closures aliased")
+	_check(emitter.connect("kotlin_ping", a) == OK and emitter.connect("kotlin_ping", b) == OK, "fresh closures refused")
+	emitter.emit_signal("kotlin_ping", 1)
+	_check(handler.call("kotlin_hits") == 13 and _connections(emitter) == baseline + 2, "fresh closures did not both run")
+	emitter.disconnect("kotlin_ping", a)
+	emitter.disconnect("kotlin_ping", b)
+	_check(_connections(emitter) == baseline, "explicit connections leaked")
+	print("OWN_LANG_CALLS hits=", handler.call("kotlin_hits"), " fresh=", a != b, " remaining=", _connections(emitter) - baseline)
 	_drop(emitter)
 	_drop(handler)
 

@@ -142,7 +142,11 @@
     ],
     [
       "OWN_LANG_DUP second=31 explicit=1 args=1 valid=true",
-      "OWN_LANG_DUP second=0 explicit=2 args=0 valid=true"
+      "OWN_LANG_DUP second=31 explicit=1 args=1 valid=true"
+    ],
+    [
+      "OWN_LANG_CALLS hits=13 fresh=true remaining=0",
+      "OWN_LANG_CALLS hits=13 fresh=true remaining=0"
     ]
   ],
   "logger_virtuals_probe": [

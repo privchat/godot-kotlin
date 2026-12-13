@@ -797,12 +797,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # builtin's own offset: gdscript_vm.cpp:1983-1984 adds 1 because argument 1 is the method name. The whole
         # report block (:1964-2016) is `#ifdef DEBUG_ENABLED`, so a release template prints nothing here.
         "null_semantics_probe": [r"Invalid type in function 'kotlin_take_node \(via call\)' in base 'Resource \(null_semantics_store\.kt\)'\. Cannot convert argument 2 from Nil to Object\."],
-        # P5-327 (matrix 6.3) — the THREE duplicate-connect refusals this driver asks for: the same method callable
-        # twice, a second bind of one method, and the GDScript twin twice. Wording observed in
-        # logs/development/signal-ownership-probe.log, not guessed. `ERR_FAIL_V_MSG` (core/object/object.cpp:1630) is
-        # NOT inside `#ifdef DEBUG_ENABLED` — the only nearby conditional is TOOLS_ENABLED at :1608-1615 — so a
-        # release template prints the same three, pinned in `RELEASE_ERROR_LINES`.
+        # Ordinary method, bound method, typed method registration and GDScript twin.
         "signal_ownership_probe": [r"Signal 'kotlin_ping' is already connected to given callable 'Node\(signal_ownership_store\.kt\)::kotlin_(on_ping|plain)' in that object\.",
+                                   r"Signal 'kotlin_ping' is already connected to given callable '<CallableCustom>' in that object\.",
                                    r"Signal 'twin_ping' is already connected to given callable 'Node\(signal_ownership_probe\.gd\)::_tally_ping' in that object\."],
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
@@ -926,6 +923,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     for line in reported:
         if not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
             raise RuntimeError(f"{name}: unexpected engine error: {line}")
+    if scene == "signal_ownership_probe":
+        for marker in ("::kotlin_on_ping'", "::kotlin_plain'", "'<CallableCustom>'", "::_tally_ping'"):
+            if sum(marker in line for line in reported) != 1:
+                raise RuntimeError(f"{name}: expected one duplicate refusal for {marker}")
     reported = len(reported)
     if error_lines is not None:
         # A variant whose engine prints less gets the count it really has, and only that: `RELEASE_ERROR_LINES`
@@ -958,12 +959,6 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # X9 (P5-144) asks for two refused typed-array element conversions.
         if reported != 4:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the two stale-hash lookups and the two X9 refusals")
-    elif scene == "signal_ownership_probe":
-        # P5-327 (matrix 6.3): exactly the three duplicate-connect refusals the cases ask for. The count is what
-        # makes the whitelist say "identity was exercised three times" rather than "a refusal happened somewhere":
-        # a driver that skipped `_bind_identity` or `_twin_identity` would still print `failures=0`.
-        if reported != 3:
-            raise RuntimeError(f"{name}: {reported} engine error lines, expected the three duplicate-connect refusals")
     if scene == "api_probe":
         # M is the Variant-slot accounting case, and the markers are what make it load-bearing — a driver that never
         # reached them would still print `failures=0`. The arithmetic is re-derived here rather than trusted from the
@@ -13367,8 +13362,7 @@ PROBES = {
     # stays one connection, two binds of one method are still one connection, CONNECT_REFERENCE_COUNTED needs two
     # disconnects, freeing the emitter leaves the handler and its callable alive while the Signal value no longer
     # resolves its object, and freeing the handler makes the engine drop the incoming connection. The per-emitter
-    # connection baseline (C# self-connects an EventSignalMiddleman for every [Signal]) and what each language's own
-    # "same handler" callable does when connected twice are language differences (data, not gates).
+    # connection baseline differs. Method identity and distinct captures are shared assertions.
     "signal_ownership_probe": "OWN_RESULT failures=0",
     # P5-328 (matrix 1.14): the typed singleton entry points. Each language's own surface (Kotlin `object` holding
     # the engine id, C# `static partial class` + `<Name>Instance` + `Singleton`) must reach the engine's OWN object
@@ -13666,14 +13660,8 @@ RELEASE_ERROR_LINES = {
     # product CI to confirm; every other channel here (load/set_script/call/get_script_method_list/LabelSettings.new)
     # is silent, measured 0 further lines in logs/development/null-semantics-probe.log.
     "null_semantics_probe": 0,
-    # P5-327 (matrix 6.3): the same THREE lines as debug. Every one is `ERR_FAIL_V_MSG` in `Object::connect`
-    # (core/object/object.cpp:1630), which is not inside `#ifdef DEBUG_ENABLED` — the only conditional in that
-    # region is TOOLS_ENABLED at :1608-1615, and it guards the invalid-script allowance, not the refusal. Nothing
-    # else in this driver prints: `Signal.get_connections()` returns an empty Array without a diagnostic when its
-    # object is gone (core/variant/callable.cpp:568-572), which is why the freed-emitter cell uses it instead of
-    # `is_connected()` (:554-556, `ERR_FAIL_NULL_V`). Source ruling, product CI to confirm; measured 3 lines in
-    # logs/development/signal-ownership-probe.log.
-    "signal_ownership_probe": 3,
+    # All four Object.connect duplicate refusals are present in both templates.
+    "signal_ownership_probe": 4,
     # P5-328 (matrix 1.14): zero, and not because a refusal is debug-gated — this driver asks for none. Every
     # channel it touches is a silent query or a silent setter: `Engine::has_singleton` is a map lookup
     # (core/config/engine.cpp:392-394), `get_singletons` only skips editor-only entries (:396-401),

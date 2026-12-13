@@ -129,6 +129,7 @@ internal object CallableBridge {
         val editorObjectMenuHandler: ((EditorObjectMenuContext) -> Unit)? = null,
         val editorOwned: Boolean = false,
         val exportResultHandler: ExportResultCallback? = null,
+        val methodArity: Int? = null,
     ) {
         /** The heap slot holding our owned `Callable`; null once the reference has been given back. */
         var callable: CPointer<COpaquePointerVar>? = null
@@ -283,6 +284,8 @@ internal object CallableBridge {
     fun callValues(id: Long, values: List<SArg>): Boolean = dispatchValues(id, values)
 
     /** Whether [id] is a legacy one-`Long` connection, which is the only shape [callableCall] gates on arity. */
+    fun methodArity(id: Long): Int? = withBindingLock { byId[id]?.methodArity }
+
     fun isLegacy(id: Long): Boolean = withBindingLock { byId[id]?.legacy == true }
 
     fun editorMenuType(id: Long): EditorMenuType? = withBindingLock {
@@ -326,6 +329,11 @@ internal object CallableBridge {
     fun makeHandoutArgs(ownerId: Long, label: String, handler: (SignalArgs) -> Unit): Long =
         handoutAt(ownerId, label, handler, legacy = false)
 
+    fun makeMethodHandout(ownerId: Long, label: String, arity: Int, handler: (SignalArgs) -> Unit): Long {
+        require(arity == 0 || arity == 1)
+        return handoutAt(ownerId, label, handler, legacy = arity == 1, methodArity = arity)
+    }
+
     fun makeFileSystemMenuHandout(ownerId: Long, label: String, handler: (FileSystemMenuContext) -> Unit): Long =
         handoutAt(ownerId, label, handler = null, legacy = false, fileSystemMenuHandler = handler)
 
@@ -355,6 +363,7 @@ internal object CallableBridge {
         editorPathMenuHandler: ((EditorPathMenuContext) -> Unit)? = null,
         editorObjectMenuHandler: ((EditorObjectMenuContext) -> Unit)? = null,
         exportResultHandler: ExportResultCallback? = null,
+        methodArity: Int? = null,
     ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
             report("makeCallable refused: instance $ownerId has no live script")
@@ -362,8 +371,9 @@ internal object CallableBridge {
         }
         val id = withBindingLock { nextId++ }
         val connection = Connection(id, 0L, label, ownerId, handler, legacy, fileSystemMenuHandler, sceneTreeMenuHandler,
-            scriptCodeMenuHandler, editorPathMenuHandler, editorObjectMenuHandler, exportResultHandler = exportResultHandler)
-        val slot = createCallable(id, ownerId, exportResultHandler != null)
+            scriptCodeMenuHandler, editorPathMenuHandler, editorObjectMenuHandler, exportResultHandler = exportResultHandler,
+            methodArity = methodArity)
+        val slot = createCallable(id, ownerId, exportResultHandler != null, methodArity)
             ?: return fail(-1, "could not build a Callable for $label")
         connection.callable = slot
         withBindingLock {
@@ -848,7 +858,7 @@ internal object CallableBridge {
      * overflow whose only symptom was that the upper word — the `CallableCustom *` — had to survive on borrowed
      * memory. Reading it back is the cheapest way to know the engine really built a custom callable here.
      */
-    private fun createCallable(id: Long, ownerId: Long, exportResult: Boolean = false): CPointer<COpaquePointerVar>? {
+    private fun createCallable(id: Long, ownerId: Long, exportResult: Boolean = false, methodArity: Int? = null): CPointer<COpaquePointerVar>? {
         val create = Gd.callableCustomCreate2 ?: return null
         val slot = nativeHeap.allocArray<COpaquePointerVar>(CALLABLE_WORDS)
         memScoped {
@@ -864,7 +874,11 @@ internal object CallableBridge {
             info.equal_func = null
             info.less_than_func = null
             info.to_string_func = null
-            info.get_argument_count_func = null
+            info.get_argument_count_func = when (methodArity) {
+                0 -> staticCFunction(::methodZeroArgs)
+                1 -> staticCFunction(::methodOneArg)
+                else -> null
+            }
             // "Provided struct can be safely freed once the function returns": the engine copies what it needs.
             create.invoke(slot, info.ptr)
         }
@@ -938,6 +952,10 @@ internal object CallableBridge {
     fun dispatch(id: Long, value: Long): Boolean {
         val connection = find(id) ?: return false
         if (!ownerAlive(connection)) return false
+        if (connection.methodArity == 0) {
+            noteRefusedArgument()
+            return false
+        }
         return invokeHandler(connection, listOf(SArg.Number(value)))
     }
 
@@ -957,6 +975,11 @@ internal object CallableBridge {
         try {
             val connection = find(id) ?: return false
             if (!ownerAlive(connection)) return false
+            val arity = connection.methodArity
+            if (arity != null && (snapshot.values.size != arity || (arity == 1 && snapshot.values[0] !is SArg.Number))) {
+                noteRefusedArgument()
+                return false
+            }
             return invokeHandler(connection, snapshot.values)
         } finally {
             if (snapshot.borrowIds.isNotEmpty()) endCall(snapshot.borrowIds)
@@ -1077,6 +1100,16 @@ private fun callableCall(
         expected = 0
     }
     val id = readId(userdata)
+    val arity = CallableBridge.methodArity(id)
+    if (arity != null && argumentCount != arity.toLong()) {
+        CallableBridge.noteRefusedArgument()
+        error?.pointed?.apply {
+            this.error = if (argumentCount < arity) GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS
+                else GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS
+            expected = arity
+        }
+        return
+    }
     // A legacy `(Long) -> Unit` connection keeps its own gate: one engine INT or a counted refusal, answered
     // *before* the handler runs so `closure_probe` case G1 measures the guard rather than a boundary exception.
     if (CallableBridge.isLegacy(id)) {
@@ -1174,6 +1207,16 @@ private fun exportResultCall(
     }
     val code = CallableBridge.dispatchExportResult(readId(userdata), args, argumentCount)
     variantWriteInt(returnSlot, code)
+}
+
+private fun methodZeroArgs(data: COpaquePointer?, valid: CPointer<UByteVar>?): GDExtensionInt {
+    valid?.pointed?.value = callableIsValid(data)
+    return 0L
+}
+
+private fun methodOneArg(data: COpaquePointer?, valid: CPointer<UByteVar>?): GDExtensionInt {
+    valid?.pointed?.value = callableIsValid(data)
+    return 1L
 }
 
 /** The engine asks this before invoking, and drops the connection when it answers false. */

@@ -9,7 +9,8 @@ from zipfile import ZipFile
 from PIL import Image
 
 folder = Path(sys.argv[1])
-report = json.loads((folder / "result.json").read_text())
+combined = sys.argv[2:] == ["--method-callback"]
+report = json.loads((folder / ("apps.json" if combined else "result.json")).read_text())
 assert report["passed"] and report["distinct_uuids"] and report["pck_matches"]
 products = report["products"]
 assert products["debug"]["pck_sha256"] == products["release"]["pck_sha256"]
@@ -17,9 +18,9 @@ assert report["engine_sha256"] == json.loads(
     (folder.parent / "stable-4.8-button-shortcut-tooltip/apps.json").read_text())["engine_sha256"]
 clean = dict.fromkeys(("cb_held_live", "conn_handout_live", "conn_live", "instances_alive",
                        "owned_live", "pending_release", "script_refs_held"), 0)
-with (ZipFile(folder / "evidence.zip") as bundle,
-      ZipFile(folder.parent / "stable-4.8-script-rebind/evidence.zip") as pair,
-      ZipFile(folder.parent / "stable-4.8-cross-script/logs.zip") as official):
+with (ZipFile(folder / ("apps.zip" if combined else "evidence.zip")) as bundle,
+      ZipFile(folder / "rebind.zip" if combined else folder.parent / "stable-4.8-script-rebind/evidence.zip") as pair,
+      ZipFile(folder / "headless.zip" if combined else folder.parent / "stable-4.8-cross-script/logs.zip") as official):
     assert bundle.testzip() is None and json.loads(bundle.read("result.json")) == report
     reference = json.loads(pair.read("result.json"))
     assert reference["passed"]
