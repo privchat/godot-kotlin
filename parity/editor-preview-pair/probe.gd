@@ -68,8 +68,69 @@ func exercise(mode: String) -> void:
 	check(row == hot and Array(generator.call("small_preview_counts")) == COUNTS[mode], "cache " + mode)
 	print("PAIR_MODE ", mode, " counts=", Array(generator.call("small_preview_counts")), " cached=", row == hot)
 
+func register(kotlin: bool) -> bool:
+	if kotlin:
+		return generator.call("register_preview")
+	service.add_preview_generator(generator)
+	return true
+
+func unregister(kotlin: bool) -> void:
+	if kotlin:
+		check(generator.call("unregister_preview"), "unregister")
+	else:
+		service.remove_preview_generator(generator)
+
+func edit_resource() -> void:
+	var item := Resource.new()
+	var history := UndoRedo.new()
+	history.create_action("Rename")
+	history.add_do_property(item, &"resource_name", "new")
+	history.add_undo_property(item, &"resource_name", "")
+	generator.call("configure_small_preview", "direct")
+	var original := await fetch(item, "original")
+	history.commit_action()
+	check(item.resource_name == "new", "rename")
+	generator.call("configure_small_preview", "refused")
+	var edited := await fetch(item, "edited")
+	check(edited[1] != null and edited[1] != original[1] and edited[2] == null, "stale after edit")
+	check(history.undo() and item.resource_name.is_empty(), "undo")
+	history.free()
+	generator.call("configure_small_preview", "direct")
+	var restored := await fetch(item, "undo")
+	var hot := await fetch(item, "undo-hot")
+	check(restored[1] != null and restored[1] != edited[1] and restored[2] != null, "stale after undo")
+	check(restored == hot and Array(generator.call("small_preview_counts")) == COUNTS["direct"], "undo cache")
+	if restored[2]:
+		await draw_texture(restored[2], "undo-small", false)
+
+func replace_generator(kotlin: bool) -> void:
+	# Keep the same resource alive across a plugin disable/enable cycle.
+	var item := Resource.new()
+	generator.call("configure_small_preview", "direct")
+	var old := await fetch(item, "old")
+	check(old[1] != null and old[2] != null, "pre-disable preview")
+	unregister(kotlin)
+	var removed := await fetch(item, "disabled")
+	var negative := Resource.new()
+	var miss := await fetch(negative, "negative")
+	check(miss[1] == null and miss[2] == null, "negative control")
+	check(register(kotlin), "re-enable")
+	for target in [item, negative]:
+		var tag := "replaced" if target == item else "added"
+		generator.call("configure_small_preview", "refused")
+		var row := await fetch(target, tag)
+		var hot := await fetch(target, tag + "-hot")
+		var fresh: bool = row[1] != null and row[1] != old[1] and row[2] == null
+		var cached := hot == row and Array(generator.call("small_preview_counts")) == COUNTS["refused"]
+		print("PAIR_CYCLE ", tag, " cleared=", removed[1] == null and removed[2] == null, " fresh=", fresh, " cached=", cached)
+		check(removed[1] == null and removed[2] == null and fresh and cached, tag)
+		if fresh:
+			await draw_texture(row[1], tag, false)
+
 func _run() -> void:
 	for frame in 15:
+		await get_tree().process_frame
+	while EditorInterface.get_resource_filesystem().is_scanning():
 		await get_tree().process_frame
 	service = EditorInterface.get_resource_previewer()
 	generator = EditorResourcePreviewGenerator.new()
@@ -77,11 +138,7 @@ func _run() -> void:
 	var weak: WeakRef = weakref(generator)
 	var kotlin := SCRIPT.ends_with(".kt")
 	var official := DisplayServer.get_name() == "headless"
-	var registered := true
-	if kotlin:
-		registered = generator.call("register_preview")
-	else:
-		service.add_preview_generator(generator)
+	var registered := register(kotlin)
 	check(registered == (not official or not kotlin), "registration")
 	if official and registered:
 		var item := Resource.new()
@@ -92,17 +149,17 @@ func _run() -> void:
 		check(RenderingServer.get_rendering_device() != null, "device")
 		for mode in COUNTS:
 			await exercise(mode)
+		await edit_resource()
+		await replace_generator(kotlin)
 	if registered:
-		if kotlin:
-			check(generator.call("unregister_preview"), "unregister")
-		else:
-			service.remove_preview_generator(generator)
+		unregister(kotlin)
+		if not kotlin:
 			generator.call("release_reference")
 	generator = null
 	if not official:
 		var missing := await fetch(Resource.new(), "removed")
 		check(missing[1] == null and missing[2] == null, "generated after removal")
-	for frame in 10:
+	for frame in 60:
 		await get_tree().process_frame
 	check(weak.get_ref() == null, "retained generator")
 	print("PAIR_RESULT passed=", not failed, " registered=", registered, " deliveries=", replies.size(), " released=", weak.get_ref() == null)

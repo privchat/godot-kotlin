@@ -1,5 +1,7 @@
 # Kotlin 资源预览
 
+使用当前 `--editor-preview` 组合时，添加或移除生成器后，请重新调用 `queue_edited_resource_preview`。引擎会丢弃已编辑资源的旧预览和空结果。已接收的纹理不会自动替换，调用方应忽略旧请求的延迟交付。磁盘文件预览仍走独立缓存。[重启用与撤销验收](../logs/development/stable-4.8-preview-refresh/README.md)
+
 在 Metal 组合中使用 `parity/metal_profile.py --editor-preview` 可加入预览代理，无需测试调度开关。常规组合默认不包含该入口。[双语预览的构建与复验](../logs/development/stable-4.8-preview-pair/README.md)
 
 macOS 可选引擎补丁已在锁定 Godot 4.8-stable 验证无头预览和 Metal 像素。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。

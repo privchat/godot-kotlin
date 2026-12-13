@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／P0-12 · 资源预览插件重新启用**。修复可选编辑器中旧缩略图和空结果跨注册残留。双语在 Metal 两后端复验同一资源、撤销与热缓存。[修复前后证据](logs/development/stable-4.8-preview-refresh/README.md)
+
 - [x] **P0-07／P0-12 · 编辑器资源预览**。可选 stable 编辑器未启用测试调度，双语在两个 Metal 后端的直接、自动、拒绝和回退路径、缓存与注销均通过。官方无头仅验证注册边界。[28 张读回图和记录](logs/development/stable-4.8-preview-pair/README.md)
 
 - [x] **P0-11／12 · 同源 Metal 引擎与应用交付**。16 个补丁按依赖组合，70 次组合窗口、52 次旧行为窗口与 16 次官方无头对照通过。另验双档应用的点击、快捷键、部分与完整 mip 读回和释放，20 张帧与双语参考一致。[验收与复跑](logs/development/stable-4.8-metal-profile/README.md)

@@ -1,0 +1,289 @@
+{
+  "base": "394ace0a852ba6c94a659df8f7479cb2a09a8a3a",
+  "before": {
+    "passed": false,
+    "matched": true,
+    "sha256": {
+      "kotlin-official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "kotlin-kotlin_passive": "57118940779d1d823daf17978bb9d93e338c189efbc0b35e738334a04a7ce335",
+      "csharp-official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp-kotlin_passive": "70b3ff3fdbd5f29a74dc02467b87fd75886ce11afa608e0be8217d3bfc241756",
+      "binding": "bf07312f358a0b9b31f77f9232deb19104eda9abc93b76b78f86885609d13975"
+    },
+    "results": {
+      "kotlin-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=false deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "kotlin-mobile": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=false fresh=false cached=false",
+          "PAIR_CYCLE added cleared=false fresh=false cached=false",
+          "PAIR_RESULT passed=false registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      },
+      "kotlin-forward_plus": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=false fresh=false cached=false",
+          "PAIR_CYCLE added cleared=false fresh=false cached=false",
+          "PAIR_RESULT passed=false registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      },
+      "csharp-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=true deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "csharp-mobile": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=false fresh=false cached=false",
+          "PAIR_CYCLE added cleared=false fresh=false cached=false",
+          "PAIR_RESULT passed=false registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      },
+      "csharp-forward_plus": {
+        "passed": false,
+        "desktop_changes": [],
+        "exit": 1,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=false fresh=false cached=false",
+          "PAIR_CYCLE added cleared=false fresh=false cached=false",
+          "PAIR_RESULT passed=false registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": null
+      }
+    }
+  },
+  "after": {
+    "passed": true,
+    "matched": true,
+    "sha256": {
+      "kotlin-official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "kotlin-kotlin_passive": "1f09f8eac7bfd0d0db001b174b1f4036c45bf64aed607d9fa3c36853a149d83f",
+      "csharp-official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "csharp-kotlin_passive": "f1eee74313b35ae619a784f15e7056a1dc0e6df4ea075b6411f584250d6738ec",
+      "binding": "bf07312f358a0b9b31f77f9232deb19104eda9abc93b76b78f86885609d13975"
+    },
+    "results": {
+      "kotlin-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=false deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "kotlin-mobile": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_RESULT passed=true registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "kotlin-forward_plus": {
+        "passed": true,
+        "desktop_changes": [
+          "kotlin-forward_plus-desktop-change-0"
+        ],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_RESULT passed=true registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "csharp-official": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_RESULT passed=true registered=true deliveries=0 released=true"
+        ],
+        "images": {},
+        "window": null
+      },
+      "csharp-mobile": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_RESULT passed=true registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      },
+      "csharp-forward_plus": {
+        "passed": true,
+        "desktop_changes": [],
+        "exit": 0,
+        "trace": [
+          "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+          "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+          "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+          "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+          "PAIR_CYCLE replaced cleared=true fresh=true cached=true",
+          "PAIR_CYCLE added cleared=true fresh=true cached=true",
+          "PAIR_RESULT passed=true registered=true deliveries=20 released=true"
+        ],
+        "images": {
+          "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+          "replaced.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "added.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+          "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+          "undo-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc"
+        },
+        "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+      }
+    }
+  },
+  "unchanged_images": 32,
+  "paired_images": 20,
+  "archive_sha256": "6b5f15592f199e8ff1b8ce251b254fabf7c3e71dac4beb32f3128d1ec1e97217",
+  "inputs": {
+    "parity/editor-preview-pair/probe.gd": "7563bc5269e367e7d0cb401d0710957dfcea10bfbff89eea3dfc64ddeaba9411",
+    "parity/editor_preview_pair.py": "5b6bed03105ef356a23cc32bf2e81b3e7df06630ca6f3f40e1161f172a7e02d8",
+    "parity/metal_profile.py": "7757268429ee8c04ecd3c60f996654f6823fbed381bb32f45d098e5d45abc9c7",
+    "patches/godot-4.8-stable/editor-preview-registration-cache.patch": "f0954d4478294fa30278900fbd2637fa382d83d5fb4c172462adf98d7d833ae8",
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c"
+  }
+}

@@ -1,0 +1,126 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -148,7 +148,7 @@
+ 	erp->_thread();
+ }
+ 
+-void EditorResourcePreview::_preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata) {
++void EditorResourcePreview::_preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata, uint64_t p_revision) {
+ 	{
+ 		MutexLock lock(preview_mutex);
+ 
+@@ -169,7 +169,11 @@
+ 		item.modified_time = modified_time;
+ 		item.preview_metadata = p_metadata;
+ 
+-		cache[p_path] = item;
++		// A claimed request can finish after removal. Deliver it to its original
++		// receiver without repopulating the new registry's edited-resource cache.
++		if (!p_path.begins_with("ID:") || generator_revision == p_revision) {
++			cache[p_path] = item;
++		}
+ 	}
+ 	p_callback.call_deferred(p_path, p_texture, p_small_texture);
+ }
+@@ -323,10 +327,12 @@
+ 	QueueItem item = queue.front()->get();
+ 	queue.pop_front();
+ 
+-	if (cache.has(item.path)) {
++	const uint64_t revision = generator_revision;
++	const Item *cached = cache.getptr(item.path);
++	if (cached && (item.resource.is_null() || cached->last_hash == item.edited_hash)) {
+ 		Item cached_item = cache[item.path];
+ 		// Already has it because someone loaded it, just let it know it's ready.
+-		_preview_ready(item.path, cached_item.last_hash, cached_item.preview, cached_item.small_preview, item.callback, cached_item.preview_metadata);
++		_preview_ready(item.path, cached_item.last_hash, cached_item.preview, cached_item.small_preview, item.callback, cached_item.preview_metadata, revision);
+ 		preview_mutex.unlock();
+ 		return;
+ 	}
+@@ -341,7 +347,7 @@
+ 	if (item.resource.is_valid()) {
+ 		Dictionary preview_metadata;
+ 		_generate_preview(texture, small_texture, item, String(), preview_metadata);
+-		_preview_ready(item.path, item.resource->hash_edited_version_for_preview(), texture, small_texture, item.callback, preview_metadata);
++		_preview_ready(item.path, item.edited_hash, texture, small_texture, item.callback, preview_metadata, revision);
+ 		return;
+ 	}
+ 
+@@ -523,12 +529,14 @@
+ void EditorResourcePreview::queue_edited_resource_preview(const Ref<Resource> &p_res, const Callable &p_callback) {
+ 	ERR_FAIL_COND(p_res.is_null());
+ 	String path_id = "ID:" + itos(p_res->get_instance_id());
++	// Snapshot on the caller thread, before a queued edit can change the hash.
++	const uint32_t edited_hash = p_res->hash_edited_version_for_preview();
+ 	PreviewItem cached;
+ 	{
+ 		MutexLock lock(preview_mutex);
+ 		_update_thumbnail_sizes();
+ 		HashMap<String, EditorResourcePreview::Item>::Iterator I = cache.find(path_id);
+-		if (I && I->value.last_hash == p_res->hash_edited_version_for_preview()) {
++		if (I && I->value.last_hash == edited_hash) {
+ 			cached.preview = I->value.preview;
+ 			cached.small_preview = I->value.small_preview;
+ 		} else {
+@@ -538,6 +546,7 @@
+ 
+ 			QueueItem item;
+ 			item.resource = p_res;
++			item.edited_hash = edited_hash;
+ 			item.path = path_id;
+ 			item.callback = p_callback;
+ 			queue.push_back(item);
+@@ -574,14 +583,30 @@
+ 	p_callback.call(p_path, cached.preview, cached.small_preview);
+ }
+ 
++void EditorResourcePreview::_invalidate_edited_previews_locked() {
++	generator_revision++;
++	// Both positive and negative entries depend on the installed generators.
++	// Leave the imported-file preview cache and disk timestamps untouched.
++	for (auto it = cache.begin(); it != cache.end();) {
++		auto current = it;
++		++it;
++		if (current->key.begins_with("ID:")) {
++			cache.remove(current);
++		}
++	}
++}
++
+ void EditorResourcePreview::add_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
+ 	MutexLock lock(preview_mutex);
+ 	preview_generators.push_back(p_generator);
++	_invalidate_edited_previews_locked();
+ }
+ 
+ void EditorResourcePreview::remove_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
+ 	MutexLock lock(preview_mutex);
+-	preview_generators.erase(p_generator);
++	if (preview_generators.erase(p_generator)) {
++		_invalidate_edited_previews_locked();
++	}
+ }
+ 
+ class MainThreadPreviewGenerator : public EditorResourcePreviewGenerator {
+--- a/editor/inspector/editor_resource_preview.h
++++ b/editor/inspector/editor_resource_preview.h
+@@ -82,6 +82,7 @@
+ 
+ 	struct QueueItem {
+ 		Ref<Resource> resource;
++		uint32_t edited_hash = 0;
+ 		String path;
+ 		Callable callback;
+ 	};
+@@ -103,8 +104,10 @@
+ 	};
+ 
+ 	HashMap<String, Item> cache;
++	uint64_t generator_revision = 0;
++	void _invalidate_edited_previews_locked();
+ 
+-	void _preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata);
++	void _preview_ready(const String &p_path, int p_hash, const Ref<Texture2D> &p_texture, const Ref<Texture2D> &p_small_texture, const Callable &p_callback, const Dictionary &p_metadata, uint64_t p_revision = 0);
+ 	void _generate_preview(Ref<ImageTexture> &r_texture, Ref<ImageTexture> &r_small_texture, const QueueItem &p_item, const String &cache_base, Dictionary &p_metadata);
+ 
+ 	int small_thumbnail_size = -1;

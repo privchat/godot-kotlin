@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 插件停用与资源预览刷新 | 可选 4.8-stable 在同一资源上注销后清空、重新启用后再生成，Kotlin 和 C# 均验证编辑、撤销、缓存命中与释放。未覆盖磁盘缓存。[双后端对照](../logs/development/stable-4.8-preview-refresh/README.md) |
 | 已编辑资源预览与小图 | 可选编辑器中 Kotlin 主线程代理与 C# 原生生成器的 14 对 Metal 图像一致，缓存与释放通过。官方无头 Kotlin 拒绝注册，C# 注册后观察期未交付。[边界与证据](../logs/development/stable-4.8-preview-pair/README.md) |
 | 可选 Metal 引擎与双档应用 | 同一源码组合验证 RD 清空、替换、读回、贴花、动画、视频、合成器与 VRS。Debug／Release 两后端均验证真实菜单交互、纹理读回和释放，官方无头只作行为对照。[结果和适用范围](../logs/development/stable-4.8-metal-profile/README.md) |
 | 导出应用中的游戏菜单 | 双语复现重排后 F6 误触禁用项。可选引擎和两档后台模板验证键鼠路由、隐藏、释放和两种 Metal 模式的完整画面。正式发行签名待验。[对照和导出证据](../logs/development/stable-4.8-menu-actions/README.md) |

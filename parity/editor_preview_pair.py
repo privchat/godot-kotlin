@@ -16,7 +16,7 @@ from passive_tooltip_matrix import stage
 
 PROBE = Path(__file__).with_name("editor-preview-pair") / "probe.gd"
 MODES = ("direct", "automatic", "refused", "fallback")
-FRAMES = {m + ".png" for m in MODES} | {m + "-small.png" for m in MODES if m != "refused"}
+FRAMES = {"replaced.png", "added.png", "undo-small.png"} | {m + ".png" for m in MODES} | {m + "-small.png" for m in MODES if m != "refused"}
 
 
 def main():
@@ -83,18 +83,36 @@ def main():
                     watcher, "55", binaries[lang], "--editor", "--single-window", "--path", project,
                     "--disable-crash-handler", "--audio-driver", "Dummy", "--rendering-method", method,
                     "--rendering-driver", "metal", "--max-fps", "60"]
-                code, output, _ = run(argv, folder / "engine.log", env={**env, "PAIR_LOGS": str(folder)}, timeout=65)
-                window = OBSERVATION.search(output)
+                # A desktop change is inconclusive. Keep every attempt and never
+                # retry activation, a child failure, missing output or a timeout.
+                attempts = []
+                for attempt in range(3):
+                    code, output, _ = run(argv, folder / "engine.log", env={**env, "PAIR_LOGS": str(folder)}, timeout=65)
+                    window = OBSERVATION.search(output)
+                    if (not renderer or code or not window or window.groups() == ("true", "true")
+                            or BAD_OUTPUT.search(output) or attempt == 2
+                            or "PAIR_RESULT passed=true registered=true deliveries=20 released=true" not in output):
+                        break
+                    archive = logs / f"{name}-desktop-change-{attempt}"
+                    folder.rename(archive)
+                    attempts.append(archive.name)
+                    folder.mkdir()
                 trace = [line for line in output.splitlines() if line.startswith("PAIR_")]
                 images = {p.name: sha256(p) for p in folder.glob("*.png")}
                 registered = "true" if renderer or lang == "csharp" else "false"
-                end = f"PAIR_RESULT passed=true registered={registered} deliveries={9 if renderer else 0} released=true"
+                end = f"PAIR_RESULT passed=true registered={registered} deliveries={20 if renderer else 0} released=true"
                 ok = bool(not code and not BAD_OUTPUT.search(output) and trace and trace[-1] == end)
+                if lang == "kotlin":
+                    counters = next((line for line in output.splitlines() if "script counters:" in line), "")
+                    ok = ok and all(field in counters for field in (
+                        "instances_alive=0", "pending_release=0", "owned_live=0", "script_refs_held=0"))
                 if renderer:
                     ok = bool(ok and window and window.groups() == ("true", "true")
                               and f" - {renderer} - Using Device" in output and set(images) == FRAMES
-                              and [row.split()[1] for row in trace[:-1]] == list(MODES))
-                results[name] = dict(passed=ok, exit=code, trace=trace, images=images, window=window[0] if window else None)
+                              and [row.split()[1] for row in trace[:-3]] == list(MODES)
+                              and trace[-3:-1] == [f"PAIR_CYCLE {tag} cleared=true fresh=true cached=true"
+                                                   for tag in ("replaced", "added")])
+                results[name] = dict(passed=ok, desktop_changes=attempts, exit=code, trace=trace, images=images, window=window[0] if window else None)
                 print(name, ok, flush=True)
     matched = all(results["kotlin-" + method][key] == results["csharp-" + method][key]
                   for method in ("mobile", "forward_plus") for key in ("trace", "images"))
