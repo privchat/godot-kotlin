@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 3.2／3.5 单个还原钩子 | 仅 getter 时两端还原父值。仅 predicate 时普通 Int 还原并保存为 0，两端撤销、重做与重载一致。直接查询分别为 Kotlin 的 0 与 C# 的空值，还原图标仅 C# 保留。其他类型待验。[双语点击与重载](../logs/development/stable-4.8-inspector-single/README.md) |
 | 3.2／3.5 工具脚本 | 无自定义钩子时两端都还原父值，显式钩子返回 17 时两端均保留该覆盖。官方无头写入与重载、可选 Metal 编辑器实际还原均通过。Int 越界和非法枚举值写入策略、游戏运行时默认查询仍有差异。[修复前后](../logs/development/stable-4.8-inspector-tool/README.md) |
 | 3.2／3.5 继承与实例覆盖 | 官方双语无头保存和重载、可选 Metal 编辑器原生还原均通过。继承根和实例的 Int 与脚本枚举恢复父值，父文件更新后两端读数一致，其他覆盖保留。限非工具脚本。[场景、截图与轨迹](../logs/development/stable-4.8-inspector-inheritance/README.md) |
 | 3.2／3.5 标量保存与还原 | 官方双语无头保存重载、可选 Metal 编辑器原生还原和撤销重做通过。有效值与还原后保存结果一致。越界 Int 在 C# 截断，非法枚举序号在 C# 保留，Kotlin 拒绝两者且插件提示。运行时还原查询仍有语言差异。[逐项对照](../logs/development/stable-4.8-inspector-revert/README.md) |

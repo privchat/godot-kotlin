@@ -10,7 +10,9 @@ import dev
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
-parser.add_argument("--custom", action="store_true", help="Include an explicit Inspector revert for lives")
+hooks = parser.add_mutually_exclusive_group()
+hooks.add_argument("--single", choices=("getter", "predicate"))
+hooks.add_argument("--custom", action="store_true", help="Include an explicit Inspector revert for lives")
 args = parser.parse_args()
 out = args.output.resolve()
 src = out / "source"
@@ -19,12 +21,15 @@ file = "export_scalar_store.kt"
 text = (root / "binding/src/scripts/kotlin" / file).read_text()
 assert text.count("class ExportScalarStore :") == 1
 text = text.replace("import godot.scripting.Export", "import godot.scripting.Tool\nimport godot.scripting.Export")
-if args.custom:
+if args.custom or args.single:
     text = text.replace("    fun kotlin_state", """    fun _property_can_revert(property: StringName): Boolean = property.text == "lives"
 
     fun _property_get_revert(property: StringName): Any? = if (property.text == "lives") 17L else null
 
     fun kotlin_state""")
+if args.single:
+    omit = "get" if args.single == "predicate" else "can"
+    text = "".join(line for line in text.splitlines(keepends=True) if f"fun _property_{omit}_revert" not in line)
 (src / file).write_text(text.replace("class ExportScalarStore :", "@Tool\nclass ExportScalarStore :"))
 subprocess.run([str(dev.BINDING / "gradlew"), "-p", str(dev.BINDING), "--console=plain",
                 f"-Pgodot.project={out / 'fixture'}", f"-Pgodot.scripts={src}", f"-Pgodot.buildDir={out / 'build'}",

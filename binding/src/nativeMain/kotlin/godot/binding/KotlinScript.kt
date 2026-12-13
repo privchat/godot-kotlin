@@ -970,9 +970,11 @@ internal class ScriptInstanceData(
     // EditorPropertyRevert consults custom hooks before PropertyUtils. Claiming every export
     // as a custom revert would pin tool instances to the script initializer instead of the
     // nearest inherited/instanced scene value. Keep the game-side default query unchanged.
-    val useSceneDefaults = scriptClass.isTool && editorHint() &&
-        scriptClass.resolve(cachedStringName("_property_can_revert").address, 1) !is ArityAnswer.Found &&
-        scriptClass.resolve(cachedStringName("_property_get_revert").address, 1) !is ArityAnswer.Found
+    val editorTool = scriptClass.isTool && editorHint()
+    val hasRevertPredicate = editorTool &&
+        scriptClass.resolve(cachedStringName("_property_can_revert").address, 1) is ArityAnswer.Found
+    val hasRevertGetter = editorTool &&
+        scriptClass.resolve(cachedStringName("_property_get_revert").address, 1) is ArityAnswer.Found
 }
 
 /**
@@ -2413,7 +2415,7 @@ private fun siValidateProperty(data: GDExtensionScriptInstanceDataPtr?, property
 private fun siPropertyCanRevert(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensionConstStringNamePtr?): GDExtensionBool {
     KotlinScriptType.count("prop_can_revert")
     val instance = instanceData(data) ?: return 0.toUByte()
-    if (instance.useSceneDefaults) return 0.toUByte()
+    if (instance.editorTool && !instance.hasRevertPredicate) return 0.toUByte()
     // P5-146 — a script's own `_property_can_revert(property)` decides when it is declared, as in GDScript.
     userCallWithName(data, instance, "_property_can_revert", name) { result ->
         variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_BOOL && variantText(result) == "true"
@@ -2433,13 +2435,23 @@ private fun siPropertyGetRevert(
 ): GDExtensionBool {
     KotlinScriptType.count("prop_get_revert")
     val instance = instanceData(data) ?: return 0.toUByte()
-    if (instance.useSceneDefaults) return 0.toUByte()
+    if (instance.editorTool && !instance.hasRevertGetter) {
+        if (!instance.hasRevertPredicate) return 0.toUByte()
+        // A C# tool with only _PropertyCanRevert gets NIL on revert, converted to zero
+        // by its integer setter. Return a typed value here instead of allowing NIL in
+        // ordinary assignments. Enum and flags domains must not assume zero is valid.
+        val property = instance.scriptClass.lookupProperty(name) ?: return 0.toUByte()
+        if (property.type == GDEXTENSION_VARIANT_TYPE_INT && property.hint == PROPERTY_HINT_NONE) {
+            return if (IntValue(0L).writeInto(rRet)) 1.toUByte() else 0.toUByte()
+        }
+    }
     // P5-146 — a script's own `_property_get_revert(property)`: a non-null answer is the revert value.
     val user = userCallWithName(data, instance, "_property_get_revert", name) { result ->
         if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_NIL || rRet == null) false
         else Gd.variantNewCopy?.invoke(rRet, result) != null
     }
     if (user == true) return 1.toUByte()
+    if (instance.editorTool && !instance.hasRevertPredicate) return 0.toUByte()
     val property = instance.scriptClass.lookupProperty(name)
     if (property == null || !property.default.writeInto(rRet)) {
         return 0.toUByte()

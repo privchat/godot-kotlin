@@ -1,10 +1,14 @@
 extends SceneTree
 
-const CUSTOM := @CUSTOM@
+const HOOKS := "@HOOKS@"
 
 func _initialize() -> void:
 	var updated := OS.get_environment("PARENT_REVISION") == "2"
-	var lives := 17 if CUSTOM else (19 if updated else 12)
+	var lives := 19 if updated else 12
+	if HOOKS == "both":
+		lives = 17
+	elif HOOKS == "predicate":
+		lives = 0
 	var stance := 0 if updated else 2
 	var root_node: Node = load("res://derived.tscn").instantiate()
 	var passed := true
@@ -16,9 +20,10 @@ func _initialize() -> void:
 				var default_value: Variant = node.property_get_revert(key)
 				var can: bool = node.property_can_revert(key)
 				var wanted: Variant = (3 if key == "lives" else 1) if kt else null
-				if CUSTOM and key == "lives":
+				if HOOKS in ["getter", "both"] and key == "lives":
 					wanted = 17
-				passed = passed and can == (key == "lives" if CUSTOM else kt) and default_value == wanted
+				var expected_can: bool = key == "lives" if HOOKS in ["both", "predicate"] else kt
+				passed = passed and can == expected_can and default_value == wanted
 				print("GAME_QUERY ", node.name, " ", key, " ", can, " ", default_value)
 		for key in values:
 			var raw: Variant = node.get(key)

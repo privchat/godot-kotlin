@@ -2,7 +2,8 @@
 extends "res://addons/scalars/probe.gd"
 
 const LIVE := @IS_TOOL@
-const BASE := {"lives": 17 if @CUSTOM@ else 12, "stance": 2}
+const HOOKS := "@HOOKS@"
+const BASE := {"lives": 17 if HOOKS == "both" else (0 if HOOKS == "predicate" else 12), "stance": 2}
 const OVERRIDE := {"lives": 27, "stance": 0}
 
 
@@ -45,6 +46,12 @@ func _exercise_property(key: String) -> void:
 	await _state(key, OVERRIDE[key], false, role + "undo")
 	_check(history.has_redo() and history.redo(), role + "redo")
 	await _state(key, written, not LIVE, role + "redo")
+	if HOOKS == "predicate" and key == "lives":
+		# Keep the pre-click value distinct from C#'s zero conversion of nil.
+		written = OVERRIDE[key]
+		_row(key).emit_changed(key, written)
+		await _frames()
+		_check(target.get(key) == written, role + "before revert")
 	manager.clear_history(id)
 	if DisplayServer.get_name() == "headless":
 		# The headless editor has no mouse hit testing. Use a normal property

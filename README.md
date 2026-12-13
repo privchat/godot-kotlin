@@ -97,6 +97,8 @@ python3 demo.py play
 
 Kotlin 的 `List<Node2D>` 收到含空位的数组会拒绝整次写入并保留旧值。从 C# 的 `Array<Node2D>` 迁移时，如果允许空位，请显式使用 `Node2D?`。[保存、重载与画面对照](logs/development/stable-4.8-slot-roundtrip/README.md)
 
+**只实现一个还原回调时**，单独提供 `_property_get_revert` 不会让 Inspector 用它覆盖父场景值。单独用 `_property_can_revert` 声明无提示的 Int 可还原，点击会保存 0。若希望恢复父值，请省略两个钩子或让判断回调返回 false。[对照结果](logs/development/stable-4.8-inspector-single/README.md)
+
 **工具脚本还原**。带 `@Tool` 的脚本未自定义还原时，点击 Inspector 还原图标会恢复父场景或实例来源的值。若要指定其他值，请配对实现 `_property_can_revert` 与 `_property_get_revert`。工具脚本的 setter 在编辑时就会执行，非法整数写入会保留原值。[场景和示例](logs/development/stable-4.8-inspector-tool/README.md)
 
 **Inspector 整数警告**。编辑器可暂存超出 Kotlin 属性范围的整数。启用插件后，警告会列出属性、值及可写范围。请改成有效值或点属性旁的还原图标再保存。比如 `Int` 写入 `4294967296` 后直接保存，新实例会保留脚本默认值。范围取自最近编译的绑定，修改类型或枚举后请重新构建并重开编辑器。[双语保存和重载示例](logs/development/stable-4.8-inspector-revert/README.md)

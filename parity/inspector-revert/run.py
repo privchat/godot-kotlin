@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                      "export_scalar_store.kt", "ExportScalarStore.cs", "InspectorScalars")
     shutil.copy2(SOURCE / "scripts/KFormat.cs", projects["csharp"] / "scripts")
     shutil.copy2(ROOT / "test-project/scripts/loadout.kt", projects["kotlin"] / "scripts")
-    custom = False
+    custom = "none"
     if args.tool_fixture:
         custom = inherited.enable_tools(projects, args.tool_fixture.resolve(), logs)
     home = scratch / "home"

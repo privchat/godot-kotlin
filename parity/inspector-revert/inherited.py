@@ -33,15 +33,19 @@ def enable_tools(projects, out, logs):
     shutil.copyfile(fixture / "scripts" / kotlin.name, kotlin)
     managed = projects["csharp"] / "scripts/ExportScalarStore.cs"
     managed.write_text(managed.read_text().replace("public partial class ExportScalarStore", "[Tool]\npublic partial class ExportScalarStore"))
-    custom = "fun _property_can_revert" in kotlin.read_text()
-    if custom:
-        managed.write_text(managed.read_text().replace("    public string kotlin_state", """    public override bool _PropertyCanRevert(StringName property) => property == "lives";
-    public override Variant _PropertyGetRevert(StringName property) => property == "lives" ? 17 : default(Variant);
-
-    public string kotlin_state"""))
+    predicate = "fun _property_can_revert" in kotlin.read_text()
+    getter = "fun _property_get_revert" in kotlin.read_text()
+    hooks = []
+    if predicate:
+        hooks.append('public override bool _PropertyCanRevert(StringName property) => property == "lives";')
+    if getter:
+        hooks.append('public override Variant _PropertyGetRevert(StringName property) => property == "lives" ? 17 : default(Variant);')
+    if hooks:
+        methods = "".join(f"    {method}\n" for method in hooks)
+        managed.write_text(managed.read_text().replace("    public string kotlin_state", methods + "\n    public string kotlin_state"))
     for path in (managed, kotlin):
         shutil.copyfile(path, logs / path.name)
-    return custom
+    return "both" if predicate and getter else "getter" if getter else "predicate" if predicate else "none"
 
 
 def prepare(project, tool, custom):
@@ -49,7 +53,7 @@ def prepare(project, tool, custom):
     (project / "derived.tscn").write_text(DERIVED)
     for file in ("inherited.gd", "inherited_reload.gd"):
         source = Path(__file__).with_name(file).read_text()
-        (project / "addons/scalars" / file).write_text(source.replace("@IS_TOOL@", str(tool).lower()).replace("@CUSTOM@", str(custom).lower()))
+        (project / "addons/scalars" / file).write_text(source.replace("@IS_TOOL@", str(tool).lower()).replace("@HOOKS@", custom))
 
 
 def reload_saved(project, logs, name, engine, env, custom):
@@ -57,7 +61,8 @@ def reload_saved(project, logs, name, engine, env, custom):
     shutil.copy2(saved, logs / f"{name}-saved.tscn")
     lines = saved.read_text().splitlines()
     overrides = [s for s in lines if s.startswith(("lives = ", "stance = "))]
-    if overrides != (["lives = 17"] * 2 if custom else []):
+    expected = {"both": ["lives = 17"] * 2, "predicate": ["lives = 0"] * 2}
+    if overrides != expected.get(custom, []):
         raise SystemExit("Reverted values still pin a local override")
     if [s for s in lines if s.startswith("speed = ")] != ["speed = 41", "speed = 42"]:
         raise SystemExit("Unrelated speed overrides lost")
