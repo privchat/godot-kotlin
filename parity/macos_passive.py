@@ -264,9 +264,9 @@ def run_case(watcher, engine, project, name, environment, log):
         if (output.count("FILESYSTEM_TOOLTIP round=") != 2 or output.count("FILESYSTEM_KOTLIN_TOOLTIP round=") != 2
                 or not kotlin_ledger_balanced(output) or not frame.is_file() or frame.stat().st_size < 20000):
             missing.append("both tooltip lifecycles and the rendered Kotlin tooltip")
+    if observed is None or observed.groups() != ("true", "true"):
+        missing.append("unchanged desktop focus and pointer")
     if name == "inspector-hover":
-        if observed is None or observed.groups() != ("true", "true"):
-            missing.append("unchanged desktop focus and pointer")
         frames = [shots / filename for filename in ("inspector-hover-first.png", "inspector-hover-next.png")]
         if any(not frame.is_file() or frame.stat().st_size < 1000 for frame in frames):
             missing.append("both native resource tooltip frames")

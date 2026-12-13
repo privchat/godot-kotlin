@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "neighbors": {
+    "tooltip": "tooltip-3",
+    "inspector-hover": "inspector-hover-1",
+    "codeedit-hover": "codeedit-hover-5"
+  },
+  "exports": {
+    "debug": {
+      "probes": 65,
+      "uuid": "0EA3803B-0763-3F10-AE4B-CBBCAA1DBAD7",
+      "known_error_lines": 267,
+      "pck": "6faa4e1885c01da5213c5284f62bd61f53a8a2690e4e2886d165f64b00ab8419"
+    },
+    "release": {
+      "probes": 65,
+      "uuid": "EDAFD8FA-2C6E-3A0C-ABB8-BDF5AD387F24",
+      "known_error_lines": 227,
+      "pck": "6faa4e1885c01da5213c5284f62bd61f53a8a2690e4e2886d165f64b00ab8419"
+    }
+  },
+  "packaged_shortcut_windows": 4
+}

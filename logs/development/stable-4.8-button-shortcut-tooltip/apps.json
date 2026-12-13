@@ -1,0 +1,204 @@
+{
+  "engine_sha256": {
+    "debug": "636d491703ef32efaa28cbe54f85d66bbb4676613194090e1e5c9511221d1fc7",
+    "release": "e49a7af0335d625a949f73ffa17ec6434caa502bc04005ee7d2023fe3c0ce1c6"
+  },
+  "products": {
+    "debug": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "1EF9B0DB-33F2-4A3A-8C83-CBE456703926",
+      "library_uuid": "0EA3803B-0763-3F10-AE4B-CBBCAA1DBAD7",
+      "artifact_matches": true,
+      "pck_sha256": "56645e8c4add3c3c708671cdf8e0c5b588de674b89992135fcc8c99965e33837",
+      "pck_bytes": 1370340,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "graph_frames": {},
+        "texture_frames": {},
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": null,
+        "input_frame_sha256": null,
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "desktop_changes": [
+          "debug-attempt-0"
+        ]
+      },
+      "shortcut": {
+        "mobile": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+            "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8",
+            "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+            "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854"
+          },
+          "trace": [
+            "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+            "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+            "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+            "KEY_TOOLTIP_RESULT passed=true released=true"
+          ],
+          "desktop_changes": [
+            "debug-shortcut-mobile-attempt-0"
+          ]
+        },
+        "forward_plus": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+            "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8",
+            "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+            "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854"
+          },
+          "trace": [
+            "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+            "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+            "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+            "KEY_TOOLTIP_RESULT passed=true released=true"
+          ],
+          "desktop_changes": []
+        }
+      }
+    },
+    "release": {
+      "export_exit": 0,
+      "metadata": {
+        "releases": 1,
+        "released": [
+          2,
+          85,
+          0
+        ],
+        "orphans": 0,
+        "unclaimed": 0,
+        "passed": true
+      },
+      "signature_exit": 0,
+      "engine_uuid": "516288CF-91D4-45C0-A0DB-C8D6A8C0729B",
+      "library_uuid": "EDAFD8FA-2C6E-3A0C-ABB8-BDF5AD387F24",
+      "artifact_matches": true,
+      "pck_sha256": "56645e8c4add3c3c708671cdf8e0c5b588de674b89992135fcc8c99965e33837",
+      "pck_bytes": 1370340,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "launch": {
+        "passed": true,
+        "launcher_exit": 0,
+        "window_observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "launchservices_window": true,
+        "metal": "Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple M3 Max (Apple9)",
+        "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "clicked": true,
+        "dragged": true,
+        "graph_frames": {},
+        "texture_frames": {},
+        "verdict": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "macOS",
+          "scene": "mouse_probe"
+        },
+        "menu_frame_sha256": null,
+        "input_frame_sha256": null,
+        "frame_png_sha256": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "desktop_changes": []
+      },
+      "shortcut": {
+        "mobile": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+            "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8",
+            "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+            "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854"
+          },
+          "trace": [
+            "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+            "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+            "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+            "KEY_TOOLTIP_RESULT passed=true released=true"
+          ],
+          "desktop_changes": []
+        },
+        "forward_plus": {
+          "passed": true,
+          "launcher_exit": 0,
+          "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+          "frames": {
+            "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+            "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8",
+            "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+            "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854"
+          },
+          "trace": [
+            "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+            "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+            "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+            "KEY_TOOLTIP_RESULT passed=true released=true"
+          ],
+          "desktop_changes": []
+        }
+      }
+    }
+  },
+  "template": {
+    "official_tpz_sha256": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+    "official_template_sha256": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+    "passive_zip_sha256": "9db24a6c913df2e91291ee4538ee1cfcdc7b592baee618ad0b6522974c514172"
+  },
+  "pck_matches": true,
+  "distinct_uuids": true,
+  "passed": true
+}

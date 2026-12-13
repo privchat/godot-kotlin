@@ -170,7 +170,8 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
         attempts.append(folder.name)
 
 
-def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False, graph=False, compute=False, thread="safe", method="mobile"):
+def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False,
+                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -181,13 +182,36 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
                "--args", "--disable-crash-handler", "--audio-driver", "Dummy", "--log-file", engine_log,
                "--rendering-method", method, "--rendering-driver", "metal", "--max-fps", "60",
                "--resolution", "960x540", "--quit-after", "1800", "--", "--probe=mouse_probe"]
+    if shortcut:
+        command[-1] = "--probe=shortcut_probe"
+        command[command.index("--args"):command.index("--args")] = ["--env", f"KEY_TOOLTIP_LOGS={home}"]
     if compute:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=45)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
-    if "MOUSE_RESULT" not in output and engine_log.exists():
+    marker = "KEY_TOOLTIP_RESULT" if shortcut else "MOUSE_RESULT"
+    if marker not in output and engine_log.exists():
         output = engine_log.read_text(errors="replace")
     diagnostics = stderr.read_text(errors="replace") if stderr.exists() else ""
+    if shortcut:
+        reference = shortcut["runs"]["after-kotlin-" + method]
+        trace = [line for line in output.splitlines() if line.startswith("KEY_TOOLTIP")]
+        frames = {}
+        for file in ("initial.png", "updated.png", "plain.png", "key-only.png"):
+            image = home / file
+            if image.is_file():
+                shutil.copy2(image, logs / f"{variant}-{file}")
+                frames[file] = sha256(image)
+        observation = OBSERVATION.search(observed)
+        renderer = "Forward Mobile" if method == "mobile" else "Forward+"
+        valid = bool(code == 0 and observation and "PROBE_REQUEST channel=argv scene=shortcut_probe" in output
+                     and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
+                     and f" - {renderer} - Using Device" in output and trace == reference["trace"]
+                     and frames == reference["screenshots"] and len(frames) == 4
+                     and not re.search(r"ERROR:|leaked at exit|Leaked instance", output + diagnostics, re.I))
+        changed = valid and observation.groups() != ("true", "true")
+        return {"passed": valid and not changed, "desktop_changed_only": changed, "launcher_exit": code,
+                "window": observation[0] if observation else None, "frames": frames, "trace": trace}
     user = dev.project_user_dir(home)
     result_file = user / "probe-result.json"
     verdict = json.loads(result_file.read_text()) if result_file.is_file() else None
@@ -272,7 +296,19 @@ def main():
     parser.add_argument("--graph-drag", action="store_true", help="Include GraphEdit drag callbacks after GPU readback")
     parser.add_argument("--compute-readback", action="store_true", help="Check local GPU compute and async texture reads")
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
+    parser.add_argument("--shortcut-tooltip", type=Path, help="Also run the exported button probe against a paired reference JSON")
     args = parser.parse_args()
+    shortcut = None
+    if args.shortcut_tooltip:
+        shortcut = json.loads(args.shortcut_tooltip.read_text())
+        if not (shortcut["passed"] and shortcut["same_language_frames"]
+                and shortcut["engine_commit"] == json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
+                and shortcut["kotlin_dylib_sha256"] == sha256(dev.DEPLOYED)):
+            parser.error("Expected matching shortcut references for this deployment")
+        for backend in ("mobile", "forward_plus"):
+            kotlin, managed = (shortcut["runs"][f"after-{lang}-{backend}"] for lang in ("kotlin", "csharp"))
+            if kotlin["trace"] != managed["trace"] or kotlin["screenshots"] != managed["screenshots"]:
+                parser.error("Different shortcut references")
     if args.render_thread != "safe" and not args.compute_readback:
         parser.error("--render-thread separate requires --compute-readback")
     args.graph_drag |= args.compute_readback
@@ -295,6 +331,16 @@ def main():
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
+        if shortcut:
+            # Templates use the project scene router. Adapt only the SceneTree lifecycle and
+            # member access, keeping all interactions and checks shared with the language pair.
+            probe = (ROOT / "parity/shortcut-tooltip/probe.gd").read_text()
+            probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
+            probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
+            (project / "scene/shortcut_probe.gd").write_text(probe)
+            (project / "scene/shortcut_probe.tscn").write_text(
+                '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scene/shortcut_probe.gd" id="1"]\n'
+                '\n[node name="ShortcutProbe" type="Node"]\nscript = ExtResource("1")\n')
         expected_sources = len(list((project / "scripts").glob("*.kt")))
         configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
         home = scratch / "export-home"
@@ -321,6 +367,14 @@ def main():
                                                 compute=args.compute_readback, thread=args.render_thread, method="forward_plus")
                         entry["forward_plus"] = second
                         entry["passed"] = second["passed"]
+                    if shortcut and entry["passed"]:
+                        entry["shortcut"] = {}
+                        for method in ("mobile", "forward_plus"):
+                            name = f"{variant}-shortcut-{method}"
+                            observed = observe_bundle(name, app, watcher, scratch / name, logs,
+                                                      method=method, shortcut=shortcut)
+                            entry["shortcut"][method] = observed
+                            entry["passed"] &= observed["passed"]
             report["products"][variant] = entry
         products = report["products"]
         report["pck_matches"] = ("pck_sha256" in products["debug"] and

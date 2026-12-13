@@ -1,0 +1,166 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "db076ef4035c07d8e946d50c2b3949fa6e5a561335c29d65e3bd95dd19db011f",
+    "before-csharp": "28b67863e04f645751ca13a72ec64272345275bbbf71bac1f0c25dc5a335d0eb",
+    "after-kotlin": "a6b2cc342e439914197491cffbc26f270f703bfdb9a915cc0cef0af8dcf3f953",
+    "after-csharp": "ba93a3a411e494a5a76668ddee0ab04bbedecea8102bb4f5fbc75c7c19b733d0"
+  },
+  "kotlin_dylib_sha256": "8a586a49171bedb82654a08dc7448800841513b512a4b0300b9c715f8a2427df",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=false stationary=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5"
+      },
+      "diagnostics": [],
+      "desktop_changes": [
+        "before-kotlin-mobile-desktop-change-0"
+      ]
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=false stationary=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=false stationary=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5"
+      },
+      "diagnostics": [],
+      "desktop_changes": [
+        "before-csharp-mobile-desktop-change-0"
+      ]
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=false stationary=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+        "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+        "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854",
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+        "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+        "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+        "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+        "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854",
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+        "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+        "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+        "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+        "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854",
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+        "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+        "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEY_TOOLTIP native=true raw=true updated=true stationary=true",
+        "KEY_TOOLTIP_ACTIONS replaced=true detached=true described=true plain=true shown=true key_only=true cleared=true dismissed=true captured=true stationary=true",
+        "KEY_TOOLTIP_CUSTOM quiet=true reopened=true released=true raw=true suppressed=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "key-only.png": "cf047607d139118cf0a016dbbb8c9a50f7ad61e820524cf89635a883c004d854",
+        "initial.png": "bb259091b17ee73766db09d7b160befd685eb7064a73e957031922722129a8f5",
+        "plain.png": "748eb78fa8ede0141f13334da346c0ae4559db700017331e23a8821952a3448f",
+        "updated.png": "e4d740bb94063d011bf5aecc7009a599f9869bd5a94622b9bb431bccf1e8aee8"
+      },
+      "diagnostics": []
+    }
+  },
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "KEY_TOOLTIP_API raw=true hidden=true cleared=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "KEY_TOOLTIP_API raw=true hidden=true cleared=true",
+        "KEY_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  }
+}

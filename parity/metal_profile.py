@@ -44,7 +44,7 @@ INTERACTION_PATCHES = (
 )
 
 
-def compose(engine, *, editor_preview=False, interactions=False, local_device=False):
+def compose(engine, *, editor_preview=False, interactions=False, local_device=False, button_shortcuts=False):
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     if lock["godot_release"] != "4.8-stable":
         raise ValueError("Requalify the Metal profile before changing the release")
@@ -84,6 +84,8 @@ def compose(engine, *, editor_preview=False, interactions=False, local_device=Fa
         if interactions:
             for name in INTERACTION_PATCHES:
                 run("apply", "--cached", "--whitespace=error-all", str(patches / (name + ".patch")))
+        if button_shortcuts:
+            run("apply", "--cached", "--whitespace=error-all", str(patches / "button-shortcut-tooltip.patch"))
         run("diff", "--cached", "--check", commit)
         return run("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv",
                    "--src-prefix=a/", "--dst-prefix=b/", "--abbrev=10", commit)
@@ -96,8 +98,9 @@ if __name__ == "__main__":
     parser.add_argument("--editor-preview", action="store_true", help="Include preview dispatch without test hooks")
     parser.add_argument("--interactions", action="store_true", help="Include stationary tooltips and GraphEdit fixes")
     parser.add_argument("--local-device", action="store_true", help="Signal fences for empty Metal local-device frames")
+    parser.add_argument("--button-shortcuts", action="store_true", help="Refresh visible shortcut labels after rebinding")
     args = parser.parse_args()
     patch = compose(args.engine, editor_preview=args.editor_preview, interactions=args.interactions,
-                    local_device=args.local_device)
+                    local_device=args.local_device, button_shortcuts=args.button_shortcuts)
     with args.output.open("xb") as stream:
         stream.write(patch)

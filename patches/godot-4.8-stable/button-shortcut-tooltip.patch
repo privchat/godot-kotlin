@@ -1,0 +1,130 @@
+--- a/scene/gui/base_button.cpp
++++ b/scene/gui/base_button.cpp
+@@ -35,6 +35,7 @@
+ #include "core/object/class_db.h"
+ #include "scene/gui/label.h"
+ #include "scene/main/timer.h"
++#include "scene/main/viewport.h"
+ #include "scene/theme/theme_db.h"
+ #include "servers/display/accessibility_server.h"
+
+@@ -453,10 +454,27 @@
+ 	return toggle_mode;
+ }
+
++void BaseButton::_refresh_shortcut_tooltip() {
++	if (is_inside_tree() && !is_queued_for_deletion()) {
++		queue_accessibility_update();
++		get_viewport()->refresh_tooltip(this);
++	}
++}
++
+ void BaseButton::set_shortcut_in_tooltip(bool p_on) {
+ 	if (shortcut_in_tooltip != p_on) {
+ 		shortcut_in_tooltip = p_on;
++		if (shortcut.is_valid()) {
++			if (p_on) {
++				shortcut->connect_changed(callable_mp(this, &BaseButton::_refresh_shortcut_tooltip), CONNECT_DEFERRED);
++			} else {
++				shortcut->disconnect_changed(callable_mp(this, &BaseButton::_refresh_shortcut_tooltip));
++			}
++		}
+ 		queue_accessibility_update();
++		if (is_inside_tree()) {
++			callable_mp(this, &BaseButton::_refresh_shortcut_tooltip).call_deferred();
++		}
+ 	}
+ }
+
+@@ -498,7 +516,16 @@
+
+ void BaseButton::set_shortcut(const Ref<Shortcut> &p_shortcut) {
+ 	if (shortcut != p_shortcut) {
++		if (shortcut_in_tooltip && shortcut.is_valid()) {
++			shortcut->disconnect_changed(callable_mp(this, &BaseButton::_refresh_shortcut_tooltip));
++		}
+ 		shortcut = p_shortcut;
++		if (shortcut_in_tooltip && shortcut.is_valid()) {
++			shortcut->connect_changed(callable_mp(this, &BaseButton::_refresh_shortcut_tooltip), CONNECT_DEFERRED);
++		}
++		if (is_inside_tree() && shortcut_in_tooltip) {
++			callable_mp(this, &BaseButton::_refresh_shortcut_tooltip).call_deferred();
++		}
+ 		set_process_shortcut_input(shortcut.is_valid());
+ 		queue_accessibility_update();
+ 	}
+--- a/scene/gui/base_button.h
++++ b/scene/gui/base_button.h
+@@ -86,6 +86,7 @@
+ 	Timer *shortcut_feedback_timer = nullptr;
+ 	bool in_shortcut_feedback = false;
+ 	void _shortcut_feedback_timeout();
++	void _refresh_shortcut_tooltip();
+
+ protected:
+ 	virtual void pressed();
+--- a/scene/gui/control.cpp
++++ b/scene/gui/control.cpp
+@@ -42,6 +42,7 @@
+ #include "core/object/class_db.h"
+ #include "core/os/os.h"
+ #include "core/string/string_builder.h"
++#include "scene/gui/base_button.h"
+ #include "scene/gui/container.h"
+ #include "scene/gui/scroll_container.h"
+ #include "scene/main/canvas_layer.h"
+@@ -4600,7 +4601,11 @@
+
+ void Control::set_tooltip_text(const String &p_hint) {
+ 	ERR_MAIN_THREAD_GUARD;
++	const bool changed = data.tooltip != p_hint;
+ 	data.tooltip = p_hint;
++	if (changed && is_inside_tree() && Object::cast_to<BaseButton>(this) && get_viewport()->gui_get_hovered_control() == this) {
++		callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(this);
++	}
+ 	update_configuration_warnings();
+ }
+
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -42,6 +42,7 @@
+ #include "core/templates/pair.h"
+ #include "core/templates/sort_array.h"
+ #include "scene/audio/audio_stream_player.h"
++#include "scene/gui/base_button.h"
+ #include "scene/gui/control.h"
+ #include "scene/gui/label.h"
+ #include "scene/gui/popup.h"
+@@ -1627,6 +1628,15 @@
+ 		return;
+ 	}
+
++	// Button shortcuts are added by make_custom_tooltip(), after resolving
++	// the raw text. Only rebuild a popup that belongs to this button.
++	if (Object::cast_to<BaseButton>(p_control)) {
++		if (gui.tooltip_popup->get_parent() == p_control) {
++			_gui_show_tooltip();
++		}
++		return;
++	}
++
+ 	Control *owner = nullptr;
+ 	Vector2 position = gui.tooltip_control->get_global_transform_with_canvas().affine_inverse().xform(gui.last_mouse_pos);
+ 	String text = _gui_get_tooltip(gui.tooltip_control, position, &owner).strip_edges();
+@@ -1676,10 +1686,16 @@
+ 	// its own tooltip without conflicting with the default one, even an empty tooltip.
+ 	if (base_tooltip && !base_tooltip->is_visible()) {
+ 		memdelete(base_tooltip);
++		if (gui.tooltip_popup && gui.tooltip_popup->get_parent() == tooltip_owner && Object::cast_to<BaseButton>(tooltip_owner)) {
++			_gui_cancel_tooltip();
++		}
+ 		return;
+ 	}
+
+ 	if (gui.tooltip_text.is_empty() && !base_tooltip) {
++		if (gui.tooltip_popup && gui.tooltip_popup->get_parent() == tooltip_owner && Object::cast_to<BaseButton>(tooltip_owner)) {
++			_gui_cancel_tooltip();
++		}
+ 		return; // Nothing to show.
+ 	}
+
