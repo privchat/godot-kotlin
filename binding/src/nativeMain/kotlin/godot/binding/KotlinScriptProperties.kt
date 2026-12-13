@@ -106,6 +106,7 @@ internal class ScriptProperty(
      */
     val refBearing: Boolean = false,
     val completionType: String? = null,
+    val integerDomain: LongRange? = null,
 ) {
     /**
      * Whether this property's *declared* type can name a `RefCounted`, which is the only thing that can owe a

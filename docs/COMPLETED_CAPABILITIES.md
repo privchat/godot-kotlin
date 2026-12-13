@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 整数与枚举还原**。保留原生属性控件和撤销历史，按生成的写入约束提示越界。验证了 Int 和脚本枚举的警告、Long 和范围提示的正常写入、原生还原、撤销和重做以及场景保存重载。[双语记录](../logs/development/stable-4.8-inspector-revert/README.md)
+
 - **4.8-stable · Inspector 非空列表提示**。Kotlin 编辑器插件根据编译表区分可空与非空对象元素。非工具脚本的原生数组控件暂存空位时，显示首个问题索引，填满后自动清除。节点与资源列表均验证撤销、重做、切换目标及场景重载。[记录](../logs/development/stable-4.8-inspector-slot-warning/README.md)
 
 - **4.8-stable · 场景中的可空对象列表**。导出的 Node2D 和 LabelSettings 可空元素数组在场景重载后保留位置、重复引用及全空长度。用实际 Label 验证恢复后的样式。[原始证据](../logs/development/stable-4.8-slot-roundtrip/README.md)

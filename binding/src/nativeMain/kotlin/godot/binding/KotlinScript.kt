@@ -568,6 +568,14 @@ internal object KotlinScriptType {
         )
         registerNativeMethod(
             classHandle,
+            "kotlin_integer_constraint",
+            arguments = listOf("property" to GDEXTENSION_VARIANT_TYPE_STRING),
+            returnType = GDEXTENSION_VARIANT_TYPE_STRING,
+            call = staticCFunction(::gdScriptIntegerConstraintCall),
+            ptrcall = staticCFunction(::gdScriptIntegerConstraintPtrCall),
+        )
+        registerNativeMethod(
+            classHandle,
             "kotlin_compiled_source_digest",
             arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
             returnType = GDEXTENSION_VARIANT_TYPE_STRING,
@@ -2650,6 +2658,39 @@ private fun gdScriptCompiledSourceDigestPtrCall(
     stringConstructInPlace(rReturn, compiledSourceDigest(instance, stringFromSlot(args?.get(0))))
 }
 
+// Report only domains checked by the generated setter. Editor hint ranges are not write constraints.
+private fun integerConstraint(instance: GDExtensionClassInstancePtr?, name: String?): String {
+    val domain = boundClassOf(instance)?.properties?.firstOrNull { it.name == name }?.integerDomain ?: return ""
+    return "${domain.first}:${domain.last}"
+}
+
+private fun gdScriptIntegerConstraintCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
+    val property = frame.stringArg(0)
+    if (property == null) {
+        frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING)
+        return
+    }
+    ok(rError)
+    variantWriteString(rReturn, integerConstraint(instance, property))
+}
+
+private fun gdScriptIntegerConstraintPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    stringConstructInPlace(rReturn, integerConstraint(instance, stringFromSlot(args?.get(0))))
+}
+
 /** `KotlinScript.instance_state(owner_id)` — the state registry read from the class side. */
 private fun gdScriptInstanceStateCall(
     methodUserdata: COpaquePointer?,
@@ -2696,6 +2737,7 @@ private fun gdScriptRequiresObjectElementsCall(
         frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING)
         return
     }
+    ok(rError)
     variantWriteBool(rReturn, requiresObjectElements(instance, name))
 }
 

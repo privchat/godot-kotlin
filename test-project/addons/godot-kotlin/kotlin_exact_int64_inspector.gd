@@ -117,30 +117,40 @@ func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
 	return script != null and script.is_class("KotlinScript")
 
-# Keep the engine's Array editor, including its own undo history. Editor placeholders
-# can store a null even where the compiled runtime setter refuses the entire array.
+# Preserve native editors and undo history. Placeholders accept some values the runtime refuses.
 func _parse_property(object: Object, type: Variant.Type, name: String, hint_type: PropertyHint,
 		hint_string: String, usage_flags: int, _wide: bool) -> bool:
-	if type != TYPE_ARRAY or hint_type != PROPERTY_HINT_TYPE_STRING or not hint_string.begins_with("24/"):
+	if type != TYPE_INT and type != TYPE_ARRAY:
 		return false
 	if not (usage_flags & PROPERTY_USAGE_SCRIPT_VARIABLE):
 		return false
 	var script: Script = object.get_script()
 	# Older deployed bindings don't have this query. Never guess from the type hint.
-	if script != null and script.has_method("kotlin_requires_object_elements") and script.call("kotlin_requires_object_elements", name):
-		add_custom_control(RequiredSlotWarning.new(object, name))
+	if script == null:
+		return false
+	if type == TYPE_INT and script.has_method("kotlin_integer_constraint"):
+		var domain: String = script.call("kotlin_integer_constraint", name)
+		var bounds := domain.split(":")
+		if bounds.size() == 2 and bounds[0].is_valid_int() and bounds[1].is_valid_int():
+			add_custom_control(ExportWarning.new(object, name, [bounds[0].to_int(), bounds[1].to_int()]))
+	elif type == TYPE_ARRAY and hint_type == PROPERTY_HINT_TYPE_STRING and hint_string.begins_with("24/"):
+		if script.has_method("kotlin_requires_object_elements") and script.call("kotlin_requires_object_elements", name):
+			add_custom_control(ExportWarning.new(object, name))
 	return false
 
 
-class RequiredSlotWarning extends Label:
+class ExportWarning extends Label:
 	var _target: WeakRef
 	var _inspector: EditorInspector
 	var _key: String
 
-	func _init(target: Object, key: String) -> void:
+	var _bounds: Array[int]
+
+	func _init(target: Object, key: String, bounds: Array[int] = []) -> void:
+		_bounds = bounds
 		_target = weakref(target)
 		_key = key
-		name = "KotlinRequiredSlots_" + key
+		name = ("KotlinRequiredSlots_" if bounds.is_empty() else "KotlinIntegerRange_") + key
 		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
@@ -173,6 +183,10 @@ class RequiredSlotWarning extends Label:
 			return
 		var target: Object = _target.get_ref()
 		var values: Variant = target.get(_key) if is_instance_valid(target) else null
+		if not _bounds.is_empty():
+			visible = values is int and (values < _bounds[0] or values > _bounds[1])
+			text = ("Kotlin: %s = %d is outside %d..%d. The runtime rejects this value." % [_key, values, _bounds[0], _bounds[1]]) if visible else ""
+			return
 		var index: int = values.find(null) if values is Array else -1
 		visible = index >= 0
 		text = ("Kotlin: Fill or remove %s[%d]. The runtime rejects the entire list if any slot is empty." % [_key, index]) if visible else ""

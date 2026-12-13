@@ -1,0 +1,143 @@
+"""Exercise native EditorProperty edits and UndoRedo in clean, temporary Godot projects."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parent))
+from passive_tooltip_matrix import stage
+from csharp_reference import DOTNET, ROOT, SOURCE, run
+from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_video_reference import version
+
+query = """var binding: KotlinScript = target.get_script()
+	var expected := {"lives": "-2147483648:2147483647", "speed": "-2147483648:2147483647", "stance": "0:2", "count": "", "unknown": "", "position": ""}
+	for key in expected:
+		_check(binding.kotlin_integer_constraint(key) == expected[key], key + " typed")
+		_check(binding.call("kotlin_integer_constraint", key) == expected[key], key + " dynamic")
+	var loadout: KotlinScript = load("res://scripts/loadout.kt")
+	var narrow := {"flags": "-128:127", "tier": "-32768:32767", "mask": "0:4294967295", "big": "0:9223372036854775807"}
+	for key in narrow:
+		var bounds := loadout.kotlin_integer_constraint(key)
+		print("DOMAIN ", key, " ", bounds)
+		_check(bounds == narrow[key], key + " width")"""
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--official-mono-app", type=Path, required=True)
+parser.add_argument("--baseline", type=Path, help="Run against the previous Inspector plugin")
+parser.add_argument("--engine", type=Path)
+parser.add_argument("--mono", type=Path)
+parser.add_argument("--logs", type=Path, required=True)
+args = parser.parse_args()
+logs = args.logs.resolve()
+logs.mkdir(parents=True)
+app = args.official_mono_app.resolve()
+results = {}
+with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
+    scratch = Path(td)
+    projects = stage(scratch, app / "Contents/Resources/GodotSharp", here / "probe.gd",
+                     "export_scalar_store.kt", "ExportScalarStore.cs", "InspectorScalars")
+    shutil.copy2(SOURCE / "scripts/KFormat.cs", projects["csharp"] / "scripts")
+    shutil.copy2(ROOT / "test-project/scripts/loadout.kt", projects["kotlin"] / "scripts")
+    home = scratch / "home"
+    home.mkdir()
+    env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), DOTNET_CLI_HOME=str(home),
+               DOTNET_ROOT=str(DOTNET.parent), DOTNET_CLI_TELEMETRY_OPTOUT="1", LANG="en_US.UTF-8",
+               DOTNET_GENERATE_ASPNET_CERTIFICATE="false", NUGET_PACKAGES=str(scratch / "packages"))
+    if run([DOTNET, "build"], logs / "build.log", cwd=projects["csharp"], env=env, timeout=90)[0]:
+        raise SystemExit("C# fixture failed")
+    for lang in ("csharp", "kotlin"):
+        kt = lang == "kotlin"
+        project = projects[lang]
+        (project / "probe.gd").unlink()
+        plugin = project / "addons/scalars"
+        plugin.mkdir(parents=True)
+        (plugin / "plugin.cfg").write_text('[plugin]\nname="Scalar check"\nscript="probe.gd"\n')
+        driver = (here / "probe.gd").read_text().replace("@KOTLIN@", str(kt and not args.baseline).lower()).replace("@QUERY@", query if kt and not args.baseline else "pass")
+        (plugin / "probe.gd").write_text(driver)
+        file = "export_scalar_store.kt" if kt else "ExportScalarStore.cs"
+        (project / "scalars.tscn").write_text(
+            f'[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/{file}" id="1"]\n'
+            '[node name="Holder" type="Node2D"]\nscript = ExtResource("1")\n[node name="Child" type="Node2D" parent="."]\n')
+        plugins = ['"res://addons/scalars/plugin.cfg"']
+        if kt and args.baseline:
+            shutil.copy2(args.baseline, project / "addons/godot-kotlin/kotlin_exact_int64_inspector.gd")
+        if kt:
+            plugins.insert(0, '"res://addons/godot-kotlin/plugin.cfg"')
+        with (project / "project.godot").open("a") as f:
+            f.write('\n[editor_plugins]\nenabled=PackedStringArray(' + ','.join(plugins) + ')\n')
+        package = ROOT / "tools/Godot.app" if kt else app
+        engine = package / "Contents/MacOS/Godot"
+        version(engine, "4.8.stable." + ("" if kt else "mono.") + "official.6b1d9928d")
+        if run(["codesign", "--verify", "--deep", "--strict", package], logs / (lang + "-signature.log"))[0]:
+            raise SystemExit("signature check failed")
+        passive = args.engine if kt else args.mono
+        for window in ([False, True] if passive else [False]):
+            name = lang + "-window" if window else lang
+            cmd = [engine, "--headless"]
+            if window:
+                binary = passive.resolve()
+                data = binary.read_bytes()
+                if PASSIVE.encode() not in data or b"GODOT_KOTLIN_PASSIVE_POINTER" not in data:
+                    raise SystemExit("passive engine required")
+                del data
+                version(binary, "4.8.stable." + ("" if kt else "mono.") + "kotlin_passive.6b1d9928d")
+                if not kt:
+                    contents = scratch / "Godot_mono.app/Contents"
+                    (contents / "MacOS").mkdir(parents=True)
+                    (contents / "Resources").mkdir()
+                    (contents / "Resources/GodotSharp").symlink_to(app / "Contents/Resources/GodotSharp", target_is_directory=True)
+                    binary = shutil.copy2(binary, contents / "MacOS/Godot")
+                watcher = scratch / "watch"
+                subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
+                                FIXTURES / "watch.swift", "-o", watcher], check=True)
+                cmd = [watcher, "60", binary, "--rendering-driver", "metal", "--rendering-method", "mobile",
+                       "--audio-driver", "Dummy"]
+            child_env = dict(env)
+            if window:
+                child_env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PASSIVE_POINTER="1",
+                                 GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
+            cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", "900", "--max-fps", "60"])
+            for attempt in range(3):
+                current = logs / (name + ".log")
+                code, output, _ = run(cmd, current, env=child_env, timeout=100)
+                trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]
+                passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == (36 if window else 20) and "ERROR:" not in output
+                if not window or not passed:
+                    break
+                observation = OBSERVATION.search(output)
+                passed = bool(observation and "Metal " in output)
+                if not passed or observation.groups() == ("true", "true"):
+                    break
+                passed = False
+                if attempt < 2:
+                    current.rename(logs / f"{name}-desktop-change-{attempt}.log")
+                    time.sleep(2 ** attempt)
+            results[name] = dict(passed=passed, exit=code, trace=trace, engine=sha256(binary if window else engine))
+            print(name, passed, code, len(trace), flush=True)
+            if not passed:
+                break
+            if window:
+                reverted = project / "reverted.tscn"
+                shutil.copy2(reverted, logs / (name + "-reverted.tscn"))
+                if any(line.startswith(("lives = ", "speed = ", "count = ", "stance = ")) for line in reverted.read_text().splitlines()):
+                    raise SystemExit("Revert retained a serialized override")
+            else:
+                for scene in ("invalid.tscn", "corrected.tscn"):
+                    shutil.copy2(project / scene, logs / (name + "-" + scene))
+                shutil.copy2(here / "reload.gd", project / "reload.gd")
+                cmd = [engine, "--headless", "--path", project, "--script", "res://reload.gd", "--quit-after", "240"]
+                code, output, _ = run(cmd, logs / (name + "-reload.log"), env=env, timeout=30)
+                trace = [s for s in output.splitlines() if s.startswith("SCALAR_RELOAD ")]
+                passed = code == 0 and "SCALAR_RELOAD_RESULT passed=true" in output and len(trace) == 8 and "ERROR:" not in output
+                results[name + "-reload"] = dict(passed=passed, exit=code, trace=trace)
+                print(name + "-reload", passed, code, len(trace), flush=True)
+    results["binding"] = sha256(projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib")
+    (logs / "result.json").write_text(json.dumps(results, indent=2) + "\n")
+    sys.exit(int(not all(v["passed"] for v in results.values() if isinstance(v, dict))))

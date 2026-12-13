@@ -97,6 +97,8 @@ python3 demo.py play
 
 Kotlin 的 `List<Node2D>` 收到含空位的数组会拒绝整次写入并保留旧值。从 C# 的 `Array<Node2D>` 迁移时，如果允许空位，请显式使用 `Node2D?`。[保存、重载与画面对照](logs/development/stable-4.8-slot-roundtrip/README.md)
 
+**Inspector 整数警告**。编辑器可暂存超出 Kotlin 属性范围的整数。启用插件后，警告会列出属性、值及可写范围。请改成有效值或点属性旁的还原图标再保存。比如 `Int` 写入 `4294967296` 后直接保存，新实例会保留脚本默认值。范围取自最近编译的绑定，修改类型或枚举后请重新构建并重开编辑器。[双语保存和重载示例](logs/development/stable-4.8-inspector-revert/README.md)
+
 启用 Kotlin 编辑器插件后，如果非空对象列表出现空位，Inspector 会标出第一个需要填写或删除的位置，例如 `strictLooks[1]` 表示第二格。编辑器仍允许暂存并保存。运行前请填满或删除空位，直到警告消失。修改元素的可空声明后需重新构建并重启编辑器，提示依据已加载的编译表。[界面与撤销示例](logs/development/stable-4.8-inspector-slot-warning/README.md)
 
 ### 用同一个方法连接和断开信号

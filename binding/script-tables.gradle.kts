@@ -10610,6 +10610,13 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         line("            name = \"${property.name}\",")
         line("            type = ${engine.variantEnum},")
         line("            completionType = \"${completionType(property.type)}\",")
+        if (narrowInteger(property.type)) {
+            val (low, high) = narrowBounds(property.type)
+            line("            integerDomain = $low..$high,")
+        } else if (isScriptEnum(property.type)) {
+            val enumType = scriptEnumIndex.getValue(property.type).qualified
+            line("            integerDomain = 0L until $enumType.entries.size.toLong(),")
+        }
         if (property.range != null) {
             line("            hint = PROPERTY_HINT_RANGE,")
             line("            hintString = \"${property.range}\",")
