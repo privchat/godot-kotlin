@@ -61,6 +61,8 @@ NodePath 键可用在 `Map<NodePath, PackedVector3Array>` 和 `Map<NodePath, Lis
 
 以 `NodePath` 为键、以 `Texture2D` 或 `Texture2D?` 为值的字典支持方法参数、返回值和导出属性。字典保留原生 Texture2D 类标签，兼容子类，逐槽持有并归还资源引用。错类元数据、错型和超限整次拒绝。 [官方 beta3 对照](../logs/development/beta3-p0-path-keyed-sprite-textures/result.json)
 
+通过 `SubViewport.getTexture(owner)` 取得的 ViewportTexture 可以同时交给 `Sprite2D.texture` 和 `TextureRect.texture`。用 `renderTargetUpdateMode = SubViewport.UpdateMode.ONCE` 安排单次更新，调整 `size` 时可继续使用已有纹理。读回用 `getImage(owner)`，用完释放 Image。销毁视口前可先清除消费者的纹理属性。 [Metal 双语验收](../logs/development/stable-4.8-viewport-render-target/README.md)
+
 StringName 键的 `AnimationLibrary` 和 `AnimationLibrary?` 字典可用作方法参数、返回值和导出属性，并在写入及销毁时管理资源引用。`AnimationLibrary.getAnimationNames()`、`AnimationMixer.getAnimationLibraryNames()` 和 `AnimationPlayer.getQueuedAnimationNames()` 校验并保留原生 `Array[StringName]`。旧列表入口继续返回文本元素。 [官方 beta3 对照](../logs/development/beta3-p0-named-animation-libraries/result.json)
 
 `AnimationMixer._post_process_key_value` 的 `Any?` 支持未定型字符串键 Dictionary 中的有界嵌套 Array 和 Dictionary。Kotlin 可用 Map 和 List 读取快照并返回改写后的键值。引擎仍把结果应用到离散值轨道目标。不支持的 Dictionary 保留原生值及类型信息，同一帧的其他轨道继续调用回调。 [官方无头对照](../logs/development/beta3-p0-animation-key-dictionaries/manifest.json)

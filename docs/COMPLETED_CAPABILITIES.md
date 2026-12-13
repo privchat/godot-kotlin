@@ -7,6 +7,7 @@
 - 可选 4.8-stable 引擎已完成异步纹理 mip 读回修复。在 Metal 双后端与 C# 对照七类纹理，覆盖数组层、3D、BC3 和更新后的旧快照保全。 [GPU 证据](../logs/development/stable-4.8-texture-async-mip-readback/README.md)
 - Kotlin 可直接创建和关闭本地 RenderingDevice，支持显式关闭及异常时退出作用域释放。真实 Metal 双后端复验创建线程与共享设备保护。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md)
 - Kotlin 可从 GPU 异步读回回调取得独立的打包字节快照。Metal Mobile 和 Forward+ 的计算着色器输入、同步与异步结果、错型拒绝及清理均已与 C# 对照。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md)
+- Kotlin 可用同一个 SubViewport 纹理驱动 Sprite2D 和 HUD，在两处同步显示单次更新的画面。Metal 双后端已与 C# 对照缩放、清屏、恢复和解绑。可选引擎在独立渲染线程退出后清理全局设备。 [窗口与生命周期证据](../logs/development/stable-4.8-viewport-render-target/README.md)
 - 官方 4.8-stable 本轮分段完成全量无头回归。Debug 与 Release 各通过 65 项包内探针，官方 .NET 完成 36 项共享探针和 209 组对照。 [完整记录](../logs/development/stable-4.8-graph-drag-targets/full-ci.json)
 - 官方 4.8-stable 的无头 CodeEdit 已复验 Kotlin 构造器引用。主构造器和重载次构造器按期望类型补全及导航，悬停展示目标声明，歧义时保留原缓冲区与光标。 [专项证据](../logs/development/stable-4.8-graph-drag-targets/README.md#构造器引用回归)
 - 可选 4.8-stable 引擎已验 GraphEdit 拖线松手时重查当前端口。正向与反向连接、移除或禁用目标、滚动、释放点改变、同名起点替换均通过 Kotlin 与 C# 后台 Metal 对照。 [信号与截图](../logs/development/stable-4.8-graph-drag-targets/README.md)

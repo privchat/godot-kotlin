@@ -1,0 +1,16 @@
+--- a/servers/rendering/rendering_server_default.cpp
++++ b/servers/rendering/rendering_server_default.cpp
+@@ -295,6 +295,13 @@
+ 		if (server_task_id != WorkerThreadPool::INVALID_TASK_ID) {
+ 			WorkerThreadPool::get_singleton()->wait_for_task_completion(server_task_id);
+ 			server_task_id = WorkerThreadPool::INVALID_TASK_ID;
++#ifdef RD_ENABLED
++			// The display server destroys its main RenderingDevice on this thread.
++			// Transfer ownership back only after all rendering work has stopped.
++			if (RenderingDevice *rd = RenderingDevice::get_singleton()) {
++				rd->make_current();
++			}
++#endif
+ 		}
+ 		server_thread = Thread::MAIN_ID;
+ 	} else {

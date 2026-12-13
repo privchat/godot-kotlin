@@ -31,7 +31,22 @@ SCRIPT_CASES = {
     "path-sprite-texture": ("path-keyed-sprite-textures", "kotlin_path_keyed_sprite_textures.kt", "PathKeyedSpriteTexturesReference.cs"),
     "path-material-overrides": ("path-keyed-material-overrides", "kotlin_path_keyed_material_overrides.kt", "PathKeyedMaterialOverridesReference.cs"),
     "animation-blank": ("sprite-blank-frames", "kotlin_sprite_blank_frames.kt", "SpriteBlankFramesReference.cs"),
+    "viewport-target": ("viewport-render-target", "kotlin_viewport_render_target.kt", "ViewportRenderTargetReference.cs"),
 }
+VIEWPORT_PIXELS = {
+    "red": ("ff0000ff", "32x24", "ff0000ff"),
+    "frozen": ("ff0000ff", "32x24", "ff0000ff"),
+    "green": ("00ff00ff", "32x24", "00ff00ff"),
+    "resized": ("0000ffff", "48x36", "0000ffff"),
+    "retained": ("0000ffff", "48x36", "0000ffff"),
+    "cleared": ("00000000", "48x36", "000000ff"),
+    "recovered": ("ffff00ff", "48x36", "ffff00ff"),
+    "detached": ("ffff00ff", "48x36", "000000ff"),
+}
+VIEWPORT_TRACE = [
+    "VIEWPORT_SHARED config=true bound=true stable=true detached=true released=true",
+    "VIEWPORT_RESULT passed=true",
+]
 STYLEBOX_TRACE = ["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"]
 STYLEBOX_FRAMES = ("original", "replaced", "restored", "released")
 STYLEBOX_COUNTERS = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
@@ -177,7 +192,8 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
     device = prefixed(output, device_prefix)
     result = {"exit": exit_code, device_key: device,
               "window_observation": observation[0] if observation else None}
-    clean = exit_code == 0 and not BAD_OUTPUT.search(output) and (not gpu or (observation and device))
+    passive = observation is not None and observation.groups() == ("true", "true")
+    clean = exit_code == 0 and not BAD_OUTPUT.search(output) and (not gpu or (passive and device))
     if case == "tooltip":
         behavior = prefixed(output, "GAME_CONTROL_TOOLTIP_")
         frame = prefixed(output, "GAME_TOOLTIP_GPU_FRAME ")
@@ -303,6 +319,23 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         rendered = len(frames) == len(images) == len(fields)
         passed = bool(clean and behavior == ANIMATION_BLANK_TRACE and (rendered if gpu else not frames))
         return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images}
+    if case == "viewport-target":
+        behavior = prefixed(output, "VIEWPORT_SHARED ") + prefixed(output, "VIEWPORT_RESULT ")
+        fields = {step: f"target={target} size={size} left={sample} right={sample} matches=true"
+                  for step, (target, size, sample) in VIEWPORT_PIXELS.items()}
+        frames, images = exact_frames(output, shot_dir, "VIEWPORT_GPU", fields)
+        rendered = (len(frames) == len(images) == len(fields)
+                    and images["red"] == images["frozen"]
+                    and images["resized"] == images["retained"]
+                    and images["cleared"] == images["detached"]
+                    and len({row["rgba"] for row in images.values()}) == 5)
+        counters = ("instance_create", "instance_free", "instances_alive", "owned_live", "pending_release")
+        ledger = prefixed(output, "[godot-kotlin] script counters: ")
+        values = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger[0])) if len(ledger) == 1 else {}
+        lifetime = not kotlin or [values.get(key) for key in counters] == ["1", "1", "0", "0", "0"]
+        passed = bool(clean and behavior == VIEWPORT_TRACE and lifetime and (rendered if gpu else not frames))
+        return {**result, "passed": passed, "behavior": behavior, "frame": frames, "images": images,
+                "kotlin_ledger": {key: values.get(key) for key in counters} if kotlin else None}
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
@@ -320,6 +353,7 @@ def main():
     parser.add_argument("--logs", type=Path, required=True)
     parser.add_argument("--case", choices=("video", *SCRIPT_CASES), default="video")
     parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
+    parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     args = parser.parse_args()
     if args.case == "xr-vrs-metal" and args.renderer != "mobile":
         parser.error("The XR Metal rate-map route uses Forward Mobile")
@@ -346,13 +380,14 @@ def main():
         versions["official_kotlin"] = version(official_kotlin, f"{release}.official.{commit}")
     for engine in (kotlin_engine, mono_engine):
         image = engine.read_bytes()
-        if PASSIVE.encode() not in image or (args.case == "tooltip" and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
+        if PASSIVE.encode() not in image or (
+                args.case in {"tooltip", "viewport-target"} and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
             parser.error(f"{engine} lacks the required passive window/input support")
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
     image_cases = {"xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
-                   "animation-blank", *PATH_MAP_CASES}
+                   "animation-blank", "viewport-target", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
                               logs / "official-kotlin-signature.log")
@@ -403,7 +438,8 @@ def main():
             commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
         resolution = "320x180" if args.case == "tooltip" else "960x540"
         gpu = ["--rendering-method", args.renderer, "--rendering-driver", driver, "--max-fps", "60",
-               "--resolution", resolution, *common, "--", "--require-opengl" if opengl else "--require-rendering-device"]
+               "--resolution", resolution, "--render-thread", args.render_thread,
+               *common, "--", "--require-opengl" if opengl else "--require-rendering-device"]
         if args.case == "visual-shader":
             gpu.append("--shared")
             for command in (commands["official"], commands["official_kotlin"]):
@@ -420,10 +456,11 @@ def main():
             rendered = name in {"csharp", "kotlin"}
             shot_dir = logs / name
             shot_dir.mkdir(exist_ok=True)
-            trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case == "tooltip" and rendered)),
+            trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(args.case in {"tooltip", "viewport-target"} and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
-                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES, *XR_RATE_MAP_FRAMES):
+                        *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES,
+                        *XR_RATE_MAP_FRAMES, *VIEWPORT_PIXELS):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
@@ -444,7 +481,7 @@ def main():
     binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}
     if "official_kotlin" in results:
         binaries["official_kotlin"] = official_kotlin
-    report = {"passed": passed, "case": args.case, "renderer": args.renderer, "versions": versions,
+    report = {"passed": passed, "case": args.case, "renderer": args.renderer, "render_thread": args.render_thread, "versions": versions,
         "binary_sha256": {key: sha256(path) for key, path in binaries.items()},
         "runs": results, "unexpected_behavior_difference": difference,
         "official_behavior_matches": official_behavior_matches, f"{device_key}_matches": device_matches,
@@ -457,7 +494,8 @@ def main():
               "path_sprite_texture_frame_matches": frame_matches if args.case == "path-sprite-texture" else None,
               "path_material_overrides_frame_matches": frame_matches if args.case == "path-material-overrides" else None,
               "surface_material_frame_matches": frame_matches if args.case == "surface-material" else None,
-              "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None}
+              "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None,
+              "viewport_target_frame_matches": frame_matches if args.case == "viewport-target" else None}
     if args.case == "xr-vrs-metal":
         report["xr_rate_map_frame_matches"] = frame_matches
         report["metal_fixture_sha256"] = metal_fixture_sha
