@@ -1,0 +1,180 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "758348f8b4d48093d4c7f2971688b436e5dab0e224acad2d2696e362abd2daab",
+    "before-csharp": "7273a41cabdddbec9f98e0bad7da02ba193cbdc44c332c2104fcf1e29dce61c1",
+    "after-kotlin": "d8ce2f330baa0ecd575c08ba3292bf7d41b57324ceab2988ad007961f8be365e",
+    "after-csharp": "8c3f19ff83762cdd589a1e9d19264b316900fcb3fb451d4f3c725aea06bff1ad"
+  },
+  "kotlin_dylib_sha256": "29c618a52d73647d161b6d427ff1db2ed5dbad2bd0e68ff4df80e308a0934377",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=stuck wrong_type=stuck paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "f7fc944afe760eda69428b9b824514d8646d792a2e632e206ffb34c53da0961f",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": [
+        "ERROR: Next focus node path is invalid: '../Last'.",
+        "ERROR: Previous focus node path is invalid: '../Last'.",
+        "ERROR: Neighbor focus node path is invalid: '../Last'.",
+        "ERROR: Next focus node is not a control: 'Last'.",
+        "ERROR: Previous focus node is not a control: 'Last'.",
+        "ERROR: Neighbor focus node is not a control: 'Last'."
+      ]
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=stuck wrong_type=stuck paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "f7fc944afe760eda69428b9b824514d8646d792a2e632e206ffb34c53da0961f",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": [
+        "ERROR: Next focus node path is invalid: '../Last'.",
+        "ERROR: Previous focus node path is invalid: '../Last'.",
+        "ERROR: Neighbor focus node path is invalid: '../Last'.",
+        "ERROR: Next focus node is not a control: 'Last'.",
+        "ERROR: Previous focus node is not a control: 'Last'.",
+        "ERROR: Neighbor focus node is not a control: 'Last'."
+      ]
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=stuck wrong_type=stuck paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "f7fc944afe760eda69428b9b824514d8646d792a2e632e206ffb34c53da0961f",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": [
+        "ERROR: Next focus node path is invalid: '../Last'.",
+        "ERROR: Previous focus node path is invalid: '../Last'.",
+        "ERROR: Neighbor focus node path is invalid: '../Last'.",
+        "ERROR: Next focus node is not a control: 'Last'.",
+        "ERROR: Previous focus node is not a control: 'Last'.",
+        "ERROR: Neighbor focus node is not a control: 'Last'."
+      ]
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=stuck wrong_type=stuck paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "f7fc944afe760eda69428b9b824514d8646d792a2e632e206ffb34c53da0961f",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": [
+        "ERROR: Next focus node path is invalid: '../Last'.",
+        "ERROR: Previous focus node path is invalid: '../Last'.",
+        "ERROR: Neighbor focus node path is invalid: '../Last'.",
+        "ERROR: Next focus node is not a control: 'Last'.",
+        "ERROR: Previous focus node is not a control: 'Last'.",
+        "ERROR: Neighbor focus node is not a control: 'Last'."
+      ]
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=true wrong_type=true paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "65e17d9d95c7db3909c4f20b4da944474cb9ef1430a73bee6369b36299a66b50",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=true wrong_type=true paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "65e17d9d95c7db3909c4f20b4da944474cb9ef1430a73bee6369b36299a66b50",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=true wrong_type=true paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "65e17d9d95c7db3909c4f20b4da944474cb9ef1430a73bee6369b36299a66b50",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "KEYBOARD_FOCUS default=true configured=true authored=true hidden=true",
+        "KEYBOARD_FOCUS_CASES missing=true wrong_type=true paths_preserved=true restored=true",
+        "KEYBOARD_FOCUS_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "removed.png": "65e17d9d95c7db3909c4f20b4da944474cb9ef1430a73bee6369b36299a66b50",
+        "valid.png": "4f2d9e4bf8f519f219268adbf4d6ec03c77b080809b4d8847d83fda872ff338b"
+      },
+      "diagnostics": []
+    }
+  },
+  "source_parent": "2603328e4731969d07395ac10bfe5e8d5fe76f18",
+  "official_headless": {
+    "ordinary": "stale-path reproduction",
+    "managed": "stale-path reproduction"
+  },
+  "input_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "patches/godot-4.8-stable/control-stale-focus-paths.patch": "de04660a87df2977011aee5f8bf6a4a4f5f36c01eb14d1d27f8287760a490387",
+    "patches/godot-4.8-stable/render-thread-device-shutdown.patch": "d39bb56eee5f0fe93986cf82b90744c3c195773111e694af6f2dd11509961e2f",
+    "binding/src/scripts/kotlin/kotlin_keyboard_focus_routes.kt": "5a7ebbbf5501168b531ce44f3894bc093cf7c84e8ed2c2f566c065c2a5b991c1",
+    "test-project/scripts/kotlin_keyboard_focus_routes.kt": "5a7ebbbf5501168b531ce44f3894bc093cf7c84e8ed2c2f566c065c2a5b991c1",
+    "test-project/scripts/kotlin_keyboard_focus_routes.kt.uid": "75988f7456a650fc179a0b27230bd0438fa8ad6a5f7f0b335e975e6fceee2980",
+    "parity/csharp-reference/scripts/KeyboardFocusRoutesReference.cs": "804e0ac47e685f3750aaddc637fa4701a067223fd0d50aa99c94cc42c3f4b0f7",
+    "parity/passive_tooltip_matrix.py": "77ed3b92e3901de68dfda3699cc5c65f0e6f8b7b575266e46a9fe588b617ba42",
+    "parity/keyboard-focus-fallback/probe.gd": "2c973acf0b0f7611803d987c2b8a7a3390b33c2fcfee6a9eea5900e1fdc7d1af",
+    "parity/keyboard-focus-fallback/run.py": "727d019a9bf5d02f762d94ecdbfc7f0f372e6fb94eb4fa32ebb4cc1746fd2c67"
+  },
+  "raw_logs_sha256": "776e1baa7b6248a5da128ad062843a255c6dca6fee0412fc5d6b3f544879829e"
+}

@@ -1,0 +1,51 @@
+--- a/scene/gui/control.cpp
++++ b/scene/gui/control.cpp
+@@ -3185,11 +3185,8 @@
+ 
+ 	// If the focus property is manually overwritten, attempt to use it.
+ 	if (!data.focus_next.is_empty()) {
+-		Node *n = get_node_or_null(data.focus_next);
+-		ERR_FAIL_NULL_V_MSG(n, nullptr, "Next focus node path is invalid: '" + String(data.focus_next) + "'.");
+-		Control *c = Object::cast_to<Control>(n);
+-		ERR_FAIL_NULL_V_MSG(c, nullptr, "Next focus node is not a control: '" + n->get_name() + "'.");
+-		if (c->_is_focusable()) {
++		Control *c = Object::cast_to<Control>(get_node_or_null(data.focus_next));
++		if (c && c->_is_focusable()) {
+ 			return c;
+ 		}
+ 	}
+@@ -3292,11 +3289,8 @@
+ 
+ 	// If the focus property is manually overwritten, attempt to use it.
+ 	if (!data.focus_prev.is_empty()) {
+-		Node *n = get_node_or_null(data.focus_prev);
+-		ERR_FAIL_NULL_V_MSG(n, nullptr, "Previous focus node path is invalid: '" + String(data.focus_prev) + "'.");
+-		Control *c = Object::cast_to<Control>(n);
+-		ERR_FAIL_NULL_V_MSG(c, nullptr, "Previous focus node is not a control: '" + n->get_name() + "'.");
+-		if (c->_is_focusable()) {
++		Control *c = Object::cast_to<Control>(get_node_or_null(data.focus_prev));
++		if (c && c->_is_focusable()) {
+ 			return c;
+ 		}
+ 	}
+@@ -3416,16 +3410,10 @@
+ 		return nullptr;
+ 	}
+ 	if (!data.focus_neighbor[p_side].is_empty()) {
+-		Node *n = get_node_or_null(data.focus_neighbor[p_side]);
+-		ERR_FAIL_NULL_V_MSG(n, nullptr, "Neighbor focus node path is invalid: '" + String(data.focus_neighbor[p_side]) + "'.");
+-		Control *c = Object::cast_to<Control>(n);
+-		ERR_FAIL_NULL_V_MSG(c, nullptr, "Neighbor focus node is not a control: '" + n->get_name() + "'.");
+-		if (c->_is_focusable()) {
+-			return c;
+-		}
+-
+-		c = c->_get_focus_neighbor(p_side, p_count + 1);
+-		return c;
++		Control *c = Object::cast_to<Control>(get_node_or_null(data.focus_neighbor[p_side]));
++		if (c) {
++			return c->_is_focusable() ? c : c->_get_focus_neighbor(p_side, p_count + 1);
++		}
+ 	}
+ 
+ 	real_t score = NO_SCORE;

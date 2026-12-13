@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run matching Kotlin and C# native tooltip probes in passive Metal windows."""
+"""Run matching Kotlin and C# GUI probes in passive Metal windows."""
 import argparse
 import json
 import os
@@ -39,8 +39,8 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
 
 
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
-            before_screenshots=frozenset({"initial.png"})):
-    parser = argparse.ArgumentParser(description=f"Compare {control} native tooltips before and after refresh")
+            before_screenshots=frozenset({"initial.png"}), before_diagnostics=()):
+    parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
@@ -68,6 +68,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
         home.mkdir()
         env = dict(os.environ, HOME=str(home), DOTNET_CLI_HOME=str(home), DOTNET_ROOT=str(DOTNET.parent),
                    DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+                   DOTNET_GENERATE_ASPNET_CERTIFICATE="false",
                    NUGET_PACKAGES=str(scratch / "packages"), GODOT_KOTLIN_PASSIVE_WINDOW="1",
                    GODOT_KOTLIN_PASSIVE_POINTER="1")
         code, _, _ = run([DOTNET, "build"], logs / "managed-build.log", cwd=projects["csharp"], env=env, timeout=120)
@@ -102,13 +103,15 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 expected = before if original else after
                 frames = before_screenshots if original else screenshots
+                errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
+                expected_errors = list(before_diagnostics) if original else []
                 images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
                 passed = bool(code == 0 and window and window.groups() == ("true", "true")
-                              and f" - {renderer} - Using Device" in output and not BAD_OUTPUT.search(output)
+                              and f" - {renderer} - Using Device" in output and errors == expected_errors
                               and traces == [*expected, f"{marker}_RESULT passed=true released=true"] and set(images) == frames
                               and len(set(images.values())) == len(images))
                 runs[name] = {"passed": passed, "exit": code, "trace": traces,
-                              "window": window[0] if window else None, "screenshots": images}
+                              "window": window[0] if window else None, "screenshots": images, "diagnostics": errors}
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         binding = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
         binding_hash = sha256(binding)
