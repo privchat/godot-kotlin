@@ -1,5 +1,6 @@
 package test.project
 
+import godot.api.MenuBar
 import godot.api.PopupMenu
 import godot.api.TabContainer
 import godot.api.moveChild
@@ -27,6 +28,21 @@ class KotlinTabMenuTooltip : Node() {
             "restore" -> menu.setItemTooltip(0, "Inspect restored")
             "hide" -> menu.hide()
             else -> error("Unknown menu action: $action")
+        }
+    }
+
+    fun mutateBar(bar: MenuBar, action: String) {
+        when (action) {
+            "other" -> bar.setMenuTooltip(1, "Party updated")
+            "update" -> bar.setMenuTooltip(0, "Inventory updated")
+            "hide" -> bar.setMenuHidden(0, true)
+            "show" -> bar.setMenuHidden(0, false)
+            "reorder" -> bar.moveChild(requireNotNull(bar.getMenuPopup(1)), 0)
+            "clear" -> bar.setMenuTooltip(0, "")
+            "restore" -> bar.setMenuTooltip(0, "Party restored")
+            "rename" -> bar.setMenuTitle(0, "X")
+            "expand" -> bar.setMenuTitle(0, "Inventory and party")
+            else -> error("Unknown menu bar action: $action")
         }
     }
 }

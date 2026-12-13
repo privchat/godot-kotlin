@@ -1,0 +1,137 @@
+diff --git a/scene/gui/menu_bar.cpp b/scene/gui/menu_bar.cpp
+index a9d4ef8f2a..6727eadee0 100644
+--- a/scene/gui/menu_bar.cpp
++++ b/scene/gui/menu_bar.cpp
+@@ -373,6 +373,10 @@ void MenuBar::_notification(int p_what) {
+ 			if (is_native_menu()) {
+ 				return;
+ 			}
++			Viewport *viewport = get_viewport();
++			if (viewport->gui_get_hovered_control() == this) {
++				callable_mp(viewport, &Viewport::refresh_tooltip).call_deferred(this);
++			}
+ 			for (int i = 0; i < menu_cache.size(); i++) {
+ 				_draw_menu_item(i);
+ 			}
+@@ -629,11 +633,13 @@ void MenuBar::add_child_notify(Node *p_child) {
+ 	}
+ 	String menu_name = pm->get_title().is_empty() ? String(pm->get_name()) : pm->get_title();
+ 	Menu menu = Menu(menu_name);
++	menu.popup_id = pm->get_instance_id();
+ 	shape(menu);
+ 
+ 	pm->connect("title_changed", callable_mp(this, &MenuBar::_popup_changed).bind(pm->get_instance_id()), CONNECT_REFERENCE_COUNTED);
+ 
+ 	menu_cache.push_back(menu);
++	queue_redraw();
+ 	p_child->connect("renamed", callable_mp(this, &MenuBar::_refresh_menu_names));
+ 	p_child->connect("about_to_popup", callable_mp(this, &MenuBar::_popup_visibility_changed).bind(true));
+ 	p_child->connect("popup_hide", callable_mp(this, &MenuBar::_popup_visibility_changed).bind(false));
+@@ -663,21 +669,43 @@ void MenuBar::move_child_notify(Node *p_child) {
+ 		return;
+ 	}
+ 
++	// Titles need not be unique. Child order already reflects the move, but
++	// the cache still has the previous order and owns each popup's item state.
+ 	int old_idx = -1;
+-	String menu_name = pm->get_title().is_empty() ? String(pm->get_name()) : pm->get_title();
+-	menu_name = String(pm->get_meta("_menu_name", menu_name));
+-	// Find the previous menu index of the control.
+-	for (int i = 0; i < get_menu_count(); i++) {
+-		if (get_menu_title(i) == menu_name) {
++	for (int i = 0; i < menu_cache.size(); i++) {
++		if (menu_cache[i].popup_id == pm->get_instance_id()) {
+ 			old_idx = i;
+ 			break;
+ 		}
+ 	}
++	ERR_FAIL_INDEX(old_idx, menu_cache.size());
++	int new_idx = get_menu_idx_from_control(pm);
++	ERR_FAIL_INDEX(new_idx, menu_cache.size());
++	if (old_idx == new_idx) {
++		return;
++	}
++
+ 	Menu menu = menu_cache[old_idx];
+ 	menu_cache.remove_at(old_idx);
+-	int new_idx = get_menu_idx_from_control(pm);
+ 	menu_cache.insert(new_idx, menu);
+ 
++	auto remap = [old_idx, new_idx](int p_index) {
++		if (p_index == old_idx) {
++			return new_idx;
++		}
++		if (old_idx < p_index && p_index <= new_idx) {
++			return p_index - 1;
++		}
++		if (new_idx <= p_index && p_index < old_idx) {
++			return p_index + 1;
++		}
++		return p_index;
++	};
++	active_menu = remap(active_menu);
++	selected_menu = remap(selected_menu);
++	focused_menu = remap(focused_menu);
++	queue_redraw();
++
+ 	if (!global_menu_tag.is_empty()) {
+ 		if (!pm->is_system_menu()) {
+ 			NativeMenu *nmenu = NativeMenu::get_singleton();
+@@ -723,6 +751,13 @@ void MenuBar::remove_child_notify(Node *p_child) {
+ 
+ 	pm->disconnect("title_changed", callable_mp(this, &MenuBar::_popup_changed));
+ 	menu_cache.remove_at(idx);
++	auto remap = [idx](int p_index) {
++		return p_index == idx ? -1 : (p_index > idx ? p_index - 1 : p_index);
++	};
++	active_menu = remap(active_menu);
++	selected_menu = remap(selected_menu);
++	focused_menu = remap(focused_menu);
++	queue_redraw();
+ 
+ 	p_child->remove_meta("_menu_name");
+ 	p_child->update_configuration_warnings();
+@@ -920,6 +955,7 @@ void MenuBar::set_menu_title(int p_menu, const String &p_title) {
+ 	}
+ 	pm->update_configuration_warnings();
+ 	menu_cache.write[p_menu].name = p_title;
++	queue_redraw();
+ 	shape(menu_cache.write[p_menu]);
+ 	if (!global_menu_tag.is_empty() && menu_cache[p_menu].submenu_rid.is_valid()) {
+ 		NativeMenu *nmenu = NativeMenu::get_singleton();
+@@ -942,6 +978,7 @@ void MenuBar::set_menu_tooltip(int p_menu, const String &p_tooltip) {
+ 	PopupMenu *pm = get_menu_popup(p_menu);
+ 	pm->set_meta("_menu_tooltip", p_tooltip);
+ 	menu_cache.write[p_menu].tooltip = p_tooltip;
++	queue_redraw();
+ 	if (!global_menu_tag.is_empty() && menu_cache[p_menu].submenu_rid.is_valid()) {
+ 		NativeMenu *nmenu = NativeMenu::get_singleton();
+ 		RID main_menu = nmenu->get_system_menu(NativeMenu::MAIN_MENU_ID);
+@@ -960,6 +997,7 @@ String MenuBar::get_menu_tooltip(int p_menu) const {
+ void MenuBar::set_menu_disabled(int p_menu, bool p_disabled) {
+ 	ERR_FAIL_INDEX(p_menu, menu_cache.size());
+ 	menu_cache.write[p_menu].disabled = p_disabled;
++	queue_redraw();
+ 	if (!global_menu_tag.is_empty() && menu_cache[p_menu].submenu_rid.is_valid()) {
+ 		NativeMenu *nmenu = NativeMenu::get_singleton();
+ 		RID main_menu = nmenu->get_system_menu(NativeMenu::MAIN_MENU_ID);
+@@ -978,6 +1016,7 @@ bool MenuBar::is_menu_disabled(int p_menu) const {
+ void MenuBar::set_menu_hidden(int p_menu, bool p_hidden) {
+ 	ERR_FAIL_INDEX(p_menu, menu_cache.size());
+ 	menu_cache.write[p_menu].hidden = p_hidden;
++	queue_redraw();
+ 	if (!global_menu_tag.is_empty() && menu_cache[p_menu].submenu_rid.is_valid()) {
+ 		NativeMenu *nmenu = NativeMenu::get_singleton();
+ 		RID main_menu = nmenu->get_system_menu(NativeMenu::MAIN_MENU_ID);
+diff --git a/scene/gui/menu_bar.h b/scene/gui/menu_bar.h
+index a4ae1c34ab..d54e994a63 100644
+--- a/scene/gui/menu_bar.h
++++ b/scene/gui/menu_bar.h
+@@ -47,6 +47,7 @@ class MenuBar : public Control {
+ 	TextDirection text_direction = TEXT_DIRECTION_AUTO;
+ 
+ 	struct Menu {
++		ObjectID popup_id;
+ 		String name;
+ 		String tooltip;
+ 

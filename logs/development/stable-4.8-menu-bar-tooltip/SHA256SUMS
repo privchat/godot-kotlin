@@ -1,0 +1,12 @@
+7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c  tools.lock.json
+e80fb9b9b783696c7e6aa8e0263808f0b45e52097f3867cf44246c93e9292077  binding/src/scripts/kotlin/kotlin_tab_menu_tooltip.kt
+89b26af457e742e9965a6fef23cc5ae27d965d4ca29423fa4046ed750d948ffe  parity/csharp-reference/scripts/TabMenuTooltipReference.cs
+34926491746231ad341505192dc99f09114465a1c646b8edc57177cd3cf67439  parity/menu-bar-tooltip/probe.gd
+7cd39e7a4b1c287bc8d00cb73827e4cdbf6ee9ad82e7f517d6572daa9fbaad0d  parity/menu-bar-tooltip/run.py
+4e48dc943ea725e5a8a0e2d4ca1b7b84605098cf002b4f2357072e20a837799e  patches/godot-4.8-stable/menu-bar-popup-identity.patch
+019819f2687f7f00e50e0f26c7e609d172172867b316cc0317ec4b4fd8359dfc  patches/godot-4.8-stable/inspector-resource-tooltip-refresh.patch
+0bab748f872a048e86f3bc0dc3c922e3b9d2981c289508b5a223c6a39274245a  logs/development/stable-4.8-menu-bar-tooltip/export-logs.zip
+48d9b3066e541e7bd0ed68777a43ee3046dae2c402524a783689f3a43b9e8680  logs/development/stable-4.8-menu-bar-tooltip/exports.json
+cb63b473200e6c539322bd656d1ab62472b25f725fe055ca868d6e5cbac20e8d  logs/development/stable-4.8-menu-bar-tooltip/result.json
+c7c57f6168eb3d7b8e202e16e098f481509f6ce93e9ec99f666fdea8ba33274a  logs/development/stable-4.8-menu-bar-tooltip/tabs.json
+5e77ef9e5c33767e26e3acb817b7d4dbb277c02708f2c6f341fec9c2b2d5ccc7  logs/development/stable-4.8-menu-bar-tooltip/window-logs.zip

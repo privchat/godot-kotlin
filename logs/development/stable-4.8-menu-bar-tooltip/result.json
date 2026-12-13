@@ -1,0 +1,172 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "353a3e36ee1fc3c175af0a1c5bf4b14a940891f54d39fe195b4980c9bb7449f6",
+    "before-csharp": "fe3122bf9e471d8a30a9aac7061a5bee25b2c14f5c573cc2b442c945ba05967c",
+    "after-kotlin": "3fb94cf134be37024eb8a088d156d930e6ee06f4a279d544e682d3a9128096ee",
+    "after-csharp": "361ab07e064f98b645f181e2b5a0e4fbf392ecb50c680140d4444a85c3e49270"
+  },
+  "kotlin_dylib_sha256": "bf07312f358a0b9b31f77f9232deb19104eda9abc93b76b78f86885609d13975",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=false flags=false stale=true forward=false",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      },
+      "diagnostics": []
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=false flags=false stale=true forward=false",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=false flags=false stale=true forward=false",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=false flags=false stale=true forward=false",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=false stale=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=true flags=true stale=false forward=true",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=false frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=true frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "party.png": "6e112125ff9015fc039343100ac931dab1c89e00f1c18063c17f38b3b7e441a2",
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=true flags=true stale=false forward=true",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=false frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=true frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "party.png": "6e112125ff9015fc039343100ac931dab1c89e00f1c18063c17f38b3b7e441a2",
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=true flags=true stale=false forward=true",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=false frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=true frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "party.png": "6e112125ff9015fc039343100ac931dab1c89e00f1c18063c17f38b3b7e441a2",
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=true flags=true stale=false forward=true",
+        "MENU_BAR_TOOLTIP rtl=false initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=false frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP rtl=true initial=true native=true captured=true kept=true raw=true updated=true stale=false",
+        "MENU_BAR_TOOLTIP_MUTATE rtl=true frame=true hidden=true shown=true reordered=true moved=true expanded=true removed=true cleared=true held=true restored=true exited=true",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "party.png": "6e112125ff9015fc039343100ac931dab1c89e00f1c18063c17f38b3b7e441a2",
+        "initial.png": "126b0bf6a5872432e7f88d9b86ede2f8d47fa28b561a7a30dbc4744c9c838699",
+        "updated.png": "ff0644ed5d21f94cc27269a0fdf1bd753e85967a927c6828dbe9002e587fee08"
+      },
+      "diagnostics": []
+    }
+  },
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=false flags=false stale=true forward=false",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "MENU_BAR_TOOLTIP_ID order=true follows=false flags=false stale=true forward=false",
+        "MENU_BAR_TOOLTIP_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  }
+}
