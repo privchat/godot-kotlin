@@ -966,7 +966,14 @@ internal class ScriptInstanceData(
     val script: GDExtensionObjectPtr?,
     val scriptClass: ScriptClass,
     val state: ScriptObject,
-)
+) {
+    // EditorPropertyRevert consults custom hooks before PropertyUtils. Claiming every export
+    // as a custom revert would pin tool instances to the script initializer instead of the
+    // nearest inherited/instanced scene value. Keep the game-side default query unchanged.
+    val useSceneDefaults = scriptClass.isTool && editorHint() &&
+        scriptClass.resolve(cachedStringName("_property_can_revert").address, 1) !is ArityAnswer.Found &&
+        scriptClass.resolve(cachedStringName("_property_get_revert").address, 1) !is ArityAnswer.Found
+}
 
 /**
  * Kotlin state of a `KotlinScript` object. `objectPtr` is what `get_script_func` must hand back, and the key
@@ -2406,6 +2413,7 @@ private fun siValidateProperty(data: GDExtensionScriptInstanceDataPtr?, property
 private fun siPropertyCanRevert(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensionConstStringNamePtr?): GDExtensionBool {
     KotlinScriptType.count("prop_can_revert")
     val instance = instanceData(data) ?: return 0.toUByte()
+    if (instance.useSceneDefaults) return 0.toUByte()
     // P5-146 — a script's own `_property_can_revert(property)` decides when it is declared, as in GDScript.
     userCallWithName(data, instance, "_property_can_revert", name) { result ->
         variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_BOOL && variantText(result) == "true"
@@ -2425,6 +2433,7 @@ private fun siPropertyGetRevert(
 ): GDExtensionBool {
     KotlinScriptType.count("prop_get_revert")
     val instance = instanceData(data) ?: return 0.toUByte()
+    if (instance.useSceneDefaults) return 0.toUByte()
     // P5-146 — a script's own `_property_get_revert(property)`: a non-null answer is the revert value.
     val user = userCallWithName(data, instance, "_property_get_revert", name) { result ->
         if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_NIL || rRet == null) false

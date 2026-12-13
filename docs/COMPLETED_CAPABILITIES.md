@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 工具脚本场景还原**。未自定义还原时，原生 Inspector 使用父场景或实例来源的值。自定义还原可保留独立覆盖。已通过 Int 和脚本枚举的双语窗口、撤销重做、存档及再次加载。[原始轨迹与读回](../logs/development/stable-4.8-inspector-tool/README.md)
+
 - **4.8-stable · 继承和实例覆盖**。还原继承根或场内实例的整数、脚本枚举时，Inspector 取父场景值。保存后对应覆盖消失，再改父文件会传到两个节点，未还原的属性保持独立。[双语实测](../logs/development/stable-4.8-inspector-inheritance/README.md)
 
 - **4.8-stable · Inspector 整数与枚举还原**。保留原生属性控件和撤销历史，按生成的写入约束提示越界。验证了 Int 和脚本枚举的警告、Long 和范围提示的正常写入、原生还原、撤销和重做以及场景保存重载。[双语记录](../logs/development/stable-4.8-inspector-revert/README.md)

@@ -25,18 +25,39 @@ def parent(project, revision):
     (project / "base.tscn").write_text(node + f"lives = {lives}\nstance = {stance}\n")
 
 
-def prepare(project):
+def enable_tools(projects, out, logs):
+    fixture = out / "fixture"
+    library = "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
+    shutil.copyfile(fixture / library, projects["kotlin"] / library)
+    kotlin = projects["kotlin"] / "scripts/export_scalar_store.kt"
+    shutil.copyfile(fixture / "scripts" / kotlin.name, kotlin)
+    managed = projects["csharp"] / "scripts/ExportScalarStore.cs"
+    managed.write_text(managed.read_text().replace("public partial class ExportScalarStore", "[Tool]\npublic partial class ExportScalarStore"))
+    custom = "fun _property_can_revert" in kotlin.read_text()
+    if custom:
+        managed.write_text(managed.read_text().replace("    public string kotlin_state", """    public override bool _PropertyCanRevert(StringName property) => property == "lives";
+    public override Variant _PropertyGetRevert(StringName property) => property == "lives" ? 17 : default(Variant);
+
+    public string kotlin_state"""))
+    for path in (managed, kotlin):
+        shutil.copyfile(path, logs / path.name)
+    return custom
+
+
+def prepare(project, tool, custom):
     parent(project, 1)
     (project / "derived.tscn").write_text(DERIVED)
     for file in ("inherited.gd", "inherited_reload.gd"):
-        shutil.copy2(Path(__file__).with_name(file), project / "addons/scalars")
+        source = Path(__file__).with_name(file).read_text()
+        (project / "addons/scalars" / file).write_text(source.replace("@IS_TOOL@", str(tool).lower()).replace("@CUSTOM@", str(custom).lower()))
 
 
-def reload_saved(project, logs, name, engine, env):
+def reload_saved(project, logs, name, engine, env, custom):
     saved = project / "derived.tscn"
     shutil.copy2(saved, logs / f"{name}-saved.tscn")
     lines = saved.read_text().splitlines()
-    if any(s.startswith(("lives = ", "stance = ")) for s in lines):
+    overrides = [s for s in lines if s.startswith(("lives = ", "stance = "))]
+    if overrides != (["lives = 17"] * 2 if custom else []):
         raise SystemExit("Reverted values still pin a local override")
     if [s for s in lines if s.startswith("speed = ")] != ["speed = 41", "speed = 42"]:
         raise SystemExit("Unrelated speed overrides lost")

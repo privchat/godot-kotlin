@@ -87,6 +87,16 @@ func _probe() -> void:
 	holder = null
 	var cleaned := widget_id != 0 and not is_instance_id_valid(widget_id)
 	var passed := initialized and metadata and edited and reversible and cleaned
+	# Short probes can finish before the initial asset scan. Preserve the widget
+	# release assertion above and fail if the editor never becomes idle.
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
+	passed = passed and quiet_frames == 120
+	print("INSPECTOR_SCAN_IDLE frames=", quiet_frames)
 	print(TRACE + "_SHARED seeded=", initialized, " metadata=", metadata, " edited=", edited,
 		" undo_redo=", reversible, " widgets_released=", cleaned)
 	print(TRACE + "_RESULT failures=", 0 if passed else 1)

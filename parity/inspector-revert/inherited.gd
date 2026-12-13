@@ -1,7 +1,8 @@
 @tool
 extends "res://addons/scalars/probe.gd"
 
-const BASE := {"lives": 12, "stance": 2}
+const LIVE := @IS_TOOL@
+const BASE := {"lives": 17 if @CUSTOM@ else 12, "stance": 2}
 const OVERRIDE := {"lives": 27, "stance": 0}
 
 
@@ -28,12 +29,22 @@ func _exercise_property(key: String) -> void:
 	var role := str(target.name) + "_"
 	_check(target.get_script().get_property_default_value(key) == DEFAULTS[key], role + "default")
 	await _state(key, OVERRIDE[key], false, role + "loaded")
+	var written: int = INPUT[key]
+	if LIVE:
+		written = OVERRIDE[key] if KOTLIN else (0 if key == "lives" else 3)
+		target.set(key, INPUT[key])
+		var field: String = target.call("kotlin_" + key)
+		var expected := str(written) if key == "lives" or written == 3 else "IDLE"
+		_check(target.get(key) == written and field == expected, role + "direct")
+		print("DIRECT ", role, key, " value=", target.get(key), " field=", field,
+			" can=", target.property_can_revert(key), " default=", target.property_get_revert(key))
+		target.set(key, OVERRIDE[key])
 	_row(key).emit_changed(key, INPUT[key])
-	await _state(key, INPUT[key], true, role + "invalid")
+	await _state(key, written, not LIVE, role + "invalid")
 	_check(history.has_undo() and history.undo(), role + "undo")
 	await _state(key, OVERRIDE[key], false, role + "undo")
 	_check(history.has_redo() and history.redo(), role + "redo")
-	await _state(key, INPUT[key], true, role + "redo")
+	await _state(key, written, not LIVE, role + "redo")
 	manager.clear_history(id)
 	if DisplayServer.get_name() == "headless":
 		# The headless editor has no mouse hit testing. Use a normal property
@@ -45,7 +56,7 @@ func _exercise_property(key: String) -> void:
 	await _state(key, BASE[key], false, role + "base")
 	await _snapshot(key, "base")
 	_check(history.has_undo() and history.undo(), role + "restore undo")
-	await _state(key, INPUT[key], true, role + "restore_undo")
+	await _state(key, written, not LIVE, role + "restore_undo")
 	_check(history.has_redo() and history.redo(), role + "restore redo")
 	await _state(key, BASE[key], false, role + "restore_redo")
 	manager.clear_history(id)
@@ -59,6 +70,7 @@ func _run() -> void:
 	inspector = EditorInterface.get_inspector()
 	for node in [root, root.get_node("Unit")]:
 		target = node
+		_check(target.get_script().is_tool() == LIVE, "tool flag")
 		var previous := inspector.find_child("KotlinIntegerRange_lives", true, false)
 		EditorInterface.edit_node(target)
 		await _frames()

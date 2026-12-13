@@ -1,0 +1,33 @@
+"""Compile the actual scalar reference fixture with @Tool, using separate Gradle outputs."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root))
+import dev
+
+parser = argparse.ArgumentParser()
+parser.add_argument("output", type=Path)
+parser.add_argument("--custom", action="store_true", help="Include an explicit Inspector revert for lives")
+args = parser.parse_args()
+out = args.output.resolve()
+src = out / "source"
+src.mkdir(parents=True, exist_ok=True)
+file = "export_scalar_store.kt"
+text = (root / "binding/src/scripts/kotlin" / file).read_text()
+assert text.count("class ExportScalarStore :") == 1
+text = text.replace("import godot.scripting.Export", "import godot.scripting.Tool\nimport godot.scripting.Export")
+if args.custom:
+    text = text.replace("    fun kotlin_state", """    fun _property_can_revert(property: StringName): Boolean = property.text == "lives"
+
+    fun _property_get_revert(property: StringName): Any? = if (property.text == "lives") 17L else null
+
+    fun kotlin_state""")
+(src / file).write_text(text.replace("class ExportScalarStore :", "@Tool\nclass ExportScalarStore :"))
+subprocess.run([str(dev.BINDING / "gradlew"), "-p", str(dev.BINDING), "--console=plain",
+                f"-Pgodot.project={out / 'fixture'}", f"-Pgodot.scripts={src}", f"-Pgodot.buildDir={out / 'build'}",
+                "deployDebugMacos"], env=dev.java_env(), check=True, timeout=1800)
+assert (src / file).read_bytes() == (out / "fixture/scripts" / file).read_bytes()
+print("TOOL_BUILD", dev.digest(out / "fixture/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"))

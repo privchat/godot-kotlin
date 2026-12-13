@@ -1,13 +1,25 @@
 extends SceneTree
 
+const CUSTOM := @CUSTOM@
+
 func _initialize() -> void:
 	var updated := OS.get_environment("PARENT_REVISION") == "2"
-	var lives := 19 if updated else 12
+	var lives := 17 if CUSTOM else (19 if updated else 12)
 	var stance := 0 if updated else 2
 	var root_node: Node = load("res://derived.tscn").instantiate()
 	var passed := true
 	for node in [root_node, root_node.get_node("Unit")]:
 		var values := {"lives": lives, "stance": stance, "speed": 41 if node == root_node else 42}
+		if node.get_script().is_tool():
+			var kt: bool = node.get_script().is_class("KotlinScript")
+			for key in ["lives", "stance"]:
+				var default_value: Variant = node.property_get_revert(key)
+				var can: bool = node.property_can_revert(key)
+				var wanted: Variant = (3 if key == "lives" else 1) if kt else null
+				if CUSTOM and key == "lives":
+					wanted = 17
+				passed = passed and can == (key == "lives" if CUSTOM else kt) and default_value == wanted
+				print("GAME_QUERY ", node.name, " ", key, " ", can, " ", default_value)
 		for key in values:
 			var raw: Variant = node.get(key)
 			var field: String = node.call("kotlin_" + key)

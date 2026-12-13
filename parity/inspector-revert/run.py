@@ -30,12 +30,15 @@ query = """var binding: KotlinScript = target.get_script()
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--official-mono-app", type=Path, required=True)
+parser.add_argument("--tool-fixture", type=Path, help="Output directory from build_tool.py")
 parser.add_argument("--inheritance", action="store_true")
 parser.add_argument("--baseline", type=Path, help="Run against the previous Inspector plugin")
 parser.add_argument("--engine", type=Path)
 parser.add_argument("--mono", type=Path)
 parser.add_argument("--logs", type=Path, required=True)
 args = parser.parse_args()
+if args.tool_fixture:
+    args.inheritance = True
 if args.inheritance:
     if args.baseline:
         parser.error("inheritance requires the current plugin")
@@ -50,6 +53,9 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                      "export_scalar_store.kt", "ExportScalarStore.cs", "InspectorScalars")
     shutil.copy2(SOURCE / "scripts/KFormat.cs", projects["csharp"] / "scripts")
     shutil.copy2(ROOT / "test-project/scripts/loadout.kt", projects["kotlin"] / "scripts")
+    custom = False
+    if args.tool_fixture:
+        custom = inherited.enable_tools(projects, args.tool_fixture.resolve(), logs)
     home = scratch / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), DOTNET_CLI_HOME=str(home),
@@ -64,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
         plugin = project / "addons/scalars"
         plugin.mkdir(parents=True)
         (plugin / "plugin.cfg").write_text('[plugin]\nname="Scalar check"\nscript="probe.gd"\n')
-        driver = (here / "probe.gd").read_text().replace("@KOTLIN@", str(kt and not args.baseline).lower()).replace("@QUERY@", query if kt and not args.baseline else "pass")
+        driver = (here / "probe.gd").read_text().replace("@KOTLIN@", str(kt and not args.baseline).lower()).replace("@QUERY@", query if kt and not args.baseline and not args.tool_fixture else "pass")
         (plugin / "probe.gd").write_text(driver)
         file = "export_scalar_store.kt" if kt else "ExportScalarStore.cs"
         (project / "scalars.tscn").write_text(
@@ -113,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
             cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", "900", "--max-fps", "60"])
             for attempt in range(3):
                 if args.inheritance:
-                    inherited.prepare(project)
+                    inherited.prepare(project, bool(args.tool_fixture), custom)
                 current = logs / (name + ".log")
                 code, output, _ = run(cmd, current, env=child_env, timeout=100)
                 trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]
@@ -133,7 +139,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
             if not passed:
                 break
             if args.inheritance:
-                inherited.reload_saved(project, logs, name, engine, env)
+                inherited.reload_saved(project, logs, name, engine, env, custom)
             elif window:
                 reverted = project / "reverted.tscn"
                 shutil.copy2(reverted, logs / (name + "-reverted.tscn"))
