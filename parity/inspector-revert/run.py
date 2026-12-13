@@ -46,7 +46,7 @@ if args.inheritance:
 logs = args.logs.resolve()
 logs.mkdir(parents=True)
 app = args.official_mono_app.resolve()
-results = {}
+results = {"scalar_revert_schema": 2}
 with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
     scratch = Path(td)
     projects = stage(scratch, app / "Contents/Resources/GodotSharp", here / "probe.gd",
@@ -116,14 +116,14 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
             if window:
                 child_env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PASSIVE_POINTER="1",
                                  GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
-            cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", "900", "--max-fps", "60"])
+            cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", "1800" if custom == "scalars" else "900", "--max-fps", "60"])
             for attempt in range(3):
                 if args.inheritance:
                     inherited.prepare(project, bool(args.tool_fixture), custom)
                 current = logs / (name + ".log")
                 code, output, _ = run(cmd, current, env=child_env, timeout=100)
                 trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]
-                passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == (28 if args.inheritance else 36 if window else 20) and "ERROR:" not in output
+                passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == (36 if custom == "scalars" else 28 if args.inheritance else 36 if window else 20) and "ERROR:" not in output
                 if not window or not passed:
                     break
                 observation = OBSERVATION.search(output)

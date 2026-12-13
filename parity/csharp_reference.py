@@ -25,6 +25,7 @@
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
 import argparse
+from functools import wraps
 from itertools import zip_longest
 import configparser
 import hashlib
@@ -4959,7 +4960,17 @@ def compare_ogg_packet_pages(binary, project, env, dev):
     )
 
 
-def compare_astar_grid_snapshots(binary, project, env, dev):
+def isolated_kotlin_project(compare):
+    """Keep the pinned editor cache, but never import a previous probe's .godot state."""
+    @wraps(compare)
+    def run_isolated(*args, **kwargs):
+        with tempfile.TemporaryDirectory(prefix=compare.__name__ + "-", dir=WORK) as directory:
+            return compare(*args, **kwargs, kotlin_project_dir=Path(directory))
+    return run_isolated
+
+
+@isolated_kotlin_project
+def compare_astar_grid_snapshots(binary, project, env, dev, *, kotlin_project_dir):
     name = "astar-grid-snapshots"
     scripts = {"kotlin": "kotlin_astar_grid_snapshots.kt", "csharp": "AStarGridSnapshotsReference.cs"}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
@@ -4968,8 +4979,7 @@ def compare_astar_grid_snapshots(binary, project, env, dev):
         "source_freed=true applied=true routed=true refused_geometry=true cleanup=true",
         "ASTAR_GRID_SNAPSHOTS_RESULT failures=0",
     ]
-    workspace = WORK / f"{name}-kotlin"
-    workspace.mkdir()
+    workspace = kotlin_project_dir
     (workspace / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="AStarGrid2D snapshots"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
@@ -5006,7 +5016,8 @@ def compare_astar_grid_snapshots(binary, project, env, dev):
     return result
 
 
-def compare_graph_connection_snapshots(binary, project, env, dev):
+@isolated_kotlin_project
+def compare_graph_connection_snapshots(binary, project, env, dev, *, kotlin_project_dir):
     name = "graph-connection-snapshots"
     scripts = {"kotlin": "kotlin_graph_connection_snapshots.kt", "csharp": "GraphConnectionSnapshotsReference.cs"}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
@@ -5015,8 +5026,7 @@ def compare_graph_connection_snapshots(binary, project, env, dev):
         "threaded=true compatible=true detached=true applied=true undo_redo=true text=true binary=true cleared=true cleanup=true",
         "GRAPH_CONNECTION_SNAPSHOTS_RESULT failures=0",
     ]
-    workspace = WORK / f"{name}-kotlin"
-    workspace.mkdir()
+    workspace = kotlin_project_dir
     (workspace / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="GraphEdit snapshots"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
@@ -5053,7 +5063,8 @@ def compare_graph_connection_snapshots(binary, project, env, dev):
     return result
 
 
-def compare_input_action_bindings(binary, project, env, dev):
+@isolated_kotlin_project
+def compare_input_action_bindings(binary, project, env, dev, *, kotlin_project_dir):
     name = "input-action-bindings"
     scripts = {"kotlin": "kotlin_input_action_bindings.kt", "csharp": "InputActionBindingsReference.cs"}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
@@ -5062,8 +5073,7 @@ def compare_input_action_bindings(binary, project, env, dev):
         "dispatched=true released=true cleared=true isolated=true cleanup=true",
         "INPUT_ACTION_BINDINGS_RESULT failures=0",
     ]
-    workspace = WORK / f"{name}-kotlin"
-    workspace.mkdir()
+    workspace = kotlin_project_dir
     (workspace / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="InputMap snapshots"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
@@ -5100,7 +5110,8 @@ def compare_input_action_bindings(binary, project, env, dev):
     return result
 
 
-def compare_tile_map_region_snapshots(binary, project, env, dev):
+@isolated_kotlin_project
+def compare_tile_map_region_snapshots(binary, project, env, dev, *, kotlin_project_dir):
     name = "tile-map-region-snapshots"
     scripts = {"kotlin": "kotlin_tile_map_region_snapshots.kt", "csharp": "TileMapRegionSnapshotsReference.cs"}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
@@ -5110,8 +5121,7 @@ def compare_tile_map_region_snapshots(binary, project, env, dev):
         "cleared=true cleanup=true",
         "TILE_MAP_REGION_SNAPSHOTS_RESULT failures=0",
     ]
-    workspace = WORK / f"{name}-kotlin"
-    workspace.mkdir()
+    workspace = kotlin_project_dir
     (workspace / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="TileMapLayer snapshots"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
@@ -5148,7 +5158,8 @@ def compare_tile_map_region_snapshots(binary, project, env, dev):
     return result
 
 
-def compare_shape_cast_snapshots(binary, project, env, dev):
+@isolated_kotlin_project
+def compare_shape_cast_snapshots(binary, project, env, dev, *, kotlin_project_dir):
     name = "shape-cast-snapshots"
     scripts = {"kotlin": "kotlin_shape_cast_snapshots.kt", "csharp": "ShapeCastSnapshotsReference.cs"}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
@@ -5156,8 +5167,7 @@ def compare_shape_cast_snapshots(binary, project, env, dev):
         "SHAPE_CAST_SNAPSHOTS_SHARED hit=true travel=true cap=true atomic=true overlap=true expired=true clear=true cleanup=true",
         "SHAPE_CAST_SNAPSHOTS_RESULT failures=0",
     ]
-    workspace = WORK / f"{name}-kotlin"
-    workspace.mkdir()
+    workspace = kotlin_project_dir
     (workspace / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="ShapeCast snapshots"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
@@ -5236,16 +5246,16 @@ def compare_named_animation_libraries(binary, project, env, dev):
     )
 
 
+@isolated_kotlin_project
 def compare_flat_packed_maps(
-    binary, project, env, dev, name, csharp_script, instances, trace, *, inspector_probe=None, runtime_files=(),
+    binary, project, env, dev, name, csharp_script, instances, trace, *, kotlin_project_dir, inspector_probe=None, runtime_files=(),
 ):
     scripts = {"kotlin": f"kotlin_{name.replace('-', '_')}.kt", "csharp": csharp_script}
     source = (ROOT / f"parity/{name}/probe.gd").read_text()
     marker = name.upper().replace("-", "_")
     expected = [f"{marker}_SHARED {trace}"]
     result = {}
-    kotlin_workspace = WORK / f"{name}-kotlin-runtime"
-    kotlin_workspace.mkdir()
+    kotlin_workspace = kotlin_project_dir
     (kotlin_workspace / "project.godot").write_text(
         'config_version=5\n[application]\n'
         f'config/name="godot-kotlin-{name}-runtime"\n'

@@ -11,6 +11,7 @@ import dev
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 hooks = parser.add_mutually_exclusive_group()
+hooks.add_argument("--scalars", action="store_true", help="Predicate-only for all exported scalars")
 hooks.add_argument("--single", choices=("getter", "predicate"))
 hooks.add_argument("--custom", action="store_true", help="Include an explicit Inspector revert for lives")
 args = parser.parse_args()
@@ -21,6 +22,11 @@ file = "export_scalar_store.kt"
 text = (root / "binding/src/scripts/kotlin" / file).read_text()
 assert text.count("class ExportScalarStore :") == 1
 text = text.replace("import godot.scripting.Export", "import godot.scripting.Tool\nimport godot.scripting.Export")
+if args.scalars:
+    text = text.replace("    fun kotlin_state", """    fun _property_can_revert(property: StringName): Boolean =
+        property.text in setOf("label", "count", "ratio", "armed", "lives", "pace", "tag", "speed", "stance")
+
+    fun kotlin_state""")
 if args.custom or args.single:
     text = text.replace("    fun kotlin_state", """    fun _property_can_revert(property: StringName): Boolean = property.text == "lives"
 

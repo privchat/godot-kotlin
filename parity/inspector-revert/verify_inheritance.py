@@ -28,7 +28,7 @@ def clean(z, name):
     return log
 
 
-def verify(z, name, kt, window, live, custom):
+def verify(z, name, kt, window, live, custom, schema):
     log = clean(z, name)
     assert "SCALAR_RESULT failures=0" in log
     assert [s for s in log.splitlines() if s.startswith("SCALAR ")] == list(states(kt, live, custom))
@@ -44,7 +44,10 @@ def verify(z, name, kt, window, live, custom):
                 if custom in ("both", "getter") and key == "lives":
                     default = "17"
                 elif kt and custom in ("both", "predicate"):
-                    default = "0" if key == "lives" else "1"
+                    # Predicate-only tools also expose typed zero for script enums
+                    # on direct queries. A false predicate still inherits its parent.
+                    typed = custom == "predicate" and schema >= 2
+                    default = "0" if key == "lives" or typed else "1"
                 direct.append(f"DIRECT {node}_{key} value={raw} field={field} can={str(can).lower()} default={default}")
         assert [s for s in log.splitlines() if s.startswith("DIRECT ")] == direct, name
     scene = z.read(name + "-saved.tscn").decode()
@@ -95,7 +98,7 @@ with ZipFile(Path(sys.argv[1])) as z:
         for suffix in ("", "-window"):
             name = lang + suffix
             assert results[name]["passed"] and results[name]["exit"] == 0
-            verify(z, name, lang == "kotlin", bool(suffix), live, custom)
+            verify(z, name, lang == "kotlin", bool(suffix), live, custom, results.get("scalar_revert_schema", 1))
     for node in ("Derived", "Unit"):
         for key in ("lives", "stance"):
             for stage in ("override", "base"):

@@ -2424,6 +2424,23 @@ private fun siPropertyCanRevert(data: GDExtensionScriptInstanceDataPtr?, name: G
     return if (known) 1.toUByte() else 0.toUByte()
 }
 
+/** Only script enums have a generated ordinal domain. Never guess a native enum or flags value. */
+private fun ScriptProperty.inspectorScalarZero(): PropValue? {
+    if (hint == PROPERTY_HINT_ENUM) {
+        return if (type == GDEXTENSION_VARIANT_TYPE_INT && integerDomain?.contains(0L) == true) IntValue(0L) else null
+    }
+    if (hint != PROPERTY_HINT_NONE && hint != PROPERTY_HINT_RANGE) return null
+    if (usage and (PROPERTY_USAGE_CLASS_IS_ENUM or PROPERTY_USAGE_CLASS_IS_BITFIELD) != 0u) return null
+    return when (type) {
+        GDEXTENSION_VARIANT_TYPE_INT -> IntValue(0L)
+        GDEXTENSION_VARIANT_TYPE_FLOAT -> FloatValue(0.0)
+        GDEXTENSION_VARIANT_TYPE_BOOL -> BoolValue(false)
+        GDEXTENSION_VARIANT_TYPE_STRING -> StringValue("")
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME -> StringNameValue(godot.scripting.StringName(""))
+        else -> null
+    }
+}
+
 /**
  * `bool property_get_revert(StringName name, Variant &r_ret) const` — the value the revert button restores.
  * Same slot discipline as [siGet]: construct only on the success path (core/object/object.cpp:668-686).
@@ -2437,13 +2454,11 @@ private fun siPropertyGetRevert(
     val instance = instanceData(data) ?: return 0.toUByte()
     if (instance.editorTool && !instance.hasRevertGetter) {
         if (!instance.hasRevertPredicate) return 0.toUByte()
-        // A C# tool with only _PropertyCanRevert gets NIL on revert, converted to zero
-        // by its integer setter. Return a typed value here instead of allowing NIL in
-        // ordinary assignments. Enum and flags domains must not assume zero is valid.
+        // C# returns NIL without a getter. Its setters project NIL to the scalar
+        // zero. Supply the typed result here so ordinary NIL writes stay strict.
         val property = instance.scriptClass.lookupProperty(name) ?: return 0.toUByte()
-        if (property.type == GDEXTENSION_VARIANT_TYPE_INT && property.hint == PROPERTY_HINT_NONE) {
-            return if (IntValue(0L).writeInto(rRet)) 1.toUByte() else 0.toUByte()
-        }
+        val zero = property.inspectorScalarZero()
+        if (zero != null) return if (zero.writeInto(rRet)) 1.toUByte() else 0.toUByte()
     }
     // P5-146 — a script's own `_property_get_revert(property)`: a non-null answer is the revert value.
     val user = userCallWithName(data, instance, "_property_get_revert", name) { result ->
