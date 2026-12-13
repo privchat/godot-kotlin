@@ -93,9 +93,12 @@ def verify_product(variant, app, engine, logs, export, expected_sources):
     pck, = (app / "Contents/Resources").glob("*.pck")
     packed_kotlin = bool(re.search(r"Storing File: res://.*\.kt(?:\.remap)?\b", export))
     skipped = re.search(r"GODOT_KOTLIN_EXPORT skipped_kt_sources=(\d+)", export)
+    deployed_sha = sha256(deployed)
+    built_sha = sha256(built)
     matches = (engine_uuid == dev.macho_uuid(engine) and library_uuid == dev.macho_uuid(deployed)
-               and sha256(built) == sha256(deployed))
+               and built_sha == deployed_sha)
     result = {"signature_exit": signature, "engine_uuid": engine_uuid, "library_uuid": library_uuid,
+              "built_sha256": built_sha, "deployed_sha256": deployed_sha, "product_sha256": sha256(lib),
               "artifact_matches": matches, "pck_sha256": sha256(pck), "pck_bytes": pck.stat().st_size,
               "skipped_kt_sources": int(skipped[1]) if skipped else 0}
     result["passed"] = (signature == 0 and matches and not packed_kotlin
@@ -198,11 +201,13 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
     engine_log = logs / f"{variant}-engine.log"
+    gl = method == "gl_compatibility"
+    driver = "opengl3" if gl else "metal"
     command = [watcher, "35", app, "--stdout", stdout, "--stderr", stderr,
                "--env", f"{PASSIVE}=1", "--env", "GODOT_KOTLIN_PASSIVE_POINTER=1",
                "--env", f"HOME={home}", "--env", f"CFFIXED_USER_HOME={home}", "--env", "GODOT_KOTLIN_PROBE=",
                "--args", "--disable-crash-handler", "--audio-driver", "Dummy", "--log-file", engine_log,
-               "--rendering-method", method, "--rendering-driver", "metal", "--max-fps", "60",
+               "--rendering-method", method, "--rendering-driver", driver, "--max-fps", "60",
                "--resolution", "960x540", "--quit-after", "1800", "--", "--probe=mouse_probe"]
     if shortcut:
         command[-1] = "--probe=shortcut_probe"
@@ -214,7 +219,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
         scene, prefix = rebind[:2]
         command[-1] = f"--probe={scene}"
         command[command.index("--args"):command.index("--args")] = ["--env", f"{prefix}_LOGS={home}"]
-    if compute or viewport or rebind:
+    if compute or viewport or rebind or gl:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
     quiet = rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=80 if quiet else 45,
@@ -238,12 +243,13 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
             image = home / (step + ".png")
             if image.is_file():
                 shutil.copy2(image, shots)
+        device_key = "opengl_device" if gl else "metal_device"
         capture = outcome(code, output + "\n" + diagnostics + "\n" + observed,
                           gpu=True, kotlin=True, case="viewport-target", shot_dir=shots,
-                          device_key="metal_device", device_prefix="Metal ")
+                          device_key=device_key, device_prefix="OpenGL API " if gl else "Metal ")
         reference = viewport[f"{method}-{thread}"]["runs"]["csharp"]
         matches = (capture["images"] == reference["images"] and capture["frame"] == reference["frame"]
-                   and capture["behavior"] == reference["behavior"] and capture["metal_device"] == reference["metal_device"]
+                   and capture["behavior"] == reference["behavior"] and capture[device_key] == reference[device_key]
                    and "PROBE_REQUEST channel=argv scene=viewport_probe" in output
                    and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed)
         observation = OBSERVATION.search(observed)
@@ -287,8 +293,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     window = re.search(r"^MOUSE_WINDOW display=macOS .* focused=false$", output, re.M)
     click = re.search(r"^MOUSE_CLICK .* clicks=1 ", output, re.M)
     drag = re.search(r"^MOUSE_DRAG source=drag=1 .*dropped=payload@20,30->50,40$", output, re.M)
-    backend = "Forward Mobile" if method == "mobile" else "Forward+"
-    metal = re.search(rf"^Metal [^\r\n]*{re.escape(backend)}[^\r\n]*Using Device[^\r\n]*$", output, re.M)
+    backend = {"mobile": "Forward Mobile", "forward_plus": "Forward+", "gl_compatibility": "Compatibility"}[method]
+    prefix = "OpenGL API" if gl else "Metal"
+    device = re.search(rf"^{prefix} [^\r\n]*{re.escape(backend)}[^\r\n]*Using Device[^\r\n]*$", output, re.M)
     registered = "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
     integrated_hash = None
     if integrated:
@@ -331,13 +338,13 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
                   and "COMPUTE_LIFETIME released=true owner_closed=true repeat_refused=true shared_live=true" in output
                   and not re.search(r"RIDs? of type .* (?:was|were) leaked", output + diagnostics, re.I))
     passed = (code == 0 and (not compute or compute_ok) and (not graph or graph_ok) and (not gpu or gpu_ok) and (not menu or menu_hash) and observation
-              and (not integrated or integrated_hash) and registered and window and click and drag and metal and verdict == expected
+              and (not integrated or integrated_hash) and registered and window and click and drag and device and verdict == expected
               and all(line in output for line in expected_lines)
               and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
               and png.is_file() and png.stat().st_size > 1000)
     changed = bool(passed and observation.groups() != ("true", "true"))
     return {"passed": bool(passed and not changed), "desktop_changed_only": changed, "launcher_exit": code, "window_observation": observation[0] if observation else None,
-            "launchservices_window": registered, "metal": metal[0] if metal else None,
+            "launchservices_window": registered, ("opengl" if gl else "metal"): device[0] if device else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
             "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
 
@@ -356,6 +363,8 @@ def main():
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     parser.add_argument("--shortcut-tooltip", type=Path, help="Also run the exported button probe against a paired reference JSON")
     parser.add_argument("--viewport-target", type=Path, help="Compare packaged SubViewport frames with four ref-<backend>-<thread> runs")
+    parser.add_argument("--viewport-compatibility", action="store_true",
+                        help="Also check both OpenGL thread modes, keyboard, touch and menu in the same app")
     parser.add_argument("--script-rebind", type=Path, help="Compare both apps with archived script-rebind references")
     parser.add_argument("--method-callback", type=Path, help="Verify packaged Button.pressed against paired method references")
     parser.add_argument("--touch-resize", type=Path, help="Verify multitouch capture across live viewport changes")
@@ -372,8 +381,15 @@ def main():
             from rebind_products import references
             interactions[key] = (folder, scene, references(directory, scene))
     viewport = {}
+    if args.viewport_compatibility:
+        if not args.viewport_target or args.gpu_readback or args.graph_drag or args.compute_readback:
+            parser.error("--viewport-compatibility requires --viewport-target without RD-only input stages")
+        args.menu_actions = True
     if args.viewport_target:
-        for backend in ("mobile", "forward_plus"):
+        backends = ["mobile", "forward_plus"]
+        if args.viewport_compatibility:
+            backends.append("gl_compatibility")
+        for backend in backends:
             for mode in ("safe", "separate"):
                 key = f"{backend}-{mode}"
                 ref = json.loads((args.viewport_target / ("ref-" + key) / "result.json").read_text())
@@ -405,6 +421,8 @@ def main():
     engines = {variant: getattr(args, f"{variant}_engine").resolve(strict=True) for variant in VARIANTS}
     require_passive_templates(engines)
     report = {"engine_sha256": {variant: sha256(engine) for variant, engine in engines.items()}, "products": {}}
+    if args.viewport_compatibility:
+        report["viewport_compatibility"] = True
     with tempfile.TemporaryDirectory(prefix="godot-launchservices-") as directory:
         scratch = Path(directory)
         watcher = scratch / "watch"
@@ -448,6 +466,14 @@ def main():
                                                 compute=args.compute_readback, thread=args.render_thread, method="forward_plus")
                         entry["forward_plus"] = second
                         entry["passed"] = second["passed"]
+                    if args.viewport_compatibility and entry["passed"]:
+                        for mode in ("safe", "separate"):
+                            key = f"gl_compatibility-{mode}"
+                            name = f"{variant}-{key}"
+                            interaction = observe_bundle(name, app, watcher, scratch / name, logs,
+                                                         method="gl_compatibility", thread=mode, integrated=True, menu=True)
+                            entry[key] = interaction
+                            entry["passed"] &= interaction["passed"]
                     if shortcut and entry["passed"]:
                         entry["shortcut"] = {}
                         for method in ("mobile", "forward_plus"):
@@ -485,19 +511,22 @@ def main():
                                        for key in ("engine_uuid", "library_uuid"))
         report["passed"] = (report["pck_matches"] and report["distinct_uuids"]
                             and all(product.get("passed") for product in products.values()))
+        input_backends = ["launch", "forward_plus"]
+        if args.viewport_compatibility:
+            input_backends.extend(("gl_compatibility-safe", "gl_compatibility-separate"))
         if args.integrated_input:
             report["same_input_frames"] = all(
                 products["debug"].get(backend, {}).get("input_frame_sha256") and
                 products["debug"][backend]["input_frame_sha256"] ==
                 products["release"].get(backend, {}).get("input_frame_sha256")
-                for backend in ("launch", "forward_plus"))
+                for backend in input_backends)
             report["passed"] = report["passed"] and report["same_input_frames"]
         if args.menu_actions:
             report["same_menu_frames"] = all(
                 products["debug"].get(backend, {}).get("menu_frame_sha256") and
                 products["debug"][backend]["menu_frame_sha256"] ==
                 products["release"].get(backend, {}).get("menu_frame_sha256")
-                for backend in ("launch", "forward_plus"))
+                for backend in input_backends)
             report["passed"] = report["passed"] and report["same_menu_frames"]
         if args.gpu_readback:
             report["same_texture_frames"] = all(

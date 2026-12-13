@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "frames": {
+    "mobile-safe": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "mobile-separate": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "forward_plus-safe": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "forward_plus-separate": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "gl_compatibility-safe": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    },
+    "gl_compatibility-separate": {
+      "csharp": 14,
+      "kotlin": 14,
+      "debug": 14,
+      "release": 14
+    }
+  },
+  "checked_pixels": 174182400,
+  "pck_sha256": "009f4f0f77139168405bf518aae150975b95f87674c392376a6ad495e5a5ec4d",
+  "source_sha256": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/viewport-render-target/probe.gd": "cde08d233387629f7c9f607e0048e715bd9bc45713c2bb3809967c8405b3a7c7",
+    "parity/viewport-render-target/verify.py": "f724a36cae2204513e26521efe56efa75c37d245682089cceef3079a59fc9d09",
+    "parity/macos_video_reference.py": "359d207f56aaf51732cbc7ea788473f72012270be90c24c15bd550795febd514",
+    "parity/macos_launchservices.py": "f3e7b8c37480349df3f88d6ca850623443fa820a6cc9783da52c13c8ef490029",
+    "parity/macos-passive/watch.swift": "79bed00cb8c017e542f58e991ebf32fc6f8e8388a3e01173d0bb9bd768684295",
+    "parity/macos-passive/export_input.gd": "76a83464b4a6a6371bb3b74a2f735de62220b4b3885bcb2b57c42132e29c32ca",
+    "parity/macos-passive/export_menu.gd": "e7cf323e8659567e72486376b3d39f703f5e1507ef33383fab5f48f1e27bd830",
+    "binding/src/scripts/kotlin/kotlin_viewport_render_target.kt": "10c74f00a267883972cb4daeeb6bea2ded3ac852bd09eaecd1ef52341f290bfe",
+    "parity/csharp-reference/scripts/ViewportRenderTargetReference.cs": "b7a05acc6fe12e81b688055b1712a7d7ad7f5456de13ca94977340b5f2600e32"
+  },
+  "reused_reference_directories": [
+    "ref-forward_plus-safe",
+    "ref-forward_plus-separate",
+    "ref-gl_compatibility-safe",
+    "ref-mobile-safe",
+    "ref-mobile-separate"
+  ]
+}

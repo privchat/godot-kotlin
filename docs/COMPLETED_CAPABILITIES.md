@@ -1,5 +1,6 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · OpenGL 双档应用**。Compatibility 安全及独立线程实测多个视口切换和销毁、HUD 独立刷新。LaunchServices 启动后验收单击拖放、键盘焦点、触控及菜单操作。Metal Mobile 和 Forward+ 同批复验。[应用及设备范围](../logs/development/stable-4.8-viewport-gl-apps/README.md)
 - **4.8-stable · 双视口纹理隔离**。精灵和 HUD 可以分别绑定不同视口，切至同一来源后释放旧视口，单独解绑精灵仍能刷新 HUD。双语窗口与双档应用已核对完整画面和清理。[设备与范围](../logs/development/stable-4.8-viewport-switch/README.md)
 - **4.8-stable · 单钩子还原**。工具脚本只实现取值回调时，原生还原按钮遵循父场景和实例来源。只声明普通整数可还原时，写回 0 并保留局部覆盖。双语对照覆盖撤销、重做、保存和父场景更新。[范围和图标差异](../logs/development/stable-4.8-inspector-single/README.md)
 - **4.8-stable · 工具脚本场景还原**。未自定义还原时，原生 Inspector 使用父场景或实例来源的值。自定义还原可保留独立覆盖。已通过 Int 和脚本枚举的双语窗口、撤销重做、存档及再次加载。[原始轨迹与读回](../logs/development/stable-4.8-inspector-tool/README.md)
