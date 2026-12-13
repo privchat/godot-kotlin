@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Verify independent touch capture in a stretched SubViewport."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from passive_tooltip_matrix import qualify
+
+CASES = ("exact", "both", "right", "bottom", "unit")
+FRAMES = {name + ".png" for name in CASES}
+
+
+def expected(fixed):
+    rows = []
+    for case in CASES:
+        hit = "true" if fixed or case in ("exact", "unit") else "false"
+        rows.append(f"TOUCH_PAIR {case} drawn=true edge={hit} start=true drag=true finish=true")
+    return rows
+
+
+if __name__ == "__main__":
+    raise SystemExit(qualify(
+        Path(__file__).with_name("probe.gd"), control="SubViewport touch",
+        kotlin_fixture="kotlin_touch_surface.kt", csharp_fixture="TouchSurfaceReference.cs",
+        marker="TOUCH_PAIR", screenshots=FRAMES, before_screenshots=FRAMES,
+        before=expected(False), after=expected(True),
+        official_traces=[row.replace("drawn=true", "drawn=false") for row in expected(False)],
+    ))

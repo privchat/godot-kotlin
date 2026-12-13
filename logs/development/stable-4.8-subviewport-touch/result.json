@@ -1,0 +1,215 @@
+{
+  "passed": true,
+  "same_language_frames": true,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "binaries": {
+    "before-kotlin": "758348f8b4d48093d4c7f2971688b436e5dab0e224acad2d2696e362abd2daab",
+    "before-csharp": "7273a41cabdddbec9f98e0bad7da02ba193cbdc44c332c2104fcf1e29dce61c1",
+    "after-kotlin": "af55556e5914d797a8d757f1453a28625627ac0df8325ff099d6af3bc7efb104",
+    "after-csharp": "016dd7d3e78fb9437a468ed135c8737a4a9aad9633fc4188a0a4893ce4744828"
+  },
+  "kotlin_dylib_sha256": "6f4db90b388c900d0253d362e7151ee73b01a9a25370e39d7ba0aca5f36d6501",
+  "runs": {
+    "before-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    },
+    "before-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    },
+    "before-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    },
+    "after-kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    },
+    "after-csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": [],
+      "desktop_changes": [
+        "after-csharp-mobile-desktop-change-0"
+      ]
+    },
+    "after-csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "TOUCH_PAIR exact drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=true edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "screenshots": {
+        "exact.png": "aba60fb7c449572234bede08e64b474c1a71fd0ffd999af1814e644428328ab7",
+        "bottom.png": "ff44827de91f45e84802d2637f16f0622843686e0f74f54c71efadbb6e9d1fbf",
+        "unit.png": "1e9e3b44fe2b4d586c0f4ffac1970158c29e345c2e010e9f00e8ce5ddeb40153",
+        "both.png": "945fe80c6527bbd39b761b3fcbaaba4998506a28f400c28ef5b037926a260656",
+        "right.png": "ed9d75f8c7f38aa390882f1362a7554c962f60b0bb11cb478375cea3a48ea046"
+      },
+      "diagnostics": []
+    }
+  },
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  }
+}

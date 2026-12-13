@@ -39,7 +39,7 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
 
 
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
-            before_screenshots=frozenset({"initial.png"}), before_diagnostics=()):
+            before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
@@ -74,6 +74,25 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
         code, _, _ = run([DOTNET, "build"], logs / "managed-build.log", cwd=projects["csharp"], env=env, timeout=120)
         if code != 0:
             raise SystemExit(f"C# {control} fixture failed to build")
+        official = {}
+        if official_traces is not None:
+            ordinary = ROOT / "tools/Godot.app"
+            code, _, _ = run(["codesign", "--verify", "--deep", "--strict", ordinary], logs / "ordinary-signature.log")
+            if code:
+                raise SystemExit("Official ordinary app signature check failed")
+            for language, package in (("kotlin", ordinary), ("csharp", app)):
+                engine = package / "Contents/MacOS/Godot"
+                suffix = "mono.official" if language == "csharp" else "official"
+                version(engine, f"{release}.{suffix}.{LOCK['engine_commit'][:9]}")
+                command = [engine, "--headless", "--path", projects[language], "--script", "res://probe.gd",
+                           "--", "--expect-stale"]
+                code, output, _ = run(command, logs / f"official-{language}.log", env=env, timeout=40)
+                traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
+                errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
+                ok = code == 0 and not errors and traces == [*official_traces, f"{marker}_RESULT passed=true released=true"]
+                official[language] = {"passed": ok, "exit": code, "sha256": sha256(engine),
+                                      "trace": traces, "diagnostics": errors}
+                print(f"official-{language}: {'passed' if ok else 'failed'} ({code})", flush=True)
         watcher = scratch / "watch"
         subprocess.run(["xcrun", "swiftc", "-module-cache-path", scratch / "swift-cache",
                         FIXTURES / "watch.swift", "-o", watcher], check=True)
@@ -97,9 +116,20 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                            "--script", "res://probe.gd"]
                 if original:
                     command.extend(("--", "--expect-stale"))
-                code, output, _ = run(command, output_folder / "engine.log",
-                                      env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=40)
-                window = OBSERVATION.search(output)
+                # Only retry a clean, passive child if the surrounding desktop changed.
+                # Preserve all attempts, never retry activation, timeouts or probe failures.
+                attempts = []
+                for attempt in range(3 if official_traces is not None else 1):
+                    code, output, _ = run(command, output_folder / "engine.log",
+                                          env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=40)
+                    window = OBSERVATION.search(output)
+                    if (code or not window or window.groups() == ("true", "true") or attempt == 2
+                            or any(BAD_OUTPUT.search(line) for line in output.splitlines())):
+                        break
+                    archive = logs / f"{name}-desktop-change-{attempt}"
+                    output_folder.rename(archive)
+                    attempts.append(archive.name)
+                    output_folder.mkdir()
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 expected = before if original else after
                 frames = before_screenshots if original else screenshots
@@ -112,15 +142,19 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                               and len(set(images.values())) == len(images))
                 runs[name] = {"passed": passed, "exit": code, "trace": traces,
                               "window": window[0] if window else None, "screenshots": images, "diagnostics": errors}
+                if attempts:
+                    runs[name]["desktop_changes"] = attempts
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         binding = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
         binding_hash = sha256(binding)
 
     matched = all(runs[f"{build}-kotlin-{method}"]["screenshots"] == runs[f"{build}-csharp-{method}"]["screenshots"]
                   for build in ("before", "after") for method in ("mobile", "forward_plus"))
-    passed = matched and all(result["passed"] for result in runs.values())
+    passed = matched and all(result["passed"] for result in (*runs.values(), *official.values()))
     report = {"passed": passed, "same_language_frames": matched, "engine_commit": LOCK["engine_commit"],
               "binaries": {name: sha256(binary) for name, binary in binaries.items()},
               "kotlin_dylib_sha256": binding_hash, "runs": runs}
+    if official:
+        report["official_headless"] = official
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     return int(not passed)
