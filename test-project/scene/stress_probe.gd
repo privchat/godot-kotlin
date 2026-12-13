@@ -22,7 +22,7 @@ const ORPHANS := 200
 const OPENED := 8
 # A stress loop that leaks a Variant or a Kotlin object per round would grow by hundreds of bytes per cycle; these
 # bounds are deliberately loose enough to absorb allocator noise and tight enough that a real leak cannot hide.
-# RSS_GROWTH_LIMIT_KIB covers the whole run including the driver's own probe and `ps` traffic, LOOP_RSS_LIMIT_KIB
+# RSS_GROWTH_LIMIT_KIB covers a full warmed run including the driver's own probe and `ps` traffic, LOOP_RSS_LIMIT_KIB
 # covers a window in which the driver does nothing but call the script (see S-f).
 const RSS_GROWTH_LIMIT_KIB := 8192
 const LOOP_RSS_LIMIT_KIB := 1024
@@ -41,6 +41,20 @@ func _ready() -> void:
 		_finish()
 		return
 
+	# Measure the same lifecycle twice with fresh owners. The first pass also faults in
+	# native code and initializes the allocator. Both passes enforce all ledger, static
+	# memory and isolated-loop checks. Only the warmed pass measures whole-run RSS.
+	for phase in ["cold", "steady"]:
+		print("STRESS_PHASE=", phase)
+		await _exercise(stress_script, player_script, phase == "steady")
+		store.free()
+		actor.free()
+		var drained := _probe()
+		for key in ["instances_alive=", "script_refs_held=", "conn_live=", "owned_live=", "pending_release="]:
+			_check(_value(drained, key) == 0.0, "S-z", "driver teardown left " + key + str(_value(drained, key)))
+	_finish()
+
+func _exercise(stress_script, player_script, steady: bool) -> void:
 	actor = Node2D.new()
 	actor.set_script(player_script)
 	add_child(actor)
@@ -165,8 +179,9 @@ func _ready() -> void:
 	print("STRESS_METRICS=", "objects=", final_objects - base_objects, " nodes=", final_nodes - base_nodes,
 		" static=", final_static - base_static, " rss_kib=", final_rss - base_rss,
 		" pending_release=", _value(final_state, "pending_release="))
-	_check(final_rss - base_rss < float(RSS_GROWTH_LIMIT_KIB), "S-g",
-		"resident memory grew by %d KiB over %d cycles" % [int(final_rss - base_rss), ROUNDS + INSTANCE_CYCLES + ORPHANS])
+	if steady:
+		_check(final_rss - base_rss < float(RSS_GROWTH_LIMIT_KIB), "S-g",
+			"resident memory grew by %d KiB over %d cycles" % [int(final_rss - base_rss), ROUNDS + INSTANCE_CYCLES + ORPHANS])
 	_check(final_static - base_static < float(STATIC_GROWTH_LIMIT), "S-g",
 		"Godot static memory grew by %d bytes" % int(final_static - base_static))
 	_check(final_nodes == base_nodes, "S-g", "the tree holds %d more nodes than at the start" % int(final_nodes - base_nodes))
@@ -191,7 +206,6 @@ func _ready() -> void:
 		"Callables outlived their connections: %s" % _conn_text(final_state))
 	_check(_value(final_state, "boundary=") == 0.0, "S-z", "a stress round threw: %s" % final_state)
 	print("STRESS_TAIL_STATE=", final_state)
-	_finish()
 
 func _connections(target) -> float:
 	return float(target.get_signal_connection_list("kotlin_damaged").size())
