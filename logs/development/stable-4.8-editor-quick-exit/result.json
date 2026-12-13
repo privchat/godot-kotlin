@@ -1,0 +1,253 @@
+{
+  "base": "a13d1c836dcc4ee27495ce8293aaaad2c13c0095",
+  "engine": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "inputs": {
+    "patches/godot-4.8-stable/editor-help-deferred-shutdown.patch": "9679ca034e0b682d86cbb1ee445aa6f76998c94d88404be8fa8fab134c86595d",
+    "parity/metadata_shutdown.py": "d2d5e303a63216b2397dd06f56745814ae6b5177909a07abdd88546109ff3057",
+    "parity/metadata_reload.gd": "a5719a16eae99b3fc6f28c87e6076ba4c7a54f2ca70be0d8c7a443825d31cd80",
+    "parity/editor_quick_exit.py": "707c857430066ab5172d99506e7c6493438d3bae0e902793934964ce8f632723",
+    "parity/macos-passive/watch.swift": "86edf35e93387f54ad33f631f7d2e7f4a06e3f618afb00b4e20458aeac3b06f0"
+  },
+  "builds": {
+    "trace": "c6ed3ee52eac1c8f8cf4ca7cddf0cb04b5656bed0d2e72d42c329c10f7fe1f64",
+    "fixed": "8f1af4dc44743de15cd8576eeaedb7bf5e62c84ded32029bd896f6dc4a4ca00a",
+    "metal": "06d1ddc608acc63f51d1a6c35aa767e5d92b17a2a8c69bd31bca7dd31c9b7e27",
+    "forced": "a159bb6c466df01bf556345844356c7e90200d6355edc03429922aaeafe2c0bd"
+  },
+  "cases": {
+    "traces": {
+      "blank-0": {
+        "exit": 139,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "blank-1": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "blank-2": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "current-0": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      },
+      "current-1": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      },
+      "current-2": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      },
+      "old-0": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 3783
+      },
+      "old-1": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 3783
+      },
+      "old-2": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 3783
+      }
+    },
+    "fixed-logs": {
+      "blank-0": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "blank-1": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "blank-2": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "current-0": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      },
+      "current-1": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      },
+      "current-2": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      },
+      "old-0": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 3783
+      },
+      "old-1": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 3783
+      },
+      "old-2": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 3783
+      }
+    },
+    "forced-logs": {
+      "blank-0": {
+        "exit": 0,
+        "released": 0,
+        "orphan_names": 0
+      },
+      "current-0": {
+        "exit": 0,
+        "released": 3,
+        "orphan_names": 0
+      }
+    }
+  },
+  "old_library": "6f4db90b388c900d0253d362e7151ee73b01a9a25370e39d7ba0aca5f36d6501",
+  "frames": {
+    "0x10358d1c4": "0x10358D188\t0x000004C8\t[1047] __ZN10EditorHelp29_reload_scripts_documentationEP25EditorFileSystemDirectory",
+    "0x10358d0b0": "0x10358CFD8\t0x0000010C\t[1047] __ZN10EditorHelp24_regen_script_doc_threadEPv",
+    "0x102936f24": "0x102936EE4\t0x0000005C\t[887] __ZN6Thread15thread_callbackEPv"
+  },
+  "trace_map_sha256": "17b3649da8885bf3ff386ffb8c934f8f73d3f994387ff78950478900ce5c1870",
+  "windows": {
+    "passed": true,
+    "cases": {
+      "headless": {
+        "passed": true,
+        "exit": 0,
+        "releases": [
+          [
+            "6",
+            "150",
+            "1"
+          ],
+          [
+            "4",
+            "99",
+            "1"
+          ],
+          [
+            "4",
+            "99",
+            "1"
+          ]
+        ],
+        "method": "headless",
+        "observation": null,
+        "window": null,
+        "log_sha256": "6fef9be5cea85ba5c8ddbb08864d9f8755374b04242ef117a8e7657a14f88822"
+      },
+      "mobile": {
+        "passed": true,
+        "exit": 0,
+        "releases": [
+          [
+            "6",
+            "150",
+            "1"
+          ],
+          [
+            "4",
+            "106",
+            "1"
+          ],
+          [
+            "4",
+            "110",
+            "1"
+          ]
+        ],
+        "method": "mobile",
+        "observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "window": "TABLE_WINDOW method=mobile drawn=13 focused=false",
+        "log_sha256": "ba31cdb1394c358b1515843c6824962bb89f9428e52807e01346d16b7b0c1d8e"
+      },
+      "forward_plus": {
+        "passed": true,
+        "exit": 0,
+        "releases": [
+          [
+            "6",
+            "150",
+            "1"
+          ],
+          [
+            "4",
+            "106",
+            "1"
+          ],
+          [
+            "4",
+            "110",
+            "1"
+          ]
+        ],
+        "method": "forward_plus",
+        "observation": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+        "window": "TABLE_WINDOW method=forward_plus drawn=13 focused=false",
+        "log_sha256": "00e7702d8e716e258bce2b3f931349c8dcaa0e16e2a1e7385b086e1b20147343"
+      }
+    },
+    "engines": {
+      "headless": "8f1af4dc44743de15cd8576eeaedb7bf5e62c84ded32029bd896f6dc4a4ca00a",
+      "mobile": "06d1ddc608acc63f51d1a6c35aa767e5d92b17a2a8c69bd31bca7dd31c9b7e27",
+      "forward_plus": "06d1ddc608acc63f51d1a6c35aa767e5d92b17a2a8c69bd31bca7dd31c9b7e27"
+    },
+    "binding": "9fc7ad3da6ac5ddc4f222082e81fd2a890ff5b0c1b56acd8318211a31daccc53"
+  },
+  "official": {
+    "passed": true,
+    "reload": {
+      "exit": 0,
+      "releases": [
+        [
+          "6",
+          "150",
+          "1"
+        ],
+        [
+          "4",
+          "99",
+          "1"
+        ],
+        [
+          "4",
+          "99",
+          "1"
+        ]
+      ],
+      "passed": true
+    },
+    "shared": [
+      "method_meta_probe",
+      "signal_meta_probe",
+      "member_meta_probe",
+      "container_meta_probe",
+      "enum_meta_probe",
+      "math_meta_probe",
+      "bind_meta_probe",
+      "accessor_meta_probe"
+    ]
+  },
+  "logs_sha256": "6028266198fe313d6eb0ce97e85cda97335e65c739cf45fc978125c654d08a54"
+}

@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 编辑器快速退出 | 可选 4.8-stable 引擎在两次重载后仅隔一帧退出，无头和后台 Metal 双后端均通过。官方原版保留失败记录。 [故障栈和复验](../logs/development/stable-4.8-editor-quick-exit/README.md) |
 | 脚本元数据与扩展卸载 | 官方八组双语工作流通过，保留默认参数等语言差异。双档详细导出均无孤立名称。编辑器双重载后等待扫描再退出通过，立即退出仍有失败记录。 [日志和边界](../logs/development/stable-4.8-metadata-shutdown/README.md) |
 | 导出后交互与双语对照 | 官方两档各 65 个无头探针通过。可选模板经 LaunchServices 启动，拖放落点、焦点与双指交叉操作在两种 Metal 后端与 Kotlin／C# 对照一致。正式签名待验。 [双档证据](../logs/development/stable-4.8-integrated-input/README.md) |
 | 子视口双指触控 | 进程内注入触摸与拖动事件，双语核对捕获控件、本地与屏幕位移、取消和索引复用。官方两版复现边缘漏点，可选引擎通过五种尺寸。 [窗口与官方对照](../logs/development/stable-4.8-subviewport-touch/README.md) |

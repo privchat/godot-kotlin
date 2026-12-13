@@ -24,8 +24,7 @@ func inspect_table():
 			return row.default_args == [5]
 	return false
 
-# Library reload schedules deferred editor documentation and filesystem updates.
-# Never tear down the editor from the same frame as the last reload.
+# Exercise both the normal settled workflow and the original rapid shutdown race.
 func settle():
 	var fs = EditorInterface.get_resource_filesystem()
 	await get_tree().create_timer(1.0).timeout
@@ -34,13 +33,28 @@ func settle():
 	await get_tree().process_frame
 
 func exercise():
-	await settle()
+	var quick = OS.get_environment("GODOT_KOTLIN_QUICK_EXIT") == "1"
+	if quick:
+		for i in range(6):
+			await get_tree().process_frame
+	else:
+		await settle()
 	var passed = inspect_table()
 	for cycle in range(2):
 		var status = GDExtensionManager.reload_extension("res://addons/godot-kotlin/godot_kotlin.gdextension")
 		print("TABLE_RELOAD ", cycle, " status=", status)
-		await settle()
+		if quick:
+			await get_tree().process_frame
+		else:
+			await settle()
 		passed = inspect_table() and status == GDExtensionManager.LOAD_STATUS_OK and passed
-	await settle()
+	if not quick:
+		await settle()
+	if DisplayServer.get_name() == "macOS":
+		var method = RenderingServer.get_current_rendering_method()
+		var drawn = Engine.get_frames_drawn()
+		var focused = get_tree().root.has_focus()
+		print("TABLE_WINDOW method=", method, " drawn=", drawn, " focused=", focused)
+		passed = passed and drawn > 0 and not focused
 	print("TABLE_RESULT passed=", passed)
 	get_tree().quit(0 if passed else 1)

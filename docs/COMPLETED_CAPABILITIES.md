@@ -2,6 +2,8 @@
 
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
+- 可选编辑器补丁保护文档缓存的延迟回调。后台 Metal Mobile 和 Forward+ 均已验证快速重载退出，正常缓存仍可生成与重开。[适用范围](../logs/development/stable-4.8-editor-quick-exit/README.md)
+
 - 扩展卸载时释放共享名称、提示、脚本方法和属性表及默认值。官方编辑器两次重载后能再次读取工具属性、方法和默认参数，等待异步工作完成后正常退出。[双语对照与重载边界](../logs/development/stable-4.8-metadata-shutdown/README.md)
 
 - 后台模板导出的 Debug 和 Release 应用已验证精确拖放落点、键盘失效路径回退及双指捕获，两个 Metal 后端与双语对照画面一致。 [应用窗口与官方模板证据](../logs/development/stable-4.8-integrated-input/README.md)

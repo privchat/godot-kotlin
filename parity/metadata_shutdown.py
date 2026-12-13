@@ -18,9 +18,8 @@ def shutdown_stats(output):
             "passed": len(releases) == 1 and int(releases[0][1]) > 0 and not orphans and not unclaimed}
 
 
-def check_reload(ref, dev, env):
+def prepare_reload(r, dev):
     import shutil
-    r = ref.WORK / "reload"
     p = r / "addons/probe"
     p.mkdir(parents=True, exist_ok=True)
     (r / '.godot').mkdir(exist_ok=True)
@@ -33,6 +32,11 @@ def check_reload(ref, dev, env):
         shutil.copy2(dev.PROJECT / f, r / f)
     (p / 'plugin.cfg').write_text('[plugin]\nname="Probe"\ndescription="Reload"\nauthor="Kotlin"\nversion="1"\nscript="plugin.gd"\n')
     shutil.copy2(Path(__file__).with_name("metadata_reload.gd"), p / "plugin.gd")
+
+
+def check_reload(ref, dev, env):
+    r = ref.WORK / "reload"
+    prepare_reload(r, dev)
     code, output, _ = ref.run([str(dev.ENGINE), "--headless", "--editor", "--verbose", "--disable-crash-handler",
                                "--path", str(r), "--quit-after", "1800"], ref.LOGS / "reload.log", env=env, timeout=180)
     releases = re.findall(r"scene metadata released: slots=(\d+) names=(\d+) hints=(\d+)", output)
