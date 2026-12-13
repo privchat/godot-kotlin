@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 
-from macos_launchservices import require_passive_templates, run, stage_input_probe
+from macos_launchservices import MENU_TRACE, require_passive_templates, run, stage_input_probe
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, ROOT, sha256
 from passive_tooltip_matrix import DOTNET, LOCK, SOURCE, stage, version
 
@@ -17,7 +17,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("engine", "mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--menu-actions", action="store_true")
     args = parser.parse_args()
+    frames_required = {"mouse_probe_frame.png", "export_input.png"}
+    if args.menu_actions:
+        frames_required.add("export_menu.png")
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     require_passive_templates({"editor": args.engine})
@@ -54,7 +58,7 @@ def main():
             scenes.mkdir()
             driver = scenes / "mouse_probe.gd"
             (project / "probe.gd").rename(driver)
-            stage_input_probe(project)
+            stage_input_probe(project, menu=args.menu_actions)
             # The exported Kotlin-only cleanup ledger is checked by macos_launchservices.
             finish = 'preload("res://scene/probe_result.gd").finish(get_tree(), "mouse_probe", failures)'
             if driver.read_text().count(finish) != 1:
@@ -62,6 +66,14 @@ def main():
             driver.write_text(driver.read_text().replace(finish, 'get_tree().quit(0 if failures == 0 else 1)'))
             (scenes / "mouse.tscn").write_text('[gd_scene format=3]\n[ext_resource type="Script" '
                 'path="res://scene/mouse_probe.gd" id="1"]\n[node name="Input" type="Node"]\nscript = ExtResource("1")\n')
+            if args.menu_actions:
+                menu = scenes / "export_menu.gd"
+                kt, cs = "kotlin_tab_menu_tooltip.kt", "TabMenuTooltipReference.cs"
+                if managed:
+                    menu.write_text(menu.read_text().replace(kt, cs))
+                    shutil.copy2(SOURCE / "scripts" / cs, project / "scripts")
+                else:
+                    shutil.copy2(ROOT / "test-project/scripts" / kt, project / "scripts")
             export = scenes / "export_input.gd"
             for kt, cs in (("kotlin_touch_surface.kt", "TouchSurfaceReference.cs"),
                            ("kotlin_keyboard_focus_routes.kt", "KeyboardFocusRoutesReference.cs")):
@@ -84,10 +96,11 @@ def main():
                                     "--resolution", "960x540", "--disable-crash-handler", "res://scene/mouse.tscn"],
                                    out / "engine.log", env={**env, "HOME": str(out), "CFFIXED_USER_HOME": str(out)})
                 window = OBSERVATION.search(output)
-                rows = [line for line in output.splitlines() if line.startswith(("MOUSE_", "EXPORT_INPUT "))]
+                rows = [line for line in output.splitlines() if line.startswith(("MOUSE_", "EXPORT_INPUT ", "EXPORT_MENU "))]
                 frames = {f.name: sha256(f) for f in out.rglob("*.png") if f.name in
-                          ("mouse_probe_frame.png", "export_input.png") and f.stat().st_size > 1000}
-                ok = bool(not code and window and window.groups() == ("true", "true") and len(frames) == 2
+                          frames_required and f.stat().st_size > 1000}
+                ok = bool(not code and window and window.groups() == ("true", "true") and frames.keys() == frames_required
+                          and (not args.menu_actions or rows.count(MENU_TRACE) == 1)
                           and f" - {backend} - Using Device" in output and "ERROR:" not in output
                           and "leaked at exit" not in output and "MOUSE_RESULT failures=0" in rows
                           and any(row.startswith("MOUSE_DRAG source=drag=1 ") and

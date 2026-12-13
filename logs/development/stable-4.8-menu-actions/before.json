@@ -1,0 +1,82 @@
+{
+  "passed": false,
+  "matched": true,
+  "runs": {
+    "kotlin-mobile": {
+      "passed": false,
+      "exit": 1,
+      "frames": {
+        "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "export_menu.png": "0f535794fa4ea246af8c1d7d6a79d1ccfe5744437a486b7b08673090027f0a00",
+        "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+      },
+      "rows": [
+        "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+        "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+        "MOUSE_FRAME size=(960, 540) saved=0",
+        "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+        "EXPORT_MENU baseline=true reordered=false suppressed=false opened=true drawn=true selected=true released=true hits=[11, 10, 10, 11]",
+        "MOUSE_FAIL Packaged menu routing mismatch",
+        "MOUSE_RESULT failures=1"
+      ]
+    },
+    "kotlin-forward_plus": {
+      "passed": false,
+      "exit": 1,
+      "frames": {
+        "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "export_menu.png": "0f535794fa4ea246af8c1d7d6a79d1ccfe5744437a486b7b08673090027f0a00",
+        "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+      },
+      "rows": [
+        "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+        "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+        "MOUSE_FRAME size=(960, 540) saved=0",
+        "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+        "EXPORT_MENU baseline=true reordered=false suppressed=false opened=true drawn=true selected=true released=true hits=[11, 10, 10, 11]",
+        "MOUSE_FAIL Packaged menu routing mismatch",
+        "MOUSE_RESULT failures=1"
+      ]
+    },
+    "csharp-mobile": {
+      "passed": false,
+      "exit": 1,
+      "frames": {
+        "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "export_menu.png": "0f535794fa4ea246af8c1d7d6a79d1ccfe5744437a486b7b08673090027f0a00",
+        "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+      },
+      "rows": [
+        "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+        "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+        "MOUSE_FRAME size=(960, 540) saved=0",
+        "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+        "EXPORT_MENU baseline=true reordered=false suppressed=false opened=true drawn=true selected=true released=true hits=[11, 10, 10, 11]",
+        "MOUSE_FAIL Packaged menu routing mismatch",
+        "MOUSE_RESULT failures=1"
+      ]
+    },
+    "csharp-forward_plus": {
+      "passed": false,
+      "exit": 1,
+      "frames": {
+        "mouse_probe_frame.png": "c3d620f510a9c194f11b76b5dab13d83389a27576fbf0d6881b8f2857c25e0a0",
+        "export_menu.png": "0f535794fa4ea246af8c1d7d6a79d1ccfe5744437a486b7b08673090027f0a00",
+        "export_input.png": "01c68cabb8edec241080f3a0f54c9947a0c8904c5304c8d1f3f43f7bed063537"
+      },
+      "rows": [
+        "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=false",
+        "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
+        "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->50,40",
+        "MOUSE_FRAME size=(960, 540) saved=0",
+        "EXPORT_INPUT keyboard=true drawn=true down=true drag=true finish=true",
+        "EXPORT_MENU baseline=true reordered=false suppressed=false opened=true drawn=true selected=true released=true hits=[11, 10, 10, 11]",
+        "MOUSE_FAIL Packaged menu routing mismatch",
+        "MOUSE_RESULT failures=1"
+      ]
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
+- 在可选后台模板的 Debug／Release 应用内，快捷键跳过禁用和隐藏项，点击菜单触发正确动作，销毁后无残留回调。拖放、子视口和菜单画面已对照双语参考程序。[菜单动作回归](../logs/development/stable-4.8-menu-actions/README.md)
+
 - 可选游戏引擎补丁让同名菜单重排后仍保留各自的提示、隐藏和禁用状态。指针静止时，更新、隐藏、重排或移除当前项会重新命中并刷新提示。[官方对照和窗口回归](../logs/development/stable-4.8-menu-bar-tooltip/README.md)
 
 - 可选编辑器补丁保护文档缓存的延迟回调。后台 Metal Mobile 和 Forward+ 均已验证快速重载退出，正常缓存仍可生成与重开。[适用范围](../logs/development/stable-4.8-editor-quick-exit/README.md)

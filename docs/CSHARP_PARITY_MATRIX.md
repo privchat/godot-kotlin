@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 导出应用中的游戏菜单 | 双语复现重排后 F6 误触禁用项。可选引擎和两档后台模板验证键鼠路由、隐藏、释放和两种 Metal 模式的完整画面。正式发行签名待验。[对照和导出证据](../logs/development/stable-4.8-menu-actions/README.md) |
 | 游戏内 MenuBar 同名项和悬停 | 官方 Kotlin 和 C# 同样复现重排状态错位。可选引擎按节点保持状态，Metal Mobile／Forward+ 双语验证左右布局、原位重命中及弹窗释放。系统全局菜单未覆盖。[窗口证据](../logs/development/stable-4.8-menu-bar-tooltip/README.md) |
 | 编辑器快速退出 | 可选 4.8-stable 引擎在两次重载后仅隔一帧退出，无头和后台 Metal 双后端均通过。官方原版保留失败记录。 [故障栈和复验](../logs/development/stable-4.8-editor-quick-exit/README.md) |
 | 脚本元数据与扩展卸载 | 官方八组双语工作流通过，保留默认参数等语言差异。双档详细导出均无孤立名称。编辑器双重载后等待扫描再退出通过，立即退出仍有失败记录。 [日志和边界](../logs/development/stable-4.8-metadata-shutdown/README.md) |

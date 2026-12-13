@@ -103,7 +103,11 @@ def verify_product(variant, app, engine, logs, export, expected_sources):
     return result
 
 
-def stage_input_probe(project):
+MENU_TRACE = ("EXPORT_MENU baseline=true reordered=true suppressed=true opened=true drawn=true "
+              "selected=true released=true hits=[11, 11, 11]")
+
+
+def stage_input_probe(project, *, menu=False):
     # Only the exported qualification copy receives this optional extension.
     mouse = project / "scene/mouse_probe.gd"
     source = mouse.read_text()
@@ -113,10 +117,23 @@ def stage_input_probe(project):
     shutil.copy2(FIXTURES / "export_input.gd", project / "scene/export_input.gd")
     call = ('\tvar integrated := await preload("res://scene/export_input.gd").new().run(get_tree().root)\n'
             '\t_check(integrated, "Packaged keyboard or touch callback mismatch")\n')
+    if menu:
+        # A short tooltip timer may fire before the drag frame on a loaded GPU.
+        # Compare the same pointer-out state in editor and template processes.
+        capture = "\tawait RenderingServer.frame_post_draw\n\tvar frame := get_viewport().get_texture().get_image()"
+        if source.count(capture) != 1:
+            raise ValueError("Expected a single post-drop frame")
+        source = source.replace(capture, (
+            '\tawait _send(_motion(_window_point(target, Vector2(50, 160)), Vector2(0, 120), false))\n'
+            '\t_check(get_viewport().gui_get_hovered_control() != target, "Pointer still over drop target")\n'
+            + capture))
+        shutil.copy2(FIXTURES / "export_menu.gd", project / "scene/export_menu.gd")
+        call += ('\tvar actions := await preload("res://scene/export_menu.gd").new().run(get_tree().root)\n'
+                 '\t_check(actions, "Packaged menu routing mismatch")\n')
     mouse.write_text(source.replace(marker, call + marker))
 
 
-def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, method="mobile"):
+def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, menu=False, method="mobile"):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -159,7 +176,13 @@ def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, metho
         if output.splitlines().count(marker) == 1 and evidence.is_file() and evidence.stat().st_size > 1000:
             shutil.copy2(evidence, logs / f"{variant}-input.png")
             integrated_hash = sha256(evidence)
-    passed = (code == 0 and observation and observation.groups() == ("true", "true")
+    menu_hash = None
+    if menu:
+        frame = user / "export_menu.png"
+        if output.splitlines().count(MENU_TRACE) == 1 and frame.is_file() and frame.stat().st_size > 1000:
+            shutil.copy2(frame, logs / f"{variant}-menu.png")
+            menu_hash = sha256(frame)
+    passed = (code == 0 and (not menu or menu_hash) and observation and observation.groups() == ("true", "true")
               and (not integrated or integrated_hash) and registered and window and click and drag and metal and verdict == expected
               and all(line in output for line in expected_lines)
               and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
@@ -167,7 +190,7 @@ def observe_bundle(variant, app, watcher, home, logs, *, integrated=False, metho
     return {"passed": bool(passed), "launcher_exit": code, "window_observation": observation[0] if observation else None,
             "launchservices_window": registered, "metal": metal[0] if metal else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
-            "verdict": verdict, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
+            "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
 
 
 def main():
@@ -177,7 +200,9 @@ def main():
     parser.add_argument("--logs", type=Path, required=True)
     parser.add_argument("--integrated-input", action="store_true",
                         help="Exercise the focus and subviewport patches in both Metal backends")
+    parser.add_argument("--menu-actions", action="store_true", help="Include same-title menu routing and integrated input")
     args = parser.parse_args()
+    args.integrated_input |= args.menu_actions
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     engines = {variant: getattr(args, f"{variant}_engine").resolve(strict=True) for variant in VARIANTS}
@@ -193,7 +218,7 @@ def main():
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
-            stage_input_probe(project)
+            stage_input_probe(project, menu=args.menu_actions)
         expected_sources = len(list((project / "scripts").glob("*.kt")))
         configure_presets(project, template, f"io.godotkotlin.launchprobe.p{os.getpid()}")
         home = scratch / "export-home"
@@ -209,13 +234,13 @@ def main():
                 entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
                 if entry["passed"]:
                     launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs,
-                                            integrated=args.integrated_input)
+                                            integrated=args.integrated_input, menu=args.menu_actions)
                     entry["launch"] = launch
                     entry["passed"] = launch["passed"]
                     if args.integrated_input and launch["passed"]:
                         name = f"{variant}-forward-plus"
                         second = observe_bundle(name, app, watcher, scratch / f"{name}-home", logs,
-                                                integrated=True, method="forward_plus")
+                                                integrated=True, menu=args.menu_actions, method="forward_plus")
                         entry["forward_plus"] = second
                         entry["passed"] = second["passed"]
             report["products"][variant] = entry
@@ -234,6 +259,13 @@ def main():
                 products["release"].get(backend, {}).get("input_frame_sha256")
                 for backend in ("launch", "forward_plus"))
             report["passed"] = report["passed"] and report["same_input_frames"]
+        if args.menu_actions:
+            report["same_menu_frames"] = all(
+                products["debug"].get(backend, {}).get("menu_frame_sha256") and
+                products["debug"][backend]["menu_frame_sha256"] ==
+                products["release"].get(backend, {}).get("menu_frame_sha256")
+                for backend in ("launch", "forward_plus"))
+            report["passed"] = report["passed"] and report["same_menu_frames"]
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     for variant, entry in report["products"].items():
         print(f"{variant}: {'passed' if entry.get('passed') else 'failed'}")
