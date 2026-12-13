@@ -1,0 +1,149 @@
+{
+  "passed": true,
+  "matched": true,
+  "sha256": {
+    "kotlin-official": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+    "kotlin-kotlin_passive": "57118940779d1d823daf17978bb9d93e338c189efbc0b35e738334a04a7ce335",
+    "csharp-official": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+    "csharp-kotlin_passive": "70b3ff3fdbd5f29a74dc02467b87fd75886ce11afa608e0be8217d3bfc241756",
+    "binding": "bf07312f358a0b9b31f77f9232deb19104eda9abc93b76b78f86885609d13975"
+  },
+  "results": {
+    "kotlin-official": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "PAIR_RESULT passed=true registered=false deliveries=0 released=true"
+      ],
+      "images": {},
+      "window": null,
+      "cleanup": [
+        "instances_alive=0",
+        "owned_live=0",
+        "pending_release=0",
+        "script_refs_held=0",
+        "instance_create=1",
+        "instance_free=1"
+      ]
+    },
+    "kotlin-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+        "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+        "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+        "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+        "PAIR_RESULT passed=true registered=true deliveries=9 released=true"
+      ],
+      "images": {
+        "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+        "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "cleanup": [
+        "instances_alive=0",
+        "owned_live=0",
+        "pending_release=0",
+        "script_refs_held=0",
+        "instance_create=1",
+        "instance_free=1"
+      ]
+    },
+    "kotlin-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+        "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+        "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+        "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+        "PAIR_RESULT passed=true registered=true deliveries=9 released=true"
+      ],
+      "images": {
+        "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+        "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0",
+      "cleanup": [
+        "instances_alive=0",
+        "owned_live=0",
+        "pending_release=0",
+        "script_refs_held=0",
+        "instance_create=1",
+        "instance_free=1"
+      ]
+    },
+    "csharp-official": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "PAIR_RESULT passed=true registered=true deliveries=0 released=true"
+      ],
+      "images": {},
+      "window": null
+    },
+    "csharp-mobile": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+        "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+        "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+        "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+        "PAIR_RESULT passed=true registered=true deliveries=9 released=true"
+      ],
+      "images": {
+        "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+        "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    },
+    "csharp-forward_plus": {
+      "passed": true,
+      "exit": 0,
+      "trace": [
+        "PAIR_MODE direct counts=[1, 0, 2] cached=true",
+        "PAIR_MODE automatic counts=[1, 1, 1] cached=true",
+        "PAIR_MODE refused counts=[1, 1, 2] cached=true",
+        "PAIR_MODE fallback counts=[1, 1, 2] cached=true",
+        "PAIR_RESULT passed=true registered=true deliveries=9 released=true"
+      ],
+      "images": {
+        "automatic-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "direct-small.png": "fbe33076272427bbef0eaf560a2cf60edacecd8d0216a50bae6297a04089bddc",
+        "refused.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "fallback-small.png": "d715d89204b244ead12e6e3ec3b19c4540cd4a8683bff605a85fac08ae00222c",
+        "fallback.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "automatic.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef",
+        "direct.png": "030e3eeed67678b3fcc1d802d40936faf873854089fe5dc3cb5a30be8b8fa8ef"
+      },
+      "window": "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+    }
+  },
+  "base": "5a3c2de2e9272f50dd6905bab7f632bf476c5ed3",
+  "archive_sha256": "0137eed7d970610f71c24b2f093ef10312735c34463efaf5836894170bf87939",
+  "inputs": {
+    "tools.lock.json": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+    "parity/metal_profile.py": "caa77c700b0307152a88d57924070c5126ad225d2c901cc6cc8edf57c2bfef3f",
+    "parity/editor_preview_pair.py": "3cd53171b1d84c1168c55de751a7796e51c33bd843933f835ae63535a177afd8",
+    "parity/editor-preview-pair/probe.gd": "5c7f9fc0adcff2babb2c50c598b500e6cb134e1ec2d59ed9a104b7ba6c89a367",
+    "parity/csharp-reference/scripts/PreviewPixelsReference.cs": "d0ce556e498467d2225719f63955f08f892e1414283c75cf0a6743deac74aa71",
+    "test-project/scripts/kotlin_preview_generator.kt": "3c8834ec2bc36f289dbe2309a57c5aea4f4861b21e46b4b0726872e9dfb89cba"
+  }
+}

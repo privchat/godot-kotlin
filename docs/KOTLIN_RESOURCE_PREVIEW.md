@@ -1,5 +1,7 @@
 # Kotlin 资源预览
 
+在 Metal 组合中使用 `parity/metal_profile.py --editor-preview` 可加入预览代理，无需测试调度开关。常规组合默认不包含该入口。[双语预览的构建与复验](../logs/development/stable-4.8-preview-pair/README.md)
+
 macOS 可选引擎补丁已在锁定 Godot 4.8-stable 验证无头预览和 Metal 像素。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。
 
 预览工作线程只接触未挂载脚本的原生代理。代理向主线程发送 ID，主线程核对登记的代理仍是同一实例，再读取并调用 Kotlin 生成器。若渲染后端本身在主线程生成，代理直接调用。生成器始终由主线程持有和释放。支持 `_handles`、`_generate` 及 `_generate_from_path`，返回无脚本的原生 `ImageTexture` 或空值。旧 Map 回调收到只读文本快照。声明 PreviewMetadata 的新回调可按下述约束回写。请求尺寸沿用引擎回调签名。回调可生成 CPU 图像，须避免等待渲染器或同步等待预览工作线程。生成器应保持其纹理的工厂所有权凭证至引擎收到返回值，参见测试用例中的释放方式。

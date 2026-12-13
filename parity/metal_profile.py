@@ -30,7 +30,7 @@ PATCHES = (
 )
 
 
-def compose(engine):
+def compose(engine, *, editor_preview=False):
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     if lock["godot_release"] != "4.8-stable":
         raise ValueError("Requalify the Metal profile before changing the release")
@@ -54,6 +54,15 @@ def compose(engine):
         run("read-tree", commit)
         for name in PATCHES:
             run("apply", "--cached", "--whitespace=error-all", str(patches / (name + ".patch")))
+        if editor_preview:
+            from editor_kotlin_preview import PREVIEW_PATCHES
+            for patch in PREVIEW_PATCHES:
+                if "probe" in patch.name:
+                    continue
+                # The third context line is an include added only by the test hooks.
+                context = ["-C2"] if patch.name == "editor-resource-preview-kotlin-default-small.patch" else []
+                run("apply", "--cached", "--whitespace=error-all", *context, str(patch))
+            run("apply", "--cached", "--whitespace=error-all", str(patches / "editor-help-deferred-shutdown.patch"))
         run("diff", "--cached", "--check", commit)
         return run("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv",
                    "--src-prefix=a/", "--dst-prefix=b/", "--abbrev=10", commit)
@@ -63,7 +72,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", type=Path, help="Local clone at the locked upstream commit")
     parser.add_argument("output", type=Path, help="New patch file, must not exist")
+    parser.add_argument("--editor-preview", action="store_true", help="Include preview dispatch without test hooks")
     args = parser.parse_args()
-    patch = compose(args.engine)
+    patch = compose(args.engine, editor_preview=args.editor_preview)
     with args.output.open("xb") as stream:
         stream.write(patch)

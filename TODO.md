@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-07／P0-12 · 编辑器资源预览**。可选 stable 编辑器未启用测试调度，双语在两个 Metal 后端的直接、自动、拒绝和回退路径、缓存与注销均通过。官方无头仅验证注册边界。[28 张读回图和记录](logs/development/stable-4.8-preview-pair/README.md)
+
 - [x] **P0-11／12 · 同源 Metal 引擎与应用交付**。16 个补丁按依赖组合，70 次组合窗口、52 次旧行为窗口与 16 次官方无头对照通过。另验双档应用的点击、快捷键、部分与完整 mip 读回和释放，20 张帧与双语参考一致。[验收与复跑](logs/development/stable-4.8-metal-profile/README.md)
 
 - [x] **P0-09／11／12 · 导出应用菜单动作与 GPU 画面**。可选引擎修复重排后快捷键误触禁用项。Debug 和 Release 的四次后台应用运行通过，12 张完整画面与同后端 Kotlin 和 C# 一致，两档详细导出均未发现名称残留。[验收记录](logs/development/stable-4.8-menu-actions/README.md)

@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- 可选 4.8-stable 编辑器能显示直接生成或自动缩放的资源预览小图，支持生成器拒绝和回退。Metal 双后端的像素与缓存行为已对照 C#。[运行记录](../logs/development/stable-4.8-preview-pair/README.md)
+
 4.8-stable 的正式版构建、目标工作流对照和对应边界见[正式版验收记录](../logs/development/stable-4.8-baseline/README.md)。历史能力仍以各条记录标明的引擎版本和被测提交为准。
 
 - 可用 [Metal 补丁组合工具](../parity/metal_profile.py) 为普通版、Mono 和双档模板生成一致的锁定源码差异。后台应用的菜单操作和二维及数组纹理读回可在同一窗口验收。[GPU 与导出记录](../logs/development/stable-4.8-metal-profile/README.md)
