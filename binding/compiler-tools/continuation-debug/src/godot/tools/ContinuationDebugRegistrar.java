@@ -5691,6 +5691,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
+        private boolean supportedIndexedAccessor(IrSimpleFunction accessor) {
+            if (accessor.isSuspend()) return false;
+            // The snapshot wraps the already-resolved value argument before inlining.
+            // Only scalar indices and a proven script value pass through this path.
+            if (!accessor.isInline()) return true;
+            if (accessor.getModality() != Modality.FINAL || !accessor.getTypeParameters().isEmpty()) return false;
+            var parameters = accessor.getParameters();
+            int end = parameters.size() - (accessor.getName().asString().equals("set") ? 1 : 0);
+            for (int i = 1; i < end; i++) {
+                if (!isDebuggerScalar(parameters.get(i).getType())) return false;
+            }
+            return true;
+        }
+
         private IrCall indexedValueWriteback(IrBlock block) {
             var origin = block.getOrigin();
             if (frameFunction == null || frameFunction.isInline() || scope == null || insidePropertyAccessor ||
@@ -5703,7 +5717,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var writer = setter.getSymbol().getOwner();
             var args = setter.getArguments();
             if (updateReceiverIndex(setter) != 0 || !writer.getReturnType().equals(context.getIrBuiltIns().getUnitType()) ||
-                writer.isInline() || writer.isSuspend() ||
+                !supportedIndexedAccessor(writer) ||
                 !(args.get(valueSlot) instanceof IrCall operation) || operation.getOrigin() != origin) return null;
             var arithmetic = operation.getSymbol().getOwner();
             var operands = operation.getArguments();
@@ -5717,7 +5731,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var file = IrUtilsKt.getFileOrNull(frameFunction);
             if (file == null || IrUtilsKt.getFileOrNull(writer) != file || IrUtilsKt.getFileOrNull(reader) != file ||
                 reader.getParent() != writer.getParent() || !reader.isOperator() ||
-                !reader.getName().asString().equals("get") || reader.isInline() || reader.isSuspend()) return null;
+                !reader.getName().asString().equals("get") || !supportedIndexedAccessor(reader)) return null;
             for (int index = 0; index < valueSlot; index++) {
                 if (!(getter.getArguments().get(index) instanceof IrGetValue read) ||
                     !(args.get(index) instanceof IrGetValue used) || read.getSymbol() != used.getSymbol()) return null;
