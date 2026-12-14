@@ -26,7 +26,7 @@ public partial class XrRateMapReference : XRInterfaceExtension
     // Only the same reader can supersede a declined format query.
     private readonly ConcurrentDictionary<int, Offer> samples = new();
     private Offer replacement, previous;
-    private long checkedReader;
+    private long checkedReader, cancelled;
     private static int Reader => System.Environment.CurrentManagedThreadId;
 
     private Offer Query()
@@ -39,10 +39,15 @@ public partial class XrRateMapReference : XRInterfaceExtension
     private Offer Consume() =>
         samples.TryRemove(Reader, out var saved) ? saved : Volatile.Read(ref current);
 
+    // Only abandon a query on its originating reader. Do not free the RID here.
+    public bool cancel_rate_map_query() => samples.TryRemove(Reader, out _);
+    public long pending_rate_map_queries() => samples.Count;
+    public long worker_cancelled() => Interlocked.Read(ref cancelled);
     public long reader_checked() => Interlocked.Read(ref checkedReader);
 
     public void publish_on_query(long formatCode, Rid offered)
     {
+        Interlocked.Exchange(ref cancelled, 0);
         Interlocked.Exchange(ref checkedReader, 0);
         Volatile.Write(ref previous, null);
         Volatile.Write(ref replacement, new Offer((VrsTextureFormat)formatCode, offered));
@@ -71,12 +76,21 @@ public partial class XrRateMapReference : XRInterfaceExtension
             int owner = Reader;
             var writer = new Thread(() =>
             {
-                Query();
-                Volatile.Write(ref current, next);
-                Query();
-                if (ReferenceEquals(Consume(), next) && Reader != owner
-                    && samples.Count == 1 && samples.ContainsKey(owner))
-                    Interlocked.Exchange(ref checkedReader, 1);
+                try
+                {
+                    Query();
+                    Volatile.Write(ref current, next);
+                    Query();
+                    if (ReferenceEquals(Consume(), next) && Reader != owner
+                        && samples.Count == 1 && samples.ContainsKey(owner))
+                        Interlocked.Exchange(ref checkedReader, 1);
+                    Query();
+                }
+                finally
+                {
+                    if (cancel_rate_map_query() && !cancel_rate_map_query())
+                        Interlocked.Exchange(ref cancelled, 1);
+                }
             });
             writer.Start();
             writer.Join();

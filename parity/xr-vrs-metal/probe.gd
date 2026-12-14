@@ -125,6 +125,27 @@ func check_callback(adapter: XRInterfaceExtension, expected: bool) -> void:
 	require(caller == (allocation_thread if expected else 0), "unexpected callback thread")
 	callback_checks += 1
 
+# Stop new format callbacks before withdrawing a rejected query. This is a
+# borrowed RID, so the device owner alone is responsible for its lifetime.
+func cancel_on_reader(adapter: XRInterfaceExtension, rd: RenderingDevice) -> void:
+	require(OS.get_thread_caller_id() == allocation_thread, "cancellation thread")
+	require(adapter.call("cancel_rate_map_query"), "no query to cancel")
+	require(not adapter.call("cancel_rate_map_query"), "double cancellation")
+	require(rd.texture_is_valid(variable) and rd.texture_is_valid(uniform), "cancellation freed map")
+
+func withdraw_declined(adapter: XRInterfaceExtension, rd: RenderingDevice, separate: bool, phase: String) -> void:
+	viewport.vrs_mode = Viewport.VRS_DISABLED
+	RenderingServer.force_sync()
+	var before: int = adapter.call("pending_rate_map_queries")
+	if separate:
+		require(not adapter.call("cancel_rate_map_query"), "foreign reader cancelled")
+	RenderingServer.call_on_render_thread(cancel_on_reader.bind(adapter, rd))
+	RenderingServer.force_sync()
+	var after: int = adapter.call("pending_rate_map_queries")
+	require(before == 1 and after == 0 and adapter.call("texture_calls") == 0, "reader cancellation")
+	print("XR_VRS_CANCEL phase=", phase, " before=", before, " after=", after, " passed=", not failed)
+	viewport.vrs_mode = Viewport.VRS_XR
+
 func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> void:
 	var separate := "--separate" in OS.get_cmdline_user_args()
 	var main_thread := OS.get_thread_caller_id()
@@ -147,6 +168,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		check_callback(adapter, true)
 		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") == 0, "wrong format dispatch")
 		require(declined == baseline, "wrong format changed pixels")
+		withdraw_declined(adapter, rd, separate, "rejected")
 
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
 		var full_rate := await capture("full-rate")
@@ -170,11 +192,15 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		var independent: bool = adapter.call("reader_checked") == 1
 		require(independent, "shared reader slot")
 		print("XR_VRS_READERS isolated=", independent, " handoffs=", paired)
+		var cancelled: bool = adapter.call("worker_cancelled") == 1
+		require(cancelled, "worker exited with query")
+		print("XR_VRS_WORKER_CANCEL completed=", cancelled)
 		var declined_calls: int = adapter.call("texture_calls")
 		var queried: bool = adapter.call("format_calls") > 0 and adapter.call("callback_thread") == allocation_thread
 		require(paired == 1 and declined_calls == 0 and queried and after == baseline, "torn rate map publication")
 		print("XR_VRS_PUBLICATION paired=", paired, " declined_calls=", declined_calls,
 			" queried=", queried, " fallback=", after == baseline)
+		withdraw_declined(adapter, rd, separate, "published")
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
 		var recovered := await capture("recovered")
 		require(recovered == half_rate and adapter.call("texture_calls") > 0, "stale rate map after refusal")
@@ -192,6 +218,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		check_callback(adapter, false)
 		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, "detached dispatch")
 		require(detached == baseline, "detached interface changed pixels")
+		require(adapter.call("pending_rate_map_queries") == 0, "reader retained after detach")
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_UNIFIED, RID())
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		viewport.get_parent().free()

@@ -244,7 +244,11 @@ def xr_rotations(output):
     return True
 
 
-def xr_threads(output, thread, *, require_readers=True):
+def xr_threads(output, thread, *, require_readers=True, require_cancel=True):
+    if require_cancel and (prefixed(output, "XR_VRS_CANCEL ") != [
+            f"XR_VRS_CANCEL phase={phase} before=1 after=0 passed=true" for phase in ("rejected", "published")]
+            or prefixed(output, "XR_VRS_WORKER_CANCEL ") != ["XR_VRS_WORKER_CANCEL completed=true"]):
+        return False
     if require_readers and prefixed(output, "XR_VRS_READERS ") != ["XR_VRS_READERS isolated=true handoffs=1"]:
         return False
     rows = re.findall(r"^XR_VRS_THREADS main=(\d+) allocate=(\d+) checks=6 release=(\d+) "

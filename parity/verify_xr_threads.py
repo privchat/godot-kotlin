@@ -7,6 +7,7 @@ import sys
 from zipfile import Path as ZipPath, ZipFile
 
 from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, XR_RATE_MAP_FRAMES, xr_threads
+from media_products import scene_name
 from verify_interactions import OBSERVED, require
 from verify_media_matrix import clean, verify_apps, verify_pair
 from verify_render_panels import sample
@@ -17,7 +18,8 @@ def check_archive(directory):
     root = Path(__file__).resolve().parents[1]
     lock = json.loads((root / "tools.lock.json").read_text())
     case = "xr-vrs-metal"
-    readers = directory.name == "stable-4.8-xr-readers"
+    cancel = directory.name == "stable-4.8-xr-cancel"
+    readers = cancel or directory.name == "stable-4.8-xr-readers"
     legacy = directory.name == "stable-4.8-xr-thread"
     publication = directory.name in ("stable-4.8-xr-publication", "stable-4.8-worker-debug")
     steps = XR_ORIGINAL_FRAMES if legacy else (XR_PUBLICATION_FRAMES if publication else XR_RATE_MAP_FRAMES)
@@ -42,14 +44,14 @@ def check_archive(directory):
             require(ref["kotlin_dylib_sha256"] == products["debug"]["deployed_sha256"], thread)
             for lang, digest in inputs["editors"].items():
                 raw = (folder / (lang + ".log")).read_text()
-                require(ref["binary_sha256"][lang] == digest and xr_threads(raw, thread, require_readers=readers), lang)
+                require(ref["binary_sha256"][lang] == digest and xr_threads(raw, thread, require_readers=readers, require_cancel=cancel), lang)
             verify_apps(apps, products, ref, legacy_xr=legacy, publication_only=publication)
             for variant in products:
                 prefix = f"{variant}-{case}-{name}"
                 output = (apps / (prefix + "-app.log")).read_text()
                 if "PROBE_CLEANUP scene=" not in output:
                     output = (apps / (prefix + "-engine.log")).read_text()
-                require(xr_threads(output, thread, require_readers=readers), prefix)
+                require(xr_threads(output, thread, require_readers=readers, require_cancel=cancel), prefix)
                 if not legacy and not publication:
                     for step in steps:
                         data = windows.read(f"apps/{prefix}/{step}.png")
@@ -78,6 +80,25 @@ def check_archive(directory):
             for step, hashes in signature.items():
                 data = windows.read(f"negative/csharp/{step}.png")
                 require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
+            if cancel:
+                require(log.count("XR_VRS_FAILURE foreign reader cancelled") == 2, "reader affinity")
+                abandoned = json.loads(windows.read("abandoned/result.json"))
+                raw = windows.read("abandoned/csharp.log").decode()
+                require(not abandoned["passed"] and abandoned["render_thread"] == "separate"
+                        and abandoned["binary_sha256"] == ref["binary_sha256"]
+                        and abandoned["kotlin_dylib_sha256"] == ref["kotlin_dylib_sha256"]
+                        and abandoned["runs"]["kotlin"]["passed"]
+                        and abandoned["runs"]["csharp"]["exit"] == 1
+                        and OBSERVED.replace("child_exit=0", "child_exit=1") in raw
+                        and "XR_VRS_READERS isolated=true handoffs=1" in raw
+                        and "XR_VRS_FAILURE worker exited with query" in raw
+                        and "XR_VRS_WORKER_CANCEL completed=false" in raw
+                        and "XR_VRS_CANCEL phase=published before=2 after=1 passed=false" in raw
+                        and "XR_VRS_FAILURE reader retained after detach" in raw
+                        and raw.strip().endswith("[exit 1]"), "unwithdrawn worker query")
+                for step, hashes in signature.items():
+                    data = windows.read(f"abandoned/csharp/{step}.png")
+                    require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
             if not publication:
                 late = json.loads(windows.read("late/result.json"))
                 require(not late["passed"] and late["render_thread"] == "separate"
@@ -93,11 +114,20 @@ def check_archive(directory):
                         require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
             for variant in ("build", "build-release"):
                 require(official.read(variant + ".log").rstrip().endswith(b"DEVELOPMENT_EXIT_CODE=0"), variant)
-            for status, rc in (("staged", 0), ("reject", 1)):
-                base = f"router/{case}-{status}"
-                require(windows.read(base + ".log").decode().strip().endswith(f"[exit {rc}]")
-                        and json.loads(windows.read(base + ".json")) ==
-                        dict(clean("xr_vrs_metal_probe"), failures=rc), base)
+            routes = (case, "render-texture", "surface-material", "animation-blank",
+                      "compositor-callback", "tooltip") if cancel else (case,)
+            for route in routes:
+                scene = scene_name(route)
+                for status, rc in (("staged", 0), ("reject", 1)):
+                    path = f"router/{route}-{status}"
+                    raw = windows.read(path + ".log").decode()
+                    require(raw.strip().endswith(f"[exit {rc}]")
+                            and json.loads(windows.read(path + ".json")) ==
+                            dict(clean(scene), failures=rc), path)
+                    if cancel:
+                        require("--headless" in raw and ("--require-rendering-device" in raw) == bool(rc)
+                                and f"PROBE_REQUEST channel=argv scene={scene}" in raw
+                                and f"PROBE_CLEANUP scene={scene} failures={rc}" in raw, path)
         if readers:
             for case, arg in (("implicit", "it"), ("named", "input"), ("trailing", "input")):
                 verify_ir(official.read(f"worker-debug/{case}.ir").decode(), arg)
@@ -130,6 +160,9 @@ def check_archive(directory):
                         and f"PROBE_CLEANUP scene={scene} failures=0" in re.sub(r"\[godot-kotlin\][^\n]*\n", "", raw), scene)
         require(exports[0]["pck_sha256"] == exports[1]["pck_sha256"]
                 and exports[0]["project_state"] == exports[1]["project_state"], "official project")
+        if cancel:
+            require(exports[1]["cross_variant_checks"] ==
+                    "both variants exported from the current build and the current project", "stale comparison")
         for tag in ("macos", "macos-release"):
             refused = official.read(tag + "-export-without-library.log").decode()
             require("libNOT_BUILT_kotlin_binding.dylib" in refused and "Can't open" in refused, tag)
@@ -138,6 +171,7 @@ def check_archive(directory):
         for path in ("binding/src/scripts/kotlin", "test-project/scripts"):
             # Historical scripts at 0fa6bab30 and 407243910 predate the multiline worker regression.
             digest = {
+                "stable-4.8-xr-readers": "ffcc9c1e99410061d51bbb1e8d7b4022dfdf9323e2a042ced01f685d753bd571",
                 "stable-4.8-worker-debug": "19876b852f4c4483f47f1018a1472df72cdc98f64b5db12b17ca25db6a4356b1",
                 "stable-4.8-xr-retirement": "19876b852f4c4483f47f1018a1472df72cdc98f64b5db12b17ca25db6a4356b1",
                 "stable-4.8-xr-thread": "ee14cdec4dae1fbfb6f74287ab442e4c9c9a234189d5677fc23d305b1334ddb0",

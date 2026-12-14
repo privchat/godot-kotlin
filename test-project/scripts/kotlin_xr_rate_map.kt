@@ -33,6 +33,7 @@ internal class RateMapState {
     // A rejected format may have no handoff. Supersede only this reader's
     // previous query. Never hold a lock across a callback or a Worker join.
     private val samples = AtomicReference<Map<Int, RateMapOffer>>(emptyMap())
+    private val cancelled = AtomicLong(0)
     private val checked = AtomicLong(0)
     private val replacement = AtomicReference<RateMapOffer?>(null)
     private val previous = AtomicReference<RateMapOffer?>(null)
@@ -40,6 +41,7 @@ internal class RateMapState {
 
     fun arm(next: RateMapOffer) {
         previous.store(null)
+        cancelled.store(0)
         checked.store(0)
         published.store(0)
         replacement.store(next)
@@ -69,10 +71,18 @@ internal class RateMapState {
         val worker = Worker.start()
         try {
             val writer = worker.execute(TransferMode.SAFE, { Pair(this, next) }) { pair ->
-                pair.first.query()
-                pair.first.store(pair.second)
-                pair.first.query()
-                if (pair.first.consume() === pair.second) Worker.current.id else -1
+                val state = pair.first
+                try {
+                    state.query()
+                    state.store(pair.second)
+                    state.query()
+                    val matched = state.consume() === pair.second
+                    // Simulate one final declined query before reader shutdown.
+                    state.query()
+                    if (matched) Worker.current.id else -1
+                } finally {
+                    if (state.cancel() && !state.cancel()) state.cancelled.store(1)
+                }
             }.result
             if (writer != -1 && writer != reader && load() === next) {
                 published.store(1)
@@ -85,11 +95,19 @@ internal class RateMapState {
 
     fun readerChecked(): Long = checked.load()
 
-    fun consume(): RateMapOffer {
+    fun workerCancelled(): Long = cancelled.load()
+    fun outstanding(): Long = samples.load().size.toLong()
+
+    // Called on the querying reader when no texture callback will follow.
+    // Forget only its borrowed reference. The GPU owner retires RIDs separately.
+    fun cancel(): Boolean = takeSample() != null
+    fun consume(): RateMapOffer = takeSample() ?: load()
+
+    private fun takeSample(): RateMapOffer? {
         val id = Worker.current.id
         while (true) {
             val prior = samples.load()
-            val saved = prior[id] ?: return load()
+            val saved = prior[id] ?: return null
             if (samples.compareAndSet(prior, prior - id)) return saved
         }
     }
@@ -112,6 +130,9 @@ class KotlinXrRateMap : XRInterfaceExtension() {
         current.arm(RateMapOffer(XRInterface.VRSTextureFormat(formatCode), offered))
     }
 
+    fun cancel_rate_map_query(): Boolean = current.cancel()
+    fun pending_rate_map_queries(): Long = current.outstanding()
+    fun worker_cancelled(): Long = current.workerCancelled()
     fun reader_checked(): Long = current.readerChecked()
     fun paired_handoffs(): Long = current.paired()
     fun format_calls(): Long = current.load().queries.load()

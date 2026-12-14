@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · XR 查询撤销**。在确定不再取纹理时，示例允许原读者调用 `cancel_rate_map_query()` 撤销未交付的快照，不影响其他读者或释放 GPU 纹理。工作线程在退出前清理，渲染线程需先停止新查询并同步。[使用边界和双档验收](../logs/development/stable-4.8-xr-cancel/README.md)
+
 - **4.8-stable · 可选引擎的运行时提示刷新**。指针静止时刷新父控件提示，子控件可接管同文案提示、恢复继承或隐藏。折叠标题移出指针后释放旧弹窗。官方发行版仍有残留。[双语与双档窗口证据](../logs/development/stable-4.8-control-hover/README.md)
 
 - **4.8-stable · XR 查询快照**。Kotlin 与 C# 示例按读者保存格式查询时的纹理，工作线程更新配置并取走自己的快照后，渲染线程仍取得原纹理。覆盖单个真实渲染读者与一个只访问托管状态的读者。[适用范围与反例](../logs/development/stable-4.8-xr-readers/README.md)
