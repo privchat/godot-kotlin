@@ -27,17 +27,20 @@ internal class RateMapOffer(val format: XRInterface.VRSTextureFormat, val textur
     }
 }
 
+@OptIn(ObsoleteWorkersApi::class)
 internal class RateMapState {
     private val offer = AtomicReference(RateMapOffer(XRInterface.VRSTextureFormat.UNIFIED, RID(0L)))
-    // Forward Mobile has one render reader. Another format query supersedes
-    // a declined format, which receives no texture callback.
-    private val sampled = AtomicReference<RateMapOffer?>(null)
+    // A rejected format may have no handoff. Supersede only this reader's
+    // previous query. Never hold a lock across a callback or a Worker join.
+    private val samples = AtomicReference<Map<Int, RateMapOffer>>(emptyMap())
+    private val checked = AtomicLong(0)
     private val replacement = AtomicReference<RateMapOffer?>(null)
     private val previous = AtomicReference<RateMapOffer?>(null)
     private val published = AtomicLong(0)
 
     fun arm(next: RateMapOffer) {
         previous.store(null)
+        checked.store(0)
         published.store(0)
         replacement.store(next)
     }
@@ -46,7 +49,11 @@ internal class RateMapState {
 
     fun query(): RateMapOffer {
         val snapshot = load()
-        sampled.store(snapshot)
+        val id = Worker.current.id
+        while (true) {
+            val prior = samples.load()
+            if (samples.compareAndSet(prior, prior + (id to snapshot))) break
+        }
         val next = replacement.exchange(null)
         if (next != null) {
             previous.store(snapshot)
@@ -57,22 +64,35 @@ internal class RateMapState {
 
     // Test-only interleaving. The worker touches managed state only, never
     // Godot objects or device resources. Normal draws never start a worker.
-    @OptIn(ObsoleteWorkersApi::class)
     private fun publishDuringQuery(next: RateMapOffer) {
         val reader = Worker.current.id
         val worker = Worker.start()
         try {
-            val writer = worker.execute(TransferMode.SAFE, { Pair(offer, next) }) { pair ->
+            val writer = worker.execute(TransferMode.SAFE, { Pair(this, next) }) { pair ->
+                pair.first.query()
                 pair.first.store(pair.second)
-                Worker.current.id
+                pair.first.query()
+                if (pair.first.consume() === pair.second) Worker.current.id else -1
             }.result
-            if (writer != reader && load() === next) published.store(1)
+            if (writer != -1 && writer != reader && load() === next) {
+                published.store(1)
+                if (samples.load().keys == setOf(reader)) checked.store(1)
+            }
         } finally {
             worker.requestTermination().result
         }
     }
 
-    fun consume(): RateMapOffer = sampled.exchange(null) ?: load()
+    fun readerChecked(): Long = checked.load()
+
+    fun consume(): RateMapOffer {
+        val id = Worker.current.id
+        while (true) {
+            val prior = samples.load()
+            val saved = prior[id] ?: return load()
+            if (samples.compareAndSet(prior, prior - id)) return saved
+        }
+    }
     fun load(): RateMapOffer = offer.load()
     fun store(next: RateMapOffer) = offer.store(next)
 }
@@ -92,6 +112,7 @@ class KotlinXrRateMap : XRInterfaceExtension() {
         current.arm(RateMapOffer(XRInterface.VRSTextureFormat(formatCode), offered))
     }
 
+    fun reader_checked(): Long = current.readerChecked()
     fun paired_handoffs(): Long = current.paired()
     fun format_calls(): Long = current.load().queries.load()
     fun texture_calls(): Long = current.load().handoffs.load()

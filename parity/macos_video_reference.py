@@ -242,7 +242,9 @@ def xr_rotations(output):
     return True
 
 
-def xr_threads(output, thread):
+def xr_threads(output, thread, *, require_readers=True):
+    if require_readers and prefixed(output, "XR_VRS_READERS ") != ["XR_VRS_READERS isolated=true handoffs=1"]:
+        return False
     rows = re.findall(r"^XR_VRS_THREADS main=(\d+) allocate=(\d+) checks=6 release=(\d+) "
                       r"separate=(true|false) passed=true$", output, re.M)
     if len(rows) != 1:

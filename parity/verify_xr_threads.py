@@ -10,12 +10,14 @@ from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, XR_
 from verify_interactions import OBSERVED, require
 from verify_media_matrix import clean, verify_apps, verify_pair
 from verify_render_panels import sample
+from check_worker_debug import verify_ir
 
 
 def check_archive(directory):
     root = Path(__file__).resolve().parents[1]
     lock = json.loads((root / "tools.lock.json").read_text())
     case = "xr-vrs-metal"
+    readers = directory.name == "stable-4.8-xr-readers"
     legacy = directory.name == "stable-4.8-xr-thread"
     publication = directory.name in ("stable-4.8-xr-publication", "stable-4.8-worker-debug")
     steps = XR_ORIGINAL_FRAMES if legacy else (XR_PUBLICATION_FRAMES if publication else XR_RATE_MAP_FRAMES)
@@ -39,14 +41,15 @@ def check_archive(directory):
                               steps=steps, check_pixels=sample)
             require(ref["kotlin_dylib_sha256"] == products["debug"]["deployed_sha256"], thread)
             for lang, digest in inputs["editors"].items():
-                require(ref["binary_sha256"][lang] == digest and xr_threads((folder / (lang + ".log")).read_text(), thread), lang)
+                raw = (folder / (lang + ".log")).read_text()
+                require(ref["binary_sha256"][lang] == digest and xr_threads(raw, thread, require_readers=readers), lang)
             verify_apps(apps, products, ref, legacy_xr=legacy, publication_only=publication)
             for variant in products:
                 prefix = f"{variant}-{case}-{name}"
                 output = (apps / (prefix + "-app.log")).read_text()
                 if "PROBE_CLEANUP scene=" not in output:
                     output = (apps / (prefix + "-engine.log")).read_text()
-                require(xr_threads(output, thread), prefix)
+                require(xr_threads(output, thread, require_readers=readers), prefix)
                 if not legacy and not publication:
                     for step in steps:
                         data = windows.read(f"apps/{prefix}/{step}.png")
@@ -67,6 +70,11 @@ def check_archive(directory):
                     and "XR_VRS_FAILURE torn rate map publication" in log
                     and "XR_VRS_PUBLICATION paired=0 declined_calls=1 queried=true fallback=true" in log
                     and log.strip().endswith("[exit 1]"), "missing regression control")
+            if readers:
+                require("XR_VRS_FAILURE shared reader slot" in log
+                        and "XR_VRS_READERS isolated=false handoffs=0" in log
+                        and mutant["runs"]["kotlin"]["passed"] and OBSERVED in windows.read("negative/kotlin.log").decode(),
+                        "shared-slot control")
             for step, hashes in signature.items():
                 data = windows.read(f"negative/csharp/{step}.png")
                 require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
@@ -90,6 +98,13 @@ def check_archive(directory):
                 require(windows.read(base + ".log").decode().strip().endswith(f"[exit {rc}]")
                         and json.loads(windows.read(base + ".json")) ==
                         dict(clean("xr_vrs_metal_probe"), failures=rc), base)
+        if readers:
+            for case, arg in (("implicit", "it"), ("named", "input"), ("trailing", "input")):
+                verify_ir(official.read(f"worker-debug/{case}.ir").decode(), arg)
+                require(official.read(f"worker-debug/{case}.log").strip().endswith(b"EXIT=0"), case)
+            refusal = official.read("worker-debug/captured.log")
+            require(b"Worker.execute must take an unbound" in refusal and b": outer" in refusal
+                    and b"godotFrameToken" not in refusal and refusal.strip().endswith(b"EXIT=1"), "captured")
         native = json.loads(official.read("native-only.json"))
         require(set(native["linked"]) == set(products) and len(native) == 11, "native-only")
         for key in native.keys() - {"linked"}:
@@ -123,6 +138,8 @@ def check_archive(directory):
         for path in ("binding/src/scripts/kotlin", "test-project/scripts"):
             # Historical scripts at 0fa6bab30 and 407243910 predate the multiline worker regression.
             digest = {
+                "stable-4.8-worker-debug": "19876b852f4c4483f47f1018a1472df72cdc98f64b5db12b17ca25db6a4356b1",
+                "stable-4.8-xr-retirement": "19876b852f4c4483f47f1018a1472df72cdc98f64b5db12b17ca25db6a4356b1",
                 "stable-4.8-xr-thread": "ee14cdec4dae1fbfb6f74287ab442e4c9c9a234189d5677fc23d305b1334ddb0",
                 "stable-4.8-xr-publication": "b31cae58766a7291d783ff894b15eb5ce2844c5ddbd8e006c35e66b69cb3d4b4",
             }.get(directory.name) or hashlib.sha256((root / path / "kotlin_xr_rate_map.kt").read_bytes()).hexdigest()

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Threading;
 using Godot;
 
@@ -22,11 +23,27 @@ public partial class XrRateMapReference : XRInterfaceExtension
     }
 
     private Offer current = new(default, default);
-    // One render reader. A rejected query may have no matching handoff.
-    private Offer sampled, replacement, previous;
+    // Only the same reader can supersede a declined format query.
+    private readonly ConcurrentDictionary<int, Offer> samples = new();
+    private Offer replacement, previous;
+    private long checkedReader;
+    private static int Reader => System.Environment.CurrentManagedThreadId;
+
+    private Offer Query()
+    {
+        var snapshot = Volatile.Read(ref current);
+        samples[Reader] = snapshot;
+        return snapshot;
+    }
+
+    private Offer Consume() =>
+        samples.TryRemove(Reader, out var saved) ? saved : Volatile.Read(ref current);
+
+    public long reader_checked() => Interlocked.Read(ref checkedReader);
 
     public void publish_on_query(long formatCode, Rid offered)
     {
+        Interlocked.Exchange(ref checkedReader, 0);
         Volatile.Write(ref previous, null);
         Volatile.Write(ref replacement, new Offer((VrsTextureFormat)formatCode, offered));
     }
@@ -46,13 +63,21 @@ public partial class XrRateMapReference : XRInterfaceExtension
 
     public override VrsTextureFormat _GetVrsTextureFormat()
     {
-        var offer = Volatile.Read(ref current);
-        Volatile.Write(ref sampled, offer);
+        var offer = Query();
         var next = Interlocked.Exchange(ref replacement, null);
         if (next != null)
         {
             // Test-only writer. It never calls Godot or releases a RID.
-            var writer = new Thread(() => Volatile.Write(ref current, next));
+            int owner = Reader;
+            var writer = new Thread(() =>
+            {
+                Query();
+                Volatile.Write(ref current, next);
+                Query();
+                if (ReferenceEquals(Consume(), next) && Reader != owner
+                    && samples.Count == 1 && samples.ContainsKey(owner))
+                    Interlocked.Exchange(ref checkedReader, 1);
+            });
             writer.Start();
             writer.Join();
             if (ReferenceEquals(next, Volatile.Read(ref current)))
@@ -64,7 +89,7 @@ public partial class XrRateMapReference : XRInterfaceExtension
 
     public override Rid _GetVrsTexture()
     {
-        var offer = Interlocked.Exchange(ref sampled, null) ?? Volatile.Read(ref current);
+        var offer = Consume();
         offer.Record(ref offer.Handoffs);
         return offer.Texture;
     }

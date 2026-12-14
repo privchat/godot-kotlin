@@ -167,6 +167,9 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		adapter.call("publish_on_query", XRInterface.XR_VRS_TEXTURE_FORMAT_FRAGMENT_DENSITY_MAP, uniform)
 		var after := await capture("after-publication")
 		var paired: int = adapter.call("paired_handoffs")
+		var independent: bool = adapter.call("reader_checked") == 1
+		require(independent, "shared reader slot")
+		print("XR_VRS_READERS isolated=", independent, " handoffs=", paired)
 		var declined_calls: int = adapter.call("texture_calls")
 		var queried: bool = adapter.call("format_calls") > 0 and adapter.call("callback_thread") == allocation_thread
 		require(paired == 1 and declined_calls == 0 and queried and after == baseline, "torn rate map publication")
