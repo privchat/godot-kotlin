@@ -5267,6 +5267,7 @@ class DebugField(val name: String, val type: String, val line: Int, val accessor
  * `toString()`), so a field with an inferred or unconvertible type still gets a member row.
  */
 val DYNAMIC_DEBUG_TYPE = "<dynamic>"
+val COMPUTED_DEBUG_TYPE = "<computed>"
 
 /** Matrix 5.5 (P5-115) — a `by lazy` field, read through `godot.binding.DebugLazy.peek` (never initialized by reading). */
 val LAZY_DEBUG_TYPE = "<lazy>"
@@ -5362,6 +5363,10 @@ fun readDebugField(c: Cursor): DebugField? {
         }
         return DebugField(name, LAZY_DEBUG_TYPE, keyword.line)
     }
+    // A computed getter can mutate game state while the debugger enumerates members.
+    if (type != null && index + 1 < c.end && c.toks[index].text == "get" &&
+        c.toks[index + 1].text == "(" && type.removeSuffix("?") !in debugFieldConversions &&
+        debugExportShape(type) == null) return DebugField(name, COMPUTED_DEBUG_TYPE, keyword.line)
     if (type == null) {
         if (index >= c.end || c.toks[index].kind != TokKind.PUNCT || c.toks[index].text != "=") return null
         val literal = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end } ?: return null
@@ -8853,8 +8858,10 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         // Matrix 5.5 — named after the class too, so a parent's and a child's private `x` stay apart.
                         val accessor = "kotlinDebug_${shape.className}_${field.name}"
                         debugFields.add(DebugField(field.name, field.type, field.line, accessor))
-                        privateDebugEdits.getOrPut(fileName) { mutableListOf() }
-                            .add(SourceEdit(file.tokens[shape.bodyEnd].start, 0, "internal fun $accessor() = ${field.name}; "))
+                        // A file-private dynamic type cannot appear in the internal bridge signature.
+                        val result = if (field.type == DYNAMIC_DEBUG_TYPE) ": Any?" else ""
+                        if (field.type != COMPUTED_DEBUG_TYPE) privateDebugEdits.getOrPut(fileName) { mutableListOf() }
+                            .add(SourceEdit(file.tokens[shape.bodyEnd].start, 0, "internal fun $accessor()$result = ${field.name}; "))
                     }
                     body.pos++
                     body.skipMember()
@@ -10426,6 +10433,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    DynamicDebugValue(\"<delegated value>\")")
         } else if (field.type == LAZY_DEBUG_TYPE) {
             line("    DynamicDebugValue(godot.binding.DebugLazy.peek((state as $holder).user, \"${field.name}\"))")
+        } else if (field.type == COMPUTED_DEBUG_TYPE) {
+            line("    DynamicDebugValue(\"<computed property>\")")
         } else if (field.type == DYNAMIC_DEBUG_TYPE) {
             // P5-114 — read at run time; a read that throws becomes the exception's name, never a crash in a break.
             line("    DynamicDebugValue(runCatching<Any?> { $read }.getOrElse { \"<\" + (it::class.simpleName ?: \"error\") + \">\" })")

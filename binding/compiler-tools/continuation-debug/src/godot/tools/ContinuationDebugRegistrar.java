@@ -1121,7 +1121,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // A proven script value still stays in Kotlin. Keep the parameter's author
                 // name without retaining the object or invoking its getters or toString.
                 formals.add(isDebuggerScalar(argument.getType()) ? boxedAccessorValue(argument, o) :
-                    memberAssignment || privateValueArithmetic ? arithmeticArgumentLabel(argument, o) :
+                    memberAssignment || privateValueArithmetic ? scriptArgumentLabel(argument, o) :
                     IrConstImpl.Companion.string(o, o, types.getStringType(), "<not available>"));
             }
             var arrayType = beginMemberOperator.getOwner().getParameters().get(4).getType();
@@ -1133,6 +1133,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         // The runtime verifies the active script receiver and suppresses debugger reads
         // before pushing a new frame. Visibility does not affect either check.
+        private boolean scriptAccessorValue(IrType type, IrSimpleFunction accessor) {
+            return isScriptValue(IrTypesKt.makeNotNull(type), accessor, ValueRole.OPERAND);
+        }
+
         private AccessorFrame accessorFrame(IrFunction function, IrBody body) {
             if (!(function instanceof IrSimpleFunction accessor) ||
                 accessor.getCorrespondingPropertySymbol() == null || !(body instanceof IrBlockBody block) ||
@@ -1149,7 +1153,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (accessor.isSuspend() ||
                         !(isAccessorMathType(extension.getType()) || isDetachedObjectArgument(extension.getType()) ||
                             isDetachedContainerArgument(extension.getType()) ||
-                            isDetachedGodotValueType(extension.getType()))) return null;
+                            isDetachedGodotValueType(extension.getType()) || scriptAccessorValue(extension.getType(), accessor))) return null;
                     // The extension is a debugger local. The dispatch receiver still owns the frame.
                     valueReceiver = extension;
                 }
@@ -1166,7 +1170,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean getter = property.getGetter() == accessor;
             var argument = property.getSetter() != accessor ? null : accessor.getParameters().stream()
                 .filter(it -> it.getKind() == IrParameterKind.Regular && !it.getName().isSpecial() &&
-                    it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() && isAccessorArgumentType(it.getType()))
+                    it.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() &&
+                    (isAccessorArgumentType(it.getType()) || scriptAccessorValue(it.getType(), accessor)))
                 .findFirst().orElse(null);
             boolean inlineAccessor = accessor.isInline();
             boolean inlineMainThreadOnly = false;
@@ -1181,7 +1186,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     (visibility == DescriptorVisibilities.PUBLIC || visibility == DescriptorVisibilities.INTERNAL ||
                         visibility == DescriptorVisibilities.PROTECTED);
                 if (accessor.isSuspend() || !authoredVisibility ||
-                    authoredType == null || (!inlineMainThreadOnly && !isDebuggerScalar(authoredType)) ||
+                    authoredType == null || (!inlineMainThreadOnly && !isDebuggerScalar(authoredType) &&
+                        !scriptAccessorValue(authoredType, accessor)) ||
                     (!getter && !accessor.getReturnType().equals(context.getIrBuiltIns().getUnitType()))) return null;
             }
             int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
@@ -1336,6 +1342,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrConstKind.Int.INSTANCE, frame.start().line() + 1));
         }
 
+        private IrExpression accessorSnapshot(IrValueParameter parameter, int offset) {
+            if (parameter != null && parameter.getParent() instanceof IrSimpleFunction accessor &&
+                scriptAccessorValue(parameter.getType(), accessor)) return scriptArgumentLabel(parameter, offset);
+            return boxedAccessorValue(parameter, offset);
+        }
+
         private void wrapAccessor(IrBlockBody body, AccessorFrame frame) {
             var types = context.getIrBuiltIns();
             int o = frame.start().offset();
@@ -1350,11 +1362,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = argument == null ? IrConstImpl.Companion.constNull(o, o, stringType) :
                 IrConstImpl.Companion.string(o, o, types.getStringType(), argument.getName().asString());
             begin.getArguments().set(4, name);
-            begin.getArguments().set(5, boxedAccessorValue(argument, o));
+            begin.getArguments().set(5, accessorSnapshot(argument, o));
             var valueReceiver = frame.valueReceiver();
             begin.getArguments().set(6, BuildersKt.IrConstImpl(o, o, types.getBooleanType(),
                 IrConstKind.Boolean.INSTANCE, valueReceiver != null));
-            begin.getArguments().set(7, boxedAccessorValue(valueReceiver, o));
+            begin.getArguments().set(7, accessorSnapshot(valueReceiver, o));
             begin.getArguments().set(8, BuildersKt.IrConstImpl(o, o, types.getBooleanType(),
                 IrConstKind.Boolean.INSTANCE, frame.mainThreadOnly()));
             begin.getArguments().set(9, BuildersKt.IrConstImpl(o, o, types.getIntType(),
@@ -1390,7 +1402,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         // Use only the final outer class name, even for star projections. Never pass an
         // authored object to the debug frame, even transiently during stepping.
-        private IrExpression arithmeticArgumentLabel(IrValueParameter parameter, int o) {
+        private IrExpression scriptArgumentLabel(IrValueParameter parameter, int o) {
             var types = context.getIrBuiltIns();
             var type = parameter.getType();
             if (type instanceof IrSimpleType simple && simple.getClassifier() instanceof IrTypeParameterSymbol) {
