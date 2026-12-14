@@ -149,6 +149,13 @@ internal fun beginDebugDirectMethod(
 private fun authoredScalarArguments(formals: Array<out Any?>): List<Pair<String, Any?>> =
     (formals.indices step 2).map { index -> (formals[index] as String) to formals[index + 1] }
 
+// A direct T may carry any user object. Only immutable scalars cross into
+// authoredArguments. Never dispatch formatting, equality or collection access.
+internal fun snapshotDebugOperatorOperand(value: Any?): Any? = when (value) {
+    null, is Boolean, is Char, is Byte, is Short, is Int, is Long, is Float, is Double, is String -> value
+    else -> value::class.simpleName?.let { "<$it>" } ?: "<Kotlin value>"
+}
+
 internal fun beginDebugMemberOperator(
     receiver: Any?,
     source: String,

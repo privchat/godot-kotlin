@@ -985,13 +985,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         // Entry, caller mapping and indexed refresh all pass through privateMemberOperator.
-        // Only the outer script class is displayed. Never box an erased T directly.
+        private boolean directMethodOperand(IrSimpleFunction function, IrType type) {
+            var parameters = function.getTypeParameters();
+            return parameters.size() == 1 && type instanceof IrSimpleType simple &&
+                simple.getClassifier() == parameters.get(0).getSymbol();
+        }
+
         private boolean opaqueGenericOperand(IrSimpleFunction function) {
             var type = function.getParameters().get(2).getType();
+            if (directMethodOperand(function, type)) return true;
             if (!(type instanceof IrSimpleType operand) ||
                 !isScriptValue(IrTypesKt.makeNotNull(type), function, ValueRole.OPERAND)) return false;
             for (var parameter : function.getTypeParameters()) {
-                if (parameter.isReified() || operand.getArguments().stream().noneMatch(argument ->
+                if (operand.getArguments().stream().noneMatch(argument ->
                     argument instanceof IrTypeProjection projection &&
                     projection.getType() instanceof IrSimpleType nested &&
                     nested.getClassifier() == parameter.getSymbol())) return false;
@@ -1000,7 +1006,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean supportedArithmeticOperand(IrSimpleFunction function, IrType type) {
-            return isDebuggerScalar(type) || isScriptValue(IrTypesKt.makeNotNull(type), function, ValueRole.OPERAND);
+            return isDebuggerScalar(type) || directMethodOperand(function, type) ||
+                isScriptValue(IrTypesKt.makeNotNull(type), function, ValueRole.OPERAND);
         }
 
         private IrStatementOrigin memberAssignmentOrigin(IrSimpleFunction function) {
@@ -1386,6 +1393,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private IrExpression arithmeticArgumentLabel(IrValueParameter parameter, int o) {
             var types = context.getIrBuiltIns();
             var type = parameter.getType();
+            if (type instanceof IrSimpleType simple && simple.getClassifier() instanceof IrTypeParameterSymbol) {
+                // Snapshot before creating the frame vararg. No erased object survives in the frame.
+                var hook = debugHook(context, "snapshotDebugOperatorOperand");
+                var snapshot = BuildersKt.IrCallImpl(o, o, types.getAnyNType(), hook, 0, null, null);
+                snapshot.getArguments().set(0, boxedAccessorValue(parameter, o));
+                return snapshot;
+            }
             var name = IrTypesKt.getClass(IrTypesKt.makeNotNull(type)).getName().asString();
             var label = IrConstImpl.Companion.string(o, o, types.getStringType(), "<" + name + ">");
             if (type.equals(IrTypesKt.makeNotNull(type))) return label;
