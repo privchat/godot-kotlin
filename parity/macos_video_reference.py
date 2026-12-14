@@ -84,7 +84,9 @@ XR_PUBLICATION_FRAMES = XR_ORIGINAL_FRAMES[:4] + ("after-publication", "recovere
 XR_SWAPS = tuple(f"swap-{index}" for index in range(8))
 XR_SINGLE_FRAMES = XR_PUBLICATION_FRAMES[:-2] + XR_SWAPS + XR_PUBLICATION_FRAMES[-2:]
 XR_PEERS = tuple(f"peer-{index}" for index in range(8))
-XR_RATE_MAP_FRAMES = XR_SINGLE_FRAMES + XR_PEERS + ("survivor",)
+XR_PAIR_FRAMES = XR_SINGLE_FRAMES + XR_PEERS + ("survivor",)
+XR_STREAM = tuple(f"{lane}-{i}" for i in range(12) for lane in ("stream", "aux"))
+XR_RATE_MAP_FRAMES = XR_PAIR_FRAMES + XR_STREAM
 XR_PUBLICATION = "XR_VRS_PUBLICATION paired=1 declined_calls=0 queried=true fallback=true"
 SURFACE_MATERIAL_FRAMES = ("initial", "assigned", "after-boundary", "fallback", "previous-import", "cleared")
 VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
@@ -254,7 +256,28 @@ def xr_pair(output):
             and prefixed(output, "XR_VRS_SURVIVOR ") == ["XR_VRS_SURVIVOR released=true passed=true"])
 
 
-def xr_threads(output, thread, *, require_readers=True, require_cancel=True, require_pair=True):
+def xr_queue(output):
+    rows = prefixed(output, "XR_VRS_QUEUE ")
+    swaps = re.findall(r"^XR_VRS_SWAP index=7 .*?active=(\d+) old=\d+ thread=(\d+) passed=true$", output, re.M)
+    if len(rows) != 12 or len(swaps) != 1:
+        return False
+    previous, owner = swaps[0]
+    retired = set(re.findall(r"^XR_VRS_SWAP .*?old=(\d+)", output, re.M))
+    for i, row in enumerate(rows):
+        match = re.fullmatch(rf"XR_VRS_QUEUE index={i} active=(\d+) old={previous} live=(\d+) thread={owner}", row)
+        if not match or int(match[2]) < 2:
+            return False
+        retired.add(previous)
+        previous = match[1]
+        if previous == "0" or previous in retired:
+            return False
+    return (prefixed(output, "XR_VRS_ASYNC ") == ["XR_VRS_ASYNC images=24 passed=true"]
+            and prefixed(output, "XR_VRS_LIVE ") == ["XR_VRS_LIVE remaining=0"])
+
+
+def xr_threads(output, thread, *, require_readers=True, require_cancel=True, require_pair=True, require_queue=True):
+    if require_queue and not xr_queue(output):
+        return False
     if require_pair and not xr_pair(output):
         return False
     if require_cancel and (prefixed(output, "XR_VRS_CANCEL ") != [
@@ -351,14 +374,20 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
     if case == "xr-vrs-metal":
         behavior = prefixed(output, "XR_VRS_RESULT ")
         paired = bool(prefixed(output, "XR_VRS_PAIR "))
-        steps = XR_RATE_MAP_FRAMES if paired else XR_SINGLE_FRAMES
+        streamed = bool(prefixed(output, "XR_VRS_QUEUE "))
+        steps = XR_PAIR_FRAMES if paired else XR_SINGLE_FRAMES
+        if streamed:
+            steps = XR_RATE_MAP_FRAMES
         steps = XR_ORIGINAL_FRAMES if legacy_xr else (XR_PUBLICATION_FRAMES if publication_only else steps)
         frames, images = exact_frames(output, shot_dir, "XR_VRS_FRAME", dict.fromkeys(steps, "captured=true"))
         rendered = (len(frames) == len(images) == len(steps)
                     and (legacy_xr or prefixed(output, "XR_VRS_PUBLICATION ") == [XR_PUBLICATION])
                     and (legacy_xr or publication_only or xr_rotations(output))
                     and all(images[step] == images["half-rate" if step in ("recovered", *XR_SWAPS[1::2]) else "disabled"]
-                            for step in steps if step != "half-rate" and step not in XR_PEERS)
+                            for step in steps if step != "half-rate" and step not in XR_PEERS and step not in XR_STREAM)
+                    and (not streamed or (xr_queue(output)
+                         and all(images[f"{lane}-{i}"] == images[f"{lane}-{i % 2}"]
+                                 for lane in ("stream", "aux") for i in range(12))))
                     and (not paired or (xr_pair(output)
                          and len({images[key]["rgba"] for key in ("disabled", "half-rate", "peer-0", "peer-1")}) == 4
                          and all(images[key] == images["peer-1" if i in (1, 5, 7) else "peer-0"]
@@ -603,7 +632,8 @@ def main():
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             log = logs / f"{name}.log"
             for attempt in range(5):
-                code, output, _ = run(command, log, env=trial_env, timeout=100)
+                extended = rendered and trial_env.get("GODOT_KOTLIN_LONG_QUIET") == "1"
+                code, output, _ = run(command, log, env=trial_env, timeout=250 if extended else 100)
                 # Discard only a successful, non-activating child observed during a desktop change.
                 observed = OBSERVATION.search(output)
                 if (not rendered or code or not observed or observed.groups() == ("true", "true")

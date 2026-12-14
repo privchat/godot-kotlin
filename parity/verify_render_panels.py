@@ -44,9 +44,10 @@ def sample(case, step, data, digest):
                     require({"R": r > max(g, b) + 51, "B": b > max(r, g) + 51, "G": g > max(r, b) + 51,
                              "M": min(r, b) > g + 51, "W": min(r, g, b) > 216}[key], name)
     elif case == "xr-vrs-metal":
-        require(image.size == (320, 180) and pixel((0, 0)) == (0, 0, 0, 255), name)
+        alpha = 0 if step.startswith(("stream-", "aux-")) else 255
+        require(image.size == (320, 180) and pixel((0, 0)) == (0, 0, 0, alpha), name)
         row = {pixel((x, 90))[:3] for x in range(320)}
-        stripe = (0, 0, 255) if step.startswith("peer-") else (255, 0, 0)
+        stripe = (0, 0, 255) if step.startswith(("peer-", "aux-")) else (255, 0, 0)
         require({stripe, (0, 255, 0)} <= row, name)
     else:
         raise ValueError(case)

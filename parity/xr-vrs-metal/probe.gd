@@ -94,6 +94,69 @@ func retire_map(rd: RenderingDevice) -> void:
 		require(not rd.texture_is_valid(old), "stale RID revived")
 	require(rd.texture_is_valid(variable) and rd.texture_is_valid(uniform), "unrelated map freed")
 
+const STREAM_FRAMES := 12
+var delivered := {}
+var live_count := -1
+
+func collect_pixels(data: PackedByteArray, step: String) -> void:
+	accept_pixels.call_deferred(step, data)
+
+func accept_pixels(step: String, data: PackedByteArray) -> void:
+	require(not delivered.has(step) and data.size() == SIZE.x * SIZE.y * 4, "invalid async image")
+	if data.size() == SIZE.x * SIZE.y * 4:
+		var image := Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, data)
+		save_frame(image, step)
+		# The non-transparent ViewportTexture exposes RGB. The underlying
+		# render target has zero alpha on the clear color. Keep the raw PNG.
+		image.convert(Image.FORMAT_RGB8)
+		image.convert(Image.FORMAT_RGBA8)
+		delivered[step] = digest_frame(image)
+
+func measure_live_maps() -> void:
+	var count: int = ClassDB.class_call_static(&"XrRateMapFixture", &"live_maps")
+	set_deferred("live_count", count)
+
+func stream_step(adapter: XRInterfaceExtension, rd: RenderingDevice, targets: Array[RID], index: int) -> void:
+	require(OS.get_thread_caller_id() == allocation_thread, "stream thread")
+	if index > 0:
+		var calls: int = adapter.call("texture_calls")
+		require(calls == 4 and adapter.call("pending_rate_map_queries") == 0, "stream handoff")
+		for lane in range(2):
+			var texture := RenderingServer.texture_get_rd_texture(targets[lane])
+			var key := ("stream-" if lane == 0 else "aux-") + str(index - 1)
+			require(rd.texture_get_data_async(texture, 0, collect_pixels.bind(key)) == OK, "queue readback")
+	if index == STREAM_FRAMES:
+		return
+	prepare_map(rd, index % 2)
+	if not pending.is_valid() or pending == variable or pending == uniform:
+		return
+	# No frame wait, force_sync or immediate readback between submissions.
+	# Both viewports completed the CPU callbacks for the previous offer.
+	adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, pending)
+	retire_map(rd)
+	var live: int = ClassDB.class_call_static(&"XrRateMapFixture", &"live_maps")
+	print("XR_VRS_QUEUE index=", index, " active=", variable.get_id(), " old=", retired.back().get_id(),
+		" live=", live, " thread=", allocation_thread)
+
+func stream_maps(adapter: XRInterfaceExtension, rd: RenderingDevice, peer: SubViewport,
+		baseline: String, half_rate: String, full_peer: String, half_peer: String) -> void:
+	var targets: Array[RID] = [viewport.get_texture().get_rid(), peer.get_texture().get_rid()]
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	peer.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# This signal fires just before the server queues each draw. Keep all RID
+	# writes and disposal in that same queue, including in separate mode.
+	for index in range(STREAM_FRAMES + 1):
+		await RenderingServer.frame_pre_draw
+		RenderingServer.call_on_render_thread(stream_step.bind(adapter, rd, targets, index))
+	for frame in range(90):
+		await process_frame
+		if delivered.size() == 2 * STREAM_FRAMES:
+			break
+	for index in range(STREAM_FRAMES):
+		require(delivered.get("stream-%d" % index) == (baseline if index % 2 == 0 else half_rate), "stream pixels")
+		require(delivered.get("aux-%d" % index) == (full_peer if index % 2 == 0 else half_peer), "aux pixels")
+	print("XR_VRS_ASYNC images=", delivered.size(), " passed=", not failed)
+
 func rotate_maps(adapter: XRInterfaceExtension, rd: RenderingDevice, baseline: String, half_rate: String) -> void:
 	var original := viewport.get_instance_id()
 	var peer := make_viewport(true)
@@ -155,6 +218,7 @@ func rotate_maps(adapter: XRInterfaceExtension, rd: RenderingDevice, baseline: S
 			" passed=", not failed)
 
 	require(not half_peer.is_empty() and full_peer != half_peer, "peer unchanged")
+	await stream_maps(adapter, rd, peer, baseline, half_rate, full_peer, half_peer)
 	peer.get_parent().free()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
@@ -270,6 +334,13 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		await RenderingServer.frame_post_draw
 	RenderingServer.call_on_render_thread(release_maps.bind(rd))
 	RenderingServer.force_sync()
+	for frame in range(60):
+		await process_frame
+		RenderingServer.call_on_render_thread(measure_live_maps)
+		if live_count == 0:
+			break
+	print("XR_VRS_LIVE remaining=", live_count)
+	require(live_count == 0, "native maps retained")
 	require(maps_released and cleanup_thread == allocation_thread and callback_checks == 6, "rate map cleanup")
 	print("XR_VRS_THREADS main=", main_thread, " allocate=", allocation_thread, " checks=", callback_checks,
 		" release=", cleanup_thread, " separate=", separate, " passed=", not failed)
@@ -337,15 +408,21 @@ func read_frame(view: SubViewport, step: String) -> String:
 	if image == null or image.is_empty():
 		require(false, "missing frame " + step)
 		return ""
+	return save_frame(image, step)
+
+func save_frame(image: Image, step: String) -> String:
 	image.convert(Image.FORMAT_RGBA8)
 	var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join(step + ".png")
 	require(image.save_png(path) == OK, "save " + step)
 	if step == "disabled":
 		require(image.get_pixel(0, 0) == Color.BLACK and image.get_pixel(160, 90) != Color.BLACK,
 			"reference frame geometry")
+	var digest := digest_frame(image)
+	print("XR_VRS_FRAME step=", step, " captured=true sha256=", digest)
+	return digest
+
+func digest_frame(image: Image) -> String:
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(image.get_data())
-	var digest := hash.finish().hex_encode()
-	print("XR_VRS_FRAME step=", step, " captured=true sha256=", digest)
-	return digest
+	return hash.finish().hex_encode()

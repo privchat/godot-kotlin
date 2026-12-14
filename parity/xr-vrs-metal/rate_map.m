@@ -15,6 +15,28 @@ static GDExtensionInterfaceStringNameNewWithLatin1Chars string_name;
 /* NewStringName is pointer-sized on the locked macOS ARM64 ABI. */
 typedef uintptr_t Name;
 static Name fixture_class;
+// All access is serialized on the rendering thread. Weak slots must not keep
+// retired attachments alive while we measure the driver's deferred release.
+static __weak id<MTLRasterizationRateMap> maps[32];
+static unsigned int created;
+
+static void live_maps(void *unused, GDExtensionClassInstancePtr instance,
+        const GDExtensionConstVariantPtr *args, GDExtensionInt count,
+        GDExtensionVariantPtr result, GDExtensionCallError *error) {
+    (void)unused;
+    (void)instance;
+    (void)args;
+    error->error = count == 0 ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
+    @autoreleasepool {
+        int64_t live = 0;
+        for (unsigned int i = 0; i < created; ++i) {
+            if (maps[i]) {
+                ++live;
+            }
+        }
+        write_int(result, &live);
+    }
+}
 
 static void make_map(void *unused, GDExtensionClassInstancePtr instance,
         const GDExtensionConstVariantPtr *args, GDExtensionInt count,
@@ -43,16 +65,25 @@ static void make_map(void *unused, GDExtensionClassInstancePtr instance,
     } else if (parameters[1] > 0 && parameters[1] <= 4096 &&
             parameters[2] > 0 && parameters[2] <= 4096 &&
             (parameters[3] == 0 || parameters[3] == 1)) {
-        id<MTLDevice> device = (__bridge id<MTLDevice>)(void *)(uintptr_t)parameters[0];
-        float horizontal[] = {1.0f, parameters[3] == 0 ? 1.0f : 0.5f};
-        float vertical[] = {1.0f};
-        MTLRasterizationRateLayerDescriptor *layer = [[MTLRasterizationRateLayerDescriptor alloc]
-            initWithSampleCount:MTLSizeMake(2, 1, 1) horizontal:horizontal vertical:vertical];
-        MTLRasterizationRateMapDescriptor *description = [MTLRasterizationRateMapDescriptor
-            rasterizationRateMapDescriptorWithScreenSize:MTLSizeMake(parameters[1], parameters[2], 1)
-            layer:layer];
-        held_map = [device newRasterizationRateMapWithDescriptor:description];
-        result_value = (int64_t)(uintptr_t)(__bridge void *)held_map;
+        @autoreleasepool {
+            id<MTLDevice> device = (__bridge id<MTLDevice>)(void *)(uintptr_t)parameters[0];
+            float horizontal[] = {1.0f, parameters[3] == 0 ? 1.0f : 0.5f};
+            float vertical[] = {1.0f};
+            MTLRasterizationRateLayerDescriptor *layer = [[MTLRasterizationRateLayerDescriptor alloc]
+                initWithSampleCount:MTLSizeMake(2, 1, 1) horizontal:horizontal vertical:vertical];
+            MTLRasterizationRateMapDescriptor *description = [MTLRasterizationRateMapDescriptor
+                rasterizationRateMapDescriptorWithScreenSize:MTLSizeMake(parameters[1], parameters[2], 1)
+                layer:layer];
+            held_map = [device newRasterizationRateMapWithDescriptor:description];
+            if (held_map) {
+                if (created == sizeof(maps) / sizeof(maps[0])) {
+                    held_map = nil;
+                } else {
+                    maps[created++] = held_map;
+                }
+            }
+            result_value = (int64_t)(uintptr_t)(__bridge void *)held_map;
+        }
     }
     write_int(result, &result_value);
     error->error = GDEXTENSION_CALL_OK;
@@ -68,6 +99,7 @@ static void initialize(void *unused, GDExtensionInitializationLevel level) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) {
         return;
     }
+    created = 0;
     Name parent, method, empty;
     uintptr_t no_hint;
     string_value(&no_hint, "");
@@ -92,6 +124,14 @@ static void initialize(void *unused, GDExtensionInitializationLevel level) {
     };
     ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
         extension, &fixture_class, &entry);
+    destroy_name(&method);
+    string_name(&method, "live_maps", false);
+    entry.call_func = live_maps;
+    entry.argument_count = 0;
+    entry.arguments_info = NULL;
+    entry.arguments_metadata = NULL;
+    ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
+        extension, &fixture_class, &entry);
     destroy_string(&no_hint);
     destroy_name(&empty);
     destroy_name(&method);
@@ -104,6 +144,7 @@ static void deinitialize(void *unused, GDExtensionInitializationLevel level) {
         ((GDExtensionInterfaceClassdbUnregisterExtensionClass)lookup("classdb_unregister_extension_class"))(
             extension, &fixture_class);
         destroy_name(&fixture_class);
+        created = 0;
     }
 }
 
