@@ -13,6 +13,13 @@ from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
+def require_passive_observation(output, name):
+    records = [line for line in output.splitlines() if line.startswith("PASSIVE_OBSERVED ")]
+    if len(records) != 1 or not records[0].startswith("PASSIVE_OBSERVED activated=false "):
+        raise SystemExit(f"{name}: passive window not confirmed, stopping the entire matrix")
+    return OBSERVATION.search(records[0])
+
+
 def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, control):
     probe = probe_file.read_text()
     projects = {}
@@ -153,7 +160,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                         time.sleep(min(2 ** attempt, 8))
                     code, output, _ = run(command, output_folder / "engine.log",
                                           env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=70 if compare_threads else 40)
-                    window = OBSERVATION.search(output)
+                    window = require_passive_observation(output, name)
                     traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                     expected = before if original else after
                     frames = before_screenshots if original else screenshots

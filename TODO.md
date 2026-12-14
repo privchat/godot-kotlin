@@ -21,7 +21,7 @@
 
 ## 第二组 · 环境与引擎入口
 
-- [ ] **P0-09 · 实际窗口悬停**。在独立图形会话复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
+- [ ] **P0-09 · 实际窗口悬停**。先排查[裁剪提示测试中窗口意外激活](logs/development/stable-4.8-clip-hover/README.md)，在独立图形会话重跑全部 12 组并复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
 - [ ] **P0-10 · VS Code 与 CodeLLDB**。在独立图形环境附着开发签名进程，核对选进程、源码映射、断点、继续和恢复。[条件](docs/ACCEPTANCE_HISTORY.md#p0-10)
 - [ ] **P0-11 · 原生界面与应用窗口**。复验官方快捷键作用域、快速关闭、实体键鼠、多点触控和系统对话框。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
 - [ ] **P0-12 · GPU 与视频输出**。跨物理 GPU、Vulkan 附件和真机 XR 待验。本机[未找到 Vulkan 驱动](logs/development/stable-4.8-xr-msaa/vulkan-host.log)。可选引擎的纹理清空、异步读回和释放修复需在官方版本复验。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
