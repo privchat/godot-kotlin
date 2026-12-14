@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 资源还原**。仅提供还原判断的工具脚本可以在派生场景清空继承的纹理和标签样式，撤销恢复原对象。保存空值后，父场景更新不会覆盖该选择。[双语对照](../logs/development/stable-4.8-inspector-refs/README.md)
+
 - **4.8-stable · Metal 双队列绘制阶段计时**。在 M3 Max 上，测试扩展已使用主设备和本地设备的 Metal 队列，实测独立附件绘制的顶点与片元阶段区间重叠。保留了串行对照、逐轮时间戳和像素核对。[证据和适用范围](../logs/development/stable-4.8-xr-stages/README.md)
 
 - **4.8-stable · Metal XR 密度图跨队列使用**。在同一 Metal 设备上先导入原生附件，再同步并释放主视口的源 RID。本地设备可继续按密度图绘制，释放后原生图存活数归零。已验证模拟 XR 接口及真实 GPU。[加载顺序与限制](../logs/development/stable-4.8-xr-dual/README.md)
