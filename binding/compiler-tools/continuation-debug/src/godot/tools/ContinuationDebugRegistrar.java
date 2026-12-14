@@ -939,7 +939,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var builtIns = context.getIrBuiltIns();
             boolean valuePlus = isScriptValuePlus(operator);
             boolean valueCompare = isScriptValueCompare(operator);
-            boolean isolatedOperand = isLongRangeMemberOperator(operator) || longAssignmentOrigin(operator) != null || valuePlus;
+            boolean isolatedOperand = isLongRangeMemberOperator(operator) || scalarAssignmentOrigin(operator) != null || valuePlus;
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
                 case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
@@ -981,11 +981,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 new FqName("kotlin.ranges.LongRange").equals(IrTypesKt.getClassFqName(returned));
         }
 
-        private IrStatementOrigin longAssignmentOrigin(IrSimpleFunction function) {
+        private IrStatementOrigin scalarAssignmentOrigin(IrSimpleFunction function) {
             var parameters = function.getParameters();
             var types = context.getIrBuiltIns();
-            if (parameters.size() != 3 || !parameters.get(2).getType().equals(types.getLongType()) ||
-                !function.getReturnType().equals(types.getUnitType())) return null;
+            if (parameters.size() != 3 || !function.getReturnType().equals(types.getUnitType()) ||
+                !isDebuggerScalar(parameters.get(2).getType())) return null;
             var kinds = IrStatementOrigin.Companion;
             return switch (function.getName().asString()) {
                 case "plusAssign" -> kinds.getPLUSEQ();
@@ -1041,14 +1041,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 default -> false;
             };
             boolean longRange = isLongRangeMemberOperator(operator);
-            boolean longAssignment = longAssignmentOrigin(operator) != null;
+            boolean scalarAssignment = scalarAssignmentOrigin(operator) != null;
             boolean privateValuePlus = isScriptValuePlus(operator);
             // Only the exact proven private value types opt in. The returned or compared
             // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
-                unitSet || longAssignment || privateValuePlus || isScriptValueCompare(operator);
+                unitSet || scalarAssignment || privateValuePlus || isScriptValueCompare(operator);
             if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !longRange && !longAssignment && !privateValuePlus &&
+                (!unitSet && !longRange && !scalarAssignment && !privateValuePlus &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
@@ -2232,7 +2232,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return null;
             var callee = call.getSymbol().getOwner();
             boolean range = isLongRangeMemberOperator(callee);
-            var assignmentOrigin = longAssignmentOrigin(callee);
+            var assignmentOrigin = scalarAssignmentOrigin(callee);
             boolean assignment = assignmentOrigin != null;
             boolean valuePlus = isScriptValuePlus(callee);
             boolean infix = isLongInfixMember(callee);
