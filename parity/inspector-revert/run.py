@@ -37,7 +37,10 @@ parser.add_argument("--engine", type=Path)
 parser.add_argument("--mono", type=Path)
 parser.add_argument("--logs", type=Path, required=True)
 parser.add_argument("--nested", action="store_true", help="exercise cross-instance paths with a --nodes fixture")
+parser.add_argument("--picker", action="store_true", help="use native scene tree dialogs for nested assignments")
 args = parser.parse_args()
+if args.picker and not (args.nested and args.engine and args.mono):
+    parser.error("--picker requires --nested and both passive editors")
 if args.tool_fixture:
     args.inheritance = True
 if args.inheritance:
@@ -123,10 +126,17 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                                  GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
             frames = {"math": "2400", "scalars": "1800"}.get(custom, "900")
             expected = {"nested": 6, "composite": 18, "flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
-            cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", frames, "--max-fps", "60"])
+            if window and args.picker:
+                child_env["SCALAR_NATIVE_PICKER"] = "1"
+            else:
+                cmd.append("--single-window")
+            cmd.extend(["--path", project, "--editor", "--quit-after", frames, "--max-fps", "60"])
             for attempt in range(3):
                 if args.inheritance:
                     inherited.prepare(project, bool(args.tool_fixture), custom)
+                    if args.picker:
+                        with (project / "derived.tscn").open("a") as scene:
+                            scene.write('\n[editable path="Unit"]\n')
                 current = logs / (name + ".log")
                 code, output, _ = run(cmd, current, env=child_env, timeout=260 if window and child_env.get("GODOT_KOTLIN_LONG_QUIET") == "1" else 100)
                 trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]

@@ -1,5 +1,6 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 节点选择器**。可以在原生弹窗中选择同名分支下的节点和可编辑子场景内的节点。取消保留原绑定。[双语点选及存盘结果](../logs/development/stable-4.8-inspector-picker/README.md)
 - **4.8-stable · 跨实例节点引用**。同名子节点改绑后能撤销和重做。存盘重开后，显式引用保持目标，未覆盖的引用跟随父场景变化。[双语逐实例核验](../logs/development/stable-4.8-inspector-paths/README.md)
 - **4.8-stable · Inspector 复合选项**。取消 Fill 会同步取消 ExpandFill，保留 Expand。Storage 和 NoEditor 共享同一个值，取消 NoEditor 时 Storage 也取消选中。LayoutDirection 的同值名称共用一个选项。[窗口与读回记录](../logs/development/stable-4.8-inspector-composite/README.md)
 
