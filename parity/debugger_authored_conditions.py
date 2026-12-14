@@ -1483,7 +1483,9 @@ def private_member_value_plus_frames(source, step=False):
     }, expected
 
 
-def private_member_value_writebacks(source, name="plus", scalar="Long", suffix="", results=(15, 25)):
+def private_member_value_writebacks(source, name="plus", scalar="Long", suffix="", results=(15, 25),
+                                    indexed=("rgz", 206, "row: Int")):
+    trace, final, indices = indexed
     function = "kotlin_member_extension_compounds" + suffix
     body = method_lines(source, function)
     operator = next(i + 1 for i, text in enumerate(source, 1)
@@ -1491,14 +1493,14 @@ def private_member_value_writebacks(source, name="plus", scalar="Long", suffix="
     rows = (
         (2, "local", 'return "${value.number}:', 3, "cd", 202, "cdp"),
         (3, "property", 'return "${holder.stored.number}:', 5, "ogx", 206, "ogxps"),
-        (6, "indexed", 'return "${board.stored.number}:', 5, "rgz", 206, "rgzps"),
+        (6, "indexed", 'return "${board.stored.number}:', 5, trace, final, trace + "ps"),
     )
     property_effect = next(i + 1 for i, text in body if "ContinuationMemberHolder { mark ->" in text)
     indexed_setter = next(i + 1 for i, text in enumerate(source, 1)
-                          if "operator fun set(row: Int, value: ContinuationMemberAmount)" in text)
+                          if f"operator fun set({indices}, value: ContinuationMemberAmount)" in text)
     writeback_lines = {
         "property": (property_effect, {"mark": "s", "observed": 204}),
-        "indexed": (indexed_setter, {"observed": 204}),
+        "indexed": (indexed_setter, {"observed": final - 2}),
     }
     anchors, stacks, expected = [operator], [], []
 
@@ -1522,7 +1524,7 @@ def private_member_value_writebacks(source, name="plus", scalar="Long", suffix="
         "anchors": anchors, "out_after": [operator],
         "calls": [[function, mode] for mode, *_ in rows], "integer_arguments": True,
         "record_full_stack": True, "expected_full_stacks": stacks, "per_stop_locals": True,
-        "results": [f"{results[0]}:202:cdp", f"{results[1]}:206:ogxps", f"{results[1]}:206:rgzps"],
+        "results": [f"{results[0]}:202:cdp", f"{results[1]}:206:ogxps", f"{results[1]}:{final}:{trace}ps"],
     }, expected
 
 

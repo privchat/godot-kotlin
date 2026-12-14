@@ -5689,14 +5689,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = block.getOrigin();
             if (frameFunction == null || frameFunction.isInline() || scope == null || insidePropertyAccessor ||
                 insideMemberOperator || scope.getScopeOwnerSymbol().getOwner() != frameFunction ||
-                liveScalars.isEmpty() || origin == null ||
-                block.getStatements().size() != 3 || !transparentIndexedSetter(block)) return null;
-            var setter = (IrCall) block.getStatements().get(2);
+                liveScalars.isEmpty() || origin == null || !transparentIndexedSetter(block)) return null;
+            // transparentIndexedSetter proves that every cached subscript is forwarded to set.
+            // Require the same ordered symbols in get, leaving the last set argument for the result.
+            int valueSlot = block.getStatements().size() - 1;
+            var setter = (IrCall) block.getStatements().get(valueSlot);
             var writer = setter.getSymbol().getOwner();
             var args = setter.getArguments();
             if (updateReceiverIndex(setter) != 0 || !writer.getReturnType().equals(context.getIrBuiltIns().getUnitType()) ||
                 writer.isInline() || writer.isSuspend() ||
-                !(args.get(2) instanceof IrCall operation) || operation.getOrigin() != origin) return null;
+                !(args.get(valueSlot) instanceof IrCall operation) || operation.getOrigin() != origin) return null;
             var arithmetic = operation.getSymbol().getOwner();
             var operands = operation.getArguments();
             if (!isScriptValueArithmetic(arithmetic) ||
@@ -5704,13 +5706,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 privateMemberOperator(arithmetic) == null || arithmetic.isInline() || arithmetic.isSuspend() ||
                 !arithmetic.getTypeParameters().isEmpty() || operands.size() != 3 ||
                 !(operands.get(1) instanceof IrCall getter) || getter.getOrigin() != origin ||
-                updateReceiverIndex(getter) != 0 || getter.getArguments().size() != 2) return null;
+                updateReceiverIndex(getter) != 0 || getter.getArguments().size() != valueSlot) return null;
             var reader = getter.getSymbol().getOwner();
             var file = IrUtilsKt.getFileOrNull(frameFunction);
             if (file == null || IrUtilsKt.getFileOrNull(writer) != file || IrUtilsKt.getFileOrNull(reader) != file ||
                 reader.getParent() != writer.getParent() || !reader.isOperator() ||
                 !reader.getName().asString().equals("get") || reader.isInline() || reader.isSuspend()) return null;
-            for (int index = 0; index < 2; index++) {
+            for (int index = 0; index < valueSlot; index++) {
                 if (!(getter.getArguments().get(index) instanceof IrGetValue read) ||
                     !(args.get(index) instanceof IrGetValue used) || read.getSymbol() != used.getSymbol()) return null;
             }
@@ -5722,7 +5724,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private void refreshIndexedWriteback(IrCall setter) {
             var declaration = site(frameFunction.getStartOffset());
             if (declaration == null) return;
-            var value = setter.getArguments().get(2);
+            int valueSlot = setter.getArguments().size() - 1;
+            var value = setter.getArguments().get(valueSlot);
             var types = context.getIrBuiltIns();
             int o = value.getStartOffset();
             int end = value.getEndOffset();
@@ -5750,7 +5753,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var evaluated = scope.createTemporaryVariable(value, "writebackValue", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), value.getType(), o, end, false);
             var result = BuildersKt.IrGetValueImpl(o, end, evaluated.getSymbol(), null);
-            setter.getArguments().set(2, BuildersKt.IrBlockImpl(o, end, value.getType(), null,
+            setter.getArguments().set(valueSlot, BuildersKt.IrBlockImpl(o, end, value.getType(), null,
                 List.of(evaluated, whenActive, result)));
         }
 
