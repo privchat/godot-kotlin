@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 复合选项**。取消 Fill 会同步取消 ExpandFill，保留 Expand。Storage 和 NoEditor 共享同一个值，取消 NoEditor 时 Storage 也取消选中。LayoutDirection 的同值名称共用一个选项。[窗口与读回记录](../logs/development/stable-4.8-inspector-composite/README.md)
+
 - **4.8-stable · Inspector 64 位标志编辑**。可写的引擎位标志启用 `@Export(exactInt64Inspector = true)` 后，用复选框切换已知位时保留其他位。已验证 LoaderFlags 的只读、符号位、撤销、重做、写盘和重载，并对照 GodotError 还原行为。[对照与限制](../logs/development/stable-4.8-inspector-flags/README.md)
 
 - **4.8-stable · Inspector 继承节点还原**。Node2D 引用还原后可以撤销回原对象。保存时清空的引用不写入空覆盖，重开后继承父场景指定的直接子节点。显式指定其他路径可保留。[官方 C# 对照](../logs/development/stable-4.8-inspector-nodes/README.md)

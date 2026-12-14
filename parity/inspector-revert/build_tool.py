@@ -11,6 +11,7 @@ import dev
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 hooks = parser.add_mutually_exclusive_group()
+hooks.add_argument("--composite", action="store_true", help="Overlapping flag sets and duplicate values")
 hooks.add_argument("--flags", action="store_true", help="Predicate-only for generated Error and LoaderFlags")
 hooks.add_argument("--nodes", action="store_true", help="Include per-instance Node2D references alongside resources")
 hooks.add_argument("--refs", action="store_true", help="Predicate-only for nullable resources")
@@ -26,6 +27,19 @@ file = "export_scalar_store.kt"
 text = (root / "binding/src/scripts/kotlin" / file).read_text()
 assert text.count("class ExportScalarStore :") == 1
 text = text.replace("import godot.scripting.Export", "import godot.scripting.Tool\nimport godot.scripting.Export")
+if args.composite:
+    text = text.replace("import godot.scripting.Export", "import godot.api.Control\nimport godot.api.PropertyUsageFlags\nimport godot.scripting.Export")
+    text = text.replace("    fun kotlin_state", """    @Export var directionMode: Control.LayoutDirection = Control.LayoutDirection.APPLICATION_LOCALE
+    fun kotlin_directionMode(): Long = directionMode.value
+
+    @Export(exactInt64Inspector = true) var layoutBits: Control.SizeFlags = Control.SizeFlags.EXPAND_FILL
+    @Export(exactInt64Inspector = true) var usageBits: PropertyUsageFlags = PropertyUsageFlags.DEFAULT
+
+    fun kotlin_layoutBits(): Long = layoutBits.value
+    fun kotlin_usageBits(): Long = usageBits.value
+    fun _property_can_revert(property: StringName): Boolean = property.text in setOf("directionMode", "layoutBits", "usageBits")
+
+    fun kotlin_state""")
 if args.flags:
     text = text.replace("import godot.scripting.Export", "import godot.api.GodotError\nimport godot.api.ImageFormatLoader\nimport godot.scripting.Export")
     text = text.replace("    fun kotlin_state", """    @Export var loadError: GodotError = GodotError.ERR_BUSY

@@ -35,6 +35,9 @@ font_size = {size}
         node = node.replace("load_steps=2", "load_steps=4").replace("[node ", resources + "[node ")
         node += 'icon = SubResource("texture")\nsettings = SubResource("style")\n'
     node += f"lives = {lives}\nstance = {stance}\n"
+    if custom == "composite":
+        node += ("directionMode = 1\nlayoutBits = 3\nusageBits = 6\n" if revision == 1 else
+                 "directionMode = 2\nlayoutBits = 8\nusageBits = 16\n")
     if custom == "flags":
         node += "loadError = 44\nimageFlags = 3\n" if revision == 1 else "loadError = 2\nimageFlags = 1\n"
     if custom == "math":
@@ -64,7 +67,18 @@ def enable_tools(projects, out, logs):
     refs = scalars and "fun kotlin_icon()" in kotlin.read_text()
     nodes = refs and "fun kotlin_body()" in kotlin.read_text()
     flags = scalars and "fun kotlin_imageFlags()" in kotlin.read_text()
-    if flags:
+    composite = scalars and "fun kotlin_layoutBits()" in kotlin.read_text()
+    if composite:
+        hooks.extend([
+            "[Export] public Control.LayoutDirectionEnum directionMode = Control.LayoutDirectionEnum.ApplicationLocale;",
+            "public long kotlin_directionMode() => (long)directionMode;",
+            "[Export] public Control.SizeFlags layoutBits = Control.SizeFlags.ExpandFill;",
+            "[Export] public PropertyUsageFlags usageBits = PropertyUsageFlags.Default;",
+            "public long kotlin_layoutBits() => (long)layoutBits;",
+            "public long kotlin_usageBits() => (long)usageBits;",
+            'public override bool _PropertyCanRevert(StringName property) => property.ToString() is "directionMode" or "layoutBits" or "usageBits";',
+        ])
+    elif flags:
         hooks.extend([
             "[Export] public Godot.Error loadError = (Godot.Error)44;",
             "[Export] public ImageFormatLoader.LoaderFlags imageFlags = (ImageFormatLoader.LoaderFlags)3;",
@@ -98,6 +112,8 @@ def enable_tools(projects, out, logs):
         managed.write_text(managed.read_text().replace("    public string kotlin_state", methods + "\n    public string kotlin_state"))
     for path in (managed, kotlin):
         shutil.copyfile(path, logs / path.name)
+    if composite:
+        return "composite"
     if flags:
         return "flags"
     if refs:
@@ -110,12 +126,12 @@ def enable_tools(projects, out, logs):
 def prepare(project, tool, custom):
     parent(project, 1, custom)
     scene = DERIVED
-    if custom == "flags":
+    if custom in ("flags", "composite"):
         plugin = project / "addons/scalars"
-        for file in ("flags.gd", "flags_reload.gd"):
+        for file in (custom + ".gd", custom + "_reload.gd"):
             shutil.copyfile(Path(__file__).with_name(file), plugin / file)
         cfg = plugin / "plugin.cfg"
-        cfg.write_text(cfg.read_text().replace("inherited.gd", "flags.gd"))
+        cfg.write_text(cfg.read_text().replace("inherited.gd", custom + ".gd"))
     if custom == "nodes":
         scene += ('\n[node name="Pinned" parent="." node_paths=PackedStringArray("body") instance=ExtResource("1")]\n'
                   'body = NodePath("Third")\n')
@@ -159,7 +175,8 @@ def reload_saved(project, logs, name, engine, env, custom):
     expected = {"both": ["lives = 17"] * 2, "predicate": ["lives = 0"] * 2}
     if custom == "scalars":
         expected[custom] = ["lives = 0", "stance = 0", "lives = 27", "stance = 0"]
-    expected["flags"] = expected["nodes"] = expected["refs"] = expected["math"] = ["lives = 27", "stance = 0"] * 2
+    if custom in ("flags", "composite", "nodes", "refs", "math"):
+        expected[custom] = ["lives = 27", "stance = 0"] * 2
     if overrides != expected.get(custom, []):
         raise SystemExit("Reverted values still pin a local override")
     if [s for s in lines if s.startswith("speed = ")] != ["speed = 0" if custom == "scalars" else "speed = 41", "speed = 42"]:
@@ -169,11 +186,11 @@ def reload_saved(project, logs, name, engine, env, custom):
         code, output, _ = run(cmd, logs / (name + "-runtime.log"), env=env, timeout=30)
         if code or "ERROR:" in output or "MATH_RUNTIME_RESULT passed=true" not in output or output.count("MATH_RUNTIME ") != len(math_fields.FIELDS):
             raise SystemExit(f"{name} failed runtime validation")
-    count = {"flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
+    count = {"composite": 3, "flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
     for revision in (1, 2):
         parent(project, revision, custom)
         shutil.copy2(project / "base.tscn", logs / f"{name}-base{revision}.tscn")
-        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags") else "inherited_reload.gd"
+        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags", "composite") else "inherited_reload.gd"
         if custom == "nodes":
             reload_file = "refs_reload.gd"
         cmd = [engine, "--headless", "--path", project, "--script", f"res://addons/scalars/{reload_file}", "--quit-after", "240"]

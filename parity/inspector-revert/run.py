@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                 child_env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PASSIVE_POINTER="1",
                                  GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
             frames = {"math": "2400", "scalars": "1800"}.get(custom, "900")
-            expected = {"flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
+            expected = {"composite": 18, "flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
             cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", frames, "--max-fps", "60"])
             for attempt in range(3):
                 if args.inheritance:

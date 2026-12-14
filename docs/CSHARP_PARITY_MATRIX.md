@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| Inspector 枚举别名和组合选项 | LayoutDirection 的同值名称合并，SizeFlags 和 PropertyUsageFlags 切换后同步更新所有相关复选框。双语逐步核对值、撤销与保存覆盖。[官方无头和 Metal 窗口](../logs/development/stable-4.8-inspector-composite/README.md) |
 | Inspector 原生枚举与 64 位标志 | GodotError 与显式启用精确编辑的 LoaderFlags 点击还原均为 0。直接查询 Kotlin 为 0、C# 为 NIL。取消低位后 C# 原生控件截断高位，Kotlin 保留高位直至磁盘重载。其余形态待验。[实测与双档导出](../logs/development/stable-4.8-inspector-flags/README.md) |
 | Inspector 继承节点还原 | 双语同一操作验证 Node2D 清空后不写空覆盖，父场景变更后重新解析本实例路径，显式指定的第三个实例不随之改变。[60 个编辑状态与 12 张 Metal 图](../logs/development/stable-4.8-inspector-nodes/README.md) |
 | Inspector 可空资源还原 | 工具脚本仅提供还原判断时，Texture2D 和 LabelSettings 在双语原生点击、撤销、重做和两版父场景读回中表现一致。直接子节点见上一行。[官方无头与后台 Metal](../logs/development/stable-4.8-inspector-refs/README.md) |
