@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-09／11／12 · 导出应用的悬停提示**。固定悬停点复核译文、原文和恢复。三种后端、两种线程模式下 Kotlin、C# 和双档应用共 120 帧一致。[窗口、导出及清理证据](logs/development/stable-4.8-tooltip-apps/README.md)
+
 - [x] **P0-03／12 · Worker.execute 多行任务**。调试插桩已排除调用者帧及额外外层引用。三种合法任务均编译通过，显式非法捕获仍被拒绝。已将编译和 IR 复验加入常规检查。[编译、调试与窗口记录](logs/development/stable-4.8-worker-debug/README.md)
 
 - [x] **P0-12 · XR 并发发布**。同一个渲染线程查询格式后只交付对应快照中的纹理。独立发布线程切换到不匹配格式后，下一次查询拒绝交付，重新提供有效配置后恢复。Kotlin、C# 与双档应用两种线程模式均通过。[反例和 64 帧证据](logs/development/stable-4.8-xr-publication/README.md)

@@ -85,10 +85,15 @@ func _check_translation(viewport: Viewport, owner: Control, rendered: bool) -> b
 	var disposed := true
 	owner.tooltip_auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	owner.call("configure_tooltip", "default")
-	var placements := [[INSIDE, Node.AUTO_TRANSLATE_MODE_ALWAYS, "Conseil de traduction".length()],
-		[Vector2(80, 30), Node.AUTO_TRANSLATE_MODE_DISABLED, "default hint".length()]]
+	var placements := [
+		[INSIDE, Node.AUTO_TRANSLATE_MODE_ALWAYS, "Conseil de traduction".length(), "translated", "fr"],
+		[Vector2(80, 30), Node.AUTO_TRANSLATE_MODE_DISABLED, "default hint".length(), "untranslated", "fr"],
+		[INSIDE, Node.AUTO_TRANSLATE_MODE_ALWAYS, "default hint".length(), "source", "en"],
+		[INSIDE, Node.AUTO_TRANSLATE_MODE_ALWAYS, "Conseil de traduction".length(), "restored", "fr"],
+	]
 	var frame_digests := PackedStringArray()
 	for placement: Array in placements:
+		TranslationServer.set_locale(placement[4])
 		var point: Vector2 = placement[0]
 		await _hover(viewport, point)
 		var panel := _panel(owner)
@@ -103,11 +108,11 @@ func _check_translation(viewport: Viewport, owner: Control, rendered: bool) -> b
 			print("GAME_TOOLTIP_POSITION expected=(%.6f,%.6f) actual=(%.6f,%.6f)" % [expected.x, expected.y, actual.x, actual.y])
 		point_verified = point_verified and local_match
 		if rendered:
-			var tag := "translated" if placement[1] == Node.AUTO_TRANSLATE_MODE_ALWAYS else "untranslated"
+			var tag: String = placement[3]
 			frame_digests.append(_save_frame(await _frame(viewport), tag))
 		await _leave(viewport)
 		disposed = disposed and _panel(owner) == null and id != 0 and not is_instance_id_valid(id)
-	var counted: bool = cancelled_and_custom and owner.call("tooltip_translation_calls") == 4
+	var counted: bool = cancelled_and_custom and owner.call("tooltip_translation_calls") == 2 + placements.size()
 	var width_preserved := true
 	if owner.has_method("tooltip_set_translation_mode"):
 		var checks := [[Node.AUTO_TRANSLATE_MODE_ALWAYS, Node.AUTO_TRANSLATE_MODE_DISABLED, Node.AUTO_TRANSLATE_MODE_ALWAYS],
@@ -136,8 +141,10 @@ func _check_translation(viewport: Viewport, owner: Control, rendered: bool) -> b
 		" stock_only=", counted, " disposed=", disposed)
 	var rendered_text := true
 	if rendered:
-		rendered_text = (frame_digests.size() == 2 and not frame_digests[0].is_empty()
+		rendered_text = (frame_digests.size() == 4 and not frame_digests.has("")
+			and frame_digests[0] == frame_digests[3] and frame_digests[0] != frame_digests[2] and not frame_digests[0].is_empty()
 			and not frame_digests[1].is_empty() and frame_digests[0] != frame_digests[1])
+		print("GAME_TOOLTIP_LANGUAGE source=", frame_digests[2], " restored=", frame_digests[3])
 		print("GAME_TOOLTIP_GPU_LOCALIZED translated=", frame_digests[0], " untranslated=", frame_digests[1])
 	return displayed and point_verified and counted and disposed and width_preserved and rendered_text
 
@@ -183,15 +190,20 @@ func _probe() -> void:
 		print("GAME_CONTROL_TOOLTIP_RESULT failures=1 mount=false")
 		quit(1)
 		return
-	get_root().gui_embed_subwindows = true
-	var rendered := "--require-rendering-device" in OS.get_cmdline_user_args()
-	var viewport: Viewport = get_root()
+	root.gui_embed_subwindows = true
+	var metal := "--require-rendering-device" in OS.get_cmdline_user_args()
+	var gl := "--require-opengl" in OS.get_cmdline_user_args()
+	var rendered := metal or gl
+	var viewport: Viewport = root
+	var backdrop: ColorRect
 	if rendered:
-		if RenderingServer.get_rendering_device() == null or OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1":
-			print("GAME_CONTROL_TOOLTIP_RESULT failures=1 passive_metal=false")
+		if (DisplayServer.get_name() == "headless" or OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1"
+			or (metal and RenderingServer.get_rendering_device() == null)
+			or (gl and RenderingServer.get_current_rendering_method() != "gl_compatibility")):
+			print("GAME_CONTROL_TOOLTIP_RESULT failures=1 passive_gpu=false")
 			quit(1)
 			return
-		var backdrop := ColorRect.new()
+		backdrop = ColorRect.new()
 		backdrop.size = Vector2(320, 180)
 		backdrop.color = Color("#263d52")
 		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -204,7 +216,7 @@ func _probe() -> void:
 		ProjectSettings.set_setting(setting, original_delay)
 		offscreen.size = Vector2i(320, 180)
 		offscreen.gui_embed_subwindows = true
-		get_root().add_child(offscreen)
+		root.add_child(offscreen)
 		viewport = offscreen
 	var owner := Control.new()
 	owner.set_script(script)
@@ -239,6 +251,7 @@ func _probe() -> void:
 	if rendered:
 		gpu = await _check_rendered_tooltip(viewport, owner)
 		owner.free()
+		backdrop.free()
 	else:
 		viewport.free()
 	var released := disposed and not is_instance_id_valid(owner_id)

@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 应用内悬停提示**。自定义提示、原生回退、按局部坐标控制自动翻译及移出清理已通过双语对照。Debug 和 Release 非激活应用按同一位置重复悬停，恢复语言后图像一致。[三后端验收](../logs/development/stable-4.8-tooltip-apps/README.md)
+
 - **4.8-stable · 原生任务调试插桩**。Worker.execute 可直接传入多行任务，支持尾随 lambda、具名 job 和隐式 it。编译检查核对参数与已初始化局部值的保留，继续拒绝作者直接引用外层变量。[编译与调试记录](../logs/development/stable-4.8-worker-debug/README.md)
 - **4.8-stable · 双档应用渲染**。后台 Debug 和 Release 应用验证 Metal 变速着色、贴花清空、材质回落及重建、动画透明空帧。网格与动画也通过 OpenGL Compatibility。模拟 XR 主接口已覆盖 Metal Mobile 的 safe 和 separate 两种模式，核对帧边界切换、线程身份和释放。两个 RID 保持有效时，独立线程在格式查询期间替换配置也不会交付错图。[并发发布证据](../logs/development/stable-4.8-xr-publication/README.md) [双线程回调和画面证据](../logs/development/stable-4.8-xr-thread/README.md)[导出包 GPU 证据](../logs/development/stable-4.8-render-apps/README.md)
 

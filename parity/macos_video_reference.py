@@ -15,7 +15,7 @@ from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
 
 SCENE = "video_stream_virtuals_probe"
 VIDEO_FRAMES = ("frame0", "frame1", "cleared")
-COMPATIBLE = {"animation-blank", "surface-material", "viewport-target", "video", "volume-texture",
+COMPATIBLE = {"tooltip", "animation-blank", "surface-material", "viewport-target", "video", "volume-texture",
               "shader-default-texture", "path-sprite-texture", "path-material-overrides", "stylebox", "visual-shader"}
 PIXELS = [
     "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
@@ -115,7 +115,7 @@ ANIMATION_BLANK_TRACE = [
     "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
     "ANIMATION_BLANK_RESULT failures=0",
 ]
-TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated")
+TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated", "source", "restored")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
 TOOLTIP_TRACE = [
     "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true",
@@ -239,17 +239,27 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         behavior = prefixed(output, "GAME_CONTROL_TOOLTIP_")
         frame = prefixed(output, "GAME_TOOLTIP_GPU_FRAME ")
         localized = prefixed(output, "GAME_TOOLTIP_GPU_LOCALIZED ")
+        language = prefixed(output, "GAME_TOOLTIP_LANGUAGE ")
         enum_trace = prefixed(output, "TOOLTIP_TRANSLATION_ENUM ")
         frames = {tag: shot_dir / f"{tag}.png" for tag in TOOLTIP_FRAMES}
         rendered = (len(frame) == 1 and re.fullmatch(
             r"GAME_TOOLTIP_GPU_FRAME changed=true restored=true size=\(\d+, \d+\) sha256=[a-f0-9]{64}",
             frame[0]) and len(localized) == 1 and re.fullmatch(
             r"GAME_TOOLTIP_GPU_LOCALIZED translated=[a-f0-9]{64} untranslated=[a-f0-9]{64}", localized[0])
+            and len(language) == 1 and re.fullmatch(
+                r"GAME_TOOLTIP_LANGUAGE source=[a-f0-9]{64} restored=[a-f0-9]{64}", language[0])
             and all(path.is_file() for path in frames.values()))
+        images = {}
+        if rendered:
+            hashes = re.findall(r"=([a-f0-9]{64})", " ".join(frame + localized + language))
+            images = {tag: {"png": sha256(frames[tag]), "rgba": digest}
+                      for tag, digest in zip(TOOLTIP_FRAMES, hashes, strict=True)}
+            rendered = (images["translated"] == images["restored"]
+                        and images["translated"]["rgba"] != images["source"]["rgba"])
         passed = bool(clean and behavior == TOOLTIP_TRACE and (not gpu or rendered)
                       and enum_trace == ([TOOLTIP_ENUM] if kotlin else []))
         return {**result, "passed": passed, "behavior": behavior, "frame": frame,
-                "localized": localized, "enum_trace": enum_trace,
+                "localized": localized, "enum_trace": enum_trace, "images": images,
                 "frame_png_sha256": {tag: sha256(path) for tag, path in frames.items()} if rendered else None}
     if case == "stylebox":
         behavior = prefixed(output, "STYLEBOX_DRAW_RECT ")
@@ -446,7 +456,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    image_cases = {"video", "xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
+    image_cases = {"tooltip", "video", "xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
                    "animation-blank", "viewport-target", "compositor-callback", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],

@@ -160,7 +160,9 @@ def stage_tree_probe(project, folder, name, *, media=False):
     # Templates use the project scene router. Adapt only the SceneTree lifecycle and
     # member access, keeping all interactions and checks shared with the language pair.
     if media:
-        from macos_video_reference import driver_path
+        from macos_video_reference import driver_path, set_tooltip_delay
+        if folder == "tooltip":
+            set_tooltip_delay(project)
         # The engine package is read-only. Round-trip the same resources in the
         # per-launch user directory, retaining the shared script and all checks.
         probe = driver_path(folder).read_text().replace("res://volume_", "user://volume_")
@@ -230,6 +232,8 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if media:
         from media_products import scene_name
         case, reference = media
+        if case == "tooltip":
+            command[command.index("--resolution") + 1] = "320x180"
         command[-1] = "--probe=" + scene_name(case)
         command.append("--require-opengl" if gl else "--require-rendering-device")
         if case in {"xr-vrs-metal", "compositor-callback"} and thread == "separate":
@@ -404,6 +408,7 @@ def main():
     parser.add_argument("--shortcut-context", type=Path, help="Check shared shortcuts after context removal and reassignment")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
     parser.add_argument("--media", type=Path, help="Compare media, shader and texture panels across six rendering modes")
+    parser.add_argument("--control-tooltip", type=Path, help="Verify packaged Control tooltip language changes")
     parser.add_argument("--compositor", type=Path, help="Check packaged compositor effects on both Metal backends")
     parser.add_argument("--xr-rate-map", type=Path, help="Check native Metal XR rate maps on both render thread modes")
     parser.add_argument("--render-panels", type=Path, help="Check packaged Metal XR maps, decals, surfaces and animation frames")
@@ -415,6 +420,9 @@ def main():
     if args.render_panels:
         import media_products
         panels.update(media_products.references(args.render_panels, cases=media_products.RENDER_FRAMES))
+    if args.control_tooltip:
+        import media_products
+        panels.update(media_products.references(args.control_tooltip, cases=media_products.TOOLTIP_PANELS))
     if args.compositor:
         import media_products
         panels.update(media_products.references(args.compositor, cases=media_products.CALLBACK_FRAMES))

@@ -98,7 +98,7 @@
 | 3.x CodeEdit 简单字符串模板 | 可选引擎按候选范围而非整段字符串匹配简单美元模板。闭合和未闭合草稿的回车、替换、撤销及转义拒绝经过真实窗口验收。 [字符串模板实测](../logs/development/stable-4.8-codeedit-string-template/README.md) |
 | 3.x CodeEdit 带反引号的具名参数 | 函数与注解中只替换经编译器证明的参数名单词，保留完整反引号和其他参数。后台窗口的回车、Shift+Tab、撤销及错型拒绝均已实测。 [带引号标签实测](../logs/development/stable-4.8-codeedit-quoted-label/README.md) |
 | 3.x CodeEdit 键盘补全 | 后台真实窗口的输入队列通过候选请求、选择、回车确认、撤销、取消和 Shift+Tab 词尾替换。词中拒绝与磁盘保全通过。正式版原生候选仍缺少逐项替换范围。 [补全实测](../logs/development/stable-4.8-codeedit-completion/README.md) |
-| 运行时 Control 提示框 | Kotlin 和 C# 用同一窗口驱动验证局部坐标、原文与翻译、拒绝、移出及释放。三种 Metal 帧及恢复底图通过，官方双引擎无头行为一致。 [提示框对照](../logs/development/stable-4.8-metal-control-tooltip/README.md) |
+| 运行时 Control 提示框 | Kotlin 和 C# 用同一窗口驱动验证局部坐标、原文与翻译、拒绝、移出及释放。官方双引擎无头行为一致。非激活构建在 Metal 双后端、OpenGL 及两种线程模式下验证同点重悬停，双档应用与双语参考图一致。实体指针待验。[120 帧与坐标](../logs/development/stable-4.8-tooltip-apps/README.md) [提示框对照](../logs/development/stable-4.8-metal-control-tooltip/README.md) |
 | Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。[Metal VRS](../logs/development/stable-4.8-xr-vrs-metal/README.md) 已验证 GPU rate map，XR 真机和 Vulkan 仍待设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |
 | Metal 三维纹理 C# 对照 | 自定义 Texture3D 的两张 Image 切片交付给原生 ImageTexture3D。Mobile 和 Forward+ 验证切片释放后仍能采样、拒绝保留、恢复替换及最后清空，Kotlin 与 C# 四帧一致。官方双引擎无头验证切片类型、所有权和 PNG 往返。 [纹理交付实测](../logs/development/stable-4.8-volume-texture-metal/README.md) |
 | Metal 材质与贴花 C# 对照 | 官方双引擎无头通过纹理槽清空、回读、序列化和释放。未修复的 Metal Mobile 在清空后仍绘制旧纹理，Forward+ 漏绘相邻的发光贴花，两种语言一致。可选渲染器修复后，Mobile 和 Forward+ 的替换与清空画面在两端一致，发光贴花保留。 [贴花证据](../logs/development/stable-4.8-render-texture-clear/README.md) |
