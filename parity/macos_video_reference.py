@@ -216,6 +216,16 @@ def script_ownership(output):
     return {key: values.get(key) for key in counters}
 
 
+def xr_threads(output, thread):
+    rows = re.findall(r"^XR_VRS_THREADS main=(\d+) allocate=(\d+) checks=6 release=(\d+) "
+                      r"separate=(true|false) passed=true$", output, re.M)
+    if len(rows) != 1:
+        return False
+    main, allocated, released, separate = rows[0]
+    return (int(main) > 0 and int(allocated) > 0 and allocated == released
+            and (main != allocated) == (thread == "separate") == (separate == "true"))
+
+
 def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False):
     observation = OBSERVATION.search(output)
     device = prefixed(output, device_prefix)
@@ -496,7 +506,7 @@ def main():
         if args.case in PATH_MAP_CASES:
             commands["official"].extend(("--", "--shared"))
             commands["csharp"].append("--shared")
-        if args.case == "compositor-callback" and args.render_thread == "separate":
+        if args.case in {"xr-vrs-metal", "compositor-callback"} and args.render_thread == "separate":
             commands["csharp"].append("--separate")
             commands["kotlin"].append("--separate")
         if args.case == "video":
@@ -530,6 +540,9 @@ def main():
                 time.sleep(2 ** (attempt + 1))
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
                                     case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix)
+    if args.case == "xr-vrs-metal":
+        for language in ("kotlin", "csharp"):
+            results[language]["passed"] &= xr_threads((logs / (language + ".log")).read_text(), args.render_thread)
     difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
                                              results["csharp"]["behavior"], results["kotlin"]["behavior"])
     official_behavior_matches = results["official"]["behavior"] == results["csharp"]["behavior"]

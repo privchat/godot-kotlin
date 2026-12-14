@@ -5,7 +5,7 @@ import shutil
 from macos_passive import OBSERVATION, sha256
 from macos_video_reference import (BAD_OUTPUT, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
-                                   XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome)
+                                   XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads)
 
 FRAMES = {
     "video": VIDEO_FRAMES,
@@ -32,7 +32,7 @@ def scene_name(case):
 
 def supported(case, method, thread):
     # Only Forward Mobile consumes a native Metal rasterization rate map.
-    # Keep XR script callbacks and the global RenderingDevice on the main thread.
+    # The original four-panel manifest covers safe only. The XR suite requires both.
     if case == "xr-vrs-metal":
         return method == "mobile" and thread == "safe"
     if case == "render-texture":
@@ -40,7 +40,7 @@ def supported(case, method, thread):
     return True
 
 
-def references(directory, *, cases=FRAMES):
+def references(directory, *, cases=FRAMES, xr_threads_only=False):
     import dev
     result = {}
     library = sha256(dev.DEPLOYED)
@@ -49,7 +49,10 @@ def references(directory, *, cases=FRAMES):
         for thread in THREADS:
             key = method + "-" + thread
             for case, steps in cases.items():
-                if not supported(case, method, thread):
+                if xr_threads_only:
+                    if case != "xr-vrs-metal" or method != "mobile":
+                        continue
+                elif not supported(case, method, thread):
                     continue
                 folder = directory / key / case
                 ref = json.loads((folder / "result.json").read_text())
@@ -63,6 +66,9 @@ def references(directory, *, cases=FRAMES):
                         and all(sha256(folder / lang / (step + ".png")) == images[step]["png"]
                                 for lang in ("csharp", "kotlin") for step in steps)):
                     raise ValueError(f"Missing or stale media reference: {folder}")
+                if case == "xr-vrs-metal" and not all(
+                        xr_threads((folder / (lang + ".log")).read_text(), thread) for lang in ("kotlin", "csharp")):
+                    raise ValueError(f"Missing XR callback thread evidence: {folder}")
                 result.setdefault(case, {})[key] = ref
     return result
 
@@ -94,6 +100,8 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
                and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
                and result["behavior"] == runs["kotlin"]["behavior"]
                and all(result[field] == runs["csharp"][field] for field in ("frame", "images", device)))
+    if case == "xr-vrs-metal":
+        matches &= xr_threads(output, reference["render_thread"])
     observation = OBSERVATION.search(observed)
     changed = bool(matches and not code and not BAD_OUTPUT.search(output + diagnostics)
                    and observation and observation.groups() != ("true", "true"))

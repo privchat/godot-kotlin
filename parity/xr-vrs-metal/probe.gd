@@ -7,6 +7,12 @@ const RATE_MAP_ATTACHMENT := 1 << 10
 
 var viewport: SubViewport
 var failed := false
+var uniform := RID()
+var variable := RID()
+var allocation_thread := 0
+var cleanup_thread := 0
+var maps_released := false
+var callback_checks := 0
 
 func _initialize() -> void:
 	verify.call_deferred()
@@ -54,10 +60,31 @@ func finish(reference: WeakRef) -> void:
 	print("XR_VRS_RESULT failures=", int(failed))
 	quit(int(failed))
 
-func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> void:
+func allocate_maps(rd: RenderingDevice) -> void:
+	allocation_thread = OS.get_thread_caller_id()
 	var device := rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0)
-	var uniform := import_map(rd, device, 0)
-	var variable := import_map(rd, device, 1)
+	uniform = import_map(rd, device, 0)
+	variable = import_map(rd, device, 1)
+
+func release_maps(rd: RenderingDevice) -> void:
+	cleanup_thread = OS.get_thread_caller_id()
+	maps_released = true
+	for rid in [uniform, variable]:
+		if rid.is_valid():
+			rd.free_rid(rid)
+			maps_released = maps_released and not rd.texture_is_valid(rid)
+
+func check_callback(adapter: XRInterfaceExtension, expected: bool) -> void:
+	var caller: int = adapter.call("callback_thread")
+	require(caller == (allocation_thread if expected else 0), "unexpected callback thread")
+	callback_checks += 1
+
+func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> void:
+	var separate := "--separate" in OS.get_cmdline_user_args()
+	var main_thread := OS.get_thread_caller_id()
+	RenderingServer.call_on_render_thread(allocate_maps.bind(rd))
+	RenderingServer.force_sync()
+	require(allocation_thread > 0 and (allocation_thread != main_thread) == separate, "allocation thread")
 	if not uniform.is_valid() or not variable.is_valid():
 		require(false, "native import returned invalid RID")
 	else:
@@ -65,32 +92,38 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		viewport.vrs_mode = Viewport.VRS_DISABLED
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
 		var baseline := await capture("disabled")
+		check_callback(adapter, false)
 		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, "disabled dispatch")
 
 		viewport.vrs_mode = Viewport.VRS_XR
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_FRAGMENT_DENSITY_MAP, variable)
 		var declined := await capture("wrong-format")
+		check_callback(adapter, true)
 		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") == 0, "wrong format dispatch")
 		require(declined == baseline, "wrong format changed pixels")
 
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
 		var full_rate := await capture("full-rate")
+		check_callback(adapter, true)
 		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "full rate callback")
 		require(full_rate == baseline, "full density map changed pixels")
 
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
 		var half_rate := await capture("half-rate")
+		check_callback(adapter, true)
 		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "variable rate callback")
 		require(half_rate != baseline, "variable rate map did not affect pixels")
 
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, RID())
 		var invalid := await capture("empty")
+		check_callback(adapter, true)
 		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "empty RID callback")
 		require(invalid == baseline, "empty RID changed pixels")
 
 		XRServer.primary_interface = null
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
 		var detached := await capture("no-primary")
+		check_callback(adapter, false)
 		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, "detached dispatch")
 		require(detached == baseline, "detached interface changed pixels")
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_UNIFIED, RID())
@@ -99,10 +132,11 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		viewport = null
 		await process_frame
 		await RenderingServer.frame_post_draw
-	for rid in [uniform, variable]:
-		if rid.is_valid():
-			rd.free_rid(rid)
-			require(not rd.texture_is_valid(rid), "live rate map after free")
+	RenderingServer.call_on_render_thread(release_maps.bind(rd))
+	RenderingServer.force_sync()
+	require(maps_released and cleanup_thread == allocation_thread and callback_checks == 6, "rate map cleanup")
+	print("XR_VRS_THREADS main=", main_thread, " allocate=", allocation_thread, " checks=", callback_checks,
+		" release=", cleanup_thread, " separate=", separate, " passed=", not failed)
 	print("XR_VRS_RENDER actual_map=", not failed)
 
 func import_map(rd: RenderingDevice, device: int, density: int) -> RID:
@@ -155,6 +189,8 @@ func capture(step: String) -> String:
 	for frame in range(6):
 		await process_frame
 		await RenderingServer.frame_post_draw
+	# Drain the preceding draw before reading callbacks or publishing the next offer.
+	RenderingServer.force_sync()
 	var image := viewport.get_texture().get_image()
 	if image == null or image.is_empty():
 		require(false, "missing frame " + step)

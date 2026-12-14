@@ -232,6 +232,8 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
         case, reference = media
         command[-1] = "--probe=" + scene_name(case)
         command.append("--require-opengl" if gl else "--require-rendering-device")
+        if case == "xr-vrs-metal" and thread == "separate":
+            command.append("--separate")
         if case == "animation-blank":
             position = command.index("--")
             command[position:position] = ["--fixed-fps", "60"]
@@ -402,6 +404,7 @@ def main():
     parser.add_argument("--shortcut-context", type=Path, help="Check shared shortcuts after context removal and reassignment")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
     parser.add_argument("--media", type=Path, help="Compare media, shader and texture panels across six rendering modes")
+    parser.add_argument("--xr-rate-map", type=Path, help="Check native Metal XR rate maps on both render thread modes")
     parser.add_argument("--render-panels", type=Path, help="Check packaged Metal XR maps, decals, surfaces and animation frames")
     args = parser.parse_args()
     panels = {}
@@ -411,6 +414,9 @@ def main():
     if args.render_panels:
         import media_products
         panels.update(media_products.references(args.render_panels, cases=media_products.RENDER_FRAMES))
+    if args.xr_rate_map:
+        import media_products
+        panels.update(media_products.references(args.xr_rate_map, cases=media_products.RENDER_FRAMES, xr_threads_only=True))
     interactions = {}
     for key, folder, scene, directory in (
         ("context", "shortcut-context", "shortcut_context_probe", args.shortcut_context),

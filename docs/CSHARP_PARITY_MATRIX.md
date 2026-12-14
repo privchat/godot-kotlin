@@ -29,7 +29,7 @@
 | 已保存资源的插件预览 | 可选版修复路径缓存跨注册和进程残留。Kotlin 和 C# 在两种 Metal 模式逐窗验证 61 次交付、元数据、渐变和释放。官方原版未验证此扩展。[磁盘与窗口对照](../logs/development/stable-4.8-preview-path/README.md) |
 | 插件停用与资源预览刷新 | 可选 4.8-stable 在同一资源上注销后清空、重新启用后再生成，Kotlin 和 C# 均验证编辑、撤销、缓存命中与释放。未覆盖磁盘缓存。[双后端对照](../logs/development/stable-4.8-preview-refresh/README.md) |
 | 已编辑资源预览与小图 | 可选编辑器中 Kotlin 主线程代理与 C# 原生生成器的 14 对 Metal 图像一致，缓存与释放通过。官方无头 Kotlin 拒绝注册，C# 注册后观察期未交付。[边界与证据](../logs/development/stable-4.8-preview-pair/README.md) |
-| 双档导出场景与资源释放 | 可选模板与同提交 C# 窗口逐帧核对 17 组。Metal Mobile safe 验证 XR 原生 rate map，两个 Metal 后端验证贴花与相邻发光，网格和动画另含 OpenGL。无设备时四项拒绝，七项回收归零。真机 XR 和 Vulkan 仍待验。[导出包 GPU 证据](../logs/development/stable-4.8-render-apps/README.md) |
+| 双档导出场景与资源释放 | 可选模板与同提交 C# 窗口逐帧核对 17 组。Metal Mobile 验证 XR 原生 rate map，两个 Metal 后端验证贴花与相邻发光，网格和动画另含 OpenGL。无设备时四项拒绝，七项回收归零。真机 XR 和 Vulkan 仍待验。[导出包 GPU 证据](../logs/development/stable-4.8-render-apps/README.md) |
 | 可选 Metal 引擎与双档应用 | 同一源码组合验证 RD 清空、替换、读回、贴花、动画、视频、合成器与 VRS。Debug／Release 两后端均验证真实菜单交互、纹理读回和释放，官方无头只作行为对照。[结果和适用范围](../logs/development/stable-4.8-metal-profile/README.md) |
 | 导出应用中的游戏菜单 | 双语复现重排后 F6 误触禁用项。可选引擎和两档后台模板验证键鼠路由、隐藏、释放和两种 Metal 模式的完整画面。正式发行签名待验。[对照和导出证据](../logs/development/stable-4.8-menu-actions/README.md) |
 | 游戏内 MenuBar 同名项和悬停 | 官方 Kotlin 和 C# 同样复现重排状态错位。可选引擎按节点保持状态，Metal Mobile／Forward+ 双语验证左右布局、原位重命中及弹窗释放。系统全局菜单未覆盖。[窗口证据](../logs/development/stable-4.8-menu-bar-tooltip/README.md) |
@@ -65,7 +65,7 @@
 | 运行时 ItemList 原生提示 | 可选引擎在列表布局和内容变化后刷新当前项。两种语言在两个 Metal 后端验证旧文案复现、改名、重排、滚动、删除和关闭提示，截图一致。 [游戏窗口证据](../logs/development/stable-4.8-item-list-tooltip/README.md) |
 | 场景树节点描述悬停 | 可选引擎在实际 Scene Dock 原生提示中刷新节点描述。后台 Metal 复现旧提示残留，修复后验证多行合并、已删除节点跳过和切换场景清理。 [原生窗口证据](../logs/development/stable-4.8-scene-tree-tooltip/README.md) |
 | Inspector 资源悬停 | 可选引擎在真实后台窗口显示 Kotlin 资源路径与类型，指针静止时随替换刷新，清空时关闭。未修复版复现旧提示残留。 [窗口对照](../logs/development/stable-4.8-inspector-resource-hover/README.md) |
-| XR VRS Metal rate map | 模拟 XR 接口经真实 Forward Mobile 路径交付格式与 RID。Kotlin／C# 六帧一致，错格式与空 RID 保持基准。可选引擎修复 attachment 释放告警，Vulkan 和真机 XR 待验。 [双语窗口证据](../logs/development/stable-4.8-xr-vrs-metal/README.md) |
+| XR VRS Metal rate map | 模拟 XR 接口经真实 Forward Mobile 路径交付格式与 RID。帧间同步更新时，safe 走主线程，separate 的设备分配、作者回调和释放均在独立渲染线程，双档包与 C# 逐帧一致。[双线程回调和画面证据](../logs/development/stable-4.8-xr-thread/README.md)Kotlin／C# 六帧一致，错格式与空 RID 保持基准。可选引擎修复 attachment 释放告警，Vulkan 和真机 XR 待验。 [双语窗口证据](../logs/development/stable-4.8-xr-vrs-metal/README.md) |
 | 多表面网格材质 | Metal Mobile、Forward+ 和 Compatibility／OpenGL 各六帧 Kotlin／C# 像素一致。覆盖清空后的材质回落、独立实例、相邻表面及 ImporterMesh 新旧产物。 [后台窗口与官方无头对照](../logs/development/stable-4.8-surface-material-gpu/README.md) |
 | 正式版全量无头回归 | 工具锁、原生门禁、双档导出及官方 .NET 对照均通过。Debug 和 Release 分别通过 65 与 65 项包内探针，官方 C# 共用 36 项通过。 [同批原始证据](../logs/development/stable-4.8-structured-text-dispatch/full-ci.json) |
 | 1.15 TextServerExtension 结构化文本 | Kotlin 与 C# 在可选引擎通过公开入口的分段回调、类型化空数组、原生回退与对象释放。官方普通版和 .NET 版均复现绕过回调。 [原始对照](../logs/development/stable-4.8-structured-text-dispatch/README.md) |
