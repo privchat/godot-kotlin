@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 可选引擎的词语提示刷新**。运行时 CodeEdit 已打开的词语提示跟随修改、换行滚动和回调改绑更新，解除绑定或清空后退出。TextEdit 与 CodeEdit 均已无头核对横向滚动。[原生窗口与双档证据](../logs/development/stable-4.8-word-hover/README.md)
+
 - **4.8-stable · Metal XR 连续换图**。两个视口持续绘制时，可在同一渲染队列确认前一帧交付结束，安排异步读回并换图，再释放旧 RID。连续换图期间无需逐帧调用 force_sync，最终关闭仍同步。模拟 XR 接口下已核对原生对象释放。[使用顺序和真实 Metal 证据](../logs/development/stable-4.8-xr-queue/README.md)
 
 - **4.8-stable · Metal 双视口共享 XR 纹理**。同一设备上两个 SubViewport 通过同一 XR 主接口绘制，支持切换密度、单独停用副视口 VRS 以及移除副视口后主视口继续绘制。使用模拟 XR 接口，未验证真机头显。[双语、双档与错帧反例](../logs/development/stable-4.8-xr-viewports/README.md)

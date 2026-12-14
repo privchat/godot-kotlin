@@ -1,0 +1,17 @@
+{
+  "base": "0cda3cfb934aa1a311aef158011ab034af7ec4b4",
+  "patch": "3659b90e00e30be0d5cf9f4713062d827346860d1a6fc7958f5a2fbd9ba3b886",
+  "editors": {
+    "kotlin": "9718521d799e91a8c544708def3aeadc3b84e3ac11656d4bbd649f7576a23fd5",
+    "csharp": "b0bed4e76bc0fe6fcb89fcba63d5c06491a87e9cec032fe17a0dae2178361af6"
+  },
+  "templates": {
+    "debug": "a6d854097926f0d149aa5cfefe36a35b7e98d59b633dab6dad82553c0967cbeb",
+    "release": "18978b9ff86c533f21c1a601e9a41f3c71e86ed1b0b04e1bd878588b1303f7a9"
+  },
+  "source_diffs": {
+    "engine": "3659b90e00e30be0d5cf9f4713062d827346860d1a6fc7958f5a2fbd9ba3b886",
+    "src-debug": "3659b90e00e30be0d5cf9f4713062d827346860d1a6fc7958f5a2fbd9ba3b886",
+    "src-release": "3659b90e00e30be0d5cf9f4713062d827346860d1a6fc7958f5a2fbd9ba3b886"
+  }
+}

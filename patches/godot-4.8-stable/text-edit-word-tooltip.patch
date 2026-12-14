@@ -1,0 +1,71 @@
+--- a/scene/gui/text_edit.cpp
++++ b/scene/gui/text_edit.cpp
+@@ -4300,8 +4300,19 @@
+ 	return Control::get_tooltip(p_pos);
+ }
+
++// Resolve the word after edits and scrollbar updates have settled. Never call
++// a script from inside a partially completed text operation.
++static void queue_word_tooltip_refresh(TextEdit *p_edit) {
++	Viewport *viewport = p_edit->get_viewport();
++	if (viewport && viewport->gui_get_hovered_control() == p_edit) {
++		callable_mp(viewport, &Viewport::refresh_tooltip).call_deferred(p_edit);
++	}
++}
++
+ void TextEdit::set_tooltip_request_func(const Callable &p_tooltip_callback) {
++	// Callable equality ignores the values of bound arguments.
+ 	tooltip_callback = p_tooltip_callback;
++	queue_word_tooltip_refresh(this);
+ 	queue_accessibility_update();
+ }
+
+@@ -4576,6 +4587,9 @@
+ 	setting_text = true;
+ 	_clear();
+ 	setting_text = false;
++	if (tooltip_callback.is_valid()) {
++		queue_word_tooltip_refresh(this);
++	}
+ 	emit_signal(SNAME("text_set"));
+ }
+
+@@ -4644,6 +4658,9 @@
+ 	queue_accessibility_update();
+ 	queue_redraw();
+ 	setting_text = false;
++	if (tooltip_callback.is_valid()) {
++		queue_word_tooltip_refresh(this);
++	}
+ 	emit_signal(SNAME("text_set"));
+ }
+
+@@ -9536,12 +9553,18 @@
+ }
+
+ void TextEdit::_h_scroll_moved() {
++	if (tooltip_callback.is_valid() && !setting_text) {
++		queue_word_tooltip_refresh(this);
++	}
+ 	first_visible_col = h_scroll->get_value();
+ 	queue_accessibility_update();
+ 	queue_redraw();
+ }
+
+ void TextEdit::_v_scroll_moved() {
++	if (tooltip_callback.is_valid() && !setting_text) {
++		queue_word_tooltip_refresh(this);
++	}
+ 	// Set line ofs and wrap ofs.
+ 	int v_scroll_i = Math::floor(get_v_scroll());
+
+@@ -9938,6 +9961,9 @@
+ /*** Super internal Core API. Everything builds on it. ***/
+
+ void TextEdit::_text_changed() {
++	if (tooltip_callback.is_valid() && !setting_text) {
++		queue_word_tooltip_refresh(this);
++	}
+ 	_clear_syntax_highlighting_cache();
+ 	_cancel_drag_and_drop_text();
+ 	queue_redraw();

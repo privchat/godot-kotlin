@@ -15,7 +15,7 @@ from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
 
 SCENE = "video_stream_virtuals_probe"
 VIDEO_FRAMES = ("frame0", "frame1", "cleared")
-COMPATIBLE = {"control-hover", "tooltip", "animation-blank", "surface-material", "viewport-target", "video", "volume-texture",
+COMPATIBLE = {"word-hover", "control-hover", "tooltip", "animation-blank", "surface-material", "viewport-target", "video", "volume-texture",
               "shader-default-texture", "path-sprite-texture", "path-material-overrides", "stylebox", "visual-shader"}
 PIXELS = [
     "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
@@ -25,6 +25,7 @@ BEHAVIOR_PREFIX = "VIDEO_STREAM_VIRTUALS_"
 BAD_OUTPUT = re.compile(r"ERROR:|leaked at exit|Leaked instance|ObjectDB instances (?:were )?leaked", re.I)
 SCRIPT_CASES = {
     "xr-vrs-metal": ("xr-vrs-metal", "kotlin_xr_rate_map.kt", "XrRateMapReference.cs"),
+    "word-hover": ("word-hover", "kotlin_control_tooltip.kt", "ControlTooltipReference.cs"),
     "control-hover": ("control-hover", "kotlin_control_tooltip.kt", "ControlTooltipReference.cs"),
     "tooltip": ("game-control-tooltip", "kotlin_control_tooltip.kt", "ControlTooltipReference.cs"),
     "stylebox": ("stylebox-draw-rect", "kotlin_style_box.kt", "StyleBoxDrawRectReference.cs"),
@@ -122,6 +123,7 @@ ANIMATION_BLANK_TRACE = [
     "ANIMATION_BLANK_TEXTURE isolated=true installed=true released=true",
     "ANIMATION_BLANK_RESULT failures=0",
 ]
+WORD_FRAMES = ("spell", "edited", "scrolled", "rebound", "reset")
 HOVER_FRAMES = ("inventory", "parent", "child", "fallback", "title")
 TOOLTIP_FRAMES = ("tooltip", "translated", "untranslated", "source", "restored")
 TOOLTIP_ENUM = "TOOLTIP_TRANSLATION_ENUM observed=[1, 2, 2, 1, 2] preserved=true"
@@ -162,7 +164,7 @@ def stage_csharp(project, packages, case):
             shutil.copy2(SOURCE / "scripts" / "BuildProfileLifetime.cs", project / "scripts")
         source = driver_path(case).read_text()
         (project / f"{case}-probe.gd").write_text(source.replace(kotlin, reference))
-        if case in {"control-hover", "tooltip"}:
+        if case in {"word-hover", "control-hover", "tooltip"}:
             set_tooltip_delay(project)
         return
     source = (DRIVERS / f"{SCENE}.gd").read_text()
@@ -302,6 +304,14 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
               "window_observation": observation[0] if observation else None}
     passive = observation is not None and observation.groups() == ("true", "true")
     clean = exit_code == 0 and not BAD_OUTPUT.search(output) and (not gpu or (passive and device))
+    if case == "word-hover":
+        behavior = prefixed(output, "WORD_HOVER_RESULT ")
+        state = prefixed(output, "WORD_HOVER_EDIT ")
+        expected = ["WORD_HOVER_EDIT updated=true stale=false" if gpu else "WORD_HOVER_EDIT updated=false stale=true"]
+        frames, images = exact_frames(output, shot_dir, "WORD_HOVER_FRAME", dict.fromkeys(WORD_FRAMES, "captured=true"))
+        visible = len(frames) == len(images) == len({v["rgba"] for v in images.values()}) == len(WORD_FRAMES)
+        passed = clean and behavior == ["WORD_HOVER_RESULT failures=0"] and state == expected and (visible if gpu else not frames)
+        return {**result, "passed": passed, "behavior": behavior, "state": state, "frame": frames, "images": images}
     if case == "control-hover":
         behavior = prefixed(output, "CONTROL_HOVER_RESULT ")
         state = prefixed(output, "CONTROL_HOVER_PARENT ") + prefixed(output, "CONTROL_HOVER_TITLE ")
@@ -540,12 +550,12 @@ def main():
     for engine in (kotlin_engine, mono_engine):
         image = engine.read_bytes()
         if PASSIVE.encode() not in image or (
-                args.case in {"control-hover", "tooltip", "viewport-target", "compositor-callback"} and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
+                args.case in {"word-hover", "control-hover", "tooltip", "viewport-target", "compositor-callback"} and b"GODOT_KOTLIN_PASSIVE_POINTER" not in image):
             parser.error(f"{engine} lacks the required passive window/input support")
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    image_cases = {"control-hover", "tooltip", "video", "xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
+    image_cases = {"word-hover", "control-hover", "tooltip", "video", "xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
                    "animation-blank", "viewport-target", "compositor-callback", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
@@ -570,7 +580,7 @@ def main():
         binding_sha = sha256(kotlin / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib")
         if args.case in SCRIPT_CASES:
             shutil.copy2(driver_path(args.case), kotlin / f"{args.case}-probe.gd")
-            if args.case in {"control-hover", "tooltip"}:
+            if args.case in {"word-hover", "control-hover", "tooltip"}:
                 set_tooltip_delay(kotlin)
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
@@ -600,7 +610,7 @@ def main():
         gpu = ["--rendering-method", args.renderer, "--rendering-driver", driver, "--max-fps", "60",
                "--resolution", resolution, "--render-thread", args.render_thread,
                *common, "--", "--require-opengl" if opengl else "--require-rendering-device"]
-        if args.case == "control-hover":
+        if args.case in {"control-hover", "word-hover"}:
             for command in (commands["official"], commands["official_kotlin"]):
                 command.extend(("--", "--expect-stale"))
         if args.case == "visual-shader":
@@ -624,9 +634,9 @@ def main():
             shot_dir = logs / name
             shot_dir.mkdir(exist_ok=True)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(
-                             args.case in {"control-hover", "tooltip", "viewport-target", "compositor-callback"} and rendered)),
+                             args.case in {"word-hover", "control-hover", "tooltip", "viewport-target", "compositor-callback"} and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in (*VIDEO_FRAMES, *HOVER_FRAMES, *TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
+            for tag in (*VIDEO_FRAMES, *WORD_FRAMES, *HOVER_FRAMES, *TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
                         *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES,
                         *XR_RATE_MAP_FRAMES, *VIEWPORT_PIXELS, *COMPOSITOR_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)

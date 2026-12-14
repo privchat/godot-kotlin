@@ -161,7 +161,7 @@ def stage_tree_probe(project, folder, name, *, media=False):
     # member access, keeping all interactions and checks shared with the language pair.
     if media:
         from macos_video_reference import driver_path, set_tooltip_delay
-        if folder in {"control-hover", "tooltip"}:
+        if folder in {"word-hover", "control-hover", "tooltip"}:
             set_tooltip_delay(project)
         # The engine package is read-only. Round-trip the same resources in the
         # per-launch user directory, retaining the shared script and all checks.
@@ -410,6 +410,7 @@ def main():
     parser.add_argument("--shortcut-context", type=Path, help="Check shared shortcuts after context removal and reassignment")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
     parser.add_argument("--media", type=Path, help="Compare media, shader and texture panels across six rendering modes")
+    parser.add_argument("--word-hover", type=Path, help="Check TextEdit word hints in exported games")
     parser.add_argument("--control-hover", type=Path, help="Verify native popup ownership after layout and text changes")
     parser.add_argument("--control-tooltip", type=Path, help="Verify packaged Control tooltip language changes")
     parser.add_argument("--compositor", type=Path, help="Check packaged compositor effects on both Metal backends")
@@ -423,6 +424,9 @@ def main():
     if args.render_panels:
         import media_products
         panels.update(media_products.references(args.render_panels, cases=media_products.RENDER_FRAMES))
+    if args.word_hover:
+        import media_products
+        panels.update(media_products.references(args.word_hover, cases=media_products.WORD_PANELS))
     if args.control_hover:
         import media_products
         panels.update(media_products.references(args.control_hover, cases=media_products.HOVER_PANELS))

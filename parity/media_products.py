@@ -3,7 +3,7 @@ import json
 import shutil
 
 from macos_passive import OBSERVATION, sha256
-from macos_video_reference import (BAD_OUTPUT, HOVER_FRAMES, TOOLTIP_FRAMES, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
+from macos_video_reference import (BAD_OUTPUT, WORD_FRAMES, HOVER_FRAMES, TOOLTIP_FRAMES, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
                                    XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads)
 
@@ -25,7 +25,8 @@ RENDER_FRAMES = {
 CALLBACK_FRAMES = {"compositor-callback": tuple(COMPOSITOR_FRAMES)}
 TOOLTIP_PANELS = {"tooltip": TOOLTIP_FRAMES}
 HOVER_PANELS = {"control-hover": HOVER_FRAMES}
-ALL_FRAMES = {**HOVER_PANELS, **TOOLTIP_PANELS, **FRAMES, **RENDER_FRAMES, **CALLBACK_FRAMES}
+WORD_PANELS = {"word-hover": WORD_FRAMES}
+ALL_FRAMES = {**WORD_PANELS, **HOVER_PANELS, **TOOLTIP_PANELS, **FRAMES, **RENDER_FRAMES, **CALLBACK_FRAMES}
 BACKENDS = {"gl_compatibility": "Compatibility", "mobile": "Forward Mobile", "forward_plus": "Forward+"}
 THREADS = ("safe", "separate")
 
