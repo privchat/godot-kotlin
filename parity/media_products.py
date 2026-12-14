@@ -6,7 +6,7 @@ from metal_stages import measure
 from macos_passive import OBSERVATION, sha256
 from macos_video_reference import (BAD_OUTPUT, WORD_FRAMES, HOVER_FRAMES, TOOLTIP_FRAMES, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
-                                   XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads, xr_dual)
+                                   XR_RATE_MAP_FRAMES, XR_MSAA_FRAMES, xr_msaa, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads, xr_dual)
 
 FRAMES = {
     "video": VIDEO_FRAMES,
@@ -75,6 +75,8 @@ def references(directory, *, cases=FRAMES, xr_threads_only=False):
                 if case == "xr-vrs-metal" and not all(
                         xr_threads((folder / (lang + ".log")).read_text(), thread)
                         and measure((folder / (lang + ".log")).read_text())
+                        and runs[lang].get("msaa")
+                        and xr_msaa((folder / (lang + ".log")).read_text(), folder / lang) == runs[lang]["msaa"]
                         and runs[lang].get("dual_maps")
                         and xr_dual((folder / (lang + ".log")).read_text(), folder / lang) == runs[lang]["dual_maps"]
                         for lang in ("kotlin", "csharp")):
@@ -87,7 +89,7 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
     import dev
     shots = logs / variant
     shots.mkdir()
-    extra = ("local-0", "local-1") if case == "xr-vrs-metal" else ()
+    extra = ("local-0", "local-1", *XR_MSAA_FRAMES) if case == "xr-vrs-metal" else ()
     for step in (*ALL_FRAMES[case], *extra):
         image = home / (step + ".png")
         if image.is_file():
@@ -118,6 +120,8 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
             print(variant, error)
             matches = False
         result["dual_maps"] = xr_dual(output, shots)
+        result["msaa"] = xr_msaa(output, shots)
+        matches &= bool(result["msaa"] and result["msaa"] == runs["kotlin"]["msaa"] == runs["csharp"]["msaa"])
         matches &= bool(xr_threads(output, reference["render_thread"]) and result["dual_maps"]
                         and result["dual_maps"] == runs["kotlin"]["dual_maps"] == runs["csharp"]["dual_maps"])
     observation = OBSERVATION.search(observed)

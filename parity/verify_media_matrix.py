@@ -10,7 +10,7 @@ from zipfile import Path as ZipPath, ZipFile
 from PIL import Image
 
 from csharp_reference import unexpected_trace_difference
-from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, outcome, xr_dual
+from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, outcome, xr_dual, xr_msaa
 from media_products import BACKENDS, FRAMES, THREADS, scene_name
 from verify_interactions import OBSERVED, require
 
@@ -89,6 +89,9 @@ def verify_pair(folder, method, thread, case, commit, *, steps=None, check_pixel
         if gpu and case == "xr-vrs-metal" and "dual_maps" in runs[name]:
             result["dual_maps"] = xr_dual(raw, folder / name)
             require(result["dual_maps"], (name, "dual queue"))
+            if "msaa" in runs[name]:
+                result["msaa"] = xr_msaa(raw, folder / name)
+                require(result["msaa"], (name, "MSAA"))
         require(result == runs[name] and result["passed"], (str(folder), name))
     for lang, official in (("kotlin", "official_kotlin"), ("csharp", "official")):
         require(runs[lang]["behavior"] == runs[official]["behavior"], (lang, case))

@@ -90,6 +90,8 @@ XR_PEERS = tuple(f"peer-{index}" for index in range(8))
 XR_PAIR_FRAMES = XR_SINGLE_FRAMES + XR_PEERS + ("survivor",)
 XR_STREAM = tuple(f"{lane}-{i}" for i in range(12) for lane in ("stream", "aux"))
 XR_RATE_MAP_FRAMES = XR_PAIR_FRAMES + XR_STREAM
+XR_MSAA_FRAMES = tuple(f"msaa-{n}-{stage}" for n in (2, 4, 1)
+                       for stage in ("off", "full", "half", "empty", "restored"))
 XR_PUBLICATION = "XR_VRS_PUBLICATION paired=1 declined_calls=0 queried=true fallback=true"
 SURFACE_MATERIAL_FRAMES = ("initial", "assigned", "after-boundary", "fallback", "previous-import", "cleared")
 VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
@@ -221,6 +223,17 @@ def exact_frames(output, directory, prefix, frames):
         if len(matches) == 1 and image.is_file():
             images[step] = {"rgba": matches[0], "png": sha256(image)}
     return traces, images
+
+
+def xr_msaa(output, directory):
+    traces, images = exact_frames(output, directory, "XR_MSAA_FRAME", dict.fromkeys(XR_MSAA_FRAMES, "captured=true"))
+    if (len(traces) != len(XR_MSAA_FRAMES) or len(images) != len(traces)
+            or prefixed(output, "XR_MSAA ") != [f"XR_MSAA samples={n} passed=true" for n in (2, 4, 1)]):
+        return {}
+    for n in (2, 4, 1):
+        if any(images[f"msaa-{n}-{step}"] != images[f"msaa-{n}-off"] for step in ("full", "empty", "restored")):
+            return {}
+    return images if len({row["rgba"] for row in images.values()}) == 6 else {}
 
 
 def script_ownership(output):
@@ -667,7 +680,7 @@ def main():
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
             for tag in (*VIDEO_FRAMES, *WORD_FRAMES, *HOVER_FRAMES, *TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
                         *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES,
-                        *XR_RATE_MAP_FRAMES, *VIEWPORT_PIXELS, *COMPOSITOR_FRAMES):
+                        *XR_RATE_MAP_FRAMES, *XR_MSAA_FRAMES, *VIEWPORT_PIXELS, *COMPOSITOR_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             log = logs / f"{name}.log"
             for attempt in range(5):
@@ -696,7 +709,10 @@ def main():
                 results[language]["passed"] = False
             images = xr_dual(text, logs / language)
             results[language]["dual_maps"] = images
+            results[language]["msaa"] = xr_msaa(text, logs / language)
+            results[language]["passed"] &= bool(results[language]["msaa"])
             results[language]["passed"] &= bool(images and xr_threads(text, args.render_thread))
+        results["kotlin"]["passed"] &= results["kotlin"]["msaa"] == results["csharp"]["msaa"]
         results["kotlin"]["passed"] &= results["kotlin"]["dual_maps"] == results["csharp"]["dual_maps"]
     difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
                                              results["csharp"]["behavior"], results["kotlin"]["behavior"])

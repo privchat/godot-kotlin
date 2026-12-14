@@ -1,0 +1,12 @@
+{
+  "editors": {
+    "kotlin": "9718521d799e91a8c544708def3aeadc3b84e3ac11656d4bbd649f7576a23fd5",
+    "csharp": "b0bed4e76bc0fe6fcb89fcba63d5c06491a87e9cec032fe17a0dae2178361af6"
+  },
+  "templates": {
+    "debug": "a6d854097926f0d149aa5cfefe36a35b7e98d59b633dab6dad82553c0967cbeb",
+    "release": "18978b9ff86c533f21c1a601e9a41f3c71e86ed1b0b04e1bd878588b1303f7a9"
+  },
+  "debug": "3f602af519a11c5c76b93fd4076ad5927e6f523dbab247990a062dae2e457ce0",
+  "release": "14e279ab327a093753eea47a8bc7f9d3c91b80972dc7369a12b50658e5405571"
+}

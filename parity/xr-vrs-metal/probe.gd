@@ -447,6 +447,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
 		var recovered := await capture("recovered")
 		require(recovered == half_rate and adapter.call("texture_calls") > 0, "stale rate map after refusal")
+		await exercise_msaa(adapter, baseline, half_rate)
 		await rotate_maps(adapter, rd, baseline, half_rate)
 		acquire_local_maps(rd)
 
@@ -557,7 +558,7 @@ func save_frame(image: Image, step: String) -> String:
 		require(image.get_pixel(0, 0) == Color.BLACK and image.get_pixel(160, 90) != Color.BLACK,
 			"reference frame geometry")
 	var digest := digest_frame(image)
-	print("XR_VRS_FRAME step=", step, " captured=true sha256=", digest)
+	print("XR_MSAA_FRAME step=" if step.begins_with("msaa-") else "XR_VRS_FRAME step=", step, " captured=true sha256=", digest)
 	return digest
 
 func digest_frame(image: Image) -> String:
@@ -565,3 +566,27 @@ func digest_frame(image: Image) -> String:
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(image.get_data())
 	return hash.finish().hex_encode()
+
+
+# Rebuild the color/depth and resolve attachments on a live viewport.
+func exercise_msaa(adapter: XRInterfaceExtension, baseline: String, half_rate: String) -> void:
+	var format := XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP
+	for level in [Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_DISABLED]:
+		var samples := 1 << int(level)
+		var prefix := "msaa-" + str(samples) + "-"
+		viewport.msaa_3d = level
+		viewport.vrs_mode = Viewport.VRS_DISABLED
+		adapter.call("configure_rate_map", format, uniform)
+		var off := await capture(prefix + "off")
+		require(adapter.call("format_calls") == 0 and adapter.call("texture_calls") == 0, prefix + "disabled")
+		viewport.vrs_mode = Viewport.VRS_XR
+		for stage in ["full", "half", "empty", "restored"]:
+			var attachment := variable if stage == "half" else (RID() if stage == "empty" else uniform)
+			adapter.call("configure_rate_map", format, attachment)
+			var actual := await capture(prefix + stage)
+			require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0
+				and adapter.call("callback_thread") == allocation_thread, prefix + stage + " dispatch")
+			require((actual != off) == (stage == "half"), prefix + stage + " resolve")
+			if samples == 1:
+				require(actual == (half_rate if stage == "half" else baseline), "MSAA disable recovery")
+		print("XR_MSAA samples=", samples, " passed=", not failed)

@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Metal Mobile 抗锯齿**。同一视口可在模拟 XR 可变着色率下切换 2×、4× 并恢复到无抗锯齿画面。已验证双档应用与双语窗口。[逐帧对照](../logs/development/stable-4.8-xr-msaa/README.md)
+
 - **4.8-stable · 共享渐变**。在递归复制窗口取消勾选外部 Gradient，可以单独调整每份纹理的尺寸，同时共享颜色变化。[窗口和磁盘读回](../logs/development/stable-4.8-inspector-selective/README.md)
 - **4.8-stable · Inspector 纹理副本**。可以从资源菜单独立复制纹理，递归复制时单独编辑渐变，清空后可撤销恢复。派生覆盖不会随父场景更新丢失。[原生窗口及 Metal 验收](../logs/development/stable-4.8-inspector-unique/README.md)
 - **4.8-stable · Inspector 节点选择器**。可以在原生弹窗中选择同名分支下的节点和可编辑子场景内的节点。取消保留原绑定。[双语点选及存盘结果](../logs/development/stable-4.8-inspector-picker/README.md)
