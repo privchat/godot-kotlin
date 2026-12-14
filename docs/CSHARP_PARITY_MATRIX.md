@@ -5,6 +5,7 @@
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
 | 视频、纹理和控件绘制 | 官方无头双语执行 42 组。另用同源后台引擎对比七种场景，三后端各两种线程配置，Kotlin、C#、Debug 和 Release 同模式逐帧一致。视频立即释放仍有托管生命周期差异，三维纹理按上传队列同步后核对释放。[720 张图及双档导出](../logs/development/stable-4.8-media-gl/README.md) |
+| 3.2／3.5 仅判断可还原的 16 种数学属性 | 无提示工具属性的点击结果、撤销重做与父场景变更后的保存值一致。官方无头验证写入和重载，另用同源 Metal 后台窗口验证点击。C# 直接查询返回 NIL 且还原后按钮保留，Kotlin 编辑器返回类型默认值，运行时返回脚本初值，普通空值赋值仍拒绝。[修复前后及标量复验](../logs/development/stable-4.8-inspector-math/README.md) |
 | 3.2／3.5 仅判断可还原的九项标量 | 九项属性的实际点击、撤销重做、保存与重开值相同。未获准的枚举沿用父场景。直接查询时 C# 返回 NIL，Kotlin 提供对应类型的零值，还原后仅 C# 仍显示按钮。原生枚举和位标志不推定零有效。[52 张属性行和读回](../logs/development/stable-4.8-inspector-scalars/README.md) |
 | 3.2／3.5 单个还原钩子 | 仅 getter 时两端还原父值。仅 predicate 时普通 Int 还原并保存为 0，两端撤销、重做与重载一致。直接查询分别为 Kotlin 的 0 与 C# 的空值，还原图标仅 C# 保留。其他标量见上一行。[双语点击与重载](../logs/development/stable-4.8-inspector-single/README.md) |
 | 3.2／3.5 工具脚本 | 无自定义钩子时两端都还原父值，显式钩子返回 17 时两端均保留该覆盖。官方无头写入与重载、可选 Metal 编辑器实际还原均通过。Int 越界和非法枚举值写入策略、游戏运行时默认查询仍有差异。[修复前后](../logs/development/stable-4.8-inspector-tool/README.md) |

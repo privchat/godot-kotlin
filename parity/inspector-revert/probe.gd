@@ -64,7 +64,8 @@ func _press(control: EditorProperty) -> void:
 		if child is Control and child.visible and child.position.x > 0:
 			left = minf(left, child.position.x)
 	var icon := control.get_theme_icon("Reload", "EditorIcons")
-	var local := Vector2(left - icon.get_width() * 0.75, control.size.y / 2)
+	# Multi-row property editors draw the revert icon in the header.
+	var local := Vector2(left - icon.get_width() * 0.75, minf(control.size.y / 2, icon.get_height() * 0.75))
 	var point := window.get_final_transform() * (control.get_global_transform_with_canvas() * local)
 	print("REVERT ", control.get_edited_property(), " local=", local, " left=", left, " size=", control.size)
 	for event in [InputEventMouseMotion.new(), InputEventMouseButton.new(), InputEventMouseButton.new()]:

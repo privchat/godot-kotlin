@@ -46,6 +46,17 @@ func _run() -> void:
 		lifetime.free()
 	await get_tree().process_frame
 	var released := reference.get_ref() == null
+	# The plugin starts during project discovery. Quitting mid-scan aborts the editor worker.
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
+	if quiet_frames < 120:
+		push_error("Loader probe timed out waiting for the editor file scan")
+		get_tree().quit(1)
+		return
 	print("CSHARP_LOADER_PACKING before=", before, " extensions=", extensions, " dependencies=", dependencies,
 		" unknown=", unknown, " detached=", detached, " released=", released, " native=", native)
 	get_tree().quit(0 if before and extensions and dependencies and unknown and detached and released and native else 1)

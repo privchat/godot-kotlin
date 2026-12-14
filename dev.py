@@ -13906,6 +13906,36 @@ def export_desktop(platform, release=False):
           f"({summary['library']['sha256'][:16]}); run: BLOCKED — needs {DESKTOP_RUN_REQUIREMENTS[platform][0]}")
 
 
+def verify_missing_macos_library(entry_dir, variant_flag, preset, tag, lib_name):
+    """The editor may exit 0 despite a missing library. Never publish the invalid descriptor to other readers."""
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-missing-library-") as tmp:
+        project = Path(tmp) / "project"
+        broken_app = Path(tmp) / "MissingLibrary.app"
+        subprocess.run(["cp", "-cR", str(PROJECT), str(project)], check=True)
+        manifest = project / "addons/godot-kotlin/godot_kotlin.gdextension"
+        if not manifest.resolve().is_relative_to(project.resolve()) or manifest.is_symlink():
+            raise RuntimeError("the negative export requires a private copy of the manifest")
+        original = manifest.read_bytes()
+        missing = original.replace(f"{entry_dir}/libgodot_kotlin_binding.dylib".encode(),
+                                   f"{entry_dir}/libNOT_BUILT_kotlin_binding.dylib".encode())
+        if missing == original:
+            raise RuntimeError("the negative pass cannot point the manifest at a library that is not there")
+        manifest.write_bytes(missing)
+        broken = execute([str(ENGINE), "--headless", "--path", str(project), variant_flag, preset,
+                          str(broken_app.absolute())], tag + "-export-without-library", timeout=600)
+        # Keyed on the sabotaged filename rather than on one engine phrase: the debug variant prints
+        # `Can't open dynamic library` from the editor's own load, the release variant never loads that entry and
+        # prints `LipO/MachO: Can't open file: …libNOT_BUILT…` from the copy step instead. Both name the file;
+        # requiring the directory pins it to the entry this variant actually selected.
+        if not any("Can't open" in line and entry_dir in line and "libNOT_BUILT" in line
+                   for line in export_log_errors(broken)):
+            raise RuntimeError(f"the sabotaged {preset!r} export produced no diagnostic naming {entry_dir}/libNOT_BUILT…, "
+                               "so this run cannot tell a product with its extension from one without")
+        if (broken_app / "Contents/Frameworks" / lib_name).exists():
+            raise RuntimeError("the sabotaged export shipped a library the manifest never named")
+        print(f"{tag} export negative pass: exit 0 with an unloadable extension, caught by the log scan")
+
+
 def export_macos(release=False):
     """Export one macOS variant and run the whole probe ledger inside the product.
 
@@ -13991,36 +14021,7 @@ def export_macos(release=False):
             raise RuntimeError(f"the macOS presets differ outside name/export_path: "
                                + ", ".join(f"{key}: {debug_doc.get(key)!r} vs {release_doc.get(key)!r}" for key in drift))
 
-    # Negative pass first, while a broken product costs nothing to overwrite below: the export of a manifest
-    # naming a library that does not exist exits 0, so the log scan is the whole guard. Sabotage the manifest the
-    # same way `verify-failure` sabotages a source file, and restore it in `finally`.
-    manifest = PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension"
-    original_manifest = manifest.read_bytes()
-    sabotaged = original_manifest.replace(f"{entry_dir}/libgodot_kotlin_binding.dylib".encode(),
-                                          f"{entry_dir}/libNOT_BUILT_kotlin_binding.dylib".encode())
-    if sabotaged == original_manifest:
-        raise RuntimeError("the negative pass cannot point the manifest at a library that is not there")
-    try:
-        manifest.write_bytes(sabotaged)
-        if app.exists():
-            # A library left behind by an earlier product would make this negative pass measure the wrong bundle.
-            shutil.rmtree(app)
-        app.parent.mkdir(parents=True, exist_ok=True)
-        broken = execute([str(ENGINE), "--headless", "--path", str(PROJECT), variant_flag, preset,
-                          str(app.absolute())], tag + "-export-without-library", timeout=600)
-        # Keyed on the sabotaged filename rather than on one engine phrase: the debug variant prints
-        # `Can't open dynamic library` from the editor's own load, the release variant never loads that entry and
-        # prints `LipO/MachO: Can't open file: …libNOT_BUILT…` from the copy step instead. Both name the file;
-        # requiring the directory pins it to the entry this variant actually selected.
-        if not any("Can't open" in line and entry_dir in line and "libNOT_BUILT" in line
-                   for line in export_log_errors(broken)):
-            raise RuntimeError(f"the sabotaged {preset!r} export produced no diagnostic naming {entry_dir}/libNOT_BUILT…, "
-                               "so this run cannot tell a product with its extension from one without")
-        if (app / "Contents/Frameworks" / lib_name).exists():
-            raise RuntimeError("the sabotaged export shipped a library the manifest never named")
-        print(f"{tag} export negative pass: exit 0 with an unloadable extension, caught by the log scan")
-    finally:
-        manifest.write_bytes(original_manifest)
+    verify_missing_macos_library(entry_dir, variant_flag, preset, tag, lib_name)
 
     if app.exists():
         # A product from an earlier build must not be able to satisfy this one's assertions.

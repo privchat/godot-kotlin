@@ -2457,6 +2457,11 @@ private fun siPropertyGetRevert(
         // C# returns NIL without a getter. Its setters project NIL to the scalar
         // zero. Supply the typed result here so ordinary NIL writes stay strict.
         val property = instance.scriptClass.lookupProperty(name) ?: return 0.toUByte()
+        // NIL converted by the managed setter uses each math type's native default
+        // constructor (not zeroed bytes for Color, Quaternion, Basis or transforms).
+        if (property.hint == PROPERTY_HINT_NONE && MathKind.of(property.type) != null) {
+            return if (variantWriteEmpty(rRet, property.type)) 1.toUByte() else 0.toUByte()
+        }
         val zero = property.inspectorScalarZero()
         if (zero != null) return if (zero.writeInto(rRet)) 1.toUByte() else 0.toUByte()
     }
