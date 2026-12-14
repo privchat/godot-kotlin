@@ -1,0 +1,84 @@
+--- a/scene/gui/control.cpp
++++ b/scene/gui/control.cpp
+@@ -4603,8 +4603,12 @@
+ 	ERR_MAIN_THREAD_GUARD;
+ 	const bool changed = data.tooltip != p_hint;
+ 	data.tooltip = p_hint;
+-	if (changed && is_inside_tree() && Object::cast_to<BaseButton>(this) && get_viewport()->gui_get_hovered_control() == this) {
+-		callable_mp(get_viewport(), &Viewport::refresh_tooltip).call_deferred(this);
++	if (changed && is_inside_tree()) {
++		Viewport *viewport = get_viewport();
++		Control *hovered = viewport->gui_get_hovered_control();
++		if (hovered && (hovered == this || is_ancestor_of(hovered))) {
++			callable_mp(viewport, &Viewport::refresh_tooltip).call_deferred(this);
++		}
+ 	}
+ 	update_configuration_warnings();
+ }
+--- a/scene/gui/foldable_container.cpp
++++ b/scene/gui/foldable_container.cpp
+@@ -31,6 +31,7 @@
+ #include "foldable_container.h"
+ 
+ #include "core/object/class_db.h"
++#include "scene/main/viewport.h"
+ #include "scene/resources/text_line.h"
+ #include "scene/theme/theme_db.h"
+ 
+@@ -368,6 +369,11 @@
+ 		} break;
+ 
+ 		case NOTIFICATION_SORT_CHILDREN: {
++			// A title can move away from the pointer without a motion event.
++			Viewport *viewport = get_viewport();
++			if (viewport && viewport->gui_get_hovered_control() == this) {
++				callable_mp(viewport, &Viewport::refresh_tooltip).call_deferred(this);
++			}
+ 			bool rtl = is_layout_rtl();
+ 			const Vector2 size = get_size();
+ 			const Ref<StyleBox> title_style = _get_title_style();
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -1630,19 +1630,19 @@
+ 
+ 	// Button shortcuts are added by make_custom_tooltip(), after resolving
+ 	// the raw text. Only rebuild a popup that belongs to this button.
+-	if (Object::cast_to<BaseButton>(p_control)) {
+-		if (gui.tooltip_popup->get_parent() == p_control) {
+-			_gui_show_tooltip();
+-		}
++	if (Object::cast_to<BaseButton>(p_control) && gui.tooltip_popup->get_parent() == p_control) {
++		_gui_show_tooltip();
+ 		return;
+ 	}
+ 
+ 	Control *owner = nullptr;
+ 	Vector2 position = gui.tooltip_control->get_global_transform_with_canvas().affine_inverse().xform(gui.last_mouse_pos);
+ 	String text = _gui_get_tooltip(gui.tooltip_control, position, &owner).strip_edges();
+-	if (owner != p_control || text.is_empty()) {
++	// A passing child can acquire or surrender the popup even when
++	// the two controls return identical text. Keep unaffected children.
++	if (!owner || text.is_empty()) {
+ 		_gui_cancel_tooltip();
+-	} else if (text != gui.tooltip_text) {
++	} else if (owner != gui.tooltip_popup->get_parent() || text != gui.tooltip_text) {
+ 		_gui_show_tooltip();
+ 	}
+ }
+@@ -1686,14 +1686,14 @@
+ 	// its own tooltip without conflicting with the default one, even an empty tooltip.
+ 	if (base_tooltip && !base_tooltip->is_visible()) {
+ 		memdelete(base_tooltip);
+-		if (gui.tooltip_popup && gui.tooltip_popup->get_parent() == tooltip_owner && Object::cast_to<BaseButton>(tooltip_owner)) {
++		if (gui.tooltip_popup) {
+ 			_gui_cancel_tooltip();
+ 		}
+ 		return;
+ 	}
+ 
+ 	if (gui.tooltip_text.is_empty() && !base_tooltip) {
+-		if (gui.tooltip_popup && gui.tooltip_popup->get_parent() == tooltip_owner && Object::cast_to<BaseButton>(tooltip_owner)) {
++		if (gui.tooltip_popup) {
+ 			_gui_cancel_tooltip();
+ 		}
+ 		return; // Nothing to show.

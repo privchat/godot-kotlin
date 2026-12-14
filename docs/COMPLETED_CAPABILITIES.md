@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 可选引擎的运行时提示刷新**。指针静止时刷新父控件提示，子控件可接管同文案提示、恢复继承或隐藏。折叠标题移出指针后释放旧弹窗。官方发行版仍有残留。[双语与双档窗口证据](../logs/development/stable-4.8-control-hover/README.md)
+
 - **4.8-stable · XR 查询快照**。Kotlin 与 C# 示例按读者保存格式查询时的纹理，工作线程更新配置并取走自己的快照后，渲染线程仍取得原纹理。覆盖单个真实渲染读者与一个只访问托管状态的读者。[适用范围与反例](../logs/development/stable-4.8-xr-readers/README.md)
 
 - **4.8-stable · Metal XR 运行时换图**。同一视口和主接口保持启用，资源所有者在新纹理交付、绘制和同步后于渲染线程释放旧 RID。单读者模式已验证八轮替换，覆盖 Kotlin、C# 和双档应用。[使用顺序与实跑记录](../logs/development/stable-4.8-xr-retirement/README.md)

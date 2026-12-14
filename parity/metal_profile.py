@@ -46,7 +46,7 @@ INTERACTION_PATCHES = (
 )
 
 
-def compose(engine, *, editor_preview=False, interactions=False, local_device=False, button_shortcuts=False):
+def compose(engine, *, editor_preview=False, interactions=False, local_device=False, button_shortcuts=False, control_hover=False):
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     if lock["godot_release"] != "4.8-stable":
         raise ValueError("Requalify the Metal profile before changing the release")
@@ -88,6 +88,10 @@ def compose(engine, *, editor_preview=False, interactions=False, local_device=Fa
                 run("apply", "--cached", "--whitespace=error-all", str(patches / (name + ".patch")))
         if button_shortcuts:
             run("apply", "--cached", "--whitespace=error-all", str(patches / "button-shortcut-tooltip.patch"))
+        if control_hover:
+            if not button_shortcuts:
+                raise ValueError("Control hover requires --button-shortcuts")
+            run("apply", "--cached", "--whitespace=error-all", str(patches / "control-hover-ownership.patch"))
         run("diff", "--cached", "--check", commit)
         return run("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv",
                    "--src-prefix=a/", "--dst-prefix=b/", "--abbrev=10", commit)
@@ -101,8 +105,9 @@ if __name__ == "__main__":
     parser.add_argument("--interactions", action="store_true", help="Include stationary tooltips and GraphEdit fixes")
     parser.add_argument("--local-device", action="store_true", help="Signal fences for empty Metal local-device frames")
     parser.add_argument("--button-shortcuts", action="store_true", help="Refresh visible shortcut labels after rebinding")
+    parser.add_argument("--control-hover", action="store_true", help="Refresh inherited Control and folded title tooltips")
     args = parser.parse_args()
     patch = compose(args.engine, editor_preview=args.editor_preview, interactions=args.interactions,
-                    local_device=args.local_device, button_shortcuts=args.button_shortcuts)
+                    local_device=args.local_device, button_shortcuts=args.button_shortcuts, control_hover=args.control_hover)
     with args.output.open("xb") as stream:
         stream.write(patch)
