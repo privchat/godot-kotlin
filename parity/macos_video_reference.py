@@ -12,6 +12,7 @@ import tempfile
 import time
 
 from csharp_reference import DOTNET, DRIVERS, LOCK, ROOT, SCRIPTS, SOURCE, prefixed, run, unexpected_trace_difference
+from metal_stages import measure
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
 
 SCENE = "video_stream_virtuals_probe"
@@ -688,6 +689,11 @@ def main():
     if args.case == "xr-vrs-metal":
         for language in ("kotlin", "csharp"):
             text = (logs / (language + ".log")).read_text()
+            try:
+                measure(text)
+            except ValueError as error:
+                print(language, error)
+                results[language]["passed"] = False
             images = xr_dual(text, logs / language)
             results[language]["dual_maps"] = images
             results[language]["passed"] &= bool(images and xr_threads(text, args.render_thread))

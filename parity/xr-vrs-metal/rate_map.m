@@ -1,5 +1,5 @@
 /* Test-only GDExtension for creating a Metal fixture on Godot's logical device. */
-#import <Metal/Metal.h>
+#include "stages.h"
 #include "gdextension_interface.h"
 
 static GDExtensionInterfaceGetProcAddress lookup;
@@ -49,6 +49,44 @@ static void live_maps(void *unused, GDExtensionClassInstancePtr instance,
     }
 }
 
+static bool read_parameters(const GDExtensionConstVariantPtr *args, GDExtensionInt count,
+        int64_t parameters[4], GDExtensionCallError *error) {
+    if (count != 4) {
+        error->error = count < 4 ? GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
+        error->expected = 4;
+        return false;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (variant_type(args[i]) != GDEXTENSION_VARIANT_TYPE_INT) {
+            error->error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT;
+            error->argument = i;
+            error->expected = GDEXTENSION_VARIANT_TYPE_INT;
+            return false;
+        }
+        read_int(&parameters[i], (GDExtensionVariantPtr)args[i]);
+    }
+    return true;
+}
+
+static void sample_queues(void *unused, GDExtensionClassInstancePtr instance,
+        const GDExtensionConstVariantPtr *args, GDExtensionInt count,
+        GDExtensionVariantPtr result, GDExtensionCallError *error) {
+    (void)unused;
+    (void)instance;
+    int64_t p[4] = {0};
+    if (!read_parameters(args, count, p, error)) {
+        return;
+    }
+    @autoreleasepool {
+        int64_t rounds = measure_stages((__bridge id<MTLCommandQueue>)(void *)(uintptr_t)p[0],
+                (__bridge id<MTLCommandQueue>)(void *)(uintptr_t)p[1],
+                (__bridge id<MTLRasterizationRateMap>)(void *)(uintptr_t)p[2],
+                (__bridge id<MTLRasterizationRateMap>)(void *)(uintptr_t)p[3]);
+        write_int(result, &rounds);
+    }
+    error->error = GDEXTENSION_CALL_OK;
+}
+
 static void make_map(void *unused, GDExtensionClassInstancePtr instance,
         const GDExtensionConstVariantPtr *args, GDExtensionInt count,
         GDExtensionVariantPtr result, GDExtensionCallError *error) {
@@ -56,19 +94,8 @@ static void make_map(void *unused, GDExtensionClassInstancePtr instance,
     (void)instance;
     int64_t result_value = 0;
     int64_t parameters[4] = {0};
-    if (count != 4) {
-        error->error = count < 4 ? GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
-        error->expected = 4;
+    if (!read_parameters(args, count, parameters, error)) {
         return;
-    }
-    for (int i = 0; i < 4; i++) {
-        if (variant_type(args[i]) != GDEXTENSION_VARIANT_TYPE_INT) {
-            error->error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT;
-            error->argument = i;
-            error->expected = GDEXTENSION_VARIANT_TYPE_INT;
-            return;
-        }
-        read_int(&parameters[i], (GDExtensionVariantPtr)args[i]);
     }
     static id<MTLRasterizationRateMap> held_map;
     if (parameters[0] == 0) {
@@ -147,6 +174,11 @@ static void initialize(void *unused, GDExtensionInitializationLevel level) {
         .has_return_value = 1, .return_value_info = &integer, .argument_count = 4,
         .arguments_info = args, .arguments_metadata = metadata,
     };
+    ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
+        extension, &fixture_class, &entry);
+    destroy_name(&method);
+    string_name(&method, "sample_queues", false);
+    entry.call_func = sample_queues;
     ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
         extension, &fixture_class, &entry);
     destroy_name(&method);

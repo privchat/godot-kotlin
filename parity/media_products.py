@@ -2,6 +2,7 @@
 import json
 import shutil
 
+from metal_stages import measure
 from macos_passive import OBSERVATION, sha256
 from macos_video_reference import (BAD_OUTPUT, WORD_FRAMES, HOVER_FRAMES, TOOLTIP_FRAMES, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
@@ -73,6 +74,7 @@ def references(directory, *, cases=FRAMES, xr_threads_only=False):
                     raise ValueError(f"Missing or stale media reference: {folder}")
                 if case == "xr-vrs-metal" and not all(
                         xr_threads((folder / (lang + ".log")).read_text(), thread)
+                        and measure((folder / (lang + ".log")).read_text())
                         and runs[lang].get("dual_maps")
                         and xr_dual((folder / (lang + ".log")).read_text(), folder / lang) == runs[lang]["dual_maps"]
                         for lang in ("kotlin", "csharp")):
@@ -110,6 +112,11 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
                and result["behavior"] == runs["kotlin"]["behavior"]
                and all(result[field] == runs["csharp"][field] for field in ("frame", "images", device)))
     if case == "xr-vrs-metal":
+        try:
+            measure(output)
+        except ValueError as error:
+            print(variant, error)
+            matches = False
         result["dual_maps"] = xr_dual(output, shots)
         matches &= bool(xr_threads(output, reference["render_thread"]) and result["dual_maps"]
                         and result["dual_maps"] == runs["kotlin"]["dual_maps"] == runs["csharp"]["dual_maps"])

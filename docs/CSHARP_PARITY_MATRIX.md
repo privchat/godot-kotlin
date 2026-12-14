@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| Metal 双队列绘制阶段计时 | 双语 XR 及双档应用提供实际设备队列和密度图。测试扩展测得顶点与片元阶段时间区间重叠。覆盖 Apple M3 Max、Metal Mobile 两种线程模式，未验证跨 GPU。[64 轮与串行对照](../logs/development/stable-4.8-xr-stages/README.md) |
 | XR 密度图在同一 Metal 设备的队列间交接 | 模拟 XR 接口，实际主视口与第二条队列绘制。全密度和半密度的原生采样几何、像素与最终释放通过双语及两档应用验证。跨物理设备和真机 XR 仍待验。[408 张图与四个失败反例](../logs/development/stable-4.8-xr-dual/README.md) |
 | 本地渲染设备间交接纹理 | Kotlin 和 C# 分别管理本地设备，共用脚本提交双队列绘制。Metal 同设备 RGBA8 纹理在生产端同步释放后可读写，双档后台包复验。跨物理 GPU 待验，XR 密度图见上一行。[16 个窗口与无头拒绝对照](../logs/development/stable-4.8-dual-device/README.md) |
 | 视频、纹理和控件绘制 | 官方无头双语执行 42 组。另用同源后台引擎对比七种场景，三后端各两种线程配置，Kotlin、C#、Debug 和 Release 同模式逐帧一致。视频立即释放仍有托管生命周期差异，三维纹理按上传队列同步后核对释放。[720 张图及双档导出](../logs/development/stable-4.8-media-gl/README.md) |

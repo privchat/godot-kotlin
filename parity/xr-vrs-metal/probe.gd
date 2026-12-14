@@ -293,6 +293,13 @@ func acquire_local_maps(rd: RenderingDevice) -> void:
 			return
 		local_maps.append(rid)
 		require(local_rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_TEXTURE, rid, 0) == native, "map mismatch")
+	# Both imports are live, and the main render thread has drained its callback.
+	# The fixture owns its encoders and waits for completion before returning.
+	if not failed:
+		var measured: int = ClassDB.class_call_static(&"XrRateMapFixture", &"sample_queues",
+			source_queue, queue, source_maps[0], source_maps[1])
+		print("XR_STAGE_OVERLAP controls=2 trials=8 observed=", measured)
+		require(measured > 0 and measured <= 8, "no measured vertex/fragment overlap")
 	source_maps.clear()
 	print("XR_DUAL_IMPORT same_device=true distinct_queue=true retained=", local_maps.size())
 

@@ -7,6 +7,7 @@ from zipfile import Path as ZipPath, ZipFile
 
 from PIL import Image
 
+from metal_stages import measure
 from macos_video_reference import XR_RATE_MAP_FRAMES, xr_dual, xr_threads
 from verify_interactions import require
 from verify_media_matrix import verify_pair, verify_apps
@@ -31,6 +32,8 @@ def check_draw(folder, output, mode, reference):
 
 
 def check(directory):
+    stages = directory.name == "stable-4.8-xr-stages"
+    intervals = {}
     case = "xr-vrs-metal"
     inputs = json.loads((directory / "inputs.json").read_text())
     with ZipFile(directory / "windows.zip") as z:
@@ -53,7 +56,10 @@ def check(directory):
             images = (frames, expected)
             for lang, digest in inputs["editors"].items():
                 require(ref["binary_sha256"][lang] == digest, lang)
-                check_draw(folder / lang, (folder / (lang + ".log")).read_text(), mode, expected)
+                raw = (folder / (lang + ".log")).read_text()
+                check_draw(folder / lang, raw, mode, expected)
+                if stages:
+                    intervals[key + "-" + lang] = measure(raw)
             verify_apps(apps, products, ref)
             for variant, product in products.items():
                 require(product["passed"] and product["fixture_matches"] and product["signature_exit"] == 0
@@ -65,8 +71,16 @@ def check(directory):
                     lines = [s for s in raw.splitlines() if s.startswith(marker)]
                     require(len(lines) == count and lines == [s for s in engine.splitlines() if s.startswith(marker)], prefix)
                 check_draw(apps / prefix, raw, mode, expected)
+                if stages:
+                    intervals[key + "-" + variant] = measure(raw)
                 for name in XR_RATE_MAP_FRAMES:
                     sample(case, name, (apps / prefix / (name + ".png")).read_bytes(), frames[name]["rgba"])
+        if stages:
+            require(len(intervals) == 8, "incomplete stage captures")
+            count = sum(t > 0 for samples in intervals.values() for t in samples)
+            print(json.dumps(intervals, indent=2))
+            print(f"Verified {count}/64 overlaps, 16 serial controls, 160 pixel witnesses, 408 images and 4 headless controls.")
+            return
         for draft in ("physical", "uv"):
             for lang in ("csharp", "kotlin"):
                 raw = (base / draft / ("mobile-safe/" + case + "/" + lang + ".log")).read_text()

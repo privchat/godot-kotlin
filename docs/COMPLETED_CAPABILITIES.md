@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Metal 双队列绘制阶段计时**。在 M3 Max 上，测试扩展已使用主设备和本地设备的 Metal 队列，实测独立附件绘制的顶点与片元阶段区间重叠。保留了串行对照、逐轮时间戳和像素核对。[证据和适用范围](../logs/development/stable-4.8-xr-stages/README.md)
+
 - **4.8-stable · Metal XR 密度图跨队列使用**。在同一 Metal 设备上先导入原生附件，再同步并释放主视口的源 RID。本地设备可继续按密度图绘制，释放后原生图存活数归零。已验证模拟 XR 接口及真实 GPU。[加载顺序与限制](../logs/development/stable-4.8-xr-dual/README.md)
 
 - **4.8-stable · Metal 双队列颜色附件**。同一 Metal 设备上可以先导入同格式纹理，再分别提交两个本地设备的绘制。生产端同步并关闭后，接收端仍能读回 RGBA8 结果和重建帧缓冲继续绘制。[顺序、限制与双档应用证据](../logs/development/stable-4.8-dual-device/README.md)
