@@ -59,7 +59,7 @@ def generate():
     return "\n".join(lines + ["}", *cells, ""]), cases
 
 
-def main():
+def run(generator):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", action="append")
@@ -68,7 +68,7 @@ def main():
     src = out / "src"
     src.mkdir(parents=True, exist_ok=True)
     project = out / "test-project"
-    script, cases = generate()
+    script, cases = generator()
     (src / "break_store.kt").write_text(script)
     shutil.copy2(ROOT / "binding/src/scripts/kotlin/closure_store.kt", src)
     shutil.copy2(ROOT / "tools.lock.json", out)
@@ -84,4 +84,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run(generate)

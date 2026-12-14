@@ -937,9 +937,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var name = operator.getName().asString();
             boolean prefix = parameters.size() == 2 && Set.of("unaryMinus", "unaryPlus", "not").contains(name);
             var builtIns = context.getIrBuiltIns();
-            boolean valuePlus = isScriptValuePlus(operator);
+            boolean valueArithmetic = isScriptValueArithmetic(operator);
             boolean valueCompare = isScriptValueCompare(operator);
-            boolean isolatedOperand = isLongRangeMemberOperator(operator) || scalarAssignmentOrigin(operator) != null || valuePlus;
+            boolean isolatedOperand = isLongRangeMemberOperator(operator) || scalarAssignmentOrigin(operator) != null || valueArithmetic;
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
                 case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
@@ -952,7 +952,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 parameters.get(0).getKind() != IrParameterKind.DispatchReceiver ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
                 !isClassOrDerivedFrom(parameters.get(0).getType(), "godot.scripting.GodotScript") ||
-                (binary && !valuePlus && !isDebuggerScalar(operator.getReturnType()))) return null;
+                (binary && !valueArithmetic && !isDebuggerScalar(operator.getReturnType()))) return null;
             // The resolved body receives its initialized actual parameters after Kotlin has evaluated
             // the receiver, index and value. Keep that order and skip unproven object payloads.
             for (int index = 2; index < parameters.size(); index++) {
@@ -997,12 +997,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean isScriptValuePlus(IrSimpleFunction function) {
+        private record ArithmeticOrigins(IrStatementOrigin direct, IrStatementOrigin update) {}
+        private static final Map<String, ArithmeticOrigins> VALUE_ARITHMETIC = Map.of(
+            "plus", new ArithmeticOrigins(IrStatementOrigin.Companion.getPLUS(), IrStatementOrigin.Companion.getPLUSEQ()),
+            "minus", new ArithmeticOrigins(IrStatementOrigin.Companion.getMINUS(), IrStatementOrigin.Companion.getMINUSEQ()),
+            "times", new ArithmeticOrigins(IrStatementOrigin.Companion.getMUL(), IrStatementOrigin.Companion.getMULTEQ()),
+            "div", new ArithmeticOrigins(IrStatementOrigin.Companion.getDIV(), IrStatementOrigin.Companion.getDIVEQ()),
+            "rem", new ArithmeticOrigins(IrStatementOrigin.Companion.getPERC(), IrStatementOrigin.Companion.getPERCEQ())
+        );
+
+        private boolean isScriptValueArithmetic(IrSimpleFunction function) {
             var parameters = function.getParameters();
-            var types = context.getIrBuiltIns();
-            if (parameters.size() != 3 || !function.getName().asString().equals("plus") ||
+            if (parameters.size() != 3 || !VALUE_ARITHMETIC.containsKey(function.getName().asString()) ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
-                !parameters.get(2).getType().equals(types.getLongType())) return false;
+                !isDebuggerScalar(parameters.get(2).getType())) return false;
             var returned = function.getReturnType();
             // The debugger only snapshots the scalar operand; the result stays in Kotlin.
             return returned.equals(parameters.get(1).getType()) && isPrivateScriptValue(returned, function);
@@ -1042,13 +1050,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
             boolean longRange = isLongRangeMemberOperator(operator);
             boolean scalarAssignment = scalarAssignmentOrigin(operator) != null;
-            boolean privateValuePlus = isScriptValuePlus(operator);
+            boolean privateValueArithmetic = isScriptValueArithmetic(operator);
             // Only the exact proven private value types opt in. The returned or compared
             // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
-                unitSet || scalarAssignment || privateValuePlus || isScriptValueCompare(operator);
+                unitSet || scalarAssignment || privateValueArithmetic || isScriptValueCompare(operator);
             if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !longRange && !scalarAssignment && !privateValuePlus &&
+                (!unitSet && !longRange && !scalarAssignment && !privateValueArithmetic &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
@@ -2234,13 +2242,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean range = isLongRangeMemberOperator(callee);
             var assignmentOrigin = scalarAssignmentOrigin(callee);
             boolean assignment = assignmentOrigin != null;
-            boolean valuePlus = isScriptValuePlus(callee);
+            var arithmetic = isScriptValueArithmetic(callee) ? VALUE_ARITHMETIC.get(callee.getName().asString()) : null;
+            boolean valueArithmetic = arithmetic != null;
             boolean infix = isLongInfixMember(callee);
             boolean valueCompare = isScriptValueCompare(callee);
             boolean explicitMembership = call.getOrigin() == null && isScalarMemberContains(callee);
-            if ((!range && !assignment && !valuePlus && !infix && !valueCompare && !explicitMembership) ||
+            if ((!range && !assignment && !valueArithmetic && !infix && !valueCompare && !explicitMembership) ||
                 privateMemberOperator(callee) == null ||
-                (callee.isInline() && !range && !infix && !assignment && !valuePlus && !valueCompare) ||
+                (callee.isInline() && !range && !infix && !assignment && !valueArithmetic && !valueCompare) ||
                 callee.isSuspend() || !callee.getTypeParameters().isEmpty())
                 return null;
             var arguments = call.getArguments();
@@ -2260,7 +2269,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = call.getOrigin();
             if ((range && (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL())) ||
                 (assignment && origin == assignmentOrigin) ||
-                (valuePlus && (origin == kinds.getPLUS() || origin == kinds.getPLUSEQ()))) {
+                (valueArithmetic && (origin == arithmetic.direct() || origin == arithmetic.update()))) {
                 var operand = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
                 return operand != null ? operand : callSite;
             }
@@ -5412,7 +5421,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitBlock(IrBlock expression) {
-            var indexedWriteback = indexedValuePlusWriteback(expression);
+            var indexedWriteback = indexedValueWriteback(expression);
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
             var origin = expression.getOrigin();
@@ -5676,11 +5685,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
-        private IrCall indexedValuePlusWriteback(IrBlock block) {
-            var origin = IrStatementOrigin.Companion.getPLUSEQ();
+        private IrCall indexedValueWriteback(IrBlock block) {
+            var origin = block.getOrigin();
             if (frameFunction == null || frameFunction.isInline() || scope == null || insidePropertyAccessor ||
                 insideMemberOperator || scope.getScopeOwnerSymbol().getOwner() != frameFunction ||
-                liveScalars.isEmpty() || block.getOrigin() != origin ||
+                liveScalars.isEmpty() || origin == null ||
                 block.getStatements().size() != 3 || !transparentIndexedSetter(block)) return null;
             var setter = (IrCall) block.getStatements().get(2);
             var writer = setter.getSymbol().getOwner();
@@ -5688,10 +5697,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (updateReceiverIndex(setter) != 0 || !writer.getReturnType().equals(context.getIrBuiltIns().getUnitType()) ||
                 writer.isInline() || writer.isSuspend() ||
                 !(args.get(2) instanceof IrCall operation) || operation.getOrigin() != origin) return null;
-            var plus = operation.getSymbol().getOwner();
+            var arithmetic = operation.getSymbol().getOwner();
             var operands = operation.getArguments();
-            if (!isScriptValuePlus(plus) || privateMemberOperator(plus) == null || plus.isInline() || plus.isSuspend() ||
-                !plus.getTypeParameters().isEmpty() || operands.size() != 3 ||
+            if (!isScriptValueArithmetic(arithmetic) ||
+                VALUE_ARITHMETIC.get(arithmetic.getName().asString()).update() != origin ||
+                privateMemberOperator(arithmetic) == null || arithmetic.isInline() || arithmetic.isSuspend() ||
+                !arithmetic.getTypeParameters().isEmpty() || operands.size() != 3 ||
                 !(operands.get(1) instanceof IrCall getter) || getter.getOrigin() != origin ||
                 updateReceiverIndex(getter) != 0 || getter.getArguments().size() != 2) return null;
             var reader = getter.getSymbol().getOwner();
@@ -5734,7 +5745,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var active = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), activeHook, 0, null, null);
             var whenActive = BuildersKt.IrWhenImpl(o, o, types.getUnitType(), IrStatementOrigin.Companion.getIF(),
                 List.of(BuildersKt.IrBranchImpl(o, o, active, refresh)));
-            // The getter, RHS and plus return all complete first. Existing break/step hooks
+            // The getter, RHS and resolved arithmetic call all complete first. Existing break/step hooks
             // decide whether to stop inside set; this update only replaces caller scalar values.
             var evaluated = scope.createTemporaryVariable(value, "writebackValue", false,
                 IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), value.getType(), o, end, false);

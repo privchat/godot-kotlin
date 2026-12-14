@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 调试器写回顺序**。私有值类型成员扩展的五种算术复合赋值支持进入运算体，退出后核对局部变量、属性与单下标写入。已测六种数值参数。[90 条写回路径](../logs/development/stable-4.8-value-writeback/README.md)
+
 - **4.8-stable · 双指旋转与重新命中**。子视口旋转并缩放时保留双指捕获，取消后复用触点可命中新控件。已在非激活 Debug 与 Release 包内用注入触控复验。[双语和包内证据](../logs/development/stable-4.8-touch-rotation/README.md)
 
 - **4.8-stable · 复合赋值断点**。私有成员扩展接收[九种标量或其可空参数](../logs/development/stable-4.8-scalar-assign/README.md)并返回 Unit 时，五种复合赋值都能定位到运算函数和调用行。已核对单步、局部变量、异常恢复、内联及不同实例的帧归属。[15 个调试用例与八步复验](../logs/development/stable-4.8-main-refresh/README.md)
