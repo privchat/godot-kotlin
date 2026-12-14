@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Metal XR 密度图跨队列使用**。在同一 Metal 设备上先导入原生附件，再同步并释放主视口的源 RID。本地设备可继续按密度图绘制，释放后原生图存活数归零。已验证模拟 XR 接口及真实 GPU。[加载顺序与限制](../logs/development/stable-4.8-xr-dual/README.md)
+
 - **4.8-stable · Metal 双队列颜色附件**。同一 Metal 设备上可以先导入同格式纹理，再分别提交两个本地设备的绘制。生产端同步并关闭后，接收端仍能读回 RGBA8 结果和重建帧缓冲继续绘制。[顺序、限制与双档应用证据](../logs/development/stable-4.8-dual-device/README.md)
 
 - **4.8-stable · Inspector 数学属性还原**。工具脚本只实现可还原判断且允许还原时，16 种无提示数学属性可通过编辑器按钮恢复类型默认值，包括不透明黑色、单位四元数和单位变换。撤销、重做和保存重开已与 C# 对照。[适用范围与已知差异](../logs/development/stable-4.8-inspector-math/README.md)

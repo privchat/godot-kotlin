@@ -5,7 +5,7 @@ import shutil
 from macos_passive import OBSERVATION, sha256
 from macos_video_reference import (BAD_OUTPUT, WORD_FRAMES, HOVER_FRAMES, TOOLTIP_FRAMES, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
-                                   XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads)
+                                   XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads, xr_dual)
 
 FRAMES = {
     "video": VIDEO_FRAMES,
@@ -72,7 +72,10 @@ def references(directory, *, cases=FRAMES, xr_threads_only=False):
                                 for lang in ("csharp", "kotlin") for step in steps)):
                     raise ValueError(f"Missing or stale media reference: {folder}")
                 if case == "xr-vrs-metal" and not all(
-                        xr_threads((folder / (lang + ".log")).read_text(), thread) for lang in ("kotlin", "csharp")):
+                        xr_threads((folder / (lang + ".log")).read_text(), thread)
+                        and runs[lang].get("dual_maps")
+                        and xr_dual((folder / (lang + ".log")).read_text(), folder / lang) == runs[lang]["dual_maps"]
+                        for lang in ("kotlin", "csharp")):
                     raise ValueError(f"Missing XR callback thread evidence: {folder}")
                 result.setdefault(case, {})[key] = ref
     return result
@@ -82,7 +85,8 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
     import dev
     shots = logs / variant
     shots.mkdir()
-    for step in ALL_FRAMES[case]:
+    extra = ("local-0", "local-1") if case == "xr-vrs-metal" else ()
+    for step in (*ALL_FRAMES[case], *extra):
         image = home / (step + ".png")
         if image.is_file():
             shutil.copy2(image, shots)
@@ -106,7 +110,9 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
                and result["behavior"] == runs["kotlin"]["behavior"]
                and all(result[field] == runs["csharp"][field] for field in ("frame", "images", device)))
     if case == "xr-vrs-metal":
-        matches &= xr_threads(output, reference["render_thread"])
+        result["dual_maps"] = xr_dual(output, shots)
+        matches &= bool(xr_threads(output, reference["render_thread"]) and result["dual_maps"]
+                        and result["dual_maps"] == runs["kotlin"]["dual_maps"] == runs["csharp"]["dual_maps"])
     observation = OBSERVATION.search(observed)
     changed = bool(matches and not code and not BAD_OUTPUT.search(output + diagnostics)
                    and observation and observation.groups() != ("true", "true"))

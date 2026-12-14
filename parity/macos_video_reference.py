@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare Kotlin and .NET rendering in passive Godot macOS windows."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -275,6 +276,33 @@ def xr_queue(output):
             return False
     return (prefixed(output, "XR_VRS_ASYNC ") == ["XR_VRS_ASYNC images=24 passed=true"]
             and prefixed(output, "XR_VRS_LIVE ") == ["XR_VRS_LIVE remaining=0"])
+
+
+def xr_dual(output, shots):
+    """Reconstruct RGBA from Metal sample geometry, without assuming a tile granularity."""
+    rows = prefixed(output, "XR_DUAL_")
+    if len(rows) != 6 or rows[:2] != [
+            "XR_DUAL_IMPORT same_device=true distinct_queue=true retained=2",
+            "XR_DUAL_RETIRED released=true live=2"]:
+        return None
+    images = {}
+    for density in (0, 1):
+        match = re.fullmatch(rf"XR_DUAL_GEOMETRY density={density} width=(\d+) boundary=(\d+)", rows[2 + density * 2])
+        if not match:
+            return None
+        width, boundary = map(int, match.groups())
+        if density == 0 and (width, boundary) != (320, 224):
+            return None
+        if density == 1 and not (160 < boundary < 224 and boundary < width < 320):
+            return None
+        row = "ff0000ff" * boundary + "00ff00ff" * (width - boundary)
+        digest = hashlib.sha256((row * 180).encode()).hexdigest()
+        image = shots / f"local-{density}.png"
+        if (not image.is_file() or rows[3 + density * 2] !=
+                f"XR_DUAL_DRAW density={density} bytes={width * 180 * 4} hash={digest}"):
+            return None
+        images[image.name] = sha256(image)
+    return images
 
 
 def xr_threads(output, thread, *, require_readers=True, require_cancel=True, require_pair=True, require_queue=True):
@@ -659,7 +687,11 @@ def main():
                                     case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix)
     if args.case == "xr-vrs-metal":
         for language in ("kotlin", "csharp"):
-            results[language]["passed"] &= xr_threads((logs / (language + ".log")).read_text(), args.render_thread)
+            text = (logs / (language + ".log")).read_text()
+            images = xr_dual(text, logs / language)
+            results[language]["dual_maps"] = images
+            results[language]["passed"] &= bool(images and xr_threads(text, args.render_thread))
+        results["kotlin"]["passed"] &= results["kotlin"]["dual_maps"] == results["csharp"]["dual_maps"]
     difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
                                              results["csharp"]["behavior"], results["kotlin"]["behavior"])
     official_behavior_matches = results["official"]["behavior"] == results["csharp"]["behavior"]

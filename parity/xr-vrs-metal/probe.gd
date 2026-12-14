@@ -253,6 +253,135 @@ func withdraw_declined(adapter: XRInterfaceExtension, rd: RenderingDevice, separ
 	print("XR_VRS_CANCEL phase=", phase, " before=", before, " after=", after, " passed=", not failed)
 	viewport.vrs_mode = Viewport.VRS_XR
 
+# Hand off immutable Metal attachments while the original RID owners still
+# retain them. Native handles are borrowed, never used as local Godot RIDs.
+var geometry := [0, 0]
+var source_device := 0
+var source_queue := 0
+var source_maps: Array[int] = []
+var local_maps: Array[RID] = []
+var local_rd: RenderingDevice
+
+func collect_handles(rd: RenderingDevice) -> void:
+	require(OS.get_thread_caller_id() == allocation_thread, "foreign handle reader")
+	source_device = rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0)
+	source_queue = rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_COMMAND_QUEUE, RID(), 0)
+	for rid in [uniform, variable]:
+		source_maps.append(rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_TEXTURE, rid, 0))
+
+func acquire_local_maps(rd: RenderingDevice) -> void:
+	RenderingServer.call_on_render_thread(collect_handles.bind(rd))
+	RenderingServer.force_sync()
+	if source_device == 0 or source_queue == 0 or source_maps.size() != 2 or source_maps.has(0) or source_maps[0] == source_maps[1]:
+		require(false, "missing source handles")
+		return
+	local_rd = RenderingServer.create_local_rendering_device()
+	if local_rd == null:
+		require(false, "no local Metal device")
+		return
+	var device := local_rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0)
+	var queue := local_rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_COMMAND_QUEUE, RID(), 0)
+	if device != source_device or queue == 0 or queue == source_queue:
+		require(false, "requires same device with independent queue")
+		return
+	for native in source_maps:
+		var rid := local_rd.texture_create_from_extension(RenderingDevice.TEXTURE_TYPE_2D,
+			RenderingDevice.DATA_FORMAT_R8_UINT, RenderingDevice.TEXTURE_SAMPLES_1, RATE_MAP_ATTACHMENT,
+			native, SIZE.x, SIZE.y, 1, 1, 1)
+		if not rid.is_valid():
+			require(false, "local import")
+			return
+		local_maps.append(rid)
+		require(local_rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_TEXTURE, rid, 0) == native, "map mismatch")
+	source_maps.clear()
+	print("XR_DUAL_IMPORT same_device=true distinct_queue=true retained=", local_maps.size())
+
+func draw_local_map(attachment: RID, density: int) -> void:
+	var rd := local_rd
+	var source := RDShaderSource.new()
+	source.source_vertex = """
+#version 450
+layout(location=0) out float screen_x;
+void main() {
+	vec2 p = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+	screen_x = p.x * 320.0;
+	gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+"""
+	source.source_fragment = """
+#version 450
+layout(location=0) in float screen_x;
+layout(location=0) out vec4 color;
+void main() {
+	color = screen_x < 224.0 ? vec4(1,0,0,1) : vec4(0,1,0,1);
+}
+"""
+	var format := RDTextureFormat.new()
+	format.width = SIZE.x
+	format.height = SIZE.y
+	format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+	format.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	var target := rd.texture_create(format, RDTextureView.new())
+	var fb := rd.framebuffer_create([target, attachment])
+	var shader := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(source, false))
+	var blend := RDPipelineColorBlendState.new()
+	blend.attachments = [RDPipelineColorBlendStateAttachment.new()]
+	var pipeline := rd.render_pipeline_create(shader, rd.framebuffer_get_format(fb),
+		RenderingDevice.INVALID_FORMAT_ID, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES,
+		RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(),
+		RDPipelineDepthStencilState.new(), blend)
+	if pipeline.is_valid():
+		var draw := rd.draw_list_begin(fb, RenderingDevice.DRAW_CLEAR_COLOR_0, [Color.BLACK])
+		rd.draw_list_bind_render_pipeline(draw, pipeline)
+		rd.draw_list_draw(draw, false, 1, 3)
+		rd.draw_list_end()
+		rd.submit()
+		rd.sync()
+		var bytes := rd.texture_get_data(target, 0)
+		var image := Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, bytes)
+		# Use the CPU-side Metal mapping, not the fragment coordinate or a nominal rate.
+		var width: int = geometry[density] >> 16
+		var boundary: int = geometry[density] & 0xffff
+		print("XR_DUAL_GEOMETRY density=", density, " width=", width, " boundary=", boundary)
+		var valid := width > boundary and boundary > 160 and width <= SIZE.x
+		require(valid, "rate map geometry")
+		width = clampi(width, 1, SIZE.x)
+		boundary = clampi(boundary, 0, width)
+		image.crop(width, SIZE.y)
+		var expected := Image.create_empty(width, SIZE.y, false, Image.FORMAT_RGBA8)
+		expected.fill(Color.GREEN)
+		expected.fill_rect(Rect2i(0, 0, boundary, SIZE.y), Color.RED)
+		require(image.get_data() == expected.get_data(), "local density pixels")
+		var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("local-%d.png" % density)
+		require(image.save_png(path) == OK, "local image")
+		print("XR_DUAL_DRAW density=", density, " bytes=", image.get_data().size(), " hash=", image.get_data().hex_encode().sha256_text())
+	else:
+		require(false, "local pipeline")
+	for rid in [pipeline, fb, target, shader]:
+		if rid.is_valid():
+			rd.free_rid(rid)
+
+func finish_local_maps() -> void:
+	if local_rd == null:
+		return
+	for frame in range(60):
+		await process_frame
+		RenderingServer.call_on_render_thread(measure_live_maps)
+		if frame >= 8 and live_count == 2:
+			break
+	require(maps_released and live_count == 2 and local_maps.size() == 2, "shared owner release")
+	print("XR_DUAL_RETIRED released=", maps_released, " live=", live_count)
+	for index in local_maps.size():
+		var rid := local_maps[index]
+		draw_local_map(rid, index)
+		local_rd.free_rid(rid)
+		require(not local_rd.texture_is_valid(rid), "local release")
+	local_maps.clear()
+	var id := local_rd.get_instance_id()
+	local_rd.free()
+	require(not is_instance_id_valid(id), "local device release")
+	live_count = -1
+
 func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> void:
 	var separate := "--separate" in OS.get_cmdline_user_args()
 	var main_thread := OS.get_thread_caller_id()
@@ -312,6 +441,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		var recovered := await capture("recovered")
 		require(recovered == half_rate and adapter.call("texture_calls") > 0, "stale rate map after refusal")
 		await rotate_maps(adapter, rd, baseline, half_rate)
+		acquire_local_maps(rd)
 
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, RID())
 		var invalid := await capture("empty")
@@ -334,6 +464,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		await RenderingServer.frame_post_draw
 	RenderingServer.call_on_render_thread(release_maps.bind(rd))
 	RenderingServer.force_sync()
+	await finish_local_maps()
 	for frame in range(60):
 		await process_frame
 		RenderingServer.call_on_render_thread(measure_live_maps)
@@ -352,6 +483,7 @@ func import_map(rd: RenderingDevice, device: int, density: int) -> RID:
 	var native: int = ClassDB.class_call_static(&"XrRateMapFixture", &"replace_map", device, SIZE.x, SIZE.y, density)
 	if native == 0:
 		return RID()
+	geometry[density] = ClassDB.class_call_static(&"XrRateMapFixture", &"map_geometry")
 	var handle := rd.texture_create_from_extension(RenderingDevice.TEXTURE_TYPE_2D,
 		RenderingDevice.DATA_FORMAT_R8_UINT, RenderingDevice.TEXTURE_SAMPLES_1, RATE_MAP_ATTACHMENT,
 		native, SIZE.x, SIZE.y, 1, 1, 1)

@@ -19,6 +19,17 @@ static Name fixture_class;
 // retired attachments alive while we measure the driver's deferred release.
 static __weak id<MTLRasterizationRateMap> maps[32];
 static unsigned int created;
+static int64_t geometry;
+
+static void map_geometry(void *unused, GDExtensionClassInstancePtr instance,
+        const GDExtensionConstVariantPtr *args, GDExtensionInt count,
+        GDExtensionVariantPtr result, GDExtensionCallError *error) {
+    (void)unused;
+    (void)instance;
+    (void)args;
+    error->error = count == 0 ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
+    write_int(result, &geometry);
+}
 
 static void live_maps(void *unused, GDExtensionClassInstancePtr instance,
         const GDExtensionConstVariantPtr *args, GDExtensionInt count,
@@ -80,6 +91,20 @@ static void make_map(void *unused, GDExtensionClassInstancePtr instance,
                     held_map = nil;
                 } else {
                     maps[created++] = held_map;
+                    // Count actual sample centers on either side of the test shader's edge.
+                    // Physical allocations include padding beyond the logical screen.
+                    NSUInteger width = [held_map physicalSizeForLayer:0].width;
+                    int64_t covered = 0, red = 0;
+                    for (NSUInteger x = 0; x < width; ++x) {
+                        MTLCoordinate2D sample = { (float)x + 0.5f, 0.5f };
+                        float screen = [held_map mapPhysicalToScreenCoordinates:sample forLayer:0].x;
+                        if (screen >= (float)parameters[1]) {
+                            break;
+                        }
+                        ++covered;
+                        red += screen < 224.0f;
+                    }
+                    geometry = (covered << 16) | red;
                 }
             }
             result_value = (int64_t)(uintptr_t)(__bridge void *)held_map;
@@ -130,6 +155,11 @@ static void initialize(void *unused, GDExtensionInitializationLevel level) {
     entry.argument_count = 0;
     entry.arguments_info = NULL;
     entry.arguments_metadata = NULL;
+    ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
+        extension, &fixture_class, &entry);
+    destroy_name(&method);
+    string_name(&method, "map_geometry", false);
+    entry.call_func = map_geometry;
     ((GDExtensionInterfaceClassdbRegisterExtensionClassMethod)lookup("classdb_register_extension_class_method"))(
         extension, &fixture_class, &entry);
     destroy_string(&no_hint);
