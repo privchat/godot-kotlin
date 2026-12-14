@@ -1,0 +1,122 @@
+{
+  "commit": "352b11c0b507e3579e5c4fb9fa9028e8e5bf06c1",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "steps": [
+    {
+      "command": "dev.py setup --from /private/tmp/gdk48stable",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "setup",
+        "--from",
+        "/private/tmp/gdk48stable"
+      ],
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 2,
+      "log_sha256": "d0f23520b4647f6d252d0cc09a4292279ae205ab8ea41cbb322bab56971acf84"
+    },
+    {
+      "command": "dev.py build",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "build"
+      ],
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 248,
+      "log_sha256": "99b27e374d794799a3d1d31cc845ecd95d656d5ad3d60d98aeda616a0422ea1c"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "verify-native-only"
+      ],
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 143,
+      "log_sha256": "8f7712f1a7019b9418d765d8bc83915d5d250b6baa50e9c434f3ee86c6f34b18"
+    },
+    {
+      "command": "dev.py check --headless",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "check",
+        "--headless"
+      ],
+      "log": "logs/development/ci-dev-check.log",
+      "exit": 0,
+      "seconds": 20321,
+      "log_sha256": "7ff5e49889b6f23eda0a2748fd1d88bcf3c30fbdedf38ed709f98d12bea723ae"
+    },
+    {
+      "command": "dev.py export-macos",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "export-macos"
+      ],
+      "log": "logs/development/ci-dev-export-macos.log",
+      "exit": 0,
+      "seconds": 58,
+      "log_sha256": "be8f3a50061cd79b516180e52867ff9cc49d81d7dc000f8bc4794de6c0f709dc"
+    },
+    {
+      "command": "dev.py export-macos-release",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "export-macos-release"
+      ],
+      "log": "logs/development/ci-dev-export-macos-release.log",
+      "exit": 0,
+      "seconds": 55,
+      "log_sha256": "7535aa93c3843edc751ef7780f47f67ab2ef4025139a3ff0ccc389a1dbee991b"
+    },
+    {
+      "command": "demo.py check --headless",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "demo.py",
+        "check",
+        "--headless"
+      ],
+      "log": "logs/development/ci-demo-check.log",
+      "exit": 0,
+      "seconds": 87,
+      "log_sha256": "ee9943ac117484b55b31c13240cc2054b994309f1a633b57390700e84cc440c3"
+    },
+    {
+      "command": "parity/csharp_reference.py --mono-archive /private/tmp/gdk48stable/Godot_v4.8-stable_mono_macos.arm64.zip",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "parity/csharp_reference.py",
+        "--mono-archive",
+        "/private/tmp/gdk48stable/Godot_v4.8-stable_mono_macos.arm64.zip"
+      ],
+      "log": "logs/development/ci-csharp-reference.log",
+      "exit": 0,
+      "seconds": 1267,
+      "log_sha256": "ccba39a1004072016428b6ecd4289d74adbd77e9471ecc60b0025dff1bfb99b9"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": true,
+  "state": "finished",
+  "planned_steps": 8
+}

@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 复合赋值断点**。私有成员扩展接收 Long 参数并返回 Unit 时，五种复合赋值都能定位到运算函数和调用行。已核对单步、局部变量、异常恢复、内联及不同实例的帧归属。[15 个调试用例与八步复验](../logs/development/stable-4.8-main-refresh/README.md)
+
 - **4.8-stable · FileSystem 拖入外部纹理**。从文件面板拖到导出的 Texture2D 属性，保存后保留文件引用。替换外部文件后，重新打开场景可读到新颜色。[窗口与存盘](../logs/development/stable-4.8-inspector-file-drop/README.md)
 
 - **4.8-stable · Inspector 纹理拖放**。导出 Texture2D 支持资源选择器拖入替换、撤销、重做和保存。跨场景赋值时复制外层纹理，新渐变可以共享。[窗口和重载](../logs/development/stable-4.8-inspector-drop/README.md)
