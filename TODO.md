@@ -30,6 +30,7 @@
 
 ## 最近已验收
 
+- [x] **P0-04／07／11／12 · 选择性复制外部资源**。取消勾选 Gradient 后只复制纹理，外部渐变可继续共享。已核对取消、确认、撤销重做及两种缓存模式。[窗口、Metal 与独立重载](logs/development/stable-4.8-inspector-selective/README.md)
 - [x] **P0-04／07／11／12 · Inspector 清空与递归复制**。修复原生 Clear 保留旧资源。浅复制、递归复制、取消、撤销、父场景更新和 Metal 像素均通过。[原生菜单与双语证据](logs/development/stable-4.8-inspector-unique/README.md)
 - [x] **P0-07／11 · 原生节点选择器**。取消保留原绑定，确认可选中同名子节点及可编辑实例内部节点。只读实例内部节点不会混入可选项。[双语六次弹窗与重载](logs/development/stable-4.8-inspector-picker/README.md)
 - [x] **P0-07 · Inspector 跨层同名节点**。改绑、还原、撤销和重做后精确指向目标实例。父场景更新只影响继承项。[24 个编辑状态与 24 次路径读回](logs/development/stable-4.8-inspector-paths/README.md)

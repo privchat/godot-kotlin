@@ -28,13 +28,13 @@ func _click(button: Button) -> void:
 	await _click_window_point(window, window.get_final_transform() * at)
 
 
-func _action(label: String, cancel := false) -> void:
+func _action(label: String, cancel := false, keep_gradient := false) -> void:
 	var row := _row("icon")
 	if DisplayServer.get_name() == "headless":
 		if not cancel:
 			var value: Resource = null
 			if label != "Clear":
-				value = original.duplicate(label.ends_with("(Recursive)"))
+				value = original.duplicate(label.ends_with("(Recursive)") and not keep_gradient)
 			row.emit_changed("icon", value)
 		return
 	inspector.ensure_control_visible(row)
@@ -80,6 +80,8 @@ func _action(label: String, cancel := false) -> void:
 	for child in picker.get_children(true):
 		if child is ConfirmationDialog and child.visible:
 			_check(not child.is_embedded() and not child.has_focus(), "native recursive dialog")
+			if keep_gradient:
+				await _uncheck_gradient(child)
 			RenderingServer.force_draw(false)
 			var file := ("kotlin" if KOTLIN else "csharp") + ("-cancel.png" if cancel else "-confirm.png")
 			_check(child.get_texture().get_image().save_png(OS.get_environment("SCALAR_OUTPUT").path_join(file)) == OK, file)
@@ -168,7 +170,7 @@ func _run() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
-func _pixels(step: String) -> void:
+func _pixels(step: String, shared := Color.BLACK, unique := Color.RED) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var view := SubViewport.new()
@@ -188,7 +190,21 @@ func _pixels(step: String) -> void:
 	var file := ("kotlin" if KOTLIN else "csharp") + "-" + step + ".png"
 	_check(image.save_png(OS.get_environment("SCALAR_OUTPUT").path_join(file)) == OK, file)
 	print("GPU step=", step, " unique=", image.get_pixel(0, 0), " shared=", image.get_pixel(64, 0))
-	_check(image.get_pixel(0, 0).r > 0.98 and image.get_pixel(0, 0).g < 0.02, "red texture")
-	_check(image.get_pixel(64, 0).r < 0.02, "black texture")
+	_check(image.get_pixel(0, 0).is_equal_approx(unique), "edited texture")
+	_check(image.get_pixel(64, 0).is_equal_approx(shared), "peer texture")
 	view.queue_free()
 	await _frames()
+
+
+func _uncheck_gradient(dialog: ConfirmationDialog) -> void:
+	var tree := dialog.find_children("*", "Tree", true, false)[0] as Tree
+	var root_item := tree.get_root()
+	var ramp := root_item.get_first_child()
+	if not ramp or ramp.get_text(1) != "gradient" or not ramp.is_checked(0):
+		_check(false, "missing selected gradient")
+		return
+	var area := tree.get_item_area_rect(ramp, 0)
+	var at := Vector2(area.position.x + tree.get_theme_icon("checked").get_width() / 2.0, area.get_center().y)
+	await _click_window_point(dialog, dialog.get_final_transform() * (tree.get_global_transform_with_canvas() * at))
+	print("SELECTIVE root=", root_item.is_checked(0), " gradient=", ramp.is_checked(0), " focused=", dialog.has_focus())
+	_check(root_item.is_checked(0) and not ramp.is_checked(0) and not dialog.has_focus(), "deselect gradient")

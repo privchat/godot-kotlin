@@ -39,7 +39,10 @@ parser.add_argument("--logs", type=Path, required=True)
 parser.add_argument("--nested", action="store_true", help="exercise cross-instance paths with a --nodes fixture")
 parser.add_argument("--picker", action="store_true", help="use native scene tree dialogs for nested assignments")
 parser.add_argument("--unique", action="store_true", help="exercise native resource duplication and clearing")
+parser.add_argument("--selective", action="store_true", help="deselect an external gradient in the recursive dialog")
 args = parser.parse_args()
+if args.selective and not args.unique:
+    parser.error("--selective requires --unique")
 if args.unique and (args.nested or not (args.engine and args.mono)):
     parser.error("--unique requires both passive editors and excludes --nested")
 if args.picker and not (args.nested and args.engine and args.mono):
@@ -70,7 +73,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
     if args.unique:
         if custom not in ("refs", "nodes"):
             parser.error("--unique requires a references fixture")
-        custom = "unique"
+        custom = "selective" if args.selective else "unique"
     home = scratch / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), DOTNET_CLI_HOME=str(home),
@@ -132,7 +135,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                 child_env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PASSIVE_POINTER="1",
                                  GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
             frames = {"math": "2400", "scalars": "1800"}.get(custom, "900")
-            expected = {"unique": 11, "nested": 6, "composite": 18, "flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
+            expected = {"selective": 9, "unique": 11, "nested": 6, "composite": 18, "flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
             if window and (args.picker or args.unique):
                 child_env["SCALAR_NATIVE_PICKER"] = "1"
             else:

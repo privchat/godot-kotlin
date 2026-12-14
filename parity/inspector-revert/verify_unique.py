@@ -15,6 +15,10 @@ def verify(z):
     before = z.read("initial4/kotlin-window.log").decode()
     assert "step=clear field=64x16 deep=false ok=false" in before and "prop_set_fail=1 " in before
     assert "step=clear field=none deep=false ok=true" in log(z, "initial4/csharp-window")
+    verify_fixed(z)
+
+
+def verify_fixed(z):
     result = json.loads(z.read("result.json"))
     assert "TOOL_BUILD " + result["binding"] in z.read("native-build.log").decode()
     expected = []
