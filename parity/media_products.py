@@ -3,7 +3,7 @@ import json
 import shutil
 
 from macos_passive import OBSERVATION, sha256
-from macos_video_reference import (BAD_OUTPUT, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
+from macos_video_reference import (BAD_OUTPUT, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
                                    XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads)
 
@@ -22,6 +22,8 @@ RENDER_FRAMES = {
     "surface-material": SURFACE_MATERIAL_FRAMES,
     "animation-blank": tuple(ANIMATION_BLANK_PIXELS),
 }
+CALLBACK_FRAMES = {"compositor-callback": tuple(COMPOSITOR_FRAMES)}
+ALL_FRAMES = {**FRAMES, **RENDER_FRAMES, **CALLBACK_FRAMES}
 BACKENDS = {"gl_compatibility": "Compatibility", "mobile": "Forward Mobile", "forward_plus": "Forward+"}
 THREADS = ("safe", "separate")
 
@@ -35,7 +37,7 @@ def supported(case, method, thread):
     # The original four-panel manifest covers safe only. The XR suite requires both.
     if case == "xr-vrs-metal":
         return method == "mobile" and thread == "safe"
-    if case == "render-texture":
+    if case in {"render-texture", "compositor-callback"}:
         return method != "gl_compatibility"
     return True
 
@@ -77,7 +79,7 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
     import dev
     shots = logs / variant
     shots.mkdir()
-    for step in (RENDER_FRAMES if case in RENDER_FRAMES else FRAMES)[case]:
+    for step in ALL_FRAMES[case]:
         image = home / (step + ".png")
         if image.is_file():
             shutil.copy2(image, shots)

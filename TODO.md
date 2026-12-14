@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-05／07／11／12 · 合成器导出包**。Metal Mobile 与 Forward+ 在两种渲染线程模式下，Debug 和 Release 均通过回调、2× MSAA、停用、重启用和移除。官方无头明确要求 GPU 时按预期拒绝。 [96 帧与双档交互证据](logs/development/stable-4.8-compositor-products/README.md)
+
 - [x] **P0-12 · 独立渲染线程的 XR 变速着色**。帧间切换时，格式查询、纹理交付与 RID 分配及释放在同一渲染线程。双语窗口及双档应用 48 帧一致，官方双档另跑 130 个包内探针。[双线程回调和画面证据](logs/development/stable-4.8-xr-thread/README.md)
 
 - [x] **P0-11／12 · 导出包渲染与退出清理**。修复贴花与多表面驱动退出残留。可选模板双档通过变速着色、材质贴花、网格重建及动画空帧，17 组对照共 480 张 GPU 画面。[导出包 GPU 证据](logs/development/stable-4.8-render-apps/README.md)

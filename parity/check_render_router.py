@@ -8,7 +8,7 @@ import tempfile
 
 from macos_launchservices import dev, run, stage_tree_probe
 from macos_video_reference import BAD_OUTPUT, stage_rate_map_fixture
-from media_products import RENDER_FRAMES, scene_name
+from media_products import CALLBACK_FRAMES, RENDER_FRAMES, scene_name
 from verify_interactions import require
 
 
@@ -19,7 +19,7 @@ def check(logs):
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         stage_rate_map_fixture(scratch, (project,), logs)
-        for case in RENDER_FRAMES:
+        for case in (*RENDER_FRAMES, *CALLBACK_FRAMES):
             scene = scene_name(case)
             stage_tree_probe(project, case, scene, media=True)
             for group, flags in (("staged", []), ("reject", ["--require-rendering-device"])):

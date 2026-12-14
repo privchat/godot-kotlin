@@ -39,7 +39,8 @@ func _run() -> void:
 		return
 	effect.call("configure")
 	var main_thread := OS.get_thread_caller_id()
-	var gpu := DisplayServer.get_name() != "headless"
+	var gpu := RenderingServer.get_rendering_device() != null
+	var required := "--require-rendering-device" in OS.get_cmdline_user_args()
 	var separate := "--separate" in OS.get_cmdline_user_args()
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [effect]
@@ -107,7 +108,7 @@ func _run() -> void:
 		collector.free()
 	await _settle(gpu)
 	var released := token.get_ref() == null
-	var passed := configured and skipped and thread_ok and no_failures and released and frames
+	var passed := (gpu or not required) and configured and skipped and thread_ok and no_failures and released and frames
 	print("COMPOSITOR_SHARED configured=", configured, " skipped=", skipped, " thread_ok=", thread_ok,
 		" callback_ok=", no_failures, " released=", released)
 	print("COMPOSITOR_RESULT passed=", passed)

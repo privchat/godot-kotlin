@@ -71,7 +71,7 @@
 - Kotlin 可直接创建和关闭本地 RenderingDevice，支持显式关闭及异常时退出作用域释放。真实 Metal 双后端复验创建线程与共享设备保护。 [生命周期证据](../logs/development/stable-4.8-local-rendering-device/README.md)
 - Kotlin 可从 GPU 异步读回回调取得独立的打包字节快照。Metal Mobile 和 Forward+ 的计算着色器输入、同步与异步结果、错型拒绝及清理均已与 C# 对照。 [双语 GPU 证据](../logs/development/stable-4.8-metal-compute-readback/README.md)
 - Kotlin 可用同一个 SubViewport 纹理驱动 Sprite2D 和 HUD，在两处同步显示单次更新的画面。Metal 双后端已与 C# 对照缩放、清屏、恢复和解绑。可选引擎在独立渲染线程退出后清理全局设备。 [窗口与生命周期证据](../logs/development/stable-4.8-viewport-render-target/README.md)
-- Kotlin 的 CompositorEffect 后透明回调可从 RenderData 取得颜色层并用 RenderingDevice 修改当帧输出。Metal 双后端已与 C# 对照普通颜色附件、2× MSAA 已解析颜色层及停用与释放。 [双语 GPU 窗口证据](../logs/development/stable-4.8-compositor-callback/README.md)
+- Kotlin 的 CompositorEffect 后透明回调可从 RenderData 取得颜色层并用 RenderingDevice 修改当帧输出。Metal 双后端已与 C# 对照普通颜色附件、2× MSAA 已解析颜色层及停用与释放。 [双语 GPU 窗口证据](../logs/development/stable-4.8-compositor-callback/README.md) 后台模板 Debug 和 Release 的六个状态均与 C# 全帧一致，缺少必需设备时明确失败。[双档合成器证据](../logs/development/stable-4.8-compositor-products/README.md)
 - 官方 4.8-stable 本轮分段完成全量无头回归。Debug 与 Release 各通过 65 项包内探针，官方 .NET 完成 36 项共享探针和 209 组对照。 [完整记录](../logs/development/stable-4.8-graph-drag-targets/full-ci.json)
 - 官方 4.8-stable 的无头 CodeEdit 已复验 Kotlin 构造器引用。主构造器和重载次构造器按期望类型补全及导航，悬停展示目标声明，歧义时保留原缓冲区与光标。 [专项证据](../logs/development/stable-4.8-graph-drag-targets/README.md#构造器引用回归)
 - 可选 4.8-stable 引擎已验 GraphEdit 拖线松手时重查当前端口。正向与反向连接、移除或禁用目标、滚动、释放点改变、同名起点替换均通过 Kotlin 与 C# 后台 Metal 对照。 [信号与截图](../logs/development/stable-4.8-graph-drag-targets/README.md)
