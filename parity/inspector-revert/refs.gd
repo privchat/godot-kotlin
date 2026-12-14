@@ -1,7 +1,7 @@
 @tool
 extends "res://addons/scalars/inherited.gd"
 
-const EDITED := {"icon": "32x16", "settings": "21"}
+var edited := {"icon": "32x16", "settings": "21"}
 
 
 func _frames() -> void:
@@ -15,7 +15,7 @@ func _observe(key: String, step: String, expected: Variant) -> void:
 	var can := target.property_can_revert(key)
 	var answer: Variant = target.property_get_revert(key)
 	var field: Variant = target.call("kotlin_" + key)
-	var ok: bool = is_same(value, expected) and field == ("none" if expected == null else EDITED[key]) and can and answer == null
+	var ok: bool = is_same(value, expected) and field == ("none" if expected == null else edited[key]) and can and answer == null
 	print("SCALAR key=", key, " step=", step, " value=", str(value != null),
 		" field=", var_to_str(field), " revert=", var_to_str(answer), " ok=", ok)
 	_check(ok, key + "/" + step)
@@ -33,13 +33,19 @@ func _run() -> void:
 	var manager := get_undo_redo()
 	var id := manager.get_object_history_id(target)
 	var history := manager.get_history_undo_redo(id)
-	for key in EDITED:
+	if HOOKS == "nodes":
+		edited["body"] = "First"
+	for key in edited:
 		if _row(key) == null:
 			_check(false, key + " missing")
 			continue
 		manager.clear_history(id)
-		var original: Resource = target.get_node("Unit").get(key)
-		_check(original != null, key + " inherited resource")
+		var sibling: Object = target.get_node("Unit").get(key)
+		var original: Object = sibling
+		if key == "body":
+			original = target.get_node("First")
+			_check(sibling == target.get_node("Unit/First") and sibling != original, "local NodePath")
+		_check(original != null, key + " inherited reference")
 		await _observe(key, "loaded", original)
 		if DisplayServer.get_name() == "headless":
 			_row(key).emit_changed(key, null)
@@ -52,7 +58,7 @@ func _run() -> void:
 		await _observe(key, "undo", original)
 		_check(history.has_redo() and history.redo(), key + " redo")
 		await _observe(key, "redo", null)
-		_check(target.get_node("Unit").get(key) == original, key + " untouched sibling")
+		_check(target.get_node("Unit").get(key) == sibling, key + " untouched sibling")
 		manager.clear_history(id)
 		await _observe(key, "cleared", null)
 	manager.clear_history(id)

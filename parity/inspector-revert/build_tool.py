@@ -11,6 +11,7 @@ import dev
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 hooks = parser.add_mutually_exclusive_group()
+hooks.add_argument("--nodes", action="store_true", help="Include per-instance Node2D references alongside resources")
 hooks.add_argument("--refs", action="store_true", help="Predicate-only for nullable resources")
 hooks.add_argument("--math", action="store_true", help="Predicate-only for math properties")
 hooks.add_argument("--scalars", action="store_true", help="Predicate-only for all exported scalars")
@@ -24,7 +25,7 @@ file = "export_scalar_store.kt"
 text = (root / "binding/src/scripts/kotlin" / file).read_text()
 assert text.count("class ExportScalarStore :") == 1
 text = text.replace("import godot.scripting.Export", "import godot.scripting.Tool\nimport godot.scripting.Export")
-if args.refs:
+if args.refs or args.nodes:
     text = text.replace("import godot.scripting.Export", "import godot.api.Texture2D\nimport godot.api.LabelSettings\nimport godot.scripting.Export")
     text = text.replace("    fun kotlin_state", """    @Export var icon: Texture2D? = null
     @Export var settings: LabelSettings? = null
@@ -34,6 +35,12 @@ if args.refs:
     fun _property_can_revert(property: StringName): Boolean = property.text in setOf("icon", "settings")
 
     fun kotlin_state""")
+if args.nodes:
+    text = text.replace('setOf("icon", "settings")', 'setOf("icon", "settings", "body")')
+    text = text.replace("    fun kotlin_icon", """    @Export var body: Node2D? = null
+    fun kotlin_body(): String = body?.name ?: "none"
+
+    fun kotlin_icon""")
 if args.math:
     import math_fields
     text = math_fields.kotlin(text)

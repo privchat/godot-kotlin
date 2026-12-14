@@ -4,7 +4,8 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
-| Inspector 可空资源还原 | 工具脚本仅提供还原判断时，Texture2D 和 LabelSettings 在双语原生点击、撤销、重做和两版父场景读回中表现一致。Node 引用另验。[官方无头与后台 Metal](../logs/development/stable-4.8-inspector-refs/README.md) |
+| Inspector 继承节点还原 | 双语同一操作验证 Node2D 清空后不写空覆盖，父场景变更后重新解析本实例路径，显式指定的第三个实例不随之改变。[60 个编辑状态与 12 张 Metal 图](../logs/development/stable-4.8-inspector-nodes/README.md) |
+| Inspector 可空资源还原 | 工具脚本仅提供还原判断时，Texture2D 和 LabelSettings 在双语原生点击、撤销、重做和两版父场景读回中表现一致。直接子节点见上一行。[官方无头与后台 Metal](../logs/development/stable-4.8-inspector-refs/README.md) |
 | Metal 双队列绘制阶段计时 | 双语 XR 及双档应用提供实际设备队列和密度图。测试扩展测得顶点与片元阶段时间区间重叠。覆盖 Apple M3 Max、Metal Mobile 两种线程模式，未验证跨 GPU。[64 轮与串行对照](../logs/development/stable-4.8-xr-stages/README.md) |
 | XR 密度图在同一 Metal 设备的队列间交接 | 模拟 XR 接口，实际主视口与第二条队列绘制。全密度和半密度的原生采样几何、像素与最终释放通过双语及两档应用验证。跨物理设备和真机 XR 仍待验。[408 张图与四个失败反例](../logs/development/stable-4.8-xr-dual/README.md) |
 | 本地渲染设备间交接纹理 | Kotlin 和 C# 分别管理本地设备，共用脚本提交双队列绘制。Metal 同设备 RGBA8 纹理在生产端同步释放后可读写，双档后台包复验。跨物理 GPU 待验，XR 密度图见上一行。[16 个窗口与无头拒绝对照](../logs/development/stable-4.8-dual-device/README.md) |
