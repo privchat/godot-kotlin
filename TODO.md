@@ -30,6 +30,8 @@
 
 ## 最近已验收
 
+- [x] **P0-04／07／11／12 · FileSystem 起拖**。从文件行拖到 Inspector 原生资源选择器，错型拒绝、外部纹理引用、撤销重做及文件改色后重载均通过。[窗口、Metal 和重载](logs/development/stable-4.8-inspector-file-drop/README.md)
+
 - [x] **P0-04／07／11／12 · Inspector 纹理拖放**。双语原生窗口接收有效纹理，拒绝错型、自身和多文件。重做恢复原画面，改动父场景后本地副本仍独立。[交互、像素和存盘](logs/development/stable-4.8-inspector-drop/README.md)
 
 - [x] **P0-12 · Metal XR 抗锯齿切换**。双语与双档应用在两种线程模式下切换 2×、4× 和关闭，120 张新增画面通过逐像素核对。[复算与阻碍](logs/development/stable-4.8-xr-msaa/README.md)

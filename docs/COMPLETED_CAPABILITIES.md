@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · FileSystem 拖入外部纹理**。从文件面板拖到导出的 Texture2D 属性，保存后保留文件引用。替换外部文件后，重新打开场景可读到新颜色。[窗口与存盘](../logs/development/stable-4.8-inspector-file-drop/README.md)
+
 - **4.8-stable · Inspector 纹理拖放**。导出 Texture2D 支持资源选择器拖入替换、撤销、重做和保存。跨场景赋值时复制外层纹理，新渐变可以共享。[窗口和重载](../logs/development/stable-4.8-inspector-drop/README.md)
 
 - **4.8-stable · Metal Mobile 抗锯齿**。同一视口可在模拟 XR 可变着色率下切换 2×、4× 并恢复到无抗锯齿画面。已验证双档应用与双语窗口。[逐帧对照](../logs/development/stable-4.8-xr-msaa/README.md)
