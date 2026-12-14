@@ -1,12 +1,14 @@
 """Audit the two Metal XR modes and official product regression for the same bindings."""
 import hashlib
 import json
+from io import BytesIO
+from PIL import Image
 from pathlib import Path
 import re
 import sys
 from zipfile import Path as ZipPath, ZipFile
 
-from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, XR_RATE_MAP_FRAMES, xr_threads
+from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, XR_RATE_MAP_FRAMES, XR_SINGLE_FRAMES, XR_PEERS, xr_threads
 from media_products import scene_name
 from verify_interactions import OBSERVED, require
 from verify_media_matrix import clean, verify_apps, verify_pair
@@ -14,19 +16,37 @@ from verify_render_panels import sample
 from check_worker_debug import verify_ir
 
 
+def check_pair_images(folder):
+    # Compare the full second render target to an independent single-view
+    # baseline with the shader's red and blue channels exchanged.
+    for index, step in enumerate(XR_PEERS):
+        reference = "half-rate" if index in (1, 5, 7) else "disabled"
+        source = Image.open(BytesIO((folder / (reference + ".png")).read_bytes()))
+        peer = Image.open(BytesIO((folder / (step + ".png")).read_bytes()))
+        red, green, blue, alpha = source.split()
+        require(peer.size == source.size and peer.mode == "RGBA"
+                and peer.tobytes() == Image.merge("RGBA", (blue, green, red, alpha)).tobytes(),
+                (str(folder), step))
+
+
 def check_archive(directory):
     root = Path(__file__).resolve().parents[1]
     lock = json.loads((root / "tools.lock.json").read_text())
     case = "xr-vrs-metal"
-    cancel = directory.name == "stable-4.8-xr-cancel"
+    pair = directory.name == "stable-4.8-xr-viewports"
+    cancel = pair or directory.name == "stable-4.8-xr-cancel"
     readers = cancel or directory.name == "stable-4.8-xr-readers"
     legacy = directory.name == "stable-4.8-xr-thread"
     publication = directory.name in ("stable-4.8-xr-publication", "stable-4.8-worker-debug")
-    steps = XR_ORIGINAL_FRAMES if legacy else (XR_PUBLICATION_FRAMES if publication else XR_RATE_MAP_FRAMES)
-    # Retirement changes only the injected driver. Verify the retained official
+    steps = XR_RATE_MAP_FRAMES if pair else XR_SINGLE_FRAMES
+    steps = XR_ORIGINAL_FRAMES if legacy else (XR_PUBLICATION_FRAMES if publication else steps)
+    # Retirement and dual-view runs change only the injected driver. Verify the retained official
     # product archive against the actual deployed libraries and script hashes.
     official_dir = directory.parent / "stable-4.8-worker-debug" if directory.name == "stable-4.8-xr-retirement" else directory
+    if pair:
+        official_dir = directory.parent / "stable-4.8-xr-cancel"
     inputs = json.loads((directory.parent / "stable-4.8-shortcut-context/inputs.json").read_text())
+    thread_checks = dict(require_readers=readers, require_cancel=cancel, require_pair=pair)
     with ZipFile(directory / "windows.zip") as windows, ZipFile(official_dir / "products.zip") as official:
         base = ZipPath(windows)
         apps = base / "apps"
@@ -35,6 +55,21 @@ def check_archive(directory):
                 and report["engine_sha256"] == inputs["templates"], "template identity")
         products = report["products"]
         require(set(products) == {"debug", "release"}, "builds")
+        if pair:
+            require(report["flush_stdout_on_print"] is True, "staged log setting")
+            for mode in ("safe", "separate"):
+                name = f"apps-buffered/release-xr-vrs-metal-mobile-{mode}"
+                broken = windows.read(name + "-app.log").decode()
+                intact = windows.read(name + "-engine.log").decode()
+                require("XR_VRS_FRAME[godot-kotlin]" in broken
+                        and "XR_VRS_FRAME step=peer-7 " not in broken
+                        and "XR_VRS_FRAME step=peer-7 " in intact
+                        and broken.count("XR_VRS_FRAME step=") == 24
+                        and intact.count("XR_VRS_FRAME step=") == 25, mode)
+            for variant in products:
+                for suffix in ("", "-xr-vrs-metal-mobile-safe", "-xr-vrs-metal-mobile-separate"):
+                    launcher = (apps / (variant + suffix + "-launcher.log")).read_text()
+                    require("PASSIVE_WAIT quiet_seconds=5 limit=180" in launcher and OBSERVED in launcher, suffix)
         signature = None
         for thread in ("safe", "separate"):
             name = "mobile-" + thread
@@ -43,15 +78,25 @@ def check_archive(directory):
                               steps=steps, check_pixels=sample)
             require(ref["kotlin_dylib_sha256"] == products["debug"]["deployed_sha256"], thread)
             for lang, digest in inputs["editors"].items():
+                if pair:
+                    check_pair_images(folder / lang)
                 raw = (folder / (lang + ".log")).read_text()
-                require(ref["binary_sha256"][lang] == digest and xr_threads(raw, thread, require_readers=readers, require_cancel=cancel), lang)
+                require(ref["binary_sha256"][lang] == digest and xr_threads(raw, thread, **thread_checks), lang)
             verify_apps(apps, products, ref, legacy_xr=legacy, publication_only=publication)
             for variant in products:
                 prefix = f"{variant}-{case}-{name}"
+                if pair:
+                    check_pair_images(apps / prefix)
                 output = (apps / (prefix + "-app.log")).read_text()
+                if pair:
+                    engine = (apps / (prefix + "-engine.log")).read_text()
+                    expected = [row for row in engine.splitlines() if row.startswith("XR_VRS_FRAME ")]
+                    require(len(expected) == len(steps)
+                            and expected == [row for row in output.splitlines() if row.startswith("XR_VRS_FRAME ")],
+                            prefix + " stdout mismatch")
                 if "PROBE_CLEANUP scene=" not in output:
                     output = (apps / (prefix + "-engine.log")).read_text()
-                require(xr_threads(output, thread, require_readers=readers, require_cancel=cancel), prefix)
+                require(xr_threads(output, thread, **thread_checks), prefix)
                 if not legacy and not publication:
                     for step in steps:
                         data = windows.read(f"apps/{prefix}/{step}.png")
@@ -99,6 +144,20 @@ def check_archive(directory):
                 for step, hashes in signature.items():
                     data = windows.read(f"abandoned/csharp/{step}.png")
                     require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
+            if pair:
+                shifted = json.loads(windows.read("shifted/result.json"))
+                require(not shifted["passed"] and shifted["render_thread"] == "separate"
+                        and shifted["binary_sha256"] == ref["binary_sha256"]
+                        and shifted["kotlin_dylib_sha256"] == ref["kotlin_dylib_sha256"], "shifted inputs")
+                for lang in ("csharp", "kotlin"):
+                    raw = windows.read(f"shifted/{lang}.log").decode()
+                    require(not shifted["runs"][lang]["passed"] and shifted["runs"][lang]["exit"] == 0
+                            and "XR_VRS_PAIR index=3 peer=true calls=4" in raw
+                            and "XR_VRS_PAIR index=5 peer=false calls=2" in raw
+                            and OBSERVED in raw and "XR_VRS_RESULT failures=0" in raw, lang)
+                    changed = {step for step, hashes in signature.items()
+                               if hashlib.sha256(windows.read(f"shifted/{lang}/{step}.png")).hexdigest() != hashes["png"]}
+                    require(changed == {"peer-3", "peer-5"}, changed)
             if not publication:
                 late = json.loads(windows.read("late/result.json"))
                 require(not late["passed"] and late["render_thread"] == "separate"

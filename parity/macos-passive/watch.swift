@@ -24,11 +24,16 @@ let workspace = NSWorkspace.shared
 // Wait out desktop activity before a background interaction run. Never synthesize OS input.
 let monitorDesktop = ProcessInfo.processInfo.environment["GODOT_KOTLIN_WAIT_QUIET"] == "1"
 if monitorDesktop {
-    let end = Date().addingTimeInterval(30)
+    // Longer opt-in wait for packaged tests while someone is using this Mac.
+    // The observation interval after launch is unchanged.
+    let extended = bundleLaunch && ProcessInfo.processInfo.environment["GODOT_KOTLIN_LONG_QUIET"] == "1"
+    let quietSeconds: TimeInterval = extended ? 5 : 1
+    let end = Date().addingTimeInterval(extended ? 180 : 30)
+    if extended { print("PASSIVE_WAIT quiet_seconds=5 limit=180") }
     var since = Date()
     var point = CGEvent(source: nil)?.location
     var front = workspace.frontmostApplication?.processIdentifier
-    while Date().timeIntervalSince(since) < 1.0 {
+    while Date().timeIntervalSince(since) < quietSeconds {
         RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         let current = CGEvent(source: nil)?.location
         let app = workspace.frontmostApplication?.processIdentifier

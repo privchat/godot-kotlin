@@ -82,7 +82,9 @@ TEXTURE_FRAMES = ("assigned", "replaced", "cleared")
 XR_ORIGINAL_FRAMES = ("disabled", "wrong-format", "full-rate", "half-rate", "empty", "no-primary")
 XR_PUBLICATION_FRAMES = XR_ORIGINAL_FRAMES[:4] + ("after-publication", "recovered") + XR_ORIGINAL_FRAMES[4:]
 XR_SWAPS = tuple(f"swap-{index}" for index in range(8))
-XR_RATE_MAP_FRAMES = XR_PUBLICATION_FRAMES[:-2] + XR_SWAPS + XR_PUBLICATION_FRAMES[-2:]
+XR_SINGLE_FRAMES = XR_PUBLICATION_FRAMES[:-2] + XR_SWAPS + XR_PUBLICATION_FRAMES[-2:]
+XR_PEERS = tuple(f"peer-{index}" for index in range(8))
+XR_RATE_MAP_FRAMES = XR_SINGLE_FRAMES + XR_PEERS + ("survivor",)
 XR_PUBLICATION = "XR_VRS_PUBLICATION paired=1 declined_calls=0 queried=true fallback=true"
 SURFACE_MATERIAL_FRAMES = ("initial", "assigned", "after-boundary", "fallback", "previous-import", "cleared")
 VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
@@ -244,7 +246,17 @@ def xr_rotations(output):
     return True
 
 
-def xr_threads(output, thread, *, require_readers=True, require_cancel=True):
+def xr_pair(output):
+    return (prefixed(output, "XR_VRS_PAIR ") == [
+                f"XR_VRS_PAIR index={i} peer=" + ("false calls=2" if i == 3 else "true calls=4")
+                for i in range(8)]
+            and prefixed(output, "XR_VRS_IDLE ") == [f"XR_VRS_IDLE index={i} extra=0" for i in range(8)]
+            and prefixed(output, "XR_VRS_SURVIVOR ") == ["XR_VRS_SURVIVOR released=true passed=true"])
+
+
+def xr_threads(output, thread, *, require_readers=True, require_cancel=True, require_pair=True):
+    if require_pair and not xr_pair(output):
+        return False
     if require_cancel and (prefixed(output, "XR_VRS_CANCEL ") != [
             f"XR_VRS_CANCEL phase={phase} before=1 after=0 passed=true" for phase in ("rejected", "published")]
             or prefixed(output, "XR_VRS_WORKER_CANCEL ") != ["XR_VRS_WORKER_CANCEL completed=true"]):
@@ -338,13 +350,19 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": digests}
     if case == "xr-vrs-metal":
         behavior = prefixed(output, "XR_VRS_RESULT ")
-        steps = XR_ORIGINAL_FRAMES if legacy_xr else (XR_PUBLICATION_FRAMES if publication_only else XR_RATE_MAP_FRAMES)
+        paired = bool(prefixed(output, "XR_VRS_PAIR "))
+        steps = XR_RATE_MAP_FRAMES if paired else XR_SINGLE_FRAMES
+        steps = XR_ORIGINAL_FRAMES if legacy_xr else (XR_PUBLICATION_FRAMES if publication_only else steps)
         frames, images = exact_frames(output, shot_dir, "XR_VRS_FRAME", dict.fromkeys(steps, "captured=true"))
         rendered = (len(frames) == len(images) == len(steps)
                     and (legacy_xr or prefixed(output, "XR_VRS_PUBLICATION ") == [XR_PUBLICATION])
                     and (legacy_xr or publication_only or xr_rotations(output))
                     and all(images[step] == images["half-rate" if step in ("recovered", *XR_SWAPS[1::2]) else "disabled"]
-                            for step in steps if step != "half-rate")
+                            for step in steps if step != "half-rate" and step not in XR_PEERS)
+                    and (not paired or (xr_pair(output)
+                         and len({images[key]["rgba"] for key in ("disabled", "half-rate", "peer-0", "peer-1")}) == 4
+                         and all(images[key] == images["peer-1" if i in (1, 5, 7) else "peer-0"]
+                                 for i, key in enumerate(XR_PEERS))))
                     and images["half-rate"] != images["disabled"]
                     and prefixed(output, "XR_VRS_RENDER ") == ["XR_VRS_RENDER actual_map=true"])
         unchanged_desktop = observation is not None and observation.groups() == ("true", "true")

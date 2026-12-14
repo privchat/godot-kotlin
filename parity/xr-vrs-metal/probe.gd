@@ -96,29 +96,72 @@ func retire_map(rd: RenderingDevice) -> void:
 
 func rotate_maps(adapter: XRInterfaceExtension, rd: RenderingDevice, baseline: String, half_rate: String) -> void:
 	var original := viewport.get_instance_id()
+	var peer := make_viewport(true)
+	var peer_id := peer.get_instance_id()
+	require(peer.get_texture().get_rid() != viewport.get_texture().get_rid(), "shared color target")
+	peer.vrs_mode = Viewport.VRS_XR
+	# Prime both pipelines before counting single-frame deliveries.
+	await process_frame
+	await RenderingServer.frame_post_draw
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	peer.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	RenderingServer.force_sync()
+	var full_peer := ""
+	var half_peer := ""
 	for index in range(8):
 		var density := index % 2
 		RenderingServer.call_on_render_thread(prepare_map.bind(rd, density))
 		RenderingServer.force_sync()
 		if not pending.is_valid() or pending == variable or pending == uniform:
-			return
+			break
+		var use_peer := index != 3
+		peer.vrs_mode = Viewport.VRS_XR if use_peer else Viewport.VRS_DISABLED
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, pending)
-		# Wait for a draw that consumed the replacement before retiring its predecessor.
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		peer.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		await RenderingServer.frame_post_draw
 		RenderingServer.force_sync()
-		if adapter.call("texture_calls") == 0 or adapter.call("callback_thread") != allocation_thread:
+		var calls: int = adapter.call("texture_calls")
+		print("XR_VRS_PAIR index=", index, " peer=", use_peer, " calls=", calls)
+		# Mobile checks the rate map both for the framebuffer and for pipeline selection.
+		if calls != (4 if use_peer else 2) or adapter.call("callback_thread") != allocation_thread:
 			require(false, "replacement was not consumed")
-			return
+			break
+		# SubViewport keeps the configured UPDATE_ONCE. Only the server disables
+		# further drawing, so measure the following idle frame instead.
+		await process_frame
+		await RenderingServer.frame_post_draw
+		RenderingServer.force_sync()
+		var idle: int = adapter.call("texture_calls") - calls
+		require(idle == 0 and adapter.call("pending_rate_map_queries") == 0, "pair draw incomplete")
+		print("XR_VRS_IDLE index=", index, " extra=", idle)
+		var result := read_frame(viewport, "swap-%d" % index)
+		var second := read_frame(peer, "peer-%d" % index)
+		if index == 0:
+			full_peer = second
+		if index == 1:
+			half_peer = second
+		require(peer.get_instance_id() == peer_id and second != result
+			and second == (half_peer if use_peer and density == 1 else full_peer), "peer density")
+		require(result == (baseline if density == 0 else half_rate), "retired texture still sampled")
 		RenderingServer.call_on_render_thread(retire_map.bind(rd))
 		RenderingServer.force_sync()
-		var result := await capture("swap-%d" % index)
-		require(result == (baseline if density == 0 else half_rate), "retired texture still sampled")
+
 		require(viewport.get_instance_id() == original and viewport.vrs_mode == Viewport.VRS_XR
 			and XRServer.primary_interface == adapter and retired.size() == index + 1, "viewport continuity")
 		print("XR_VRS_SWAP index=", index, " density=", density, " retired=", retired.size(),
 			" active=", variable.get_id(), " old=", retired.back().get_id(), " thread=", allocation_thread,
 			" passed=", not failed)
+
+	require(not half_peer.is_empty() and full_peer != half_peer, "peer unchanged")
+	peer.get_parent().free()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
+	var solo := await capture("survivor")
+	require(not is_instance_id_valid(peer_id) and viewport.get_instance_id() == original
+		and solo == baseline and adapter.call("texture_calls") > 0, "peer removal")
+	print("XR_VRS_SURVIVOR released=", not is_instance_id_valid(peer_id), " passed=", not failed)
 
 func check_callback(adapter: XRInterfaceExtension, expected: bool) -> void:
 	var caller: int = adapter.call("callback_thread")
@@ -155,7 +198,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 	if not uniform.is_valid() or not variable.is_valid():
 		require(false, "native import returned invalid RID")
 	else:
-		setup_viewport()
+		viewport = make_viewport(false)
 		viewport.vrs_mode = Viewport.VRS_DISABLED
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, uniform)
 		var baseline := await capture("disabled")
@@ -245,15 +288,15 @@ func import_map(rd: RenderingDevice, device: int, density: int) -> RID:
 	ClassDB.class_call_static(&"XrRateMapFixture", &"replace_map", 0, 0, 0, 0)
 	return handle
 
-func setup_viewport() -> void:
-	viewport = SubViewport.new()
-	viewport.size = SIZE
-	viewport.own_world_3d = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+func make_viewport(secondary: bool) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = SIZE
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var display := TextureRect.new()
-	display.texture = viewport.get_texture()
+	display.texture = view.get_texture()
 	root.add_child(display)
-	display.add_child(viewport)
+	display.add_child(view)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 2.0
@@ -261,7 +304,7 @@ func setup_viewport() -> void:
 	camera.environment = Environment.new()
 	camera.environment.background_mode = Environment.BG_COLOR
 	camera.environment.background_color = Color.BLACK
-	viewport.add_child(camera)
+	view.add_child(camera)
 	camera.make_current()
 	var plane := MeshInstance3D.new()
 	var quad := QuadMesh.new()
@@ -273,10 +316,13 @@ render_mode unshaded;
 void fragment() {
 	ALBEDO = fract(UV.x * 13.0) < 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
 }"""
+	if secondary:
+		stripes.code = stripes.code.replace("vec3(1.0, 0.0, 0.0)", "vec3(0.0, 0.0, 1.0)")
 	var paint := ShaderMaterial.new()
 	paint.shader = stripes
 	plane.material_override = paint
-	viewport.add_child(plane)
+	view.add_child(plane)
+	return view
 
 func capture(step: String) -> String:
 	for frame in range(6):
@@ -284,7 +330,10 @@ func capture(step: String) -> String:
 		await RenderingServer.frame_post_draw
 	# Drain the preceding draw before reading callbacks or publishing the next offer.
 	RenderingServer.force_sync()
-	var image := viewport.get_texture().get_image()
+	return read_frame(viewport, step)
+
+func read_frame(view: SubViewport, step: String) -> String:
+	var image := view.get_texture().get_image()
 	if image == null or image.is_empty():
 		require(false, "missing frame " + step)
 		return ""

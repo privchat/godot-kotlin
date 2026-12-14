@@ -46,7 +46,8 @@ def sample(case, step, data, digest):
     elif case == "xr-vrs-metal":
         require(image.size == (320, 180) and pixel((0, 0)) == (0, 0, 0, 255), name)
         row = {pixel((x, 90))[:3] for x in range(320)}
-        require({(255, 0, 0), (0, 255, 0)} <= row, name)
+        stripe = (0, 0, 255) if step.startswith("peer-") else (255, 0, 0)
+        require({stripe, (0, 255, 0)} <= row, name)
     else:
         raise ValueError(case)
 

@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Metal 双视口共享 XR 纹理**。同一设备上两个 SubViewport 通过同一 XR 主接口绘制，支持切换密度、单独停用副视口 VRS 以及移除副视口后主视口继续绘制。使用模拟 XR 接口，未验证真机头显。[双语、双档与错帧反例](../logs/development/stable-4.8-xr-viewports/README.md)
+
 - **4.8-stable · XR 查询撤销**。在确定不再取纹理时，示例允许原读者调用 `cancel_rate_map_query()` 撤销未交付的快照，不影响其他读者或释放 GPU 纹理。工作线程在退出前清理，渲染线程需先停止新查询并同步。[使用边界和双档验收](../logs/development/stable-4.8-xr-cancel/README.md)
 
 - **4.8-stable · 可选引擎的运行时提示刷新**。指针静止时刷新父控件提示，子控件可接管同文案提示、恢复继承或隐藏。折叠标题移出指针后释放旧弹窗。官方发行版仍有残留。[双语与双档窗口证据](../logs/development/stable-4.8-control-hover/README.md)

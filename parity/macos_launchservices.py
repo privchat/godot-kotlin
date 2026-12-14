@@ -247,7 +247,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if compute or viewport or rebind or gl or media or shortcut:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
     quiet = media or shortcut or rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
-    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=80 if quiet else 45,
+    # The watcher can wait up to 180 seconds before starting the 35-second child.
+    wait_budget = 180 if os.getenv("GODOT_KOTLIN_LONG_QUIET") == "1" else 30
+    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=wait_budget + 50 if quiet else 45,
                          env=dict(os.environ, GODOT_KOTLIN_WAIT_QUIET="1") if quiet else None)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
     marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
@@ -508,6 +510,15 @@ def main():
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
         if "xr-vrs-metal" in panels:
             from macos_video_reference import stage_rate_map_fixture
+            # Godot defaults to buffered stdout in Release. Kotlin's shutdown
+            # diagnostics can otherwise bisect a frame marker at the buffer edge.
+            # Set this only in the staged test project, equally for both variants.
+            config = project / "project.godot"
+            text = config.read_text()
+            if text.count("[application]") != 1 or "run/flush_stdout_on_print" in text:
+                raise ValueError("Unexpected project stdout settings")
+            config.write_text(text.replace("[application]", "[application]\nrun/flush_stdout_on_print=true"))
+            report["flush_stdout_on_print"] = True
             report["metal_fixture_sha256"] = stage_rate_map_fixture(scratch, (project,), logs)
         for case in panels:
             if case != "video":
