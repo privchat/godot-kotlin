@@ -939,7 +939,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var builtIns = context.getIrBuiltIns();
             boolean valueArithmetic = isScriptValueArithmetic(operator);
             boolean valueCompare = isScriptValueCompare(operator);
-            boolean isolatedOperand = isLongRangeMemberOperator(operator) || scalarAssignmentOrigin(operator) != null || valueArithmetic;
+            boolean assignment = memberAssignmentOrigin(operator) != null;
+            boolean isolatedOperand = isLongRangeMemberOperator(operator) || assignment || valueArithmetic;
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
                 case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
@@ -959,7 +960,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var argument = parameters.get(index);
                 if (argument.getKind() != IrParameterKind.Regular || argument.getName().isSpecial() ||
                     argument.getVarargElementType() != null ||
-                    (!valueCompare && !isDebuggerScalar(argument.getType()))) return null;
+                    (!valueCompare && !assignment && !valueArithmetic && !isDebuggerScalar(argument.getType()))) return null;
             }
             return operator;
         }
@@ -981,11 +982,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 new FqName("kotlin.ranges.LongRange").equals(IrTypesKt.getClassFqName(returned));
         }
 
-        private IrStatementOrigin scalarAssignmentOrigin(IrSimpleFunction function) {
+        private boolean supportedArithmeticOperand(IrSimpleFunction function, IrType type) {
+            return isDebuggerScalar(type) || isScriptValue(IrTypesKt.makeNotNull(type), function, true);
+        }
+
+        private IrStatementOrigin memberAssignmentOrigin(IrSimpleFunction function) {
             var parameters = function.getParameters();
             var types = context.getIrBuiltIns();
             if (parameters.size() != 3 || !function.getReturnType().equals(types.getUnitType()) ||
-                !isDebuggerScalar(parameters.get(2).getType())) return null;
+                !supportedArithmeticOperand(function, parameters.get(2).getType())) return null;
             var kinds = IrStatementOrigin.Companion;
             return switch (function.getName().asString()) {
                 case "plusAssign" -> kinds.getPLUSEQ();
@@ -1010,7 +1015,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = function.getParameters();
             if (parameters.size() != 3 || !VALUE_ARITHMETIC.containsKey(function.getName().asString()) ||
                 parameters.get(1).getKind() != IrParameterKind.ExtensionReceiver ||
-                !isDebuggerScalar(parameters.get(2).getType())) return false;
+                !supportedArithmeticOperand(function, parameters.get(2).getType())) return false;
             var returned = function.getReturnType();
             // The debugger only snapshots the scalar operand; the result stays in Kotlin.
             return returned.equals(parameters.get(1).getType()) && isScriptValue(returned, function, true);
@@ -1055,14 +1060,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 default -> false;
             };
             boolean longRange = isLongRangeMemberOperator(operator);
-            boolean scalarAssignment = scalarAssignmentOrigin(operator) != null;
+            boolean memberAssignment = memberAssignmentOrigin(operator) != null;
             boolean privateValueArithmetic = isScriptValueArithmetic(operator);
             // Only proven script value types opt in. The returned or compared
             // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
-                unitSet || scalarAssignment || privateValueArithmetic || isScriptValueCompare(operator);
+                unitSet || memberAssignment || privateValueArithmetic || isScriptValueCompare(operator);
             if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !longRange && !scalarAssignment && !privateValueArithmetic &&
+                (!unitSet && !longRange && !memberAssignment && !privateValueArithmetic &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
@@ -1090,6 +1095,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // A proven script value still stays in Kotlin. Keep the parameter's author
                 // name without retaining the object or invoking its getters or toString.
                 formals.add(isDebuggerScalar(argument.getType()) ? boxedAccessorValue(argument, o) :
+                    memberAssignment || privateValueArithmetic ? arithmeticArgumentLabel(argument, o) :
                     IrConstImpl.Companion.string(o, o, types.getStringType(), "<not available>"));
             }
             var arrayType = beginMemberOperator.getOwner().getParameters().get(4).getType();
@@ -1354,6 +1360,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             statements.clear();
             statements.add(token);
             statements.add(guarded);
+        }
+
+        // Only final, non-generic script classes reach this path. Never pass an
+        // authored object to the debug frame, even transiently during stepping.
+        private IrExpression arithmeticArgumentLabel(IrValueParameter parameter, int o) {
+            var types = context.getIrBuiltIns();
+            var type = parameter.getType();
+            var name = IrTypesKt.getClass(IrTypesKt.makeNotNull(type)).getName().asString();
+            var label = IrConstImpl.Companion.string(o, o, types.getStringType(), "<" + name + ">");
+            if (type.equals(IrTypesKt.makeNotNull(type))) return label;
+            var absent = BuildersKt.IrCallImpl(o, o, types.getBooleanType(), types.getEqeqeqSymbol(), 0, null, null);
+            absent.getArguments().set(0, boxedAccessorValue(parameter, o));
+            absent.getArguments().set(1, IrConstImpl.Companion.constNull(o, o, types.getAnyNType()));
+            return BuildersKt.IrWhenImpl(o, o, types.getAnyNType(), IrStatementOrigin.Companion.getIF(), List.of(
+                BuildersKt.IrBranchImpl(o, o, absent, IrConstImpl.Companion.constNull(o, o, types.getAnyNType())),
+                BuildersKt.IrElseBranchImpl(o, o, IrConstImpl.Companion.constTrue(o, o, types.getBooleanType()), label)));
         }
 
         private IrExpression boxedAccessorValue(IrValueParameter parameter, int offset) {
@@ -2246,7 +2268,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return null;
             var callee = call.getSymbol().getOwner();
             boolean range = isLongRangeMemberOperator(callee);
-            var assignmentOrigin = scalarAssignmentOrigin(callee);
+            var assignmentOrigin = memberAssignmentOrigin(callee);
             boolean assignment = assignmentOrigin != null;
             var arithmetic = isScriptValueArithmetic(callee) ? VALUE_ARITHMETIC.get(callee.getName().asString()) : null;
             boolean valueArithmetic = arithmetic != null;
@@ -2276,7 +2298,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if ((range && (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL())) ||
                 (assignment && origin == assignmentOrigin) ||
                 (valueArithmetic && (origin == arithmetic.direct() || origin == arithmetic.update()))) {
-                var operand = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
+                // A directly constructed assignment operand is not an IrCall.
+                // Require the exact continuation token and the resolved operator.
+                var start = (assignment || valueArithmetic) &&
+                    right instanceof IrConstructorCall constructor && constructor.getOrigin() == null
+                    ? site(right.getStartOffset()) : operatorOperandStart(right);
+                var operand = splitOperandSite(start, origin, left.getEndOffset());
                 return operand != null ? operand : callSite;
             }
             if (valueCompare && isAuthorOrderingOperator(call)) {

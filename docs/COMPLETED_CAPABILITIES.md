@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 复合赋值对象实参**。普通顶层 final 私有及 internal 类可查看参数类型或空值，直接构造参数的调用帧可定位到续行。未展开对象字段。[34 组专项与失败复现](../logs/development/stable-4.8-object-operands/README.md)
+
 - **4.8-stable · 内联下标写回**。同文件内联 get/set 的三下标赋值可在写入前查看更新后的标量。跨文件无回调的普通和内联写入均能单步退回调用者。[90 组专项与旧版反例](../logs/development/stable-4.8-inline-index/README.md)
 
 - **4.8-stable · 跨文件写回调试**。项目内普通 final internal 类的私有成员扩展算术运算可显示运算帧，跨文件三下标写入后可回到调用方回调检查标量。[两种布局共 60 组](../logs/development/stable-4.8-cross-writeback/README.md)
