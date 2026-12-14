@@ -2424,10 +2424,17 @@ private fun siPropertyCanRevert(data: GDExtensionScriptInstanceDataPtr?, name: G
     return if (known) 1.toUByte() else 0.toUByte()
 }
 
-/** Only script enums have a generated ordinal domain. Never guess a native enum or flags value. */
+/** Project a missing tool getter to the typed editor default without relaxing ordinary assignments. */
 private fun ScriptProperty.inspectorScalarZero(): PropValue? {
+    // Generated engine enums and masks wrap arbitrary Int64 values. Script enums
+    // have a finite ordinal range, and must still satisfy their declared domain.
+    if (type == GDEXTENSION_VARIANT_TYPE_INT && hint == PROPERTY_HINT_NONE &&
+        usage and PROPERTY_USAGE_CLASS_IS_BITFIELD != 0u && hintString.startsWith("godot_kotlin:flags64:")) {
+        return IntValue(0L)
+    }
     if (hint == PROPERTY_HINT_ENUM) {
-        return if (type == GDEXTENSION_VARIANT_TYPE_INT && integerDomain?.contains(0L) == true) IntValue(0L) else null
+        val acceptsZero = integerDomain?.contains(0L) ?: (usage and PROPERTY_USAGE_CLASS_IS_ENUM != 0u)
+        return if (type == GDEXTENSION_VARIANT_TYPE_INT && acceptsZero) IntValue(0L) else null
     }
     if (hint != PROPERTY_HINT_NONE && hint != PROPERTY_HINT_RANGE) return null
     if (usage and (PROPERTY_USAGE_CLASS_IS_ENUM or PROPERTY_USAGE_CLASS_IS_BITFIELD) != 0u) return null

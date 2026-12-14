@@ -11,6 +11,7 @@ import dev
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 hooks = parser.add_mutually_exclusive_group()
+hooks.add_argument("--flags", action="store_true", help="Predicate-only for generated Error and LoaderFlags")
 hooks.add_argument("--nodes", action="store_true", help="Include per-instance Node2D references alongside resources")
 hooks.add_argument("--refs", action="store_true", help="Predicate-only for nullable resources")
 hooks.add_argument("--math", action="store_true", help="Predicate-only for math properties")
@@ -25,6 +26,16 @@ file = "export_scalar_store.kt"
 text = (root / "binding/src/scripts/kotlin" / file).read_text()
 assert text.count("class ExportScalarStore :") == 1
 text = text.replace("import godot.scripting.Export", "import godot.scripting.Tool\nimport godot.scripting.Export")
+if args.flags:
+    text = text.replace("import godot.scripting.Export", "import godot.api.GodotError\nimport godot.api.ImageFormatLoader\nimport godot.scripting.Export")
+    text = text.replace("    fun kotlin_state", """    @Export var loadError: GodotError = GodotError.ERR_BUSY
+    @Export(exactInt64Inspector = true) var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR
+
+    fun kotlin_loadError(): Long = loadError.value
+    fun kotlin_imageFlags(): Long = imageFlags.value
+    fun _property_can_revert(property: StringName): Boolean = property.text in setOf("loadError", "imageFlags")
+
+    fun kotlin_state""")
 if args.refs or args.nodes:
     text = text.replace("import godot.scripting.Export", "import godot.api.Texture2D\nimport godot.api.LabelSettings\nimport godot.scripting.Export")
     text = text.replace("    fun kotlin_state", """    @Export var icon: Texture2D? = null

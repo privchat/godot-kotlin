@@ -192,6 +192,53 @@ class ExportWarning extends Label:
 		text = ("Kotlin: Fill or remove %s[%d]. The runtime rejects the entire list if any slot is empty." % [_key, index]) if visible else ""
 
 
+# EditorPropertyFlags narrows the whole mask to uint32_t on each click.
+# Edit the declared bits against the current Int64, including unknown bits.
+class ExactFlagMask extends EditorProperty:
+	var _boxes: Array[CheckBox] = []
+	var _masks: Array[int] = []
+
+	func _init(options: String) -> void:
+		var rows := VBoxContainer.new()
+		add_child(rows)
+		for entry in options.split(",", false):
+			var pair := entry.split(":", true, 1)
+			if pair.size() != 2 or not pair[1].is_valid_int():
+				continue
+			var mask := pair[1].to_int()
+			if mask == 0:
+				continue
+			var box := CheckBox.new()
+			box.text = pair[0]
+			box.clip_text = true
+			box.pressed.connect(_toggle.bind(box, mask))
+			rows.add_child(box)
+			add_focusable(box)
+			_boxes.append(box)
+			_masks.append(mask)
+
+	func _toggle(box: CheckBox, mask: int) -> void:
+		var target := get_edited_object()
+		if is_read_only() or not is_instance_valid(target):
+			return
+		var key := get_edited_property()
+		var value: Variant = target.get(key)
+		if typeof(value) == TYPE_INT:
+			emit_changed(key, (value | mask) if box.button_pressed else (value & ~mask))
+
+	func _update_property() -> void:
+		var target := get_edited_object()
+		if not is_instance_valid(target):
+			return
+		var value: Variant = target.get(get_edited_property())
+		for i in _boxes.size():
+			_boxes[i].set_pressed_no_signal(typeof(value) == TYPE_INT and (value & _masks[i]) == _masks[i])
+
+	func _set_read_only(read_only: bool) -> void:
+		for box in _boxes:
+			box.disabled = read_only
+
+
 func _parse_begin(object: Object) -> void:
 	for info in object.get_property_list():
 		var usage: int = info.usage
@@ -199,6 +246,9 @@ func _parse_begin(object: Object) -> void:
 			continue
 		var label := str(info.name).capitalize()
 		var hint: String = info.hint_string
+		if info.type == TYPE_INT and (usage & PROPERTY_USAGE_CLASS_IS_BITFIELD) != 0 and hint.begins_with("godot_kotlin:flags64:"):
+			add_property_editor(info.name, ExactFlagMask.new(hint.trim_prefix("godot_kotlin:flags64:")), false, label)
+			continue
 		var key_range := IntegerCellRange.INT64
 		const ROW_KEY_RANGE_PREFIXES := {
 			"godot_kotlin:int8_keys:": IntegerCellRange.INT8,

@@ -408,6 +408,15 @@ CodeEdit 可在超预算源码中按已写命名实参和多形参显式类型 l
 
 可选引擎补丁按各自的版本、构建和证据单独记录。遇到缺口时先区分绑定实现、Kotlin/Native 工具链限制和 Godot 扩展接口不可达。引擎改动需要最小复现、具体不可达接口与已尝试的绕过。优先采用窄范围补丁，正式引擎分叉另行评估维护成本与实测收益。
 
+可写的生成引擎位标志也可以单独启用 64 位 Inspector。例如在导入 `godot.api.ImageFormatLoader` 的 Kotlin 脚本中声明
+
+```kotlin
+@Export(exactInt64Inspector = true)
+var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.FORCE_LINEAR
+```
+
+插件按生成的非零掩码创建复选框，每次从当前 Int64 值读取并仅修改所选位。未知位与符号位保留。禁用插件或未开启此选项时仍按存储属性处理。工具脚本只提供还原判断且允许还原时，编辑器把引擎枚举与启用该选项的标志还原到整数 0。该行为不改变普通赋值的类型检查。官方 C# 的 LoaderFlags 控件切换时丢失高 32 位，Kotlin 保留这些位。[双语实测](../logs/development/stable-4.8-inspector-flags/README.md)
+
 可写的直接 `List<Long?>`、`List<List<Long?>>`、`Map<String, Long?>` 和 `Map<Long, Long?>` 属性可用 `@Export(exactInt64Inspector = true)` 启用无损十进制编辑。直接可写的生成枚举或位标志可空列表、二维列表及字符串键、Int64 键可空值字典也支持该选项。枚举值接受有符号 Int64 十进制值和 `null`，保留未知枚举值和位掩码。Godot 元数据仍仅用于存储。启用 Kotlin 编辑器插件时，列表输入逗号分隔的整数或 `null`，字典逐行输入键和值，例如 `"score": 9007199254740993` 或 `9007199254740993: null`。字符串键使用 JSON 引号，整数键和值使用十进制文本，可空值也可写作 `null`。二维列表逐行输入一个方括号包围的列表，例如 `[0, null]` 或 `[]`。每次最多编辑 256 项或 256 行，每行最多 256 个单元。二维列表输入最多 8192 字符。可空生成枚举二维列表的方法及属性使用有界的分离行快照，空默认列表保持正确类型。String 或 Int64 键的可空生成枚举行字典支持有界方法及存储属性，方法和属性读出的行与来源分离。支持撤销、重做和保存。插件关闭时属性仅存储。
 
 `Map<Enum, Long>` 与 `Map<Enum, Long?>` 支持方法、导出属性和无损 Inspector。键是生成枚举包装类的原始 INT，保留未知值。默认字典用同类枚举常量作键。值还可以是生成的枚举或位标志类型，含可空值。生成枚举和位标志键也支持 Int64、生成枚举或位标志的行容器，沿用整数键及行单元的精确验证。

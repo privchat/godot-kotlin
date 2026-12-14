@@ -52,6 +52,17 @@ func _probe() -> void:
 		lifetime.free()
 	await get_tree().process_frame
 	var released := reference.get_ref() == null
+	# The plugin starts during project discovery. Quitting mid-scan aborts the editor worker.
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var quiet_frames := 0
+	var deadline := Time.get_ticks_msec() + 12000
+	while quiet_frames < 120 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		quiet_frames = 0 if filesystem.is_scanning() else quiet_frames + 1
+	if quiet_frames < 120:
+		push_error("XR suggestions probe timed out waiting for the editor file scan")
+		get_tree().quit(1)
+		return
 	print("CSHARP_XR_SUGGESTIONS before=", before, " trackers=", tracker_hints, " poses=", pose_hints,
 		" tracker_input=", input, " removed=", removed, " released=", released, " native=", native_results)
 	get_tree().quit(0 if before and tracker_hints and pose_hints and input and removed and released and native_results else 1)

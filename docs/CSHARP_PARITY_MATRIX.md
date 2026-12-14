@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| Inspector 原生枚举与 64 位标志 | GodotError 与显式启用精确编辑的 LoaderFlags 点击还原均为 0。直接查询 Kotlin 为 0、C# 为 NIL。取消低位后 C# 原生控件截断高位，Kotlin 保留高位直至磁盘重载。其余形态待验。[实测与双档导出](../logs/development/stable-4.8-inspector-flags/README.md) |
 | Inspector 继承节点还原 | 双语同一操作验证 Node2D 清空后不写空覆盖，父场景变更后重新解析本实例路径，显式指定的第三个实例不随之改变。[60 个编辑状态与 12 张 Metal 图](../logs/development/stable-4.8-inspector-nodes/README.md) |
 | Inspector 可空资源还原 | 工具脚本仅提供还原判断时，Texture2D 和 LabelSettings 在双语原生点击、撤销、重做和两版父场景读回中表现一致。直接子节点见上一行。[官方无头与后台 Metal](../logs/development/stable-4.8-inspector-refs/README.md) |
 | Metal 双队列绘制阶段计时 | 双语 XR 及双档应用提供实际设备队列和密度图。测试扩展测得顶点与片元阶段时间区间重叠。覆盖 Apple M3 Max、Metal Mobile 两种线程模式，未验证跨 GPU。[64 轮与串行对照](../logs/development/stable-4.8-xr-stages/README.md) |

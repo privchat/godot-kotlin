@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 64 位标志编辑**。可写的引擎位标志启用 `@Export(exactInt64Inspector = true)` 后，用复选框切换已知位时保留其他位。已验证 LoaderFlags 的只读、符号位、撤销、重做、写盘和重载，并对照 GodotError 还原行为。[对照与限制](../logs/development/stable-4.8-inspector-flags/README.md)
+
 - **4.8-stable · Inspector 继承节点还原**。Node2D 引用还原后可以撤销回原对象。保存时清空的引用不写入空覆盖，重开后继承父场景指定的直接子节点。显式指定其他路径可保留。[官方 C# 对照](../logs/development/stable-4.8-inspector-nodes/README.md)
 
 - **4.8-stable · Inspector 资源还原**。仅提供还原判断的工具脚本可以在派生场景清空继承的纹理和标签样式，撤销恢复原对象。保存空值后，父场景更新不会覆盖该选择。[双语对照](../logs/development/stable-4.8-inspector-refs/README.md)

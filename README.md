@@ -67,7 +67,7 @@ python3 demo.py play
 
 | 模块 | 开发者可以做什么 | 参考 |
 | --- | --- | --- |
-| Inspector 与场景编辑 | 编辑导出的标量、枚举、位标志、节点、资源引用和已覆盖的容器。使用资源选择器、类型化剪贴板、属性回退、撤销／重做及场景保存重载。 | [编辑器集成](docs/CSHARP_PARITY_MATRIX.md#3-编辑器集成)、[集成契约](docs/SPEC.md#集成架构与契约) |
+| Inspector 与场景编辑 | 编辑导出的标量、枚举、位标志、节点、资源引用和已覆盖的容器。生成的位标志可用 `@Export(exactInt64Inspector = true)` 开启[保留高位的复选框](logs/development/stable-4.8-inspector-flags/README.md)。使用资源选择器、类型化剪贴板、属性回退、撤销／重做及场景保存重载。 | [编辑器集成](docs/CSHARP_PARITY_MATRIX.md#3-编辑器集成)、[集成契约](docs/SPEC.md#集成架构与契约) |
 | 插件、菜单与编辑器脚本 | 编写 `@Tool` 脚本和插件，扩展菜单、命令面板、Inspector、场景树和主屏幕。使用已验证的 Filesystem 右键菜单、EditorScript、语法高亮器与 Gizmo 工厂。真实 Gizmo 拖拽仍待窗口复验。 | [编辑器集成](docs/CSHARP_PARITY_MATRIX.md#3-编辑器集成)、[虚方法调用点](docs/API_SURFACE.md#已复核的虚方法调用点) |
 | 导入、转换与预览 | 注册已覆盖的资源导入、Inspector 资源转换、场景后处理及 glTF 导入／导出回调。CPU 资源预览覆盖工作线程调度、脚本换代和注销清理。GPU 交付另行验收。 | [资源预览](docs/KOTLIN_RESOURCE_PREVIEW.md)、[已验收能力](docs/COMPLETED_CAPABILITIES.md) |
 | 编辑器工作区 | 使用已验收的工作区状态、插件停靠面板和编辑器 Debugger 消息。消息可往返精确 Int64 和嵌套打包数据，超限请求会被拒绝。 | [工作区状态](logs/development/beta3-p0-editor-workspace-state/result.json)、[调试消息](logs/development/beta3-p0-editor-debugger-payload/result.json) |

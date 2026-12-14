@@ -57,7 +57,6 @@ func _press(control: EditorProperty) -> void:
 	inspector.ensure_control_visible(control)
 	await _frames()
 	var window := control.get_window()
-	var _down := false
 	RenderingServer.force_draw(false)
 	var left := control.size.x
 	for child in control.get_children():
@@ -68,6 +67,11 @@ func _press(control: EditorProperty) -> void:
 	var local := Vector2(left - icon.get_width() * 0.75, minf(control.size.y / 2, icon.get_height() * 0.75))
 	var point := window.get_final_transform() * (control.get_global_transform_with_canvas() * local)
 	print("REVERT ", control.get_edited_property(), " local=", local, " left=", left, " size=", control.size)
+	await _click_window_point(window, point)
+
+
+func _click_window_point(window: Window, point: Vector2) -> void:
+	var _down := false
 	for event in [InputEventMouseMotion.new(), InputEventMouseButton.new(), InputEventMouseButton.new()]:
 		event.device = 512
 		event.window_id = window.get_window_id()

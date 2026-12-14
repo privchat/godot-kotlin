@@ -10300,15 +10300,15 @@ def verify_native_only():
     """Kotlin/Native only: the JVM-regression gate, its three negative cases, and the products' linkage.
 
     `./gradlew verifyNativeOnly` runs before every compilation (build.gradle.kts). Here it is run once on the real
-    tree, then once per regression it must refuse — each injected into a real input and restored byte for byte:
+    tree and on a private copy, then once per regression injected only into that copy:
     (1a) a JVM-only annotation in hand-written Kotlin, (1b) the API generator emitting one again into generated
     output, (2) a JVM compilation target, (3) a JVM runtime dependency. Finally the built Debug and Release
     libraries are read with `otool -L`: neither may link anything of a JVM (libjvm, libjli, JavaVM, JavaNativeFoundation).
     """
-    gradle = [str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain", "verifyNativeOnly"]
     evidence = {}
 
-    def run(label):
+    def run(label, binding=BINDING):
+        gradle = [str(binding / "gradlew"), "-p", str(binding), "--offline", "--console=plain", "verifyNativeOnly"]
         result = subprocess.run(gradle, cwd=ROOT, env=java_env(), text=True, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)
         (LOGS / f"native-only-{label}.log").write_text(result.stdout + f"\nEXIT={result.returncode}\n")
@@ -10319,10 +10319,50 @@ def verify_native_only():
         raise RuntimeError("verify-native-only: the real tree does not pass; see logs/development/native-only-clean.log")
     evidence["clean"] = re.search(r"verifyNativeOnly: .*", clean.stdout).group(0)
 
-    probe = BINDING / "src/scripts/kotlin/tmp_jvm_probe.kt"
-    native_probe = BINDING / "src/nativeMain/kotlin/tmp_jvm_probe.kt"
-    api_script = BINDING / "godot-api.gradle.kts"
-    build_script = BINDING / "build.gradle.kts"
+    # Never expose deliberately broken generator or build scripts to parallel builds.
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-native-negative-") as directory:
+        private = Path(directory)
+        binding = private / "binding"
+        binding.mkdir()
+        for source in [*BINDING.glob("*.gradle.kts"), BINDING / "gradlew", BINDING / "gradle.properties"]:
+            shutil.copy2(source, binding / source.name)
+        for name in ("gradle", "src", "compiler-tools"):
+            shutil.copytree(BINDING / name, binding / name)
+        shutil.copy2(ROOT / "tools.lock.json", private)
+        shutil.copytree(ROOT / "godot-api", private / "godot-api")
+        shutil.copytree(PROJECT / "scripts", private / "test-project/scripts")
+        baseline = run("isolated", binding)
+        if baseline.returncode != 0 or "verifyNativeOnly:" not in baseline.stdout:
+            raise RuntimeError("verify-native-only: isolated baseline failed; see native-only-isolated.log")
+        evidence["isolated"] = re.search(r"verifyNativeOnly: .*", baseline.stdout).group(0)
+        _native_negative_cases(binding, run, evidence)
+    after = run("restored")
+    if after.returncode != 0:
+        raise RuntimeError("verify-native-only: the restored tree does not pass; see logs/development/native-only-restored.log")
+
+    linked = {}
+    for label, library in (("debug", DEPLOYED), ("release", RELEASE_DEPLOYED)):
+        if not library.exists():
+            continue
+        otool = subprocess.run(["otool", "-L", str(library)], text=True, capture_output=True).stdout
+        jvm = [line.strip() for line in otool.splitlines() if re.search(r"libjvm|libjli|JavaVM|JavaNativeFoundation", line)]
+        if jvm:
+            raise RuntimeError(f"verify-native-only: the {label} library links a JVM: {jvm}")
+        linked[label] = [line.strip().split(" ")[0] for line in otool.splitlines()[1:]]
+    if "debug" not in linked:
+        raise RuntimeError("verify-native-only: no deployed debug library to inspect; run dev.py build first")
+    evidence["linked"] = linked
+    (LOGS / "native-only.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print("verify-native-only: clean tree passes; JVM annotation (hand-written, use-site, file target, array, generated), "
+          "kotlin.jvm/java star imports, JVM target and JVM "
+          "dependency each refused; products link no JVM (" + ", ".join(f"{k}: {len(v)} libraries" for k, v in linked.items()) + ")")
+
+
+def _native_negative_cases(binding, run, evidence):
+    probe = binding / "src/scripts/kotlin/tmp_jvm_probe.kt"
+    native_probe = binding / "src/nativeMain/kotlin/tmp_jvm_probe.kt"
+    api_script = binding / "godot-api.gradle.kts"
+    build_script = binding / "build.gradle.kts"
     api_text = api_script.read_text()
     build_text = build_script.read_text()
     cases = [
@@ -10357,7 +10397,7 @@ def verify_native_only():
     for label, inject, restore, needle in cases:
         inject()
         try:
-            result = run(label)
+            result = run(label, binding)
         finally:
             restore()
         if result.returncode == 0 or needle not in result.stdout:
@@ -10367,26 +10407,6 @@ def verify_native_only():
         print(f"native-only-{label}: refused — {evidence[label]}")
     if api_script.read_text() != api_text or build_script.read_text() != build_text or probe.exists() or native_probe.exists():
         raise RuntimeError("verify-native-only: a negative case did not restore its input")
-    after = run("restored")
-    if after.returncode != 0:
-        raise RuntimeError("verify-native-only: the restored tree does not pass; see logs/development/native-only-restored.log")
-
-    linked = {}
-    for label, library in (("debug", DEPLOYED), ("release", RELEASE_DEPLOYED)):
-        if not library.exists():
-            continue
-        otool = subprocess.run(["otool", "-L", str(library)], text=True, capture_output=True).stdout
-        jvm = [line.strip() for line in otool.splitlines() if re.search(r"libjvm|libjli|JavaVM|JavaNativeFoundation", line)]
-        if jvm:
-            raise RuntimeError(f"verify-native-only: the {label} library links a JVM: {jvm}")
-        linked[label] = [line.strip().split(" ")[0] for line in otool.splitlines()[1:]]
-    if "debug" not in linked:
-        raise RuntimeError("verify-native-only: no deployed debug library to inspect; run dev.py build first")
-    evidence["linked"] = linked
-    (LOGS / "native-only.json").write_text(json.dumps(evidence, indent=2) + "\n")
-    print("verify-native-only: clean tree passes; JVM annotation (hand-written, use-site, file target, array, generated), "
-          "kotlin.jvm/java star imports, JVM target and JVM "
-          "dependency each refused; products link no JVM (" + ", ".join(f"{k}: {len(v)} libraries" for k, v in linked.items()) + ")")
 
 
 def verify_editor_hot_reload():

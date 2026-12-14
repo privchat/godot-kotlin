@@ -2127,7 +2127,9 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<List<Long>>" -> "nonnull_int64_rows"
     "Map<String, List<Long>>" -> "nonnull_int64_string_row_map"
     "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
-    else -> unsignedGroupMap(type)?.let {
+    else -> engineEnumDescriptor(type)?.takeIf { it.second }?.let { (_, _, constants) ->
+        "flags64:" + engineEnumHint(constants)
+    } ?: unsignedGroupMap(type)?.let {
         val mode = if (it.nullable) "nullable" else "nonnull"
         "group_${it.outerKey.lowercase()}_${it.innerKey.lowercase()}_${it.cellType.lowercase()}_$mode"
     } ?: engineEnumRowShape(type)?.let { rows ->

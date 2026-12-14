@@ -35,6 +35,8 @@ font_size = {size}
         node = node.replace("load_steps=2", "load_steps=4").replace("[node ", resources + "[node ")
         node += 'icon = SubResource("texture")\nsettings = SubResource("style")\n'
     node += f"lives = {lives}\nstance = {stance}\n"
+    if custom == "flags":
+        node += "loadError = 44\nimageFlags = 3\n" if revision == 1 else "loadError = 2\nimageFlags = 1\n"
     if custom == "math":
         node += math_fields.parent_fields(revision)
     if custom == "nodes":
@@ -61,7 +63,16 @@ def enable_tools(projects, out, logs):
     math = scalars and "fun kotlin_delta()" in kotlin.read_text()
     refs = scalars and "fun kotlin_icon()" in kotlin.read_text()
     nodes = refs and "fun kotlin_body()" in kotlin.read_text()
-    if refs:
+    flags = scalars and "fun kotlin_imageFlags()" in kotlin.read_text()
+    if flags:
+        hooks.extend([
+            "[Export] public Godot.Error loadError = (Godot.Error)44;",
+            "[Export] public ImageFormatLoader.LoaderFlags imageFlags = (ImageFormatLoader.LoaderFlags)3;",
+            "public long kotlin_loadError() => (long)loadError;",
+            "public long kotlin_imageFlags() => (long)imageFlags;",
+            'public override bool _PropertyCanRevert(StringName property) => property.ToString() is "loadError" or "imageFlags";',
+        ])
+    elif refs:
         if nodes:
             hooks.extend(["[Export] public Node2D body;",
                           'public string kotlin_body() => body == null ? "none" : body.Name.ToString();'])
@@ -87,6 +98,8 @@ def enable_tools(projects, out, logs):
         managed.write_text(managed.read_text().replace("    public string kotlin_state", methods + "\n    public string kotlin_state"))
     for path in (managed, kotlin):
         shutil.copyfile(path, logs / path.name)
+    if flags:
+        return "flags"
     if refs:
         return "nodes" if nodes else "refs"
     if scalars:
@@ -97,6 +110,12 @@ def enable_tools(projects, out, logs):
 def prepare(project, tool, custom):
     parent(project, 1, custom)
     scene = DERIVED
+    if custom == "flags":
+        plugin = project / "addons/scalars"
+        for file in ("flags.gd", "flags_reload.gd"):
+            shutil.copyfile(Path(__file__).with_name(file), plugin / file)
+        cfg = plugin / "plugin.cfg"
+        cfg.write_text(cfg.read_text().replace("inherited.gd", "flags.gd"))
     if custom == "nodes":
         scene += ('\n[node name="Pinned" parent="." node_paths=PackedStringArray("body") instance=ExtResource("1")]\n'
                   'body = NodePath("Third")\n')
@@ -140,7 +159,7 @@ def reload_saved(project, logs, name, engine, env, custom):
     expected = {"both": ["lives = 17"] * 2, "predicate": ["lives = 0"] * 2}
     if custom == "scalars":
         expected[custom] = ["lives = 0", "stance = 0", "lives = 27", "stance = 0"]
-    expected["nodes"] = expected["refs"] = expected["math"] = ["lives = 27", "stance = 0"] * 2
+    expected["flags"] = expected["nodes"] = expected["refs"] = expected["math"] = ["lives = 27", "stance = 0"] * 2
     if overrides != expected.get(custom, []):
         raise SystemExit("Reverted values still pin a local override")
     if [s for s in lines if s.startswith("speed = ")] != ["speed = 0" if custom == "scalars" else "speed = 41", "speed = 42"]:
@@ -150,11 +169,11 @@ def reload_saved(project, logs, name, engine, env, custom):
         code, output, _ = run(cmd, logs / (name + "-runtime.log"), env=env, timeout=30)
         if code or "ERROR:" in output or "MATH_RUNTIME_RESULT passed=true" not in output or output.count("MATH_RUNTIME ") != len(math_fields.FIELDS):
             raise SystemExit(f"{name} failed runtime validation")
-    count = {"nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
+    count = {"flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
     for revision in (1, 2):
         parent(project, revision, custom)
         shutil.copy2(project / "base.tscn", logs / f"{name}-base{revision}.tscn")
-        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs") else "inherited_reload.gd"
+        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags") else "inherited_reload.gd"
         if custom == "nodes":
             reload_file = "refs_reload.gd"
         cmd = [engine, "--headless", "--path", project, "--script", f"res://addons/scalars/{reload_file}", "--quit-after", "240"]
