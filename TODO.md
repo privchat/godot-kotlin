@@ -23,10 +23,10 @@
 
 - [ ] **P0-09 · 实际窗口悬停**。在独立图形会话复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
 - [ ] **P0-10 · VS Code 与 CodeLLDB**。在独立图形环境附着开发签名进程，核对选进程、源码映射、断点、继续和恢复。[条件](docs/ACCEPTANCE_HISTORY.md#p0-10)
-- [ ] **P0-11 · 原生界面与应用窗口**。复验官方快捷键作用域、快速关闭、实体键鼠、多点触控和系统对话框。补验[双指旋转](logs/development/stable-4.8-touch-rotation/README.md)七阶段在双档包内的行为。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
+- [ ] **P0-11 · 原生界面与应用窗口**。复验官方快捷键作用域、快速关闭、实体键鼠、多点触控和系统对话框。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
 - [ ] **P0-12 · GPU 与视频输出**。跨物理 GPU、Vulkan 附件和真机 XR 待验。本机[未找到 Vulkan 驱动](logs/development/stable-4.8-xr-msaa/vulkan-host.log)。可选引擎的纹理清空、异步读回和释放修复需在官方版本复验。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
 
 ## 第三组 · 待执行的验收与发布
 
-- [ ] **P0-13 · 签名、公证与最终产物**。取得 Developer ID Application 证书、私钥和有效公证配置，再核对双档签名、公证、校验值和安装运行。[预检](logs/development/stable-4.8-main-refresh/preflight.log)
+- [ ] **P0-13 · 签名、公证与最终产物**。取得 Developer ID Application 证书、私钥和有效公证配置，再核对双档签名、公证、校验值和安装运行。[预检](logs/development/stable-4.8-touch-rotation/preflight.log)
 - [ ] **P0-14 · Apple Silicon 远端 CI**。取得私有仓库 Actions 读取授权后核对候选提交、运行编号、十步退出码、服务端摘要和包内产物。SSH 推送与[本机双档检查](logs/development/stable-4.8-ci-exports/README.md)不能证明远端通过。

@@ -90,7 +90,7 @@ def trace(log, marker, lines):
     require("ERROR:" not in log and "leaked at exit" not in log, marker)
 
 
-def verify(folder):
+def verify(folder, *, rotation_only=False):
     lock = json.loads((Path(__file__).resolve().parents[1] / "tools.lock.json").read_text())
     counts = {}
     with ZipFile(folder / "apps.zip") as apps:
@@ -106,10 +106,14 @@ def verify(folder):
                     and p["built_sha256"] == p["deployed_sha256"] and p["skipped_kt_sources"] > 0, variant)
             require(QUIET in apps.read(variant + "-launcher.log").decode(), variant)
         for case, (name, scene, marker, stages) in CASES.items():
+            if rotation_only:
+                if case != "touch":
+                    continue
+                name = "pair"
             steps = stages.split()
             # Only the original frozen five-stage archive predates rotation.
             legacy = "43987e278a3238235d93379237d1f8c81021e262181c37c379238b9f189a29bb"
-            if case == "touch" and hashlib.sha256((folder / (name + ".zip")).read_bytes()).hexdigest() != legacy:
+            if case == "touch" and (rotation_only or hashlib.sha256((folder / (name + ".zip")).read_bytes()).hexdigest() != legacy):
                 steps.extend(("rotate", "retarget"))
             with ZipFile(folder / (name + ".zip")) as pair:
                 ref = json.loads(pair.read("result.json"))

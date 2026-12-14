@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from verify_interaction_matrix import DEVICES, QUIET, expected, pixels, trace
+from verify_interaction_matrix import DEVICES, QUIET, expected, pixels, trace, verify
 
 folder = Path(sys.argv[1])
 steps = "down cross cancel reuse finish rotate retarget".split()
@@ -38,3 +38,14 @@ with ZipFile(folder / "pair.zip") as archive:
                     assert im.size == (480, 260) and im.mode == ("RGBA" if method == "gl_compatibility" else "RGB")
                     pixels("touch", i, im)
 print("Verified 2 official headless runs, 12 passive windows, 84 frames, 10483200 pixels.")
+
+if "--apps" in sys.argv:
+    assert verify(folder, rotation_only=True) == {"touch": 168}
+    with ZipFile(folder / "apps.zip") as apps, ZipFile(folder.parent / "stable-4.8-main-refresh/logs.zip") as baseline:
+        products = json.loads(apps.read("result.json"))["products"]
+        for variant, tag in (("debug", "macos"), ("release", "macos-release")):
+            report = json.loads(baseline.read(tag + "-export.json"))
+            assert products[variant]["library_uuid"] == report["product_dylib_uuid"]
+            for row in products[variant]["touch"].values():
+                assert len(set(row["frames"].values())) == 7 and not row["frame_mismatches"]
+    print("Verified both product UUIDs and 84 additional packaged frames across 12 runs.")

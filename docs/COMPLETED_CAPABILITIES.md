@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 双指旋转与重新命中**。子视口旋转并缩放时保留双指捕获，取消后复用触点可命中新控件。已在非激活 Debug 与 Release 包内用注入触控复验。[双语和包内证据](../logs/development/stable-4.8-touch-rotation/README.md)
+
 - **4.8-stable · 复合赋值断点**。私有成员扩展接收 Long 参数并返回 Unit 时，五种复合赋值都能定位到运算函数和调用行。已核对单步、局部变量、异常恢复、内联及不同实例的帧归属。[15 个调试用例与八步复验](../logs/development/stable-4.8-main-refresh/README.md)
 
 - **4.8-stable · FileSystem 拖入外部纹理**。从文件面板拖到导出的 Texture2D 属性，保存后保留文件引用。替换外部文件后，重新打开场景可读到新颜色。[窗口与存盘](../logs/development/stable-4.8-inspector-file-drop/README.md)

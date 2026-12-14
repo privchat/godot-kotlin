@@ -91,7 +91,7 @@ def observe(reference, variant, method, home, logs, code, observed, output, diag
                  and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
                  and f"PROBE_CLEANUP scene={scene} failures=0" in output and verdict == clean
                  and rendered and actual == trace
-                 and not errors and frames.keys() == expected.keys() and len(set(frames.values())) == 5
+                 and not errors and frames.keys() == expected.keys() and len(set(frames.values())) == len(CASES[scene][1])
                  and not re.search(r"ERROR:|leaked at exit|Leaked instance", output + diagnostics, re.I))
     changed = valid and observation.groups() != ("true", "true")
     return {"passed": valid and not changed, "desktop_changed_only": changed, "launcher_exit": code,
