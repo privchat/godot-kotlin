@@ -6,7 +6,7 @@ import re
 import sys
 from zipfile import Path as ZipPath, ZipFile
 
-from macos_video_reference import XR_ORIGINAL_FRAMES, XR_RATE_MAP_FRAMES, xr_threads
+from macos_video_reference import XR_ORIGINAL_FRAMES, XR_PUBLICATION_FRAMES, XR_RATE_MAP_FRAMES, xr_threads
 from verify_interactions import OBSERVED, require
 from verify_media_matrix import clean, verify_apps, verify_pair
 from verify_render_panels import sample
@@ -17,9 +17,13 @@ def check_archive(directory):
     lock = json.loads((root / "tools.lock.json").read_text())
     case = "xr-vrs-metal"
     legacy = directory.name == "stable-4.8-xr-thread"
-    steps = XR_ORIGINAL_FRAMES if legacy else XR_RATE_MAP_FRAMES
+    publication = directory.name in ("stable-4.8-xr-publication", "stable-4.8-worker-debug")
+    steps = XR_ORIGINAL_FRAMES if legacy else (XR_PUBLICATION_FRAMES if publication else XR_RATE_MAP_FRAMES)
+    # Retirement changes only the injected driver. Verify the retained official
+    # product archive against the actual deployed libraries and script hashes.
+    official_dir = directory.parent / "stable-4.8-worker-debug" if directory.name == "stable-4.8-xr-retirement" else directory
     inputs = json.loads((directory.parent / "stable-4.8-shortcut-context/inputs.json").read_text())
-    with ZipFile(directory / "windows.zip") as windows, ZipFile(directory / "products.zip") as official:
+    with ZipFile(directory / "windows.zip") as windows, ZipFile(official_dir / "products.zip") as official:
         base = ZipPath(windows)
         apps = base / "apps"
         report = json.loads((apps / "result.json").read_text())
@@ -36,13 +40,17 @@ def check_archive(directory):
             require(ref["kotlin_dylib_sha256"] == products["debug"]["deployed_sha256"], thread)
             for lang, digest in inputs["editors"].items():
                 require(ref["binary_sha256"][lang] == digest and xr_threads((folder / (lang + ".log")).read_text(), thread), lang)
-            verify_apps(apps, products, ref, legacy_xr=legacy)
+            verify_apps(apps, products, ref, legacy_xr=legacy, publication_only=publication)
             for variant in products:
                 prefix = f"{variant}-{case}-{name}"
                 output = (apps / (prefix + "-app.log")).read_text()
                 if "PROBE_CLEANUP scene=" not in output:
                     output = (apps / (prefix + "-engine.log")).read_text()
                 require(xr_threads(output, thread), prefix)
+                if not legacy and not publication:
+                    for step in steps:
+                        data = windows.read(f"apps/{prefix}/{step}.png")
+                        sample(case, step, data, ref["runs"]["csharp"]["images"][step]["rgba"])
             images = ref["runs"]["csharp"]["images"]
             if signature is not None:
                 require(images == signature, "cross-thread images")
@@ -62,6 +70,19 @@ def check_archive(directory):
             for step, hashes in signature.items():
                 data = windows.read(f"negative/csharp/{step}.png")
                 require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
+            if not publication:
+                late = json.loads(windows.read("late/result.json"))
+                require(not late["passed"] and late["render_thread"] == "separate"
+                        and late["binary_sha256"] == ref["binary_sha256"]
+                        and late["kotlin_dylib_sha256"] == ref["kotlin_dylib_sha256"], "late release inputs")
+                for lang in ("csharp", "kotlin"):
+                    log = windows.read(f"late/{lang}.log").decode()
+                    require(late["runs"][lang]["exit"] == 1 and log.strip().endswith("[exit 1]")
+                            and log.count("XR_VRS_FAILURE stale RID revived") == 1
+                            and "XR_VRS_RESULT failures=1" in log, lang)
+                    for step, hashes in signature.items():
+                        data = windows.read(f"late/{lang}/{step}.png")
+                        require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
             for variant in ("build", "build-release"):
                 require(official.read(variant + ".log").rstrip().endswith(b"DEVELOPMENT_EXIT_CODE=0"), variant)
             for status, rc in (("staged", 0), ("reject", 1)):

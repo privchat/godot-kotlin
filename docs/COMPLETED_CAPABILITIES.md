@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Metal XR 运行时换图**。同一视口和主接口保持启用，资源所有者在新纹理交付、绘制和同步后于渲染线程释放旧 RID。单读者模式已验证八轮替换，覆盖 Kotlin、C# 和双档应用。[使用顺序与实跑记录](../logs/development/stable-4.8-xr-retirement/README.md)
+
 - **4.8-stable · 应用内悬停提示**。自定义提示、原生回退、按局部坐标控制自动翻译及移出清理已通过双语对照。Debug 和 Release 非激活应用按同一位置重复悬停，恢复语言后图像一致。[三后端验收](../logs/development/stable-4.8-tooltip-apps/README.md)
 
 - **4.8-stable · 原生任务调试插桩**。Worker.execute 可直接传入多行任务，支持尾随 lambda、具名 job 和隐式 it。编译检查核对参数与已初始化局部值的保留，继续拒绝作者直接引用外层变量。[编译与调试记录](../logs/development/stable-4.8-worker-debug/README.md)

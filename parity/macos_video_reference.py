@@ -79,7 +79,9 @@ TEXTURE_TRACE = ["RENDER_TEXTURE_CLEAR assigned=true replaced=true cleared=true 
                  "RENDER_TEXTURE_CLEAR_RESULT failures=0"]
 TEXTURE_FRAMES = ("assigned", "replaced", "cleared")
 XR_ORIGINAL_FRAMES = ("disabled", "wrong-format", "full-rate", "half-rate", "empty", "no-primary")
-XR_RATE_MAP_FRAMES = XR_ORIGINAL_FRAMES[:4] + ("after-publication", "recovered") + XR_ORIGINAL_FRAMES[4:]
+XR_PUBLICATION_FRAMES = XR_ORIGINAL_FRAMES[:4] + ("after-publication", "recovered") + XR_ORIGINAL_FRAMES[4:]
+XR_SWAPS = tuple(f"swap-{index}" for index in range(8))
+XR_RATE_MAP_FRAMES = XR_PUBLICATION_FRAMES[:-2] + XR_SWAPS + XR_PUBLICATION_FRAMES[-2:]
 XR_PUBLICATION = "XR_VRS_PUBLICATION paired=1 declined_calls=0 queried=true fallback=true"
 SURFACE_MATERIAL_FRAMES = ("initial", "assigned", "after-boundary", "fallback", "previous-import", "cleared")
 VOLUME_FRAMES = ("uploaded", "declined", "recovered", "cleared")
@@ -218,6 +220,28 @@ def script_ownership(output):
     return {key: values.get(key) for key in counters}
 
 
+def xr_rotations(output):
+    rows = prefixed(output, "XR_VRS_SWAP ")
+    allocation = re.findall(r"^XR_VRS_THREADS main=\d+ allocate=(\d+) ", output, re.M)
+    if len(rows) != len(XR_SWAPS) or len(allocation) != 1:
+        return False
+    previous = None
+    retired = set()
+    for index, row in enumerate(rows):
+        match = re.fullmatch(rf"XR_VRS_SWAP index={index} density={index % 2} retired={index + 1} "
+                             rf"active=(\d+) old=(\d+) thread={allocation[0]} passed=true", row)
+        if not match:
+            return False
+        active, old = map(int, match.groups())
+        if not old or old in retired or (previous is not None and previous != old):
+            return False
+        retired.add(old)
+        if not active or active in retired:
+            return False
+        previous = active
+    return True
+
+
 def xr_threads(output, thread):
     rows = re.findall(r"^XR_VRS_THREADS main=(\d+) allocate=(\d+) checks=6 release=(\d+) "
                       r"separate=(true|false) passed=true$", output, re.M)
@@ -228,7 +252,7 @@ def xr_threads(output, thread):
             and (main != allocated) == (thread == "separate") == (separate == "true"))
 
 
-def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False, legacy_xr=False):
+def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False, legacy_xr=False, publication_only=False):
     observation = OBSERVATION.search(output)
     device = prefixed(output, device_prefix)
     result = {"exit": exit_code, device_key: device,
@@ -297,11 +321,12 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
         return {**result, "passed": passed, "behavior": behavior, "native": native, "frame": frames, "images": digests}
     if case == "xr-vrs-metal":
         behavior = prefixed(output, "XR_VRS_RESULT ")
-        steps = XR_ORIGINAL_FRAMES if legacy_xr else XR_RATE_MAP_FRAMES
+        steps = XR_ORIGINAL_FRAMES if legacy_xr else (XR_PUBLICATION_FRAMES if publication_only else XR_RATE_MAP_FRAMES)
         frames, images = exact_frames(output, shot_dir, "XR_VRS_FRAME", dict.fromkeys(steps, "captured=true"))
         rendered = (len(frames) == len(images) == len(steps)
                     and (legacy_xr or prefixed(output, "XR_VRS_PUBLICATION ") == [XR_PUBLICATION])
-                    and all(images[step] == images["half-rate" if step == "recovered" else "disabled"]
+                    and (legacy_xr or publication_only or xr_rotations(output))
+                    and all(images[step] == images["half-rate" if step in ("recovered", *XR_SWAPS[1::2]) else "disabled"]
                             for step in steps if step != "half-rate")
                     and images["half-rate"] != images["disabled"]
                     and prefixed(output, "XR_VRS_RENDER ") == ["XR_VRS_RENDER actual_map=true"])

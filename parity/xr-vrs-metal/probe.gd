@@ -13,6 +13,8 @@ var allocation_thread := 0
 var cleanup_thread := 0
 var maps_released := false
 var callback_checks := 0
+var pending := RID()
+var retired: Array[RID] = []
 
 func _initialize() -> void:
 	verify.call_deferred()
@@ -69,10 +71,54 @@ func allocate_maps(rd: RenderingDevice) -> void:
 func release_maps(rd: RenderingDevice) -> void:
 	cleanup_thread = OS.get_thread_caller_id()
 	maps_released = true
-	for rid in [uniform, variable]:
+	for rid in [uniform, variable, pending]:
 		if rid.is_valid():
 			rd.free_rid(rid)
 			maps_released = maps_released and not rd.texture_is_valid(rid)
+
+func prepare_map(rd: RenderingDevice, density: int) -> void:
+	require(OS.get_thread_caller_id() == allocation_thread, "replacement thread")
+	var device := rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0)
+	pending = import_map(rd, device, density)
+	require(pending.is_valid() and rd.texture_is_valid(pending) and not retired.has(pending)
+		and pending != variable and pending != uniform, "replacement identity")
+
+func retire_map(rd: RenderingDevice) -> void:
+	require(OS.get_thread_caller_id() == allocation_thread, "retirement thread")
+	require(rd.texture_is_valid(variable) and rd.texture_is_valid(pending), "live pair")
+	rd.free_rid(variable)
+	retired.append(variable)
+	variable = pending
+	pending = RID()
+	for old in retired:
+		require(not rd.texture_is_valid(old), "stale RID revived")
+	require(rd.texture_is_valid(variable) and rd.texture_is_valid(uniform), "unrelated map freed")
+
+func rotate_maps(adapter: XRInterfaceExtension, rd: RenderingDevice, baseline: String, half_rate: String) -> void:
+	var original := viewport.get_instance_id()
+	for index in range(8):
+		var density := index % 2
+		RenderingServer.call_on_render_thread(prepare_map.bind(rd, density))
+		RenderingServer.force_sync()
+		if not pending.is_valid() or pending == variable or pending == uniform:
+			return
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, pending)
+		# Wait for a draw that consumed the replacement before retiring its predecessor.
+		await process_frame
+		await RenderingServer.frame_post_draw
+		RenderingServer.force_sync()
+		if adapter.call("texture_calls") == 0 or adapter.call("callback_thread") != allocation_thread:
+			require(false, "replacement was not consumed")
+			return
+		RenderingServer.call_on_render_thread(retire_map.bind(rd))
+		RenderingServer.force_sync()
+		var result := await capture("swap-%d" % index)
+		require(result == (baseline if density == 0 else half_rate), "retired texture still sampled")
+		require(viewport.get_instance_id() == original and viewport.vrs_mode == Viewport.VRS_XR
+			and XRServer.primary_interface == adapter and retired.size() == index + 1, "viewport continuity")
+		print("XR_VRS_SWAP index=", index, " density=", density, " retired=", retired.size(),
+			" active=", variable.get_id(), " old=", retired.back().get_id(), " thread=", allocation_thread,
+			" passed=", not failed)
 
 func check_callback(adapter: XRInterfaceExtension, expected: bool) -> void:
 	var caller: int = adapter.call("callback_thread")
@@ -129,6 +175,7 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
 		var recovered := await capture("recovered")
 		require(recovered == half_rate and adapter.call("texture_calls") > 0, "stale rate map after refusal")
+		await rotate_maps(adapter, rd, baseline, half_rate)
 
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, RID())
 		var invalid := await capture("empty")
