@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 跨文件写回调试**。项目内普通 final internal 类的私有成员扩展算术运算可显示运算帧，跨文件三下标写入后可回到调用方回调检查标量。[两种布局共 60 组](../logs/development/stable-4.8-cross-writeback/README.md)
+
 - **4.8-stable · 多索引调试**。同文件非内联 get/set 的三下标复合赋值已核对求值顺序、调用栈和写回前后的标量快照。[30 组实跑及旧版反例](../logs/development/stable-4.8-multi-writeback/README.md)
 
 - **4.8-stable · 调试器写回顺序**。私有值类型成员扩展的五种算术复合赋值支持进入运算体，退出后核对局部变量、属性与单下标写入。已测六种数值参数。[90 条写回路径](../logs/development/stable-4.8-value-writeback/README.md)

@@ -9131,7 +9131,7 @@ CASES = {
 }
 
 
-def verify(root, engine, log, case):
+def verify(root, engine, log, case, *, extra_scripts=()):
     if case in {"engine-call-default-vector", "engine-call-fixed-float", "engine-call-fixed-controls",
                 "engine-call-fixed-list-values", "engine-call-fixed-container-limits", "engine-call-fixed-unsigned-collections"}:
         file_name = "loadout.kt"
@@ -9150,7 +9150,7 @@ def verify(root, engine, log, case):
         receiver = tmp / "receiver"
         game = tmp / "game"
         receiver.mkdir()
-        for name in (EXT, BINDING, file_path, "scripts/closure_store.kt"):
+        for name in (EXT, BINDING, file_path, "scripts/closure_store.kt", *extra_scripts):
             (game / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / "test-project" / name, game / name)
         (game / ".godot").mkdir()

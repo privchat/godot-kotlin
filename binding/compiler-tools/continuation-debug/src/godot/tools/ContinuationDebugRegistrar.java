@@ -1013,7 +1013,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !isDebuggerScalar(parameters.get(2).getType())) return false;
             var returned = function.getReturnType();
             // The debugger only snapshots the scalar operand; the result stays in Kotlin.
-            return returned.equals(parameters.get(1).getType()) && isPrivateScriptValue(returned, function);
+            return returned.equals(parameters.get(1).getType()) && isScriptValue(returned, function, true);
         }
 
         private boolean isScriptValueCompare(IrSimpleFunction function) {
@@ -1026,14 +1026,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isPrivateScriptValue(IrType type, IrSimpleFunction function) {
+            return isScriptValue(type, function, false);
+        }
+
+        private boolean isScriptValue(IrType type, IrSimpleFunction function, boolean allowInternal) {
             var value = IrTypesKt.getClass(type);
-            return value != null && type.equals(IrTypesKt.makeNotNull(type)) &&
-                value.getKind() == ClassKind.CLASS && value.getVisibility() == DescriptorVisibilities.PRIVATE &&
-                value.getModality() == Modality.FINAL && !value.isValue() &&
-                value.getTypeParameters().isEmpty() &&
-                value.getSuperTypes().equals(List.of(context.getIrBuiltIns().getAnyType())) &&
-                value.getParent() instanceof IrFile file && scriptFiles.contains(file) &&
-                file == IrUtilsKt.getFileOrNull(function);
+            var owner = IrUtilsKt.getFileOrNull(function);
+            if (value == null || owner == null || !scriptFiles.contains(owner) ||
+                !(value.getParent() instanceof IrFile file) || !scriptFiles.contains(file)) return false;
+            boolean local = value.getVisibility() == DescriptorVisibilities.PRIVATE && file == owner;
+            boolean shared = allowInternal && value.getVisibility() == DescriptorVisibilities.INTERNAL;
+            return (local || shared) && type.equals(IrTypesKt.makeNotNull(type)) &&
+                value.getKind() == ClassKind.CLASS && value.getModality() == Modality.FINAL &&
+                !value.isValue() && value.getTypeParameters().isEmpty() &&
+                value.getSuperTypes().equals(List.of(context.getIrBuiltIns().getAnyType()));
         }
 
         private IrVariable memberOperatorToken(IrSimpleFunction operator, IrBody body) {
@@ -1051,7 +1057,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean longRange = isLongRangeMemberOperator(operator);
             boolean scalarAssignment = scalarAssignmentOrigin(operator) != null;
             boolean privateValueArithmetic = isScriptValueArithmetic(operator);
-            // Only the exact proven private value types opt in. The returned or compared
+            // Only proven script value types opt in. The returned or compared
             // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
                 unitSet || scalarAssignment || privateValueArithmetic || isScriptValueCompare(operator);

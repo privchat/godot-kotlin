@@ -59,7 +59,7 @@ def generate():
     return "\n".join(lines + ["}", *cells, ""]), cases
 
 
-def run(generator):
+def run(generator, *, extra_sources=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--case", action="append")
@@ -70,6 +70,8 @@ def run(generator):
     project = out / "test-project"
     script, cases = generator()
     (src / "break_store.kt").write_text(script)
+    for filename, content in (extra_sources or {}).items():
+        (src / filename).write_text(content)
     shutil.copy2(ROOT / "binding/src/scripts/kotlin/closure_store.kt", src)
     shutil.copy2(ROOT / "tools.lock.json", out)
     subprocess.run([str(dev.BINDING / "gradlew"), "-p", str(dev.BINDING), "--console=plain", "--max-workers=2",
@@ -78,9 +80,14 @@ def run(generator):
     shutil.copy2(ROOT / "test-project" / debugger.EXT, project / debugger.EXT)
     assert (project / "scripts/break_store.kt").read_text() == script
     print("LIBRARY", dev.digest(project / debugger.BINDING))
+    scripts = []
+    for filename, content in (extra_sources or {}).items():
+        assert (project / "scripts" / filename).read_text() == content
+        scripts.append("scripts/" + filename)
     for case in args.case or cases:
         debugger.CASES[case] = lambda source, result=cases[case]: result
-        debugger.verify(out, ROOT / "tools/Godot.app/Contents/MacOS/Godot", out / (case + ".log"), case)
+        debugger.verify(out, ROOT / "tools/Godot.app/Contents/MacOS/Godot", out / (case + ".log"), case,
+                        extra_scripts=scripts)
 
 
 if __name__ == "__main__":
