@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 泛型类实参**。算术和复合赋值断点可查看脚本内普通 final 泛型类的外层类型名或空值。已测嵌套类型、星投影、局部、属性和三下标写回。[34 组专项与旧版反例](../logs/development/stable-4.8-generic-operands/README.md)
+
 - **4.8-stable · 复合赋值对象实参**。普通顶层 final 私有及 internal 类可查看参数类型或空值，直接构造参数的调用帧可定位到续行。未展开对象字段。[34 组专项与失败复现](../logs/development/stable-4.8-object-operands/README.md)
 
 - **4.8-stable · 内联下标写回**。同文件内联 get/set 的三下标赋值可在写入前查看更新后的标量。跨文件无回调的普通和内联写入均能单步退回调用者。[90 组专项与旧版反例](../logs/development/stable-4.8-inline-index/README.md)

@@ -983,7 +983,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean supportedArithmeticOperand(IrSimpleFunction function, IrType type) {
-            return isDebuggerScalar(type) || isScriptValue(IrTypesKt.makeNotNull(type), function, true);
+            return isDebuggerScalar(type) || isScriptValue(IrTypesKt.makeNotNull(type), function, ValueRole.OPERAND);
         }
 
         private IrStatementOrigin memberAssignmentOrigin(IrSimpleFunction function) {
@@ -1018,7 +1018,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !supportedArithmeticOperand(function, parameters.get(2).getType())) return false;
             var returned = function.getReturnType();
             // The debugger only snapshots the scalar operand; the result stays in Kotlin.
-            return returned.equals(parameters.get(1).getType()) && isScriptValue(returned, function, true);
+            return returned.equals(parameters.get(1).getType()) && isScriptValue(returned, function, ValueRole.RESULT);
         }
 
         private boolean isScriptValueCompare(IrSimpleFunction function) {
@@ -1031,19 +1031,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isPrivateScriptValue(IrType type, IrSimpleFunction function) {
-            return isScriptValue(type, function, false);
+            return isScriptValue(type, function, ValueRole.LOCAL);
         }
 
-        private boolean isScriptValue(IrType type, IrSimpleFunction function, boolean allowInternal) {
+        private enum ValueRole { LOCAL, RESULT, OPERAND }
+
+        private boolean isScriptValue(IrType type, IrSimpleFunction function, ValueRole role) {
             var value = IrTypesKt.getClass(type);
             var owner = IrUtilsKt.getFileOrNull(function);
             if (value == null || owner == null || !scriptFiles.contains(owner) ||
                 !(value.getParent() instanceof IrFile file) || !scriptFiles.contains(file)) return false;
             boolean local = value.getVisibility() == DescriptorVisibilities.PRIVATE && file == owner;
-            boolean shared = allowInternal && value.getVisibility() == DescriptorVisibilities.INTERNAL;
+            boolean shared = role != ValueRole.LOCAL && value.getVisibility() == DescriptorVisibilities.INTERNAL;
             return (local || shared) && type.equals(IrTypesKt.makeNotNull(type)) &&
                 value.getKind() == ClassKind.CLASS && value.getModality() == Modality.FINAL &&
-                !value.isValue() && value.getTypeParameters().isEmpty() &&
+                !value.isValue() && (role == ValueRole.OPERAND || value.getTypeParameters().isEmpty()) &&
                 value.getSuperTypes().equals(List.of(context.getIrBuiltIns().getAnyType()));
         }
 
@@ -1362,7 +1364,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             statements.add(guarded);
         }
 
-        // Only final, non-generic script classes reach this path. Never pass an
+        // Use only the final outer class name, even for star projections. Never pass an
         // authored object to the debug frame, even transiently during stepping.
         private IrExpression arithmeticArgumentLabel(IrValueParameter parameter, int o) {
             var types = context.getIrBuiltIns();
