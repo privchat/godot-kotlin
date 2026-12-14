@@ -23,7 +23,7 @@ speed = 42
 def parent(project, revision, custom):
     lives, stance = (12, 2) if revision == 1 else (19, 0)
     node = (project / "scalars.tscn").read_text().split('[node name="Child"')[0]
-    if custom in ("refs", "nodes"):
+    if custom in ("refs", "nodes", "nested"):
         width, size = (32, 21) if revision == 1 else (48, 27)
         resources = f"""[sub_resource type="PlaceholderTexture2D" id="texture"]
 size = Vector2({width}, 16)
@@ -42,12 +42,16 @@ font_size = {size}
         node += "loadError = 44\nimageFlags = 3\n" if revision == 1 else "loadError = 2\nimageFlags = 1\n"
     if custom == "math":
         node += math_fields.parent_fields(revision)
-    if custom == "nodes":
+    if custom in ("nodes", "nested"):
         child = "First" if revision == 1 else "Second"
+        if custom == "nested":
+            child += "/Anchor"
         node = node.replace('type="Node2D"]', 'type="Node2D" node_paths=PackedStringArray("body")]')
         node += f'body = NodePath("{child}")\n'
         for name in ("First", "Second", "Third"):
             node += f'\n[node name="{name}" type="Node2D" parent="."]\n'
+            if custom == "nested":
+                node += f'[node name="Anchor" type="Node2D" parent="{name}"]\n'
     (project / "base.tscn").write_text(node)
 
 
@@ -126,15 +130,17 @@ def enable_tools(projects, out, logs):
 def prepare(project, tool, custom):
     parent(project, 1, custom)
     scene = DERIVED
-    if custom in ("flags", "composite"):
+    if custom in ("flags", "composite", "nested"):
         plugin = project / "addons/scalars"
         for file in (custom + ".gd", custom + "_reload.gd"):
             shutil.copyfile(Path(__file__).with_name(file), plugin / file)
         cfg = plugin / "plugin.cfg"
         cfg.write_text(cfg.read_text().replace("inherited.gd", custom + ".gd"))
-    if custom == "nodes":
+    if custom in ("nodes", "nested"):
         scene += ('\n[node name="Pinned" parent="." node_paths=PackedStringArray("body") instance=ExtResource("1")]\n'
                   'body = NodePath("Third")\n')
+        if custom == "nested":
+            scene = scene.replace('NodePath("Third")', 'NodePath("Third/Anchor")')
     if custom in ("refs", "nodes"):
         plugin = project / "addons/scalars"
         for file in ("refs.gd", "refs_reload.gd"):
@@ -175,7 +181,7 @@ def reload_saved(project, logs, name, engine, env, custom):
     expected = {"both": ["lives = 17"] * 2, "predicate": ["lives = 0"] * 2}
     if custom == "scalars":
         expected[custom] = ["lives = 0", "stance = 0", "lives = 27", "stance = 0"]
-    if custom in ("flags", "composite", "nodes", "refs", "math"):
+    if custom in ("flags", "composite", "nodes", "nested", "refs", "math"):
         expected[custom] = ["lives = 27", "stance = 0"] * 2
     if overrides != expected.get(custom, []):
         raise SystemExit("Reverted values still pin a local override")
@@ -186,11 +192,11 @@ def reload_saved(project, logs, name, engine, env, custom):
         code, output, _ = run(cmd, logs / (name + "-runtime.log"), env=env, timeout=30)
         if code or "ERROR:" in output or "MATH_RUNTIME_RESULT passed=true" not in output or output.count("MATH_RUNTIME ") != len(math_fields.FIELDS):
             raise SystemExit(f"{name} failed runtime validation")
-    count = {"composite": 3, "flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
+    count = {"nested": 3, "composite": 3, "flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
     for revision in (1, 2):
         parent(project, revision, custom)
         shutil.copy2(project / "base.tscn", logs / f"{name}-base{revision}.tscn")
-        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags", "composite") else "inherited_reload.gd"
+        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags", "composite", "nested") else "inherited_reload.gd"
         if custom == "nodes":
             reload_file = "refs_reload.gd"
         cmd = [engine, "--headless", "--path", project, "--script", f"res://addons/scalars/{reload_file}", "--quit-after", "240"]

@@ -36,6 +36,7 @@ parser.add_argument("--baseline", type=Path, help="Run against the previous Insp
 parser.add_argument("--engine", type=Path)
 parser.add_argument("--mono", type=Path)
 parser.add_argument("--logs", type=Path, required=True)
+parser.add_argument("--nested", action="store_true", help="exercise cross-instance paths with a --nodes fixture")
 args = parser.parse_args()
 if args.tool_fixture:
     args.inheritance = True
@@ -56,6 +57,10 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
     custom = "none"
     if args.tool_fixture:
         custom = inherited.enable_tools(projects, args.tool_fixture.resolve(), logs)
+    if args.nested:
+        if custom != "nodes":
+            parser.error("--nested requires a --nodes tool fixture")
+        custom = "nested"
     home = scratch / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), DOTNET_CLI_HOME=str(home),
@@ -117,7 +122,7 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
                 child_env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PASSIVE_POINTER="1",
                                  GODOT_KOTLIN_WAIT_QUIET="1", SCALAR_OUTPUT=str(logs))
             frames = {"math": "2400", "scalars": "1800"}.get(custom, "900")
-            expected = {"composite": 18, "flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
+            expected = {"nested": 6, "composite": 18, "flags": 8, "nodes": 15, "refs": 10, "math": 64, "scalars": 36}.get(custom, 28 if args.inheritance else 36 if window else 20)
             cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", frames, "--max-fps", "60"])
             for attempt in range(3):
                 if args.inheritance:

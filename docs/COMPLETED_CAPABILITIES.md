@@ -1,5 +1,6 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 跨实例节点引用**。同名子节点改绑后能撤销和重做。存盘重开后，显式引用保持目标，未覆盖的引用跟随父场景变化。[双语逐实例核验](../logs/development/stable-4.8-inspector-paths/README.md)
 - **4.8-stable · Inspector 复合选项**。取消 Fill 会同步取消 ExpandFill，保留 Expand。Storage 和 NoEditor 共享同一个值，取消 NoEditor 时 Storage 也取消选中。LayoutDirection 的同值名称共用一个选项。[窗口与读回记录](../logs/development/stable-4.8-inspector-composite/README.md)
 
 - **4.8-stable · Inspector 64 位标志编辑**。可写的引擎位标志启用 `@Export(exactInt64Inspector = true)` 后，用复选框切换已知位时保留其他位。已验证 LoaderFlags 的只读、符号位、撤销、重做、写盘和重载，并对照 GodotError 还原行为。[对照与限制](../logs/development/stable-4.8-inspector-flags/README.md)
