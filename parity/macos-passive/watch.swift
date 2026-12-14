@@ -20,6 +20,32 @@ if bundleLaunch {
     task.executableURL = launchPath
     task.arguments = launchArguments
 }
+// Refuse legacy binaries before invoking AppKit or LaunchServices. Older
+// builds only suppressed focus in show_window, after application registration.
+let passiveKey = "GODOT_KOTLIN_PASSIVE_WINDOW"
+let executable: URL
+let enabled: Bool
+if bundleLaunch {
+    guard let binary = Bundle(url: launchPath)?.executableURL else { exit(64) }
+    executable = binary
+    let options = launchArguments.prefix { $0 != "--args" }
+    let assignments = zip(options, options.dropFirst()).compactMap { flag, value in
+        flag == "--env" && value.hasPrefix(passiveKey + "=") ? value : nil
+    }
+    enabled = assignments == [passiveKey + "=1"]
+} else {
+    executable = launchPath
+    enabled = ProcessInfo.processInfo.environment[passiveKey] == "1"
+}
+guard enabled, let binary = try? Data(contentsOf: executable, options: .mappedIfSafe),
+      binary.range(of: Data("GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive".utf8)) != nil else {
+    print("PASSIVE_REFUSED startup_guard_missing_or_disabled child_started=false")
+    exit(78)
+}
+if ProcessInfo.processInfo.environment["GODOT_KOTLIN_PREFLIGHT_ONLY"] == "1" {
+    print("PASSIVE_PREFLIGHT child_started=false")
+    exit(0)
+}
 let workspace = NSWorkspace.shared
 // Wait out desktop activity before a background interaction run. Never synthesize OS input.
 let monitorDesktop = ProcessInfo.processInfo.environment["GODOT_KOTLIN_WAIT_QUIET"] == "1"

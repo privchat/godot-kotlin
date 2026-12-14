@@ -4,7 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
-| 裁剪与旋转提示框（未通过） | 官方双语无头通过。可选构建有一次激活，窗口验收仍开放。[失败记录](../logs/development/stable-4.8-clip-hover/README.md) |
+| 裁剪与旋转提示框（未通过） | 官方双语无头通过。可选构建有一次激活。[启动保护](../logs/development/stable-4.8-passive-startup/README.md)仅通过编译和预检，窗口验收仍开放。[失败记录](../logs/development/stable-4.8-clip-hover/README.md) |
 | 双指捕获与旋转 | 官方双语无头通过。非激活模板下双语窗口和双档应用共 24 组，三种渲染路径七阶段 168 帧逐像素核对通过。实体触屏与官方原版窗口待验。[证据](../logs/development/stable-4.8-touch-rotation/README.md) |
 | 私有成员扩展复合赋值 | Long 参数、Unit 返回的五种赋值运算通过 15 个远程调试器用例。其他签名与跨语言调用栈仍为部分覆盖。[证据](../logs/development/stable-4.8-main-refresh/README.md) |
 | 12 月 15 日全量无头复验 | 八步通过，两档各 65 场景。官方 C# 对照 342 行相同，30 对已知差异未消除。[报告](../logs/development/stable-4.8-main-refresh/csharp-reference.json) |

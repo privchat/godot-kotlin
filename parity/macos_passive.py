@@ -17,7 +17,7 @@ from editor_tooling import compiler_toolchain, prepare_analysis_project
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).with_name("macos-passive")
 PATCHES = tuple(ROOT / "patches/godot-4.8-stable" / name for name in
-                ("macos-passive-window.patch", "resource-preview-wait-trace.patch", "macos-passive-pointer.patch"))
+                ("macos-passive-window.patch", "macos-passive-startup.patch", "resource-preview-wait-trace.patch", "macos-passive-pointer.patch"))
 PASSIVE = "GODOT_KOTLIN_PASSIVE_WINDOW"
 OBSERVATION = re.compile(
     r"^PASSIVE_OBSERVED activated=false front_unchanged=(true|false) pointer_unchanged=(true|false) "
@@ -333,7 +333,7 @@ def main():
     image = engine.read_bytes()
     # The wait trace is only used by the forced shutdown test. A production
     # preview profile can run normal preview and tooltip cases without that hook.
-    required = [PASSIVE.encode(), b"GODOT_KOTLIN_PASSIVE_POINTER"]
+    required = [PASSIVE.encode(), b"GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive", b"GODOT_KOTLIN_PASSIVE_POINTER"]
     if not args.case or "preview-stop" in args.case:
         required.append(b"GODOT_KOTLIN_PREVIEW_WAIT_FILE")
     patches = [patch for patch in PATCHES if patch.name != "resource-preview-wait-trace.patch"

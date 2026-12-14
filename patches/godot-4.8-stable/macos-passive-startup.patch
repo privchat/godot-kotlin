@@ -1,0 +1,49 @@
+diff --git a/platform/macos/os_macos.mm b/platform/macos/os_macos.mm
+--- a/platform/macos/os_macos.mm
++++ b/platform/macos/os_macos.mm
+@@ -1187,7 +1187,17 @@
+ 	[GodotApplication sharedApplication];
+ 
+ 	// In case we are unbundled, make us a proper UI application.
+-	[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
++	if (get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
++		// The show_window guard runs too late to control AppKit registration.
++		if (![NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory] ||
++				[NSApp activationPolicy] != NSApplicationActivationPolicyAccessory || [NSApp isActive]) {
++			fprintf(stderr, "GODOT_KOTLIN_PASSIVE_STARTUP_V1 refused\n");
++			exit(75);
++		}
++		fprintf(stderr, "GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive\n");
++	} else {
++		[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
++	}
+ 
+ 	// Menu bar setup must go between sharedApplication above and
+ 	// finishLaunching below, in order to properly emulate the behavior
+diff --git a/platform/macos/godot_window.mm b/platform/macos/godot_window.mm
+--- a/platform/macos/godot_window.mm
++++ b/platform/macos/godot_window.mm
+@@ -58,6 +58,11 @@
+ }
+ 
+ - (BOOL)canBecomeKeyWindow {
++	// AppKit can ask before the DisplayServer has registered this window.
++	if ([[[NSProcessInfo processInfo] environment][@"GODOT_KOTLIN_PASSIVE_WINDOW"] isEqualToString:@"1"]) {
++		return NO;
++	}
++
+ 	// Required for NSWindowStyleMaskBorderless windows.
+ 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
+ 	if (!ds || !ds->has_window(window_id)) {
+@@ -69,6 +74,11 @@
+ }
+ 
+ - (BOOL)canBecomeMainWindow {
++	// AppKit can ask before the DisplayServer has registered this window.
++	if ([[[NSProcessInfo processInfo] environment][@"GODOT_KOTLIN_PASSIVE_WINDOW"] isEqualToString:@"1"]) {
++		return NO;
++	}
++
+ 	// Required for NSWindowStyleMaskBorderless windows.
+ 	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
+ 	if (!ds || !ds->has_window(window_id)) {
