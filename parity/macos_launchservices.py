@@ -169,9 +169,10 @@ def stage_tree_probe(project, folder, name, *, media=False):
         probe = (ROOT / "parity" / folder / "probe.gd").read_text()
     probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
     probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
-    if media or name in ("rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
+    if media or name in ("shortcut_probe", "rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
         stop = "get_tree().quit("
-        if not probe.count(stop) or (not media and probe.count(stop) != 1):
+        expected_stops = 2 if name == "shortcut_probe" else 1
+        if stop not in probe or (not media and probe.count(stop) != expected_stops):
             raise ValueError(f"Unexpected {name} lifecycle")
         probe = probe.replace(stop, f'preload("res://scene/probe_result.gd").finish(get_tree(), "{name}", ')
     (project / f"scene/{name}.gd").write_text(probe)
@@ -184,7 +185,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
     # Preserve attempts separately. A retry requires a clean child, no activation
     # and a measured desktop change. Never retry failed app behavior or a timeout.
     attempts = []
-    attempts_limit = 8 if options.get("media") else (5 if options.get("viewport") else 3)
+    attempts_limit = 8 if options.get("media") or options.get("shortcut") else (5 if options.get("viewport") else 3)
     for attempt in range(attempts_limit):
         if attempt:
             # Avoid immediately launching another window in the middle of desktop activity.
@@ -234,9 +235,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
         if case == "visual-shader":
             command.append("--shared")
         command[command.index("--args"):command.index("--args")] = ["--env", f"GODOT_KOTLIN_SHOT_DIR={home}"]
-    if compute or viewport or rebind or gl or media:
+    if compute or viewport or rebind or gl or media or shortcut:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
-    quiet = media or rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
+    quiet = media or shortcut or rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=80 if quiet else 45,
                          env=dict(os.environ, GODOT_KOTLIN_WAIT_QUIET="1") if quiet else None)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
@@ -278,7 +279,13 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
                        and capture["kotlin_ledger"] == viewport[f"{method}-{thread}"]["runs"]["kotlin"]["kotlin_ledger"])
         return {**capture, "passed": capture["passed"] and matches, "desktop_changed_only": changed}
     if shortcut:
-        reference = shortcut["runs"]["after-kotlin-" + method]
+        reference = shortcut
+        verdict = dev.project_user_dir(home) / "probe-result.json"
+        cleanup = json.loads(verdict.read_text()) if verdict.is_file() else None
+        if verdict.is_file():
+            shutil.copy2(verdict, logs / f"{variant}-probe-result.json")
+        expected = {"scene": "shortcut_probe", "failures": 0, "platform": "macOS", "arm64": True,
+                    "callables_balanced": True, "cleanup": dict.fromkeys(dev.CLEANUP_CELLS, 0)}
         trace = [line for line in output.splitlines() if line.startswith("KEY_TOOLTIP")]
         frames = {}
         for file in ("initial.png", "updated.png", "plain.png", "key-only.png"):
@@ -287,8 +294,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
                 shutil.copy2(image, logs / f"{variant}-{file}")
                 frames[file] = sha256(image)
         observation = OBSERVATION.search(observed)
-        renderer = "Forward Mobile" if method == "mobile" else "Forward+"
+        renderer = {"mobile": "Forward Mobile", "forward_plus": "Forward+", "gl_compatibility": "Compatibility"}[method]
         valid = bool(code == 0 and observation and "PROBE_REQUEST channel=argv scene=shortcut_probe" in output
+                     and cleanup == expected and "PROBE_CLEANUP scene=shortcut_probe failures=0" in output
                      and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
                      and f" - {renderer} - Using Device" in output and trace == reference["trace"]
                      and frames == reference["screenshots"] and len(frames) == 4
@@ -424,17 +432,25 @@ def main():
                         and ref["binary_sha256"]["official_kotlin"] == sha256(dev.ENGINE)):
                     parser.error(f"Invalid viewport reference {key}")
                 viewport[key] = ref
-    shortcut = None
+    shortcut_cases = {}
     if args.shortcut_tooltip:
         shortcut = json.loads(args.shortcut_tooltip.read_text())
         if not (shortcut["passed"] and shortcut["same_language_frames"]
                 and shortcut["engine_commit"] == json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
                 and shortcut["kotlin_dylib_sha256"] == sha256(dev.DEPLOYED)):
             parser.error("Expected matching shortcut references for this deployment")
-        for backend in ("mobile", "forward_plus"):
-            kotlin, managed = (shortcut["runs"][f"after-{lang}-{backend}"] for lang in ("kotlin", "csharp"))
-            if kotlin["trace"] != managed["trace"] or kotlin["screenshots"] != managed["screenshots"]:
-                parser.error("Different shortcut references")
+        profiles = ("safe", "separate") if "safe-kotlin-mobile" in shortcut["runs"] else ("after",)
+        methods = ["mobile", "forward_plus"]
+        if shortcut.get("compatibility"):
+            methods.append("gl_compatibility")
+        for profile in profiles:
+            for method in methods:
+                kotlin, managed = (shortcut["runs"][f"{profile}-{lang}-{method}"] for lang in ("kotlin", "csharp"))
+                if not (kotlin["passed"] and managed["passed"] and kotlin["trace"] == managed["trace"]
+                        and kotlin["screenshots"] == managed["screenshots"]):
+                    parser.error("Different shortcut references")
+                key = method if profile == "after" else f"{method}-{profile}"
+                shortcut_cases[key] = (method, "safe" if profile == "after" else profile, kotlin)
     if args.render_thread != "safe" and not args.compute_readback:
         parser.error("--render-thread separate requires --compute-readback")
     args.graph_drag |= args.compute_readback
@@ -464,7 +480,7 @@ def main():
                 stage_tree_probe(project, case, media_products.scene_name(case), media=True)
         for folder, scene, _ in interactions.values():
             stage_tree_probe(project, folder, scene)
-        if shortcut:
+        if shortcut_cases:
             stage_tree_probe(project, "shortcut-tooltip", "shortcut_probe")
         if viewport:
             stage_tree_probe(project, "viewport-render-target", "viewport_probe")
@@ -502,13 +518,13 @@ def main():
                                                          method="gl_compatibility", thread=mode, integrated=True, menu=True)
                             entry[key] = interaction
                             entry["passed"] &= interaction["passed"]
-                    if shortcut and entry["passed"]:
+                    if shortcut_cases and entry["passed"]:
                         entry["shortcut"] = {}
-                        for method in ("mobile", "forward_plus"):
-                            name = f"{variant}-shortcut-{method}"
+                        for key, (method, mode, ref) in shortcut_cases.items():
+                            name = f"{variant}-shortcut-{key}"
                             observed = observe_bundle(name, app, watcher, scratch / name, logs,
-                                                      method=method, shortcut=shortcut)
-                            entry["shortcut"][method] = observed
+                                                      method=method, thread=mode, shortcut=ref)
+                            entry["shortcut"][key] = observed
                             entry["passed"] &= observed["passed"]
                     for case, (_, _, paired) in interactions.items():
                         if not entry["passed"]:

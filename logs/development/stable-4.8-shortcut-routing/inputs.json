@@ -1,0 +1,15 @@
+{
+  "head": "f83db8a3370e4bced04909b46dd646a7cb839a07",
+  "engines": {
+    "ordinary": "d9c0dbc98bd91ec2a54be7a78d40ef49086759e16a7d8eb187d40fe11da0cd68",
+    "mono": "a4628cb4634dc06f3619ab9b528dae8d03e0ccede53cb01a0efd5dc88db5bb81",
+    "debug": "403a545530d2d6ef8e96460317c5ffd108b435ad22dfed58a3f2ab83e7b9adbb",
+    "release": "8c14aef096f99af078789332bac7ac71b663c25a988f7ee04f4a6bbb705ece6c"
+  },
+  "combined_patch_sha256": "bdc73ce72f5b59a631f147867cafe70a1716c7fc1b4d99580a53de790d42e6fa",
+  "results": {
+    "before": false,
+    "pair": true,
+    "apps": true
+  }
+}

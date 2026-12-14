@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PATCHES = (
     "macos-passive-window",
     "macos-passive-pointer",
+    "macos-subwindow-render-sync",
     "control-stale-focus-paths",
     "subviewport-stretch-mapping",
     "inspector-resource-tooltip-refresh",

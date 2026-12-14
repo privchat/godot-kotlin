@@ -60,6 +60,65 @@ func _shot(button: Button, file: String) -> bool:
 	return image != null and not image.is_empty() and image.save_png(OS.get_environment("KEY_TOOLTIP_LOGS").path_join(file)) == OK
 
 
+func _key(code: Key, echo := false) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		event.echo = down and echo
+		root.push_input(event, true)
+		await process_frame
+
+
+func _exercise_shortcuts(fixture: Node) -> bool:
+	var target := Button.new()
+	target.shortcut_feedback = false
+	root.add_child(target)
+	var counts: Array[int] = [0]
+	target.pressed.connect(func(): counts[0] += 1)
+	var samples: Array[int] = []
+	var old := InputEventKey.new()
+	old.keycode = KEY_F2
+	var next := InputEventKey.new()
+	next.keycode = KEY_F3
+	var shortcut := Shortcut.new()
+	fixture.call("rebind", shortcut, old)
+	fixture.call("bind", target, shortcut)
+	await process_frame
+	await _key(KEY_F2)
+	samples.append(counts[0])
+	fixture.call("rebind", shortcut, next)
+	await _key(KEY_F2)
+	samples.append(counts[0])
+	await _key(KEY_F3)
+	samples.append(counts[0])
+	await _key(KEY_F3, true)
+	samples.append(counts[0])
+	target.disabled = true
+	await _key(KEY_F3)
+	samples.append(counts[0])
+	target.disabled = false
+	target.hide()
+	await _key(KEY_F3)
+	samples.append(counts[0])
+	target.show()
+	fixture.call("mutate", target, "hide")
+	await _key(KEY_F3)
+	samples.append(counts[0])
+	fixture.call("mutate", target, "clear")
+	await _key(KEY_F3)
+	samples.append(counts[0])
+	fixture.call("bind", target, shortcut)
+	await _key(KEY_F3)
+	samples.append(counts[0])
+	target.free()
+	fixture.call("rebind", shortcut, old)
+	await _key(KEY_F2)
+	samples.append(counts[0])
+	print("KEY_TOOLTIP_KEYS counts=", samples)
+	return samples == [1, 1, 2, 2, 2, 2, 3, 3, 4, 4]
+
+
 func _run() -> void:
 	root.gui_embed_subwindows = false
 	var script := load(FIXTURE) as Script
@@ -101,7 +160,8 @@ func _run() -> void:
 		var hidden := not button.shortcut_in_tooltip
 		fixture.call("mutate", button, "clear")
 		print("KEY_TOOLTIP_API raw=", raw, " hidden=", hidden, " cleared=", button.shortcut == null)
-		_finish(fixture, button, raw and hidden and button.shortcut == null)
+		var routed := await _exercise_shortcuts(fixture)
+		_finish(fixture, button, raw and hidden and button.shortcut == null and routed)
 		return
 	var updated := await _wait_for(button, "Potion (F3)\nUse item")
 	var still := stationary == root.get_mouse_position()
@@ -172,7 +232,7 @@ func _run() -> void:
 		" raw=", authored, " suppressed=", suppressed)
 	var passed := quiet and authored and suppressed and initial and raw and updated and still and replaced and detached and described and plain and shown
 	passed = passed and key_only and cleared and dismissed and captured and reopened and released
-	_finish(fixture, null, passed)
+	_finish(fixture, null, await _exercise_shortcuts(fixture) and passed)
 
 
 func _finish(fixture: Node, button: Button, passed: bool) -> void:
