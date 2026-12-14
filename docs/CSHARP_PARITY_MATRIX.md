@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 双指捕获与旋转 | 官方双语无头和可选非激活窗口 12 组通过，三种渲染路径 84 帧逐像素一致。实体触屏和新版包内复验待做。[证据](../logs/development/stable-4.8-touch-rotation/README.md) |
 | 私有成员扩展复合赋值 | Long 参数、Unit 返回的五种赋值运算通过 15 个远程调试器用例。其他签名与跨语言调用栈仍为部分覆盖。[证据](../logs/development/stable-4.8-main-refresh/README.md) |
 | 12 月 15 日全量无头复验 | 八步通过，两档各 65 场景。官方 C# 对照 342 行相同，30 对已知差异未消除。[报告](../logs/development/stable-4.8-main-refresh/csharp-reference.json) |
 | Apple Silicon 产物追溯 | 已核对本机两档应用包内动态库、PCK、130 次场景退出和清理，交换两包被拒绝。远端 Actions 仍待授权。[证据](../logs/development/stable-4.8-ci-exports/README.md) |

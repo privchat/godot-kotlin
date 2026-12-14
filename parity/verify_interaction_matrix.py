@@ -25,12 +25,14 @@ TOUCH = (
     (3, (342, 162), "lime", (42, 33), "red", "2:2:drag", "3:7:cancel"),
     (3, (342, 162), "yellow", (42, 33), "red", "4:2:up", "3:7:cancel"),
     (2, (356, 174), "yellow", (36, 28), "red", "6:7:up", "3:7:cancel"),
+    (1, (160, 196), "yellow", (233, 36), "red", "8:2:drag", "5:7:drag"),
+    (1, (160, 196), "lime", (233, 36), "blue", "11:7:up", "8:2:up"),
 )
 
 
 def expected(case, marker, steps, headless):
     if case == "touch":
-        values = [f"a={a} b={b}" for *_, a, b in TOUCH]
+        values = [f"a={a} b={b}" for *_, a, b in TOUCH[:len(steps)]]
     elif case == "callback":
         values = [f"hits={hits}" for hits in ((10, 0), (20, 10), (20, 20), (20, 20), (30, 20))]
     elif case == "slots":
@@ -62,7 +64,8 @@ def pixels(case, idx, image):
         scale, a, first, b, second, *_ = TOUCH[idx]
         ideal = Image.new("RGB", image.size, background)
         for (x, y), color in ((a, first), (b, second)):
-            ideal.paste(color, (x, y, x + 14 * scale, y + 12 * scale))
+            w, h = (12, 14) if idx >= 5 else (14, 12)
+            ideal.paste(color, (x, y, x + w * scale, y + h * scale))
         require(rgb.tobytes() == ideal.tobytes(), "touch geometry")
     else:
         remaining = rgb.copy()
@@ -104,6 +107,10 @@ def verify(folder):
             require(QUIET in apps.read(variant + "-launcher.log").decode(), variant)
         for case, (name, scene, marker, stages) in CASES.items():
             steps = stages.split()
+            # Only the original frozen five-stage archive predates rotation.
+            legacy = "43987e278a3238235d93379237d1f8c81021e262181c37c379238b9f189a29bb"
+            if case == "touch" and hashlib.sha256((folder / (name + ".zip")).read_bytes()).hexdigest() != legacy:
+                steps.extend(("rotate", "retarget"))
             with ZipFile(folder / (name + ".zip")) as pair:
                 ref = json.loads(pair.read("result.json"))
                 require(ref["compatibility"] and ref["passed"] and ref["same_language_frames"]

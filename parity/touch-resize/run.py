@@ -11,6 +11,8 @@ STATES = {
     "cancel": ("2:2:drag", "3:7:cancel"),
     "reuse": ("4:2:up", "3:7:cancel"),
     "finish": ("6:7:up", "3:7:cancel"),
+    "rotate": ("8:2:drag", "5:7:drag"),
+    "retarget": ("11:7:up", "8:2:up"),
 }
 ROWS = [f"RESIZE_UI step={step} a={a} b={b}" for step, (a, b) in STATES.items()]
 

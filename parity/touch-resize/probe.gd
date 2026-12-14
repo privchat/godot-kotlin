@@ -69,8 +69,9 @@ func _frame(step: String, host: SubViewportContainer, a: Control, b: Control) ->
 	if image == null or image.is_empty():
 		return false
 	for tile in [a, b]:
-		var corner := Vector2i(host.position + tile.position * host.stretch_shrink)
-		var last := corner + Vector2i(tile.size * host.stretch_shrink) - Vector2i.ONE
+		var rect: Rect2 = host.get_transform() * Rect2(tile.position * host.stretch_shrink, tile.size * host.stretch_shrink)
+		var corner := Vector2i(rect.position.round())
+		var last := Vector2i(rect.end.round()) - Vector2i.ONE
 		var ink: Color = tile.get_child(0).color
 		if image.get_pixelv(corner) != ink or image.get_pixelv(last) != ink:
 			print("Pixel mismatch ", step, " ", corner, " ", last, " ", image.get_pixelv(corner))
@@ -149,6 +150,35 @@ func _run() -> void:
 	ok = view.size == Vector2i(180, 90) and ok
 	_report("finish", a, b)
 	ok = await _frame("finish", host, a, b) and ok
+	# Capture both, then rotate the container clockwise and cross the fingers.
+	_send(2, Vector2(368, 184), "down")
+	_send(7, Vector2(46, 38), "down")
+	ok = _state(a, "7:2:down", Vector2(6, 5)) and _state(b, "4:7:down", Vector2(5, 5)) and ok
+	host.stretch_shrink = 1
+	host.size = Vector2(180, 90)
+	host.rotation_degrees = 90
+	host.position = Vector2(250, 30)
+	await process_frame
+	_send(2, Vector2(240, 41), "drag", Vector2(-128, -143))
+	_send(7, Vector2(167, 202), "drag", Vector2(121, 164))
+	ok = _state(a, "8:2:drag", Vector2(-155, -68)) and _state(b, "5:7:drag", Vector2(166, 78)) and ok
+	ok = (a.call("touch_delta") as Vector2).distance_to(Vector2(-143, 128)) < 0.001 and ok
+	ok = (b.call("touch_delta") as Vector2).distance_to(Vector2(164, -121)) < 0.001 and ok
+	ok = a.call("touch_raw") == Vector2(-128, -143) and b.call("touch_raw") == Vector2(121, 164) and ok
+	_report("rotate", a, b)
+	ok = await _frame("rotate", host, a, b) and ok
+	_send(2, Vector2(240, 41), "up")
+	_send(7, Vector2(167, 202), "cancel")
+	_send(2, Vector2(240, 41), "down")
+	_send(7, Vector2(167, 202), "down")
+	ok = _state(a, "10:7:down", Vector2(6, 5)) and _state(b, "7:2:down", Vector2(5, 5)) and ok
+	_send(2, Vector2(240, 41), "up")
+	_send(7, Vector2(167, 202), "up")
+	ok = _state(a, "11:7:up", Vector2(6, 5)) and _state(b, "8:2:up", Vector2(5, 5)) and ok
+	_report("retarget", a, b)
+	a.get_child(0).color = Color.GREEN
+	b.get_child(0).color = Color.BLUE
+	ok = await _frame("retarget", host, a, b) and ok
 	var ids := [host.get_instance_id(), view.get_instance_id(), a.get_instance_id(), b.get_instance_id()]
 	host.free()
 	await process_frame
