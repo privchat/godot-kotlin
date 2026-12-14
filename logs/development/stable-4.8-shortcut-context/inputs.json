@@ -1,0 +1,42 @@
+{
+  "base": "00defa5a441d51bc7fa8987da6e68b7bf781e867",
+  "editors": {
+    "kotlin": "e04f895de1a8c4538dbcf597b8f644f39b76c8e2a932691c76caee6e5ce3c817",
+    "csharp": "a3bb45075d2abf48cecb04e998859c08bbe89908b6a099bda9734e809bc37a33"
+  },
+  "templates": {
+    "debug": "6fb7e5a8ac11f0615b536f2a1111ea319a184dd1e7a5ddacb80a16dfc80181f9",
+    "release": "b918e4672d4f6f9a01721f795e35343228d0b40ffeb860e2a6d1a0d3c4e8c5bf"
+  },
+  "patch": "b96c29f6946dba4b9780d7de5a33a2f8df39b14b300f97f4cbac03a603e42c42",
+  "products": {
+    "debug": {
+      "export_exit": 0,
+      "signature_exit": 0,
+      "engine_uuid": "09AC5F28-C820-4520-BF2D-5EE91A16A5EF",
+      "library_uuid": "1621F6FB-CEEB-3B7D-8E06-AE65D79D96F0",
+      "built_sha256": "d9f0e1144e1f9f144d59e426408f9972800af23d1d994ff6c55dd671224974ae",
+      "deployed_sha256": "d9f0e1144e1f9f144d59e426408f9972800af23d1d994ff6c55dd671224974ae",
+      "product_sha256": "1829ff40a09bd573f6b73ff9c1eb352ebcebc94dcc87320711af3d1817173447",
+      "artifact_matches": true,
+      "pck_sha256": "3b454da6933228b930c7efc28ab73b2ebb0e240831e203027e0d545077027586",
+      "pck_bytes": 1383488,
+      "skipped_kt_sources": 429,
+      "passed": true
+    },
+    "release": {
+      "export_exit": 0,
+      "signature_exit": 0,
+      "engine_uuid": "5E21859E-475F-4102-867B-547EDDC4C85C",
+      "library_uuid": "F911D76A-0064-32E7-AA96-E08BF7F6529D",
+      "built_sha256": "c8d7cc4f1f64b598c135d0ec3cd35d57e822a1dfd504c7975d90e1f6b18b014c",
+      "deployed_sha256": "c8d7cc4f1f64b598c135d0ec3cd35d57e822a1dfd504c7975d90e1f6b18b014c",
+      "product_sha256": "5bb77d115e83e9286bd0ed662efd9394ad49cbb8d106d42bb198bdc495b5ada6",
+      "artifact_matches": true,
+      "pck_sha256": "3b454da6933228b930c7efc28ab73b2ebb0e240831e203027e0d545077027586",
+      "pck_bytes": 1383488,
+      "skipped_kt_sources": 429,
+      "passed": true
+    }
+  }
+}

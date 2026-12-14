@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 面板快捷键**。可选引擎支持同一个按键由当前面板优先处理。释放面板后失效的按钮不再拦截全局动作，分派中收窄作用域会立即生效，显式清空可恢复全局响应。[快捷键作用域证据](../logs/development/stable-4.8-shortcut-context/README.md)
+
 - **4.8-stable · 快捷键与原生提示**。F2 改为 F3 后旧键失效，按住重复、禁用和隐藏按钮不触发。仅隐藏提示中的快捷键仍可响应，解绑和销毁后停止响应。可选引擎已通过两种 Metal 后端及 OpenGL 独立线程和安全线程的原生弹窗关闭测试。[双语对照和双档包](../logs/development/stable-4.8-shortcut-routing/README.md)
 - **4.8-stable · 视频、纹理和着色器**。视频切帧与清空、Shader 默认采样器逐槽解绑、三维纹理上传与释放、NodePath 绑定精灵与网格材质、StyleBox 标签翻转和 VisualShader 修改，均在 Metal Mobile、Forward+ 和 OpenGL Compatibility 的两种线程模式下与 C# 对照，并在两档后台应用复验。[图像和证据](../logs/development/stable-4.8-media-gl/README.md)
 - **4.8-stable · 交互与生命周期**。缩放中双指取消与复用、空槽和重复引用的文本与二进制重载、回调断开及单次连接、错型及换绑后释放，在三个渲染后端的双语窗口和双档应用中通过。[离线复查与原始帧](../logs/development/stable-4.8-interaction-matrix/README.md)

@@ -22,6 +22,7 @@
 | SubViewport 导出应用与输入 | Metal Mobile、Forward+ 和 OpenGL Compatibility，各两种线程配置，Debug、Release 与 C# 和 Kotlin 的 14 帧逐像素一致。另验两档应用的键盘、触控、点击拖放、同名菜单和清理。限同源后台模板和进程内输入。[渲染和交互记录](../logs/development/stable-4.8-viewport-gl-apps/README.md) |
 | SubViewport 多来源切换 | 官方无头双语验证绑定、切换与释放。同源后台窗口逐像素对照 Metal Mobile、Forward+ 和 OpenGL。Metal 两档应用的原位切换、旧源销毁、HUD 独立刷新及点击拖放通过。[252 帧与资源清理](../logs/development/stable-4.8-viewport-switch/README.md) |
 | SubViewport 双目标输出 | 官方无头双语核对状态和清理。可选应用在 Metal Mobile、Forward+ 的两种线程模式上核对缩放、冻结、清屏与解绑，128 帧均与预期画布一致。[双档对照](../logs/development/stable-4.8-viewport-apps/README.md) |
+| 快捷键焦点作用域 | 官方 Kotlin 与 C# 同步复现释放面板及派发中改绑两种误触发。仅可选引擎已修复。七次输入、三个后端、两种线程模式及 Debug／Release 应用通过，官方版待上游复验。[快捷键作用域证据](../logs/development/stable-4.8-shortcut-context/README.md) |
 | 按钮改键与提示 | 官方无头对照的十次按键观察一致。可选引擎修复独立渲染线程关闭原生弹窗时的 Metal 崩溃，Metal 双后端和 OpenGL 的两种线程模式均已核对双语和双档包。官方窗口仍待上游复验。[按键及弹窗销毁](../logs/development/stable-4.8-shortcut-routing/README.md) [复现与对照](../logs/development/stable-4.8-button-shortcut-tooltip/README.md) |
 | Metal 局部设备生命周期与包内计算 | 官方无头无设备分支双语一致。可选补丁修复双语空帧告警，八次包内运行与相应普通版和 Mono 的计算、读回结果一致。官方版待上游复验。[证据](../logs/development/stable-4.8-metal-empty-fence/README.md) |
 | 可选引擎连续交互 | 八组 Kotlin／C# 逐帧对照及一组原生场景树验证。双档导出连线回调与双语参考一致。实体输入、官方发行版集成仍待验。[74 次窗口及 4 次应用](../logs/development/stable-4.8-interaction-profile/README.md) |

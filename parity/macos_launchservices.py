@@ -169,7 +169,7 @@ def stage_tree_probe(project, folder, name, *, media=False):
         probe = (ROOT / "parity" / folder / "probe.gd").read_text()
     probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
     probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
-    if media or name in ("shortcut_probe", "rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
+    if media or name in ("shortcut_context_probe", "shortcut_probe", "rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
         stop = "get_tree().quit("
         expected_stops = 2 if name == "shortcut_probe" else 1
         if stop not in probe or (not media and probe.count(stop) != expected_stops):
@@ -185,7 +185,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
     # Preserve attempts separately. A retry requires a clean child, no activation
     # and a measured desktop change. Never retry failed app behavior or a timeout.
     attempts = []
-    attempts_limit = 8 if options.get("media") or options.get("shortcut") else (5 if options.get("viewport") else 3)
+    attempts_limit = 8 if options.get("media") or options.get("shortcut") or options.get("rebind") else (5 if options.get("viewport") else 3)
     for attempt in range(attempts_limit):
         if attempt:
             # Avoid immediately launching another window in the middle of desktop activity.
@@ -396,6 +396,7 @@ def main():
     parser.add_argument("--script-rebind", type=Path, help="Compare both apps with archived script-rebind references")
     parser.add_argument("--method-callback", type=Path, help="Verify packaged Button.pressed against paired method references")
     parser.add_argument("--touch-resize", type=Path, help="Verify multitouch capture across live viewport changes")
+    parser.add_argument("--shortcut-context", type=Path, help="Check shared shortcuts after context removal and reassignment")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
     parser.add_argument("--media", type=Path, help="Compare media, shader and texture panels across six rendering modes")
     args = parser.parse_args()
@@ -405,6 +406,7 @@ def main():
         panels = media_products.references(args.media)
     interactions = {}
     for key, folder, scene, directory in (
+        ("context", "shortcut-context", "shortcut_context_probe", args.shortcut_context),
         ("rebind", "script-rebind", "rebind_probe", args.script_rebind),
         ("slots", "slot-roundtrip", "slot_roundtrip_probe", args.slot_roundtrip),
         ("touch", "touch-resize", "touch_resize_probe", args.touch_resize),

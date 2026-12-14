@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
@@ -40,7 +41,7 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
 
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
             before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
-            script_pairs=(), managed_helpers=(), compare_threads=False):
+            script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     options = ("engine", "mono") if compare_threads else ("before", "before-mono", "after", "after-mono")
     for name in (*options, "official-mono-app", "logs"):
@@ -105,7 +106,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 suffix = "mono.official" if language == "csharp" else "official"
                 version(engine, f"{release}.{suffix}.{LOCK['engine_commit'][:9]}")
                 command = [engine, "--headless", "--path", projects[language], "--script", "res://probe.gd",
-                           *([] if compare_threads else ["--", "--expect-stale"])]
+                           *([] if compare_threads and not official_stale else ["--", "--expect-stale"])]
                 code, output, _ = run(command, logs / f"official-{language}.log", env=env, timeout=40)
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
@@ -146,28 +147,31 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 # Only retry a clean, passive child if the surrounding desktop changed.
                 # Preserve all attempts, never retry activation, timeouts or probe failures.
                 attempts = []
-                for attempt in range(3):
+                limit = 8 if compare_threads else 3
+                for attempt in range(limit):
+                    if attempt and compare_threads:
+                        time.sleep(min(2 ** attempt, 8))
                     code, output, _ = run(command, output_folder / "engine.log",
                                           env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=70 if compare_threads else 40)
                     window = OBSERVATION.search(output)
-                    if (code or not window or window.groups() == ("true", "true") or attempt == 2
-                            or any(BAD_OUTPUT.search(line) for line in output.splitlines())):
+                    traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
+                    expected = before if original else after
+                    frames = before_screenshots if original else screenshots
+                    errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
+                    expected_errors = list(before_diagnostics) if original else []
+                    images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
+                    valid = bool(code == 0 and window
+                                  and any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
+                                  and errors == expected_errors
+                                  and traces == [*expected, f"{marker}_RESULT passed=true released=true"] and set(images) == frames
+                                  and len(set(images.values())) == len(images))
+                    if not valid or window.groups() == ("true", "true") or attempt + 1 == limit or errors:
                         break
                     archive = logs / f"{name}-desktop-change-{attempt}"
                     output_folder.rename(archive)
                     attempts.append(archive.name)
                     output_folder.mkdir()
-                traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
-                expected = before if original else after
-                frames = before_screenshots if original else screenshots
-                errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
-                expected_errors = list(before_diagnostics) if original else []
-                images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
-                passed = bool(code == 0 and window and window.groups() == ("true", "true")
-                              and any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
-                              and errors == expected_errors
-                              and traces == [*expected, f"{marker}_RESULT passed=true released=true"] and set(images) == frames
-                              and len(set(images.values())) == len(images))
+                passed = valid and window.groups() == ("true", "true")
                 runs[name] = {"passed": passed, "exit": code, "trace": traces,
                               "window": window[0] if window else None, "screenshots": images, "diagnostics": errors}
                 if attempts:

@@ -15,6 +15,7 @@ PATCHES = (
     "macos-passive-pointer",
     "macos-subwindow-render-sync",
     "control-stale-focus-paths",
+    "shortcut-context-lifetime",
     "subviewport-stretch-mapping",
     "inspector-resource-tooltip-refresh",
     "menu-bar-popup-identity",
