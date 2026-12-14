@@ -49,8 +49,13 @@ func verify_frame(viewport: SubViewport, stage: String, left: Color, right: Colo
 	return matches and saved
 
 func verify() -> void:
-	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
-	if gpu and RenderingServer.get_rendering_device() == null:
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	var unavailable := (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
+	if unavailable:
 		quit(1)
 		return
 	var adapter := load(FIXTURE).new() as Node

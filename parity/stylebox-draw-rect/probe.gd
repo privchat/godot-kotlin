@@ -57,7 +57,7 @@ func verify_frame(viewport: SubViewport, top: TabContainer, bottom: TabContainer
     RenderingServer.force_draw(false)
     var image := viewport.get_texture().get_image()
     if image == null or image.get_size() != viewport.size:
-        check(false, "Metal readback size at " + step)
+        check(false, "GPU readback size at " + step)
         return
     var matches := true
     var counts: Array[int] = []
@@ -96,9 +96,15 @@ func run() -> void:
         return
     var parent: Node = root
     var viewport: SubViewport
-    if "--require-rendering-device" in OS.get_cmdline_user_args():
-        if RenderingServer.get_rendering_device() == null:
-            check(false, "Metal RenderingDevice is required")
+    var arguments := OS.get_cmdline_user_args()
+    var rd := "--require-rendering-device" in arguments
+    var gl := "--require-opengl" in arguments
+    var gpu := rd or gl
+    var unavailable := (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+            DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
+    if gpu:
+        if unavailable:
+            check(false, "requested rendering driver unavailable")
             quit(1)
             return
         var container := SubViewportContainer.new()

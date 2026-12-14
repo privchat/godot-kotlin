@@ -156,15 +156,22 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
     mouse.write_text(source.replace(marker, call + marker))
 
 
-def stage_tree_probe(project, folder, name):
+def stage_tree_probe(project, folder, name, *, media=False):
     # Templates use the project scene router. Adapt only the SceneTree lifecycle and
     # member access, keeping all interactions and checks shared with the language pair.
-    probe = (ROOT / "parity" / folder / "probe.gd").read_text()
+    if media:
+        from macos_video_reference import driver_path
+        # The engine package is read-only. Round-trip the same resources in the
+        # per-launch user directory, retaining the shared script and all checks.
+        probe = driver_path(folder).read_text().replace("res://volume_", "user://volume_")
+        probe = probe.replace("res://path-keyed-", "user://path-keyed-")
+    else:
+        probe = (ROOT / "parity" / folder / "probe.gd").read_text()
     probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
     probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
-    if name in ("rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
+    if media or name in ("rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
         stop = "get_tree().quit("
-        if probe.count(stop) != 1:
+        if not probe.count(stop) or (not media and probe.count(stop) != 1):
             raise ValueError(f"Unexpected {name} lifecycle")
         probe = probe.replace(stop, f'preload("res://scene/probe_result.gd").finish(get_tree(), "{name}", ')
     (project / f"scene/{name}.gd").write_text(probe)
@@ -177,7 +184,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
     # Preserve attempts separately. A retry requires a clean child, no activation
     # and a measured desktop change. Never retry failed app behavior or a timeout.
     attempts = []
-    attempts_limit = 5 if options.get("viewport") else 3
+    attempts_limit = 8 if options.get("media") else (5 if options.get("viewport") else 3)
     for attempt in range(attempts_limit):
         if attempt:
             # Avoid immediately launching another window in the middle of desktop activity.
@@ -196,7 +203,7 @@ def observe_bundle(variant, app, watcher, home, logs, **options):
 
 
 def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False,
-                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None, viewport=None, rebind=None):
+                  graph=False, compute=False, thread="safe", method="mobile", shortcut=None, viewport=None, rebind=None, media=None):
     home.mkdir()
     stdout = logs / f"{variant}-app.log"
     stderr = logs / f"{variant}-app-stderr.log"
@@ -219,18 +226,31 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
         scene, prefix = rebind[:2]
         command[-1] = f"--probe={scene}"
         command[command.index("--args"):command.index("--args")] = ["--env", f"{prefix}_LOGS={home}"]
-    if compute or viewport or rebind or gl:
+    if media:
+        from media_products import scene_name
+        case, reference = media
+        command[-1] = "--probe=" + scene_name(case)
+        command.append("--require-opengl" if gl else "--require-rendering-device")
+        if case == "visual-shader":
+            command.append("--shared")
+        command[command.index("--args"):command.index("--args")] = ["--env", f"GODOT_KOTLIN_SHOT_DIR={home}"]
+    if compute or viewport or rebind or gl or media:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
-    quiet = rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
+    quiet = media or rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
     code, observed = run(command, logs / f"{variant}-launcher.log", timeout=80 if quiet else 45,
                          env=dict(os.environ, GODOT_KOTLIN_WAIT_QUIET="1") if quiet else None)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
     marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
     if rebind:
         marker = prefix + "_RESULT"
+    if media:
+        marker = "PROBE_CLEANUP scene="
     if marker not in output and engine_log.exists():
         output = engine_log.read_text(errors="replace")
     diagnostics = stderr.read_text(errors="replace") if stderr.exists() else ""
+    if media:
+        from media_products import observe
+        return observe(case, reference, variant, method, home, logs, code, observed, output, diagnostics)
     if rebind:
         from rebind_products import observe
         return observe(rebind, variant, method, home, logs, code, observed, output, diagnostics)
@@ -369,7 +389,12 @@ def main():
     parser.add_argument("--method-callback", type=Path, help="Verify packaged Button.pressed against paired method references")
     parser.add_argument("--touch-resize", type=Path, help="Verify multitouch capture across live viewport changes")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
+    parser.add_argument("--media", type=Path, help="Compare media, shader and texture panels across six rendering modes")
     args = parser.parse_args()
+    panels = {}
+    if args.media:
+        import media_products
+        panels = media_products.references(args.media)
     interactions = {}
     for key, folder, scene, directory in (
         ("rebind", "script-rebind", "rebind_probe", args.script_rebind),
@@ -434,6 +459,9 @@ def main():
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
+        for case in panels:
+            if case != "video":
+                stage_tree_probe(project, case, media_products.scene_name(case), media=True)
         for folder, scene, _ in interactions.values():
             stage_tree_probe(project, folder, scene)
         if shortcut:
@@ -493,6 +521,17 @@ def main():
                                                       method=method, thread=mode, rebind=reference)
                             entry[case][key] = observed
                             entry["passed"] &= observed["passed"]
+                    if panels and entry["passed"]:
+                        entry["media"] = {}
+                        for case, references in panels.items():
+                            entry["media"][case] = {}
+                            for key, reference in references.items():
+                                method, mode = key.split("-")
+                                name = f"{variant}-{case}-{key}"
+                                observed = observe_bundle(name, app, watcher, scratch / name, logs,
+                                                          method=method, thread=mode, media=(case, reference))
+                                entry["media"][case][key] = observed
+                                entry["passed"] &= observed["passed"]
                     if viewport and entry["passed"]:
                         entry["viewport"] = {}
                         for key in viewport:

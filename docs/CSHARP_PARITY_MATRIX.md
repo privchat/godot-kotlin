@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 视频、纹理和控件绘制 | 官方无头双语执行 42 组。另用同源后台引擎对比七种场景，三后端各两种线程配置，Kotlin、C#、Debug 和 Release 同模式逐帧一致。视频立即释放仍有托管生命周期差异，三维纹理按上传队列同步后核对释放。[720 张图及双档导出](../logs/development/stable-4.8-media-gl/README.md) |
 | 3.2／3.5 仅判断可还原的九项标量 | 九项属性的实际点击、撤销重做、保存与重开值相同。未获准的枚举沿用父场景。直接查询时 C# 返回 NIL，Kotlin 提供对应类型的零值，还原后仅 C# 仍显示按钮。原生枚举和位标志不推定零有效。[52 张属性行和读回](../logs/development/stable-4.8-inspector-scalars/README.md) |
 | 3.2／3.5 单个还原钩子 | 仅 getter 时两端还原父值。仅 predicate 时普通 Int 还原并保存为 0，两端撤销、重做与重载一致。直接查询分别为 Kotlin 的 0 与 C# 的空值，还原图标仅 C# 保留。其他标量见上一行。[双语点击与重载](../logs/development/stable-4.8-inspector-single/README.md) |
 | 3.2／3.5 工具脚本 | 无自定义钩子时两端都还原父值，显式钩子返回 17 时两端均保留该覆盖。官方无头写入与重载、可选 Metal 编辑器实际还原均通过。Int 越界和非法枚举值写入策略、游戏运行时默认查询仍有差异。[修复前后](../logs/development/stable-4.8-inspector-tool/README.md) |
@@ -95,7 +96,7 @@
 | 3.x CodeEdit 带反引号的具名参数 | 函数与注解中只替换经编译器证明的参数名单词，保留完整反引号和其他参数。后台窗口的回车、Shift+Tab、撤销及错型拒绝均已实测。 [带引号标签实测](../logs/development/stable-4.8-codeedit-quoted-label/README.md) |
 | 3.x CodeEdit 键盘补全 | 后台真实窗口的输入队列通过候选请求、选择、回车确认、撤销、取消和 Shift+Tab 词尾替换。词中拒绝与磁盘保全通过。正式版原生候选仍缺少逐项替换范围。 [补全实测](../logs/development/stable-4.8-codeedit-completion/README.md) |
 | 运行时 Control 提示框 | Kotlin 和 C# 用同一窗口驱动验证局部坐标、原文与翻译、拒绝、移出及释放。三种 Metal 帧及恢复底图通过，官方双引擎无头行为一致。 [提示框对照](../logs/development/stable-4.8-metal-control-tooltip/README.md) |
-| Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。XR VRS 等待支持设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |
+| Metal GPU | MultiMesh、视频双帧、内置纹理与网格预览及退出解除绘制等待通过。[Metal VRS](../logs/development/stable-4.8-xr-vrs-metal/README.md) 已验证 GPU rate map，XR 真机和 Vulkan 仍待设备。 [GPU 实测](../logs/development/stable-4.8-passive-desktop/README.md) |
 | Metal 三维纹理 C# 对照 | 自定义 Texture3D 的两张 Image 切片交付给原生 ImageTexture3D。Mobile 和 Forward+ 验证切片释放后仍能采样、拒绝保留、恢复替换及最后清空，Kotlin 与 C# 四帧一致。官方双引擎无头验证切片类型、所有权和 PNG 往返。 [纹理交付实测](../logs/development/stable-4.8-volume-texture-metal/README.md) |
 | Metal 材质与贴花 C# 对照 | 官方双引擎无头通过纹理槽清空、回读、序列化和释放。未修复的 Metal Mobile 在清空后仍绘制旧纹理，Forward+ 漏绘相邻的发光贴花，两种语言一致。可选渲染器修复后，Mobile 和 Forward+ 的替换与清空画面在两端一致，发光贴花保留。 [贴花证据](../logs/development/stable-4.8-render-texture-clear/README.md) |
 | Metal VisualShader C# 对照 | 自定义节点使用真实图连接生成画布材质，修改节点输入后在同一材质刷新，移除节点后恢复并释放。两端三帧 Alpha 分别为 96、64、255，RGBA 逐像素一致。官方普通版和 .NET 无头对照通过。 [VisualShader 实测](../logs/development/stable-4.8-visual-shader-metal/README.md) |

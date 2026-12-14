@@ -88,9 +88,14 @@ func verify() -> void:
 		return
 	var texture_id := texture.get_instance_id()
 	var failures := 0
-	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
-	if gpu and RenderingServer.get_rendering_device() == null:
-		print("TEXTURE_VOLUME_GPU_MISSING RenderingDevice")
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	var unavailable := (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
+	if unavailable:
+		print("TEXTURE_VOLUME_GPU_MISSING requested driver")
 		quit(1)
 		return
 	var viewport: SubViewport
@@ -120,9 +125,18 @@ func verify() -> void:
 				slices.reverse()
 			uploaded_id = upload_slices(material, slices)
 		slices.clear()
+		# ImageTexture3D.create can enqueue a Vector<Ref<Image>> on the render
+		# thread. The caller is done now, but the upload can still own slices.
+		var pending := 0
+		if gpu and not declined:
+			for id: int in ids:
+				pending += int(is_instance_id_valid(id))
+			RenderingServer.force_sync()
 		var released := valid_ids
 		for id: int in ids:
 			released = released and not is_instance_id_valid(id)
+		if gpu and not declined:
+			print("VOLUME_UPLOAD_SYNC round=", round_, " pending_before=", pending, " released_after=", released)
 		var texture_active := is_instance_id_valid(texture_id) and texture.get_width() == 4 and texture.get_depth() == 2
 		var passed := typed and artifact and independently_live and released and texture_active
 		failures += int(not passed)

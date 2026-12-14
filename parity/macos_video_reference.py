@@ -8,11 +8,15 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 
 from csharp_reference import DOTNET, DRIVERS, LOCK, ROOT, SCRIPTS, SOURCE, prefixed, run, unexpected_trace_difference
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
 
 SCENE = "video_stream_virtuals_probe"
+VIDEO_FRAMES = ("frame0", "frame1", "cleared")
+COMPATIBLE = {"animation-blank", "surface-material", "viewport-target", "video", "volume-texture",
+              "shader-default-texture", "path-sprite-texture", "path-material-overrides", "stylebox", "visual-shader"}
 PIXELS = [
     "VIDEO_GPU_READBACK frame=0 matches=true rgba=ff0000ff,00ff00ff",
     "VIDEO_GPU_READBACK frame=1 matches=true rgba=0000ffff,ffffffff",
@@ -380,10 +384,12 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
     behavior = prefixed(output, BEHAVIOR_PREFIX)
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
+    frames, images = exact_frames(output, shot_dir, "VIDEO_GPU_FRAME", dict.fromkeys(VIDEO_FRAMES, "matches=true"))
+    rendered = len(frames) == len(images) == len({row["rgba"] for row in images.values()}) == len(VIDEO_FRAMES)
     passed = (clean and behavior.count("VIDEO_STREAM_VIRTUALS_RESULT failures=0") == 1
-              and (not gpu or (pixels == PIXELS and blank == ["VIDEO_GPU_CLEAR blank=true"]))
+              and (rendered and pixels == PIXELS and blank == ["VIDEO_GPU_CLEAR blank=true"] if gpu else not frames and not pixels and not blank)
               and (not kotlin or f"PROBE_CLEANUP scene={SCENE} failures=0" in output))
-    return {**result, "passed": bool(passed), "behavior": behavior, "pixels": pixels, "blank": blank}
+    return {**result, "passed": bool(passed), "behavior": behavior, "pixels": pixels, "blank": blank, "frame": frames, "images": images}
 
 
 def main():
@@ -399,8 +405,8 @@ def main():
     if args.case == "xr-vrs-metal" and args.renderer != "mobile":
         parser.error("The XR Metal rate-map route uses Forward Mobile")
     opengl = args.renderer == "gl_compatibility"
-    if opengl and args.case not in {"animation-blank", "surface-material", "viewport-target"}:
-        parser.error("OpenGL is enabled for animation-blank, surface-material and viewport-target")
+    if opengl and args.case not in COMPATIBLE:
+        parser.error(f"OpenGL is not supported for {args.case}")
     driver, device_key, device_prefix = ("opengl3", "opengl_device", "OpenGL API ") if opengl else (
         "metal", "metal_device", "Metal ")
     logs = args.logs.resolve()
@@ -417,8 +423,7 @@ def main():
         "csharp": version(mono_engine, f"{release}.mono.kotlin_passive.{commit}"),
         "official": version(official, f"{release}.mono.official.{commit}"),
     }
-    if args.case != "video":
-        versions["official_kotlin"] = version(official_kotlin, f"{release}.official.{commit}")
+    versions["official_kotlin"] = version(official_kotlin, f"{release}.official.{commit}")
     for engine in (kotlin_engine, mono_engine):
         image = engine.read_bytes()
         if PASSIVE.encode() not in image or (
@@ -427,7 +432,7 @@ def main():
     signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_app], logs / "official-signature.log")
     if signature != 0:
         raise SystemExit("The official Godot .NET bundle failed signature verification")
-    image_cases = {"xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
+    image_cases = {"video", "xr-vrs-metal", "stylebox", "visual-shader", "render-texture", "surface-material", "volume-texture", "shader-default-texture",
                    "animation-blank", "viewport-target", "compositor-callback", *PATH_MAP_CASES}
     if args.case in image_cases:
         signature, _, _ = run(["codesign", "--verify", "--deep", "--strict", official_kotlin.parents[2]],
@@ -449,6 +454,7 @@ def main():
         env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
         kotlin = scratch / "kotlin"
         subprocess.run(["cp", "-cR", ROOT / "test-project", kotlin], check=True)
+        binding_sha = sha256(kotlin / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib")
         if args.case in SCRIPT_CASES:
             shutil.copy2(driver_path(args.case), kotlin / f"{args.case}-probe.gd")
             if args.case == "tooltip":
@@ -476,8 +482,7 @@ def main():
             "csharp": [watcher, "50", passive_mono, "--path", csharp],
             "kotlin": [watcher, "50", kotlin_engine, "--path", kotlin],
         }
-        if args.case != "video":
-            commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
+        commands["official_kotlin"] = [official_kotlin, "--headless", "--path", kotlin, *common]
         resolution = "320x180" if args.case == "tooltip" else "960x540"
         gpu = ["--rendering-method", args.renderer, "--rendering-driver", driver, "--max-fps", "60",
                "--resolution", resolution, "--render-thread", args.render_thread,
@@ -496,6 +501,7 @@ def main():
             commands["kotlin"].append("--separate")
         if args.case == "video":
             commands["kotlin"].append(f"--probe={SCENE}")
+            commands["official_kotlin"].extend(("--", f"--probe={SCENE}"))
         results = {}
         for name, command in commands.items():
             rendered = name in {"csharp", "kotlin"}
@@ -504,11 +510,24 @@ def main():
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(
                              args.case in {"tooltip", "viewport-target", "compositor-callback"} and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
-            for tag in (*TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
+            for tag in (*VIDEO_FRAMES, *TOOLTIP_FRAMES, *STYLEBOX_FRAMES, *SHADER_FRAMES, *TEXTURE_FRAMES, *VOLUME_FRAMES,
                         *SHADER_DEFAULT_PIXELS, *PATH_MAP_FRAMES, *ANIMATION_BLANK_PIXELS, *SURFACE_MATERIAL_FRAMES,
                         *XR_RATE_MAP_FRAMES, *VIEWPORT_PIXELS, *COMPOSITOR_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
-            code, output, _ = run(command, logs / f"{name}.log", env=trial_env, timeout=65)
+            log = logs / f"{name}.log"
+            for attempt in range(5):
+                code, output, _ = run(command, log, env=trial_env, timeout=100)
+                # Discard only a successful, non-activating child observed during a desktop change.
+                observed = OBSERVATION.search(output)
+                if (not rendered or code or not observed or observed.groups() == ("true", "true")
+                        or BAD_OUTPUT.search(output) or attempt == 4):
+                    break
+                rejected = logs / f"{name}-desktop-change-{attempt}"
+                rejected.mkdir()
+                log.rename(rejected / log.name)
+                for image in shot_dir.glob("*.png"):
+                    image.rename(rejected / image.name)
+                time.sleep(2 ** (attempt + 1))
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
                                     case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix)
     difference = unexpected_trace_difference(SCENE if args.case == "video" else args.case,
@@ -527,11 +546,12 @@ def main():
     binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}
     if "official_kotlin" in results:
         binaries["official_kotlin"] = official_kotlin
-    report = {"passed": passed, "case": args.case, "renderer": args.renderer, "render_thread": args.render_thread, "versions": versions,
+    report = {"passed": passed, "kotlin_dylib_sha256": binding_sha, "case": args.case, "renderer": args.renderer, "render_thread": args.render_thread, "versions": versions,
         "binary_sha256": {key: sha256(path) for key, path in binaries.items()},
         "runs": results, "unexpected_behavior_difference": difference,
         "official_behavior_matches": official_behavior_matches, f"{device_key}_matches": device_matches,
         "tooltip_frame_matches": frame_matches if args.case == "tooltip" else None,
+              "video_frame_matches": frame_matches if args.case == "video" else None,
               "stylebox_frame_matches": frame_matches if args.case == "stylebox" else None,
               "visual_shader_frame_matches": frame_matches if args.case == "visual-shader" else None,
               "render_texture_frame_matches": frame_matches if args.case == "render-texture" else None,

@@ -181,8 +181,13 @@ func _probe() -> void:
 	var seeded := _seed(resource)
 	await _collect_wrappers()
 	var retained: bool = seeded[0].get_ref() != null and _matches(resource.get(FIELD), {LEFT: seeded[1], RIGHT: seeded[1]})
-	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
-	if gpu and RenderingServer.get_rendering_device() == null:
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	var unavailable := (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
+	if unavailable:
 		push_error("Path-keyed material frames require a rendering device")
 		quit(1)
 		return

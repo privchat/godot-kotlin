@@ -70,10 +70,15 @@ func _probe() -> void:
 	var ports: bool = node.call("received_ports") == true and node.call("get_code_calls") >= 1
 	var generated := input_connected and output_connected and "shader_type canvas_item" in code \
 		and "parity_alpha_code" in code and " * 0.5;" in code and "COLOR.a =" in code
-	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
-	var passes := not gpu or RenderingServer.get_rendering_device() != null
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	var unavailable := (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
+	var passes := not unavailable
 	if not passes:
-		print("VISUAL_SHADER_CODE_GPU_MISSING RenderingDevice")
+		print("VISUAL_SHADER_CODE_GPU_MISSING requested driver")
 		quit(1)
 		return
 	var viewport := _mount_shader(shader) if gpu else null

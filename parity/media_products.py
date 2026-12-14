@@ -1,0 +1,81 @@
+"""Carry the same offscreen media panels through LaunchServices and the exported scene router."""
+import json
+import shutil
+
+from macos_passive import OBSERVATION, sha256
+from macos_video_reference import (BAD_OUTPUT, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
+                                   PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome)
+
+FRAMES = {
+    "video": VIDEO_FRAMES,
+    "shader-default-texture": tuple(SHADER_DEFAULT_PIXELS),
+    "volume-texture": VOLUME_FRAMES,
+    "path-sprite-texture": PATH_MAP_FRAMES,
+    "path-material-overrides": PATH_MAP_FRAMES,
+    "stylebox": STYLEBOX_FRAMES,
+    "visual-shader": SHADER_FRAMES,
+}
+BACKENDS = {"gl_compatibility": "Compatibility", "mobile": "Forward Mobile", "forward_plus": "Forward+"}
+THREADS = ("safe", "separate")
+
+
+def scene_name(case):
+    return SCENE if case == "video" else case.replace("-", "_") + "_probe"
+
+
+def references(directory):
+    import dev
+    result = {}
+    library = sha256(dev.DEPLOYED)
+    engine = sha256(dev.ENGINE)
+    for method in BACKENDS:
+        for thread in THREADS:
+            key = method + "-" + thread
+            for case, steps in FRAMES.items():
+                folder = directory / key / case
+                ref = json.loads((folder / "result.json").read_text())
+                runs = ref["runs"]
+                images = runs["csharp"]["images"]
+                if not (ref["passed"] and ref["case"] == case and ref["renderer"] == method
+                        and ref["render_thread"] == thread and ref["kotlin_dylib_sha256"] == library
+                        and ref["binary_sha256"]["official_kotlin"] == engine
+                        and all(runs[k]["passed"] for k in ("csharp", "kotlin", "official", "official_kotlin"))
+                        and set(images) == set(steps) and images == runs["kotlin"]["images"]
+                        and all(sha256(folder / lang / (step + ".png")) == images[step]["png"]
+                                for lang in ("csharp", "kotlin") for step in steps)):
+                    raise ValueError(f"Missing or stale media reference: {folder}")
+                result.setdefault(case, {})[key] = ref
+    return result
+
+
+def observe(case, reference, variant, method, home, logs, code, observed, output, diagnostics):
+    import dev
+    shots = logs / variant
+    shots.mkdir()
+    for step in FRAMES[case]:
+        image = home / (step + ".png")
+        if image.is_file():
+            shutil.copy2(image, shots)
+    gl = method == "gl_compatibility"
+    device = "opengl_device" if gl else "metal_device"
+    result = outcome(code, output + "\n" + diagnostics + "\n" + observed, gpu=True,
+                     kotlin=True, case=case, shot_dir=shots, device_key=device,
+                     device_prefix="OpenGL API " if gl else "Metal ")
+    scene = scene_name(case)
+    file = dev.project_user_dir(home) / "probe-result.json"
+    verdict = None
+    if file.is_file():
+        shutil.copy2(file, logs / f"{variant}-probe-result.json")
+        verdict = json.loads(file.read_text())
+    clean = {"scene": scene, "failures": 0, "platform": "macOS", "arm64": True,
+             "callables_balanced": True, "cleanup": dict.fromkeys(dev.CLEANUP_CELLS, 0)}
+    runs = reference["runs"]
+    matches = (verdict == clean and f"PROBE_REQUEST channel=argv scene={scene}" in output
+               and f"PROBE_CLEANUP scene={scene} failures=0" in output
+               and "PASSIVE_LAUNCHSERVICES registered=true window=true" in observed
+               and result["behavior"] == runs["kotlin"]["behavior"]
+               and all(result[field] == runs["csharp"][field] for field in ("frame", "images", device)))
+    observation = OBSERVATION.search(observed)
+    changed = bool(matches and not code and not BAD_OUTPUT.search(output + diagnostics)
+                   and observation and observation.groups() != ("true", "true"))
+    return {**result, "passed": result["passed"] and matches, "desktop_changed_only": changed}

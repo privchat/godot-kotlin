@@ -58,11 +58,32 @@ func _exercise() -> void:
 		"cleared player returns its defaults")
 	player.free()
 	await _exercise_scheduled(stream_script, playback_script)
-	if OS.get_cmdline_user_args().has("--require-rendering-device"):
-		if RenderingServer.get_rendering_device() == null:
-			_check(false, "GPU acceptance requires a RenderingDevice")
-		else:
-			await _exercise_rendered_frames(stream_script, playback_script)
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	var unavailable := (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
+	if unavailable:
+		_check(false, "requested GPU driver unavailable")
+	elif gpu:
+		await _exercise_rendered_frames(stream_script, playback_script)
+
+
+func _verify_pixels(pixels: Image, expected: Image, step: String) -> bool:
+	if pixels == null or pixels.get_size() != expected.get_size():
+		return false
+	pixels.convert(Image.FORMAT_RGBA8)
+	var directory := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+	if not directory.is_empty():
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(pixels.get_data())
+		print("VIDEO_GPU_FRAME step=", step, " matches=", pixels.get_data() == expected.get_data(),
+			" sha256=", digest.finish().hex_encode())
+		if pixels.save_png(directory.path_join(step + ".png")) != OK:
+			return false
+	return pixels.get_data() == expected.get_data()
 
 
 func _exercise_rendered_frames(stream_script: Script, playback_script: Script) -> void:
@@ -95,7 +116,7 @@ func _exercise_rendered_frames(stream_script: Script, playback_script: Script) -
 		await get_tree().process_frame
 		RenderingServer.force_draw(false)
 		var pixels := viewport.get_texture().get_image()
-		var matches := pixels != null and pixels.get_size() == image.get_size()
+		var matches := _verify_pixels(pixels, image, "frame%d" % frame)
 		var samples := PackedStringArray()
 		if matches:
 			for x in [1, 6]:
@@ -108,9 +129,9 @@ func _exercise_rendered_frames(stream_script: Script, playback_script: Script) -
 	await get_tree().process_frame
 	RenderingServer.force_draw(false)
 	var cleared := viewport.get_texture().get_image()
-	var blank := (cleared != null and cleared.get_size() == image.get_size() and player.get_video_texture() == null
-		and cleared.get_pixel(1, 4).a == 0.0 and cleared.get_pixel(6, 4).a == 0.0)
-	_check(blank, "clearing the video stream clears both rendered samples")
+	image.fill(Color(0, 0, 0, 0))
+	var blank := _verify_pixels(cleared, image, "cleared") and player.get_video_texture() == null
+	_check(blank, "clearing the video stream clears every pixel")
 	print("VIDEO_GPU_CLEAR blank=", blank)
 	viewport.free()
 
