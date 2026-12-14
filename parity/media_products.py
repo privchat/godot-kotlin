@@ -4,7 +4,8 @@ import shutil
 
 from macos_passive import OBSERVATION, sha256
 from macos_video_reference import (BAD_OUTPUT, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
-                                   PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome)
+                                   ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
+                                   XR_RATE_MAP_FRAMES, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome)
 
 FRAMES = {
     "video": VIDEO_FRAMES,
@@ -15,6 +16,12 @@ FRAMES = {
     "stylebox": STYLEBOX_FRAMES,
     "visual-shader": SHADER_FRAMES,
 }
+RENDER_FRAMES = {
+    "xr-vrs-metal": XR_RATE_MAP_FRAMES,
+    "render-texture": TEXTURE_FRAMES,
+    "surface-material": SURFACE_MATERIAL_FRAMES,
+    "animation-blank": tuple(ANIMATION_BLANK_PIXELS),
+}
 BACKENDS = {"gl_compatibility": "Compatibility", "mobile": "Forward Mobile", "forward_plus": "Forward+"}
 THREADS = ("safe", "separate")
 
@@ -23,7 +30,17 @@ def scene_name(case):
     return SCENE if case == "video" else case.replace("-", "_") + "_probe"
 
 
-def references(directory):
+def supported(case, method, thread):
+    # Only Forward Mobile consumes a native Metal rasterization rate map.
+    # Keep XR script callbacks and the global RenderingDevice on the main thread.
+    if case == "xr-vrs-metal":
+        return method == "mobile" and thread == "safe"
+    if case == "render-texture":
+        return method != "gl_compatibility"
+    return True
+
+
+def references(directory, *, cases=FRAMES):
     import dev
     result = {}
     library = sha256(dev.DEPLOYED)
@@ -31,7 +48,9 @@ def references(directory):
     for method in BACKENDS:
         for thread in THREADS:
             key = method + "-" + thread
-            for case, steps in FRAMES.items():
+            for case, steps in cases.items():
+                if not supported(case, method, thread):
+                    continue
                 folder = directory / key / case
                 ref = json.loads((folder / "result.json").read_text())
                 runs = ref["runs"]
@@ -52,7 +71,7 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
     import dev
     shots = logs / variant
     shots.mkdir()
-    for step in FRAMES[case]:
+    for step in (RENDER_FRAMES if case in RENDER_FRAMES else FRAMES)[case]:
         image = home / (step + ".png")
         if image.is_file():
             shutil.copy2(image, shots)

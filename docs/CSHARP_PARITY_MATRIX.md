@@ -29,6 +29,7 @@
 | 已保存资源的插件预览 | 可选版修复路径缓存跨注册和进程残留。Kotlin 和 C# 在两种 Metal 模式逐窗验证 61 次交付、元数据、渐变和释放。官方原版未验证此扩展。[磁盘与窗口对照](../logs/development/stable-4.8-preview-path/README.md) |
 | 插件停用与资源预览刷新 | 可选 4.8-stable 在同一资源上注销后清空、重新启用后再生成，Kotlin 和 C# 均验证编辑、撤销、缓存命中与释放。未覆盖磁盘缓存。[双后端对照](../logs/development/stable-4.8-preview-refresh/README.md) |
 | 已编辑资源预览与小图 | 可选编辑器中 Kotlin 主线程代理与 C# 原生生成器的 14 对 Metal 图像一致，缓存与释放通过。官方无头 Kotlin 拒绝注册，C# 注册后观察期未交付。[边界与证据](../logs/development/stable-4.8-preview-pair/README.md) |
+| 双档导出场景与资源释放 | 可选模板与同提交 C# 窗口逐帧核对 17 组。Metal Mobile safe 验证 XR 原生 rate map，两个 Metal 后端验证贴花与相邻发光，网格和动画另含 OpenGL。无设备时四项拒绝，七项回收归零。真机 XR 和 Vulkan 仍待验。[导出包 GPU 证据](../logs/development/stable-4.8-render-apps/README.md) |
 | 可选 Metal 引擎与双档应用 | 同一源码组合验证 RD 清空、替换、读回、贴花、动画、视频、合成器与 VRS。Debug／Release 两后端均验证真实菜单交互、纹理读回和释放，官方无头只作行为对照。[结果和适用范围](../logs/development/stable-4.8-metal-profile/README.md) |
 | 导出应用中的游戏菜单 | 双语复现重排后 F6 误触禁用项。可选引擎和两档后台模板验证键鼠路由、隐藏、释放和两种 Metal 模式的完整画面。正式发行签名待验。[对照和导出证据](../logs/development/stable-4.8-menu-actions/README.md) |
 | 游戏内 MenuBar 同名项和悬停 | 官方 Kotlin 和 C# 同样复现重排状态错位。可选引擎按节点保持状态，Metal Mobile／Forward+ 双语验证左右布局、原位重命中及弹窗释放。系统全局菜单未覆盖。[窗口证据](../logs/development/stable-4.8-menu-bar-tooltip/README.md) |

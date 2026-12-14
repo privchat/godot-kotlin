@@ -121,6 +121,11 @@ func _verify_frame(viewport: SubViewport, step: String, expected_plane: String, 
 	return sampled and saved
 
 func _run() -> void:
+	var gpu := "--require-rendering-device" in OS.get_cmdline_user_args()
+	if gpu and RenderingServer.get_rendering_device() == null:
+		print("RENDER_TEXTURE_CLEAR_GPU_MISSING RenderingDevice")
+		quit(1)
+		return
 	var relay: Node
 	if "--stock" in OS.get_cmdline_user_args():
 		relay = LocalRelay.new()
@@ -135,11 +140,7 @@ func _run() -> void:
 	var decal := Decal.new()
 	decal.size = Vector3(3.0, 2.0, 4.0)
 	var viewport: SubViewport
-	if "--require-rendering-device" in OS.get_cmdline_user_args():
-		if RenderingServer.get_rendering_device() == null:
-			print("RENDER_TEXTURE_CLEAR_GPU_MISSING RenderingDevice")
-			quit(1)
-			return
+	if gpu:
 		viewport = _mount_render_scene(material, decal)
 	else:
 		root.add_child(decal)
@@ -193,6 +194,11 @@ func _run() -> void:
 	print("RENDER_TEXTURE_CLEAR assigned=", assigned, " replaced=", replaced, " cleared=", cleared,
 		" sibling=", sibling, " volume=", volume, " signaled=", signaled, " saved=", saved, " released=", released)
 	print("RENDER_TEXTURE_CLEAR_RESULT failures=", failures)
+	if gpu:
+		viewport.get_parent().free()
+	else:
+		decal.free()
+	relay.free()
 	quit(failures)
 
 func _roundtrip_material(material: StandardMaterial3D) -> bool:

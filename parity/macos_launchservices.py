@@ -232,6 +232,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
         case, reference = media
         command[-1] = "--probe=" + scene_name(case)
         command.append("--require-opengl" if gl else "--require-rendering-device")
+        if case == "animation-blank":
+            position = command.index("--")
+            command[position:position] = ["--fixed-fps", "60"]
         if case == "visual-shader":
             command.append("--shared")
         command[command.index("--args"):command.index("--args")] = ["--env", f"GODOT_KOTLIN_SHOT_DIR={home}"]
@@ -399,11 +402,15 @@ def main():
     parser.add_argument("--shortcut-context", type=Path, help="Check shared shortcuts after context removal and reassignment")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
     parser.add_argument("--media", type=Path, help="Compare media, shader and texture panels across six rendering modes")
+    parser.add_argument("--render-panels", type=Path, help="Check packaged Metal XR maps, decals, surfaces and animation frames")
     args = parser.parse_args()
     panels = {}
     if args.media:
         import media_products
         panels = media_products.references(args.media)
+    if args.render_panels:
+        import media_products
+        panels.update(media_products.references(args.render_panels, cases=media_products.RENDER_FRAMES))
     interactions = {}
     for key, folder, scene, directory in (
         ("context", "shortcut-context", "shortcut_context_probe", args.shortcut_context),
@@ -477,6 +484,9 @@ def main():
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
+        if "xr-vrs-metal" in panels:
+            from macos_video_reference import stage_rate_map_fixture
+            report["metal_fixture_sha256"] = stage_rate_map_fixture(scratch, (project,), logs)
         for case in panels:
             if case != "video":
                 stage_tree_probe(project, case, media_products.scene_name(case), media=True)
@@ -499,6 +509,11 @@ def main():
             entry = {"export_exit": code, "metadata": shutdown_stats(export)}
             if code == 0 and app.is_dir() and entry["metadata"]["passed"] and not dev.export_log_errors(export):
                 entry.update(verify_product(variant, app, engines[variant], logs, export, expected_sources))
+                if "xr-vrs-metal" in panels:
+                    name = "libxr_rate_map_fixture.dylib"
+                    fixture = app / "Contents/Frameworks" / name
+                    entry["fixture_matches"] = fixture.is_file() and dev.macho_uuid(fixture) == dev.macho_uuid(project / name)
+                    entry["passed"] &= entry["fixture_matches"]
                 if entry["passed"]:
                     launch = observe_bundle(variant, app, watcher, scratch / f"{variant}-home", logs,
                                             integrated=args.integrated_input, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag,

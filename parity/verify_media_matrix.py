@@ -66,7 +66,7 @@ def pixels(case, step, data, digest):
     require(image.tobytes() == ideal.tobytes(), (case, step))
 
 
-def verify_pair(folder, method, thread, case, commit):
+def verify_pair(folder, method, thread, case, commit, *, steps=None, check_pixels=pixels):
     ref = json.loads((folder / "result.json").read_text())
     require(ref["passed"] and (ref["renderer"], ref["render_thread"], ref["case"]) ==
             (method, thread, case), str(folder))
@@ -93,8 +93,8 @@ def verify_pair(folder, method, thread, case, commit):
     device = "opengl_device" if method == "gl_compatibility" else "metal_device"
     require(runs["kotlin"][device] == runs["csharp"][device] and
             runs["kotlin"]["images"] == runs["csharp"]["images"], str(folder))
-    for step in FRAMES[case]:
-        pixels(case, step, (folder / "csharp" / (step + ".png")).read_bytes(), runs["csharp"]["images"][step]["rgba"])
+    for step in steps if steps is not None else FRAMES[case]:
+        check_pixels(case, step, (folder / "csharp" / (step + ".png")).read_bytes(), runs["csharp"]["images"][step]["rgba"])
     return ref
 
 

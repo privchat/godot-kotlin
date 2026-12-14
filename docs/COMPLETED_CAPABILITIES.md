@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · 双档应用渲染**。后台 Debug 和 Release 应用验证 Metal 变速着色、贴花清空、材质回落及重建、动画透明空帧。网格与动画也通过 OpenGL Compatibility。模拟 XR 主接口仅覆盖 Metal Mobile 安全线程。[导出包 GPU 证据](../logs/development/stable-4.8-render-apps/README.md)
+
 - **4.8-stable · 面板快捷键**。可选引擎支持同一个按键由当前面板优先处理。释放面板后失效的按钮不再拦截全局动作，分派中收窄作用域会立即生效，显式清空可恢复全局响应。[快捷键作用域证据](../logs/development/stable-4.8-shortcut-context/README.md)
 
 - **4.8-stable · 快捷键与原生提示**。F2 改为 F3 后旧键失效，按住重复、禁用和隐藏按钮不触发。仅隐藏提示中的快捷键仍可响应，解绑和销毁后停止响应。可选引擎已通过两种 Metal 后端及 OpenGL 独立线程和安全线程的原生弹窗关闭测试。[双语对照和双档包](../logs/development/stable-4.8-shortcut-routing/README.md)

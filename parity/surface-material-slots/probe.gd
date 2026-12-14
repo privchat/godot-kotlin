@@ -26,6 +26,14 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	var arguments := OS.get_cmdline_user_args()
+	var rd := "--require-rendering-device" in arguments
+	var gl := "--require-opengl" in arguments
+	var gpu := rd or gl
+	if (rd and RenderingServer.get_rendering_device() == null) or (gl and (
+			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3")):
+		quit(1)
+		return
 	var relay: Node
 	if "--stock" in OS.get_cmdline_user_args():
 		relay = LocalRelay.new()
@@ -41,14 +49,6 @@ func _run() -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
-	var arguments := OS.get_cmdline_user_args()
-	var rd := "--require-rendering-device" in arguments
-	var gl := "--require-opengl" in arguments
-	var gpu := rd or gl
-	if (rd and RenderingServer.get_rendering_device() == null) or (gl and (
-			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3")):
-		quit(1)
-		return
 	for surface in range(2):
 		if gpu:
 			arrays[Mesh.ARRAY_VERTEX] = _surface_vertices(0.72 if surface == 0 else -0.72)
@@ -134,7 +134,11 @@ func _run() -> void:
 		" preserved=", preserved, " signaled=", signaled, " saved=", save_ok, " released=", released)
 	print("SURFACE_MATERIAL_SLOTS_RESULT failures=", failures)
 	if gpu:
-		viewport.free()
+		viewport.get_parent().free()
+	else:
+		a.free()
+		b.free()
+	relay.free()
 	quit(failures)
 
 func _roundtrip(base: ArrayMesh, imported: ArrayMesh) -> bool:
