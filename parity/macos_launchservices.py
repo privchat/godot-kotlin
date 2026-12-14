@@ -145,11 +145,15 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
                  '"res://scripts/kotlin_graph_drag_targets.kt", "user://", false)\n'
                  '\t_check(drag_ok, "GraphEdit connection lifecycle mismatch")\n')
     if compute:
-        for folder, script in (("compute-readback", "compute"), ("texture-async-mip-readback", "mips")):
+        for folder, script in (("compute-readback", "compute"), ("compute-readback", "dual_draw"),
+                               ("texture-async-mip-readback", "mips")):
             shutil.copy2(ROOT / "parity" / folder / f"{script}.gd", project / f"scene/{script}.gd")
         call += ('\tvar compute := preload("res://scene/compute.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_compute_readback.kt")\n'
                  '\t_check(compute, "Compute buffer or device lifecycle mismatch")\n'
+                 '\tvar dual := preload("res://scene/dual_draw.gd").new().run(get_tree().root, '
+                 'load("res://scripts/kotlin_compute_readback.kt"))\n'
+                 '\t_check(dual, "Metal queue transfer mismatch")\n'
                  '\tvar mips := preload("res://scene/mips.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_texture_mip_readback.kt")\n'
                  '\t_check(mips, "Async texture readback mismatch")\n')
@@ -371,6 +375,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     compute_ok = (output.splitlines().count("TEXTURE_MIPS_RESULT passed=true expected_bug=false") == 1
                   and "Never signaled fence." not in output + diagnostics
                   and "COMPUTE_IDLE cycles=4 released=true active_live=true" in output
+                  and [s for s in output.splitlines() if s.startswith("DUAL_DRAW ")] == [
+                      f"DUAL_DRAW first={i} distinct=true retired=true peer_pending=true pixels=true adopted=true closed=true shared=true"
+                      for i in (0, 1)]
                   and output.count("COMPUTE_READBACK groups=") == 2
                   and "LOCAL_DEVICE_OWNERSHIP wrong_thread=true worker_owned=true owner_live=true scope_released=true shared_live=true" in output
                   and "LOCAL_DEVICE_EXTERNAL freed=true" in output

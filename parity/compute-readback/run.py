@@ -40,6 +40,7 @@ def stage_projects(scratch, official_mono_app):
     for project in (managed, kotlin):
         (project / "scripts").mkdir(parents=True)
         shutil.copy2(HERE / "compute.gd", project)
+        shutil.copy2(HERE / "dual_draw.gd", project)
         shutil.copy2(SOURCE / "project.godot", project)
     probe = (HERE / "probe.gd").read_text()
     (managed / "probe.gd").write_text(probe.replace(KOTLIN, CSHARP))
@@ -69,6 +70,7 @@ def main():
                         help="Use this thread mode on the candidate engine")
     parser.add_argument("--expect-empty-fence-warning", action="store_true",
                         help="Require the known upstream warning on an unpatched control")
+    parser.add_argument("--dual-draw", action="store_true")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
@@ -128,6 +130,8 @@ def main():
                            "--resolution", "160x90", "--script", "res://probe.gd"]
                 name = f"{method}-{language}"
                 command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
+                if args.dual_draw:
+                    command.extend(["--", "--dual-draw"])
                 for attempt in range(3):
                     code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
                     observation = OBSERVATION.search(output)
@@ -142,6 +146,10 @@ def main():
                                   and device[0] != "COMPUTE_DEVICE unavailable"
                                   and markers == MARKERS and ownership == expected_ownership
                                   and BAD_OUTPUT.search(output) is None and LEAKED_RID.search(output) is None)
+                    if args.dual_draw:
+                        valid = valid and prefixed(output, "DUAL_DRAW ") == [
+                            f"DUAL_DRAW first={i} distinct=true retired=true peer_pending=true pixels=true adopted=true closed=true shared=true"
+                            for i in (0, 1)]
                     passed = valid and observation.groups() == ("true", "true")
                     if passed or not valid or attempt == 2:
                         break

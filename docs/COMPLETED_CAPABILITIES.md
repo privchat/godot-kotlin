@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Metal 双队列颜色附件**。同一 Metal 设备上可以先导入同格式纹理，再分别提交两个本地设备的绘制。生产端同步并关闭后，接收端仍能读回 RGBA8 结果和重建帧缓冲继续绘制。[顺序、限制与双档应用证据](../logs/development/stable-4.8-dual-device/README.md)
+
 - **4.8-stable · Inspector 数学属性还原**。工具脚本只实现可还原判断且允许还原时，16 种无提示数学属性可通过编辑器按钮恢复类型默认值，包括不透明黑色、单位四元数和单位变换。撤销、重做和保存重开已与 C# 对照。[适用范围与已知差异](../logs/development/stable-4.8-inspector-math/README.md)
 
 - **4.8-stable · 可选引擎的词语提示刷新**。运行时 CodeEdit 已打开的词语提示跟随修改、换行滚动和回调改绑更新，解除绑定或清空后退出。TextEdit 与 CodeEdit 均已无头核对横向滚动。[原生窗口与双档证据](../logs/development/stable-4.8-word-hover/README.md)
