@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| Apple Silicon 产物追溯 | 已核对本机两档应用包内动态库、PCK、130 次场景退出和清理，交换两包被拒绝。远端 Actions 仍待授权。[证据](../logs/development/stable-4.8-ci-exports/README.md) |
 | FileSystem 文件拖到 Inspector | 双语实测文件行按下、移动、松开。错型无写入，有效纹理保留外部引用。替换文件后重载读到新颜色。系统 Finder 起拖待验。[证据](../logs/development/stable-4.8-inspector-file-drop/README.md) |
 | Inspector 纹理拖放 | 两种语言的资源选择器均只接受有效替换并产生一次变更。跨场景复制、撤销重做、Metal 像素和两版父场景重载一致。拖动数据由探针提供，未测系统起拖。[双语证据](../logs/development/stable-4.8-inspector-drop/README.md) |
 | Metal Mobile 多重采样与 XR | M3 Max 上模拟 XR 回调，实测 2×、4×、关闭时的全速、半速和空纹理回退。Kotlin 与 C#、两档应用像素一致。Vulkan、跨设备与真机 XR 待验。[证据](../logs/development/stable-4.8-xr-msaa/README.md) |

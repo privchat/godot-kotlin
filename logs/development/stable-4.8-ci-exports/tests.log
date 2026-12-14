@@ -1,0 +1,12 @@
+test_bad_pck (parity.test_ci_exports.CIExports.test_bad_pck) ... ok
+test_failed_exit (parity.test_ci_exports.CIExports.test_failed_exit) ... ok
+test_mismatched_project (parity.test_ci_exports.CIExports.test_mismatched_project) ... ok
+test_pair (parity.test_ci_exports.CIExports.test_pair) ... ok
+test_repeated_scene (parity.test_ci_exports.CIExports.test_repeated_scene) ... ok
+test_substituted_app (parity.test_ci_exports.CIExports.test_substituted_app) ... ok
+test_unreleased_callback (parity.test_ci_exports.CIExports.test_unreleased_callback) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.070s
+
+OK

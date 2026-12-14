@@ -26,7 +26,7 @@
 
 ## 第三组 · 待执行的验收与发布
 
-- [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [本轮远端认证预检](logs/development/stable-4.8-inspector-unique/README.md#发布条件)
+- [ ] **P0-14 · Apple Silicon 远端 CI 与产物追溯**。SSH 推送已核对，GitHub CLI 尚未获得私有仓库 Actions 读取认证。已在本机双档实测[包内摘要、场景及对调拒绝](logs/development/stable-4.8-ci-exports/README.md)。授权后核对候选提交对应的 Apple Silicon 运行、清单、工具锁、各步骤退出码及双档包摘要。 [本轮远端认证预检](logs/development/stable-4.8-inspector-unique/README.md#发布条件)
 
 ## 最近已验收
 
