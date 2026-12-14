@@ -1536,11 +1536,22 @@ def private_member_value_plus_negative(source):
                                         "plus", "12:8:i:p", formals=(("value", 5),), after="i")
 
 
-def private_member_plusassign_frames(source, step=False):
-    function = "kotlin_private_member_plusassign_frames"
+# Token, first and final values, values after an exception, foreign/inline receiver result.
+MEMBER_ASSIGNMENTS = {
+    "plusAssign": ("+=", "13:15", "8:10", "12:8:i:m"),
+    "minusAssign": ("-=", "3:1", "8:6", "4:-2:i:m"),
+    "timesAssign": ("*=", "40:80", "8:16", "32:15:i:m"),
+    "divAssign": ("/=", "1:0", "8:4", "2:0:i:m"),
+    "remAssign": ("%=", "3:1", "8:0", "0:3:i:m"),
+}
+
+
+def private_member_assignment_frames(source, name, step=False):
+    _, normal, failed, _ = MEMBER_ASSIGNMENTS[name]
+    function = f"kotlin_private_member_{name.lower()}_frames"
     body = method_lines(source, function)
     declaration = next(i for i, text in enumerate(source, 1)
-                       if "fun ContinuationMemberCell.plusAssign(value: Long)" in text)
+                       if f"fun ContinuationMemberCell.{name}(value: Long)" in text)
     statement = declaration + 1
     group = next(i for i, text in body if "private assignment right" in text)
     caught = next(i for i, text in body if "check(failure.message ==" in text)
@@ -1551,8 +1562,8 @@ def private_member_plusassign_frames(source, step=False):
 
     def operator(caller, argument, trace):
         for line in ((declaration, statement) if step else (statement,)):
-            stacks.append([6, STORE, line, "plusAssign", STORE, caller, function])
-            expected.append(([STORE, line, "plusAssign"],
+            stacks.append([6, STORE, line, name, STORE, caller, function])
+            expected.append(([STORE, line, name],
                              {"mode": None, "value": argument, "observed": None, "continuationTrace": trace}))
 
     def resumed(line, mode, observed, trace):
@@ -1572,19 +1583,20 @@ def private_member_plusassign_frames(source, step=False):
         "calls": [[function, mode] for mode in (1, 2, 3)], "integer_arguments": True,
         "record_full_stack": True, "expected_full_stacks": stacks,
         "unique_locals": ["mode", "value", "observed"],
-        "results": ["13:15:22:rmxm", "8:10:22:r!xm", "8:10:22:rm!xm"],
+        "results": [f"{normal}:22:rmxm", f"{failed}:22:r!xm", f"{failed}:22:rm!xm"],
     }, expected
 
 
-def private_member_plusassign_negative(source):
-    function = "kotlin_private_member_plusassign_negative"
+def private_member_assignment_negative(source, name):
+    token, _, _, result = MEMBER_ASSIGNMENTS[name]
+    function = f"kotlin_private_member_{name.lower()}_negative"
     lines = list(enumerate(source, 1))
-    declaration = next(i for i, text in lines if "fun ContinuationMemberCell.plusAssign(value: Long)" in text)
-    inlined = next(i for i, text in lines if "inline assignment body" in text)
-    resumed = next(i for i, text in lines if "assignment negative resume" in text)
+    declaration = next(i for i, text in lines if f"fun ContinuationMemberCell.{name}(value: Long)" in text)
+    inlined = next(i for i, text in lines if f"fun InlineContinuationMemberCell.{name}(value: Long)" in text) + 1
+    resumed = next(i for i, text in method_lines(source, function) if "assignment negative resume" in text)
     return inline_member_operator_frame(source, function, [declaration, declaration + 1, inlined - 1, inlined, resumed],
-                                        "plusAssign", "12:8:i:m", formals=(("value", 5),),
-                                        invocation_marker="inlined += 5L", after="i")
+                                        name, result, formals=(("value", 5),),
+                                        invocation_marker=f"inlined {token} 5L", after="i")
 
 
 def stored_lambda_snapshot(source):
@@ -8877,9 +8889,10 @@ CASES = {
     "private-member-value-plus-step": lambda source: private_member_value_plus_frames(source, step=True),
     "private-member-value-plus-negative": private_member_value_plus_negative,
     "private-member-value-plus-writebacks": private_member_value_plus_writebacks,
-    "private-member-plusassign-frames": private_member_plusassign_frames,
-    "private-member-plusassign-step": lambda source: private_member_plusassign_frames(source, step=True),
-    "private-member-plusassign-negative": private_member_plusassign_negative,
+    **{f"private-member-{name.lower()}-{mode}": (
+        lambda source, name=name, mode=mode: private_member_assignment_negative(source, name)
+        if mode == "negative" else private_member_assignment_frames(source, name, step=mode == "step"))
+        for name in MEMBER_ASSIGNMENTS for mode in ("frames", "step", "negative")},
     "stored-lambda-snapshot": stored_lambda_snapshot,
     "foreign-stored-lambda-snapshot": foreign_stored_lambda_snapshot,
     "property-accessor-invocation": property_accessor_invocation,

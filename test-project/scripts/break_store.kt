@@ -10600,6 +10600,178 @@ class BreakStore : GodotScript() {
         return "${cell.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // assignment negative resume
     }
 
+    private operator fun ContinuationMemberCell.minusAssign(value: Long) {
+        continuationTrace += "m"
+        if (value == -99L) error("private minusAssign body")
+        number -= value
+    }
+
+    private inline operator fun InlineContinuationMemberCell.minusAssign(value: Long) {
+        continuationTrace += "i" // inline assignment body
+        number -= value
+    }
+
+    fun kotlin_private_member_minusassign_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        val cell = ContinuationMemberCell(8L)
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private minusAssign right")
+            return value
+        }
+        try {
+            cell -=
+                (/* private assignment right */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private minusAssign right" else "private minusAssign body")
+            continuationTrace += "!"
+        }
+        val after = cell.number
+        cell.minusAssign((right("x", 2L))) // private explicit assignment
+        return "$after:${cell.number}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_minusassign_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val cell = ContinuationMemberCell(8L)
+        with(foreign) { cell -= 4L }
+        val inlined = InlineContinuationMemberCell(3L)
+        inlined -= 5L
+        return "${cell.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // assignment negative resume
+    }
+
+    private operator fun ContinuationMemberCell.timesAssign(value: Long) {
+        continuationTrace += "m"
+        if (value == -99L) error("private timesAssign body")
+        number *= value
+    }
+
+    private inline operator fun InlineContinuationMemberCell.timesAssign(value: Long) {
+        continuationTrace += "i" // inline assignment body
+        number *= value
+    }
+
+    fun kotlin_private_member_timesassign_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        val cell = ContinuationMemberCell(8L)
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private timesAssign right")
+            return value
+        }
+        try {
+            cell *=
+                (/* private assignment right */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private timesAssign right" else "private timesAssign body")
+            continuationTrace += "!"
+        }
+        val after = cell.number
+        cell.timesAssign((right("x", 2L))) // private explicit assignment
+        return "$after:${cell.number}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_timesassign_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val cell = ContinuationMemberCell(8L)
+        with(foreign) { cell *= 4L }
+        val inlined = InlineContinuationMemberCell(3L)
+        inlined *= 5L
+        return "${cell.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // assignment negative resume
+    }
+
+    private operator fun ContinuationMemberCell.divAssign(value: Long) {
+        continuationTrace += "m"
+        if (value == -99L) error("private divAssign body")
+        number /= value
+    }
+
+    private inline operator fun InlineContinuationMemberCell.divAssign(value: Long) {
+        continuationTrace += "i" // inline assignment body
+        number /= value
+    }
+
+    fun kotlin_private_member_divassign_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        val cell = ContinuationMemberCell(8L)
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private divAssign right")
+            return value
+        }
+        try {
+            cell /=
+                (/* private assignment right */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private divAssign right" else "private divAssign body")
+            continuationTrace += "!"
+        }
+        val after = cell.number
+        cell.divAssign((right("x", 2L))) // private explicit assignment
+        return "$after:${cell.number}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_divassign_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val cell = ContinuationMemberCell(8L)
+        with(foreign) { cell /= 4L }
+        val inlined = InlineContinuationMemberCell(3L)
+        inlined /= 5L
+        return "${cell.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // assignment negative resume
+    }
+
+    private operator fun ContinuationMemberCell.remAssign(value: Long) {
+        continuationTrace += "m"
+        if (value == -99L) error("private remAssign body")
+        number %= value
+    }
+
+    private inline operator fun InlineContinuationMemberCell.remAssign(value: Long) {
+        continuationTrace += "i" // inline assignment body
+        number %= value
+    }
+
+    fun kotlin_private_member_remassign_frames(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        val cell = ContinuationMemberCell(8L)
+        fun right(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            if (mode == 2L && tag == "r") error("private remAssign right")
+            return value
+        }
+        try {
+            cell %=
+                (/* private assignment right */ right("r", if (mode == 3L) -99L else 5L))
+        } catch (failure: IllegalStateException) {
+            check(failure.message == if (mode == 2L) "private remAssign right" else "private remAssign body")
+            continuationTrace += "!"
+        }
+        val after = cell.number
+        cell.remAssign((right("x", 2L))) // private explicit assignment
+        return "$after:${cell.number}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_private_member_remassign_negative(): String {
+        continuationTrace = ""
+        val foreign = BreakStore()
+        val cell = ContinuationMemberCell(8L)
+        with(foreign) { cell %= 4L }
+        val inlined = InlineContinuationMemberCell(3L)
+        inlined %= 5L
+        return "${cell.number}:${inlined.number}:$continuationTrace:${foreign.continuationTrace}" // assignment negative resume
+    }
+
     fun kotlin_member_extension_compounds(mode: Long): String {
         continuationTrace = ""
         var observed = 200L

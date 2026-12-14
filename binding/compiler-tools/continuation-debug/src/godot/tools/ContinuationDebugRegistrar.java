@@ -939,7 +939,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var builtIns = context.getIrBuiltIns();
             boolean valuePlus = isScriptValuePlus(operator);
             boolean valueCompare = isScriptValueCompare(operator);
-            boolean isolatedOperand = isLongRangeMemberOperator(operator) || isLongPlusAssign(operator) || valuePlus;
+            boolean isolatedOperand = isLongRangeMemberOperator(operator) || longAssignmentOrigin(operator) != null || valuePlus;
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
                 case "compareTo" -> operator.getReturnType().equals(builtIns.getIntType());
@@ -981,12 +981,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 new FqName("kotlin.ranges.LongRange").equals(IrTypesKt.getClassFqName(returned));
         }
 
-        private boolean isLongPlusAssign(IrSimpleFunction function) {
+        private IrStatementOrigin longAssignmentOrigin(IrSimpleFunction function) {
             var parameters = function.getParameters();
             var types = context.getIrBuiltIns();
-            return parameters.size() == 3 && function.getName().asString().equals("plusAssign") &&
-                parameters.get(2).getType().equals(types.getLongType()) &&
-                function.getReturnType().equals(types.getUnitType());
+            if (parameters.size() != 3 || !parameters.get(2).getType().equals(types.getLongType()) ||
+                !function.getReturnType().equals(types.getUnitType())) return null;
+            var kinds = IrStatementOrigin.Companion;
+            return switch (function.getName().asString()) {
+                case "plusAssign" -> kinds.getPLUSEQ();
+                case "minusAssign" -> kinds.getMINUSEQ();
+                case "timesAssign" -> kinds.getMULTEQ();
+                case "divAssign" -> kinds.getDIVEQ();
+                case "remAssign" -> kinds.getPERCEQ();
+                default -> null;
+            };
         }
 
         private boolean isScriptValuePlus(IrSimpleFunction function) {
@@ -1033,14 +1041,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 default -> false;
             };
             boolean longRange = isLongRangeMemberOperator(operator);
-            boolean longPlusAssign = isLongPlusAssign(operator);
+            boolean longAssignment = longAssignmentOrigin(operator) != null;
             boolean privateValuePlus = isScriptValuePlus(operator);
             // Only the exact proven private value types opt in. The returned or compared
             // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
-                unitSet || longPlusAssign || privateValuePlus || isScriptValueCompare(operator);
+                unitSet || longAssignment || privateValuePlus || isScriptValueCompare(operator);
             if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
-                (!unitSet && !longRange && !longPlusAssign && !privateValuePlus &&
+                (!unitSet && !longRange && !longAssignment && !privateValuePlus &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
                 !canIsolateStoredBody(operator, block)) return null;
@@ -2224,7 +2232,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return null;
             var callee = call.getSymbol().getOwner();
             boolean range = isLongRangeMemberOperator(callee);
-            boolean assignment = isLongPlusAssign(callee);
+            var assignmentOrigin = longAssignmentOrigin(callee);
+            boolean assignment = assignmentOrigin != null;
             boolean valuePlus = isScriptValuePlus(callee);
             boolean infix = isLongInfixMember(callee);
             boolean valueCompare = isScriptValueCompare(callee);
@@ -2250,7 +2259,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var kinds = IrStatementOrigin.Companion;
             var origin = call.getOrigin();
             if ((range && (origin == kinds.getRANGE() || origin == kinds.getRANGE_UNTIL())) ||
-                (assignment && origin == kinds.getPLUSEQ()) ||
+                (assignment && origin == assignmentOrigin) ||
                 (valuePlus && (origin == kinds.getPLUS() || origin == kinds.getPLUSEQ()))) {
                 var operand = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
                 return operand != null ? operand : callSite;

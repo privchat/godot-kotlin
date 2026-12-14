@@ -15853,7 +15853,9 @@ def main():
             # suite deadline under parallel load. Each editor retains its own 45-second gate.
             advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 1080,
                                      "--evidence", str(LOGS / "editor-vcs-advanced.json"))
-            protocols = suites.submit(editor_suite, "parity/editor_vcs_protocols.py", "editor-vcs-protocols", 900,
+            # At 900 s under four-way load, 218 editor sessions had shut down
+            # cleanly but the suite was still running. Keep each session deadline.
+            protocols = suites.submit(editor_suite, "parity/editor_vcs_protocols.py", "editor-vcs-protocols", 1350,
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
             linked_preview = suites.submit(editor_suite, "parity/editor_vcs_linked_preview.py",
                                            "editor-vcs-linked-preview", 180)
@@ -16024,8 +16026,9 @@ def main():
                      "private-member-infix-reused", "private-member-infix-negative",
                      "private-member-value-plus-frames", "private-member-value-plus-step",
                      "private-member-value-plus-negative", "private-member-value-plus-writebacks",
-                     "private-member-plusassign-frames", "private-member-plusassign-step",
-                     "private-member-plusassign-negative",
+                     *(f"private-member-{op}assign-{mode}"
+                       for op in ("plus", "minus", "times", "div", "rem")
+                       for mode in ("frames", "step", "negative")),
                      "member-extension-ranges", "private-member-long-range-frames",
                      "private-member-long-range-step", "private-member-long-range-negative",
                      "member-extension-when-membership", "member-when-contains-caller-frames",
