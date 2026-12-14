@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| Inspector 资源菜单 | 导出对象可接受原生空引用，已销毁对象仍被拒绝。浅复制共享 Gradient，递归复制隔离改色。清空与撤销后的引用、父场景重载和 Metal 像素与 C# 一致。[复现与修复](../logs/development/stable-4.8-inspector-unique/README.md) |
 | Inspector 跨层同名节点 | Node2D 同名叶节点按实例及路径核对。双语改绑、还原、撤销重做及两版父场景读回一致。[原生选择器](../logs/development/stable-4.8-inspector-picker/README.md) 已核对取消、确认、可编辑实例边界及三对一致截图。[官方无头及 Metal 窗口](../logs/development/stable-4.8-inspector-paths/README.md) |
 | Inspector 枚举别名和组合选项 | LayoutDirection 的同值名称合并，SizeFlags 和 PropertyUsageFlags 切换后同步更新所有相关复选框。双语逐步核对值、撤销与保存覆盖。[官方无头和 Metal 窗口](../logs/development/stable-4.8-inspector-composite/README.md) |
 | Inspector 原生枚举与 64 位标志 | GodotError 与显式启用精确编辑的 LoaderFlags 点击还原均为 0。直接查询 Kotlin 为 0、C# 为 NIL。取消低位后 C# 原生控件截断高位，Kotlin 保留高位直至磁盘重载。其余形态待验。[实测与双档导出](../logs/development/stable-4.8-inspector-flags/README.md) |

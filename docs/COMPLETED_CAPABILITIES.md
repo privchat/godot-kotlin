@@ -1,5 +1,6 @@
 # Godot Kotlin 已具备能力
 
+- **4.8-stable · Inspector 纹理副本**。可以从资源菜单独立复制纹理，递归复制时单独编辑渐变，清空后可撤销恢复。派生覆盖不会随父场景更新丢失。[原生窗口及 Metal 验收](../logs/development/stable-4.8-inspector-unique/README.md)
 - **4.8-stable · Inspector 节点选择器**。可以在原生弹窗中选择同名分支下的节点和可编辑子场景内的节点。取消保留原绑定。[双语点选及存盘结果](../logs/development/stable-4.8-inspector-picker/README.md)
 - **4.8-stable · 跨实例节点引用**。同名子节点改绑后能撤销和重做。存盘重开后，显式引用保持目标，未覆盖的引用跟随父场景变化。[双语逐实例核验](../logs/development/stable-4.8-inspector-paths/README.md)
 - **4.8-stable · Inspector 复合选项**。取消 Fill 会同步取消 ExpandFill，保留 Expand。Storage 和 NoEditor 共享同一个值，取消 NoEditor 时 Storage 也取消选中。LayoutDirection 的同值名称共用一个选项。[窗口与读回记录](../logs/development/stable-4.8-inspector-composite/README.md)

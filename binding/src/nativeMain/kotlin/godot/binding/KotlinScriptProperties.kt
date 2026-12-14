@@ -1297,8 +1297,9 @@ internal fun readPropertyValue(slot: GDExtensionConstVariantPtr?, property: Scri
     return when (property.type) {
         GDEXTENSION_VARIANT_TYPE_OBJECT -> when (actual) {
             GDEXTENSION_VARIANT_TYPE_NIL -> ObjectValue(0L)
-            GDEXTENSION_VARIANT_TYPE_OBJECT -> liveObjectId(slot)?.let { id ->
-                if (property.checkClass.isEmpty() || NodeAccess.isClassOf(id, property.checkClass)) ObjectValue(id) else null
+            // EditorResourcePicker.Clear passes an empty Ref<Resource> as OBJECT, not NIL.
+            GDEXTENSION_VARIANT_TYPE_OBJECT -> checkedObjectId(slot)?.let { id ->
+                if (id == 0L || property.checkClass.isEmpty() || NodeAccess.isClassOf(id, property.checkClass)) ObjectValue(id) else null
             }
             else -> null
         }

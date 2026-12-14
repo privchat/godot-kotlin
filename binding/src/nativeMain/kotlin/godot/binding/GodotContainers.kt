@@ -208,10 +208,15 @@ internal sealed class CValue {
  * like, and `api_probe` case E pins that it reaches Kotlin as `null` without moving the cell: eight other scenes
  * read `obj_gone` as their dead-object signal, and a routine "not found" would drown them.
  */
-internal fun liveObjectId(slot: GDExtensionConstVariantPtr?): Long? {
+internal fun liveObjectId(slot: GDExtensionConstVariantPtr?): Long? =
+    checkedObjectId(slot)?.takeUnless { it == 0L }
+
+/** Preserve an explicitly empty OBJECT as zero. Missing ABI support and stale handles still fail. */
+internal fun checkedObjectId(slot: GDExtensionConstVariantPtr?): Long? {
+    if (slot == null) return null
     val read = Gd.variantGetObjectInstanceId ?: return null
     val id = read.invoke(slot).toLong()
-    if (id == 0L) return null
+    if (id == 0L) return 0L
     if (!NodeAccess.isAlive(id)) {
         KotlinScriptType.count("obj_gone")
         return null

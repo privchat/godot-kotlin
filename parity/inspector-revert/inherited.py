@@ -23,7 +23,7 @@ speed = 42
 def parent(project, revision, custom):
     lives, stance = (12, 2) if revision == 1 else (19, 0)
     node = (project / "scalars.tscn").read_text().split('[node name="Child"')[0]
-    if custom in ("refs", "nodes", "nested"):
+    if custom in ("refs", "nodes", "nested", "unique"):
         width, size = (32, 21) if revision == 1 else (48, 27)
         resources = f"""[sub_resource type="PlaceholderTexture2D" id="texture"]
 size = Vector2({width}, 16)
@@ -32,7 +32,19 @@ size = Vector2({width}, 16)
 font_size = {size}
 
 """
-        node = node.replace("load_steps=2", "load_steps=4").replace("[node ", resources + "[node ")
+        if custom == "unique":
+            resources = f"""[sub_resource type="Gradient" id="ramp"]
+
+[sub_resource type="GradientTexture2D" id="texture"]
+gradient = SubResource("ramp")
+width = {width}
+height = 16
+
+[sub_resource type="LabelSettings" id="style"]
+font_size = {size}
+
+"""
+        node = node.replace("load_steps=2", "load_steps=5" if custom == "unique" else "load_steps=4").replace("[node ", resources + "[node ")
         node += 'icon = SubResource("texture")\nsettings = SubResource("style")\n'
     node += f"lives = {lives}\nstance = {stance}\n"
     if custom == "composite":
@@ -130,7 +142,7 @@ def enable_tools(projects, out, logs):
 def prepare(project, tool, custom):
     parent(project, 1, custom)
     scene = DERIVED
-    if custom in ("flags", "composite", "nested"):
+    if custom in ("flags", "composite", "nested", "unique"):
         plugin = project / "addons/scalars"
         for file in (custom + ".gd", custom + "_reload.gd"):
             shutil.copyfile(Path(__file__).with_name(file), plugin / file)
@@ -181,7 +193,7 @@ def reload_saved(project, logs, name, engine, env, custom):
     expected = {"both": ["lives = 17"] * 2, "predicate": ["lives = 0"] * 2}
     if custom == "scalars":
         expected[custom] = ["lives = 0", "stance = 0", "lives = 27", "stance = 0"]
-    if custom in ("flags", "composite", "nodes", "nested", "refs", "math"):
+    if custom in ("flags", "composite", "nodes", "nested", "unique", "refs", "math"):
         expected[custom] = ["lives = 27", "stance = 0"] * 2
     if overrides != expected.get(custom, []):
         raise SystemExit("Reverted values still pin a local override")
@@ -192,11 +204,11 @@ def reload_saved(project, logs, name, engine, env, custom):
         code, output, _ = run(cmd, logs / (name + "-runtime.log"), env=env, timeout=30)
         if code or "ERROR:" in output or "MATH_RUNTIME_RESULT passed=true" not in output or output.count("MATH_RUNTIME ") != len(math_fields.FIELDS):
             raise SystemExit(f"{name} failed runtime validation")
-    count = {"nested": 3, "composite": 3, "flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
+    count = {"unique": 2, "nested": 3, "composite": 3, "flags": 2, "nodes": 3, "refs": 2, "scalars": 9, "math": len(math_fields.FIELDS)}.get(custom, 6)
     for revision in (1, 2):
         parent(project, revision, custom)
         shutil.copy2(project / "base.tscn", logs / f"{name}-base{revision}.tscn")
-        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags", "composite", "nested") else "inherited_reload.gd"
+        reload_file = custom + "_reload.gd" if custom in ("math", "scalars", "refs", "flags", "composite", "nested", "unique") else "inherited_reload.gd"
         if custom == "nodes":
             reload_file = "refs_reload.gd"
         cmd = [engine, "--headless", "--path", project, "--script", f"res://addons/scalars/{reload_file}", "--quit-after", "240"]
