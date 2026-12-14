@@ -940,6 +940,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean valueArithmetic = isScriptValueArithmetic(operator);
             boolean valueCompare = isScriptValueCompare(operator);
             boolean assignment = memberAssignmentOrigin(operator) != null;
+            if (!operator.getTypeParameters().isEmpty() &&
+                (!(assignment || valueArithmetic) || !opaqueGenericOperand(operator))) return null;
             boolean isolatedOperand = isLongRangeMemberOperator(operator) || assignment || valueArithmetic;
             boolean binary = parameters.size() == 3 && switch (name) {
                 case "plus", "minus", "times", "div", "rem", "get" -> true;
@@ -980,6 +982,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 parameters.get(2).getType().equals(context.getIrBuiltIns().getLongType()) &&
                 returned.equals(IrTypesKt.makeNotNull(returned)) &&
                 new FqName("kotlin.ranges.LongRange").equals(IrTypesKt.getClassFqName(returned));
+        }
+
+        // Entry, caller mapping and indexed refresh all pass through privateMemberOperator.
+        // Only the outer script class is displayed. Never box an erased T directly.
+        private boolean opaqueGenericOperand(IrSimpleFunction function) {
+            var type = function.getParameters().get(2).getType();
+            if (!(type instanceof IrSimpleType operand) ||
+                !isScriptValue(IrTypesKt.makeNotNull(type), function, ValueRole.OPERAND)) return false;
+            for (var parameter : function.getTypeParameters()) {
+                if (parameter.isReified() || operand.getArguments().stream().noneMatch(argument ->
+                    argument instanceof IrTypeProjection projection &&
+                    projection.getType() instanceof IrSimpleType nested &&
+                    nested.getClassifier() == parameter.getSymbol())) return false;
+            }
+            return true;
         }
 
         private boolean supportedArithmeticOperand(IrSimpleFunction function, IrType type) {
@@ -1068,7 +1085,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Kotlin object is not itself captured in the debugger frame.
             boolean inlineOperator = scalarInlineOperator || longRange || isLongInfixMember(operator) ||
                 unitSet || memberAssignment || privateValueArithmetic || isScriptValueCompare(operator);
-            if ((operator.isInline() && !inlineOperator) || operator.isSuspend() || !operator.getTypeParameters().isEmpty() ||
+            if ((operator.isInline() && !inlineOperator) || operator.isSuspend() ||
                 (!unitSet && !longRange && !memberAssignment && !privateValueArithmetic &&
                  !isDebuggerScalar(returnType)) ||
                 !(body instanceof IrBlockBody block) ||
@@ -2280,7 +2297,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if ((!range && !assignment && !valueArithmetic && !infix && !valueCompare && !explicitMembership) ||
                 privateMemberOperator(callee) == null ||
                 (callee.isInline() && !range && !infix && !assignment && !valueArithmetic && !valueCompare) ||
-                callee.isSuspend() || !callee.getTypeParameters().isEmpty())
+                callee.isSuspend())
                 return null;
             var arguments = call.getArguments();
             var left = arguments.get(1);
@@ -5753,7 +5770,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!isScriptValueArithmetic(arithmetic) ||
                 VALUE_ARITHMETIC.get(arithmetic.getName().asString()).update() != origin ||
                 privateMemberOperator(arithmetic) == null || arithmetic.isInline() || arithmetic.isSuspend() ||
-                !arithmetic.getTypeParameters().isEmpty() || operands.size() != 3 ||
+                operands.size() != 3 ||
                 !(operands.get(1) instanceof IrCall getter) || getter.getOrigin() != origin ||
                 updateReceiverIndex(getter) != 0 || getter.getArguments().size() != valueSlot) return null;
             var reader = getter.getSymbol().getOwner();

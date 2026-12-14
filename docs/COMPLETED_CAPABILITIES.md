@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 泛型运算符方法**。私有算术成员扩展以脚本类封装方法类型参数时，断点可以显示外层类型名或空值并定位调用者续行。已测普通、内联就地赋值及带数值上界的写回。[34 组专项与反例](../logs/development/stable-4.8-generic-methods/README.md)
+
 - **4.8-stable · 泛型类实参**。算术和复合赋值断点可查看脚本内普通 final 泛型类的外层类型名或空值。已测嵌套类型、星投影、局部、属性和三下标写回。[34 组专项与旧版反例](../logs/development/stable-4.8-generic-operands/README.md)
 
 - **4.8-stable · 复合赋值对象实参**。普通顶层 final 私有及 internal 类可查看参数类型或空值，直接构造参数的调用帧可定位到续行。未展开对象字段。[34 组专项与失败复现](../logs/development/stable-4.8-object-operands/README.md)
