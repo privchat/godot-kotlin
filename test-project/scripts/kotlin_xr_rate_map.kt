@@ -27,13 +27,6 @@ internal class RateMapOffer(val format: XRInterface.VRSTextureFormat, val textur
     }
 }
 
-// Worker.execute requires an unbound entry even in instrumented debug builds.
-@OptIn(ObsoleteWorkersApi::class)
-private fun publishRateMap(pair: Pair<AtomicReference<RateMapOffer>, RateMapOffer>): Int {
-    pair.first.store(pair.second)
-    return Worker.current.id
-}
-
 internal class RateMapState {
     private val offer = AtomicReference(RateMapOffer(XRInterface.VRSTextureFormat.UNIFIED, RID(0L)))
     // Forward Mobile has one render reader. Another format query supersedes
@@ -69,7 +62,10 @@ internal class RateMapState {
         val reader = Worker.current.id
         val worker = Worker.start()
         try {
-            val writer = worker.execute(TransferMode.SAFE, { Pair(offer, next) }, ::publishRateMap).result
+            val writer = worker.execute(TransferMode.SAFE, { Pair(offer, next) }) { pair ->
+                pair.first.store(pair.second)
+                Worker.current.id
+            }.result
             if (writer != reader && load() === next) published.store(1)
         } finally {
             worker.requestTermination().result

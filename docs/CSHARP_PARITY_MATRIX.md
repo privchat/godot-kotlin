@@ -65,6 +65,7 @@
 | 运行时 ItemList 原生提示 | 可选引擎在列表布局和内容变化后刷新当前项。两种语言在两个 Metal 后端验证旧文案复现、改名、重排、滚动、删除和关闭提示，截图一致。 [游戏窗口证据](../logs/development/stable-4.8-item-list-tooltip/README.md) |
 | 场景树节点描述悬停 | 可选引擎在实际 Scene Dock 原生提示中刷新节点描述。后台 Metal 复现旧提示残留，修复后验证多行合并、已删除节点跳过和切换场景清理。 [原生窗口证据](../logs/development/stable-4.8-scene-tree-tooltip/README.md) |
 | Inspector 资源悬停 | 可选引擎在真实后台窗口显示 Kotlin 资源路径与类型，指针静止时随替换刷新，清空时关闭。未修复版复现旧提示残留。 [窗口对照](../logs/development/stable-4.8-inspector-resource-hover/README.md) |
+| 5.x 调试 · Native 工作线程 | Worker.execute 的多行任务保留任务内快照，不额外捕获提交者。已验证实际 XR 发布、六组普通存储回调及编辑器断点恢复。未验工作线程独立暂停与单步。[编译与调试证据](../logs/development/stable-4.8-worker-debug/README.md) |
 | XR VRS Metal rate map | 模拟 XR 接口经真实 Forward Mobile 路径交付格式与 RID。帧间同步更新时，safe 走主线程，separate 的设备分配、作者回调和释放均在独立渲染线程，双档包与 C# 逐帧一致。[双线程回调和画面证据](../logs/development/stable-4.8-xr-thread/README.md) 单渲染读者在查询中遇到另一个线程发布配置时，仍交付原快照的 RID。错格式、空 RID 及恢复均与 C# 一致。[并发发布与负对照](../logs/development/stable-4.8-xr-publication/README.md) 可选引擎修复 attachment 释放告警，Vulkan 和真机 XR 待验。 [双语窗口证据](../logs/development/stable-4.8-xr-vrs-metal/README.md) |
 | 多表面网格材质 | Metal Mobile、Forward+ 和 Compatibility／OpenGL 各六帧 Kotlin／C# 像素一致。覆盖清空后的材质回落、独立实例、相邻表面及 ImporterMesh 新旧产物。 [后台窗口与官方无头对照](../logs/development/stable-4.8-surface-material-gpu/README.md) |
 | 正式版全量无头回归 | 工具锁、原生门禁、双档导出及官方 .NET 对照均通过。Debug 和 Release 分别通过 65 与 65 项包内探针，官方 C# 共用 36 项通过。 [同批原始证据](../logs/development/stable-4.8-structured-text-dispatch/full-ci.json) |

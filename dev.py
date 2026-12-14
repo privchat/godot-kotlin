@@ -7291,6 +7291,12 @@ def verify_debugger_signed_ranges():
                   "debugger-signed-ranges", timeout=75).strip())
 
 
+def verify_worker_debug():
+    """Worker jobs must retain their own locals without capturing the submitting frame."""
+    print(execute([sys.executable, "-B", str(ROOT / "parity/check_worker_debug.py"), str(LOGS / "worker-debug")],
+                  "worker-debug", timeout=240).strip())
+
+
 def verify_debugger_try_continuations():
     """A complete source try stays inside its original argument, Elvis or short-circuit branch."""
     run_scene("try_continuation_probe", "try-continuation-probe", expected="TRY_CONTINUATION_RESULT failures=0")
@@ -15467,6 +15473,7 @@ def main():
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
         verify_debugger_lazy()
         verify_debugger_try_continuations()
+        verify_worker_debug()
         run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
         # The game paths run several hundred real frames (physics, animation, audio teardown, the 3D fall), so the
         # watchdog sits above them; the scene quits itself through probe_result.finish long before it.

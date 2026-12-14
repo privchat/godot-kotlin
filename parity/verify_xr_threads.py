@@ -100,9 +100,11 @@ def check_archive(directory):
             for tail in ("-codesign.log", "-export.log"):
                 require(official.read(tag + tail).strip().endswith(b"DEVELOPMENT_EXIT_CODE=0"), tag + tail)
         for path in ("binding/src/scripts/kotlin", "test-project/scripts"):
-            # Preserve the exact script digest from 0fa6bab30 for the earlier six-state run.
-            digest = ("ee14cdec4dae1fbfb6f74287ab442e4c9c9a234189d5677fc23d305b1334ddb0" if legacy else
-                      hashlib.sha256((root / path / "kotlin_xr_rate_map.kt").read_bytes()).hexdigest())
+            # Historical scripts at 0fa6bab30 and 407243910 predate the multiline worker regression.
+            digest = {
+                "stable-4.8-xr-thread": "ee14cdec4dae1fbfb6f74287ab442e4c9c9a234189d5677fc23d305b1334ddb0",
+                "stable-4.8-xr-publication": "b31cae58766a7291d783ff894b15eb5ce2844c5ddbd8e006c35e66b69cb3d4b4",
+            }.get(directory.name) or hashlib.sha256((root / path / "kotlin_xr_rate_map.kt").read_bytes()).hexdigest()
             for suffix in ("", "-release"):
                 require(json.loads(official.read(f"deployment{suffix}.json"))["scripts"]["kotlin_xr_rate_map.kt"] == digest, path)
     print(f"Verified 2 render modes, {8 * len(steps)} XR captures, both exports, 130 packaged probes and 9 JVM refusals")

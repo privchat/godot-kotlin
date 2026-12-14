@@ -627,6 +627,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol beginDirectMethod;
         private final IrSimpleFunctionSymbol beginMemberOperator;
         private final IrSimpleFunctionSymbol inMemberOperator;
+        private final Set<IrFunction> workerJobs = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        private IrFunction workerJob;
         private final Map<IrFunction, IrVariable> storedCallbackOwners = new IdentityHashMap<>();
         private final Set<IrFile> scriptFiles;
         private final IrFileEntry entry;
@@ -737,6 +739,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrStatement visitFunction(IrFunction function) {
             var body = function.getBody();
             if (body == null) return function;
+            var enclosingJob = workerJob;
+            if (workerJobs.remove(function)) workerJob = function;
             var enclosingScope = scope;
             var enclosingFrame = frameFunction;
             var enclosingNamedLocal = namedLocalBody;
@@ -824,7 +828,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             // The saved runtime state belongs to this synchronous call's stack frame.
             // A suspendable callback may yield without executing finally.
-            boolean scopedStoredLambda = !insidePropertyAccessor && !inlineFrameBodies.contains(function) &&
+            boolean scopedStoredLambda = function != workerJob && !insidePropertyAccessor && !inlineFrameBodies.contains(function) &&
                 enclosingScope != null && enclosingFrame != null && function instanceof IrSimpleFunction local &&
                 !local.isSuspend() && local.getVisibility() == DescriptorVisibilities.LOCAL &&
                 local.getOrigin() == IrDeclarationOrigin.Companion.getLOCAL_FUNCTION_FOR_LAMBDA() &&
@@ -852,6 +856,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (ownOperatorToken != null && body instanceof IrBlockBody block)
                     wrapOwnedBody(block, ownOperatorToken, ownOperatorToken.getStartOffset(), block.getEndOffset());
             } finally {
+                workerJob = enclosingJob;
                 scopedCallbackBlock = enclosingResult;
                 collectionComponents = enclosingComponents;
                 hiddenInlineBindings = enclosingHiddenBindings;
@@ -2030,7 +2035,46 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 type.equals(types.getShortType());
         }
 
+        // Kotlin/Native lowers Worker.execute's job to an unbound function.
+        // The producer may capture, but a job must never inherit the caller's
+        // frame token or references added by the source-level snapshot pass.
+        private void filterWorkerSnapshot(IrCall call) {
+            if (!isNamedCall(call, "godot.binding.ScriptBreaks.line", 4)) return;
+            var location = site(call.getStartOffset());
+            var args = call.getArguments();
+            if (location == null || !splitOperators.statementHookLines().get(location.line()) ||
+                !(args.get(1) instanceof IrConst line) || !Integer.valueOf(location.line() + 1).equals(line.getValue()) ||
+                !(args.get(2) instanceof IrConst path) || !source.equals(path.getValue()) ||
+                !(args.get(3) instanceof IrCall array) || !isNamedCall(array, "kotlin.arrayOf", 1) ||
+                !(array.getArguments().get(0) instanceof IrVararg entries)) return;
+            var elements = entries.getElements();
+            if (elements.size() % 2 != 0) return;
+            var retained = new ArrayList<IrVarargElement>();
+            for (int i = 0; i < elements.size(); i += 2) {
+                if (!(elements.get(i) instanceof IrConst key) || !(key.getValue() instanceof String) ||
+                    !(elements.get(i + 1) instanceof IrExpression value)) return;
+                if (primitiveEqualityOperand(value) instanceof IrGetValue read) {
+                    IrDeclaration owner = read.getSymbol().getOwner();
+                    while (owner != workerJob && owner.getParent() instanceof IrDeclaration parent) owner = parent;
+                    if (owner != workerJob) continue;
+                } else if (!(value instanceof IrConst)) return;
+                retained.add(key);
+                retained.add(value);
+            }
+            if (retained.size() != elements.size()) {
+                array.getArguments().set(0, BuildersKt.IrVarargImpl(entries.getStartOffset(), entries.getEndOffset(),
+                    entries.getType(), entries.getVarargElementType(), retained));
+            }
+        }
+
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
+            if (expression instanceof IrCall candidate) {
+                if (workerJob != null) filterWorkerSnapshot(candidate);
+                if (candidate.getSymbol().getOwner().getName().asString().equals("execute") &&
+                    isNamedCall(candidate, "kotlin.native.concurrent.Worker.execute", 4) &&
+                    candidate.getArguments().get(3) instanceof IrFunctionExpression job)
+                    workerJobs.add(job.getFunction());
+            }
             if ((insidePropertyAccessor || insideMemberOperator) && expression instanceof IrCall call) {
                 var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
                 // A statement stop belongs to its proven accessor frame.
