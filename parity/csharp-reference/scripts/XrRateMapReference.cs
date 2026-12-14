@@ -22,6 +22,20 @@ public partial class XrRateMapReference : XRInterfaceExtension
     }
 
     private Offer current = new(default, default);
+    // One render reader. A rejected query may have no matching handoff.
+    private Offer sampled, replacement, previous;
+
+    public void publish_on_query(long formatCode, Rid offered)
+    {
+        Volatile.Write(ref previous, null);
+        Volatile.Write(ref replacement, new Offer((VrsTextureFormat)formatCode, offered));
+    }
+
+    public long paired_handoffs()
+    {
+        var prior = Volatile.Read(ref previous);
+        return prior == null ? -1 : Interlocked.Read(ref prior.Handoffs);
+    }
 
     public override StringName _GetName() => new("CSharp XR rate map");
     public override uint _GetCapabilities() => 0;
@@ -33,13 +47,24 @@ public partial class XrRateMapReference : XRInterfaceExtension
     public override VrsTextureFormat _GetVrsTextureFormat()
     {
         var offer = Volatile.Read(ref current);
+        Volatile.Write(ref sampled, offer);
+        var next = Interlocked.Exchange(ref replacement, null);
+        if (next != null)
+        {
+            // Test-only writer. It never calls Godot or releases a RID.
+            var writer = new Thread(() => Volatile.Write(ref current, next));
+            writer.Start();
+            writer.Join();
+            if (ReferenceEquals(next, Volatile.Read(ref current)))
+                Volatile.Write(ref previous, offer);
+        }
         offer.Record(ref offer.Queries);
         return offer.Format;
     }
 
     public override Rid _GetVrsTexture()
     {
-        var offer = Volatile.Read(ref current);
+        var offer = Interlocked.Exchange(ref sampled, null) ?? Volatile.Read(ref current);
         offer.Record(ref offer.Handoffs);
         return offer.Texture;
     }

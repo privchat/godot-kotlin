@@ -10,7 +10,7 @@ from zipfile import Path as ZipPath, ZipFile
 from PIL import Image
 
 from csharp_reference import unexpected_trace_difference
-from macos_video_reference import SCENE, SHADER_DEFAULT_PIXELS, outcome
+from macos_video_reference import XR_ORIGINAL_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, outcome
 from media_products import BACKENDS, FRAMES, THREADS, scene_name
 from verify_interactions import OBSERVED, require
 
@@ -84,7 +84,7 @@ def verify_pair(folder, method, thread, case, commit, *, steps=None, check_pixel
                     "--rendering-method " + method in raw and BACKENDS[method] in raw, str(folder))
         else:
             require("--headless" in raw and ".official." in version, str(folder))
-        result = replay(raw, folder / name, method, case, name.endswith("kotlin"), gpu)
+        result = replay(raw, folder / name, method, case, name.endswith("kotlin"), gpu, legacy_xr=steps == XR_ORIGINAL_FRAMES)
         require(result == runs[name] and result["passed"], (str(folder), name))
     for lang, official in (("kotlin", "official_kotlin"), ("csharp", "official")):
         require(runs[lang]["behavior"] == runs[official]["behavior"], (lang, case))
@@ -98,12 +98,12 @@ def verify_pair(folder, method, thread, case, commit, *, steps=None, check_pixel
     return ref
 
 
-def replay(raw, folder, method, case, kotlin, gpu=True):
+def replay(raw, folder, method, case, kotlin, gpu=True, *, legacy_xr=False):
     gl = method == "gl_compatibility"
     if case == "volume-texture" and gpu:
         require(re.findall(r"VOLUME_UPLOAD_SYNC round=(\d+) pending_before=\d+ released_after=true", raw)
                 == ["0", "2"], str(folder))
-    return outcome(0, raw, gpu=gpu, kotlin=kotlin, case=case, shot_dir=folder,
+    return outcome(0, raw, gpu=gpu, kotlin=kotlin, case=case, shot_dir=folder, legacy_xr=legacy_xr,
                    device_key="opengl_device" if gl else "metal_device",
                    device_prefix="OpenGL API " if gl else "Metal ")
 
@@ -112,7 +112,7 @@ def clean(scene):
     return dict(arm64=True, callables_balanced=True, cleanup=CLEAN, failures=0, platform="macOS", scene=scene)
 
 
-def verify_apps(apps, products, ref):
+def verify_apps(apps, products, ref, *, legacy_xr=False):
     method, thread, case = (ref[k] for k in ("renderer", "render_thread", "case"))
     key = method + "-" + thread
     scene = scene_name(case)
@@ -130,7 +130,7 @@ def verify_apps(apps, products, ref):
                 and f"PROBE_CLEANUP scene={scene} failures=0" in output
                 and json.loads((apps / (name + "-probe-result.json")).read_text()) == clean(scene), name)
         raw = output + "\n" + (apps / (name + "-app-stderr.log")).read_text() + "\n" + launcher
-        measured = replay(raw, apps / name, method, case, True)
+        measured = replay(raw, apps / name, method, case, True, legacy_xr=legacy_xr)
         recorded = product["media"][case][key]
         require(measured["passed"] and all(recorded[k] == v for k, v in measured.items())
                 and measured["behavior"] == ref["runs"]["kotlin"]["behavior"]

@@ -8,7 +8,7 @@ from zipfile import Path as ZipPath, ZipFile
 
 from PIL import Image
 
-from macos_video_reference import ANIMATION_BLANK_PIXELS
+from macos_video_reference import ANIMATION_BLANK_PIXELS, XR_ORIGINAL_FRAMES
 from media_products import BACKENDS, RENDER_FRAMES, THREADS, scene_name, supported
 from verify_interactions import OBSERVED, require
 from verify_media_matrix import clean, verify_apps, verify_pair
@@ -52,6 +52,7 @@ def sample(case, step, data, digest):
 
 
 def verify(directory):
+    archived_frames = {**RENDER_FRAMES, "xr-vrs-metal": XR_ORIGINAL_FRAMES}
     lock = json.loads((Path(__file__).resolve().parents[1] / "tools.lock.json").read_text())
     inputs = json.loads((directory.parent / "stable-4.8-shortcut-context/inputs.json").read_text())
     with ZipFile(directory / "pairs.zip") as pairs, ZipFile(directory / "apps.zip") as apps, \
@@ -77,7 +78,7 @@ def verify(directory):
             raw = router.read("routed/" + case + "-staged.log").decode()
             require("instances_alive=1" in raw and "script_refs_held=1" in raw and raw.strip().endswith("[exit 1]"), case)
         count = frames = 0
-        for case, steps in RENDER_FRAMES.items():
+        for case, steps in archived_frames.items():
             scene = scene_name(case)
             for name, code in (("staged", 0), ("reject", 1)):
                 base = f"headless/{case}-{name}"
@@ -96,7 +97,7 @@ def verify(directory):
                                       steps=steps, check_pixels=sample)
                     require(ref["kotlin_dylib_sha256"] == products["debug"]["deployed_sha256"], case)
                     require(all(ref["binary_sha256"][lang] == sha for lang, sha in inputs["editors"].items()), case)
-                    verify_apps(ZipPath(apps), products, ref)
+                    verify_apps(ZipPath(apps), products, ref, legacy_xr=case == "xr-vrs-metal")
                     frames += 4 * len(steps)
                     count += 1
         require((count, frames) == (17, 480), (count, frames))

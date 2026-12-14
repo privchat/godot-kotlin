@@ -114,6 +114,22 @@ func exercise_renderer(adapter: XRInterfaceExtension, rd: RenderingDevice) -> vo
 		require(adapter.call("format_calls") > 0 and adapter.call("texture_calls") > 0, "variable rate callback")
 		require(half_rate != baseline, "variable rate map did not affect pixels")
 
+		# While the device is reading a valid format, a second thread replaces
+		# the offer with an incompatible one. Only the next query may see it.
+		# Both native maps remain alive until the viewport has been detached.
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
+		adapter.call("publish_on_query", XRInterface.XR_VRS_TEXTURE_FORMAT_FRAGMENT_DENSITY_MAP, uniform)
+		var after := await capture("after-publication")
+		var paired: int = adapter.call("paired_handoffs")
+		var declined_calls: int = adapter.call("texture_calls")
+		var queried: bool = adapter.call("format_calls") > 0 and adapter.call("callback_thread") == allocation_thread
+		require(paired == 1 and declined_calls == 0 and queried and after == baseline, "torn rate map publication")
+		print("XR_VRS_PUBLICATION paired=", paired, " declined_calls=", declined_calls,
+			" queried=", queried, " fallback=", after == baseline)
+		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, variable)
+		var recovered := await capture("recovered")
+		require(recovered == half_rate and adapter.call("texture_calls") > 0, "stale rate map after refusal")
+
 		adapter.call("configure_rate_map", XRInterface.XR_VRS_TEXTURE_FORMAT_RASTERIZATION_RATE_MAP, RID())
 		var invalid := await capture("empty")
 		check_callback(adapter, true)

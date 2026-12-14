@@ -6,7 +6,7 @@ import re
 import sys
 from zipfile import Path as ZipPath, ZipFile
 
-from macos_video_reference import XR_RATE_MAP_FRAMES, xr_threads
+from macos_video_reference import XR_ORIGINAL_FRAMES, XR_RATE_MAP_FRAMES, xr_threads
 from verify_interactions import OBSERVED, require
 from verify_media_matrix import clean, verify_apps, verify_pair
 from verify_render_panels import sample
@@ -16,6 +16,8 @@ def check_archive(directory):
     root = Path(__file__).resolve().parents[1]
     lock = json.loads((root / "tools.lock.json").read_text())
     case = "xr-vrs-metal"
+    legacy = directory.name == "stable-4.8-xr-thread"
+    steps = XR_ORIGINAL_FRAMES if legacy else XR_RATE_MAP_FRAMES
     inputs = json.loads((directory.parent / "stable-4.8-shortcut-context/inputs.json").read_text())
     with ZipFile(directory / "windows.zip") as windows, ZipFile(directory / "products.zip") as official:
         base = ZipPath(windows)
@@ -30,11 +32,11 @@ def check_archive(directory):
             name = "mobile-" + thread
             folder = base / "refs" / name / case
             ref = verify_pair(folder, "mobile", thread, case, lock["engine_commit"][:9],
-                              steps=XR_RATE_MAP_FRAMES, check_pixels=sample)
+                              steps=steps, check_pixels=sample)
             require(ref["kotlin_dylib_sha256"] == products["debug"]["deployed_sha256"], thread)
             for lang, digest in inputs["editors"].items():
                 require(ref["binary_sha256"][lang] == digest and xr_threads((folder / (lang + ".log")).read_text(), thread), lang)
-            verify_apps(apps, products, ref)
+            verify_apps(apps, products, ref, legacy_xr=legacy)
             for variant in products:
                 prefix = f"{variant}-{case}-{name}"
                 output = (apps / (prefix + "-app.log")).read_text()
@@ -45,6 +47,28 @@ def check_archive(directory):
             if signature is not None:
                 require(images == signature, "cross-thread images")
             signature = images
+        if not legacy:
+            # Re-reading the current offer gives the same settled images but
+            # hands the device a RID from an incompatible publication.
+            mutant = json.loads(windows.read("negative/result.json"))
+            log = windows.read("negative/csharp.log").decode()
+            require(not mutant["passed"] and mutant["render_thread"] == "separate"
+                    and mutant["binary_sha256"] == ref["binary_sha256"]
+                    and mutant["kotlin_dylib_sha256"] == ref["kotlin_dylib_sha256"]
+                    and mutant["runs"]["csharp"]["exit"] == 1
+                    and "XR_VRS_FAILURE torn rate map publication" in log
+                    and "XR_VRS_PUBLICATION paired=0 declined_calls=1 queried=true fallback=true" in log
+                    and log.strip().endswith("[exit 1]"), "missing regression control")
+            for step, hashes in signature.items():
+                data = windows.read(f"negative/csharp/{step}.png")
+                require(hashlib.sha256(data).hexdigest() == hashes["png"], step)
+            for variant in ("build", "build-release"):
+                require(official.read(variant + ".log").rstrip().endswith(b"DEVELOPMENT_EXIT_CODE=0"), variant)
+            for status, rc in (("staged", 0), ("reject", 1)):
+                base = f"router/{case}-{status}"
+                require(windows.read(base + ".log").decode().strip().endswith(f"[exit {rc}]")
+                        and json.loads(windows.read(base + ".json")) ==
+                        dict(clean("xr_vrs_metal_probe"), failures=rc), base)
         native = json.loads(official.read("native-only.json"))
         require(set(native["linked"]) == set(products) and len(native) == 11, "native-only")
         for key in native.keys() - {"linked"}:
@@ -76,10 +100,12 @@ def check_archive(directory):
             for tail in ("-codesign.log", "-export.log"):
                 require(official.read(tag + tail).strip().endswith(b"DEVELOPMENT_EXIT_CODE=0"), tag + tail)
         for path in ("binding/src/scripts/kotlin", "test-project/scripts"):
-            digest = hashlib.sha256((root / path / "kotlin_xr_rate_map.kt").read_bytes()).hexdigest()
+            # Preserve the exact script digest from 0fa6bab30 for the earlier six-state run.
+            digest = ("ee14cdec4dae1fbfb6f74287ab442e4c9c9a234189d5677fc23d305b1334ddb0" if legacy else
+                      hashlib.sha256((root / path / "kotlin_xr_rate_map.kt").read_bytes()).hexdigest())
             for suffix in ("", "-release"):
                 require(json.loads(official.read(f"deployment{suffix}.json"))["scripts"]["kotlin_xr_rate_map.kt"] == digest, path)
-    print("Verified 2 render modes, 48 XR captures, both exports, 130 packaged probes and 9 JVM refusals")
+    print(f"Verified 2 render modes, {8 * len(steps)} XR captures, both exports, 130 packaged probes and 9 JVM refusals")
 
 
 if __name__ == "__main__":
