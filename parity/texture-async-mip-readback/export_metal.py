@@ -155,9 +155,9 @@ def pending_rows(text, variant=None, backend="metal"):
     return rows
 
 
-def check(text, variant, mode, backend="metal"):
+def check(text, variant, mode, backend="metal", *, archived=True):
     enabled = mode != "disabled"
-    rows = verify(text, enabled, mode == "separate", backend=backend)
+    rows = verify(text, enabled, mode == "separate", backend=backend, archived=archived)
     lines = text.splitlines()
     if lines.count("PACKAGED mode=" + variant) != 1 or "[exit 0]" not in lines:
         raise ValueError("template mode or exit mismatch")
@@ -234,7 +234,7 @@ def main():
                 if case.startswith("pending-"):
                     print(key, pending_rows(text, variant, backend))
                     continue
-                checked = check(text, variant, mode, backend)
+                checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
                     verify_staged(text, checked)
                 print(key, len(checked))

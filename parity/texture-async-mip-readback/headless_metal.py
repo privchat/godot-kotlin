@@ -18,7 +18,7 @@ def verify_staged(text, rows):
         raise ValueError("staged mip-chain checks missing or out of order")
 
 
-def verify(text, enabled, separate=False, original=False, backend="metal"):
+def verify(text, enabled, separate=False, original=False, backend="metal", *, archived=True):
     lines = text.splitlines()
     markers = [s for s in lines if s.startswith("HEADLESS_LOCAL_")]
     notice = "WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature."
@@ -36,10 +36,13 @@ def verify(text, enabled, separate=False, original=False, backend="metal"):
     if len(markers) != 1 or not markers[0].startswith(f"HEADLESS_LOCAL_{backend.upper()} device= Apple "):
         raise ValueError(f"missing {backend} hardware")
     verdict = "TEXTURE_MIPS_RESULT passed=true expected_bug=" + str(original).lower()
-    if not valid_rows(rows, original) or lines.count(verdict) != 1:
+    if not valid_rows(rows, original, archived=archived) or lines.count(verdict) != 1:
         raise ValueError("texture data or cleanup mismatch")
     sizes = [row.split()[2] for row in rows]
-    if sizes != [f"bytes={n}" for n in (340, 224, 224, 64, 584, 9308, 144)]:
+    lengths = [340, 224, 224, 64, 584, 9308, 144]
+    if not archived:
+        lengths.extend([4, 128, 4980, 350548, 144, 368])
+    if sizes != [f"bytes={n}" for n in lengths]:
         raise ValueError("wrong payload sizes")
     return rows
 
@@ -113,7 +116,7 @@ def main():
                 results[key] = dict(exit=p.returncode, sha256=sha256(engine), args=list(map(str, command)))
                 (logs / "runs.json").write_text(json.dumps(results, indent=2) + "\n")
                 p.check_returncode()
-                rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend)
+                rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend, archived=False)
                 if enabled and language == "kotlin":
                     verify_staged(p.stdout, rows)
                 if enabled:

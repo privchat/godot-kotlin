@@ -8,6 +8,12 @@ const CASES := [
 	["volume", Vector3i(9, 5, 3), 1, 4, false],
 	["multi_region", Vector3i(259, 7, 1), 2, 9, false],
 	["bc3", Vector3i(16, 4, 1), 2, 5, true],
+	["pixel", Vector3i(1, 1, 1), 1, 1, false],
+	["row", Vector3i(17, 1, 1), 1, 5, false],
+	["odd_square", Vector3i(31, 31, 1), 1, 5, false],
+	["tiled", Vector3i(257, 256, 1), 1, 9, false],
+	["bc3_column", Vector3i(4, 16, 1), 1, 5, true],
+	["bc3_square", Vector3i(16, 16, 1), 1, 5, true],
 ]
 
 
@@ -46,7 +52,7 @@ func run(root: Window, fixture: String) -> bool:
 		format.depth = size.z
 		format.array_layers = layers
 		format.mipmaps = levels
-		format.texture_type = RenderingDevice.TEXTURE_TYPE_3D if size.z > 1 else RenderingDevice.TEXTURE_TYPE_2D_ARRAY
+		format.texture_type = RenderingDevice.TEXTURE_TYPE_3D if size.z > 1 else (RenderingDevice.TEXTURE_TYPE_2D_ARRAY if layers > 1 else RenderingDevice.TEXTURE_TYPE_2D)
 		format.format = RenderingDevice.DATA_FORMAT_BC3_UNORM_BLOCK if bc3 else RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
 		format.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
 		var initial := _mip_payload(size, levels, bc3, 17)
@@ -54,7 +60,7 @@ func run(root: Window, fixture: String) -> bool:
 		var updated := _mip_payload(size, levels, bc3, 193)
 		var status: String = host.call("texture_round", format, RDTextureView.new(), initial, second, updated)
 		print("TEXTURE_MIPS ", row[0], " ", status)
-		var async_good: bool = not expected_bug or row[0] == "square"
+		var async_good: bool = not expected_bug or (size.x >> (levels - 1) > 0 and size.y >> (levels - 1) > 0)
 		var expected := "bytes=%d sync=true async=%s updated_sync=true updated_async=%s snapshots=true uint_refused=true rid_freed=true device_closed=true" % [
 			initial.size(), str(async_good), str(async_good),
 		]

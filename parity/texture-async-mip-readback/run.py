@@ -18,7 +18,9 @@ from macos_video_reference import BAD_OUTPUT, version
 HERE = Path(__file__).resolve().parent
 KOTLIN = "kotlin_texture_mip_readback.kt"
 CSHARP = "TextureMipReadbackReference.cs"
-CASES = ("square", "wide", "tall", "thin", "volume", "multi_region", "bc3")
+ARCHIVED_CASES = ("square", "wide", "tall", "thin", "volume", "multi_region", "bc3")
+CASES = ARCHIVED_CASES + ("pixel", "row", "odd_square", "tiled", "bc3_column", "bc3_square")
+CORRECT_BEFORE_FIX = {"square", "pixel", "odd_square", "tiled", "bc3_square"}
 MIP_ROW = re.compile(r"^TEXTURE_MIPS (\w+) bytes=(\d+) sync=true async=(true|false) updated_sync=true "
                      r"updated_async=(true|false) snapshots=true uint_refused=true rid_freed=true "
                      r"device_closed=true$")
@@ -50,12 +52,12 @@ def stage(scratch, resources):
     return projects
 
 
-def valid_rows(traces, original):
+def valid_rows(traces, original, *, archived=False):
     matches = [MIP_ROW.fullmatch(trace) for trace in traces]
-    if not all(matches) or tuple(match[1] for match in matches) != CASES:
+    if not all(matches) or tuple(match[1] for match in matches) != (ARCHIVED_CASES if archived else CASES):
         return False
     for match in matches:
-        expected = str(not original or match[1] == "square").lower()
+        expected = str(not original or match[1] in CORRECT_BEFORE_FIX).lower()
         if (match[3], match[4]) != (expected, expected):
             return False
     return True
@@ -111,7 +113,8 @@ def main():
                 binary = mono / "MacOS/Godot"
             for method, renderer in (("mobile", "Forward Mobile"), ("forward_plus", "Forward+")):
                 name = f"{kind}-{method}"
-                command = [watcher, "45", binary, "--path", projects[language], "--disable-crash-handler",
+                # The expanded 350548-byte round takes ~55 s in an arm64 Debug build.
+                command = [watcher, "90", binary, "--path", projects[language], "--disable-crash-handler",
                            "--rendering-method", method, "--rendering-driver", "metal", "--audio-driver", "Dummy",
                            "--resolution", "160x90", "--script", "res://probe.gd"]
                 if original:
@@ -119,7 +122,7 @@ def main():
                 if not original:
                     command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
                 for attempt in range(3):
-                    code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
+                    code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
                     window = OBSERVATION.search(output)
                     traces = prefixed(output, "TEXTURE_MIPS ")
                     expected = f"TEXTURE_MIPS_RESULT passed=true expected_bug={str(original).lower()}"
