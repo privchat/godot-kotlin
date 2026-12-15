@@ -5313,7 +5313,7 @@ val debugFieldConversions = mapOf(
  * ([DELEGATED_DEBUG_TYPE]). Nothing here refuses — a plain field stays outside the subset's rules — it only decides
  * which row the field gets.
  */
-fun readDebugField(c: Cursor): DebugField? {
+fun readDebugField(c: Cursor, computed: Boolean): DebugField? {
     val keyword = c.toks[c.pos]
     var index = c.pos + 1
     if (index >= c.end || c.toks[index].kind != TokKind.ID) return null
@@ -5364,9 +5364,8 @@ fun readDebugField(c: Cursor): DebugField? {
         return DebugField(name, LAZY_DEBUG_TYPE, keyword.line)
     }
     // A computed getter can mutate game state while the debugger enumerates members.
-    if (type != null && index + 1 < c.end && c.toks[index].text == "get" &&
-        c.toks[index + 1].text == "(" && type.removeSuffix("?") !in debugFieldConversions &&
-        debugExportShape(type) == null) return DebugField(name, COMPUTED_DEBUG_TYPE, keyword.line)
+    if (computed && (type != null || c.at(2)?.text in setOf("=", "get", "@")))
+        return DebugField(name, COMPUTED_DEBUG_TYPE, keyword.line)
     if (type == null) {
         if (index >= c.end || c.toks[index].kind != TokKind.PUNCT || c.toks[index].text != "=") return null
         val literal = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end } ?: return null
@@ -6252,16 +6251,31 @@ class Cursor(
     }
 
     /** Skips a whole declaration the parser decided not to read: a helper, a nested type, a refused member. */
-    fun skipMember() {
+    fun skipMember(plainProperty: Boolean = false): Boolean {
+        var computed = false
         while (!atEnd) {
-            val token = toks[pos]
-            if (token.kind == TokKind.PUNCT && (token.text == "{" || token.text == "(" || token.text == "[")) {
+            if (isPunct("{") || isPunct("(") || isPunct("[")) {
                 skipGroup()
                 continue
             }
-            if (startsDeclaration()) return
+            if (plainProperty && isPunct("@")) {
+                // Only consume annotations belonging to an accessor, never the next field's @Export.
+                val start = pos
+                readAnnotations(this, strict = false)
+                while (word() in modifierWords) pos++
+                if (word() !in setOf("get", "set") || at(1)?.text != "(") {
+                    pos = start
+                    break
+                }
+            }
+            if (startsDeclaration()) break
+            if (plainProperty && word() == "get" && at(-1)?.text !in setOf(".", "?.", "=") &&
+                at(1)?.text == "(" && at(2)?.text == ")" && at(3)?.text in setOf("{", "=")) {
+                computed = true
+            }
             pos++
         }
+        return computed
     }
 
     /** Reads the group text of an annotation's argument list, bounded by the token indices it recorded. */
@@ -8851,10 +8865,15 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     // A plain field never crosses the boundary, so only `@Export` properties are type-constrained.
                     // Matrix 5.5 — a public scalar one still gets a read-only debugger member row.
                     // P5-114 — a `lateinit` field is left out: reading it before assignment throws.
+                    val start = body.pos
+                    body.pos++
+                    val computed = body.skipMember(plainProperty = true)
+                    val next = body.pos
+                    body.pos = start
                     val listable = "lateinit" !in modifiers
                     if (!listable) Unit
-                    else if (visibility == null) readDebugField(body)?.let { debugFields.add(it) }
-                    else if (visibility == "private" || visibility == "protected") readDebugField(body)?.let { field ->
+                    else if (visibility == null) readDebugField(body, computed)?.let { debugFields.add(it) }
+                    else if (visibility == "private" || visibility == "protected") readDebugField(body, computed)?.let { field ->
                         // Matrix 5.5 — named after the class too, so a parent's and a child's private `x` stay apart.
                         val accessor = "kotlinDebug_${shape.className}_${field.name}"
                         debugFields.add(DebugField(field.name, field.type, field.line, accessor))
@@ -8863,8 +8882,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         if (field.type != COMPUTED_DEBUG_TYPE) privateDebugEdits.getOrPut(fileName) { mutableListOf() }
                             .add(SourceEdit(file.tokens[shape.bodyEnd].start, 0, "internal fun $accessor()$result = ${field.name}; "))
                     }
-                    body.pos++
-                    body.skipMember()
+                    body.pos = next
                     continue
                 }
                 if (visibility != null) {

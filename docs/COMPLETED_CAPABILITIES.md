@@ -2,6 +2,7 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 调试器成员读取**。对已测的非导出计算属性，调试器展示占位符，避免额外执行 getter。覆盖初始化器、推断类型、访问器注解、嵌套内联调用、正常返回和抛错。[三层栈、36 项回归和双档各 65 个包内场景](../logs/development/stable-4.8-computed-members/README.md)
 - **4.8-stable · 脚本对象属性**。文件私有泛型动态字段可通过编译。普通与内联成员属性、成员扩展支持查看脚本对象的类型标签或空值并单步。已验证显式动态类型紧接 getter 时枚举成员不额外执行 getter。[编译反例及 36 个停点](../logs/development/stable-4.8-script-accessors/README.md)
 
 - **4.8-stable · 直接泛型参数**。私有成员算术扩展支持直接传入 T、可空参数和内联 reified 就地赋值。数值保留实际值，普通对象仅显示类名标签。[34 组专项与旧版反例](../logs/development/stable-4.8-direct-generic/README.md)

@@ -1747,16 +1747,15 @@ def property_accessor_transfer_continuations(source):
         ],
         "present_locals": {entry: ["getterLocal"], returned: ["getterLocal"],
                            thrown: ["getterLocal"], resumed: ["callerLocal"]},
-        # Godot requests members at each stop. Reading this getter once while
-        # inspecting adds "ag" or "at", without taking another breakpoint.
-        "results": ["33:7:33:agaaggagr", "-1:7:33:ataattatr"],
+        # Only the authored read may execute the getter, even on the throwing path.
+        "results": ["33:7:33:agr", "-1:7:33:atr"],
     }
     expected = [
         ([STORE, line, function if line == resumed else getter_name],
-         {"transferAccessorTrace": trace, "getterLocal": None if line == resumed else 31,
-          "callerLocal": 7 if line == resumed else None})
-        for line, trace in ((entry, ""), (returned, "aga"), (resumed, "agaagg"),
-                            (entry, ""), (thrown, "ata"), (resumed, "ataatt"))
+         {"transferAccessorTrace": trace, "transferAccessor": "<computed property>",
+          "getterLocal": None if line == resumed else 31, "callerLocal": 7 if line == resumed else None})
+        for line, trace in ((entry, ""), (returned, "a"), (resumed, "ag"),
+                            (entry, ""), (thrown, "a"), (resumed, "at"))
     ]
     return fixture, expected
 
