@@ -17,7 +17,8 @@ func frames(count: int) -> void:
 		await get_tree().process_frame
 
 func look(code: CodeEdit, source: String, expected_file: String, expected_line: String) -> Dictionary:
-	code.text = source
+	if code.text != source:
+		code.text = source
 	code.set_caret_line(0)
 	var row := source.left(source.find(LABEL)).count("\n")
 	code.symbol_lookup.emit(LABEL, row, code.get_line(row).find(LABEL) + 1)
@@ -67,6 +68,10 @@ func run() -> void:
 """
 	var wide_type := "holder: proof.tryreceiver.FallbackHolder?"
 	var cases := [
+		["inherited", PREFIX + regular.replace("PreferredHolder?", "SpecificHolder?"), NARROW, PREFERRED],
+		["inherited_wide", PREFIX + regular.replace("PreferredHolder?", "WideHolder?"), BROAD, FALLBACK],
+		["inherited_when", PREFIX + subject.replace("PreferredHolder?", "SpecificHolder?"), NARROW, PREFERRED],
+		["inherited_qualified", PREFIX + subject.replace("PreferredHolder?", "proof.tryreceiver.WideHolder?"), BROAD, FALLBACK],
 		["body", PREFIX + regular, NARROW, PREFERRED],
 		["qualified_body", PREFIX + regular.replace("holder: PreferredHolder?", wide_type), BROAD, FALLBACK],
 		["declared_when", PREFIX + subject, NARROW, PREFERRED],
@@ -81,6 +86,48 @@ func run() -> void:
 			" line=", result.line.c_escape())
 		exact += int(result.exact)
 		preserved = preserved and result.intact and CALLER in scripts.get_unsaved_files()
+	# Change only the second tab between identical lookups. A disk read or stale
+	# cache would select the narrow overload for both requests.
+	const DEP := "res://scripts/chain_middle.kt"
+	EditorInterface.edit_script(load(DEP), 1, 0, false)
+	await frames(10)
+	var dependency := scripts.get_current_editor().get_base_editor() as CodeEdit
+	if dependency == null or dependency == code or scripts.get_current_script().resource_path != DEP:
+		print("WHEN_ELVIS_NAVIGATION_SETUP dependency_missing=true")
+		get_tree().quit(1)
+		return
+	var disk := dependency.text
+	var same_caller := PREFIX + subject.replace("PreferredHolder?", "SpecificHolder?")
+	EditorInterface.edit_script(load(CALLER), 1, 0, false)
+	await frames(8)
+	code.text = same_caller
+	code.set_caret_line(0)
+	var revision := code.get_version()
+	for wide in [true, false]:
+		var changed := "\n\n" + (disk.replace("PreferredTarget", "FallbackBase") if wide else disk)
+		dependency.text = changed
+		if wide:
+			# Supersede an unresolved wide lookup without touching the caller.
+			var row := same_caller.left(same_caller.find(LABEL)).count("\n")
+			code.symbol_lookup.emit(LABEL, row, code.get_line(row).find(LABEL) + 1)
+			dependency.text = "\n" + disk
+			var latest := await look(code, same_caller, NARROW, PREFERRED)
+			var stable: bool = latest.intact and code.get_version() == revision and dependency.text == "\n" + disk
+			print("WHEN_ELVIS_NAVIGATION_CASE case=superseded exact=", latest.exact,
+				" refused=", latest.refused, " preserved=", stable, " target=", latest.path, " line=", latest.line.c_escape())
+			exact += int(latest.exact)
+			preserved = preserved and stable
+			dependency.text = changed
+		var result := await look(code, same_caller, BROAD if wide else NARROW, FALLBACK if wide else PREFERRED)
+		var intact: bool = result.intact and code.get_version() == revision and dependency.text == changed and DEP in scripts.get_unsaved_files() and CALLER in scripts.get_unsaved_files()
+		print("WHEN_ELVIS_NAVIGATION_CASE case=dirty_", "wide" if wide else "narrow", " exact=", result.exact,
+			" refused=", result.refused, " preserved=", intact, " target=", result.path, " line=", result.line.c_escape())
+		exact += int(result.exact)
+		preserved = preserved and intact
+	dependency.text = disk
+	dependency.tag_saved_version()
+	preserved = scripts.close_file(DEP) == OK and preserved
+	await frames(5)
 	var over_budget := DirAccess.get_files_at("res://scripts").size() > 768
 	var omitted_refused := false
 	if over_budget:
@@ -89,7 +136,7 @@ func run() -> void:
 	code.tag_saved_version()
 	var closed := scripts.close_file(CALLER) == OK
 	await frames(4)
-	var passed := exact == cases.size() and (not over_budget or omitted_refused) and preserved and closed and DisplayServer.get_name() == "headless"
+	var passed := exact == cases.size() + 3 and (not over_budget or omitted_refused) and preserved and closed and DisplayServer.get_name() == "headless"
 	print("WHEN_ELVIS_NAVIGATION_RESULT exact=", exact, " fallback_refused=", omitted_refused,
 		" over_budget=", over_budget, " buffers_preserved=", preserved, " closed=", closed, " failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)

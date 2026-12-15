@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "profile": "small",
+      "passed": true,
+      "engine_exit": 0,
+      "engine_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "native_sha256": "ed3566bdbf05a8a6e98885c22f2f24fdac4531121e73503980de3a5bc81fdf68",
+      "compiler_jar_sha256": "a086936ee4b4e073d4a4884a17e146f10a9172f75a092e4a1da7ac1f6b312ab8",
+      "disk_preserved": true,
+      "source_count": 10,
+      "trace": [
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited_when exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited_qualified exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=body exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=qualified_body exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=declared_when exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=qualified_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=superseded exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=dirty_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=dirty_narrow exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_RESULT exact=11 fallback_refused=false over_budget=false buffers_preserved=true closed=true failures=0"
+      ],
+      "log": "small.engine.log"
+    },
+    {
+      "profile": "large",
+      "passed": true,
+      "engine_exit": 0,
+      "engine_sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "native_sha256": "ed3566bdbf05a8a6e98885c22f2f24fdac4531121e73503980de3a5bc81fdf68",
+      "compiler_jar_sha256": "a086936ee4b4e073d4a4884a17e146f10a9172f75a092e4a1da7ac1f6b312ab8",
+      "disk_preserved": true,
+      "source_count": 790,
+      "trace": [
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited_when exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=inherited_qualified exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=body exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=qualified_body exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=declared_when exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=qualified_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=superseded exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_CASE case=dirty_wide exact=true refused=false preserved=true target=res://scripts/ATryBroadAim.kt line=fun FallbackBase.aimPoint(value: Int): Int = 0",
+        "WHEN_ELVIS_NAVIGATION_CASE case=dirty_narrow exact=true refused=false preserved=true target=res://scripts/ZTryNarrowAim.kt line=fun PreferredTarget.aimPoint(value: Int): Int = value",
+        "WHEN_ELVIS_NAVIGATION_OMITTED refused=true preserved=true",
+        "WHEN_ELVIS_NAVIGATION_RESULT exact=11 fallback_refused=true over_budget=true buffers_preserved=true closed=true failures=0"
+      ],
+      "log": "large.engine.log"
+    }
+  ]
+}

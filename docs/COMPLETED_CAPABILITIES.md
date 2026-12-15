@@ -2,6 +2,7 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · 未保存依赖导航**。可从两层泛型继承的属性解析同名扩展，依赖标签的类型变化可切换跳转目标。[真实 CodeEdit 验收](../logs/development/stable-4.8-generic-tabs/README.md)
 - **4.8-stable · 无窗口 Vulkan**。可选 MoltenVK 构建完成 28 组编辑器读回，两档包与 Metal 及 C# 对照核对计算、纹理中转、重绘和退出。[记录与边界](../logs/development/stable-4.8-vulkan-local/README.md)
 - **4.8-stable · 局部设备退出**。可选 Metal 构建的读回示例在节点离树时同步未完成请求、释放纹理和设备，重入可再用。双语编辑器及 [Debug、Release 两档 Kotlin 包](../logs/development/stable-4.8-packed-exit/README.md)另验带请求退出场景树。[证据](../logs/development/stable-4.8-device-exit/README.md)
 - **4.8-stable · 异步纹理回调**。可选 Metal 引擎中，Kotlin 和 C# 的回调可在设备关闭后、节点释放前按顺序读取两份图像。官方无头模式已验证设备缺失时的拒绝路径。[脚本回调与双档复验](../logs/development/stable-4.8-language-snapshots/README.md)

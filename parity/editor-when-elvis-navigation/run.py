@@ -55,6 +55,10 @@ def run(profile, output, native_root, compiler_build_dir, godot_app):
             "TryReceiverTypes": "open class FallbackBase\nclass PreferredTarget : FallbackBase()\n"
                                 "class LoadingFailure : Exception()\nclass PreferredHolder(val target: PreferredTarget)\n"
                                 "class FallbackHolder(val target: FallbackBase)",
+            "GenericHolder": "open class GenericHolder<T>(val target: T)",
+            "MiddleHolder": "open class MiddleHolder<U : FallbackBase>(value: U) : GenericHolder<U>(value)",
+            "chain_middle": "class SpecificHolder(value: PreferredTarget) : MiddleHolder<PreferredTarget>(value)",
+            "WideHolder": "class WideHolder(value: FallbackBase) : MiddleHolder<FallbackBase>(value)",
             "ATryBroadAim": "fun FallbackBase.aimPoint(value: Int): Int = 0",
             "ZTryNarrowAim": "fun PreferredTarget.aimPoint(value: Int): Int = value",
             "ATryBroadFallback": "fun fallbackTarget(failure: Any): FallbackBase = FallbackBase()",
@@ -81,7 +85,7 @@ def run(profile, output, native_root, compiler_build_dir, godot_app):
         engine_sha = digest(engine)
     markers = [row for row in text.splitlines() if row.startswith("WHEN_ELVIS_NAVIGATION_")]
     budget_state = str(over_budget).lower()
-    expected = (f"WHEN_ELVIS_NAVIGATION_RESULT exact=4 fallback_refused={budget_state} over_budget={budget_state}"
+    expected = (f"WHEN_ELVIS_NAVIGATION_RESULT exact=11 fallback_refused={budget_state} over_budget={budget_state}"
                 " buffers_preserved=true closed=true failures=0")
     passed = (completed.returncode == 0 and markers[-1:] == [expected] and preserved
               and not dev.engine_diagnostic_lines(text) and "leaked at exit" not in text)
