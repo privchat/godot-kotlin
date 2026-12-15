@@ -16,12 +16,12 @@ class KotlinTextureMipReadback : Node() {
     ): String {
         val owner = LocalRenderingDevice.create() ?: return "device-unavailable"
         val device = owner.device
-        val result = owner.use { rd -> runRound(rd, format, view, initial, second, updated) }
+        val result = owner.use { rd -> runRound(owner, rd, format, view, initial, second, updated) }
         return "$result device_closed=${!device.isAlive && !owner.close()}"
     }
 
     private fun runRound(
-        device: RenderingDevice, format: RDTextureFormat, view: RDTextureView, initial: PackedByteArray,
+        owner: LocalRenderingDevice, device: RenderingDevice, format: RDTextureFormat, view: RDTextureView, initial: PackedByteArray,
         second: PackedByteArray, updated: PackedByteArray,
     ): String {
         val first = initial.values.map(UByte::toLong)
@@ -57,6 +57,9 @@ class KotlinTextureMipReadback : Node() {
             val beforeUpdate = listOf(originalLast.toList(), originalFirst.toList())
             val sync = device.textureGetData(texture, lastLayer) == last && device.textureGetData(texture, 0) == first
             val async = originalLast.map(UByte::toLong) == last && originalFirst == initial.values
+            check(runCatching { owner.readStagedMipChain(this, texture, lastLayer + 1) }.exceptionOrNull() is IllegalArgumentException)
+            val staged = owner.readStagedMipChain(this, texture, lastLayer)
+            check(staged.values.map(UByte::toLong) == last) { "staged initial mismatch" }
             val update = device.textureUpdate(texture, lastLayer, replacement)
             val updatedQueued = device.textureGetDataAsync(texture, lastLayer, callback)
             device.submit()
@@ -67,6 +70,10 @@ class KotlinTextureMipReadback : Node() {
             val unchanged = !hasSecondLayer || device.textureGetData(texture, 0) == first
             val updatedSync = device.textureGetData(texture, lastLayer) == replacement && unchanged
             val updatedAsync = snapshots[2].values == updated.values
+            check(owner.readStagedMipChain(this, texture, lastLayer).values == updated.values)
+            check(staged.values.map(UByte::toLong) == last)
+            if (hasSecondLayer) check(owner.readStagedMipChain(this, texture, 0L).values == initial.values)
+            println("STAGED_MIPS bytes=${initial.values.size} initial=true updated=true retained=true layer_refused=true")
             val stable = snapshots.take(2).map { it.values } == beforeUpdate
             "bytes=${initial.values.size} sync=$sync async=$async updated_sync=$updatedSync " +
                 "updated_async=$updatedAsync snapshots=$stable uint_refused=$rejected"

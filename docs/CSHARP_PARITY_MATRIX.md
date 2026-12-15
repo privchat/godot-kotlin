@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| Kotlin 本地设备逐级快照 · 离屏通过 | [逐级纹理读回](../logs/development/stable-4.8-staged-mips/README.md)两档 Metal 与 Vulkan 均通过。同步等待，不计为原生异步接口修复。 |
 | Vulkan 异步 mip 读回 · 部分 | [双语对照](../logs/development/stable-4.8-vulkan-mip-control/README.md)原始逻辑仅 1/7 正确，离屏修正后 7/7。官方窗口待验。 |
 | 裁剪与旋转提示框（未通过） | 官方双语无头通过。可选构建有一次激活。[启动保护](../logs/development/stable-4.8-passive-startup/README.md)仅通过编译和预检，窗口验收仍开放。[失败记录](../logs/development/stable-4.8-clip-hover/README.md) |
 | 双指捕获与旋转 | 官方双语无头通过。非激活模板下双语窗口和双档应用共 24 组，三种渲染路径七阶段 168 帧逐像素核对通过。实体触屏与官方原版窗口待验。[证据](../logs/development/stable-4.8-touch-rotation/README.md) |

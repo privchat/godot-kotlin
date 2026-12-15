@@ -10,6 +10,14 @@ import tempfile
 from run import DOTNET, sha256, stage, valid_rows
 
 
+def verify_staged(text, rows):
+    staged = [line for line in text.splitlines() if line.startswith("STAGED_MIPS ")]
+    expected = ["STAGED_MIPS " + row.split()[2] + " initial=true updated=true retained=true layer_refused=true"
+                for row in rows]
+    if not expected or staged != expected:
+        raise ValueError("staged mip-chain checks missing or out of order")
+
+
 def verify(text, enabled, separate=False, original=False, backend="metal"):
     lines = text.splitlines()
     markers = [s for s in lines if s.startswith("HEADLESS_LOCAL_")]
@@ -106,6 +114,8 @@ def main():
                 (logs / "runs.json").write_text(json.dumps(results, indent=2) + "\n")
                 p.check_returncode()
                 rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend)
+                if enabled and language == "kotlin":
+                    verify_staged(p.stdout, rows)
                 if enabled:
                     if reference is None:
                         reference = rows

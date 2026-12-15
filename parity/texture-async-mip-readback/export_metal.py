@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from headless_metal import verify
+from headless_metal import verify, verify_staged
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
 from macos_passive import ROOT, sha256
 
@@ -234,7 +234,10 @@ def main():
                 if case.startswith("pending-"):
                     print(key, pending_rows(text, variant, backend))
                     continue
-                print(key, len(check(text, variant, mode, backend)))
+                checked = check(text, variant, mode, backend)
+                if mode != "disabled":
+                    verify_staged(text, checked)
+                print(key, len(checked))
                 if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:

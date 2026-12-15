@@ -1,5 +1,7 @@
 package godot.scripting
 
+import godot.api.GodotError
+import godot.api.RDTextureView
 import godot.api.OS
 import godot.api.RenderingDevice
 import godot.api.RenderingServer
@@ -39,6 +41,87 @@ class LocalRenderingDevice private constructor(
             work(borrowed)
         } finally {
             close()
+        }
+    }
+
+    /**
+     * Snapshot one RGBA8 or BC3 layer in mip order. Call on an idle local device with
+     * exclusive access. This submits the device queue and blocks until sync returns.
+     * Each copy has only level zero, avoiding 4.8's async tail-mip extent calculation.
+     * The source RID remains owned by the caller.
+     */
+    fun readStagedMipChain(owner: GodotScript, texture: RID, layer: Long): PackedByteArray {
+        val rd = device
+        require(rd.textureIsValid(texture))
+        val fmt = checkNotNull(rd.textureGetFormat(owner, texture))
+        try {
+            require(layer in 0L until fmt.arrayLayers)
+            require(fmt.samples == RenderingDevice.TextureSamples.TEXTURE_SAMPLES_1)
+            val copyFrom = RenderingDevice.TextureUsageBits.CAN_COPY_FROM_BIT.value
+            require((fmt.usageBits.value and copyFrom) != 0L)
+            val bc3 = fmt.format == RenderingDevice.DataFormat.BC3_UNORM_BLOCK
+            require(bc3 || fmt.format == RenderingDevice.DataFormat.R8G8B8A8_UNORM)
+            when (fmt.textureType) {
+                RenderingDevice.TextureType.TEXTURE_TYPE_2D_ARRAY,
+                RenderingDevice.TextureType.TEXTURE_TYPE_2D -> fmt.textureType = RenderingDevice.TextureType.TEXTURE_TYPE_2D
+                RenderingDevice.TextureType.TEXTURE_TYPE_3D -> require(!bc3)
+                else -> throw IllegalArgumentException("Unsupported texture type")
+            }
+            val levels = fmt.mipmaps.toInt()
+            val width = fmt.width
+            val height = fmt.height
+            val depth = fmt.depth
+            fmt.arrayLayers = 1L
+            fmt.mipmaps = 1L
+            fmt.usageBits = RenderingDevice.TextureUsageBits(copyFrom or RenderingDevice.TextureUsageBits.CAN_COPY_TO_BIT.value)
+            val zero = Vector3(0.0, 0.0, 0.0)
+            val stages = mutableListOf<RID>()
+            val callbacks = mutableListOf<Callable>()
+            val parts = arrayOfNulls<PackedByteArray>(levels)
+            val counts = IntArray(levels)
+            val sizes = LongArray(levels)
+            val viewRef = Godot.instantiateRef("RDTextureView", owner)
+            try {
+                val view = RDTextureView.wrap(viewRef.instanceId)
+                try {
+                    repeat(levels) { i ->
+                        val w = maxOf(1L, width shr i)
+                        val h = maxOf(1L, height shr i)
+                        val d = maxOf(1L, depth shr i)
+                        sizes[i] = if (bc3) ((w + 3) / 4) * ((h + 3) / 4) * 16 else w * h * d * 4
+                        fmt.width = w
+                        fmt.height = h
+                        fmt.depth = d
+                        val stage = rd.textureCreate(fmt, view)
+                        check(stage.isValid) { "Cannot allocate mip $i" }
+                        stages.add(stage)
+                        val extent = Vector3(w.toDouble(), h.toDouble(), d.toDouble())
+                        check(rd.textureCopy(texture, stage, zero, zero, extent, i.toLong(), 0L, layer, 0L) == GodotError.OK)
+                        val callback = Godot.makeCallableArgs(owner, "read-mip-$i") { args ->
+                            counts[i]++
+                            parts[i] = args.packedByteArray(0)
+                        }
+                        callbacks.add(callback)
+                        check(rd.textureGetDataAsync(stage, 0L, callback) == GodotError.OK)
+                    }
+                } finally {
+                    // Drain even a partially queued batch before releasing its callbacks.
+                    if (stages.isNotEmpty()) {
+                        rd.submit()
+                        rd.sync()
+                    }
+                }
+                return PackedByteArray(parts.flatMapIndexed { i, part ->
+                    check(counts[i] == 1 && part != null && part.values.size.toLong() == sizes[i]) { "Invalid mip $i" }
+                    part.values
+                })
+            } finally {
+                callbacks.forEach { it.release() }
+                stages.forEach { rd.freeRid(it) }
+                viewRef.release()
+            }
+        } finally {
+            fmt.release()
         }
     }
 

@@ -4,7 +4,7 @@
 
 **当前可用范围**　官方全量回归基线 `352b11c0b` 的 Debug、Release 导出各 65 个场景通过。后续提交按专项验收，尚未在最新提交重跑整套。下方复选框按完整工作流关闭，已通过的子项见[能力文档](docs/COMPLETED_CAPABILITIES.md)。
 
-**最新进展**　[GPU 双语对照](logs/development/stable-4.8-vulkan-mip-control/README.md)确认原始读回逻辑下 6/7 组异步数据错误，两种语言表现一致。　12 月 15 日官方 CodeEdit 在 10 和 790 文件项目中完成[22 次重载跳转和缺失候选拒绝](logs/development/stable-4.8-generic-tabs/README.md)。
+**最新进展**　[逐级纹理读回](logs/development/stable-4.8-staged-mips/README.md)在原始读回逻辑的 Vulkan 离屏构建中通过 7/7，官方 Debug 和 Release 各 65 个导出场景通过。新接口会阻塞，原始异步接口仍待验。[GPU 双语对照](logs/development/stable-4.8-vulkan-mip-control/README.md)确认原始读回逻辑下 6/7 组异步数据错误，两种语言表现一致。　12 月 15 日官方 CodeEdit 在 10 和 790 文件项目中完成[22 次重载跳转和缺失候选拒绝](logs/development/stable-4.8-generic-tabs/README.md)。
 
 现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 

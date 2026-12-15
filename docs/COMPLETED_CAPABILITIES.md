@@ -2,6 +2,8 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
+- **4.8-stable · [逐级纹理读回](../logs/development/stable-4.8-staged-mips/README.md)**。独占空闲本地设备可用 `readStagedMipChain` 取得 RGBA8 数组、三维纹理和 BC3 数组快照。调用会等待 GPU 完成。
+
 - **4.8-stable · Vulkan 同步读回**。离屏两种线程模式下 7 组纹理更新前后同步数据正确。[异步限制与对照](../logs/development/stable-4.8-vulkan-mip-control/README.md)
 
 - **4.8-stable · 未保存依赖导航**。可从两层泛型继承的属性解析同名扩展，依赖标签的类型变化可切换跳转目标。[真实 CodeEdit 验收](../logs/development/stable-4.8-generic-tabs/README.md)
