@@ -15909,8 +15909,10 @@ def main():
                 editor_suite, "parity/editor_async_navigation.py", "editor-same-package-navigation", 120,
                 "--case", "same-package-overload-lookup", "--log-dir", str(LOGS / "same-package-navigation"),
             )
+            # Four serial editor launches, each bounded at 90s. Leave time for
+            # fixture creation and result collection outside the per-launch limit.
             member_property_navigation = suites.submit(
-                editor_suite, "parity/editor_async_navigation.py", "editor-member-property-navigation", 120,
+                editor_suite, "parity/editor_async_navigation.py", "editor-member-property-navigation", 4 * 90 + 60,
                 "--case", "member-property-lookup", "--case", "member-property-this-lookup",
                 "--case", "member-property-chain-lookup", "--case", "member-property-super-lookup", "--log-dir", str(LOGS / "member-property-navigation"),
             )

@@ -150,6 +150,9 @@ def main():
     parser.add_argument("--case", action="append", choices=(*CASES, *COMPLETE_SCOPE_CASES))
     args = parser.parse_args()
     args.log_dir.mkdir(parents=True, exist_ok=True)
+    # A timeout must never leave a previous run's green report at this path.
+    report = args.log_dir / "editor-async-navigation.json"
+    report.write_text(json.dumps({"passed": False, "state": "running", "cases": args.case or CASES}) + "\n")
     records, failures = [], []
     for case in args.case or CASES:
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-async-navigation-") as directory:
@@ -441,7 +444,7 @@ class InputSelector {
                                                                                                    "KOTLIN_ASYNC_NAVIGATION_DISABLED ", "KOTLIN_ASYNC_NAVIGATION_REPATH ", "KOTLIN_ASYNC_NAVIGATION_REPLACEMENT ",
                                                                                                    "KOTLIN_ASYNC_NAVIGATION_TEMPLATE ", "KOTLIN_ASYNC_NAVIGATION_PROPERTY_READ "))]})
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
-    (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
+    report.write_text(json.dumps({"passed": not failures, "state": "finished",
         "headless": True, "records": records, "failures": failures,
         "engine_version": subprocess.check_output([probe.ROOT / "tools/Godot.app/Contents/MacOS/Godot", "--version"], text=True).strip(),
         "native_library_sha256": hashlib.sha256((probe.ROOT / "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest()}, indent=2) + "\n")
