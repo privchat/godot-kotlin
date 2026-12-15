@@ -71,8 +71,15 @@ class Target:
 	# Metal retains a matching-format texture on import. Never pass a native
 	# handle across physical devices or assume this contract on other backends.
 	func retain_peer(producer: Target) -> bool:
+		# A headless dummy compositor can host a real local Metal device.
+		# Confirm both local backends before interpreting their native handles.
 		if RenderingServer.get_current_rendering_driver_name() != "metal":
-			return false
+			if DisplayServer.get_name() != "headless" or OS.get_environment("GODOT_KOTLIN_HEADLESS_METAL") != "1":
+				return false
+			var backend := rd.get_device_pipeline_cache_uuid()
+			if not backend.begins_with("metal-driver-") or producer.rd.get_device_pipeline_cache_uuid() != backend:
+				return false
+			print("LOCAL_BACKEND ", backend)
 		var device := rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0)
 		if device == 0 or producer.rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0) != device:
 			return false
