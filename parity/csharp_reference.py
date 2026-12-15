@@ -6102,11 +6102,37 @@ def compare_inspector_clipboard(engine, project, env, dev, languages=("csharp", 
     return result
 
 
+def shared_deltas(probes):
+    """Group measured differences by workflow, independent of pass/fail contracts."""
+    groups = {
+        "call_result": "NULL_SLOT_NONNULL EXPORT_SCALAR_ENUM_EDGE EXPORT_SCALAR_INT_EDGE METHOD_META_OMITTED "
+                       "METHOD_META_VARARG_CALL NULL_STRING NULL_NONNULL ACCESSOR_META_LIST CROSS_SCRIPT_HARD "
+                       "CROSS_SCRIPT_HEIR CROSS_SCRIPT_SWAP OWN_LANG_DUP OWN_LANG_CALLS",
+        "property_revert": "EXPORT_SCALAR_REVERT ACCESSOR_META_REVERT",
+        "reflection": "NULL_SLOT_NULLABLE EXPORT_SCALAR_ENUM METHOD_META_DEFAULT METHOD_META_VARARG "
+                      "ENUM_META_USAGE ENUM_META_CLASS ACCESSOR_META_USAGE NULL_DEFAULT_META",
+        "connections": "BIND_META_RELAY OWN_EVENT_BASELINE",
+        "lifetime": "NULL_SLOT_OWN NULL_SLOT_CLEAR EXPORT_OBJECT_OWNERSHIP REF2_BORROW REF2_BORROW_DROP "
+                    "REF2_TAIL LOGGER_VIRTUALS_RELEASE AUDIO_STREAM_VIRTUALS_RELEASE VIDEO_STREAM_VIRTUALS_RELEASE",
+    }
+    categories = {marker: group for group, markers in groups.items() for marker in markers.split()}
+    rows = []
+    for probe in probes:
+        for cs, kt in zip_longest(probe["csharp_only_lines"], probe["kotlin_only_lines"]):
+            marker = (cs or "").partition(" ")[0]
+            group = categories.get(marker, "unknown") if marker and marker == (kt or "").partition(" ")[0] else "unknown"
+            rows.append(dict(scene=probe["scene"], group=group, csharp=cs, kotlin=kt))
+    return rows
+
+
 def main():
+    global LOGS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
                         help="local copy of the official Godot .NET archive")
     subset = parser.add_mutually_exclusive_group()
+    subset.add_argument("--only-shared", action="store_true",
+                        help="rerun shared scenes and classify trace differences without replacing the full report")
     subset.add_argument("--only-editor-import-math", action="store_true",
                         help="run only the shared import and scene post-import math comparisons")
     subset.add_argument("--only-editor-export-options", action="store_true",
@@ -6130,7 +6156,9 @@ def main():
     subset.add_argument("--only-native-widths", action="store_true",
                         help="run only the generated scalar integer and floating-point width comparisons")
     args = parser.parse_args()
-    full_reference = not (args.only_editor_import_math or args.only_editor_export_options
+    if args.only_shared:
+        LOGS = LOGS / "shared-scenes"
+    full_reference = not (args.only_shared or args.only_editor_import_math or args.only_editor_export_options
                           or args.only_property_snapshots or args.only_animation_values or args.only_option_metadata
                           or args.only_render_text_widths or args.only_xr_interface_extension
                           or args.only_sprite_blank_frames or args.only_ui_item_icons
@@ -6172,6 +6200,8 @@ def main():
         raise SystemExit(f"Godot .NET import failed (exit {code}); see csharp-reference-import.log")
     sys.path.insert(0, str(ROOT))
     import dev  # the Kotlin side, exactly as dev.py check runs it
+    if args.only_shared:
+        dev.LOGS = LOGS
     starting_hashes = kotlin_runtime_hashes(dev)
     report["kotlin_runtime"] = {
         "engine_version": subprocess.check_output([str(dev.ENGINE), "--headless", "--version"], text=True).strip(),
@@ -6294,6 +6324,7 @@ def main():
         print(f"CSHARP_NATIVE_WIDTHS {'passed' if report['passed'] else 'FAILED'} -> {target}")
         return 0 if report["passed"] else 1
     probes = []
+    observed_errors = {}
     for scene, kotlin_log, prefix, quit_after in PROBES:
         cs_log = LOGS / f"csharp-reference-{scene}.log"
         debugger = scene in DEBUGGER_SCENES
@@ -6322,6 +6353,12 @@ def main():
         only_cs = [cs for cs, kt in pairs if cs is not None and cs != kt]
         only_kt = [kt for cs, kt in pairs if kt is not None and cs != kt]
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
+        if args.only_shared:
+            for language, output in (("csharp", cs_out), ("kotlin", kt_out)):
+                diagnostics = [line for line in output.splitlines()
+                               if line.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
+                if diagnostics:
+                    observed_errors[scene + "/" + language] = diagnostics
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
         if debugger or scene in {"mixer_post_process_probe", "window_minimum_probe",
@@ -6346,6 +6383,22 @@ def main():
                        "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
                        "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
     report["probes"] = probes
+    if args.only_shared:
+        differences = shared_deltas(probes)
+        report["differences"] = differences
+        contracts = Path(__file__).with_name("shared_scene_diagnostics.json")
+        report["diagnostics"] = observed_errors
+        report["diagnostics_match"] = observed_errors == json.loads(contracts.read_text())
+        report["diagnostics_sha256"] = sha256(contracts)
+        report["passed"] = (report["diagnostics_match"] and bool(probes) and len(probes) == len(PROBES)
+                            and report["kotlin_runtime"]["deployed_matches_build"]
+                            and all(p["comparison_passed"] and p["kotlin_passed"] and p["csharp_passed"] for p in probes)
+                            and all(row["group"] != "unknown" for row in differences))
+        finish_runtime_report()
+        target = LOGS / "report.json"
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        print(f"SHARED_SCENES passed={report['passed']} scenes={len(probes)} differences={len(differences)}")
+        return 0 if report["passed"] else 1
     mixed_report = compare_mixed_debugger(binary, project, env, dev)
     report["mixed_debugger"] = mixed_report
     print(f"mixed_debugger: {'passed' if mixed_report['passed'] else 'FAILED'}")

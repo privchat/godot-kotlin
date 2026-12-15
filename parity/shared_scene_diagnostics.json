@@ -1,0 +1,32 @@
+{
+  "export_object_probe/csharp": [
+    "ERROR: System.InvalidCastException: Unable to cast object of type 'Godot.LabelSettings' to type 'Godot.Texture2D'."
+  ],
+  "method_meta_probe/csharp": [
+    "SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_default (via call)' in base 'Node2D (MethodMetaStore.cs)'.",
+    "SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_vararg (via call)' in base 'Node2D (MethodMetaStore.cs)'."
+  ],
+  "null_semantics_probe/kotlin": [
+    "SCRIPT ERROR: Invalid type in function 'kotlin_take_node (via call)' in base 'Resource (null_semantics_store.kt)'. Cannot convert argument 2 from Nil to Object."
+  ],
+  "signal_ownership_probe/csharp": [
+    "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(SignalOwnershipStore.cs)::kotlin_on_ping' in that object.",
+    "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(SignalOwnershipStore.cs)::kotlin_plain' in that object.",
+    "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Delegate::Invoke' in that object.",
+    "ERROR: Signal 'twin_ping' is already connected to given callable 'Node(signal_ownership_probe.gd)::_tally_ping' in that object."
+  ],
+  "signal_ownership_probe/kotlin": [
+    "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(signal_ownership_store.kt)::kotlin_on_ping' in that object.",
+    "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(signal_ownership_store.kt)::kotlin_plain' in that object.",
+    "ERROR: Signal 'kotlin_ping' is already connected to given callable '<CallableCustom>' in that object.",
+    "ERROR: Signal 'twin_ping' is already connected to given callable 'Node(signal_ownership_probe.gd)::_tally_ping' in that object."
+  ],
+  "threaded_probe/csharp": [
+    "ERROR: Cannot open file 'user://thr_probe/missing.tres'.",
+    "ERROR: Failed loading resource: user://thr_probe/missing.tres."
+  ],
+  "threaded_probe/kotlin": [
+    "ERROR: Cannot open file 'user://thr_probe/missing.tres'.",
+    "ERROR: Failed loading resource: user://thr_probe/missing.tres."
+  ]
+}
