@@ -1,5 +1,7 @@
 """Headless Metal qualification with actual exported bindings and a packaged probe."""
 import argparse
+import re
+import shlex
 import json
 import os
 from pathlib import Path
@@ -41,6 +43,33 @@ func _check_gpu() -> void:
 '''
 
 
+def loaded_images(text, entry):
+    cmd = shlex.split(text.splitlines()[0].removeprefix("$ "))
+    binary = Path(cmd[0])
+    library = binary.parents[1] / "Frameworks/libgodot_kotlin_binding.dylib"
+    found = []
+    for line in text.splitlines():
+        match = re.fullmatch(r"dyld\[(\d+)\]: <([0-9A-Fa-f-]+)> (.+)", line)
+        if match and Path(match[3]).name in (binary.name, library.name):
+            found.append((match[1], match[2].upper(), Path(match[3])))
+    if len(found) != 2 or found[0][0] != found[1][0] or [row[1:] for row in found] != [
+        (entry["engine_uuid"], binary), (entry["library_uuid"], library)
+    ]:
+        raise ValueError("wrong or missing loaded template/binding pair")
+
+
+def snapshots(text):
+    actual = [line for line in text.splitlines() if line.startswith("QUEUE_SNAPSHOT ")]
+    wanted = []
+    for line in expected():
+        if line.startswith("DRAW_IMPORT ") or (len(wanted) % 2 and line.startswith("DRAW_BYTES ")):
+            _, width, _, digest = line.split()
+            wanted.append(f"QUEUE_SNAPSHOT first={len(wanted) // 2} index={len(wanted) % 2} {width} {digest}")
+    if actual != wanted or len(actual) != 4:
+        raise ValueError("cross-queue snapshot mismatch")
+    return actual
+
+
 def compute_rows(text, kotlin):
     lines = text.splitlines()
     common = [s for s in lines if s.startswith(("COMPUTE_", "LOCAL_BACKEND ", "DRAW_", "DUAL_DRAW "))]
@@ -75,7 +104,7 @@ def reference(scratch, args, logs, env):
                           "--script", "res://probe.gd", "--", "--dual-draw"], logs / ("cs-" + mode + ".log"), env=env)
         if code or "ERROR:" in text or "leaked" in text or "HEADLESS_LOCAL_METAL device=" not in text:
             raise ValueError("managed reference failed " + mode)
-        traces[mode] = compute_rows(text, False)
+        traces[mode] = compute_rows(text, False) + snapshots(text)
     return traces
 
 
@@ -101,7 +130,7 @@ def main():
     logs.mkdir(parents=True)
     engines = {k: getattr(args, k).resolve() for k in VARIANTS}
     with tempfile.TemporaryDirectory() as tmp:
-        scratch = Path(tmp)
+        scratch = Path(tmp).resolve()
         template = scratch / "metal.zip"
         report = {"template": make_template(template, engines)}
         project = scratch / "project"
@@ -117,7 +146,8 @@ def main():
         count = len(list((project / "scripts").glob("*.kt")))
         home = scratch / "home"
         home.mkdir()
-        env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), GODOT_KOTLIN_HEADLESS_METAL="0")
+        env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), GODOT_KOTLIN_HEADLESS_METAL="0",
+                   GODOT_KOTLIN_QUEUE_SNAPSHOTS="1")
         traces = reference(scratch, args, logs, env)
         report["mono_sha256"] = sha256(args.mono)
         for variant, preset in VARIANTS.items():
@@ -138,11 +168,15 @@ def main():
                 if mode != "disabled":
                     cmd += ["--render-thread", mode]
                 code, text = run(cmd, logs / (key + ".log"),
-                                 env=dict(env, GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled"))))
+                                 env=dict(env, DYLD_PRINT_LIBRARIES="1", GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled"))))
+                text = "".join(line for line in text.splitlines(True) if not line.startswith("dyld[")
+                               or line.endswith(("/godot-kotlin-phase1\n", "/libgodot_kotlin_binding.dylib\n")))
+                (logs / (key + ".log")).write_text(text)
+                loaded_images(text, entry)
                 if code:
                     raise ValueError(key)
                 print(key, len(check(text, variant, mode)))
-                if mode != "disabled" and compute_rows(text, True) != traces[mode]:
+                if mode != "disabled" and compute_rows(text, True) + snapshots(text) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:
             raise ValueError("packed inputs differ")

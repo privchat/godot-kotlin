@@ -2,7 +2,7 @@
 
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
-- **4.8-stable · 导出包局部设备**。可选 Debug 和 Release 模板在安全和独立渲染线程模式下验证计算、跨队列导入、生产者释放与再次绘制。[包内实测和 C# 对照](../logs/development/stable-4.8-metal-products/README.md)
+- **4.8-stable · 导出包局部设备**。可选 Debug 和 Release 模板在安全和独立渲染线程模式下验证计算、跨队列导入、生产者释放与再次绘制。[设备关闭后仍可校验原图和重绘快照](../logs/development/stable-4.8-queue-snapshots/README.md)。[包内实测和 C# 对照](../logs/development/stable-4.8-metal-products/README.md)
 - **4.8-stable · 可选无窗口 Metal 验收**。支持在 Apple Silicon 上测试局部设备的同步与异步纹理读回，检查关闭时的栅栏和线程错误。官方无头模式保持空设备。[28 组实测与反例](../logs/development/stable-4.8-headless-metal/README.md)
 - **4.8-stable · 显式类型访问器**。已测的 Packet 和 Long 块体 getter 在调试时不额外执行，内联调用可停在内层、外层及调用者。[修复前后与双档导出](../logs/development/stable-4.8-typed-getters/README.md)
 - **4.8-stable · 调试器成员读取**。对已测的非导出计算属性，调试器展示占位符，避免额外执行 getter。覆盖初始化器、推断类型、访问器注解、嵌套内联调用、正常返回和抛错。[三层栈、36 项回归和双档各 65 个包内场景](../logs/development/stable-4.8-computed-members/README.md)

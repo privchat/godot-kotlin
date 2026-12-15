@@ -29,6 +29,16 @@ class Target:
 	var width: int
 	var expected := PackedByteArray()
 	var pending := false
+	var snapshots: Array[PackedByteArray] = []
+
+	func snapshot() -> bool:
+		var count := snapshots.size()
+		var receive := func(data: PackedByteArray): snapshots.append(data)
+		if rd.texture_get_data_async(texture, 0, receive) != OK or snapshots.size() != count:
+			return false
+		rd.submit()
+		rd.sync()
+		return snapshots.size() == count + 1
 
 	func open(root: Window, script: Script, size: int) -> bool:
 		width = size
@@ -170,10 +180,21 @@ func run(root: Window, script: Script) -> bool:
 		var three := b.read()
 		# First access on the receiving queue follows the producer's sync and destruction.
 		var adopted := retained and b.adopt(a.width, a.expected)
+		var capture := OS.get_environment("GODOT_KOTLIN_QUEUE_SNAPSHOTS") == "1"
+		if adopted and capture:
+			adopted = b.snapshot()
 		if adopted:
 			b.submit(Color.MAGENTA)
 			adopted = b.read()
+			if capture:
+				adopted = adopted and b.snapshot()
 		var closed := b.close()
+		if capture:
+			# Both devices are gone. Compare both callbacks after the second draw and shutdown.
+			adopted = adopted and b.snapshots.size() == 2 and b.snapshots[0] == a.expected and b.snapshots[1] == b.expected
+			for i in b.snapshots.size():
+				print("QUEUE_SNAPSHOT first=", first, " index=", i, " width=", a.width,
+					" hex_sha256=", b.snapshots[i].hex_encode().sha256_text())
 		var intact := shared == RenderingServer.get_rendering_device().get_instance_id()
 		ok = distinct and one and retired and live and two and three and adopted and closed and intact
 		print("DUAL_DRAW first=", first, " distinct=", distinct, " retired=", retired,
