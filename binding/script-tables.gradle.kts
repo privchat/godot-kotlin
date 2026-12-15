@@ -2568,6 +2568,7 @@ class ParsedProperty(
     val setterBody: IntRange? = null,
     val exactInt64Inspector: Boolean = false,
     val valueRowsInspector: Boolean = false,
+    val customGetter: Boolean = false,
 )
 
 /**
@@ -5259,7 +5260,7 @@ class ParsedScript(
  * [accessor] is set for a `private`/`protected` field: generated code cannot name it from outside the class, so the
  * rewrite pass inserts `internal fun <accessor>() = <name>` into the class (see [privateDebugEdits]) and reads that.
  */
-class DebugField(val name: String, val type: String, val line: Int, val accessor: String? = null)
+class DebugField(val name: String, val type: String, val line: Int, val accessor: String? = null, val computed: Boolean = false)
 
 /**
  * Matrix 5.5 (P5-114) — the type a debug field is given when the table cannot name its type: the generated reader
@@ -5365,7 +5366,8 @@ fun readDebugField(c: Cursor, computed: Boolean): DebugField? {
     }
     // A computed getter can mutate game state while the debugger enumerates members.
     if (computed && (type != null || c.at(2)?.text in setOf("=", "get", "@")))
-        return DebugField(name, COMPUTED_DEBUG_TYPE, keyword.line)
+        return if (type != null && type in debugFieldConversions) DebugField(name, type, keyword.line, computed = true)
+        else DebugField(name, COMPUTED_DEBUG_TYPE, keyword.line)
     if (type == null) {
         if (index >= c.end || c.toks[index].kind != TokKind.PUNCT || c.toks[index].text != "=") return null
         val literal = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end } ?: return null
@@ -7415,7 +7417,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     return ParsedProperty(
         name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd,
-        customAccessors = accessors, elementNullable = elementNullable, setterBody = accessorInfo.setterBody,
+        customGetter = accessorInfo.getter, customAccessors = accessors, elementNullable = elementNullable, setterBody = accessorInfo.setterBody,
         exactInt64Inspector = exactInt64Inspector, valueRowsInspector = valueRowsInspector,
     )
 }
@@ -7436,6 +7438,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
 /** P5-103 — what [readExportAccessors] found: any accessor, and the shape of a setter's body. */
 class ExportAccessors(
     val any: Boolean,
+    val getter: Boolean,
     val setterBody: IntRange? = null,
     val setterExpression: Boolean = false,
     val setterReturns: Boolean = false,
@@ -7453,6 +7456,7 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
         (isWordAt(index, "get", "set") && isPunctAt(index + 1, "(")) ||
             (isWordAt(index, *visibility.toTypedArray()) && isWordAt(index + 1, "get", "set"))
     var found = false
+    var getter = false
     var setterBody: IntRange? = null
     var setterExpression = false
     var setterReturns = false
@@ -7463,6 +7467,7 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
         var probe = c.pos
         val modifier = if (isWordAt(probe, *visibility.toTypedArray())) c.toks[probe++].text else null
         val word = c.toks[probe]
+        if (word.text == "get") getter = true
         if (word.text == "set" && !writable) {
             c.failAt(word, "`$name` is a `val`, so it has no setter to declare — make it `var` or drop the `set`")
             return null
@@ -7510,7 +7515,7 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
         c.eatPunct(";")
         found = true
     }
-    return ExportAccessors(found, setterBody, setterExpression, setterReturns)
+    return ExportAccessors(found, getter, setterBody, setterExpression, setterReturns)
 }
 
 /**
@@ -8878,7 +8883,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     else if (visibility == "private" || visibility == "protected") readDebugField(body, computed)?.let { field ->
                         // Matrix 5.5 — named after the class too, so a parent's and a child's private `x` stay apart.
                         val accessor = "kotlinDebug_${shape.className}_${field.name}"
-                        debugFields.add(DebugField(field.name, field.type, field.line, accessor))
+                        debugFields.add(DebugField(field.name, field.type, field.line, accessor, field.computed))
                         // A file-private dynamic type cannot appear in the internal bridge signature.
                         val result = if (field.type == DYNAMIC_DEBUG_TYPE) ": Any?" else ""
                         if (field.type != COMPUTED_DEBUG_TYPE) privateDebugEdits.getOrPut(fileName) { mutableListOf() }
@@ -8968,7 +8973,7 @@ fun ParsedProperty.ownedBy(
 ): ParsedProperty =
     ParsedProperty(
         name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd,
-        customAccessors, elementNullable, setterBody, exactInt64Inspector, valueRowsInspector,
+        customAccessors, elementNullable, setterBody, exactInt64Inspector, valueRowsInspector, customGetter,
     )
 
 /**
@@ -10640,6 +10645,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         line("        ScriptProperty(")
         line("            name = \"${property.name}\",")
         line("            type = ${engine.variantEnum},")
+        if (property.customGetter) line("            customGetter = true,")
         line("            completionType = \"${completionType(property.type)}\",")
         if (narrowInteger(property.type)) {
             val (low, high) = narrowBounds(property.type)
@@ -10730,7 +10736,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         line("    debugFields = listOf(")
         for (field in script.debugFields) {
             val accessor = field.name.replaceFirstChar { it.uppercase() }
-            line("        ScriptDebugField(\"${field.name}\", ${field.line}, ::${instance}Field${accessor}Read),")
+            val computed = if (field.computed) ", computed = true" else ""
+            line("        ScriptDebugField(\"${field.name}\", ${field.line}, ::${instance}Field${accessor}Read$computed),")
         }
         line("    ),")
     }

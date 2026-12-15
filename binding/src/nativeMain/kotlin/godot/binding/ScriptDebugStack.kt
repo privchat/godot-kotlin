@@ -199,15 +199,18 @@ internal class ScriptStackFrame(
      * The instance's `@Export` values, read through the property channel's own readers, then its plain public
      * scalar fields (matrix 5.5) through the generated read-only readers.
      */
-    private fun debugProperty(property: ScriptProperty): PropValue? =
+    private fun debugProperty(property: ScriptProperty, enumerate: Boolean = false): PropValue? =
         if (isDebugGetterActive(state, property)) DynamicDebugValue(ACTIVE_ENGINE_GETTER)
+        // A remote member listing is implicit. Only an explicit watch may invoke user code.
+        else if (enumerate && property.customGetter) DynamicDebugValue("<computed property>")
         else debugRead { property.read(state) }
 
     fun members(): List<Pair<String, CValue>> =
         scriptClass.properties.map { property ->
-            property.name to (debugProperty(property)?.let { CValue.Prop(it) } ?: CValue.Nil)
+            property.name to (debugProperty(property, enumerate = true)?.let { CValue.Prop(it) } ?: CValue.Nil)
         } + scriptClass.debugFields.map { field ->
-            field.name to (debugRead { field.read(state) }?.let { CValue.Prop(it) } ?: CValue.Nil)
+            val value = if (field.computed) DynamicDebugValue("<computed property>") else debugRead { field.read(state) }
+            field.name to (value?.let { CValue.Prop(it) } ?: CValue.Nil)
         }
 
     /**
@@ -306,7 +309,10 @@ internal class ScriptStackFrame(
 
     private fun memberValue(name: String): PropValue? =
         scriptClass.properties.firstOrNull { it.name == name }?.let(::debugProperty)
-            ?: debugRead { scriptClass.debugFields.firstOrNull { it.name == name }?.read(state) }
+            ?: scriptClass.debugFields.firstOrNull { it.name == name }?.let { field ->
+                if (field.computed && ScriptDebugStack.hasActiveFieldGetter(state, name)) DynamicDebugValue(ACTIVE_ENGINE_GETTER)
+                else debugRead { field.read(state) }
+            }
 
     /**
      * Resolve bare parameters and properties directly. Composite watches use Godot's Expression semantics.
@@ -983,6 +989,9 @@ internal object ScriptDebugStack {
 
     fun hasActiveGetter(state: ScriptObject, property: ScriptProperty): Boolean =
         stack(create = false)?.frames?.any { it.state === state && it.propertyGetter === property } == true
+
+    fun hasActiveFieldGetter(state: ScriptObject, name: String): Boolean =
+        stack(create = false)?.frames?.any { it.state === state && it.function == "get $name" } == true
 
     fun depth(): Int = stack(create = false)?.frames?.size ?: 0
 

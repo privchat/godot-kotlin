@@ -330,7 +330,9 @@ internal class MethodInfoTable(private val methods: List<ScriptMethod>) {
  * what makes state per-instance rather than per-`KotlinScript` object.
  */
 /** Matrix 5.5 — one debugger member row for a plain field: its name, its 1-based declaration line, its reader. */
-internal class ScriptDebugField(val name: String, val line: Int, val read: (ScriptObject) -> PropValue?)
+internal class ScriptDebugField(
+    val name: String, val line: Int, val read: (ScriptObject) -> PropValue?, val computed: Boolean = false,
+)
 
 internal class ScriptClass(
     val name: String,
