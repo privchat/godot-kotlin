@@ -8489,10 +8489,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "add", "--all")
     git(leaf, *author, "commit", "-qm", "Target leaf")
     target = git(leaf, "rev-parse", "HEAD").strip()
-    aliased = submodule_alias_commit(leaf, initial, ("Capital/one.txt", "capital/two.txt"), author)
-    git(leaf, "update-ref", "refs/heads/alias-target", aliased)
     remote = scratch / "nested-leaf-authorized.git"
-    git(scratch, "clone", "--bare", "-q", str(leaf), str(remote))
     owner = scratch / "nested-owner-source"
     owner.mkdir()
     git(owner, "init", "-qb", "main")
@@ -8682,7 +8679,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         all_cases = ("managed", "embedded-owner", "managed-aligned", "managed-fetch", "misaligned-owner", "staged-owner",
                      "edited-declaration", "dirty-leaf", "dirty-sibling", "locked-sibling",
                      "no-switch-grant", "no-write-grant")
-    for case in cases or all_cases:
+    # Only the alias refusal case needs the extra index and case-colliding tree.
+    # The owner records the remote URL above, but no clone reads it until below.
+    selected_cases = tuple(cases or all_cases)
+    if "managed-fetch-alias" in selected_cases:
+        aliased = submodule_alias_commit(leaf, initial, ("Capital/one.txt", "capital/two.txt"), author)
+        git(leaf, "update-ref", "refs/heads/alias-target", aliased)
+    git(scratch, "clone", "--bare", "-q", str(leaf), str(remote))
+    for case in selected_cases:
         root = scratch / f"nested-submodule-{case}"
         prepare(root, extension_dir, False)
         git(root, "init", "-qb", "main")
