@@ -25,9 +25,12 @@ func run(root: Window, fixture: String) -> bool:
 	if "--check-device-unavailable" in OS.get_cmdline_user_args():
 		var unavailable := device == null and RenderingServer.get_rendering_device() == null
 		var rejected: bool = not host.call("close_device")
+		var refused: bool = not host.call("capture_texture", RID())
+		var missing: PackedByteArray = host.call("take_texture_snapshot")
+		print("SNAPSHOT_NO_RENDERER capture_refused=", refused, " empty=", missing.is_empty())
 		host.free()
 		print("LOCAL_DEVICE_NO_RENDERER unavailable=", unavailable, " close_refused=", rejected)
-		return unavailable and rejected
+		return unavailable and rejected and refused and missing.is_empty()
 	if device == null:
 		host.free()
 		print("COMPUTE_DEVICE unavailable")

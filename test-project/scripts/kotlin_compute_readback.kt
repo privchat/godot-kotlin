@@ -17,8 +17,35 @@ import godot.scripting.RID
 class KotlinComputeReadback : Node() {
     private var localDevice: LocalRenderingDevice? = null
 
+    private val queueSnapshots = mutableListOf<PackedByteArray>()
+
+    // Keep callback payloads alive across redraw and owner shutdown. The fixture
+    // consumes them only after close_device, never through a borrowed device.
+    fun capture_texture(texture: RID): Boolean {
+        val device = localDevice?.device ?: return false
+        if (queueSnapshots.size >= 2 || !texture.isValid || !device.textureIsValid(texture)) return false
+        val before = queueSnapshots.size
+        val callback = Godot.makeCallableArgs(this, "queue-snapshot") { args ->
+            queueSnapshots.add(args.packedByteArray(0))
+        }
+        return try {
+            if (device.textureGetDataAsync(texture, 0, callback) != GodotError.OK) return false
+            val deferred = queueSnapshots.size == before
+            device.submit()
+            device.sync()
+            deferred && queueSnapshots.size == before + 1
+        } finally {
+            callback.release()
+        }
+    }
+
+    fun take_texture_snapshot(): PackedByteArray {
+        if (localDevice != null || queueSnapshots.isEmpty()) return PackedByteArray(emptyList())
+        return queueSnapshots.removeAt(0)
+    }
+
     fun create_device(): RenderingDevice? {
-        check(localDevice == null)
+        check(localDevice == null && queueSnapshots.isEmpty())
         val owner = LocalRenderingDevice.create() ?: return null
         localDevice = owner
         return owner.device

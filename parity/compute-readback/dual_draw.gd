@@ -38,7 +38,12 @@ class Target:
 			return false
 		rd.submit()
 		rd.sync()
-		return snapshots.size() == count + 1
+		if snapshots.size() != count + 1 or host.call("capture_texture", RID()):
+			return false
+		if not host.call("capture_texture", texture):
+			return false
+		var premature: PackedByteArray = host.call("take_texture_snapshot")
+		return premature.is_empty()
 
 	func open(root: Window, script: Script, size: int) -> bool:
 		width = size
@@ -141,7 +146,18 @@ class Target:
 		print("DRAW_BYTES width=", width, " size=", actual.size(), " hex_sha256=", actual.hex_encode().sha256_text())
 		return actual == expected
 
-	func close() -> bool:
+	func verify_language_snapshots() -> bool:
+		if snapshots.size() != 2 or host.call("capture_texture", RID()):
+			return false
+		for i in 2:
+			var data: PackedByteArray = host.call("take_texture_snapshot")
+			if data != snapshots[i]:
+				return false
+			print("LANGUAGE_SNAPSHOT index=", i, " width=", width, " hex_sha256=", data.hex_encode().sha256_text())
+		var extra: PackedByteArray = host.call("take_texture_snapshot")
+		return extra.is_empty()
+
+	func close(check_snapshots := false) -> bool:
 		var released := false
 		if rd != null:
 			if pending:
@@ -151,6 +167,8 @@ class Target:
 					rd.free_rid(rid)
 			var id := rd.get_instance_id()
 			released = host.call("close_device") and not is_instance_id_valid(id) and not host.call("close_device")
+		if check_snapshots:
+			released = released and verify_language_snapshots()
 		if host != null:
 			host.free()
 		return released and not is_instance_valid(host)
@@ -187,8 +205,8 @@ func run(root: Window, script: Script) -> bool:
 			b.submit(Color.MAGENTA)
 			adopted = b.read()
 			if capture:
-				adopted = adopted and b.snapshot()
-		var closed := b.close()
+				adopted = adopted and b.snapshot() and not b.host.call("capture_texture", b.texture)
+		var closed := b.close(capture)
 		if capture:
 			# Both devices are gone. Compare both callbacks after the second draw and shutdown.
 			adopted = adopted and b.snapshots.size() == 2 and b.snapshots[0] == a.expected and b.snapshots[1] == b.expected

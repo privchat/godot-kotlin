@@ -8,9 +8,31 @@ public partial class ComputeReadbackReference : Node
     private string payloadResult = "";
     private RenderingDevice localDevice;
 
+    private readonly Queue<byte[]> queueSnapshots = new();
+
+    public bool capture_texture(Rid texture)
+    {
+        if (localDevice == null || queueSnapshots.Count >= 2 ||
+            !texture.IsValid || !localDevice.TextureIsValid(texture))
+            return false;
+        var before = queueSnapshots.Count;
+        var callback = Callable.From<byte[]>(queueSnapshots.Enqueue);
+        if (localDevice.TextureGetDataAsync(texture, 0, callback) != Error.Ok)
+            return false;
+        var deferred = queueSnapshots.Count == before;
+        localDevice.Submit();
+        localDevice.Sync();
+        return deferred && queueSnapshots.Count == before + 1;
+    }
+
+    public byte[] take_texture_snapshot()
+    {
+        return localDevice == null && queueSnapshots.Count > 0 ? queueSnapshots.Dequeue() : Array.Empty<byte>();
+    }
+
     public RenderingDevice create_device()
     {
-        if (localDevice != null)
+        if (localDevice != null || queueSnapshots.Count != 0)
             throw new InvalidOperationException("A local device is already open.");
         localDevice = RenderingServer.CreateLocalRenderingDevice();
         return localDevice;

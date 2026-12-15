@@ -70,6 +70,13 @@ def snapshots(text):
     return actual
 
 
+def language_snapshots(text):
+    rows = [line for line in text.splitlines() if line.startswith("LANGUAGE_SNAPSHOT ")]
+    if rows != ["LANGUAGE_SNAPSHOT " + line.split(" ", 2)[2] for line in snapshots(text)]:
+        raise ValueError("script callback payloads differ from independent texture reads")
+    return rows
+
+
 def compute_rows(text, kotlin):
     lines = text.splitlines()
     common = [s for s in lines if s.startswith(("COMPUTE_", "LOCAL_BACKEND ", "DRAW_", "DUAL_DRAW "))]
@@ -104,7 +111,7 @@ def reference(scratch, args, logs, env):
                           "--script", "res://probe.gd", "--", "--dual-draw"], logs / ("cs-" + mode + ".log"), env=env)
         if code or "ERROR:" in text or "leaked" in text or "HEADLESS_LOCAL_METAL device=" not in text:
             raise ValueError("managed reference failed " + mode)
-        traces[mode] = compute_rows(text, False) + snapshots(text)
+        traces[mode] = compute_rows(text, False) + language_snapshots(text)
     return traces
 
 
@@ -176,7 +183,7 @@ def main():
                 if code:
                     raise ValueError(key)
                 print(key, len(check(text, variant, mode)))
-                if mode != "disabled" and compute_rows(text, True) + snapshots(text) != traces[mode]:
+                if mode != "disabled" and compute_rows(text, True) + language_snapshots(text) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:
             raise ValueError("packed inputs differ")
