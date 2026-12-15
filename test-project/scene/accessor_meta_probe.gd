@@ -35,7 +35,7 @@ extends Node2D
 #      that export-only cache; the non-TOOLS branch (:2962-2976 / :1591-1594) would walk member_info instead. The
 #      leading category is the CLASS name there (:2207-2209). The read path does not consult either list:
 #      CSharpInstance::get (:1522-1582) still runs the trampoline, so `derived` reads 100 through Object.get in C#
-#      while Kotlin answers null for the same unpublished member.
+#      and Kotlin opts into the same read via @GodotRead without publishing the member.
 #   3. ACCESSOR_META_USAGE — a get-only [Export] is a C# compile error
 #      (ScriptPropertyDefValGenerator.cs:168-176, ScriptPropertiesGenerator.cs:512-521), so `doubled` is spelled
 #      without [Export] on the C# side. Kotlin's read-only export answers Default|ScriptVariable = 4102
@@ -144,11 +144,14 @@ func _normalize() -> void:
 
 # --- 2.9 a getter deriving from another property re-evaluates after an engine write (shared) --------------------
 func _derived() -> void:
+	_check(holder.get("derived") == 0, "derived must reflect the preceding clamp to zero")
 	holder.set("hp", 50)
 	var hp := int(holder.get("hp"))
 	var method := str(holder.call("kotlin_derived"))
 	var writes := int(holder.call("kotlin_writes"))
 	_check(hp == 50, "hp=%s want=50" % str(hp))
+	_check(holder.get("derived") == 100, "Object.get did not reevaluate the unlisted getter")
+	_check(_prop(holder, "derived").is_empty() and _script_prop("derived").is_empty(), "computed getter leaked into property metadata")
 	_check(method == "100", "the derived getter answered %s want=100" % method)
 	_check(writes == 3, "the engine ran the hp setter %s times, want 3" % str(writes))
 	print("ACCESSOR_META_DERIVED hp=", hp, " method=", method, " writes=", writes)

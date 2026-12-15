@@ -86,7 +86,7 @@
     ],
     [
       "ACCESSOR_META_LIST names=AccessorMetaStore,label,hp,title doubled_listed=false derived_listed=false derived_get=100 hpWrites_listed=false",
-      "ACCESSOR_META_LIST names=accessor_meta_store.kt,label,hp,title,doubled doubled_listed=true derived_listed=false derived_get=<null> hpWrites_listed=false"
+      "ACCESSOR_META_LIST names=accessor_meta_store.kt,label,hp,title,doubled doubled_listed=true derived_listed=false derived_get=100 hpWrites_listed=false"
     ],
     [
       "ACCESSOR_META_USAGE doubled=<null> derived=<null> hpWrites=<null>",

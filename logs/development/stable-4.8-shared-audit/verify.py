@@ -9,6 +9,8 @@ root = here.parents[2]
 sys.path.insert(0, str(root / "parity"))
 import csharp_reference as reference
 
+reference.TRACE_PATH = here / "csharp_trace_contracts.json"
+reference.TRACE_CONTRACTS = json.loads(reference.TRACE_PATH.read_text())
 report = json.loads((here / "report.json").read_text())
 assert report["passed"] and report["kotlin_runtime"]["unchanged"]
 assert report["kotlin_runtime"]["deployed_matches_build"]

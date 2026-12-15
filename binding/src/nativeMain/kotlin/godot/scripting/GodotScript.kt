@@ -27,6 +27,10 @@ import kotlin.reflect.KFunction4
 @Target(AnnotationTarget.PROPERTY)
 annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false, val valueRowsInspector: Boolean = false)
 
+/** Expose a public scalar val with an explicit getter to Object.get without storage or Inspector registration. */
+@Target(AnnotationTarget.PROPERTY)
+annotation class GodotRead
+
 /**
  * Publishes the script class under its own name as a global class (P1-8) — the Kotlin spelling of GDScript's
  * `class_name` and C#'s `[GlobalClass]`. The editor's filesystem scan registers it, so it appears in the type

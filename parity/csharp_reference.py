@@ -216,8 +216,8 @@ PROBES = [
     # CSharpScript::get_script_property_list (:2953-2961) and CSharpInstance::get_property_list (:1587-1590) walk that
     # export-only cache, where the non-TOOLS branch (:2962-2976 / :1591-1594) would walk member_info. The category is
     # the CLASS name there (:2207-2209). The read path consults neither list: CSharpInstance::get (:1522-1582) still
-    # runs the trampoline, so the non-exported accessor reads 100 through Object.get in C# while Kotlin answers null
-    # for the same unpublished member. The reference-bearing accessor ownership composition (P5-103) and
+    # runs the trampoline, so the non-exported accessor reads 100 through Object.get in C# and the Kotlin
+    # @GodotRead getter now answers the same value. The reference-bearing accessor ownership composition (P5-103) and
     # the Inspector GUI edit of an accessor-backed export (P5-108) stay Kotlin-only evidence, not shared cells.
     ("accessor_meta_probe", "accessor-meta-probe", "ACCESSOR_META", 600),
     # P5-323 (matrix 2.11): the cross-script-call parity cell — a typed child borrow calls the sibling script's body
@@ -6106,11 +6106,11 @@ def shared_deltas(probes):
     """Group measured differences by workflow, independent of pass/fail contracts."""
     groups = {
         "call_result": "NULL_SLOT_NONNULL EXPORT_SCALAR_ENUM_EDGE EXPORT_SCALAR_INT_EDGE METHOD_META_OMITTED "
-                       "METHOD_META_VARARG_CALL NULL_STRING NULL_NONNULL ACCESSOR_META_LIST CROSS_SCRIPT_HARD "
+                       "METHOD_META_VARARG_CALL NULL_STRING NULL_NONNULL CROSS_SCRIPT_HARD "
                        "CROSS_SCRIPT_HEIR CROSS_SCRIPT_SWAP OWN_LANG_DUP OWN_LANG_CALLS",
         "property_revert": "EXPORT_SCALAR_REVERT ACCESSOR_META_REVERT",
         "reflection": "NULL_SLOT_NULLABLE EXPORT_SCALAR_ENUM METHOD_META_DEFAULT METHOD_META_VARARG "
-                      "ENUM_META_USAGE ENUM_META_CLASS ACCESSOR_META_USAGE NULL_DEFAULT_META",
+                      "ENUM_META_USAGE ENUM_META_CLASS ACCESSOR_META_LIST ACCESSOR_META_USAGE NULL_DEFAULT_META",
         "connections": "BIND_META_RELAY OWN_EVENT_BASELINE",
         "lifetime": "NULL_SLOT_OWN NULL_SLOT_CLEAR EXPORT_OBJECT_OWNERSHIP REF2_BORROW REF2_BORROW_DROP "
                     "REF2_TAIL LOGGER_VIRTUALS_RELEASE AUDIO_STREAM_VIRTUALS_RELEASE VIDEO_STREAM_VIRTUALS_RELEASE",
@@ -6121,6 +6121,10 @@ def shared_deltas(probes):
         for cs, kt in zip_longest(probe["csharp_only_lines"], probe["kotlin_only_lines"]):
             marker = (cs or "").partition(" ")[0]
             group = categories.get(marker, "unknown") if marker and marker == (kt or "").partition(" ")[0] else "unknown"
+            if marker == "ACCESSOR_META_LIST" and group == "reflection":
+                # Older captures also differed in the value returned by Object.get.
+                if re.findall(r"derived_get=\S+", cs) != re.findall(r"derived_get=\S+", kt):
+                    group = "call_result"
             rows.append(dict(scene=probe["scene"], group=group, csharp=cs, kotlin=kt))
     return rows
 

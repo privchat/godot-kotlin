@@ -1263,6 +1263,16 @@ class WrongSyntaxHighlightingReturn : GodotScript() {
 }
 """, "SyntaxHighlighting requires _get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, "
        "or on a @Tool EditorSyntaxHighlighter"),
+    *[("godot-read-" + case, "import godot.scripting.GodotRead\nclass InvalidNamedRead : GodotScript() {\n"
+       "    @GodotRead " + declaration + "\n}\n", "@GodotRead requires " + reason)
+      for case, declaration, reason in (
+          ("private", "private val result: Long get() = 1L", "a public non-exported val"),
+          ("mutable", "var result: Long = 1L", "a public non-exported val"),
+          ("export", "@Export val result: Long = 1L", "a public non-exported val"),
+          ("nullable", "val result: Long? get() = null", "a getter"),
+          ("stored", "val result: Long = 1L", "a getter"),
+          ("unsigned", "val result: ULong get() = 1UL", "a getter"),
+      )],
     # P5-345 — the runtime `SyntaxHighlighter` answers the same virtual as the editor's `@Tool` subclass, so the base is
     # no longer enough: `GDVIRTUAL1RC(Dictionary, _get_line_syntax_highlighting, int)`
     # (scene/resources/syntax_highlighter.h:52) is what the engine asks for, and `get_line_syntax_highlighting` falls
@@ -14123,9 +14133,10 @@ def export_macos(release=False):
         raise RuntimeError(f"the game preview does not run inside the exported product; see logs/development/{tag}-product-smoke.log")
     if re.search(r"Leaked instance|leaked at exit", product_smoke):
         raise RuntimeError(f"the product leaves engine residue behind; see logs/development/{tag}-product-smoke.log")
-    if engine_diagnostic_lines(product_smoke) != engine_diagnostic_lines(reference):
-        raise RuntimeError("the product prints engine diagnostics the source project does not: "
-                           f"{engine_diagnostic_lines(product_smoke)} vs {engine_diagnostic_lines(reference)}")
+    for origin, trace in (("source", reference), ("product", product_smoke)):
+        errors = engine_diagnostic_lines(trace)
+        if errors:
+            raise RuntimeError(f"{origin} preview emitted engine diagnostics: {errors}")
 
     # The cleanup JSON is written after all seven cells are read. Shutdown
     # output can split the duplicate stdout marker. An isolated home prevents

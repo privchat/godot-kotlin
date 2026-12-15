@@ -921,3 +921,9 @@ Git 编辑器基础回归分六组运行。各组分别记录退出状态、场�
 4. 证据绑定功能提交、工具基线、运行方式和原始日志。逐条按 [C# 对等矩阵](CSHARP_PARITY_MATRIX.md) 的行为判据核销，并在 [macOS 核销表](MACOS_SIGNOFF.md) 中查对应证明。部分能力通过时记录已测范围，把剩余工作留在 TODO。
 
 使用命令和当前示例见 [README](../README.md)。早期设计决策见 [语言集成 V2 历史稿](GODOT_KOTLIN_INTEGRATED_LANGUAGE_SPEC_V2.md) 和 [Fork 构建 V1 历史稿](GODOT_KOTLIN_NATIVE_FORK_BUILD_SPEC_V1.md)。
+
+## 通过名称读取计算属性
+
+脚本可用 `import godot.scripting.GodotRead` 和 `@GodotRead val derived: Long get() = hp * 2` 开放读取。调用方用 `actor.get("derived")` 读取当次结果。只允许公开、显式声明非空标量类型且定义 getter 的 val。支持 Boolean、String、Byte、Short、Int、Long、UByte、UShort、UInt、Float、Double。避免与原生属性、方法和信号重名。
+
+该标记不提供写入、Inspector 条目、场景存储或还原默认值。需要这些能力时使用 @Export。未标记的普通字段仍按原规则处理。调试器自动枚举保留计算属性占位符。显式读取会执行用户 getter，同一实例的同名递归读取不会再次进入该读取器。共享场景实测见[访问器与子场景验收](../logs/development/stable-4.8-named-read/README.md)。

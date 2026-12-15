@@ -42,12 +42,21 @@ func _ready() -> void:
 	preview.get_node("UI/Reset").pressed.emit()
 	_check(player.position == Vector2(100, 200), "reset signal")
 	var packed := PackedScene.new()
-	_check(packed.pack(player) == OK, "pack Kotlin scene")
+	# Shape belongs to preview in the live scene. Pack it under the subtree root,
+	# then restore the live ownership before returning to the simulator.
+	var shape := player.get_node("Shape") as Polygon2D
+	var previous_owner := shape.owner
+	shape.owner = player
+	var packed_status := packed.pack(player)
+	shape.owner = previous_owner
+	_check(packed_status == OK and shape.owner == preview, "pack subtree and restore ownership")
 	_check(ResourceSaver.save(packed, "user://simulator-player.tscn") == OK, "save Kotlin scene")
 	var saved = ResourceLoader.load("user://simulator-player.tscn", "", ResourceLoader.CACHE_MODE_IGNORE)
 	if saved != null:
 		var restored = saved.instantiate()
 		_check(restored.get("title") == "Simulator" and restored.get("active") == false and restored.get("speed") == 100.0, "reload exported properties")
+		var saved_shape := restored.get_node_or_null("Shape") as Polygon2D
+		_check(saved_shape != null and saved_shape.owner == restored and saved_shape.polygon == shape.polygon, "reload owned player geometry")
 		restored.free()
 	else:
 		_check(false, "reload Kotlin scene")

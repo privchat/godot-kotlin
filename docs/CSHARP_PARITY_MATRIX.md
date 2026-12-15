@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 2.9 未列出的计算属性 | [官方共享驱动](../logs/development/stable-4.8-named-read/README.md) Kotlin @GodotRead 与 C# 均返回 0 和 100。Kotlin 显式开启，导出列表和还原语义仍有差异。 |
 | 共享场景 · 部分对等 | [官方 36 对场景](../logs/development/stable-4.8-shared-audit/README.md) 342 行相同，30 对已知差异。双端预期错误逐行核对。 |
 | 257×129 末级 · 引擎对照 | [等长队列 48 轮](../logs/development/stable-4.8-tail-control/README.md)检出原始读回复用上一份末像素。修正离屏模板逻辑在编辑器构建中 32/32 正确，官方窗口待验。 |
 | 普通二维、数组及三维 · 离屏 | [13 组纹理读回](../logs/development/stable-4.8-plane-mips/README.md)，原始异步 Kotlin、C# 各 5/13 正确。Kotlin 阻塞快照 13/13。官方窗口待验。 |

@@ -4,7 +4,7 @@
 
 **当前可用范围**　官方全量回归基线 `352b11c0b` 的 Debug、Release 导出各 65 个场景通过。后续提交按专项验收，尚未在最新提交重跑整套。下方复选框按完整工作流关闭，已通过的子项见[能力文档](docs/COMPLETED_CAPABILITIES.md)。
 
-**最新进展**　257×129 离屏反例已复现，原始逻辑下相邻请求末像素不同时 8/8 读到前一个值。[普通二维纹理与数组读回](logs/development/stable-4.8-plane-mips/README.md)扩展到 13 组。修正后的 Metal、Vulkan 离屏模板双档共通过 104 组。原始读回逻辑下 Kotlin 逐级快照 13/13，原始异步接口 Kotlin、C# 均为 5/13。
+**最新进展**　[只读计算属性与场景打包](logs/development/stable-4.8-named-read/README.md)已修复。官方双端均能按名称读取未列出的计算属性，调用与读写结果差异从 9 对降至 8 对。
 
 现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 
@@ -20,7 +20,7 @@
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。用真实 CodeEdit 验证跨行替换、复杂模板、授权源码根和多个未保存依赖同时变化。预算不足时不得误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
 - [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
-- [ ] **P0-07 · 官方 C# 对照**。按[官方 36 对共享场景复验](logs/development/stable-4.8-shared-audit/README.md)处理 30 对差异。先核对 9 对调用或读写结果（非空容器、数值越界、默认和可变参数、计算属性、空值）及 2 对属性还原，再评估 8 对反射、2 对连接和 9 对生命周期差异。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
+- [ ] **P0-07 · 官方 C# 对照**。按[官方 36 对共享场景复验](logs/development/stable-4.8-named-read/README.md)处理 30 对差异。先核对 8 对调用或读写结果（非空容器、数值越界、默认和可变参数、空值）及 2 对属性还原，再评估 9 对反射、2 对连接和 9 对生命周期差异。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
 - [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)
 
 ## 第二组 · 环境与引擎入口

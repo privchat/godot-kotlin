@@ -332,6 +332,7 @@ internal class MethodInfoTable(private val methods: List<ScriptMethod>) {
 /** Matrix 5.5 — one debugger member row for a plain field: its name, its 1-based declaration line, its reader. */
 internal class ScriptDebugField(
     val name: String, val line: Int, val read: (ScriptObject) -> PropValue?, val computed: Boolean = false,
+    val engineReadable: Boolean = false,
 )
 
 internal class ScriptClass(
@@ -476,6 +477,10 @@ internal class ScriptClass(
     }
 
     fun contains(name: GDExtensionConstStringNamePtr?): Boolean = lookup(name) != null
+
+    private val namedReaders = debugFields.filter { it.engineReadable }
+    fun namedReader(name: GDExtensionConstStringNamePtr?): ScriptDebugField? =
+        if (name == null) null else namedReaders.firstOrNull { stringNameEquals(name, cachedStringName(it.name).address) }
 
     fun lookupProperty(name: GDExtensionConstStringNamePtr?): ScriptProperty? {
         if (name == null) return null

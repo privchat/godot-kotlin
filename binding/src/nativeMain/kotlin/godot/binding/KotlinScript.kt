@@ -970,6 +970,7 @@ internal class ScriptInstanceData(
     // EditorPropertyRevert consults custom hooks before PropertyUtils. Claiming every export
     // as a custom revert would pin tool instances to the script initializer instead of the
     // nearest inherited/instanced scene value. Keep the game-side default query unchanged.
+    val activeNamedReads = mutableSetOf<ScriptDebugField>()
     val editorTool = scriptClass.isTool && editorHint()
     val hasRevertPredicate = editorTool &&
         scriptClass.resolve(cachedStringName("_property_can_revert").address, 1) is ArityAnswer.Found
@@ -2031,6 +2032,7 @@ private fun siSet(
     val property = instance.scriptClass.lookupProperty(name)
     if (property == null) {
         KotlinScriptType.count("prop_miss")
+        if (instance.scriptClass.namedReader(name) != null) return 0.toUByte()
         // Matrix 2.14 (P5-71) — a script's own `_set(property, value): Boolean` handles names it does not declare.
         return if (userPropertyFallback(data, instance, "_set", name, value, null)) 1.toUByte() else 0.toUByte()
     }
@@ -2087,6 +2089,19 @@ private fun siGet(
     if (property == null) {
         KotlinScriptType.count("prop_miss")
         if (memberHandleAnswer(instance, name, rRet) != 0.toUByte()) return 1.toUByte()
+        val reader = instance.scriptClass.namedReader(name)
+        if (reader != null) {
+            if (!instance.activeNamedReads.add(reader)) return 0.toUByte()
+            try {
+                val answer = userBoundary<PropValue?>("${instance.scriptClass.name}.${reader.name}.get", null,
+                    instance.scriptClass.sourcePath, reader.line) {
+                    ScriptOwner.withOwner(instance.state.scriptUser) { reader.read(instance.state) }
+                }
+                return if (answer?.writeInto(rRet) == true) 1.toUByte() else 0.toUByte()
+            } finally {
+                instance.activeNamedReads.remove(reader)
+            }
+        }
         // Matrix 2.14 (P5-71) — a script's own `_get(property): Any?` answers names it does not declare; null is
         // "not handled", as GDScript's `_get` returning null is.
         return if (userPropertyFallback(data, instance, "_get", name, null, rRet)) 1.toUByte() else 0.toUByte()

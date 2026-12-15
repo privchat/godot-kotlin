@@ -5260,7 +5260,8 @@ class ParsedScript(
  * [accessor] is set for a `private`/`protected` field: generated code cannot name it from outside the class, so the
  * rewrite pass inserts `internal fun <accessor>() = <name>` into the class (see [privateDebugEdits]) and reads that.
  */
-class DebugField(val name: String, val type: String, val line: Int, val accessor: String? = null, val computed: Boolean = false)
+class DebugField(val name: String, val type: String, val line: Int, val accessor: String? = null,
+                 val computed: Boolean = false, val engineReadable: Boolean = false)
 
 /**
  * Matrix 5.5 (P5-114) — the type a debug field is given when the table cannot name its type: the generated reader
@@ -5728,7 +5729,7 @@ val modifierWords = setOf(
  * `@GlobalClass` and `@Rpc` are not inert — each asks the engine for something — so they stay refused until the
  * feature exists rather than parsing as a no-op the author believes worked.
  */
-val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool", "Rpc", "ExportToolButton")
+val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool", "Rpc", "ExportToolButton", "GodotRead")
 
 /**
  * The two annotations that describe a whole script class rather than one of its members (P1-8): `@GlobalClass`
@@ -8052,6 +8053,11 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
             return null
         }
         val export = annotations.firstOrNull { it.name == "Export" }
+        val engineRead = annotations.any { it.name == "GodotRead" }
+        if (engineRead && (keyword != "val" || visibility != null || export != null)) {
+            body.fail("@GodotRead requires a public non-exported val")
+            return null
+        }
         val signaled = annotations.any { it.name == "Signal" }
         when {
             keyword == "fun" -> {
@@ -8892,7 +8898,14 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     val next = body.pos
                     body.pos = start
                     val listable = "lateinit" !in modifiers
-                    if (!listable) Unit
+                    if (engineRead) {
+                        val field = readDebugField(body, computed)
+                        if (field == null || !field.computed || field.type !in debugFieldConversions || field.type == "ULong") {
+                            body.fail("@GodotRead requires a getter with an explicit non-null scalar type representable in Variant")
+                            return null
+                        }
+                        debugFields.add(DebugField(field.name, field.type, field.line, computed = true, engineReadable = true))
+                    } else if (!listable) Unit
                     else if (visibility == null) readDebugField(body, computed)?.let { debugFields.add(it) }
                     else if (visibility == "private" || visibility == "protected") readDebugField(body, computed)?.let { field ->
                         // Matrix 5.5 — named after the class too, so a parent's and a child's private `x` stay apart.
@@ -10750,7 +10763,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         line("    debugFields = listOf(")
         for (field in script.debugFields) {
             val accessor = field.name.replaceFirstChar { it.uppercase() }
-            val computed = if (field.computed) ", computed = true" else ""
+            val computed = when {
+                field.engineReadable -> ", computed = true, engineReadable = true"
+                field.computed -> ", computed = true"
+                else -> ""
+            }
             line("        ScriptDebugField(\"${field.name}\", ${field.line}, ::${instance}Field${accessor}Read$computed),")
         }
         line("    ),")

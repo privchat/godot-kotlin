@@ -22,13 +22,14 @@
 //      (script-tables.gradle.kts:6949-6966). C# registers every compatible property AND field, exported or not
 //      (ScriptPropertiesGenerator.cs:120-130, no accessibility filter in ExtensionMethods.cs:365-396), giving the
 //      non-exported ones ScriptVariable-only usage (:665-669). So `derived`, `hpWrites` and C#'s explicit backing
-//      fields are engine-readable there and absent here.
+//      fields are engine-readable there. Only derived opts into Kotlin named reads here.
 //
 // Out of scope this round, still Kotlin-only evidence: the reference-bearing accessor ownership composition (P5-103,
 // base_probe H) and the Inspector GUI resource-picker edit of an accessor-backed export (P5-108, editor-gui-run).
 package test.project
 
 import godot.scripting.Export
+import godot.scripting.GodotRead
 import godot.scripting.Node2D
 
 class AccessorMetaStore : Node2D() {
@@ -56,8 +57,8 @@ class AccessorMetaStore : Node2D() {
             return field * 2 // accessor debugger return
         }
 
-    /** A non-exported accessor deriving from another property: ordinary Kotlin, not a Godot property here. */
-    val derived: Long get() = hp * 2
+    /** A non-exported accessor deriving from another property: readable by name without a storage entry. */
+    @GodotRead val derived: Long get() = hp * 2
 
     fun kotlin_state(): String = "script=AccessorMetaStore label=$label"
 
