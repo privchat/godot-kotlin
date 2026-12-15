@@ -2,7 +2,7 @@
 
 更新于 2026-12-15。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-本轮缩小了 [P0-03 的调试器缺口](logs/development/stable-4.8-computed-members/README.md)，未关闭整个工作流。现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
+本轮缩小了 [P0-03 的调试器缺口](logs/development/stable-4.8-typed-getters/README.md)，未关闭整个工作流。现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 
 - [12 月 15 日全量回归](logs/development/stable-4.8-main-refresh/README.md)已通过。官方 C# 对照仍有 13 个探针共 30 对差异，见 P0-07。
 - [按模块查能力](docs/COMPLETED_CAPABILITIES.md) · [逐项验收记录](docs/ACCEPTANCE_HISTORY.md) · [对标矩阵](docs/CSHARP_PARITY_MATRIX.md) · [规格](docs/SPEC.md)
@@ -11,7 +11,7 @@
 
 按游戏开发影响排序。每项先复现差异，修复后用同一输入核对 Kotlin 与 C#。关闭子项时将证据移入能力文档，保留仍有差异的条件。
 
-- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。补带显式返回类型的 getter、扩展属性和导出属性的安全读取，核对调试器枚举不会改变脚本状态。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
+- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。补显式返回类型的表达式体 getter、扩展属性和导出属性的安全读取，核对调试器枚举不会改变脚本状态。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
 - [ ] **P0-04 · 容器、Inspector 与方法边界**。补更深层混合容器的写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。用真实 CodeEdit 验证跨行替换、复杂模板、授权源码根和多标签未保存依赖。预算不足时不得误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)

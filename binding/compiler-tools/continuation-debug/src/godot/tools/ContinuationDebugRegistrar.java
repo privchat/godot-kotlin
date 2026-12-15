@@ -1314,6 +1314,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var signature = getter ? List.of(KtTokens.LPAR, KtTokens.RPAR, terminator) :
                 List.of(KtTokens.LPAR, KtTokens.IDENTIFIER, KtTokens.RPAR, terminator);
             int matched = 0;
+            boolean readingResult = false;
+            boolean hasResultToken = false;
             boolean inlineModifier = false;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
@@ -1321,6 +1323,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     "inline".equals(lexer.getTokenText())) {
                     inlineModifier = true;
                     continue;
+                }
+                // The compiler has already validated the result type. Keep the
+                // body delimiter strict: a block must not become an expression
+                // frame just because its first statement contains an assignment.
+                if (getter && matched == 3) {
+                    if (!readingResult && token == KtTokens.COLON) {
+                        readingResult = true;
+                        continue;
+                    }
+                    if (readingResult && token != terminator) {
+                        if (token == KtTokens.LBRACE || token == KtTokens.EQ ||
+                            token == KtTokens.RBRACE || token == KtTokens.SEMICOLON) return false;
+                        hasResultToken = true;
+                        continue;
+                    }
+                    if (readingResult && !hasResultToken) return false;
                 }
                 boolean expected = matched == 0
                     ? (inlineModifier || lexer.getTokenStart() == 0) &&

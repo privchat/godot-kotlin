@@ -6269,8 +6269,10 @@ class Cursor(
                 }
             }
             if (startsDeclaration()) break
+            // get(): T may introduce a block or expression body. Do not try to
+            // evaluate it to discover T, even if T is a primitive or inferred.
             if (plainProperty && word() == "get" && at(-1)?.text !in setOf(".", "?.", "=") &&
-                at(1)?.text == "(" && at(2)?.text == ")" && at(3)?.text in setOf("{", "=")) {
+                at(1)?.text == "(" && at(2)?.text == ")" && at(3)?.text in setOf("{", "=", ":")) {
                 computed = true
             }
             pos++
