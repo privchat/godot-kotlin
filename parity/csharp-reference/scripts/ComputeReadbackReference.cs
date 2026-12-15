@@ -10,9 +10,61 @@ public partial class ComputeReadbackReference : Node
 
     private readonly Queue<byte[]> queueSnapshots = new();
 
+    private Rid pendingTexture;
+    private int pendingReads;
+    private bool pendingMatched;
+
+    public bool begin_exit_read(RDTextureFormat format, RDTextureView view, byte[] bytes)
+    {
+        if (localDevice == null || pendingTexture.IsValid || queueSnapshots.Count != 0)
+            return false;
+        var texture = localDevice.TextureCreate(format, view, new Godot.Collections.Array<byte[]> { bytes });
+        if (!texture.IsValid)
+            return false;
+        pendingReads = 0;
+        pendingMatched = false;
+        var callback = Callable.From<byte[]>(data =>
+        {
+            pendingReads++;
+            pendingMatched = data.SequenceEqual(bytes);
+        });
+        if (localDevice.TextureGetDataAsync(texture, 0, callback) != Error.Ok)
+        {
+            localDevice.FreeRid(texture);
+            return false;
+        }
+        pendingTexture = texture;
+        localDevice.Submit();
+        return pendingReads == 0;
+    }
+
+    public override void _ExitTree()
+    {
+        if (localDevice == null)
+            return;
+        var texture = pendingTexture;
+        bool closed;
+        try
+        {
+            if (texture.IsValid)
+            {
+                try { localDevice.Sync(); }
+                finally { localDevice.FreeRid(texture); }
+            }
+        }
+        finally
+        {
+            pendingTexture = default;
+            queueSnapshots.Clear();
+            closed = close_device();
+        }
+        if (texture.IsValid)
+            GD.Print($"EXIT_READ count={pendingReads} matched={pendingMatched.ToString().ToLowerInvariant()} closed={closed.ToString().ToLowerInvariant()}");
+    }
+
     public bool capture_texture(Rid texture)
     {
-        if (localDevice == null || queueSnapshots.Count >= 2 ||
+        if (localDevice == null || pendingTexture.IsValid || queueSnapshots.Count >= 2 ||
             !texture.IsValid || !localDevice.TextureIsValid(texture))
             return false;
         var before = queueSnapshots.Count;
@@ -40,7 +92,7 @@ public partial class ComputeReadbackReference : Node
 
     public bool close_device()
     {
-        if (localDevice == null)
+        if (localDevice == null || pendingTexture.IsValid)
             return false;
         var device = localDevice;
         localDevice = null;

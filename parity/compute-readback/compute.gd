@@ -14,6 +14,43 @@ void main() {
 """
 
 
+func check_exit(root: Window, script: Script) -> bool:
+	var shared := RenderingServer.get_rendering_device().get_instance_id()
+	var host := script.new() as Node
+	for phase in ["idle", "detach", "free"]:
+		root.add_child(host)
+		var device := host.call("create_device") as RenderingDevice
+		if not device:
+			host.free()
+			return false
+		var id := device.get_instance_id()
+		if phase != "idle":
+			var format := RDTextureFormat.new()
+			format.width = 2
+			format.height = 1
+			format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+			format.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+			var view := RDTextureView.new()
+			var data := PackedByteArray([1, 2, 3, 255, 128, 129, 254, 255])
+			if phase == "free":
+				data[0] = 42
+			if not host.call("begin_exit_read", format, view, data) or host.call("begin_exit_read", format, view, data) or host.call("close_device"):
+				host.free()
+				return false
+		if phase == "free":
+			host.free()
+		else:
+			root.remove_child(host)
+		var released := not is_instance_id_valid(id)
+		var intact := RenderingServer.get_rendering_device().get_instance_id() == shared
+		print("EXIT_DEVICE phase=", phase, " released=", released, " shared=", intact)
+		if not released or not intact:
+			if is_instance_valid(host):
+				host.free()
+			return false
+	return not is_instance_valid(host)
+
+
 func run(root: Window, fixture: String) -> bool:
 	var script := load(fixture) as Script
 	var host := script.new() as Node if script != null and script.can_instantiate() else null
@@ -105,5 +142,7 @@ func run(root: Window, fixture: String) -> bool:
 	var shared_live := is_instance_id_valid(shared_id)
 	print("COMPUTE_LIFETIME released=", released, " owner_closed=", closed,
 		" repeat_refused=", repeat_refused, " shared_live=", shared_live)
+	if OS.get_environment("GODOT_KOTLIN_QUEUE_SNAPSHOTS") == "1":
+		ok = ok and check_exit(root, script)
 	return (ok and empty and other_packed and unpacked and actual_bytes and released
 		and closed and repeat_refused and shared_live)

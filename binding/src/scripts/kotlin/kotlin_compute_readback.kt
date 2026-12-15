@@ -3,6 +3,8 @@ package test.project
 import godot.api.GodotError
 import godot.api.OS
 import godot.api.RDShaderSource
+import godot.api.RDTextureFormat
+import godot.api.RDTextureView
 import godot.api.RDUniform
 import godot.api.RenderingDevice
 import godot.api.RenderingServer
@@ -19,11 +21,62 @@ class KotlinComputeReadback : Node() {
 
     private val queueSnapshots = mutableListOf<PackedByteArray>()
 
+    private var pendingTexture = RID(0)
+    private var pendingCallback: Callable? = null
+    private var pendingReads = 0
+    private var pendingMatched = false
+
+    // This path intentionally leaves one submission in flight until tree exit.
+    fun begin_exit_read(format: RDTextureFormat, view: RDTextureView, bytes: PackedByteArray): Boolean {
+        val device = localDevice?.device ?: return false
+        if (pendingTexture.isValid || queueSnapshots.isNotEmpty()) return false
+        val texture = device.textureCreate(format, view, listOf(bytes.values.map(UByte::toLong)))
+        if (!texture.isValid) return false
+        pendingReads = 0
+        pendingMatched = false
+        val callback = Godot.makeCallableArgs(this, "exit-read") { args ->
+            pendingReads++
+            pendingMatched = args.packedByteArray(0).values == bytes.values
+        }
+        if (device.textureGetDataAsync(texture, 0, callback) != GodotError.OK) {
+            callback.release()
+            device.freeRid(texture)
+            return false
+        }
+        pendingTexture = texture
+        pendingCallback = callback
+        device.submit()
+        return pendingReads == 0
+    }
+
+    override fun _exit_tree() {
+        val owner = localDevice ?: return
+        val texture = pendingTexture
+        val closed: Boolean
+        try {
+            if (texture.isValid) {
+                val device = owner.device
+                try {
+                    device.sync()
+                } finally {
+                    device.freeRid(texture)
+                }
+            }
+        } finally {
+            pendingTexture = RID(0)
+            pendingCallback?.release()
+            pendingCallback = null
+            queueSnapshots.clear()
+            closed = close_device()
+        }
+        if (texture.isValid) println("EXIT_READ count=$pendingReads matched=$pendingMatched closed=$closed")
+    }
+
     // Keep callback payloads alive across redraw and owner shutdown. The fixture
     // consumes them only after close_device, never through a borrowed device.
     fun capture_texture(texture: RID): Boolean {
         val device = localDevice?.device ?: return false
-        if (queueSnapshots.size >= 2 || !texture.isValid || !device.textureIsValid(texture)) return false
+        if (pendingTexture.isValid || queueSnapshots.size >= 2 || !texture.isValid || !device.textureIsValid(texture)) return false
         val before = queueSnapshots.size
         val callback = Godot.makeCallableArgs(this, "queue-snapshot") { args ->
             queueSnapshots.add(args.packedByteArray(0))
@@ -52,6 +105,7 @@ class KotlinComputeReadback : Node() {
     }
 
     fun close_device(): Boolean {
+        if (pendingTexture.isValid) return false
         val owner = localDevice ?: return false
         val borrowed = owner.device
         val firstClose = owner.close()
