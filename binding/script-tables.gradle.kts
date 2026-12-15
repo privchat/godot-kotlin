@@ -7463,7 +7463,21 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
     while (!c.atEnd) {
         // Kotlin only parses an accessor that starts its own line after the initializer.
         if (c.pos > 0 && c.cur().line == c.toks[c.pos - 1].line) break
-        if (!accessorAt(c.pos)) break
+        // An annotation can belong to the following declaration. Commit the
+        // lookahead only after seeing the accessor and keep binding annotations
+        // on the normal declaration path (where invalid targets are rejected).
+        val start = c.pos
+        val annotations = if (c.isPunct("@")) readAnnotations(c, strict = false) else emptyList()
+        if (!accessorAt(c.pos)) {
+            c.pos = start
+            break
+        }
+        for (annotation in annotations) {
+            if (annotation.name !in inertAnnotations) {
+                c.failAt(c.toks[annotation.at], "only ${inertAnnotations.joinToString()} are supported on export accessors")
+                return null
+            }
+        }
         var probe = c.pos
         val modifier = if (isWordAt(probe, *visibility.toTypedArray())) c.toks[probe++].text else null
         val word = c.toks[probe]

@@ -1288,7 +1288,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return null;
             }
             var operand = site(value.getStartOffset());
-            return authoredAccessorHeader(accessor, operand, getter, true) ? operand : null;
+            if (authoredAccessorHeader(accessor, operand, getter, true)) return operand;
+            // A lowered ?. block can start at the selector. Its receiver is
+            // evaluated even when null and still has to follow the exact header.
+            var receiver = safeCallReceiver(value);
+            if (!getter || receiver == value || receiver == null) return null;
+            var start = site(receiver.getStartOffset());
+            return authoredAccessorHeader(accessor, start, true, true) ? start : null;
         }
 
         // Match the source header before admitting an expression operand or an inline statement block.
@@ -1317,9 +1323,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean readingResult = false;
             boolean hasResultToken = false;
             boolean inlineModifier = false;
+            boolean annotationName = false;
+            boolean annotated = false;
+            int annotationDepth = 0;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                if (matched == 0 && accessor.isInline() && lexer.getTokenStart() == 0 &&
+                // The IR range includes annotations on the accessor itself. Consume
+                // their balanced argument lists before matching the actual signature.
+                if (annotationDepth > 0) {
+                    if (token == KtTokens.LPAR) annotationDepth++;
+                    if (token == KtTokens.RPAR) annotationDepth--;
+                    continue;
+                }
+                if (annotationName) {
+                    if (token != KtTokens.IDENTIFIER) return false;
+                    annotationName = false;
+                    annotated = true;
+                    continue;
+                }
+                if (matched == 0 && token == KtTokens.AT) {
+                    annotationName = true;
+                    continue;
+                }
+                if (matched == 0 && annotated && token == KtTokens.LPAR) {
+                    annotationDepth = 1;
+                    continue;
+                }
+                if (matched == 0 && accessor.isInline() && (annotated || lexer.getTokenStart() == 0) &&
                     "inline".equals(lexer.getTokenText())) {
                     inlineModifier = true;
                     continue;
@@ -1341,7 +1371,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (readingResult && !hasResultToken) return false;
                 }
                 boolean expected = matched == 0
-                    ? (inlineModifier || lexer.getTokenStart() == 0) &&
+                    ? (annotated || inlineModifier || lexer.getTokenStart() == 0) &&
                         (getter ? "get" : "set").equals(lexer.getTokenText())
                     : (matched <= signature.size() ? token == signature.get(matched - 1) :
                         expressionBody && token == KtTokens.LPAR);

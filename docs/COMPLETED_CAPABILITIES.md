@@ -6,7 +6,7 @@
 - **4.8-stable · 异步纹理回调**。可选 Metal 引擎中，Kotlin 和 C# 的回调可在设备关闭后、节点释放前按顺序读取两份图像。官方无头模式已验证设备缺失时的拒绝路径。[脚本回调与双档复验](../logs/development/stable-4.8-language-snapshots/README.md)
 - **4.8-stable · 导出包局部设备**。可选 Debug 和 Release 模板在安全和独立渲染线程模式下验证计算、跨队列导入、生产者释放与再次绘制。[设备关闭后仍可校验原图和重绘快照](../logs/development/stable-4.8-queue-snapshots/README.md)。[包内实测和 C# 对照](../logs/development/stable-4.8-metal-products/README.md)
 - **4.8-stable · 可选无窗口 Metal 验收**。支持在 Apple Silicon 上测试局部设备的同步与异步纹理读回，检查关闭时的栅栏和线程错误。官方无头模式保持空设备。[28 组实测与反例](../logs/development/stable-4.8-headless-metal/README.md)
-- **4.8-stable · 显式类型访问器**。[Long 表达式 getter](../logs/development/stable-4.8-expression-accessors/README.md)已验证普通、内联、两种扩展与只读导出，自动枚举不执行导出 getter，终端可显式求值。已测的 Packet 和 Long 块体 getter 在调试时不额外执行，内联调用可停在内层、外层及调用者。[修复前后与双档导出](../logs/development/stable-4.8-typed-getters/README.md)
+- **4.8-stable · 显式类型访问器**。[带注解导出、可空标量与泛型扩展](../logs/development/stable-4.8-mixed-accessors/README.md)可在 getter 与调用者分别停下，安全调用短路仍可调试。[Long 表达式 getter](../logs/development/stable-4.8-expression-accessors/README.md)已验证普通、内联、两种扩展与只读导出，自动枚举不执行导出 getter，终端可显式求值。已测的 Packet 和 Long 块体 getter 在调试时不额外执行，内联调用可停在内层、外层及调用者。[修复前后与双档导出](../logs/development/stable-4.8-typed-getters/README.md)
 - **4.8-stable · 调试器成员读取**。对已测的非导出计算属性，调试器展示占位符，避免额外执行 getter。覆盖初始化器、推断类型、访问器注解、嵌套内联调用、正常返回和抛错。[三层栈、36 项回归和双档各 65 个包内场景](../logs/development/stable-4.8-computed-members/README.md)
 - **4.8-stable · 脚本对象属性**。文件私有泛型动态字段可通过编译。普通与内联成员属性、成员扩展支持查看脚本对象的类型标签或空值并单步。已验证显式动态类型紧接 getter 时枚举成员不额外执行 getter。[编译反例及 36 个停点](../logs/development/stable-4.8-script-accessors/README.md)
 
