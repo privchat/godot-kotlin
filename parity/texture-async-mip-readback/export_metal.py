@@ -35,6 +35,9 @@ func _check_gpu() -> void:
 		return
 	var root := get_tree().root
 	var target := "res://scripts/kotlin_compute_readback.kt"
+	if "--pending" in OS.get_cmdline_user_args():
+		preload("res://scene/exit_pending.gd").run_pending(get_tree(), target)
+		return
 	var mips := preload("res://scene/mips.gd").new().run(root, "res://scripts/kotlin_texture_mip_readback.kt")
 	var compute := preload("res://scene/compute.gd").new().run(root, target)
 	var draw := preload("res://scene/dual_draw.gd").new().run(root, load(target))
@@ -115,6 +118,7 @@ def reference(scratch, args, logs, env):
     with (logs / "managed.log").open("w") as output:
         subprocess.run([DOTNET, "build"], cwd=managed, check=True, env=env, stdout=output,
                        stderr=subprocess.STDOUT, timeout=120)
+    shutil.copy2(ROOT / "parity/compute-readback/exit_pending.gd", managed)
     traces = {}
     for mode in ("safe", "separate"):
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
@@ -122,7 +126,29 @@ def reference(scratch, args, logs, env):
         if code or "ERROR:" in text or "leaked" in text or "HEADLESS_LOCAL_METAL device=" not in text:
             raise ValueError("managed reference failed " + mode)
         traces[mode] = compute_rows(text, False) + language_snapshots(text) + exit_rows(text)
+        code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
+                          "--script", "res://exit_pending.gd", "--quit-after", "60"],
+                         logs / ("pending-cs-" + mode + ".log"), env=env)
+        if code:
+            raise ValueError("managed pending exit failed")
+        pending_rows(text)
     return traces
+
+
+def pending_rows(text, variant=None):
+    lines = text.splitlines()
+    rows = [line for line in lines if line.startswith("EXIT_")]
+    if ("[exit 0]" not in lines or "ERROR:" in text or "leaked" in text
+            or "HEADLESS_LOCAL_METAL device=" not in text
+            or rows != ["EXIT_PENDING submitted=true", "EXIT_READ count=1 matched=true closed=true"]):
+        raise ValueError("missing or incorrect GPU shutdown callback")
+    if variant:
+        if lines.count("PACKAGED mode=" + variant) != 1:
+            raise ValueError("wrong template")
+        for field in ("conn_open", "conn_live", "conn_handout_live", "cb_held_live", "instances_alive"):
+            if field + "=0" not in text.split():
+                raise ValueError("unclean shutdown " + field)
+    return rows
 
 
 def check(text, variant, mode):
@@ -155,7 +181,7 @@ def main():
         configure_presets(project, template, "io.godotkotlin.offscreen")
         scene = project / "scene"
         for folder, script in (("texture-async-mip-readback", "mips"), ("compute-readback", "compute"),
-                               ("compute-readback", "dual_draw")):
+                               ("compute-readback", "exit_pending"), ("compute-readback", "dual_draw")):
             shutil.copy2(ROOT / "parity" / folder / (script + ".gd"), scene)
         (scene / "simulator_acceptance.gd").write_text(DRIVER)
         cfg = project / "project.godot"
@@ -179,11 +205,14 @@ def main():
             (logs / "products.json").write_text(json.dumps(report, indent=2) + "\n")
             if not entry["passed"]:
                 raise ValueError(entry)
-            for mode in ("disabled", "safe", "separate"):
-                key = variant + "-" + mode
+            for case in ("disabled", "safe", "separate", "pending-safe", "pending-separate"):
+                mode = case.removeprefix("pending-")
+                key = variant + "-" + case
                 cmd = [dev.product_executable(app), "--headless", "--quit-after", "600"]
                 if mode != "disabled":
                     cmd += ["--render-thread", mode]
+                if case.startswith("pending-"):
+                    cmd += ["--", "--pending"]
                 code, text = run(cmd, logs / (key + ".log"),
                                  env=dict(env, DYLD_PRINT_LIBRARIES="1", GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled"))))
                 text = "".join(line for line in text.splitlines(True) if not line.startswith("dyld[")
@@ -192,6 +221,9 @@ def main():
                 loaded_images(text, entry)
                 if code:
                     raise ValueError(key)
+                if case.startswith("pending-"):
+                    print(key, pending_rows(text, variant))
+                    continue
                 print(key, len(check(text, variant, mode)))
                 if mode != "disabled" and compute_rows(text, True) + language_snapshots(text) + exit_rows(text) != traces[mode]:
                     raise ValueError("C# mismatch " + key)

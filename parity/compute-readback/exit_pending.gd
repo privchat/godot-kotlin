@@ -7,14 +7,15 @@ func _initialize() -> void:
 
 
 func _start() -> void:
-	var fixture := "res://scripts/kotlin_compute_readback.kt"
-	if FileAccess.file_exists("res://scripts/ComputeReadbackReference.cs"):
-		fixture = "res://scripts/ComputeReadbackReference.cs"
+	run_pending(self, "res://scripts/ComputeReadbackReference.cs" if FileAccess.file_exists("res://scripts/ComputeReadbackReference.cs") else "res://scripts/kotlin_compute_readback.kt")
+
+
+static func run_pending(tree: SceneTree, fixture: String) -> void:
 	var host := load(fixture).new() as Node
-	root.add_child(host)
+	tree.root.add_child(host)
 	var device := host.call("create_device") as RenderingDevice
 	if device == null:
-		quit(1)
+		tree.quit(1)
 		return
 	var format := RDTextureFormat.new()
 	format.width = 2
@@ -23,7 +24,7 @@ func _start() -> void:
 	format.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	var bytes := PackedByteArray([19, 7, 43, 255, 84, 63, 173, 255])
 	if not host.call("begin_exit_read", format, RDTextureView.new(), bytes):
-		quit(1)
+		tree.quit(1)
 		return
 	print("EXIT_PENDING submitted=true")
-	quit(0)
+	tree.quit(0)
