@@ -4899,7 +4899,7 @@ def psi_lookup_shape(source, lookup, env, deadline, attempted, *, ordinary=False
         return None
     attempted.append(True)
     status, answer = run_cancellable(
-        [java, "-Djava.awt.headless=true", "-cp", os.pathsep.join((str(plugin), str(jar))),
+        [java, "-XX:TieredStopAtLevel=1", "-Djava.awt.headless=true", "-cp", os.pathsep.join((str(plugin), str(jar))),
          "godot.completion.SourceLookupShape", source, str(start), str(end)], env, source,
         min(deadline, time.monotonic() + 3))
     if status != 0 or not answer or len(answer) > 12_288 or source.read_bytes() != raw:
