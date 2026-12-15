@@ -1,0 +1,109 @@
+"""Replay local GPU transfers without creating a macOS window or a swapchain."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from run import DOTNET, sha256, stage, valid_rows
+
+
+def verify(text, enabled, separate=False, original=False):
+    lines = text.splitlines()
+    markers = [s for s in lines if s.startswith("HEADLESS_LOCAL_METAL ")]
+    notice = "WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature."
+    if separate and lines.count(notice) == 1:
+        text = text.replace(notice, "", 1)
+    if any(s in text for s in ("ERROR:", "WARNING:", "SCRIPT ERROR", "leaked", "falling back to")):
+        raise ValueError("diagnostics in engine log")
+    if lines.count("OFFSCREEN display=headless rd=" + str(enabled).lower()) != 1:
+        raise ValueError("unexpected display or rendering device")
+    rows = [s for s in lines if s.startswith("TEXTURE_MIPS ")]
+    if not enabled:
+        if markers or rows:
+            raise ValueError("unexpected GPU work in control")
+        return []
+    if len(markers) != 1 or not markers[0].startswith("HEADLESS_LOCAL_METAL device= Apple "):
+        raise ValueError("missing Metal hardware")
+    verdict = "TEXTURE_MIPS_RESULT passed=true expected_bug=" + str(original).lower()
+    if not valid_rows(rows, original) or lines.count(verdict) != 1:
+        raise ValueError("texture data or cleanup mismatch")
+    sizes = [row.split()[2] for row in rows]
+    if sizes != [f"bytes={n}" for n in (340, 224, 224, 64, 584, 9308, 144)]:
+        raise ValueError("wrong payload sizes")
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("editor", "mono", "official", "official-mono-app", "logs"):
+        parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--expect-incorrect-mips", action="store_true",
+                        help="Negative control using an engine without texture-async-mip-extent.patch")
+    args = parser.parse_args()
+    logs = args.logs.resolve()
+    logs.mkdir(parents=True, exist_ok=False)
+    resources = args.official_mono_app.resolve() / "Contents/Resources/GodotSharp"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        projects = stage(root, resources)
+        mono = root / "Local.app/Contents/MacOS/Godot"
+        mono.parent.mkdir(parents=True)
+        (mono.parents[1] / "Resources").mkdir()
+        (mono.parents[1] / "Resources/GodotSharp").symlink_to(resources)
+        shutil.copy2(args.mono, mono)
+        home = root / "home"
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home), DOTNET_CLI_HOME=str(home), DOTNET_ROOT=str(DOTNET.parent),
+                   DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1", NUGET_PACKAGES=str(root / "packages"))
+        with (logs / "managed.log").open("w") as output:
+            subprocess.run([DOTNET, "build"], cwd=projects["csharp"], env=env, stdout=output,
+                           stderr=subprocess.STDOUT, timeout=120, check=True)
+        for project in projects.values():
+            probe = project / "probe.gd"
+            probe.write_text(probe.read_text().replace("var passed :=", """var rd := RenderingServer.get_rendering_device()
+	print("OFFSCREEN display=", DisplayServer.get_name(), " rd=", rd != null)
+	if rd == null:
+		quit(0)
+		return
+	var passed :="""))
+        inputs = [projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib",
+                  projects["csharp"] / ".godot/mono/temp/bin/Debug/CSharpReference.dll"]
+        for project in projects.values():
+            inputs.extend([project / "probe.gd", project / "mips.gd", *project.glob("scripts/*.*")])
+        (logs / "inputs.json").write_text(json.dumps({str(f.relative_to(root)): sha256(f) for f in inputs},
+                                                   indent=2, sort_keys=True) + "\n")
+        results = {}
+        reference = None
+        for language, editor in (("kotlin", args.editor), ("csharp", mono)):
+            for mode in ("official", "disabled", "safe", "separate"):
+                key = language + "-" + mode
+                engine = editor
+                if mode == "official":
+                    engine = args.official if language == "kotlin" else args.official_mono_app / "Contents/MacOS/Godot"
+                enabled = mode in ("safe", "separate")
+                command = [engine, "--headless", "--path", projects[language], "--script", "res://probe.gd"]
+                if enabled:
+                    command += ["--render-thread", mode]
+                    if args.expect_incorrect_mips:
+                        command += ["--", "--expect-incorrect-mips"]
+                env["GODOT_KOTLIN_HEADLESS_METAL"] = "0" if mode == "disabled" else "1"
+                p = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   timeout=90, text=True)
+                (logs / (key + ".log")).write_text(p.stdout)
+                results[key] = dict(exit=p.returncode, sha256=sha256(engine), args=list(map(str, command)))
+                (logs / "runs.json").write_text(json.dumps(results, indent=2) + "\n")
+                p.check_returncode()
+                rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips)
+                if enabled:
+                    if reference is None:
+                        reference = rows
+                    if rows != reference:
+                        raise ValueError("different transfer results in " + key)
+                print(key, len(rows), flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+b9a918e7dab7115db926770cf5d4b269f75c1b5d32e16762821f976a5539632c  patches/godot-4.8-stable/headless-local-metal.patch
+d39bb56eee5f0fe93986cf82b90744c3c195773111e694af6f2dd11509961e2f  patches/godot-4.8-stable/render-thread-device-shutdown.patch
+a2f44fe860b3e9081de48c2b9432523ab2a7e0d35d24040426fc6419c847f168  patches/godot-4.8-stable/texture-async-mip-extent.patch
+60124c1e4190a43c39647c4b065f127e5abdcbd0dd5dc0b26475425f314412e6  patches/godot-4.8-stable/metal-empty-frame-fence.patch
