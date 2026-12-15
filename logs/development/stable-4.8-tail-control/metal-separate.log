@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.kotlin_passive.6b1d9928d (2026-12-10 10:22:37 UTC) - https://godotengine.org
+HEADLESS_LOCAL_METAL device= Apple M3 Max (Apple9)
+WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature.
+However, bear in mind that at the moment it can lead to project crashes or instability.
+So, unless you want to test the engine, set the "rendering/driver/threads/thread_model" project setting to 'Safe'.
+     at: setup2 (main/main.cpp:3565)
+
+TAIL round=0 prefix=true correct=true prior=true
+TAIL round=1 prefix=true correct=true prior=false
+TAIL round=2 prefix=true correct=true prior=true
+TAIL round=3 prefix=true correct=true prior=false
+TAIL round=4 prefix=true correct=true prior=true
+TAIL round=5 prefix=true correct=true prior=false
+TAIL round=6 prefix=true correct=true prior=true
+TAIL round=7 prefix=true correct=true prior=false

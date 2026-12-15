@@ -1,0 +1,80 @@
+{
+  "script": "66269c13091f31388ea9af841e89f8889ddc20a632e179279ca7a18e2a25ff00",
+  "icd": "b514f51690582fb783383154b7a33c7816cc47e98ee1a1f652dccd3e996f0bf1",
+  "original-safe": {
+    "command": [
+      "/private/tmp/gdk48-dec14-ci.nETVctqA/metal-offscreen/vulkan-local/unfixed/bin/godot.macos.editor.arm64",
+      "--headless",
+      "--render-thread",
+      "safe",
+      "--script",
+      "res://tail_control.gd",
+      "--",
+      "--expect-incorrect-mips"
+    ],
+    "engine": "7a5d37887f7c365df2e2a9e409aff102eb89da57fa212e599df168c516731eb5",
+    "exit": 0
+  },
+  "original-separate": {
+    "command": [
+      "/private/tmp/gdk48-dec14-ci.nETVctqA/metal-offscreen/vulkan-local/unfixed/bin/godot.macos.editor.arm64",
+      "--headless",
+      "--render-thread",
+      "separate",
+      "--script",
+      "res://tail_control.gd",
+      "--",
+      "--expect-incorrect-mips"
+    ],
+    "engine": "7a5d37887f7c365df2e2a9e409aff102eb89da57fa212e599df168c516731eb5",
+    "exit": 0
+  },
+  "vulkan-safe": {
+    "command": [
+      "/private/tmp/gdk48-dec14-ci.nETVctqA/metal-offscreen/vulkan-local/engine/bin/godot.macos.editor.arm64",
+      "--headless",
+      "--render-thread",
+      "safe",
+      "--script",
+      "res://tail_control.gd"
+    ],
+    "engine": "659c917507795e4b1142c70d38065d99edf8b308a42bbd360737c862085a4d70",
+    "exit": 0
+  },
+  "vulkan-separate": {
+    "command": [
+      "/private/tmp/gdk48-dec14-ci.nETVctqA/metal-offscreen/vulkan-local/engine/bin/godot.macos.editor.arm64",
+      "--headless",
+      "--render-thread",
+      "separate",
+      "--script",
+      "res://tail_control.gd"
+    ],
+    "engine": "659c917507795e4b1142c70d38065d99edf8b308a42bbd360737c862085a4d70",
+    "exit": 0
+  },
+  "metal-safe": {
+    "command": [
+      "/private/tmp/gdk48-dec14-ci.nETVctqA/metal-offscreen/engine/bin/godot.macos.editor.arm64",
+      "--headless",
+      "--render-thread",
+      "safe",
+      "--script",
+      "res://tail_control.gd"
+    ],
+    "engine": "fd1568e7d071b7753a60afe988769ee2a3389470123d1d09968dd35e7b89f9b6",
+    "exit": 0
+  },
+  "metal-separate": {
+    "command": [
+      "/private/tmp/gdk48-dec14-ci.nETVctqA/metal-offscreen/engine/bin/godot.macos.editor.arm64",
+      "--headless",
+      "--render-thread",
+      "separate",
+      "--script",
+      "res://tail_control.gd"
+    ],
+    "engine": "fd1568e7d071b7753a60afe988769ee2a3389470123d1d09968dd35e7b89f9b6",
+    "exit": 0
+  }
+}

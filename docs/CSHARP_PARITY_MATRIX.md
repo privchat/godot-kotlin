@@ -4,6 +4,7 @@
 
 | 4.8-stable 已复验的工作流 | 证据 |
 |---|---|
+| 257×129 末级 · 引擎对照 | [等长队列 48 轮](../logs/development/stable-4.8-tail-control/README.md)检出原始读回复用上一份末像素。修正离屏模板逻辑在编辑器构建中 32/32 正确，官方窗口待验。 |
 | 普通二维、数组及三维 · 离屏 | [13 组纹理读回](../logs/development/stable-4.8-plane-mips/README.md)，原始异步 Kotlin、C# 各 5/13 正确。Kotlin 阻塞快照 13/13。官方窗口待验。 |
 | Kotlin 本地设备逐级快照 · 离屏通过 | [逐级纹理读回](../logs/development/stable-4.8-staged-mips/README.md)两档 Metal 与 Vulkan 均通过。同步等待，不计为原生异步接口修复。 |
 | Vulkan 异步 mip 读回 · 部分 | [双语对照](../logs/development/stable-4.8-vulkan-mip-control/README.md)原始逻辑仅 1/7 正确，离屏修正后 7/7。官方窗口待验。 |
