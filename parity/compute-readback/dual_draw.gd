@@ -29,6 +29,7 @@ class Target:
 	var width: int
 	var expected := PackedByteArray()
 	var pending := false
+	var readback := PackedByteArray()
 	var snapshots: Array[PackedByteArray] = []
 
 	func snapshot() -> bool:
@@ -107,6 +108,19 @@ class Target:
 			handle, producer.width, 31, 1, 1)
 		return imported.is_valid() and rd.get_driver_resource(RenderingDevice.DRIVER_RESOURCE_TEXTURE, imported, 0) == handle
 
+	# Vulkan local devices own separate VkImages. Transfer the actual producer
+	# readback, never a foreign handle or the expected test pattern.
+	func upload_peer(size: int, pixels: PackedByteArray) -> bool:
+		if pending or pixels.size() != size * 31 * 4:
+			return false
+		var format := RDTextureFormat.new()
+		format.width = size
+		format.height = 31
+		format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		format.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+		imported = rd.texture_create(format, RDTextureView.new(), [pixels])
+		return imported.is_valid()
+
 	func adopt(size: int, original: PackedByteArray) -> bool:
 		if not imported.is_valid() or pending:
 			return false
@@ -143,6 +157,7 @@ class Target:
 		rd.sync()
 		pending = false
 		var actual := rd.texture_get_data(texture, 0)
+		readback = actual
 		print("DRAW_BYTES width=", width, " size=", actual.size(), " hex_sha256=", actual.hex_encode().sha256_text())
 		return actual == expected
 
@@ -187,7 +202,8 @@ func run(root: Window, script: Script) -> bool:
 		var b: Target = pair[1 - first]
 		var queue := b.queue_id()
 		var distinct := a.rd != b.rd and queue != 0 and a.queue_id() != 0 and a.queue_id() != queue
-		var retained := distinct and b.retain_peer(a)
+		var staged := DisplayServer.get_name() == "headless" and OS.get_environment("GODOT_KOTLIN_HEADLESS_VULKAN") == "1"
+		var retained := distinct and not staged and b.retain_peer(a)
 		a.submit(Color.RED)
 		b.submit(Color.GREEN)
 		var one := a.read()
@@ -197,6 +213,9 @@ func run(root: Window, script: Script) -> bool:
 		b.submit(Color.YELLOW)
 		var three := b.read()
 		# First access on the receiving queue follows the producer's sync and destruction.
+		if staged and distinct and one and retired:
+			retained = b.upload_peer(a.width, a.readback)
+			print("LOCAL_BACKEND vulkan-staged uploaded=", retained)
 		var adopted := retained and b.adopt(a.width, a.expected)
 		var capture := OS.get_environment("GODOT_KOTLIN_QUEUE_SNAPSHOTS") == "1"
 		if adopted and capture:

@@ -90,7 +90,7 @@ def exit_rows(text):
     return rows
 
 
-def compute_rows(text, kotlin):
+def compute_rows(text, kotlin, backend="metal"):
     lines = text.splitlines()
     common = [s for s in lines if s.startswith(("COMPUTE_", "LOCAL_BACKEND ", "DRAW_", "DUAL_DRAW "))]
     if [s for s in common if s.startswith(("DRAW_", "DUAL_DRAW "))] != list(expected()):
@@ -99,8 +99,9 @@ def compute_rows(text, kotlin):
         raise ValueError("compute or release mismatch")
     if kotlin and [s for s in lines if s.startswith("LOCAL_DEVICE_")] != compute["KOTLIN_OWNERSHIP"]:
         raise ValueError("device ownership mismatch")
-    if len([s for s in common if s.startswith("LOCAL_BACKEND metal-driver-")]) != 2:
-        raise ValueError("missing Metal device checks")
+    marker = "LOCAL_BACKEND vulkan-staged uploaded=true" if backend == "vulkan" else "LOCAL_BACKEND metal-driver-"
+    if len([s for s in common if s.startswith(marker)]) != 2:
+        raise ValueError("missing backend checks")
     return common
 
 
@@ -119,27 +120,30 @@ def reference(scratch, args, logs, env):
         subprocess.run([DOTNET, "build"], cwd=managed, check=True, env=env, stdout=output,
                        stderr=subprocess.STDOUT, timeout=120)
     shutil.copy2(ROOT / "parity/compute-readback/exit_pending.gd", managed)
+    backend = args.backend
+    env["GODOT_KOTLIN_HEADLESS_METAL"] = str(int(backend == "metal"))
+    env["GODOT_KOTLIN_HEADLESS_VULKAN"] = str(int(backend == "vulkan"))
     traces = {}
     for mode in ("safe", "separate"):
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://probe.gd", "--", "--dual-draw"], logs / ("cs-" + mode + ".log"), env=env)
-        if code or "ERROR:" in text or "leaked" in text or "HEADLESS_LOCAL_METAL device=" not in text:
+        if code or "ERROR:" in text or "leaked" in text or f"HEADLESS_LOCAL_{backend.upper()} device=" not in text:
             raise ValueError("managed reference failed " + mode)
-        traces[mode] = compute_rows(text, False) + language_snapshots(text) + exit_rows(text)
+        traces[mode] = compute_rows(text, False, backend) + language_snapshots(text) + exit_rows(text)
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
                          logs / ("pending-cs-" + mode + ".log"), env=env)
         if code:
             raise ValueError("managed pending exit failed")
-        pending_rows(text)
+        pending_rows(text, backend=backend)
     return traces
 
 
-def pending_rows(text, variant=None):
+def pending_rows(text, variant=None, backend="metal"):
     lines = text.splitlines()
     rows = [line for line in lines if line.startswith("EXIT_")]
     if ("[exit 0]" not in lines or "ERROR:" in text or "leaked" in text
-            or "HEADLESS_LOCAL_METAL device=" not in text
+            or f"HEADLESS_LOCAL_{backend.upper()} device=" not in text
             or rows != ["EXIT_PENDING submitted=true", "EXIT_READ count=1 matched=true closed=true"]):
         raise ValueError("missing or incorrect GPU shutdown callback")
     if variant:
@@ -151,16 +155,16 @@ def pending_rows(text, variant=None):
     return rows
 
 
-def check(text, variant, mode):
+def check(text, variant, mode, backend="metal"):
     enabled = mode != "disabled"
-    rows = verify(text, enabled, mode == "separate")
+    rows = verify(text, enabled, mode == "separate", backend=backend)
     lines = text.splitlines()
     if lines.count("PACKAGED mode=" + variant) != 1 or "[exit 0]" not in lines:
         raise ValueError("template mode or exit mismatch")
     if enabled:
         if lines.count("PACKAGED mips=true compute=true draw=true") != 1:
             raise ValueError("missing packed result")
-        compute_rows(text, True)
+        compute_rows(text, True, backend)
     return rows
 
 
@@ -168,7 +172,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("debug", "release", "logs", "mono", "official-mono-app"):
         parser.add_argument("--" + key, required=True, type=Path)
+    parser.add_argument("--vulkan-icd", type=Path)
     args = parser.parse_args()
+    backend = args.backend = "vulkan" if args.vulkan_icd else "metal"
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
     engines = {k: getattr(args, k).resolve() for k in VARIANTS}
@@ -191,6 +197,9 @@ def main():
         home.mkdir()
         env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), GODOT_KOTLIN_HEADLESS_METAL="0",
                    GODOT_KOTLIN_QUEUE_SNAPSHOTS="1")
+        env["GODOT_KOTLIN_HEADLESS_VULKAN"] = "0"
+        if args.vulkan_icd:
+            env["VK_DRIVER_FILES"] = str(args.vulkan_icd.resolve(strict=True))
         traces = reference(scratch, args, logs, env)
         report["mono_sha256"] = sha256(args.mono)
         for variant, preset in VARIANTS.items():
@@ -214,18 +223,19 @@ def main():
                 if case.startswith("pending-"):
                     cmd += ["--", "--pending"]
                 code, text = run(cmd, logs / (key + ".log"),
-                                 env=dict(env, DYLD_PRINT_LIBRARIES="1", GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled"))))
+                                 env=dict(env, DYLD_PRINT_LIBRARIES="1", GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled" and backend == "metal")),
+                                          GODOT_KOTLIN_HEADLESS_VULKAN=str(int(mode != "disabled" and backend == "vulkan"))))
                 text = "".join(line for line in text.splitlines(True) if not line.startswith("dyld[")
-                               or line.endswith(("/godot-kotlin-phase1\n", "/libgodot_kotlin_binding.dylib\n")))
+                               or "libvulkan" in line or "MoltenVK" in line or line.endswith(("/godot-kotlin-phase1\n", "/libgodot_kotlin_binding.dylib\n")))
                 (logs / (key + ".log")).write_text(text)
                 loaded_images(text, entry)
                 if code:
                     raise ValueError(key)
                 if case.startswith("pending-"):
-                    print(key, pending_rows(text, variant))
+                    print(key, pending_rows(text, variant, backend))
                     continue
-                print(key, len(check(text, variant, mode)))
-                if mode != "disabled" and compute_rows(text, True) + language_snapshots(text) + exit_rows(text) != traces[mode]:
+                print(key, len(check(text, variant, mode, backend)))
+                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:
             raise ValueError("packed inputs differ")

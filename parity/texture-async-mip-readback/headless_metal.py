@@ -10,9 +10,9 @@ import tempfile
 from run import DOTNET, sha256, stage, valid_rows
 
 
-def verify(text, enabled, separate=False, original=False):
+def verify(text, enabled, separate=False, original=False, backend="metal"):
     lines = text.splitlines()
-    markers = [s for s in lines if s.startswith("HEADLESS_LOCAL_METAL ")]
+    markers = [s for s in lines if s.startswith("HEADLESS_LOCAL_")]
     notice = "WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature."
     if separate and lines.count(notice) == 1:
         text = text.replace(notice, "", 1)
@@ -25,8 +25,8 @@ def verify(text, enabled, separate=False, original=False):
         if markers or rows:
             raise ValueError("unexpected GPU work in control")
         return []
-    if len(markers) != 1 or not markers[0].startswith("HEADLESS_LOCAL_METAL device= Apple "):
-        raise ValueError("missing Metal hardware")
+    if len(markers) != 1 or not markers[0].startswith(f"HEADLESS_LOCAL_{backend.upper()} device= Apple "):
+        raise ValueError(f"missing {backend} hardware")
     verdict = "TEXTURE_MIPS_RESULT passed=true expected_bug=" + str(original).lower()
     if not valid_rows(rows, original) or lines.count(verdict) != 1:
         raise ValueError("texture data or cleanup mismatch")
@@ -42,7 +42,9 @@ def main():
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--expect-incorrect-mips", action="store_true",
                         help="Negative control using an engine without texture-async-mip-extent.patch")
+    parser.add_argument("--vulkan-icd", type=Path, help="Use a local Vulkan ICD instead of the Metal driver")
     args = parser.parse_args()
+    backend = "vulkan" if args.vulkan_icd else "metal"
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     resources = args.official_mono_app.resolve() / "Contents/Resources/GodotSharp"
@@ -89,14 +91,21 @@ def main():
                     command += ["--render-thread", mode]
                     if args.expect_incorrect_mips:
                         command += ["--", "--expect-incorrect-mips"]
-                env["GODOT_KOTLIN_HEADLESS_METAL"] = "0" if mode == "disabled" else "1"
+                for driver in ("metal", "vulkan"):
+                    env["GODOT_KOTLIN_HEADLESS_" + driver.upper()] = str(int(driver == backend and mode != "disabled"))
+                if args.vulkan_icd:
+                    env["VK_DRIVER_FILES"] = str(args.vulkan_icd.resolve(strict=True))
+                    env["DYLD_PRINT_LIBRARIES"] = "1"
                 p = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    timeout=90, text=True)
+                if args.vulkan_icd:
+                    p.stdout = "".join(line for line in p.stdout.splitlines(True)
+                                       if not line.startswith("dyld[") or "MoltenVK" in line or "libvulkan" in line)
                 (logs / (key + ".log")).write_text(p.stdout)
                 results[key] = dict(exit=p.returncode, sha256=sha256(engine), args=list(map(str, command)))
                 (logs / "runs.json").write_text(json.dumps(results, indent=2) + "\n")
                 p.check_returncode()
-                rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips)
+                rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend)
                 if enabled:
                     if reference is None:
                         reference = rows

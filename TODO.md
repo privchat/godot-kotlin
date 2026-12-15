@@ -2,7 +2,7 @@
 
 更新于 2026-12-15。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**最新进展**　12 月 15 日修复带注解导出访问器和可空泛型安全调用的漏停。[七组 14 个停点](logs/development/stable-4.8-mixed-accessors/README.md)及 Debug、Release 各 65 个场景通过。
+**最新进展**　12 月 15 日完成[无窗口 Vulkan 与 Metal 双档对照](logs/development/stable-4.8-vulkan-local/README.md)，两种后端 20 次包内运行通过。官方窗口与 XR 仍待验。
 
 现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 
@@ -26,7 +26,7 @@
 - [ ] **P0-09 · 实际窗口悬停**。在独立图形会话用[启动保护构建](logs/development/stable-4.8-passive-startup/README.md)重跑[裁剪提示 12 组](logs/development/stable-4.8-clip-hover/README.md)，确认注册及弹窗期间均不激活，再复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
 - [ ] **P0-10 · VS Code 与 CodeLLDB**。在独立图形环境附着开发签名进程，核对选进程、源码映射、断点、继续和恢复。[条件](docs/ACCEPTANCE_HISTORY.md#p0-10)
 - [ ] **P0-11 · 原生界面与应用窗口**。复验官方快捷键作用域、快速关闭、实体键鼠、多点触控和系统对话框。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
-- [ ] **P0-12 · GPU 与视频输出**。跨物理 GPU、Vulkan 附件和真机 XR 待验。本机[未找到 Vulkan 驱动](logs/development/stable-4.8-xr-msaa/vulkan-host.log)。在具备独立图形会话的官方版本复验纹理清空、异步读回和设备释放，按[无窗口反例](logs/development/stable-4.8-headless-metal/README.md)逐项检查非方形 mip 和退出日志。按[双档离屏基准](logs/development/stable-4.8-metal-products/README.md)核对官方窗口下生产者退出后的跨队列纹理和再次绘制，并对比[设备关闭后的两份快照](logs/development/stable-4.8-queue-snapshots/README.md)。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
+- [ ] **P0-12 · GPU 与视频输出**。跨物理 GPU、Vulkan 附件和真机 XR 待验。[临时 MoltenVK](logs/development/stable-4.8-vulkan-local/README.md)可用，但未提供 FSR 或 FDM 附件，需换支持设备。在具备独立图形会话的官方版本复验纹理清空、异步读回和设备释放，按[无窗口反例](logs/development/stable-4.8-headless-metal/README.md)逐项检查非方形 mip 和退出日志。按[双档离屏基准](logs/development/stable-4.8-metal-products/README.md)核对官方窗口下生产者退出后的跨队列纹理和再次绘制，并对比[设备关闭后的两份快照](logs/development/stable-4.8-queue-snapshots/README.md)。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
 
 ## 第三组 · 待执行的验收与发布
 
