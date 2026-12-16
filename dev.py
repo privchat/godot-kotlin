@@ -9058,7 +9058,7 @@ def verify_owner_debug(log_name="owner-debug"):
 
     Four real headless runs on the official engine, each writing its own log before any assertion is raised, so one
     invocation captures the whole picture (red or green):
-      * top-level: a method-entry breakpoint reads OwnerBoundaryStore's custom export getter through `mv`. The getter
+      * top-level: a method-entry breakpoint reads OwnerBoundaryStore's custom export getter through `p badge`. The getter
         reads CollisionShape2D.shape, which needs an owner; the read must answer shape=owned, not the no-owner refusal
         the getter's own catch records when nothing is mounted.
       * nested: two instances form a Kotlin stack (outer kotlin_ping -> inner kotlin_read_now through a GDScript
@@ -9067,7 +9067,7 @@ def verify_owner_debug(log_name="owner-debug"):
       * throw probe: siGet, siSet and the closure-channel reconcilePropertyLeases each run an accessor that throws
         uncaught; each must report by name and the process must survive (exit 0), the refused write leaving the field
         unchanged and the closure emission completing.
-      * throw debug: `mv` reads a throwing getter; the debug read contains the throw and answers an error value.
+      * throw debug: `mv` lists a placeholder and `p badge` reads a throwing getter; the debug read contains the throw and answers an error value.
     The criteria read members and values, not just the exit code. Before the fix the top-level/nested runs exit 0 with
     the wrong value (an assertion failure) and the throw runs crash (the defect itself); after it all four are green.
     """
@@ -9096,17 +9096,23 @@ def verify_owner_debug(log_name="owner-debug"):
 
     # 1. Top-level: the entry-stop member read must own its lease (no no-owner refusal in the getter's trace).
     top_log = f"{log_name}-top.log"
-    top = run("res://scene/owner_review.tscn", "bt\nmv\nc\nc\n", top_log,
+    top = run("res://scene/owner_review.tscn", "bt\nmv\np badge\nmv\nc\nc\n", top_log,
               f"res://scripts/owner_boundary_store.kt:{read_now}")
     need(top, top_log,
          [f"*Frame 0 - res://scripts/owner_boundary_store.kt:{read_now} in function 'kotlin_read_now'",
           "getter:shape=owned", "REVIEW_RETURN direct:shape=owned"],
          forbidden=["no script instance is running on this thread"])
 
+    # Initial reconciliation reads once. Only p badge may add one read between the two snapshots.
+    if (top.stdout.count("badge: <computed property>") != 2
+            or re.findall(r"^getterRuns: (\d+)$", top.stdout, re.MULTILINE) != ["1", "2"]
+            or 'reads: ["getter:shape=owned", "getter:shape=owned"]' not in top.stdout):
+        failures.append(f"{top_log}: expected one explicit owned getter read and two lazy listings")
+
     # 2. Nested: per-frame selection (labels + expression) and lease attribution (WeakRef dies with the inner).
     nested_log = f"{log_name}-nested.log"
     nested = run("res://scene/owner_review_nested.tscn",
-                 "bt\nmv\nfr 1\nmv\np label\nfr 0\np label\nc\nc\n", nested_log,
+                 "bt\nmv\np badge\nfr 1\nmv\np label\np badge\nfr 0\np label\nc\nc\n", nested_log,
                  f"res://scripts/owner_boundary_store.kt:{read_now}")
     need(nested, nested_log,
          [f"*Frame 0 - res://scripts/owner_boundary_store.kt:{read_now} in function 'kotlin_read_now'",
@@ -9126,18 +9132,19 @@ def verify_owner_debug(log_name="owner-debug"):
           "THROW_GET_IDLE", "THROW_SET_IDLE warm", "THROW_GET_ARMED", "THROW_SET_DONE warm",
           "THROW_CLOSURE_DONE", "THROW_STATE", "armed=true", "closureRuns=1"])
 
-    # 4. Throw debug: the debugger's member read contains the throw and answers the exception type, exit 0.
+    # 4. Automatic enumeration is lazy. Explicit evaluation must contain the exception and continue.
     tdebug_log = f"{log_name}-throwdebug.log"
-    tdebug = run("res://scene/owner_throw_debug.tscn", "bt\nmv\nc\nc\n", tdebug_log,
+    tdebug = run("res://scene/owner_throw_debug.tscn", "bt\nmv\np badge\nc\nc\n", tdebug_log,
                  f"res://scripts/owner_throw_store.kt:{pause}")
     need(tdebug, tdebug_log,
          [f"*Frame 0 - res://scripts/owner_throw_store.kt:{pause} in function 'kotlin_pause'",
-          "badge: <IllegalStateException>", "THROW_DEBUG_RETURN paused"])
+          "badge: <computed property>", "armed: true", "debug> <IllegalStateException>", "THROW_DEBUG_RETURN paused"],
+         forbidden=["badge: <IllegalStateException>"])
 
     if failures:
         raise RuntimeError(f"{log_name}: " + "; ".join(failures))
-    print(f"{log_name}: passed (top-level mv shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; "
-          f"siGet/siSet/closure-reconcile throws reported by name at exit 0; debugger mv contains the throw)")
+    print(f"{log_name}: passed (top-level p badge shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; "
+          f"siGet/siSet/closure-reconcile throws reported by name at exit 0; lazy mv and explicit p badge contain the throw)")
 
 
 def verify_editor_opener():
