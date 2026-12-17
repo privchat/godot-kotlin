@@ -23,6 +23,14 @@ def verify(text, original, backend):
         raise ValueError("engine diagnostics")
 
 
+def verify_sync(text):
+    expected = ["SYNC initial=true"] + [
+        f"SYNC round={i} updated=true stable=true" for i in range(8)
+    ]
+    if [line for line in text.splitlines() if line.startswith("SYNC ")] != expected:
+        raise ValueError("missing or incorrect initial, updated or post-callback synchronous readback")
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -59,6 +67,7 @@ def main():
                 (args.logs / "runs.json").write_text(json.dumps(report, indent=2) + "\n")
                 run.check_returncode()
                 verify(run.stdout, name == "original", backend)
+                verify_sync(run.stdout)
                 print(key, "8/8 expected outcomes")
 
 

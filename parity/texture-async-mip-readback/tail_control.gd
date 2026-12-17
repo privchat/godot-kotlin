@@ -34,8 +34,13 @@ func _run() -> void:
 	var control := _texture(rd, 3673, 12, 1, probe)
 	var target := _texture(rd, 257, 129, 9, probe)
 	var ok := control.is_valid() and target.is_valid()
+	if ok:
+		ok = rd.texture_get_data(control, 0) == probe and rd.texture_get_data(target, 0) == probe
+	print("SYNC initial=", ok)
 	var original := "--expect-incorrect-mips" in OS.get_cmdline_user_args()
 	for round_id in 8:
+		if not ok:
+			break
 		var previous := probe.duplicate()
 		previous.fill(61 + round_id)
 		var wanted := probe.duplicate()
@@ -45,13 +50,18 @@ func _run() -> void:
 			previous.encode_u32(BYTES - 4, wanted.decode_u32(BYTES - 4))
 		results.clear()
 		ok = ok and rd.texture_update(control, 0, previous) == OK and rd.texture_update(target, 0, wanted) == OK
-		ok = ok and rd.texture_get_data(target, 0) == wanted
+		ok = ok and rd.texture_get_data(control, 0) == previous and rd.texture_get_data(target, 0) == wanted
+		if not ok:
+			break
 		ok = ok and rd.texture_get_data_async(control, 0, _keep) == OK and rd.texture_get_data_async(target, 0, _keep) == OK
 		rd.submit()
 		rd.sync()
 		if not ok or results.size() != 2 or results[0] != previous or results[1].size() != BYTES:
 			ok = false
 			break
+		var stable := rd.texture_get_data(control, 0) == previous and rd.texture_get_data(target, 0) == wanted
+		print("SYNC round=", round_id, " updated=true stable=", stable)
+		ok = ok and stable
 		var prefix := results[1].slice(0, BYTES - 4) == wanted.slice(0, BYTES - 4)
 		var correct := results[1] == wanted
 		var prior := results[1].slice(BYTES - 4) == previous.slice(BYTES - 4)

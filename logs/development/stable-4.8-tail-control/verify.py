@@ -8,7 +8,7 @@ sys.path.insert(0, str(probe))
 from tail_control import verify, digest
 
 runs = json.loads((here / "runs.json").read_text())
-assert digest(probe / "tail_control.gd") == runs["script"]
+assert digest(here / "tail_control.gd") == runs["script"]
 for name in ("original", "vulkan", "metal"):
     for mode in ("safe", "separate"):
         key = name + "-" + mode
