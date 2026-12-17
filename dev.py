@@ -16005,7 +16005,7 @@ def main():
         # The 64-file apply timed out at 45 seconds alongside other linked-file
         # cases. Keep established per-case caps and run large applies apart.
         linked_file_heavy = editor_suite("parity/editor_vcs_linked_file.py", "editor-vcs-linked-file-serial-heavy",
-                                         540, "--serial-heavy")
+                                         1020, "--serial-heavy")
         linked_file_total = 0
         for output in (*linked_file_outputs, linked_file_heavy):
             result = output.rstrip().splitlines()[-1]

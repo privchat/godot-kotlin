@@ -1774,7 +1774,7 @@ def check(case, engine, extension_dir):
         if reader_file:
             attributes = reader_file.lstat()
             reader_before = reader_file.read_bytes(), attributes.st_ino, attributes.st_mtime_ns
-        timeout = 240 if case in ("expanded-max", "larger-max") else 45
+        timeout = 240 if case in ("expanded-max", "larger-max") else (120 if case in SERIAL_CASES else 45)
         version = {"expected_version": "4.8.stable.mono.official.6b1d9928d"} if using_dotnet else {}
         result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout, **version)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result

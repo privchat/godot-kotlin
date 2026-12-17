@@ -1,14 +1,16 @@
 # Godot Kotlin 待办
 
-更新于 2026-12-15。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
+更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**当前可用范围**　官方全量回归基线 `352b11c0b` 的 Debug、Release 导出各 65 个场景通过。后续提交按专项验收，尚未在最新提交重跑整套。下方复选框按完整工作流关闭，已通过的子项见[能力文档](docs/COMPLETED_CAPABILITIES.md)。
+**当前可用范围**　官方全量回归基线 `352b11c0b` 的 Debug、Release 导出各 65 个场景通过。后续提交已做专项验收，最新整套结果待确认。下方复选框按完整工作流关闭，已通过的子项见[能力文档](docs/COMPLETED_CAPABILITIES.md)。
 
-**最新进展**　[只读计算属性与场景打包](logs/development/stable-4.8-named-read/README.md)已修复。官方双端均能按名称读取未列出的计算属性，调用与读写结果差异从 9 对降至 8 对。
+**12 月 18 日[阶段复验](logs/development/stable-4.8-dec18/README.md)**　调试器四场景、库源码跳转、访问器接收者已通过专项。全量第 4 步在 Git 深层混合文件超时，调整串行时限后 6 项通过。待整套复验，继续跟踪偶发空补全和编辑器退出超时。
+
+**最新功能进展**　[只读计算属性与场景打包](logs/development/stable-4.8-named-read/README.md)已修复。官方双端均能按名称读取未列出的计算属性，调用与读写结果差异从 9 对降至 8 对。
 
 现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 
-- [12 月 15 日全量回归](logs/development/stable-4.8-main-refresh/README.md)已通过。官方 C# 对照仍有 13 个探针共 30 对差异，见 P0-07。
+- [12 月 15 日旧基线 352b11c0b 全量回归](logs/development/stable-4.8-main-refresh/README.md)已通过。官方 C# 对照仍有 13 个探针共 30 对差异，见 P0-07。
 - [按模块查能力](docs/COMPLETED_CAPABILITIES.md) · [逐项验收记录](docs/ACCEPTANCE_HISTORY.md) · [对标矩阵](docs/CSHARP_PARITY_MATRIX.md) · [规格](docs/SPEC.md)
 
 ## 第一组 · 本地开发缺口

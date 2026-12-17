@@ -1,0 +1,68 @@
+{
+  "commit": "86359ebb72ea58a3af5410265180ce26d8ddff0d",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "steps": [
+    {
+      "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "setup",
+        "--from",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+      ],
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 2,
+      "log_sha256": "d0f23520b4647f6d252d0cc09a4292279ae205ab8ea41cbb322bab56971acf84"
+    },
+    {
+      "command": "dev.py build",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "build"
+      ],
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 7,
+      "log_sha256": "099978540372f3fd3149edbad5af8325df2b50dd6b11d007265269aa5b905f6d"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "verify-native-only"
+      ],
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 142,
+      "log_sha256": "67182b20560566c3433ac61b8ad631cfbfa3058bb766773cb3b0dd25a08cc420"
+    },
+    {
+      "command": "dev.py check --headless",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "check",
+        "--headless"
+      ],
+      "log": "logs/development/ci-dev-check.log",
+      "exit": 1,
+      "seconds": 16890,
+      "log_sha256": "487559242939d066d5329827e480869a81e9855d46725de3f5dc52d6ef8e6f75"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": false,
+  "state": "finished",
+  "planned_steps": 8
+}

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[12 月 18 日复验](../logs/development/stable-4.8-dec18/README.md)覆盖源码跳转、访问器与 Git 串行重型用例。全量未通过，维持原评级。
+
 当前验收目标为官方 Godot **4.8-stable**（`6b1d9928d`）。下文的 beta3 和更早结果按原被测版本保留。正式版结果见[验收记录](../logs/development/stable-4.8-baseline/README.md)，剩余项见 [TODO](../TODO.md)。
 
 | 4.8-stable 已复验的工作流 | 证据 |
