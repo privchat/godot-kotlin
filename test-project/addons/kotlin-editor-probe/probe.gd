@@ -17482,7 +17482,7 @@ fun List<String>.p5231Choose(value: String) = 2
 	var overload := await _until_ms(func():
 		return scripts.get_current_script().resource_path == path \
 			and editor.get_line(editor.get_caret_line()).contains("p5231Choose(value: String)")
-	, 18000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	var library := source.replace("p5231LibraryLabel().uppercas", "p5231LibraryLabel()")
 	editor.text = library
 	editor.symbol_lookup.emit("p5231LibraryLabel", row, library.split("\n")[row].find("p5231LibraryLabel") + 1)
@@ -17494,7 +17494,7 @@ fun List<String>.p5231Choose(value: String) = 2
 		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 		return code != null and not code.editable and dialog.title.ends_with("/zz-library/Library.kt") \
 			and code.get_line(code.get_caret_line()).contains("fun List<String>.p5231LibraryLabel(")
-	, 18000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 	if dialog != null:
 		dialog.hide()
@@ -19379,7 +19379,7 @@ class DebugStore : P5238Base {
 		var selected: String = item[0]
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5238Scope")
-		# The large-index compiler request has a 23-second deadline.
+		# Observe the full large-index request and delivery interval.
 		var started := Time.get_ticks_msec()
 		var completed := await _await_compiler_options(editor, partial, row, "p5238Scope", item[1], COMPILER_CONTEXT_OBSERVE_MS)
 		checks.append(completed)
