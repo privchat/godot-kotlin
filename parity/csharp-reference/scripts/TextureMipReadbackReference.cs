@@ -88,4 +88,46 @@ public partial class TextureMipReadbackReference : Node
     }
 
     private static string Flag(bool value) => value ? "true" : "false";
+
+    public string tail_pair(RDTextureFormat control, RDTextureFormat target, RDTextureView view,
+        byte[] previous, byte[] wanted)
+    {
+        using var controlRef = control;
+        using var targetRef = target;
+        using var viewRef = view;
+        var rd = RenderingServer.CreateLocalRenderingDevice();
+        if (rd == null) return "device-unavailable";
+        var id = rd.GetInstanceId();
+        Rid first = default, second = default;
+        string result;
+        try
+        {
+            byte[] seed = Enumerable.Repeat((byte)37, previous.Length).ToArray();
+            var data = new Godot.Collections.Array<byte[]> { seed };
+            first = rd.TextureCreate(control, view, data);
+            second = rd.TextureCreate(target, view, data);
+            bool Match(byte[] a, byte[] b) => rd.TextureGetData(first, 0).SequenceEqual(a)
+                && rd.TextureGetData(second, 0).SequenceEqual(b);
+            var rows = new List<byte[]>();
+            var callback = Callable.From<byte[]>(rows.Add);
+            if (!first.IsValid || !second.IsValid || !Match(seed, seed)
+                || rd.TextureUpdate(first, 0, previous) != Error.Ok
+                || rd.TextureUpdate(second, 0, wanted) != Error.Ok || !Match(previous, wanted)
+                || rd.TextureGetDataAsync(first, 0, callback) != Error.Ok
+                || rd.TextureGetDataAsync(second, 0, callback) != Error.Ok) return "queue-failed";
+            rd.Submit();
+            rd.Sync();
+            if (!Match(previous, wanted) || rows.Count != 2 || !rows[0].SequenceEqual(previous)
+                || rows[1].Length != 176304 || !rows[1].AsSpan()[..^4].SequenceEqual(wanted.AsSpan()[..^4]))
+                return "read-failed";
+            result = $"correct={Flag(rows[1].SequenceEqual(wanted))} prior={Flag(rows[1].AsSpan()[^4..].SequenceEqual(previous.AsSpan()[^4..]))}";
+        }
+        finally
+        {
+            if (second.IsValid) rd.FreeRid(second);
+            if (first.IsValid) rd.FreeRid(first);
+            rd.Free();
+        }
+        return $"{result} closed={Flag(!GodotObject.IsInstanceIdValid(id))}";
+    }
 }

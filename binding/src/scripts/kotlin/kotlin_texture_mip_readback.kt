@@ -83,4 +83,47 @@ class KotlinTextureMipReadback : Node() {
         }
         return "$result rid_freed=${!device.textureIsValid(texture)}"
     }
+
+    fun tail_pair(control: RDTextureFormat, target: RDTextureFormat, view: RDTextureView,
+                  previous: PackedByteArray, wanted: PackedByteArray): String {
+        val owner = LocalRenderingDevice.create() ?: return "device-unavailable"
+        val device = owner.device
+        val result = owner.use { rd ->
+            val a = previous.values.map(UByte::toLong)
+            val b = wanted.values.map(UByte::toLong)
+            val seed = List(a.size) { 37L }
+            val first = rd.textureCreate(control, view, listOf(seed))
+            try {
+                val second = rd.textureCreate(target, view, listOf(seed))
+                try {
+                    val snapshots = mutableListOf<PackedByteArray>()
+                    val callback = Godot.makeCallableArgs(this, "tail-pair") { args ->
+                        snapshots.add(args.packedByteArray(0))
+                    }
+                    try {
+                        check(rd.textureGetData(first, 0) == seed && rd.textureGetData(second, 0) == seed)
+                        check(rd.textureUpdate(first, 0, a) == GodotError.OK)
+                        check(rd.textureUpdate(second, 0, b) == GodotError.OK)
+                        check(rd.textureGetData(first, 0) == a && rd.textureGetData(second, 0) == b)
+                        check(rd.textureGetDataAsync(first, 0, callback) == GodotError.OK)
+                        check(rd.textureGetDataAsync(second, 0, callback) == GodotError.OK)
+                        rd.submit()
+                        rd.sync()
+                        check(rd.textureGetData(first, 0) == a && rd.textureGetData(second, 0) == b)
+                        check(snapshots.size == 2 && snapshots.first().values == previous.values)
+                        val actual = snapshots.last().values
+                        check(actual.size == 176304 && actual.dropLast(4) == wanted.values.dropLast(4))
+                        "correct=${actual == wanted.values} prior=${actual.takeLast(4) == previous.values.takeLast(4)}"
+                    } finally {
+                        callback.release()
+                    }
+                } finally {
+                    if (second.isValid) rd.freeRid(second)
+                }
+            } finally {
+                if (first.isValid) rd.freeRid(first)
+            }
+        }
+        return "$result closed=${!device.isAlive && !owner.close()}"
+    }
 }

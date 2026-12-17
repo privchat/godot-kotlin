@@ -1,0 +1,56 @@
+"""Compare two same-sized GPU transfers in local Metal builds with and without the mip fix."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from run import stage, KOTLIN, CSHARP, DOTNET, sha256
+
+
+def verify(text, fixed):
+    rows = [line for line in text.splitlines() if line.startswith("PAIR ")]
+    expected = [f"PAIR {i} correct={str(fixed or i % 2 == 0).lower()} prior={str(not fixed or i % 2 == 0).lower()} closed=true"
+                for i in range(8)]
+    if rows != expected or text.count("HEADLESS_LOCAL_METAL device= Apple ") != 1 or any(
+            token in text for token in ("ERROR:", "leaked", "falling back to")):
+        raise ValueError("unexpected Metal result or engine diagnostic")
+
+
+def main(build, app, logs):
+    logs.mkdir(parents=True, exist_ok=True)
+    resources = app / "Contents/Resources/GodotSharp"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        projects = stage(root, resources)
+        env = dict(os.environ, GODOT_KOTLIN_HEADLESS_METAL="1", DOTNET_ROOT=str(DOTNET.parent),
+                   DOTNET_CLI_HOME=str(root), NUGET_PACKAGES=str(root / "packages"),
+                   DOTNET_CLI_TELEMETRY_OPTOUT="1")
+        with (logs / "dotnet.log").open("w") as output:
+            subprocess.run([DOTNET, "build"], cwd=projects["csharp"], env=env, stdout=output,
+                           stderr=subprocess.STDOUT, timeout=120, check=True)
+        for lang, project in projects.items():
+            script = Path(__file__).with_suffix(".gd").read_text()
+            (project / "probe.gd").write_text(script.replace(KOTLIN, CSHARP) if lang == "csharp" else script)
+            for variant in ("before", "after"):
+                engine = build / variant
+                if lang == "csharp":
+                    engine = root / (variant + ".app/Contents/MacOS/Godot")
+                    engine.parent.mkdir(parents=True)
+                    (engine.parents[1] / "Resources").mkdir()
+                    (engine.parents[1] / "Resources/GodotSharp").symlink_to(resources)
+                    shutil.copy2(build / (variant + "-mono"), engine)
+                for mode in ("safe", "separate"):
+                    name = f"{lang}-{variant}-{mode}"
+                    p = subprocess.run([engine, "--headless", "--quit-after", "120", "--render-thread", mode, "--path", project,
+                                        "--script", "res://probe.gd"], env=env, stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, timeout=720, text=True)
+                    (logs / (name + ".log")).write_text(p.stdout + f"engine={sha256(engine)} exit={p.returncode}\n")
+                    p.check_returncode()
+                    verify(p.stdout, variant == "after")
+                    print(name, "passed")
+
+
+if __name__ == "__main__":
+    main(*(Path(s).resolve() for s in sys.argv[1:]))
