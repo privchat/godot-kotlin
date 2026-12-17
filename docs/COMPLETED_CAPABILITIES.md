@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[大字节数组传输](../logs/development/stable-4.8-packed-transfer/README.md)八轮离屏实测 Debug 247.13 → 11.74 秒，Release 26.73 → 2.41 秒。官方 Inspector 与嵌套字节边界专项通过。
+
 [双语离屏 Metal](../logs/development/stable-4.8-metal-pair/README.md)共 32 对结果一致，包含原始引擎的预期串读。修正后 Kotlin、C# 各 16/16 正确，官方窗口待验。
 
 [12 月 18 日 Metal 末级对照](../logs/development/stable-4.8-metal-sync-tail/README.md)在本地离屏构建复现 8 次异值串读，修正后 16/16 正确。同步内容全程一致。[官方无头](../logs/development/stable-4.8-sync-tail/README.md)无局部设备，窗口仍待验。

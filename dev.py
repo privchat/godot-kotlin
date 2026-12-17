@@ -12230,6 +12230,14 @@ PACKED_BYTE_MAP_SHARED_RESULT = ("PACKED_BYTE_MAP_SHARED exact=true detached=tru
 
 
 def verify_packed_byte_rows():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/packed-byte-rows/boundary.gd")], "packed-byte-boundary", timeout=60)
+    expected = [f"BYTE_BOUNDARY size={n} exact=true independent=true" for n in (0, 1, 255, 256, 257, 65536)]
+    expected.append("BYTE_BOUNDARY size=65537 refused=true preserved=true")
+    if ([line for line in output.splitlines() if line.startswith("BYTE_BOUNDARY ")] != expected
+            or engine_diagnostic_lines(output) or "leaked at exit" in output):
+        raise RuntimeError("Packed byte threshold or isolation failed, see packed-byte-boundary.log")
+
     name = "packed-byte-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/packed-byte-rows/probe.gd")], name, timeout=60)

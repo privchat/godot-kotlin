@@ -3685,6 +3685,41 @@ func _verify_outline_rows_editor() -> void:
 	get_tree().quit(failures)
 
 
+func _edit_first_packed_row(resource: Resource, name: String, replacement: Variant) -> int:
+	var widget_id := 0
+	# Expanding a container can rebuild the Inspector. Resolve the current
+	# property after each wait and only edit a row owned by this resource.
+	var expanded_id := 0
+	for attempt in 30:
+		var widget := _inspector_property(name)
+		if widget == null or widget.get_edited_object() != resource:
+			EditorInterface.inspect_object(resource)
+			await _frames(2)
+			continue
+		if widget != null and widget.get_edited_object() == resource:
+			widget_id = widget.get_instance_id()
+			if widget_id != expanded_id:
+				expanded_id = widget_id
+				for child in widget.get_children():
+					if child is Button and child.toggle_mode:
+						child.button_pressed = true
+						child.pressed.emit()
+						break
+				await _frames(4)
+				continue
+			else:
+				var sent := false
+				for row in widget.find_children("*", "EditorProperty", true, false):
+					if row.get_edited_property() == &"indices/0":
+						row.emit_changed(&"indices/0", replacement)
+						sent = true
+						break
+				if sent:
+					break
+		await _frames(1)
+	return widget_id
+
+
 func _verify_packed_byte_rows_editor() -> void:
 	await _frames(15)
 	var resource := Resource.new()
@@ -3703,16 +3738,7 @@ func _verify_packed_byte_rows_editor() -> void:
 	var undo_redo := false
 	var editor_id := outer.get_instance_id() if outer else 0
 	if outer != null:
-		for child in outer.get_children():
-			if child is Button and child.toggle_mode:
-				child.button_pressed = true
-				child.pressed.emit()
-				break
-		await _frames(4)
-		for row in outer.find_children("*", "EditorProperty", true, false):
-			if row.get_edited_property() == &"indices/0":
-				row.emit_changed(&"indices/0", replacement[0])
-				break
+		editor_id = await _edit_first_packed_row(resource, "chunks", replacement[0])
 		var stored: Variant = resource.get("chunks")
 		edited = stored == replacement and stored.get_typed_builtin() == TYPE_PACKED_BYTE_ARRAY
 		var manager := get_undo_redo()
@@ -3845,16 +3871,7 @@ func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictio
 	var undo_redo := false
 	var widget_id := widget.get_instance_id() if widget else 0
 	if widget:
-		for child in widget.get_children():
-			if child is Button and child.toggle_mode:
-				child.button_pressed = true
-				child.pressed.emit()
-				break
-		await _frames(4)
-		for row in widget.find_children("*", "EditorProperty", true, false):
-			if row.get_edited_property() == &"indices/0":
-				row.emit_changed(&"indices/0", replacement)
-				break
+		widget_id = await _edit_first_packed_row(resource, name, replacement)
 		var current: Variant = resource.get(name)
 		var expected := initial.duplicate()
 		expected[initial.keys()[0]] = replacement

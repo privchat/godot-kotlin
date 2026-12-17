@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.mono.kotlin_passive.6b1d9928d (2026-12-10 10:22:37 UTC) - https://godotengine.org
+HEADLESS_LOCAL_METAL device= Apple M3 Max (Apple9)
+
+PAIR 0 correct=true prior=true closed=true
+PAIR 1 correct=true prior=false closed=true
+PAIR 2 correct=true prior=true closed=true
+PAIR 3 correct=true prior=false closed=true
+PAIR 4 correct=true prior=true closed=true
+PAIR 5 correct=true prior=false closed=true
+PAIR 6 correct=true prior=true closed=true
+PAIR 7 correct=true prior=false closed=true
+engine=9abc0cd8c7c75b0c40409bda5725b3e11291ff7ef2fa091b1438f0d3b395e44f exit=0

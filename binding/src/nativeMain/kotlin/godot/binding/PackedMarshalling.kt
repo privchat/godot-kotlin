@@ -18,6 +18,7 @@ import kotlinx.cinterop.*
  *    Packed array from it, which is the engine's own `PackedXArray(Array)` constructor;
  *  * **out** — a returned Packed array is walked with `variant_get_indexed` exactly like an `Array`
  *    ([walkIndexed]), each element read by the same rule a container element is.
+ * Packed bytes also support contiguous reads and writes through the official index operators.
  * A `NodePath` crosses as its text: `variant_construct(NODE_PATH, [String])` in, `variant_stringify` out.
  */
 internal val packedTypes = setOf(
@@ -43,6 +44,56 @@ private fun constructFrom(type: GDExtensionVariantType, dest: VariantSlot, sourc
 
 /** A Packed array Variant of [type] holding [items], or null (nothing left constructed) when an element cannot be written. */
 internal fun buildPacked(mem: MemScope, type: GDExtensionVariantType, items: List<CValue>): VariantSlot? {
+    if (type == GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY && items.size >= 256 &&
+        items.all { it is CValue.Number && it.value in 0L..255L }) {
+        val index = Gd.packedByteArrayIndex
+        val getter = Gd.variantGetPtrInternalGetter?.invoke(type)
+        if (index != null && getter != null) {
+            // Use the ordinary constructor for an empty, unshared destination.
+            val bytes = constructPacked(mem, type, emptyList()) ?: return null
+            var filled = false
+            try {
+                val length = items.size
+                if (!resizeBytes(bytes, length)) return null
+                val packed = getter.invoke(bytes.pointer) ?: return null
+                val data = index.invoke(packed, 0L) ?: return null
+                // Borrow only until the next engine call. No layout assumptions about Vector.
+                var offset = 0
+                for (item in items) {
+                    if (offset >= length || item !is CValue.Number || item.value !in 0L..255L) return null
+                    data[offset++] = item.value.toUByte()
+                }
+                if (offset != length) return null
+                filled = true
+                return bytes
+            } finally {
+                if (!filled) bytes.destroy()
+            }
+        }
+    }
+    return constructPacked(mem, type, items)
+}
+
+private fun resizeBytes(bytes: VariantSlot, length: Int): Boolean = memScoped {
+    val call = Gd.variantCall ?: return@memScoped false
+    val resize = cachedStringName("resize")
+    val size = CValue.Number(length.toLong()).build(this) ?: return@memScoped false
+    try {
+        val args = allocArray<GDExtensionConstVariantPtrVar>(1)
+        args[0] = size.pointer
+        val result = VariantSlot.uninitialized(this)
+        val error = alloc<GDExtensionCallError>()
+        error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        call.invoke(bytes.pointer, resize.address, args, 1, result.pointer, error.ptr)
+        try {
+            if (error.error != GDEXTENSION_CALL_OK || variantReadInt(result.pointer) != 0L) return@memScoped false
+        } finally { result.destroy() }
+        val actual = callNoArgs(this, bytes.pointer, "size") ?: return@memScoped false
+        try { variantReadInt(actual.pointer) == length.toLong() } finally { actual.destroy() }
+    } finally { size.destroy() }
+}
+
+private fun constructPacked(mem: MemScope, type: GDExtensionVariantType, items: List<CValue>): VariantSlot? {
     val array = CValue.Items(items).build(mem) ?: return null
     val slot = VariantSlot.raw(mem)
     val ok = constructFrom(type, slot, array.pointer)

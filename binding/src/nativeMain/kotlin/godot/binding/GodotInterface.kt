@@ -119,6 +119,8 @@ internal object Gd {
         get() = proc("get_variant_to_type_constructor")
     val variantGetPtrInternalGetter: GDExtensionInterfaceVariantGetPtrInternalGetter?
         get() = proc("variant_get_ptr_internal_getter")
+    val packedByteArrayIndex: GDExtensionInterfacePackedByteArrayOperatorIndex?
+        get() = proc("packed_byte_array_operator_index")
     val packedByteArrayIndexConst: GDExtensionInterfacePackedByteArrayOperatorIndexConst?
         get() = proc("packed_byte_array_operator_index_const")
     val variantGetPtrDestructor: GDExtensionInterfaceVariantGetPtrDestructor?

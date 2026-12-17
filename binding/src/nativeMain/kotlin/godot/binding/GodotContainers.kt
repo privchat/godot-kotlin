@@ -1219,10 +1219,20 @@ private inline fun nested(read: () -> CValue?): CValue? {
  * Answers null for an unsupported element, and the whole walk is all-or-nothing: a `[1, "two"]` array handed to
  * a `List<Long>` parameter is refused, not truncated.
  */
+internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List<CValue>? {
+    // Only the default decoder can bypass per-element validation. Custom readers
+    // below retain their budget, depth and type checks on each element.
+    if (self != null && variantTypeOf(self) == GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) {
+        val snapshot = readEditorExportBytes(self, Int.MAX_VALUE)
+        if (snapshot != null) return snapshot.map { CValue.Number(it.toLong() and 255L) }
+    }
+    return walkIndexed(mem, self, ::containerElement)
+}
+
 internal fun walkIndexed(
     mem: MemScope,
     self: GDExtensionConstVariantPtr?,
-    readElement: (VariantSlot) -> CValue? = ::containerElement,
+    readElement: (VariantSlot) -> CValue?,
 ): List<CValue>? {
     val getIndexed = Gd.variantGetIndexed ?: return null
     val element = VariantSlot.raw(mem)
