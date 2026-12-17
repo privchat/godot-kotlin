@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[12 月 18 日官方 4.8-stable 无头验收](../logs/development/stable-4.8-dec18-full/README.md)八步通过，含调试器显式求值、源码跳转、重型 Git 场景与双档各 65 个包内场景。36 个共享场景保留 30 对已知差异。窗口和 GPU 仍待独立验收。
+
 [专项验收索引](ACCEPTANCE_HISTORY.md)收录从主清单迁入的 170 条记录和原始证据。[当前待办](../TODO.md)按开发影响排序。
 
 - **4.8-stable · 只读计算属性**。使用 `@GodotRead` 开放按名称读取的标量 getter，保持 Inspector 和存储列表不变。[双语对照和包内验收](../logs/development/stable-4.8-named-read/README.md)
