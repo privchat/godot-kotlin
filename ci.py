@@ -9,7 +9,6 @@ logs/development/ci-results.json, which is the record a reviewer reads. The iOS-
 Linux/Windows pipelines need host assets this list does not install (see tools.lock.json "not_covered_by_setup").
 """
 import argparse
-from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -32,28 +31,6 @@ STEPS = [
     ["dev.py", "verify-macos-app"],
     ["demo.py", "check"],
 ]
-
-
-@contextmanager
-def headless_editor_presets(project):
-    """Exclude Android device polling and adb shutdown from desktop editor probes."""
-    path = project / "export_presets.cfg"
-    original = path.read_bytes()
-    temporary = original.replace(b'platform="Android"\nrunnable=true', b'platform="Android"\nrunnable=false')
-    if temporary == original:
-        yield
-        return
-    print("Headless editor: disabling Android device polling during dev check", flush=True)
-    path.write_bytes(temporary)
-    try:
-        yield
-    finally:
-        if path.read_bytes() != temporary:
-            raise RuntimeError("Export presets changed during check, refusing to overwrite concurrent edits")
-        path.write_bytes(original)
-        if path.read_bytes() != original:
-            raise RuntimeError("Export preset restoration failed")
-        print("Headless editor: restored original export presets", flush=True)
 
 
 def main():
@@ -157,9 +134,7 @@ def main():
         save_results()
         print(f"{details['command']}: started", flush=True)
         log_path = ROOT / details["log"]
-        presets = (headless_editor_presets(ROOT / "test-project")
-                   if step == ["dev.py", "check", "--headless"] else nullcontext())
-        with presets, log_path.open("w") as out:
+        with log_path.open("w") as out:
             code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
         with log_path.open("rb") as recorded:
             log_hash = hashlib.file_digest(recorded, "sha256").hexdigest()
