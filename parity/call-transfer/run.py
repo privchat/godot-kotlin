@@ -21,6 +21,8 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.copy2(HERE / "calls.gd", project)
         shutil.copy2(HERE / "dispatch.gd", project)
         if managed:
+            shutil.copy2(ref.ROOT / "examples/call-transfer/ExplicitArguments.cs", project / "scripts")
+            shutil.copy2(HERE / "DefaultBridge.cs", project / "scripts")
             shutil.copy2(HERE / "OrderProbe.cs", project / "scripts")
             shutil.copy2(HERE / "order.gd", project)
             for name in ("ArityStore.cs", "EnumMetaStore.cs"):
@@ -35,25 +37,31 @@ with tempfile.TemporaryDirectory() as tmp:
                                                 "ORDER text_first type=4 result=text/七", "ORDER passed=true"]):
         raise RuntimeError("same-arity C# dispatch")
     print("C# same-arity reflection passed")
-    for source in ("kotlin", "csharp"):
-        for action, lang in (("send", source), ("receive", "kotlin"), ("receive", "csharp")):
+    for source in ("kotlin", "csharp", "expanded"):
+        for action, lang in (("send", "csharp" if source == "expanded" else source), ("receive", "kotlin"), ("receive", "csharp")):
             engine = ref.WORK / "editor/Godot_mono.app" if lang == "csharp" else ref.ROOT / "tools/Godot.app"
             stem = f"{source}-{action}-{lang}"
             code, text, _ = ref.run([engine / "Contents/MacOS/Godot", "--headless", "--path", Path(tmp) / lang,
                                     "--quit-after", "200", "--script", "res://calls.gd", "--", lang, action,
                                     out / (source + ".bin"), source], out / (stem + ".log"), env=env, timeout=90)
-            count = 13 if source == "kotlin" else 6
-            expected = f"CALLS {action} count={count} missing_defaults={7 if lang == 'csharp' else 0} failures=0"
+            count = 16 if source != "csharp" else 7
+            expected = f"CALLS {action} count={count} missing_defaults={9 if lang == 'csharp' else 0} failures=0"
             print(stem, code, ref.prefixed(text, "CALLS "))
+            if source == "expanded" and action == "send" and ref.prefixed(text, "EXPANDED ") != ["EXPANDED defaults=10 refused=7"]:
+                raise RuntimeError(stem)
             if len(ref.prefixed(text, "CONTRACT ")) != 2:
                 raise RuntimeError(stem)
-            if ref.prefixed(text, "DISPATCH ") != [f"DISPATCH count={9 if source == 'kotlin' else 8}"]:
+            if ref.prefixed(text, "DISPATCH ") != [f"DISPATCH count={9 if source != 'csharp' else 8}"]:
                 raise RuntimeError(stem)
             if lang == "kotlin":
                 if "instance_create=2 " not in text or "instance_free=2 " not in text:
                     raise RuntimeError("instance cleanup")
-            elif ref.prefixed(text, "SOURCE_DEFAULTS ") != ["SOURCE_DEFAULTS checked=7"]:
+            elif ref.prefixed(text, "SOURCE_DEFAULTS ") != ["SOURCE_DEFAULTS checked=9"]:
                 raise RuntimeError("C# defaults")
             if (code or "ERROR:" in text or "WARNING:" in text or "official.6b1d9928d" not in text
                     or ref.prefixed(text, "CALLS ") != [expected]):
                 raise RuntimeError(stem)
+
+if (out / "expanded.bin").read_bytes() != (out / "kotlin.bin").read_bytes():
+    raise RuntimeError("expanded C# and Kotlin argument streams differ")
+print("Expanded C# and Kotlin argument streams match byte for byte")

@@ -14,11 +14,14 @@ public partial class ArityStore : Node2D
     public long arity_let_sum(long a, long b = 5, long c = 10) => a + b + c;
     public string arity_negative(long step = -2, string marker = "-", bool on = false) =>
         $"step={step} marker={marker} on={on.ToString().ToLowerInvariant()}";
+    public string arity_float(double scale = 1.5, long step = 2) =>
+        $"scale={scale.ToString(CultureInfo.InvariantCulture)} step={step}";
     public string arity_mixed(double scale, string label = "x", bool flag = true) =>
         $"scale={scale.ToString(CultureInfo.InvariantCulture)} label={label} flag={flag.ToString().ToLowerInvariant()}";
 
     // Native C# call sites supply these constants even when Script.default_args is empty.
     public bool verify_source_defaults() =>
+        arity_float() == "scale=1.5 step=2" && arity_float(2.25) == "scale=2.25 step=2" &&
         arity_let_sum(1) == 16 && arity_let_sum(1, 2) == 13 &&
         arity_negative() == "step=-2 marker=- on=false" &&
         arity_negative(0) == "step=0 marker=- on=false" &&

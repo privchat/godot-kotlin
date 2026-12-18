@@ -34,7 +34,7 @@ static func decode(code: Variant, managed: bool) -> Variant:
 		return null
 	return code if managed else CODES.find(code)
 
-static func exercise(node: Object, managed: bool, arity: bool, sending: bool, source: String, messages: Array) -> bool:
+static func exercise(node: Object, managed: bool, arity: bool, sending: bool, source: String, messages: Array, bridge = null) -> bool:
 	var methods: Array = node.get_script().get_script_method_list()
 	var expected := []
 	if arity:
@@ -50,8 +50,13 @@ static func exercise(node: Object, managed: bool, arity: bool, sending: bool, so
 						return false
 					# A full two-argument payload from Kotlin is still callable.
 					if sending:
-						continue
-					args = [5, 2]
+						if bridge == null:
+							continue
+						args = bridge.expand(key, pair[0])
+						if args != [5, 2] or node.callv(key, args) != pair[1]:
+							return false
+					else:
+						args = [5, 2]
 				elif args == null or node.callv(key, pair[0]) != pair[1]:
 					return false
 				expected.append([key, args, pair[1]])

@@ -6,6 +6,8 @@ const CASES := {
 	"arity_negative": [["step", "marker", "on"], [TYPE_INT, TYPE_STRING, TYPE_BOOL], TYPE_STRING, [-2, "-", false],
 		[[[], "step=-2 marker=- on=false"], [[0], "step=0 marker=- on=false"],
 		[[1, "中"], "step=1 marker=中 on=false"], [[1, "+", true], "step=1 marker=+ on=true"]]],
+	"arity_float": [["scale", "step"], [TYPE_FLOAT, TYPE_INT], TYPE_STRING, [1.5, 2],
+		[[[], "scale=1.5 step=2"], [[2.25], "scale=2.25 step=2"], [[2.25, 0], "scale=2.25 step=0"]]],
 	"arity_mixed": [["scale", "label", "flag"], [TYPE_FLOAT, TYPE_STRING, TYPE_BOOL], TYPE_STRING, ["x", true],
 		[[[1.25], "scale=1.25 label=x flag=true"], [[1.25, ""], "scale=1.25 label= flag=true"],
 		[[1.25, "中", false], "scale=1.25 label=中 flag=false"]]],
@@ -40,6 +42,22 @@ func _initialize() -> void:
 	var options := OS.get_cmdline_user_args()
 	var managed := options[0] == "csharp"
 	var sending := options[1] == "send"
+	var refused := 0
+	var bridge = null
+	if sending and options[3] == "expanded":
+		bridge = load("res://scripts/DefaultBridge.cs").new()
+		for value in [1, "一"]:
+			if bridge.ambiguous([value]):
+				refused += 1
+			else:
+				check(false, "same-width overloads")
+		for bad in [["arity_let_sum", []], ["arity_mixed", [1]], ["arity_negative", [null]],
+				["arity_negative", [1, "-", false, 0]], ["absent", []]]:
+			if bridge.expand(bad[0], bad[1]) == null:
+				refused += 1
+			else:
+				check(false, "unsupported expansion")
+	var expanded := 0
 	var dispatch := []
 	var messages := []
 	if not sending:
@@ -54,8 +72,12 @@ func _initialize() -> void:
 		var node = script.new()
 		if managed and file == "ArityStore.cs":
 			check(node.call("verify_source_defaults") == true, "C# compiler defaults")
-			print("SOURCE_DEFAULTS checked=7")
-		for m in script.get_script_method_list():
+			print("SOURCE_DEFAULTS checked=9")
+		# Execute independent cases in the same order before serializing any calls.
+		# Reflection order differs by backend. Never sort an actual recorded call stream.
+		var methods: Array = script.get_script_method_list()
+		methods.sort_custom(func(a, b): return str(a.name) < str(b.name))
+		for m in methods:
 			var key := str(m.name)
 			if not CASES.has(key):
 				continue
@@ -84,10 +106,15 @@ func _initialize() -> void:
 				if managed and missing:
 					check(args == null, "no reflected defaults")
 					omitted += 1
+					if bridge != null:
+						var original: Array = pair[0].duplicate()
+						args = bridge.expand(key, pair[0])
+						check(args != null and original == pair[0], "expanded arguments")
+						expanded += 1
 				if sending:
 					if args == null:
 						continue
-					check(node.callv(key, pair[0]) == pair[1], key + " source")
+					check(node.callv(key, args if bridge != null else pair[0]) == pair[1], key + " source")
 					messages.append([key, pair[0].size(), args])
 					calls += 1
 				else:
@@ -99,7 +126,7 @@ func _initialize() -> void:
 						calls += 1
 		var arity := str(file).to_lower().begins_with("arity")
 		var adapter := preload("res://dispatch.gd")
-		check(adapter.exercise(node, managed, arity, sending, options[3], dispatch), "dispatch " + file)
+		check(adapter.exercise(node, managed, arity, sending, options[3], dispatch, bridge), "dispatch " + file)
 		if not sending:
 			var damaged := dispatch.duplicate(true)
 			if arity:
@@ -109,11 +136,15 @@ func _initialize() -> void:
 			check(not adapter.exercise(node, managed, arity, false, options[3], damaged), "damaged dispatch")
 		print("CONTRACT ", file, " source=", options[3], " rejected_corruption=", not sending)
 		node.free()
+	if bridge != null:
+		if dispatch.has(["arity_window", [5, 2], "window/5/2"]):
+			expanded += 1
+		print("EXPANDED defaults=", expanded, " refused=", refused)
 	if sending:
 		var output := FileAccess.open(options[2], FileAccess.WRITE)
 		output.store_buffer(var_to_bytes([messages, dispatch]))
 		output.close()
-	check(seen.size() == 4 and calls == messages.size(), "method coverage")
+	check(seen.size() == CASES.size() and calls == messages.size(), "method coverage")
 	print("DISPATCH count=", dispatch.size())
 	print("CALLS ", options[1], " count=", calls, " missing_defaults=", omitted, " failures=", failures)
 	quit(int(failures != 0))
