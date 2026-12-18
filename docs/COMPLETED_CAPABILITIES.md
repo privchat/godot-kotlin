@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[失焦与投递对照](../logs/development/stable-4.8-window-control/README.md) 官方无头对照含 19 条投递，原生窗口保留 18 条，避免主动抢焦点。两语言两线程模式均复现官方失焦后拖动残留，修正引擎均取消成功。
+
 [导出包跨窗口像素](../logs/development/stable-4.8-packed-pixels/README.md) Metal、MoltenVK 修正模板各 Debug / Release，两种渲染线程模式下 112 张接收区 PNG 与 C# 离屏编辑器逐字节一致，224 份读回快照通过。原生窗口与实体指针待验。
 
 [300 帧生命周期对照](../logs/development/stable-4.8-natural-lifetime/README.md) 官方 4.8-stable 双语无头 18 次通过。场景释放后观察 300 帧，Kotlin 首次采样已释放全部 22 个目标，C# 仍有 7 个存活，期间 GC 计数未变。强制回收后两端均归零。

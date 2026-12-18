@@ -51,6 +51,12 @@ def expected(stock, *, layout=False, transitions=False, roundtrip=False):
             yield f"WINDOW_DROP {returned} valid=true drag=0 checks=3 dropped=payload@20,30->55,60"
 
 
+def official_rows():
+    # Only embedded windows may deliberately acquire focus during a drag.
+    return [*expected(True, layout=True, transitions=True, roundtrip=True),
+            "WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped="]
+
+
 def check_source_exit(text, *, stock, kotlin):
     expected_rows = []
     for mode in ("hide", "detach", "queue", "free"):
@@ -101,12 +107,16 @@ def check_embedded(text, *, stock, kotlin):
 
 
 if __name__ == "__main__":
-    if os.environ.get("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
+    headless = sys.argv[1:2] == ["--official-only"]
+    if headless:
+        del sys.argv[1]
+    elif os.environ.get("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
         raise SystemExit("Dedicated graphical session required. No engine launched.")
     raise SystemExit(qualify(
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
         before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(ROUTE_GROUPS), frame_groups=ROUTE_GROUPS,
-        official_stale=True, official_traces=list(expected(True, layout=True, transitions=True, roundtrip=True)),
+        official_stale=True, official_traces=official_rows(),
+        official_only=headless, official_check=check_embedded,
     ))

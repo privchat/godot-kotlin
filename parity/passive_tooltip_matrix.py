@@ -15,9 +15,10 @@ from macos_video_reference import BAD_OUTPUT, version
 
 def require_passive_observation(output, name):
     records = [line for line in output.splitlines() if line.startswith("PASSIVE_OBSERVED ")]
-    if len(records) != 1 or not records[0].startswith("PASSIVE_OBSERVED activated=false "):
+    observation = OBSERVATION.fullmatch(records[0]) if len(records) == 1 else None
+    if observation is None:
         raise SystemExit(f"{name}: passive window not confirmed, stopping the entire matrix")
-    return OBSERVATION.search(records[0])
+    return observation
 
 
 def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, control):
@@ -63,9 +64,14 @@ def frame_matches(images, frames, groups=None):
 
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
             before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
-            script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False, frame_groups=None):
+            script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False, frame_groups=None,
+            official_only=False, official_check=None):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
+    if official_only and official_traces is None:
+        raise ValueError("Headless control requires official traces")
     options = ("engine", "mono") if compare_threads else ("before", "before-mono", "after", "after-mono")
+    if official_only:
+        options = ()
     for name in (*options, "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
     if compare_threads:
@@ -78,7 +84,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
     logs.mkdir(parents=True, exist_ok=False)
     profiles = ("safe", "separate") if compare_threads else ("before", "after")
     binaries = {}
-    for profile in profiles:
+    for profile in (() if official_only else profiles):
         binaries[profile + "-kotlin"] = (args.engine if compare_threads else getattr(args, profile)).resolve()
         binaries[profile + "-csharp"] = (args.mono if compare_threads else getattr(args, profile + "_mono")).resolve()
     release = LOCK["godot_release"].replace("-", ".")
@@ -133,9 +139,18 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
                 ok = code == 0 and not errors and traces == [*official_traces, f"{marker}_RESULT passed=true released=true"]
+                if ok and official_check:
+                    official_check(output, stock=True, kotlin=language == "kotlin")
                 official[language] = {"passed": ok, "exit": code, "sha256": sha256(engine),
                                       "trace": traces, "diagnostics": errors}
                 print(f"official-{language}: {'passed' if ok else 'failed'} ({code})", flush=True)
+            if official_only or (official_check and not all(item["passed"] for item in official.values())):
+                passed = all(item["passed"] for item in official.values())
+                (logs / "official.json").write_text(json.dumps({
+                    "official_headless": official, "native_run": False,
+                    "engine_commit": LOCK["engine_commit"],
+                }, indent=2) + "\n")
+                return int(not passed)
         if compare_threads:
             env["GODOT_KOTLIN_WAIT_QUIET"] = "1"
         watcher = scratch / "watch"
