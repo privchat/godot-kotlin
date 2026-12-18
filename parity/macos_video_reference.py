@@ -656,7 +656,7 @@ def main():
         test_args = ([f"res://scene/{SCENE}.tscn"] if args.case == "video"
                      else ["--script", f"res://{args.case}-probe.gd"])
         common = ["--disable-crash-handler", "--audio-driver", "Dummy", "--quit-after", "2400", *test_args]
-        if args.case == "animation-blank":
+        if args.case == "animation-blank" or args.video_file:
             common.extend(("--fixed-fps", "60"))
         commands = {
             "official": [official, "--headless", "--path", csharp, *common],
@@ -678,7 +678,7 @@ def main():
         if args.video_timeline:
             gpu.append("--video-timeline")
             if args.video_file:
-                gpu[0:0] = ["--fixed-fps", "60"]
+                commands["official"].extend(("--", "--video-file"))
                 gpu.append("--video-file")
         commands["csharp"].extend(gpu)
         commands["kotlin"].extend(gpu)
@@ -691,6 +691,8 @@ def main():
         if args.case == "video":
             commands["kotlin"].append(f"--probe={SCENE}")
             commands["official_kotlin"].extend(("--", f"--probe={SCENE}"))
+            if args.video_file:
+                commands["official_kotlin"].append("--video-file")
         results = {}
         for name, command in commands.items():
             rendered = name in {"csharp", "kotlin"}
@@ -711,6 +713,9 @@ def main():
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
                                     case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix,
                                     timeline=args.video_timeline and rendered)
+            if args.video_file:
+                from video_canvas import clip_events
+                results[name]["clip_events"] = clip_events(output)
             if rendered and args.video_timeline:
                 from video_canvas import verify_video
                 results[name]["timeline"] = verify_video(shot_dir, output, args.renderer, args.render_thread,
@@ -744,6 +749,8 @@ def main():
     if args.video_timeline:
         frame_matches &= all(results["csharp"]["timeline"][k] == results["kotlin"]["timeline"][k]
                              for k in ("frames", "trace"))
+    if args.video_file:
+        official_behavior_matches &= all(r["clip_events"] == results["official"]["clip_events"] for r in results.values())
     passed = (all(result["passed"] for result in results.values()) and difference is None
               and official_behavior_matches and device_matches and frame_matches)
     binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}

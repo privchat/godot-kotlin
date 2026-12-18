@@ -77,7 +77,9 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     expected = dict(scene=scene, failures=0, platform="macOS", arm64=True, callables_balanced=True,
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
     if folder == "video":
-        from video_canvas import check_clip, verify_video
+        from video_canvas import check_clip, clip_events, verify_video
+        if clip_events(output) != official["stock"]["events"]:
+            raise RuntimeError(key + " differs from official C# Theora playback")
         if method:
             observed = verify_video(out, output, method, thread, file_clip=True)
             trace, frames = observed["trace"], observed["frames"]

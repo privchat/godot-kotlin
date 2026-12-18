@@ -317,8 +317,7 @@ func _exercise_file(stream_script: Script, playback_script: Script, rendered := 
 				pixels = viewport.get_texture().get_image()
 				var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("clip%d.png" % next)
 				_check(pixels.save_png(path) == OK, "save decoded frame")
-			else:
-				print("VIDEO_TEXTURE phase=", next, " updates=", last_updates)
+			print("VIDEO_TEXTURE phase=", next, " updates=", last_updates)
 			for held in 3:
 				await get_tree().process_frame
 				if rendered:

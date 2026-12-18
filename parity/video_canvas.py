@@ -87,6 +87,15 @@ def check_clip(out, output, frames):
     return rows
 
 
+def clip_events(output):
+    """Require each update before the corresponding pause, and finish last."""
+    rows = check_clip(None, output, None)
+    ordered = [item for i in range(3) for item in (rows[4 + i], rows[i])] + [rows[3]]
+    if ordered != [s for s in output.splitlines() if s.startswith(("VIDEO_TEXTURE ", "VIDEO_FILE "))]:
+        raise ValueError("unexpected Theora event order")
+    return ordered
+
+
 def references(scratch, logs, app, binaries):
     if run(["codesign", "--verify", "--deep", "--strict", app], logs / "sdk-signature.log")[0]:
         raise ValueError("SDK signature")
@@ -102,24 +111,25 @@ def references(scratch, logs, app, binaries):
                NUGET_PACKAGES=str(scratch / "packages"), DOTNET_GENERATE_ASPNET_CERTIFICATE="false")
     if run([DOTNET, "build"], logs / "video-build.log", cwd=project, env=env)[0]:
         raise RuntimeError("managed build")
+    out = logs / "csharp-stock"
+    out.mkdir()
+    code, output, _ = run([app / "Contents/MacOS/Godot", "--headless", "--fixed-fps", "60", "--path", project,
+                           "--quit-after", "600", f"res://scene/{SCENE}.tscn", "--", "--video-file"], out / "engine.log",
+                          env=dict(env, GODOT_KOTLIN_SHOT_DIR=str(out)), timeout=90)
+    if code or "ERROR:" in output or "leaked" in output or "VIDEO_STREAM_VIRTUALS_RESULT failures=0" not in output:
+        raise RuntimeError("stock C# video")
+    frames = {}
+    trace = check_clip(out, output, None)
+    rows = {"stock": dict(trace=trace, frames=frames, passed=True, exit=code, binary=sha256(app / "Contents/MacOS/Godot"))}
+    rows["stock"]["events"] = clip_events(output)
     if binaries is None:
-        out = logs / "csharp-stock"
-        out.mkdir()
-        code, output, _ = run([app / "Contents/MacOS/Godot", "--headless", "--fixed-fps", "60", "--path", project,
-                               "--quit-after", "600", f"res://scene/{SCENE}.tscn", "--", "--video-file"], out / "engine.log",
-                              env=dict(env, GODOT_KOTLIN_SHOT_DIR=str(out)), timeout=90)
-        if code or "ERROR:" in output or "leaked" in output or "VIDEO_STREAM_VIRTUALS_RESULT failures=0" not in output:
-            raise RuntimeError("stock C# video")
-        frames = {}
-        trace = check_clip(out, output, None)
-        return {"stock": dict(trace=trace, frames=frames, passed=True, exit=code, binary=sha256(app / "Contents/MacOS/Godot"))}
+        return rows
     env.update(GODOT_KOTLIN_HEADLESS_METAL="1", GODOT_KOTLIN_OFFSCREEN_CANVAS="1")
     mono = scratch / "Local.app/Contents/MacOS/Godot"
     mono.parent.mkdir(parents=True)
     (mono.parents[1] / "Resources").mkdir()
     (mono.parents[1] / "Resources/GodotSharp").symlink_to(sdk)
     shutil.copy2(binaries / "godot.macos.editor.arm64.mono", mono)
-    rows = {}
     for method in ("mobile", "forward_plus"):
         for thread in ("safe", "separate"):
             key = method + "-" + thread
@@ -131,5 +141,7 @@ def references(scratch, logs, app, binaries):
                                   env=dict(env, GODOT_KOTLIN_SHOT_DIR=str(out)), timeout=90)
             if code or "ERROR:" in output or "leaked" in output:
                 raise RuntimeError(key)
+            if clip_events(output) != rows["stock"]["events"]:
+                raise ValueError(key + " differs from official C# Theora playback")
             rows[key] = dict(verify_video(out, output, method, thread, True, file_clip=True), exit=code, binary=sha256(mono))
     return rows

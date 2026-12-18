@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[官方双语视频七事件](../logs/development/stable-4.8-video-cross/README.md)（2026-12-19）官方普通版 Kotlin 与 .NET C# 无头事件一致，12 次本地离屏 Metal 实跑与官方基线一致，156 帧通过。窗口脚本已同步传入片源参数，原生显示待验。
+
 [官方无头视频生命周期](../logs/development/stable-4.8-video-stock/README.md)（2026-12-19）官方 4.8-stable C# 与原版 Debug、Release 模板包累计纹理更新均为 5、17、29，暂停及结束一致。像素另由本地离屏 Metal 复验 156 帧。原生窗口待验。
 
 [Theora 视频文件对照](../logs/development/stable-4.8-video-theora/README.md)（2026-12-19）Godot 解码后经脚本回调显示，本地离屏 Metal 下 C# 和 Kotlin/Native 双档包共 12 次、156 帧通过。窗口校验器已用离屏归档拒绝 144 个错误时间戳及错帧样例。原生窗口及音频待验。
