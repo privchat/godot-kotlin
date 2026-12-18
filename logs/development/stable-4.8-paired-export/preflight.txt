@@ -1,0 +1,4 @@
+       1
+     0 valid identities found
+notary_profile_exit=69
+gh_auth_exit=1

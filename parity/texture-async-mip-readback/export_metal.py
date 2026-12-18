@@ -11,7 +11,8 @@ import subprocess
 import sys
 import tempfile
 
-from headless_metal import verify, verify_staged
+from headless_metal import verify, verify_staged  # Used by archived acceptance checks.
+from mip_contract import full_mip_rows
 from tail_pair import verify as verify_pairs, verify_reuse, verify_formats
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
 from macos_passive import ROOT, sha256
@@ -116,6 +117,14 @@ def texture_rows(text, backend, *, depth=False, bc=False):
     return [s for s in text.splitlines() if s.startswith(("PAIR ", "REUSE ", "FORMAT_"))]
 
 
+def packaged_texture_rows(text, backend, *, kotlin):
+    # Editor and exported game execute the same groups in different orders.
+    verify_pairs(text, True, backend)
+    verify_reuse(text, True)
+    pairs = [line for line in text.splitlines() if line.startswith(("PAIR ", "REUSE "))]
+    return pairs + full_mip_rows(text, original=False, kotlin=kotlin)
+
+
 def reference(scratch, args, logs, env):
     projects, resources = compute["stage_projects"](scratch, args.official_mono_app.resolve())
     mono = scratch / "Mono.app/Contents/MacOS/Godot"
@@ -127,6 +136,7 @@ def reference(scratch, args, logs, env):
     here = Path(__file__).resolve().parent
     shutil.copy2(SOURCE / "scripts" / CSHARP, managed / "scripts")
     shutil.copy2(here / "mips.gd", managed)
+    (managed / "all_textures.gd").write_text((here / "probe.gd").read_text().replace(KOTLIN, CSHARP))
     (managed / "tail_pair.gd").write_text((here / "tail_pair.gd").read_text().replace(KOTLIN, CSHARP))
     env = dict(env, DOTNET_ROOT=str(DOTNET.parent), DOTNET_CLI_HOME=env["HOME"],
                DOTNET_CLI_TELEMETRY_OPTOUT="1", NUGET_PACKAGES=str(scratch / "packages"),
@@ -146,10 +156,10 @@ def reference(scratch, args, logs, env):
             raise ValueError("managed reference failed " + mode)
         traces[mode] = compute_rows(text, False, backend) + language_snapshots(text) + exit_rows(text)
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
-                          "--script", "res://tail_pair.gd"], logs / ("textures-cs-" + mode + ".log"), env=env)
+                          "--script", "res://all_textures.gd"], logs / ("textures-cs-" + mode + ".log"), env=env)
         if code:
             raise ValueError("managed texture reference failed " + mode)
-        traces[mode] += texture_rows(text, backend, depth=True, bc=True)
+        traces[mode] += packaged_texture_rows(text, backend, kotlin=False)
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
                          logs / ("pending-cs-" + mode + ".log"), env=env)
@@ -284,11 +294,11 @@ def main():
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
-                    verify_staged(text, checked + verify_formats(text, volumes=True, depth=True, bc=True))
+                    textures = packaged_texture_rows(text, backend, kotlin=True)
                 elif any(line.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for line in text.splitlines()):
                     raise ValueError("unexpected tail transfers with disabled device")
-                print(key, len(checked))
-                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) + texture_rows(text, backend, depth=True, bc=True) != traces[mode]:
+                print(key, len(textures) if mode != "disabled" else len(checked))
+                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) + textures != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:
             raise ValueError("packed inputs differ")

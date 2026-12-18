@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[Metal 与 MoltenVK 包内实测](../logs/development/stable-4.8-paired-export/README.md) · 修正模板 Debug、Release 共 8 组，每组 46 项纹理与 9 条传输记录同 C# 一致。240 条拖放路径通过，未修正模板仍向缩小的旧窗口投递。官方系统窗口待验。
+
 [窗口与包内双纹理检查](../logs/development/stable-4.8-window-pairs/README.md) · 两个入口新增 8 对传输与同设备 12 份释放后快照。双语 Metal 离屏原始算法每组 6/12 份正确，修正后 12/12。官方窗口及安装包仍待验。
 
 [终端 Watch 字符串安全调用](../logs/development/stable-4.8-watch-arguments/README.md) · 支持 10 个带参查询和切片方法。官方终端验证 104 个响应，19 项与 .NET Expression 对照一致。双档各 65 个场景通过，[远程 Watch](../logs/development/stable-4.8-remote-watch/README.md) 在 5 次停点连续核对 44 个回复，英文 19 项与官方 .NET Expression 归档一致。远程编辑器面板与副作用保护待验。

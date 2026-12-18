@@ -6,6 +6,7 @@
 
 | 范围 | 已核实 | 尚未关闭 |
 |---|---|---|
+| [双后端包内对照](logs/development/stable-4.8-paired-export/README.md) | 修正模板双档 8 组各 55 行与 C# 一致，240 条拖放路径通过 | 官方系统窗口及安装后交互待验 |
 | [BC1–BC7 压缩纹理](logs/development/stable-4.8-bc/README.md) | 新增 14 种格式，Metal 与 MoltenVK 双档离屏共 368 项通过 | 官方窗口仍需复验 |
 | [三维纹理与逐分量对照](logs/development/stable-4.8-depth/README.md) | Metal 和 MoltenVK 离屏 8 组共 256 个用例通过。向量、颜色 26 个分量在官方双语与 Kotlin 双档按位一致 | 官方窗口、跨物理 GPU 待验 |
 | [可变参数与拒绝检查](logs/development/stable-4.8-packed-rest/README.md) | 九种打包数组、七种错误输入和恢复调用通过。Debug、Release 各通过 65 个包内场景 | 默认参数省略与反射差异见 P0-07 |
@@ -42,5 +43,5 @@
 
 ## 第三组 · 待执行的验收与发布
 
-- [ ] **P0-13 · 签名、公证与最终产物**。取得 Developer ID Application 证书、私钥和有效公证配置，再核对双档签名、公证、校验值和安装运行。[预检](logs/development/stable-4.8-bc/preflight.log)
-- [ ] **P0-14 · Apple Silicon 远端 CI**。[本机 gh 未通过认证](logs/development/stable-4.8-bc/preflight.log)，取得私有仓库 Actions 读取授权后核对候选提交、运行编号、十步退出码、服务端摘要和包内产物。SSH 推送与[本机双档检查](logs/development/stable-4.8-ci-exports/README.md)不能证明远端通过。
+- [ ] **P0-13 · 签名、公证与最终产物**。取得 Developer ID Application 证书、私钥和有效公证配置，再核对双档签名、公证、校验值和安装运行。[预检](logs/development/stable-4.8-paired-export/preflight.txt)
+- [ ] **P0-14 · Apple Silicon 远端 CI**。[本机 gh 未通过认证](logs/development/stable-4.8-paired-export/preflight.txt)，取得私有仓库 Actions 读取授权后核对候选提交、运行编号、十步退出码、服务端摘要和包内产物。SSH 推送与[本机双档检查](logs/development/stable-4.8-ci-exports/README.md)不能证明远端通过。
