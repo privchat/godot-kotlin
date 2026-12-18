@@ -47,6 +47,13 @@ class ControlVirtuals : Control() {
     // Matrix 1.15 (P5-101) — drag and drop, reached through the viewport's own GUI input handling: a press, a motion
     // past the drag threshold (`_get_drag_data` on the source), motion over a target (`_can_drop_data`), the release
     // (`_can_drop_data` again, then `_drop_data`). The payload is a Variant (`Any?`), as in GDScript.
+    // Canvas transforms can return an integer pixel just below its boundary.
+    // Preserve the fixture's truncation for genuinely fractional coordinates.
+    private fun dragPixel(value: Double): Long {
+        val nearest = kotlin.math.round(value)
+        return if (kotlin.math.abs(value - nearest) <= 0.0001) nearest.toLong() else value.toLong()
+    }
+
     var dragAsks = 0L
     var dropChecks = 0L
     var dropped = ""
@@ -54,7 +61,7 @@ class ControlVirtuals : Control() {
 
     fun _get_drag_data(atPosition: Vector2): Any? {
         dragAsks++
-        return "payload@${atPosition.x.toLong()},${atPosition.y.toLong()}"
+        return "payload@${dragPixel(atPosition.x)},${dragPixel(atPosition.y)}"
     }
 
     fun _can_drop_data(atPosition: Vector2, data: Any?): Boolean {
@@ -63,7 +70,7 @@ class ControlVirtuals : Control() {
     }
 
     fun _drop_data(atPosition: Vector2, data: Any?) {
-        dropped = "$data->${atPosition.x.toLong()},${atPosition.y.toLong()}"
+        dropped = "$data->${dragPixel(atPosition.x)},${dragPixel(atPosition.y)}"
     }
 
     fun kotlin_refuse_drops(): String {

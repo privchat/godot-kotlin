@@ -109,7 +109,10 @@ func run(root: Window) -> bool:
 	var other := Vector2(36, 32)
 	var ratio := Vector2(view.size) / host.size
 	var image := root.get_texture().get_image()
-	var drawn := image.get_pixelv(Vector2i(host.position + edge)).g > 0.9 \
+	var drawn := image != null and not image.is_empty() \
+		and Rect2i(Vector2i.ZERO, image.get_size()).has_point(Vector2i(host.position + edge)) \
+		and Rect2i(Vector2i.ZERO, image.get_size()).has_point(Vector2i(host.position + other)) \
+		and image.get_pixelv(Vector2i(host.position + edge)).g > 0.9 \
 		and image.get_pixelv(Vector2i(host.position + other)).b > 0.9 \
 		and image.save_png("user://export_input.png") == OK
 	_send(root, 2, host.position + edge, "down")

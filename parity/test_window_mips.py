@@ -146,6 +146,16 @@ class WindowMipTest(unittest.TestCase):
                             launch.bundle_output(*paths, marker)
                     path.write_text(clean)
 
+    def test_combined_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config = project / "project.godot"
+            config.write_text("[application]\nconfig/name=\"Demo\"\n")
+            launch.stage_unbuffered_output(project)
+            self.assertIn("run/flush_stdout_on_print=true\n", config.read_text())
+            with self.assertRaises(ValueError):
+                launch.stage_unbuffered_output(project)
+
     def test_texture_dispatch(self):
         same = "MIP_THREAD caller=1 render=1\n"
         other = "MIP_THREAD caller=1 render=9\n"

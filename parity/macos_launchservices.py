@@ -139,6 +139,17 @@ LAUNCH_RECEIPT = r"""func _enter_tree() -> void:
 """
 
 
+def stage_unbuffered_output(project):
+    # Godot defaults to buffered stdout in Release. Kotlin's shutdown
+    # diagnostics can otherwise bisect a frame marker at the buffer edge.
+    # Set this only in the staged test project, equally for both variants.
+    config = project / "project.godot"
+    text = config.read_text()
+    if text.count("[application]") != 1 or "run/flush_stdout_on_print" in text:
+        raise ValueError("Unexpected project stdout settings")
+    config.write_text(text.replace("[application]", "[application]\nrun/flush_stdout_on_print=true"))
+
+
 def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=False):
     # Only the exported qualification copy receives this optional extension.
     mouse = project / "scene/mouse_probe.gd"
@@ -578,17 +589,11 @@ def main():
         stage_launch_receipt(project)
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
+        if args.compute_readback or "xr-vrs-metal" in panels:
+            stage_unbuffered_output(project)
+            report["flush_stdout_on_print"] = True
         if "xr-vrs-metal" in panels:
             from macos_video_reference import stage_rate_map_fixture
-            # Godot defaults to buffered stdout in Release. Kotlin's shutdown
-            # diagnostics can otherwise bisect a frame marker at the buffer edge.
-            # Set this only in the staged test project, equally for both variants.
-            config = project / "project.godot"
-            text = config.read_text()
-            if text.count("[application]") != 1 or "run/flush_stdout_on_print" in text:
-                raise ValueError("Unexpected project stdout settings")
-            config.write_text(text.replace("[application]", "[application]\nrun/flush_stdout_on_print=true"))
-            report["flush_stdout_on_print"] = True
             report["metal_fixture_sha256"] = stage_rate_map_fixture(scratch, (project,), logs)
         for case in panels:
             if case != "video":
