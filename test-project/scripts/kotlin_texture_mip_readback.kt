@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.GodotError
+import godot.api.OS
 import godot.api.RDTextureFormat
 import godot.api.RDTextureView
 import godot.api.RenderingDevice
@@ -34,7 +35,14 @@ class KotlinTextureMipReadback : Node() {
         if (!texture.isValid) return "texture-unavailable"
 
         val snapshots = mutableListOf<PackedByteArray>()
+        val caller = OS.getThreadCallerId()
         val callback = Godot.makeCallableArgs(this, "texture-mip-readback") { args ->
+            val current = OS.getThreadCallerId()
+            // Do not touch the owner's snapshot list on a foreign thread.
+            if (current != caller) {
+                println("MIP_CALLBACK foreign=$current caller=$caller")
+                return@makeCallableArgs
+            }
             snapshots.add(args.packedByteArray(0))
         }
         val result = try {
@@ -67,6 +75,7 @@ class KotlinTextureMipReadback : Node() {
             if (update != GodotError.OK || updatedQueued != GodotError.OK || snapshots.size != 3) {
                 return "update-request failed callbacks=${snapshots.size}"
             }
+            println("MIP_CALLBACK caller=$caller bytes=${initial.values.size} owned=${snapshots.size}")
             val unchanged = !hasSecondLayer || device.textureGetData(texture, 0) == first
             val updatedSync = device.textureGetData(texture, lastLayer) == replacement && unchanged
             val updatedAsync = snapshots[2].values == updated.values

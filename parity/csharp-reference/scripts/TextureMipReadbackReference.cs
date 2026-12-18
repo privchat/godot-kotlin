@@ -43,7 +43,17 @@ public partial class TextureMipReadbackReference : Node
         string result;
         try
         {
-            var callback = Callable.From<byte[]>(snapshots.Add);
+            var caller = OS.GetThreadCallerId();
+            var callback = Callable.From<byte[]>(dataBytes =>
+            {
+                var current = OS.GetThreadCallerId();
+                if (current != caller)
+                {
+                    GD.Print($"MIP_CALLBACK foreign={current} caller={caller}");
+                    return;
+                }
+                snapshots.Add(dataBytes);
+            });
             bool rejected = false;
             int negativeLayer = -1;
             try
@@ -72,6 +82,7 @@ public partial class TextureMipReadbackReference : Node
             if (update != Error.Ok || updatedQueued != Error.Ok || snapshots.Count != 3)
                 return $"update-request failed callbacks={snapshots.Count}";
 
+            GD.Print($"MIP_CALLBACK caller={caller} bytes={initial.Length} owned={snapshots.Count}");
             bool unchanged = !hasSecondLayer || device.TextureGetData(texture, 0).AsSpan().SequenceEqual(initial);
             bool updatedSync = device.TextureGetData(texture, lastLayer).AsSpan().SequenceEqual(updated) && unchanged;
             bool updatedAsync = snapshots[2].AsSpan().SequenceEqual(updated);

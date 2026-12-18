@@ -13,7 +13,7 @@ import tempfile
 import zipfile
 
 from metadata_shutdown import shutdown_stats
-from mip_contract import check_threads, full_mip_rows, verify_transfers
+from mip_contract import check_readback_threads, check_threads, full_mip_rows, verify_transfers
 from macos_passive import require_dedicated_desktop, require_passive_observation
 from macos_passive import FIXTURES, PASSIVE, ROOT, sha256
 
@@ -435,7 +435,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     mip_rows = []
     if compute:
         try:
-            mip_threads = check_threads(output, thread, 2)
+            mip_threads = check_readback_threads(output, thread, 2)
             verify_transfers(output, True)
             mip_rows = full_mip_rows(output, original=False, kotlin=True, integers=True, normalized=True)
         except ValueError as failure:

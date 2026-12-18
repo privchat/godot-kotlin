@@ -156,6 +156,21 @@ class WindowMipTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 launch.stage_unbuffered_output(project)
 
+    def test_readback_callback_ownership(self):
+        thread = "MIP_THREAD caller=1 render=9"
+        receipt = "MIP_CALLBACK caller=1 bytes=340 owned=3"
+        row = "TEXTURE_MIPS square bytes=340 sync=true"
+        valid = [thread, receipt, row]
+        check = launch.check_readback_threads
+        self.assertEqual(check("\n".join(valid), "separate", 1)["readback_callbacks"], 3)
+        for lines in ([thread], [thread, row], valid + [receipt], [thread, receipt, receipt, row],
+                      [thread, receipt.replace("caller=1", "caller=9"), row],
+                      [thread, receipt.replace("340", "224"), row],
+                      [thread, receipt.replace("owned=3", "owned=2"), row],
+                      [thread, "MIP_CALLBACK foreign=9 caller=1", receipt, row]):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                check("\n".join(lines), "separate", 1)
+
     def test_texture_dispatch(self):
         same = "MIP_THREAD caller=1 render=1\n"
         other = "MIP_THREAD caller=1 render=9\n"

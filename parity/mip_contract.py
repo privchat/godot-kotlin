@@ -126,3 +126,24 @@ def check_threads(text, mode, count):
     if not match or (match[1] == match[2]) != (mode == "safe"):
         raise ValueError((mode, rows))
     return {"caller": int(match[1]), "render": int(match[2]), "callbacks": count}
+
+
+def check_readback_threads(text, mode, count):
+    """Bind each result to its two initial and one updated owner-thread callbacks."""
+    threads = check_threads(text, mode, count)
+    pending = None
+    rounds = 0
+    for line in text.splitlines():
+        if line.startswith("MIP_CALLBACK"):
+            if pending is not None:
+                raise ValueError("Duplicate texture callback receipt")
+            pending = line
+        elif line.startswith(("TEXTURE_MIPS ", "FORMAT_MIPS ")):
+            row = re.match(r"^\w+ \w+ bytes=([1-9][0-9]*) ", line)
+            if not row or pending != f"MIP_CALLBACK caller={threads['caller']} bytes={row[1]} owned=3":
+                raise ValueError(("Invalid texture callback ownership", pending, line))
+            pending = None
+            rounds += 1
+    if not rounds or pending is not None:
+        raise ValueError("Missing texture result for callback ownership")
+    return dict(threads, readback_callbacks=3 * rounds)

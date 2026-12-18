@@ -1,0 +1,7 @@
+Fri Dec 18 21:59:43 CST 2026
+brian            console      Dec 15 23:18
+brian            ttys000      Dec 16 15:51
+dedicated=unset
+     0 valid identities found
+Error: No Keychain password item found for profile: godot-kotlin
+gh_auth_exit=1

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[本地设备异步纹理回调](../logs/development/stable-4.8-mip-owner/README.md)（2026-12-18）在修正的 4.8 离屏构建上核对 Metal、MoltenVK 的 safe 和 separate。C# 与 Kotlin 双档共 1272 轮，3816 次回调均在调用线程。官方双档导出各 65 场景通过。原生窗口、跨设备显示仍待验。
+
 [Watch 实参校验](../logs/development/stable-4.8-watch-types/README.md)（4.8-stable，2026-12-18）覆盖 10 种字符串查询及截取方法，在访问接收者前拒绝类型和索引范围错误。终端核对 213 条响应，远程 39 个有效表达式与官方 .NET Expression 一致。未覆盖完整 C# IDE 调试工作流。
 
 [文本与二进制持久信号互载](../logs/development/stable-4.8-binary-signals/README.md)通过 8 条读入路径和 4 个拒绝对照。二进制跨语言依赖临时脚本映射。单整数参数名及提示一致，C# 多一条非持久连接，业务回调一致。
