@@ -18,12 +18,17 @@ def run(out):
     out.mkdir(parents=True)
     env = ref.dotnet_env()
     with tempfile.TemporaryDirectory() as tmp:
-        def launch(lang, stem, *args):
+        def launch(lang, stem, *args, refusal=None):
             engine = (ref.ROOT / "tools/Godot.app" if lang == "kotlin" else ref.WORK / "editor/Godot_mono.app")
             code, text, _ = ref.run([engine / "Contents/MacOS/Godot", "--headless", "--path", Path(tmp) / lang,
                                      "--quit-after", "300", "--script", "res://scene/transfer.gd", "--", *args],
                                     out / (stem + ".log"), env=env, timeout=90)
             print(stem, code, ref.prefixed(text, "RESULT "))
+            if refusal:
+                if (code != 1 or ref.prefixed(text, "REFUSED ") != ["REFUSED " + refusal]
+                        or any(word in text for word in ("ERROR:", "WARNING:", "TRANSFER ", "LINKS "))):
+                    raise RuntimeError(stem)
+                return
             if code or f"RESULT {args[0]} failures=0" not in text or "ERROR:" in text or "WARNING:" in text:
                 raise RuntimeError(stem)
 
@@ -46,6 +51,7 @@ def run(out):
                 if ref.run([ref.DOTNET, "build"], out / "build.log", cwd=project, env=env)[0]:
                     raise RuntimeError("Managed build failed")
             launch(lang, lang, "save", "res://wire.tscn", *("res://scripts/" + f for f in files))
+            shutil.copy2(project / "wire.scn", out / (lang + ".scn"))
             shutil.copy2(project / "wire.tscn", out / (lang + ".tscn"))
         for sender, originals in FILES.items():
             for target, names in FILES.items():
@@ -60,6 +66,19 @@ def run(out):
                 (out / (stem + ".tscn")).write_text(text)
                 (Path(tmp) / target / "receive.tscn").write_text(text)
                 launch(target, stem, "load", "res://receive.tscn")
+                binary = Path(tmp) / target / "receive.scn"
+                original = (out / (sender + ".scn")).read_bytes()
+                if not original.startswith(b"RSRC"):
+                    raise ValueError("Expected binary ResourceSaver output")
+                binary.write_bytes(original)
+                mapping = [] if sender == target else [
+                    "res://scripts/" + item for pair in zip(originals, names, strict=True) for item in pair]
+                launch(target, stem + "-binary", "load", "res://receive.scn", *mapping)
+                if mapping:
+                    launch(target, stem + "-partial", "load", "res://receive.scn", *mapping[:2], refusal="dependencies")
+                    launch(target, stem + "-wrong", "load", "res://receive.scn", *mapping[:3], mapping[1], refusal="signature")
+                if binary.read_bytes() != original:
+                    raise ValueError("source binary changed")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[文本与二进制持久信号互载](../logs/development/stable-4.8-binary-signals/README.md)通过 8 条读入路径和 4 个拒绝对照。二进制跨语言依赖临时脚本映射。单整数参数名及提示一致，C# 多一条非持久连接，业务回调一致。
+
 [截图采样边界](../logs/development/stable-4.8-capture-bounds/README.md)由 4.8-stable 编辑器和两个官方模板各跑 52 项，验证无头图像采样与越界拒绝。未核验实际显示，P0-11、12 保持待验。
 
 [组合场景无窗口反例](../logs/development/stable-4.8-bundle-control/README.md)双档四跑核对拖放、触控、菜单和 19 个实例释放。六项显示断言按预期拒绝。[Release -11 已定位为测试脚本空图采样](../logs/development/stable-4.8-capture-fault/README.md)，真实空图双档四跑均完成清理，P0-11、12 仍待原生复验。官方导出各 65 场景通过。
