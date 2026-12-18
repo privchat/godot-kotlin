@@ -119,6 +119,33 @@ class WindowMipTest(unittest.TestCase):
                     launch.observe_bundle("debug", base / "test.app", "watch", base / "home", base)
                 run.assert_called_once()
 
+    def test_bundle_registration(self):
+        owner = "PASSIVE_OWNERSHIP confirmed=true registered_pid=123 reported_pid=123"
+        registered = "PASSIVE_LAUNCHSERVICES registered=true window=true"
+        launch.check_bundle_receipt(owner + "\n" + registered, "debug")
+        for record in ("", registered + "x", registered + "\n" + registered,
+                       registered + "\n  " + registered.replace("window=true", "window=false")):
+            with self.assertRaisesRegex(ValueError, "registration unconfirmed"):
+                launch.check_bundle_receipt(owner + "\n" + record, "debug")
+
+    def test_bundle_hidden_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / name for name in ("stdout", "stderr", "engine")]
+            marker = "MOUSE_RESULT"
+            for fallback in (True, False):
+                paths[0].write_text("start" if fallback else marker + " stdout")
+                paths[1].write_text("")
+                paths[2].write_text(marker + " engine")
+                self.assertEqual(launch.bundle_output(*paths, marker)[0], paths[2 if fallback else 0].read_text())
+                for path in paths:
+                    clean = path.read_text()
+                    for problem in ("SCRIPT ERROR: failed", "2 RIDs of type Canvas were leaked",
+                                    "Never signaled fence.", "ObjectDB instances leaked"):
+                        path.write_text(clean + "\n" + problem)
+                        with self.assertRaisesRegex(ValueError, "diagnostics"):
+                            launch.bundle_output(*paths, marker)
+                    path.write_text(clean)
+
     def test_texture_dispatch(self):
         same = "MIP_THREAD caller=1 render=1\n"
         other = "MIP_THREAD caller=1 render=9\n"

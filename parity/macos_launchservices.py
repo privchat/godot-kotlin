@@ -220,6 +220,26 @@ def stage_tree_probe(project, folder, name, *, media=False):
         '\n[node name="QualificationProbe" type="Node"]\nscript = ExtResource("1")\n')
 
 
+def check_bundle_receipt(observed, variant):
+    owners = [line for line in observed.splitlines() if line.lstrip().startswith("PASSIVE_OWNERSHIP")]
+    if len(owners) != 1 or not re.fullmatch(
+            r"PASSIVE_OWNERSHIP confirmed=true registered_pid=([1-9][0-9]*) reported_pid=\1", owners[0]):
+        raise ValueError(f"{variant}: launch ownership unconfirmed, stopping the entire matrix")
+    records = [line for line in observed.splitlines() if line.lstrip().startswith("PASSIVE_LAUNCHSERVICES")]
+    if records != ["PASSIVE_LAUNCHSERVICES registered=true window=true"]:
+        raise ValueError(f"{variant}: window registration unconfirmed, stopping the entire matrix")
+
+
+def bundle_output(stdout, stderr, engine_log, marker):
+    def read(path):
+        return path.read_text(errors="replace") if path.exists() else ""
+    primary, engine, diagnostics = map(read, (stdout, engine_log, stderr))
+    for path, text in zip((stdout, engine_log, stderr), (primary, engine, diagnostics)):
+        if re.search(r"ERROR:|MOUSE_FAIL|leaked at exit|Leaked instance|ObjectDB instances (?:were )?leaked|RIDs? of type .* leaked|Never signaled fence\.", text, re.I):
+            raise ValueError(f"Application diagnostics in {path}")
+    return (primary if marker in primary or not engine else engine), diagnostics
+
+
 def observe_bundle(variant, app, watcher, home, logs, **options):
     # Keep the existing evidence layout, including the failed attempt on abort.
     folder = logs / f"{variant}-attempt-0"
@@ -285,19 +305,16 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     observation = require_passive_observation(observed, variant)
     if code:
         raise SystemExit(f"{variant}: window watcher exited {code}, stopping the entire matrix")
-    owners = [line for line in observed.splitlines() if line.lstrip().startswith("PASSIVE_OWNERSHIP")]
-    if len(owners) != 1 or not re.fullmatch(
-            r"PASSIVE_OWNERSHIP confirmed=true registered_pid=([1-9][0-9]*) reported_pid=\1", owners[0]):
-        raise SystemExit(f"{variant}: launch ownership unconfirmed, stopping the entire matrix")
-    output = stdout.read_text(errors="replace") if stdout.exists() else ""
+    try:
+        check_bundle_receipt(observed, variant)
+    except ValueError as failure:
+        raise SystemExit(str(failure)) from failure
     marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
     if rebind:
         marker = prefix + "_RESULT"
     if media:
         marker = "PROBE_CLEANUP scene="
-    if marker not in output and engine_log.exists():
-        output = engine_log.read_text(errors="replace")
-    diagnostics = stderr.read_text(errors="replace") if stderr.exists() else ""
+    output, diagnostics = bundle_output(stdout, stderr, engine_log, marker)
     if media:
         from media_products import observe
         return observe(case, reference, variant, method, home, logs, code, observed, output, diagnostics)

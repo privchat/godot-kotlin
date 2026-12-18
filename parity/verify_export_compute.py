@@ -5,12 +5,25 @@ import json
 from pathlib import Path
 import re
 
-from verify_interactions import OBSERVED, digest, require
+from verify_interactions import digest, require
+from macos_launchservices import check_bundle_receipt, bundle_output
+from macos_passive import passive_observation
+from mip_contract import check_threads, full_mip_rows, verify_transfers
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
 WARNING = "Never signaled fence."
-SIZES = dict(square=340, wide=224, tall=224, thin=64, volume=584, multi_region=9308, bc3=144)
+# Original 13 plus two pairs of draw targets, extended formats and tail reuse.
+EXPECTED_INSTANCES = 13 + 4 + 1 + 1
+
+
+def texture_trace(text, report, mode, original, kotlin, *, product=False):
+    threads = check_threads(text, mode, 2)
+    verify_transfers(text, not original)
+    rows = full_mip_rows(text, original, kotlin, integers=True, normalized=True)
+    require(len(rows) == 106 and report["mip_threads"] == threads, "texture dispatch")
+    require(report["mip_rows" if product else "trace"] == rows, "texture rows")
+    return rows
 
 
 def read_report(path):
@@ -21,7 +34,7 @@ def read_report(path):
 
 def window(path, mode):
     output = path.read_text()
-    require(OBSERVED in output and "[exit 0]" in output, path)
+    require(passive_observation(output) and output.rstrip().endswith("[exit 0]"), path)
     if mode:
         require(f"--render-thread {mode}" in output.splitlines()[0], path)
     return output
@@ -80,16 +93,9 @@ def verify(directory):
                              and not line.startswith("COMPUTE_DEVICE ")] == trace, key)
                 for kind in ("before", "after"):
                     name = f"{kind}-{lang}-{backend}"
-                    output = window(directory / f"mips-{mode}/{name}.log", mode if kind == "after" else None)
+                    output = window(directory / f"mips-{mode}/{name}.log", mode)
                     check_device(output)
-                    rows = mips["runs"][name]["trace"]
-                    require(rows == [line for line in output.splitlines() if line.startswith("TEXTURE_MIPS ")], name)
-                    expected = []
-                    for case, size in SIZES.items():
-                        valid = str(kind == "after" or case == "square").lower()
-                        expected.append(f"TEXTURE_MIPS {case} bytes={size} sync=true async={valid} updated_sync=true "
-                                        f"updated_async={valid} snapshots=true uint_refused=true rid_freed=true device_closed=true")
-                    require(rows == expected, name)
+                    rows = texture_trace(output, mips["runs"][name], mode, kind == "before", lang == "kotlin")
                 traces[lang] = trace + rows
             require(traces["kotlin"] == traces["csharp"], backend)
             for variant in ("debug", "release"):
@@ -99,25 +105,28 @@ def verify(directory):
                 name = variant + suffix
                 launcher = window(folder / f"{name}-launcher.log", mode)
                 require(f"--rendering-method {backend} --rendering-driver metal" in launcher, name)
-                require("PASSIVE_LAUNCHSERVICES registered=true window=true" in launcher and launch["passed"], name)
-                output = (folder / f"{name}-app.log").read_text()
-                check_device(output + (folder / f"{name}-app-stderr.log").read_text())
+                check_bundle_receipt(launcher, name)
+                require(launch["passed"], name)
+                output, diagnostics = bundle_output(folder / f"{name}-app.log", folder / f"{name}-app-stderr.log",
+                                                     folder / f"{name}-engine.log", "MOUSE_RESULT")
+                check_device(output + diagnostics)
+                rows = texture_trace(output, launch, mode, False, True, product=True)
                 require("TEXTURE_MIPS_RESULT passed=true expected_bug=false" in output and
                         "MOUSE_RESULT failures=0" in output and "PROBE_CLEANUP scene=mouse_probe failures=0" in output, name)
-                require([line for line in output.splitlines() if line.startswith(("COMPUTE_", "TEXTURE_MIPS "))
-                         and not line.startswith("COMPUTE_DEVICE ")] == traces["csharp"], name)
+                require([line for line in output.splitlines() if line.startswith("COMPUTE_")
+                         and not line.startswith("COMPUTE_DEVICE ")] + rows == traces["csharp"], name)
                 require([line for line in output.splitlines() if line.startswith("LOCAL_DEVICE_")] ==
                         compute["runs"][backend + "-kotlin"]["ownership"], name)
                 counters, = [line for line in output.splitlines() if "script counters:" in line]
                 ledger = dict(re.findall(r"\b(\w+)=(\d+)", counters))
-                require(ledger["instance_create"] == ledger["instance_free"] == "13" and
+                require(ledger["instance_create"] == ledger["instance_free"] == str(EXPECTED_INSTANCES) and
                         all(ledger[k] == "0" for k in ("instances_alive", "owned_live", "pending_release",
                                                        "script_refs_held", "instance_create_fail")), name)
                 frames = dict(launch["texture_frames"], menu=launch["menu_frame_sha256"],
                               frame=launch["frame_png_sha256"], input=launch["input_frame_sha256"])
                 frames.update({Path(k).stem: v for k, v in launch["graph_frames"].items()})
                 require(len(frames) == 7 and all(digest(folder / f"{name}-{k}.png") == v for k, v in frames.items()), name)
-                proof[f"{mode}-{name}"] = dict(instances_released=13, traces=traces["csharp"], frames=frames)
+                proof[f"{mode}-{name}"] = dict(instances_released=EXPECTED_INSTANCES, traces=traces["csharp"], frames=frames)
     require(len(packs) == 1 and len({tuple(sorted(p["frames"].items())) for p in proof.values()}) == 1,
             "pack or frame divergence between thread modes")
     return dict(passed=True, engine_commit=COMMIT, pck_sha256=packs.pop(), applications=proof)

@@ -1,0 +1,12 @@
+before safe kotlin 106 four corruptions rejected
+before safe csharp 106 four corruptions rejected
+before separate kotlin 106 four corruptions rejected
+before separate csharp 106 four corruptions rejected
+after safe kotlin 106 four corruptions rejected
+after safe csharp 106 four corruptions rejected
+after separate kotlin 106 four corruptions rejected
+after separate csharp 106 four corruptions rejected
+vulkan safe kotlin 106 four corruptions rejected
+vulkan safe csharp 106 four corruptions rejected
+vulkan separate kotlin 106 four corruptions rejected
+vulkan separate csharp 106 four corruptions rejected
