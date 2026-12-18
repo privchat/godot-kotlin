@@ -40,9 +40,12 @@ func _initialize() -> void:
 	var options := OS.get_cmdline_user_args()
 	var managed := options[0] == "csharp"
 	var sending := options[1] == "send"
+	var dispatch := []
 	var messages := []
 	if not sending:
-		messages = bytes_to_var(FileAccess.get_file_as_bytes(options[2]))
+		var packet = bytes_to_var(FileAccess.get_file_as_bytes(options[2]))
+		messages = packet[0]
+		dispatch = packet[1]
 	var seen := {}
 	var calls := 0
 	var omitted := 0
@@ -94,11 +97,23 @@ func _initialize() -> void:
 						var received = resolve(m, msg[2])
 						check(received != null and received.size() == msg[2].size() and node.callv(key, received) == pair[1], key + " receiver")
 						calls += 1
+		var arity := str(file).to_lower().begins_with("arity")
+		var adapter := preload("res://dispatch.gd")
+		check(adapter.exercise(node, managed, arity, sending, options[3], dispatch), "dispatch " + file)
+		if not sending:
+			var damaged := dispatch.duplicate(true)
+			if arity:
+				damaged.pop_front()
+			else:
+				damaged[-1][1][0] = 1
+			check(not adapter.exercise(node, managed, arity, false, options[3], damaged), "damaged dispatch")
+		print("CONTRACT ", file, " source=", options[3], " rejected_corruption=", not sending)
 		node.free()
 	if sending:
 		var output := FileAccess.open(options[2], FileAccess.WRITE)
-		output.store_buffer(var_to_bytes(messages))
+		output.store_buffer(var_to_bytes([messages, dispatch]))
 		output.close()
 	check(seen.size() == 4 and calls == messages.size(), "method coverage")
+	print("DISPATCH count=", dispatch.size())
 	print("CALLS ", options[1], " count=", calls, " missing_defaults=", omitted, " failures=", failures)
 	quit(int(failures != 0))

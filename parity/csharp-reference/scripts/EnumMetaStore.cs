@@ -28,5 +28,15 @@ public partial class EnumMetaStore : Node2D
         _ => Posture.Idle,
     };
 
+    public enum SparsePosture : long { Idle = -7, Guard = 42, Charge = 4294967297 }
+
+    public SparsePosture next_sparse(SparsePosture stance) => stance switch
+    {
+        SparsePosture.Idle => SparsePosture.Guard,
+        SparsePosture.Guard => SparsePosture.Charge,
+        SparsePosture.Charge => SparsePosture.Idle,
+        _ => throw new System.ArgumentOutOfRangeException(nameof(stance)),
+    };
+
     public long kotlin_plain(long x) => x * 2;
 }

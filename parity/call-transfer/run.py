@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
         src = ref.WORK / "project" if managed else ref.ROOT / "test-project"
         subprocess.run(["cp", "-cR", src, project], check=True)
         shutil.copy2(HERE / "calls.gd", project)
+        shutil.copy2(HERE / "dispatch.gd", project)
         if managed:
             for name in ("ArityStore.cs", "EnumMetaStore.cs"):
                 shutil.copy2(HERE.parent / "csharp-reference/scripts" / name, project / "scripts")
@@ -30,10 +31,14 @@ with tempfile.TemporaryDirectory() as tmp:
             stem = f"{source}-{action}-{lang}"
             code, text, _ = ref.run([engine / "Contents/MacOS/Godot", "--headless", "--path", Path(tmp) / lang,
                                     "--quit-after", "200", "--script", "res://calls.gd", "--", lang, action,
-                                    out / (source + ".bin")], out / (stem + ".log"), env=env, timeout=90)
+                                    out / (source + ".bin"), source], out / (stem + ".log"), env=env, timeout=90)
             count = 13 if source == "kotlin" else 6
             expected = f"CALLS {action} count={count} missing_defaults={7 if lang == 'csharp' else 0} failures=0"
             print(stem, code, ref.prefixed(text, "CALLS "))
+            if len(ref.prefixed(text, "CONTRACT ")) != 2:
+                raise RuntimeError(stem)
+            if ref.prefixed(text, "DISPATCH ") != [f"DISPATCH count={9 if source == 'kotlin' else 8}"]:
+                raise RuntimeError(stem)
             if lang == "kotlin":
                 if "instance_create=2 " not in text or "instance_free=2 " not in text:
                     raise RuntimeError("instance cleanup")

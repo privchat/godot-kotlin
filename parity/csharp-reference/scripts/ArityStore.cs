@@ -5,6 +5,12 @@ using System.Linq;
 // Same packed arguments as the Kotlin ArityStore, through Godot's generated C# trampoline.
 public partial class ArityStore : Node2D
 {
+    public string arity_over() => "over/0";
+    public string arity_over(long a) => $"over/1/{a}";
+    public string arity_over(long a, long b) => $"over/2/{a}/{b}";
+    public string arity_window() => "window/0";
+    public string arity_window(long a, long b = 2) => $"window/{a}/{b}";
+
     public long arity_let_sum(long a, long b = 5, long c = 10) => a + b + c;
     public string arity_negative(long step = -2, string marker = "-", bool on = false) =>
         $"step={step} marker={marker} on={on.ToString().ToLowerInvariant()}";
