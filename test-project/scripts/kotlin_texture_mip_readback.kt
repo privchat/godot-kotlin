@@ -126,4 +126,55 @@ class KotlinTextureMipReadback : Node() {
         }
         return "$result closed=${!device.isAlive && !owner.close()}"
     }
+
+    fun reuse_pair(control: RDTextureFormat, target: RDTextureFormat, view: RDTextureView,
+                   previous: PackedByteArray, wanted: PackedByteArray): String {
+        val owner = LocalRenderingDevice.create() ?: return "device-unavailable"
+        val device = owner.device
+        val snapshots = mutableListOf<PackedByteArray>()
+        val expected = mutableListOf<List<UByte>>()
+        owner.use { rd ->
+            val seed = List(176304) { 0L }
+            val first = rd.textureCreate(control, view, listOf(seed))
+            try {
+                val second = rd.textureCreate(target, view, listOf(seed))
+                try {
+                    val callback = Godot.makeCallableArgs(this, "reuse-pair") { args ->
+                        snapshots.add(args.packedByteArray(0))
+                    }
+                    try {
+                        repeat(6) { i ->
+                            val a = previous.values.toMutableList()
+                            val b = wanted.values.toMutableList()
+                            a[0] = (10 + i).toUByte()
+                            a[a.lastIndex] = (30 + i).toUByte()
+                            b[0] = (50 + i).toUByte()
+                            b[b.lastIndex] = (70 + i).toUByte()
+                            val x = a.map(UByte::toLong)
+                            val y = b.map(UByte::toLong)
+                            check(rd.textureUpdate(first, 0, x) == GodotError.OK)
+                            check(rd.textureUpdate(second, 0, y) == GodotError.OK)
+                            val forward = i % 2 == 0
+                            expected.add(if (forward) a else b)
+                            expected.add(if (forward) b else a)
+                            check(rd.textureGetDataAsync(if (forward) first else second, 0, callback) == GodotError.OK)
+                            check(rd.textureGetDataAsync(if (forward) second else first, 0, callback) == GodotError.OK)
+                            rd.submit()
+                            rd.sync()
+                            check(snapshots.size == expected.size)
+                            check(rd.textureGetData(first, 0) == x && rd.textureGetData(second, 0) == y)
+                        }
+                    } finally {
+                        callback.release()
+                    }
+                } finally {
+                    if (second.isValid) rd.freeRid(second)
+                }
+            } finally {
+                if (first.isValid) rd.freeRid(first)
+            }
+        }
+        val correct = snapshots.indices.count { snapshots[it].values == expected[it] }
+        return "callbacks=${snapshots.size} correct=$correct closed=${!device.isAlive && !owner.close()}"
+    }
 }

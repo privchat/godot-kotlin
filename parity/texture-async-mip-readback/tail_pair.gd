@@ -30,4 +30,6 @@ static func run_pairs(parent: Window) -> void:
 			previous.encode_u32(176300, wanted.decode_u32(176300))
 		var result = host.call("tail_pair", _format(3673, 12, 1), _format(257, 129, 9), RDTextureView.new(), previous, wanted)
 		print("PAIR ", i, " ", result)
+		if i == 7:
+			print("REUSE ", host.call("reuse_pair", _format(3673, 12, 1), _format(257, 129, 9), RDTextureView.new(), previous, wanted))
 	host.free()

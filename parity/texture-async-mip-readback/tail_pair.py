@@ -18,6 +18,13 @@ def verify(text, fixed, backend="metal"):
         raise ValueError("unexpected Metal result or engine diagnostic")
 
 
+def verify_reuse(text, fixed):
+    rows = [line for line in text.splitlines() if line.startswith("REUSE ")]
+    if rows != [f"REUSE callbacks=12 correct={12 if fixed else 6} closed=true"]:
+        raise ValueError(f"Unexpected device reuse result: {rows}")
+    return rows[0]
+
+
 def main(build, app, logs):
     logs.mkdir(parents=True, exist_ok=True)
     resources = app / "Contents/Resources/GodotSharp"
@@ -49,6 +56,7 @@ def main(build, app, logs):
                     (logs / (name + ".log")).write_text(p.stdout + f"engine={sha256(engine)} exit={p.returncode}\n")
                     p.check_returncode()
                     verify(p.stdout, variant == "after")
+                    verify_reuse(p.stdout, variant == "after")
                     print(name, "passed")
 
 

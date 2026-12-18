@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 from headless_metal import verify, verify_staged
-from tail_pair import verify as verify_pairs
+from tail_pair import verify as verify_pairs, verify_reuse
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
 from macos_passive import ROOT, sha256
 
@@ -239,8 +239,9 @@ def main():
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
                     verify_pairs(text, True, backend)
+                    verify_reuse(text, True)
                     verify_staged(text, checked)
-                elif any(line.startswith("PAIR ") for line in text.splitlines()):
+                elif any(line.startswith(("PAIR ", "REUSE ")) for line in text.splitlines()):
                     raise ValueError("unexpected tail transfers with disabled device")
                 print(key, len(checked))
                 if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) != traces[mode]:

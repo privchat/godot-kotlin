@@ -130,4 +130,53 @@ public partial class TextureMipReadbackReference : Node
         }
         return $"{result} closed={Flag(!GodotObject.IsInstanceIdValid(id))}";
     }
+
+    public string reuse_pair(RDTextureFormat control, RDTextureFormat target, RDTextureView view,
+        byte[] previous, byte[] wanted)
+    {
+        using var controlRef = control;
+        using var targetRef = target;
+        using var viewRef = view;
+        var rd = RenderingServer.CreateLocalRenderingDevice();
+        if (rd == null) return "device-unavailable";
+        var id = rd.GetInstanceId();
+        Rid first = default, second = default;
+        var rows = new List<byte[]>();
+        var expected = new List<byte[]>();
+        try
+        {
+            var seed = new Godot.Collections.Array<byte[]> { new byte[176304] };
+            first = rd.TextureCreate(control, view, seed);
+            second = rd.TextureCreate(target, view, seed);
+            var callback = Callable.From<byte[]>(rows.Add);
+            for (int i = 0; i < 6; i++)
+            {
+                var a = previous.ToArray();
+                var b = wanted.ToArray();
+                a[0] = (byte)(10 + i);
+                a[^1] = (byte)(30 + i);
+                b[0] = (byte)(50 + i);
+                b[^1] = (byte)(70 + i);
+                bool forward = i % 2 == 0;
+                expected.Add(forward ? a : b);
+                expected.Add(forward ? b : a);
+                if (rd.TextureUpdate(first, 0, a) != Error.Ok || rd.TextureUpdate(second, 0, b) != Error.Ok
+                    || rd.TextureGetDataAsync(forward ? first : second, 0, callback) != Error.Ok
+                    || rd.TextureGetDataAsync(forward ? second : first, 0, callback) != Error.Ok)
+                    return "queue-failed";
+                rd.Submit();
+                rd.Sync();
+                if (rows.Count != expected.Count || !rd.TextureGetData(first, 0).SequenceEqual(a)
+                    || !rd.TextureGetData(second, 0).SequenceEqual(b)) return "read-failed";
+            }
+        }
+        finally
+        {
+            if (second.IsValid) rd.FreeRid(second);
+            if (first.IsValid) rd.FreeRid(first);
+            rd.Free();
+        }
+        int correct = rows.Where((bytes, i) => bytes.SequenceEqual(expected[i])).Count();
+        return $"callbacks={rows.Count} correct={correct} closed={Flag(!GodotObject.IsInstanceIdValid(id))}";
+    }
 }
