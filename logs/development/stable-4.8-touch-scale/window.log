@@ -1,0 +1,12 @@
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.050s
+
+OK
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.131s
+
+OK
+debug archive and scaled control accepted, 13 negatives rejected
+release archive and scaled control accepted, 13 negatives rejected

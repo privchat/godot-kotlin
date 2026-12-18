@@ -109,12 +109,10 @@ func run(root: Window) -> bool:
 	var other := Vector2(36, 32)
 	var ratio := Vector2(view.size) / host.size
 	var image := root.get_texture().get_image()
-	var drawn := image != null and not image.is_empty() \
-		and Rect2i(Vector2i.ZERO, image.get_size()).has_point(Vector2i(host.position + edge)) \
-		and Rect2i(Vector2i.ZERO, image.get_size()).has_point(Vector2i(host.position + other)) \
-		and image.get_pixelv(Vector2i(host.position + edge)).g > 0.9 \
-		and image.get_pixelv(Vector2i(host.position + other)).b > 0.9 \
-		and image.save_png("user://export_input.png") == OK
+	# A viewport texture excludes the final OS window transform. Input below
+	# stays in logical coordinates because push_input uses local coordinates.
+	var to_pixels := _capture_transform(host)
+	var drawn := _tiles_visible(image, to_pixels, edge, other) and image.save_png("user://export_input.png") == OK
 	_send(root, 2, host.position + edge, "down")
 	_send(root, 7, host.position + other, "down")
 	var down: bool = a.call("touch_state") == "1:2:down" and b.call("touch_state") == "1:7:down"
@@ -128,3 +126,22 @@ func run(root: Window) -> bool:
 	host.free()
 	print("EXPORT_INPUT keyboard=", keys, " drawn=", drawn, " down=", down, " drag=", drag, " finish=", end)
 	return keys and drawn and down and drag and end
+
+
+static func _capture_transform(host: Control) -> Transform2D:
+	var viewport := host.get_viewport()
+	return viewport.get_stretch_transform() * viewport.global_canvas_transform * host.get_global_transform_with_canvas()
+
+
+static func _tiles_visible(image: Image, to_pixels: Transform2D, edge: Vector2, other: Vector2) -> bool:
+	if image == null or image.is_empty():
+		return false
+	var bounds := Rect2(Vector2.ZERO, Vector2(image.get_size()))
+	var green := to_pixels * edge
+	var blue := to_pixels * other
+	if not bounds.has_point(green) or not bounds.has_point(blue):
+		return false
+	var a := image.get_pixelv(Vector2i(green))
+	var b := image.get_pixelv(Vector2i(blue))
+	return a.g > 0.9 and a.r < 0.1 and a.b < 0.1 and a.a > 0.9 \
+		and b.b > 0.9 and b.r < 0.1 and b.g < 0.1 and b.a > 0.9
