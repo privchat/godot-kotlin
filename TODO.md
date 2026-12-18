@@ -2,13 +2,16 @@
 
 更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**当前可用范围**　[12 月 18 日全量无头验收](logs/development/stable-4.8-packed-ci/README.md)在 `623f624f5` 上八步通过，Debug、Release 各 65 场景通过。官方 C# 对照 342 对逐行一致，13 个场景仍有 30 对已知差异。继续跟踪编辑器偶发退出超时和补全空结果。真实窗口、GPU 与发行条件仍待验。
+**12 月 18 日验收进度**　以下为待办的验收基线，已通过的子项不再单列为任务。
 
-**最新功能进展**　[只读计算属性与场景打包](logs/development/stable-4.8-named-read/README.md)已修复。官方双端均能按名称读取未列出的计算属性，调用与读写结果差异从 9 对降至 8 对。
+| 范围 | 已核实 | 尚未关闭 |
+|---|---|---|
+| [官方稳定版无头回归](logs/development/stable-4.8-packed-ci/README.md) · `3685a2018` | 被测代码 `623f624f5`，8 步通过，Debug 和 Release 各 65 个导出场景通过 | 编辑器偶发退出超时、补全空结果仍需跟踪 |
+| [官方 C# 对照](logs/development/stable-4.8-packed-ci/README.md) | 36 个共享场景，372 对输出中 342 对一致 | 13 个场景仍有 30 对差异，见 P0-07 |
+| [双档 Metal 离屏导出](logs/development/stable-4.8-metal-packed-pairs/README.md) · `5c1afe423` | 本地修正模板通过 32 轮末像素对照、52 个 mip 用例、4 次在途退出和 2 次禁用设备对照 | 官方未修改版本的窗口和设备复验，见 P0-12 |
 
 现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 
-- [12 月 15 日旧基线 352b11c0b 全量回归](logs/development/stable-4.8-main-refresh/README.md)已通过。官方 C# 对照仍有 13 个探针共 30 对差异，见 P0-07。
 - [按模块查能力](docs/COMPLETED_CAPABILITIES.md) · [逐项验收记录](docs/ACCEPTANCE_HISTORY.md) · [对标矩阵](docs/CSHARP_PARITY_MATRIX.md) · [规格](docs/SPEC.md)
 
 ## 第一组 · 本地开发缺口
