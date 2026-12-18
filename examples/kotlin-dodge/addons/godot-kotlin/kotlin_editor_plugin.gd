@@ -188,6 +188,7 @@ func _process(_delta: float) -> void:
 		_template_reset()
 		return
 	if _template_choices != null:
+		_template_layout()
 		return
 	var packet := str(_template_editor.get_meta(TEMPLATE_ANSWER, ""))
 	if packet.is_empty():
@@ -217,12 +218,35 @@ func _process(_delta: float) -> void:
 	_template_editor.remove_meta(TEMPLATE_ANSWER)
 	_template_editor.cancel_code_completion()
 	_template_editor.add_child(choices)
-	choices.size = Vector2(300, mini(200, choices.item_count * 30 + 16)).min(_template_editor.size)
-	choices.position = (_template_editor.get_caret_draw_pos() + Vector2(0, 6)).clamp(Vector2.ZERO, _template_editor.size - choices.size)
+	if not _template_layout():
+		return
 	choices.item_activated.connect(_template_apply.bind(choices))
 	choices.focus_exited.connect(_template_dismiss.bind(choices.get_instance_id()), CONNECT_DEFERRED)
 	choices.select(0)
 	choices.grab_focus()
+
+# CodeEdit can scroll or resize without changing the caret or the document version.
+func _template_layout() -> bool:
+	var code := _template_editor
+	var menu := _template_choices
+	var cell := code.get_rect_at_line_column(code.get_caret_line(), code.get_caret_column())
+	var bounds := code.size.floor()
+	var above := float(cell.position.y) - 4.0
+	var below := bounds.y - cell.end.y - 4.0
+	var desired := minf(200.0, menu.item_count * 30.0 + 16.0)
+	var down := below >= desired or below >= above
+	var height := minf(desired, below if down else above)
+	var minimum := menu.get_combined_minimum_size()
+	if cell.size.y <= 0 or cell.position.x < 0 or cell.position.x >= bounds.x or height < maxf(minimum.y, code.get_line_height() + 8.0) or bounds.x < minimum.x:
+		var restore := menu.has_focus() and code.is_visible_in_tree()
+		_template_reset()
+		if restore:
+			code.grab_focus()
+		return false
+	menu.size = Vector2(minf(300.0, bounds.x), height)
+	menu.position = Vector2(clampf(cell.position.x, 0.0, bounds.x - menu.size.x),
+			cell.end.y + 4.0 if down else above - menu.size.y)
+	return true
 
 func _template_dismiss(menu_id: int) -> void:
 	if is_instance_valid(_template_choices) and _template_choices.get_instance_id() == menu_id:

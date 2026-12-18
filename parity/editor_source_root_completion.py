@@ -15,7 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
-    "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "released"},
+    "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "placement", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
@@ -370,7 +370,7 @@ func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 	var plugin = Engine.get_meta("godot_kotlin_plugin")
 	EditorInterface.set_main_screen_editor("Script")
 	await _frames(5)
-	for action in ["keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel"]:
+	for action in ["keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "placement"]:
 		var draft := "package game\nclass Actor(val playerName: String, val playerRank: Int)\n"
 		var row := 2
 		if action == "multiline":
@@ -378,11 +378,16 @@ func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 			row = 4
 		else:
 			draft += 'fun inspect(actor: Actor) = "🧪 ${actor.playerJunk} tail"\n'
+		if action == "placement":
+			draft = draft.replace("fun inspect", "// spacer\n".repeat(150) + "fun inspect") + "// tail\n".repeat(150)
+			row += 150
 		editor.text = draft
 		editor.set_caret_line(row)
 		var column := editor.get_line(row).find("Junk")
 		editor.set_caret_column(column)
 		editor.grab_focus()
+		if action == "placement":
+			editor.set_line_as_last_visible(row)
 		await _frames(2)
 		plugin._template_complete()
 		results[action] = false
@@ -410,7 +415,32 @@ func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 			var choices := plugin._template_choices as ItemList
 			await _frames(3)
 			var valid := choices.has_focus() and choices.item_count == 2 and choices.get_item_text(0) == "playerName" and choices.get_item_text(1) == "playerRank"
-			if action == "cancel":
+			if action == "placement":
+				var placed := valid
+				var initial := editor.size
+				for edge in ["bottom", "top", "resize", "hidden"]:
+					if edge == "top":
+						editor.set_line_as_first_visible(row)
+					elif edge == "resize":
+						editor.size = Vector2(390, 100)
+						editor.set_line_as_first_visible(row)
+						editor.adjust_viewport_to_caret()
+					elif edge == "hidden":
+						editor.size = initial
+						editor.set_line_as_first_visible(0)
+					await _frames(5)
+					var cell := editor.get_rect_at_line_column(row, column)
+					var menu := choices.get_rect() if is_instance_valid(choices) else Rect2()
+					print("PLACEMENT ", edge, " cell=", cell, " menu=", menu, " bounds=", editor.size)
+					if edge == "resize":
+						placed = placed and editor.size != initial and menu.size.y < 76 and menu.size.y >= editor.get_line_height()
+					if edge == "hidden":
+						placed = placed and plugin._template_choices == null and editor.has_focus()
+					else:
+						placed = placed and cell.position.y >= 0 and menu.has_area() and Rect2(Vector2.ZERO, editor.size).encloses(menu)
+						placed = placed and (menu.end.y <= cell.position.y if edge == "bottom" else menu.position.y >= cell.end.y)
+				results[action] = placed and editor.text == draft
+			elif action == "cancel":
 				await _template_press(editor, KEY_ESCAPE)
 				results[action] = valid and editor.has_focus() and editor.text == draft and editor.get_caret_column() == column
 			elif action == "lost_focus":
@@ -432,6 +462,9 @@ func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 	results["released"] = not editor.has_meta("godot_kotlin_template_request") and not editor.has_meta("godot_kotlin_template_answer")
 
 func _script_template(editor: CodeEdit, results: Dictionary) -> void:
+	EditorInterface.set_main_screen_editor("Script")
+	editor.grab_focus()
+	await _frames(5)
 	var plugin = Engine.get_meta("godot_kotlin_plugin")
 	for item in [["extension_call", "String", ".", "descri", "()", "describePlayer"],
 			["extension_alias", "String?", "?.", "heroNick", "", "heroNickname"],
@@ -443,6 +476,9 @@ func _script_template(editor: CodeEdit, results: Dictionary) -> void:
 		editor.text = draft
 		editor.set_caret_line(3)
 		editor.set_caret_column(editor.get_line(3).find(item[3]) + len(item[3]))
+		editor.adjust_viewport_to_caret()
+		await _frames(3)
+		print("TEMPLATE_CELL ", item[0], " ", editor.get_rect_at_line_column(3, editor.get_caret_column()), " bounds=", editor.size)
 		plugin._template_complete()
 		results[item[0]] = false
 		if await _until(func(): return is_instance_valid(plugin._template_choices), 18000):
