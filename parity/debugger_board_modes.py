@@ -4,6 +4,14 @@ from debugger_external_board import split_sources, multi, run
 
 
 def generate(mode):
+    if mode == "nullable-reified":
+        source, extra, cases = generate("reified-get")
+        prefix, board = source.split("private class ContinuationMemberBoard(")
+        prefix = prefix.replace("fun column(): Long", "fun column(): Long?")
+        prefix = prefix.replace("observed += 10L\n                return 2", "observed += 10L\n                return null")
+        board = board.replace("column: J,", "column: J?,").replace("column.toInt() == 2", "column == null")
+        return prefix + "private class ContinuationMemberBoard(" + board, extra, cases
+
     if mode in ("generic-inline", "reified-set", "reified-get", "reified-both"):
         source, extra, cases = generate("inline")
         prefix, board = source.split("private class ContinuationMemberBoard(")

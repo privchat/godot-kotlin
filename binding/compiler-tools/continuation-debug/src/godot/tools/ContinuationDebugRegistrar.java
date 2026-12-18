@@ -5838,25 +5838,44 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !(args.get(i) instanceof IrGetValue used) || read.getSymbol() != used.getSymbol()) return;
                 if (i == 0) continue;
                 var type = read.getType();
-                if (!isDebuggerScalar(type) || !IrTypesKt.makeNotNull(type).equals(type)) return;
+                if (!isDebuggerScalar(type)) return;
                 var target = writer.getParameters().get(i).getType();
+                var declared = reader.getParameters().get(i).getType();
+                boolean nullable = !IrTypesKt.makeNotNull(type).equals(type);
+                if (nullable) {
+                    // For J? with J : Number, nullability belongs to the parameter
+                    // use, not the reified type argument. Require this on both sides.
+                    if (!nullableNumberIndex(declared) || !nullableNumberIndex(target)) return;
+                    type = IrTypesKt.makeNotNull(type);
+                }
                 if (target instanceof IrSimpleType st && st.getClassifier() instanceof IrTypeParameterSymbol symbol) {
                     int slot = writer.getTypeParameters().indexOf(symbol.getOwner());
                     if (slot < 0 || slot >= setter.getTypeArguments().size()) return;
                     target = setter.getTypeArguments().get(slot);
                 }
                 if (!type.equals(target)) return;
-                var declared = reader.getParameters().get(i).getType();
                 if (declared instanceof IrSimpleType st && st.getClassifier() instanceof IrTypeParameterSymbol symbol) {
                     int slot = reader.getTypeParameters().indexOf(symbol.getOwner());
-                    if (slot < 0 || st.getNullability() == org.jetbrains.kotlin.ir.types.SimpleTypeNullability.MARKED_NULLABLE) return;
-                    types.put(slot, type);
+                    if (slot < 0 || (!nullable && st.getNullability() == org.jetbrains.kotlin.ir.types.SimpleTypeNullability.MARKED_NULLABLE)) return;
+                    var existing = getter.getTypeArguments().get(slot);
+                    if (existing != null && !type.equals(existing)) return;
+                    var previous = types.putIfAbsent(slot, type);
+                    if (previous != null && !type.equals(previous)) return;
                 }
             }
             if (types.size() != reader.getTypeParameters().size()) return;
             types.forEach((slot, type) -> {
                 if (getter.getTypeArguments().get(slot) == null) getter.getTypeArguments().set(slot, type);
             });
+        }
+
+        private static boolean nullableNumberIndex(IrType declared) {
+            if (!(declared instanceof IrSimpleType st) ||
+                st.getNullability() != org.jetbrains.kotlin.ir.types.SimpleTypeNullability.MARKED_NULLABLE ||
+                !(st.getClassifier() instanceof IrTypeParameterSymbol symbol)) return false;
+            var bounds = symbol.getOwner().getSuperTypes();
+            return bounds.size() == 1 && hasTypeArguments(bounds.get(0), "kotlin.Number") &&
+                IrTypesKt.makeNotNull(bounds.get(0)).equals(bounds.get(0));
         }
 
         private boolean supportedIndexedAccessor(IrCall call) {
