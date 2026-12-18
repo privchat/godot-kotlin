@@ -1902,6 +1902,17 @@ private fun siCall(
     // not "no such method".
     when (val answer = instance.scriptClass.resolve(method, frame.argumentCount.toInt())) {
         is ArityAnswer.Found -> {
+            // Godot 4.8 ScriptInstance::call_const delegates to callp. Kotlin methods
+            // have no const contract, so a terminal watch must not run their bodies.
+            if (ScriptDebugStack.evaluatingExpression()) {
+                variantWriteNil(rReturn)
+                rError?.pointed?.apply {
+                    error = GDEXTENSION_CALL_ERROR_METHOD_NOT_CONST
+                    argument = -1
+                    expected = -1
+                }
+                return
+            }
             if (frame.argumentCount.toInt() < answer.method.argumentCount) {
                 KotlinScriptType.count("defaults_applied")
             }

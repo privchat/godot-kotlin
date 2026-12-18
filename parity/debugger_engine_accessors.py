@@ -39,7 +39,7 @@ ACTIVE = "<active getter>"
 
 def getter_watches(label, count):
     return [
-        ("p label", label), ("p doubled", ACTIVE), ("p self.doubled", ACTIVE),
+        ("p label", label), ("p doubled", ACTIVE), ("p self.doubled", ACTIVE), ("p self?.doubled", ACTIVE),
         ("members", f"label: {label}"), ("p doubledReads", str(count)),
     ]
 
@@ -54,7 +54,7 @@ def verify(workspace, log):
     internal = getter_watches("primary", 1) + [
         ("fr 1", f"*Frame 1 - res://{SCRIPT}:{caller} in function 'kotlin_accessors'"),
         ("p doubled", ACTIVE),
-        ("p self.doubled", ACTIVE),
+        ("p self.doubled", ACTIVE), ("p self?.doubled", ACTIVE),
         ("fr 0", f"*Frame 0 - res://{SCRIPT}:{getter} in function 'get doubled'"),
         ("p doubledReads", "1"),
     ]

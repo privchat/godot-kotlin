@@ -6,6 +6,7 @@
 
 | 范围 | 已核实 | 尚未关闭 |
 |---|---|---|
+| [12 月 18 日 · 终端 Watch 与最新导出](logs/development/stable-4.8-watch-paths/README.md) | 修复查看表达式意外执行 Kotlin 方法的问题。10 组终端专项通过，Debug、Release 各 65 个包内场景通过 | 远程调试与混合表达式仍待验，见 P0-03 |
 | [官方稳定版无头回归](logs/development/stable-4.8-packed-ci/README.md) · `3685a2018` | 被测代码 `623f624f5`，8 步通过，Debug 和 Release 各 65 个导出场景通过 | 编辑器偶发退出超时、补全空结果仍需跟踪 |
 | [官方 C# 对照](logs/development/stable-4.8-packed-ci/README.md) | 36 个共享场景，372 对输出中 342 对一致 | 13 个场景仍有 30 对差异，见 P0-07 |
 | [双档 Metal 离屏导出](logs/development/stable-4.8-metal-packed-pairs/README.md) · `5c1afe423` | 本地修正模板通过 32 轮末像素对照、52 个 mip 用例、4 次在途退出和 2 次禁用设备对照 | 官方未修改版本的窗口和设备复验，见 P0-12 |
@@ -18,12 +19,12 @@
 
 按游戏开发影响排序。每项先复现差异，修复后用同一输入核对 Kotlin 与 C#。关闭子项时将证据移入能力文档，保留仍有差异的条件。
 
-- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。继续验证多层安全调用与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
+- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。补远程 Watch、带参数的安全调用、混合运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
 - [ ] **P0-04 · 容器、Inspector 与方法边界**。补更深层混合容器的写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。用真实 CodeEdit 验证跨行替换、复杂模板、授权源码根和多个未保存依赖同时变化。预算不足时不得误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
 - [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
-- [ ] **P0-07 · 官方 C# 对照**。按[官方 36 对共享场景复验](logs/development/stable-4.8-named-read/README.md)处理 30 对差异。先核对 8 对调用或读写结果（非空容器、数值越界、默认和可变参数、空值）及 2 对属性还原，再评估 9 对反射、2 对连接和 9 对生命周期差异。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
+- [ ] **P0-07 · 官方 C# 对照**。按[官方 36 对共享场景复验](logs/development/stable-4.8-named-read/README.md)处理 30 对差异。先核对 8 对调用或读写结果（非空容器、数值越界、默认和可变参数、空值）及 2 对属性还原，默认和可变参数需区分 Kotlin 扩展与兼容性缺陷，再评估 9 对反射、2 对连接和 9 对生命周期差异。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
 - [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)
 
 ## 第二组 · 环境与引擎入口

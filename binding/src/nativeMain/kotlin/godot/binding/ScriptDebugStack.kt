@@ -253,13 +253,19 @@ internal class ScriptStackFrame(
                     slots.forEach { it.destroy() }
                 }
             }
-            val parsed = invoke("parse", listOf(CValue.Text(expression), CValue.Items(names.map { CValue.Text(it) }))) ?: return null
+            // Parse the whole path before reading a getter. Only simple safe selectors
+            // are lowered, so quoted text and normal Expression operators stay untouched.
+            val chain = safeWatchPath(expression)
+            val receiver = chain?.first() ?: expression
+            if (chain != null && receiver !in names && receiver !in listOf("self", "null") &&
+                !debuggerExpressionPositions.matches(receiver)) return null
+            val parsed = invoke("parse", listOf(CValue.Text(receiver), CValue.Items(names.map { CValue.Text(it) }))) ?: return null
             val parseError = variantReadInt(parsed.pointer)
             parsed.destroy()
             if (parseError != 0L) return null
             // Expression owns parsing and evaluation. Keep the original slot order for $n and
             // materialize only possible identifiers or positional slots, once per member.
-            val code = debuggerExpressionCode(expression)
+            val code = debuggerExpressionCode(receiver)
             val positions = debuggerExpressionPositions.findAll(code).map { it.groupValues[1].toIntOrNull() }.toSet()
             // Godot's Expression evaluates both operands, including for AND and OR. A known
             // out-of-range input cannot succeed, so refuse it before reading any named getters.
@@ -291,16 +297,39 @@ internal class ScriptStackFrame(
                     memberValue(name)?.let { CValue.Prop(it) } ?: CValue.Nil
                 else CValue.Nil
             }
-            val value = ScriptDebugStack.inspect {
-                invoke("execute", listOf(CValue.Items(inputs), CValue.Instance(state.instanceId),
-                    CValue.Flag(false), CValue.Flag(true)))
-            } ?: return null
-            val failed = invoke("has_execute_failed", emptyList())
-            val didFail = failed?.let { variantReadInt(it.pointer) != 0L } ?: true
-            failed?.destroy()
-            val text = if (didFail) null else variantText(value.pointer)
-            value.destroy()
-            text
+            fun execute(arguments: List<CValue>): VariantSlot? {
+                val value = ScriptDebugStack.inspect(expression = true) {
+                    invoke("execute", listOf(CValue.Items(arguments), CValue.Instance(state.instanceId),
+                        CValue.Flag(false), CValue.Flag(true)))
+                } ?: return null
+                val failed = invoke("has_execute_failed", emptyList())
+                val didFail = failed?.let { variantReadInt(it.pointer) != 0L } ?: true
+                failed?.destroy()
+                if (!didFail) return value
+                value.destroy()
+                return null
+            }
+            var current = execute(inputs) ?: return null
+            try {
+                if (chain != null) {
+                    for (i in 1 until chain.size) {
+                        val type = variantTypeOf(current.pointer)
+                        if (type == GDEXTENSION_VARIANT_TYPE_NIL ||
+                            (type == GDEXTENSION_VARIANT_TYPE_OBJECT &&
+                                Gd.variantGetObjectInstanceId?.invoke(current.pointer)?.toLong() == 0L)
+                        ) return "<null>"
+                        val status = invoke("parse", listOf(CValue.Text("\$0.${chain[i]}"))) ?: return null
+                        val ok = try { variantReadInt(status.pointer) == 0L } finally { status.destroy() }
+                        if (!ok) return null
+                        val next = execute(listOf(CValue.Copy(current.pointer))) ?: return null
+                        current.destroy()
+                        current = next
+                    }
+                }
+                variantText(current.pointer)
+            } finally {
+                current.destroy()
+            }
         } finally {
             evaluator.destroy()
             RefCountBridge.release(pointer)
@@ -364,6 +393,18 @@ private fun CValue.hasDebuggerPlaceholder(): Boolean = when (this) {
 }
 
 private val debuggerExpressionPositions = Regex("\\$([0-9]+)")
+
+// An anchored path cannot match operators or literals embedded in another watch.
+private val watchIdentifier = Regex("[a-zA-Z_][a-zA-Z_0-9]*")
+
+private fun safeWatchPath(expression: String): List<String>? {
+    if ("?." !in expression) return null
+    val path = expression.split("?.").map { it.trim() }
+    if (path.size !in 2..65) return null
+    if (!watchIdentifier.matches(path.first()) && !debuggerExpressionPositions.matches(path.first())) return null
+    if (path.drop(1).any { !watchIdentifier.matches(it.removeSuffix("()")) }) return null
+    return path
+}
 
 // Godot's Expression accepts both quote styles and backslash escapes.
 // Keep string delimiters so skipping lexical whitespace cannot join tokens across a literal.
@@ -924,6 +965,7 @@ internal object ScriptDebugStack {
     private class ThreadStack {
         val frames = ArrayList<ScriptStackFrame>()
         var inspections = 0
+        var expressions = 0
     }
 
     private val keyStorage: pthread_key_tVar = nativeHeap.alloc()
@@ -949,12 +991,16 @@ internal object ScriptDebugStack {
 
     fun inspecting(): Boolean = (stack(create = false)?.inspections ?: 0) != 0
 
-    fun <T> inspect(read: () -> T): T {
+    fun evaluatingExpression(): Boolean = (stack(create = false)?.expressions ?: 0) != 0
+
+    fun <T> inspect(expression: Boolean = false, read: () -> T): T {
         val current = stack(create = false) ?: return read()
         current.inspections++
+        if (expression) current.expressions++
         return try {
             read()
         } finally {
+            if (expression) current.expressions--
             current.inspections--
         }
     }
