@@ -227,9 +227,14 @@ def main():
             sys.path.insert(0, str(folder))
             from virtual_rows import check_drag_rows
             from window_pair import check_embedded, check_source_exit
+            from window_pair import expected as drops, ROUTE_GROUPS
+            from mask import expected_snapshots
+            from passive_tooltip_matrix import frame_matches
+            (scene / "mask.gd").write_text((folder / "mask.gd").read_text().replace(
+                "res://dual_draw.gd", "res://scene/dual_draw.gd"))
             pending = '\tif "--pending"'
             for case, filename in (("clip", "virtual_drag.gd"), ("window", "window_drag.gd")):
-                probe = (folder / filename).read_text()
+                probe = (folder / filename).read_text().replace("res://mask.gd", "res://scene/mask.gd")
                 probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
                 probe = re.sub(r"\b(root|process_frame|quit)\b", r"get_tree().\1", probe)
                 (scene / filename).write_text(probe)
@@ -262,19 +267,35 @@ def main():
             if not entry["passed"]:
                 raise ValueError(entry)
             if args.clip_drag:
-                for case, mode in product(("clip", "window", "source-exit"), ("safe", "separate")):
+                for case, mode in product(("clip", "window", "source-exit", "pixels"), ("safe", "separate")):
                     name = f"{variant}-{case}-{mode}"
                     flags = ["--window-drag", "--source-exit"] if case == "source-exit" else [f"--{case}-drag"]
+                    if case == "pixels":
+                        flags = ["--window-drag", "--gpu-mask"]
+                        (logs / name).mkdir()
                     code, text = run([dev.product_executable(app), "--headless", "--render-thread", mode,
                                       "--", *flags], logs / (name + ".log"),
-                                     env=dict(env, DYLD_PRINT_LIBRARIES="1",
+                                     env=dict(env, DYLD_PRINT_LIBRARIES="1", WINDOW_DROP_LOGS=str(logs / name),
                                               GODOT_KOTLIN_HEADLESS_METAL=str(int(backend == "metal")),
                                               GODOT_KOTLIN_HEADLESS_VULKAN=str(int(backend == "vulkan"))))
                     loaded_images(text, entry)
                     if (code or "OFFSCREEN display=headless rd=true" not in text
                             or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
                         raise ValueError(name)
-                    if case == "source-exit":
+                    if case == "pixels":
+                        rows = list(drops(False, layout=True, roundtrip=True))
+                        order = [row.split()[1] + ".png" for row in rows]
+                        frames = {p.name: sha256(p) for p in (logs / name).glob("*.png")}
+                        if not frame_matches(frames, set(ROUTE_GROUPS), ROUTE_GROUPS):
+                            raise ValueError(name)
+                        for prefix, wanted in (
+                            ("WINDOW_DROP", [*rows, "WINDOW_DROP_RESULT passed=true released=true"]),
+                            ("LANGUAGE_SNAPSHOT ", expected_snapshots(ROUTE_GROUPS, order)),
+                            ("MASK_CHECK ", [f"MASK_CHECK {Path(f).stem} damaged_refused=true" for f in order]),
+                        ):
+                            if [r for r in text.splitlines() if r.startswith(prefix)] != wanted:
+                                raise ValueError((name, prefix))
+                    elif case == "source-exit":
                         check_source_exit(text, stock=False, kotlin=True)
                     elif case == "window":
                         check_embedded(text, stock=False, kotlin=True)

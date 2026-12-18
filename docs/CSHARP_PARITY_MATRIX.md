@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[导出包跨窗口像素](../logs/development/stable-4.8-packed-pixels/README.md) Metal、MoltenVK 修正模板各 Debug / Release，两种渲染线程模式下 112 张接收区 PNG 与 C# 离屏编辑器逐字节一致，224 份读回快照通过。原生窗口与实体指针待验。
+
 [300 帧生命周期对照](../logs/development/stable-4.8-natural-lifetime/README.md) 官方 4.8-stable 双语无头 18 次通过。场景释放后观察 300 帧，Kotlin 首次采样已释放全部 22 个目标，C# 仍有 7 个存活，期间 GC 计数未变。强制回收后两端均归零。
 
 [跨窗口落点与像素](../logs/development/stable-4.8-route-pixels/README.md) · 新增 6 种接收窗口变化。Metal 和 MoltenVK 双语离屏 112 帧、224 次读回与独立矩形摘要匹配，原生窗口合成待验。
