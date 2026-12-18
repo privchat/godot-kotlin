@@ -1,0 +1,4 @@
+console_sessions 1
+     0 valid identities found
+notary_rc=69
+gh_rc=1

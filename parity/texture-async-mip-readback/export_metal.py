@@ -165,10 +165,11 @@ def reference(scratch, args, logs, env):
             raise ValueError("managed texture reference failed " + mode)
         traces[mode] += packaged_texture_rows(text, backend, kotlin=False)
         if args.integer:
-            log = logs / f"integer-cs-{mode}.log"
-            run([mono, "--headless", "--path", managed, "--render-thread", mode,
-                 "--script", "res://integer.gd"], log, env=env)
-            verify_integer(log.read_text(), backend, "csharp")
+            for family in ("integer", "normalized"):
+                log = logs / f"{family}-cs-{mode}.log"
+                run([mono, "--headless", "--path", managed, "--render-thread", mode,
+                     "--script", "res://integer.gd", "--", "--" + family], log, env=env)
+                verify_integer(log.read_text(), backend, "csharp", normalized=family == "normalized")
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
                          logs / ("pending-cs-" + mode + ".log"), env=env)
@@ -211,7 +212,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("debug", "release", "logs", "mono", "official-mono-app"):
         parser.add_argument("--" + key, required=True, type=Path)
-    parser.add_argument("--integer", action="store_true", help="Include array and volume integer mip chains")
+    parser.add_argument("--integer", action="store_true", help="Include integer and normalized array and volume mip chains")
     parser.add_argument("--clip-drag", action="store_true", help="Exercise Control virtuals in both packaged GPU modes")
     parser.add_argument("--vulkan-icd", type=Path)
     args = parser.parse_args()
@@ -323,17 +324,19 @@ def main():
                     print(name, "passed")
             cases = ["disabled", "safe", "separate", "pending-safe", "pending-separate"]
             if args.integer:
-                cases.extend(["integer-safe", "integer-separate"])
+                cases.extend(["integer-safe", "integer-separate", "normalized-safe", "normalized-separate"])
             for case in cases:
-                mode = case.removeprefix("pending-").removeprefix("integer-")
+                mode = case.rsplit("-", 1)[-1]
                 key = variant + "-" + case
                 cmd = [dev.product_executable(app), "--headless", "--quit-after", "600"]
                 if mode != "disabled":
                     cmd += ["--render-thread", mode]
                 if case.startswith("pending-"):
                     cmd += ["--", "--pending"]
-                if case.startswith("integer-"):
+                if case.startswith(("integer-", "normalized-")):
                     cmd += ["--", "--integer"]
+                    if case.startswith("normalized-"):
+                        cmd.append("--normalized")
                 code, text = run(cmd, logs / (key + ".log"),
                                  env=dict(env, DYLD_PRINT_LIBRARIES="1", GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled" and backend == "metal")),
                                           GODOT_KOTLIN_HEADLESS_VULKAN=str(int(mode != "disabled" and backend == "vulkan"))))
@@ -346,8 +349,8 @@ def main():
                 if case.startswith("pending-"):
                     print(key, pending_rows(text, variant, backend))
                     continue
-                if case.startswith("integer-"):
-                    verify_integer(text, backend, "kotlin")
+                if case.startswith(("integer-", "normalized-")):
+                    verify_integer(text, backend, "kotlin", normalized=case.startswith("normalized-"))
                     if f"PACKAGED mode={variant}" not in text:
                         raise ValueError(key)
                     print(key, "passed")

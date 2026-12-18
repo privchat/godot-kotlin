@@ -33,8 +33,6 @@ def main(build, app, out, *, normalized=False):
         if run([DOTNET, "build"], out / "build.log", cwd=projects["csharp"], env=env)[0]:
             raise RuntimeError("Managed build")
         fixture = Path(__file__).with_suffix(".gd").read_text()
-        if normalized:
-            fixture = fixture.replace("probe.integer_cases()", "probe.channel_cases(true)")
         engines = {"original": build / "before-mono", "metal": build / "after-mono",
                    "vulkan": build / "volume-vk/engine/bin/godot.macos.editor.arm64.mono"}
         library = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
@@ -57,7 +55,8 @@ def main(build, app, out, *, normalized=False):
                 for mode in ("safe", "separate"):
                     log = out / f"{tag}-{lang}-{mode}.log"
                     run([binary, "--headless", "--path", project, "--render-thread", mode, "--quit-after", "300",
-                         "--script", "res://probe.gd", *(["--", "--expect-incorrect-mips"] if original else [])],
+                         "--script", "res://probe.gd", "--", *(["--normalized"] if normalized else []),
+                         *(["--expect-incorrect-mips"] if original else [])],
                         log, env=local, timeout=180)
                     verify(log.read_text(), backend, lang, original=original, normalized=normalized)
                     print(log.name, "passed", len(list(integer_rows(normalized=normalized))))
