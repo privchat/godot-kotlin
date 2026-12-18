@@ -15,7 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
-    "script-tail": {"call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
+    "script-tail": {"indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
     "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "placement", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
@@ -407,31 +407,37 @@ func _script_tail(editor: CodeEdit, results: Dictionary) -> void:
 		plugin._template_reset()
 		editor.deselect()
 		await _frames(3)
-	for action in ["call", "comment", "broken", "unclosed"]:
+	for action in ["indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed"]:
 		var fragment := {
+			"indexed": "Old\n    .map { it.name }",
+			"lambda": "Old\n    ?.mapIndexed(1) { i, item ->\n        item.map { it[i] }\n    }\n    .suffix",
+			"interpolate": 'Old\n    .map { "${format("${it.name}", list[0])}" }',
+			"escape_scope": 'Old\n    .map { it }} trailing ${next',
+			"open_string": 'Old\n    .map { "${it.name" }',
 			"call": 'Old(1)\n    ?.obsolete(\n        nested(items[0], ")/"), 2)',
 			"comment": "Old // old\n    /* a /* b */ c */\n    .obsolete(1 /* ) */)\n    .suffix",
 			"broken": "Old\n    .obsolete(items[0)",
 			"unclosed": "Old\n    .obsolete(/* pending)",
 		}[action] as String
-		var source := head + fragment + rest
+		var prefix := head.replace("actor.player", "listOf(actor)[0].player") if action == "indexed" else head
+		var source := prefix + fragment + rest
 		editor.text = source
 		editor.grab_focus()
 		var last := 2 + fragment.count("\n")
 		var finish := fragment.split("\n")[-1].length()
 		editor.set_caret_line(last)
 		editor.set_caret_column(finish)
-		editor.select(2, col, last, finish)
+		editor.select(2, prefix.get_slice("\n", 2).length(), last, finish)
 		await _frames(3)
 		plugin._template_complete(true)
-		if action in ["broken", "unclosed"]:
+		if action in ["broken", "unclosed", "escape_scope", "open_string"]:
 			results[action] = plugin._template_editor == null and editor.get_selected_text() == fragment and editor.text == source
 		else:
 			results[action] = false
 			if await _until(func(): return is_instance_valid(plugin._template_choices) or plugin._template_editor == null, 18000) and is_instance_valid(plugin._template_choices):
 				await _frames(3)
 				await _template_press(editor, KEY_ENTER)
-				results[action] = editor.text == head + "Name" + rest
+				results[action] = editor.text == prefix + "Name" + rest
 				editor.undo()
 				results[action] = results[action] and editor.text == source
 		plugin._template_reset()

@@ -482,7 +482,7 @@ internal object CompilerCompletion {
                 val caret = code.indexOf('\uFFFF')
                 if (caret < 0 || code.length > 256_000 || '\n' !in tail || !code.startsWith(tail, caret + 1) ||
                     tail.length > 4096 || tail.count { it == '\n' } >= 64 ||
-                    tail.any { it in "{}$" || it.isISOControl() && it !in "\t\n" }) return null
+                    tail.any { it == '\uFFFF' || it.isISOControl() && it !in "\t\n" }) return null
                 code.removeRange(caret + 1, caret + 1 + tail.length)
             }
             val target = completionTarget(query, helperRanges = true)

@@ -179,7 +179,7 @@ func _template_current() -> bool:
 # Validate only explicitly selected suffixes. Keep newlines outside arguments
 # so a comment cannot splice two different identifier fragments together.
 func _template_chain(tail: String) -> bool:
-	if tail.length() > 4096 or tail.count("\n") >= 64 or "{" in tail or "}" in tail or "$" in tail:
+	if tail.length() > 4096 or tail.count("\n") >= 64:
 		return false
 	var shape := ""
 	var stack := ""
@@ -197,7 +197,16 @@ func _template_chain(tail: String) -> bool:
 			elif c == "\n" and stack.is_empty():
 				shape += c
 			continue
+		# A template expression temporarily suspends its enclosing string.
+		# Never consume a raw string delimiter belonging to the outer template.
+		if tail.substr(i - 1, 3) == '"""':
+			return false
 		if not quote.is_empty():
+			if quote == '"' and pair == "${":
+				stack += "$"
+				quote = ""
+				i += 1
+				continue
 			if c == "\n":
 				return false
 			if c == "\\":
@@ -216,14 +225,21 @@ func _template_chain(tail: String) -> bool:
 			if stack.is_empty():
 				shape += " "
 			continue
-		if c == "(" or c == "[":
+		if c in ["(", "[", "{"]:
 			if stack.is_empty():
-				if c != "(" or not ("a" + shape.right(1)).is_valid_identifier():
+				if c == "{":
+					shape = shape.rstrip(" \t")
+				if c == "[" or shape.is_empty() or shape.ends_with("\n"):
 					return false
-				shape += "()"
-			stack += ")" if c == "(" else "]"
-		elif c == ")" or c == "]":
-			if not stack.ends_with(c):
+				if not (c == "{" and shape.ends_with("()")):
+					if not ("a" + shape.right(1)).is_valid_identifier():
+						return false
+					shape += "()"
+			stack += {"(": ")", "[": "]", "{": "}"}[c]
+		elif c in [")", "]", "}"]:
+			if c == "}" and stack.ends_with("$"):
+				quote = '"'
+			elif not stack.ends_with(c):
 				return false
 			stack = stack.left(-1)
 		elif stack.is_empty():
