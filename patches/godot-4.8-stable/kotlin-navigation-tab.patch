@@ -28,7 +28,7 @@
 +			}
 +		}
  		goto_line_without_history(p_row, p_column);
-@@ -1297,3 +1322,18 @@
+@@ -1297,3 +1322,22 @@
  				Ref<Script> scr = ResourceLoader::load(result.script_path);
 -				emit_signal(SNAME("request_open_script_at_line"), scr, result.location - 1);
 +				bool current = true;
@@ -45,6 +45,40 @@
 +					}
 +				}
 +				if (current) {
-+					emit_signal(SNAME("request_open_script_at_line"), scr, result.location - 1);
++					if (check_kotlin && kotlin_tab.is_null()) {
++						emit_signal(SNAME("request_open_snapshot_at_line"), scr, result.location - 1, kotlin_text);
++					} else {
++						emit_signal(SNAME("request_open_script_at_line"), scr, result.location - 1);
++					}
 +				}
  			} else {
+--- a/editor/script/script_editor_base.cpp
++++ b/editor/script/script_editor_base.cpp
+@@ -60,2 +60,3 @@
+ 	ADD_SIGNAL(MethodInfo("request_help", PropertyInfo(Variant::STRING, "topic")));
++	ADD_SIGNAL(MethodInfo("request_open_snapshot_at_line", PropertyInfo(Variant::OBJECT, "script"), PropertyInfo(Variant::INT, "line"), PropertyInfo(Variant::STRING, "source")));
+ 	ADD_SIGNAL(MethodInfo("request_open_script_at_line", PropertyInfo(Variant::OBJECT, "script"), PropertyInfo(Variant::INT, "line")));
+--- a/editor/script/script_editor_plugin.cpp
++++ b/editor/script/script_editor_plugin.cpp
+@@ -891,2 +891,11 @@
+ 	EditorNode::get_singleton()->push_item(p_res.ptr());
++}
++
++void DocumentEditorContainer::_goto_snapshot_line(Ref<RefCounted> p_script, int p_line, String p_source) {
++	Ref<Script> scr = p_script;
++	if (scr.is_null() || p_source.is_empty() || get_resource_editor(scr) || scr->get_source_code() != p_source ||
++			FileAccess::get_file_as_string(scr->get_path()) != p_source) {
++		return;
++	}
++	_goto_script_line(p_script, p_line);
+ }
+@@ -2647,2 +2656,3 @@
+ 		teb->connect("request_help", callable_mp(this, &DocumentEditorContainer::_help_search));
++		teb->connect("request_open_snapshot_at_line", callable_mp(this, &DocumentEditorContainer::_goto_snapshot_line));
+ 		teb->connect("request_open_script_at_line", callable_mp(this, &DocumentEditorContainer::_goto_script_line));
+--- a/editor/script/script_editor_plugin.h
++++ b/editor/script/script_editor_plugin.h
+@@ -359,2 +359,3 @@
+
++	void _goto_snapshot_line(Ref<RefCounted> p_script, int p_line, String p_source);
+ 	void _goto_script_line(Ref<RefCounted> p_script, int p_line);

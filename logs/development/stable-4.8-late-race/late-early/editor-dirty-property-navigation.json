@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "headless": true,
+  "records": [
+    {
+      "case": "closed",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=closed swap=true line=0 preserved=true valid=true"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-closed.log",
+      "sha256": "d9c092da38edc49051158969a8d1a120df1c38fcffd4f5ba5314acdacc6ba38f"
+    }
+  ]
+}

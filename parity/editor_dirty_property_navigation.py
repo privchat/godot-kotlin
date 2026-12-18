@@ -49,6 +49,7 @@ func _run() -> void:
 		code.text = draft
 		var initial := FileAccess.get_file_as_string(TARGET)
 		var swap := OS.get_environment("TEST_DISK_WRITE") == "1"
+		var late := OS.get_environment("TEST_LATE_WRITE") == "1"
 		var valid := not scripts.get_open_scripts().any(func(item): return item.resource_path == TARGET)
 		code.symbol_lookup.emit("count", 1, code.get_line(1).find(".count") + 2)
 		var until := Time.get_ticks_msec() + 22000
@@ -57,12 +58,20 @@ func _run() -> void:
 			await get_tree().process_frame
 			if scripts.get_current_script().resource_path == TARGET:
 				var opened := scripts.get_current_editor().get_base_editor() as CodeEdit
+				if late:
+					await _frames(30)
+					valid = valid and scripts.get_current_script().resource_path == TARGET
+					print("TAB_SNAPSHOT initial=", initial.sha256_text(), " editor=", opened.text.sha256_text(),
+						" resource=", scripts.get_current_script().source_code.sha256_text(), " disk=", FileAccess.get_file_as_string(TARGET).sha256_text())
+					valid = valid and scripts.get_current_script().source_code == initial
 				line = opened.get_caret_line() + 1
 				valid = valid and opened.text == initial and "@Export var count:" in opened.get_line(line - 1)
 				break
 		var disk := FileAccess.get_file_as_string(TARGET)
 		valid = valid and disk == ("// replaced\n" + initial if swap else initial) and code.text == draft
 		valid = valid and (line == 0 and scripts.get_current_script().resource_path == CALLER if swap else line > 0)
+		if swap:
+			valid = valid and not scripts.get_open_scripts().any(func(item): return item.resource_path == TARGET)
 		print("KOTLIN_DIRTY_PROPERTY case=closed swap=", swap, " line=", line, " preserved=", code.text == draft, " valid=", valid)
 		if line > 0:
 			scripts.close_file(TARGET)
@@ -247,7 +256,10 @@ def main():
     parser.add_argument("--control-engine", type=Path)
     parser.add_argument("--race-engine", type=Path, help="Instrumented local editor with TEST_TAB_WRITE hook")
     parser.add_argument("--disk-swap", action="store_true")
+    parser.add_argument("--late-swap", action="store_true", help="Inject after validation, just before signal delivery")
     args = parser.parse_args()
+    if args.late_swap:
+        args.disk_swap = True
     if args.disk_swap and (args.case != ["closed"] or not args.control_engine):
         parser.error("Use --case closed with an instrumented --control-engine")
     if args.race_engine and args.control_engine:
@@ -296,8 +308,11 @@ def main():
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case
+            env["TEST_LATE_WRITE"] = "1" if args.late_swap else "0"
             env["TEST_DISK_WRITE"] = "1" if args.disk_swap else "0"
             if args.disk_swap:
+                expected_line = next(i for i, line in enumerate(target.read_text().splitlines(), 1)
+                                     if "@Export var count:" in line)
                 replacement = b"// replaced\n" + target.read_bytes()
                 (project / "race.pending").write_bytes(replacement)
                 hashes[1] = hashlib.sha256(replacement).hexdigest()
@@ -314,11 +329,17 @@ def main():
         markers = [line for line in output.splitlines() if line.startswith("KOTLIN_DIRTY_PROPERTY ")]
         unexpected = any("ERROR:" in line or "leaked at exit" in line or "Leaked instance" in line
                          for line in output.splitlines())
-        passed = (output.splitlines().count("TEST_TAB_WRITE after_load") == int(bool(args.race_engine))
+        disk_ok = True
+        if args.late_swap:
+            events = [line.split() for line in output.splitlines() if line.startswith("LATE_")]
+            disk_ok = (len(events) == 2 and events[0] == ["LATE_SWAP", "0"]
+                       and events[1] == ["LATE_OPEN", str(expected_line)] and "swap=true line=0 " in output)
+        elif args.disk_swap:
+            disk_ok = (sum(line.split() == ["DISK_SWAP", "0"] for line in output.splitlines()) == 1
+                       and "DISK_DECISION reject " in output and "DISK_DECISION open " not in output)
+        passed = (disk_ok and output.splitlines().count("TEST_TAB_WRITE after_load") == int(bool(args.race_engine))
                   and (not args.race_engine or [line for line in output.splitlines() if line.startswith("TAB_DECISION ")]
                        == [f"TAB_DECISION reject {old_line}", f"TAB_DECISION open {old_line + 1}"])
-                  and (not args.disk_swap or (sum(line.split() == ["DISK_SWAP", "0"] for line in output.splitlines()) == 1
-                       and "DISK_DECISION reject " in output and "DISK_DECISION open " not in output))
                   and result.returncode == 0 and restored and len(markers) == 1 and not unexpected
                   and "KOTLIN_DIRTY_PROPERTY_RESULT failures=0" in output)
         records.append({"case": case, "passed": passed, "engine_exit": result.returncode,
