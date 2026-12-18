@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+2026-12-18 · [未注册源码编辑](../logs/development/stable-4.8-helper-edit/README.md)支持从文件系统选择项目 .kt，文本保存、冲突拒绝与草稿恢复数据已在官方无头编辑器验证。独立编辑器尚未接入 K2 未保存内容。
+
 2026-12-18 · [嵌套模板跨文件导航](../logs/development/stable-4.8-template-dependencies/README.md)官方无头编辑器六组通过，双美元插值中的别名调用正确选择 Int 和 Any，等长替换实参依赖后拒绝旧结果。未注册文件仅验证只读预览。
 
 2026-12-18 · [窗口监控](../logs/development/stable-4.8-desktop-stop/README.md)修复 GPU 与应用包对前台或指针变化的误判。四条模拟失败已修正，28 次预检未启动子程序。P0-11 真实桌面中止与清理仍待验。

@@ -23,6 +23,8 @@ var _exact_int64_inspector: EditorInspectorPlugin = null
 var _build_panel: Control = null
 
 func _enter_tree() -> void:
+	if OS.get_name() == "macOS":
+		add_tool_menu_item(SOURCE_MENU, _edit_selection)
 	_export_plugin = KotlinExportPlugin.new()
 	add_export_plugin(_export_plugin)
 	_exact_int64_inspector = KotlinExactInt64Inspector.new()
@@ -50,6 +52,9 @@ func show_build_panel() -> void:
 		make_bottom_panel_item_visible(_build_panel)
 
 func _exit_tree() -> void:
+	if OS.get_name() == "macOS":
+		remove_tool_menu_item(SOURCE_MENU)
+	_release_helper()
 	if _exact_int64_inspector != null:
 		remove_inspector_plugin(_exact_int64_inspector)
 		_exact_int64_inspector = null
@@ -62,3 +67,143 @@ func _exit_tree() -> void:
 		remove_control_from_bottom_panel(_build_panel)
 		_build_panel.queue_free()
 		_build_panel = null
+
+# Helpers are source files, not instantiable Kotlin scripts. Never take over a resource path.
+const SOURCE_MENU := "Edit Selected Kotlin Source"
+const SOURCE_LIMIT := 2 * 1024 * 1024
+var _source_window: ConfirmationDialog
+var _source_code: CodeEdit
+var _source_path := ""
+var _source_bytes := PackedByteArray()
+var _source_initial := ""
+var _source_status: Label
+
+func _edit_selection() -> void:
+	var paths := EditorInterface.get_selected_paths()
+	if paths.size() != 1 or not edit_helper_source(paths[0]):
+		push_warning("Select one unregistered project .kt file (UTF-8, up to 2 MiB). Close the current source first.")
+
+func _source_allowed(path: String) -> bool:
+	if OS.get_name() != "macOS" or not path.begins_with("res://") or not path.ends_with(".kt") \
+			or path.simplify_path() != path or path.contains("\\") or not FileAccess.file_exists(path):
+		return false
+	var directory := DirAccess.open("res://")
+	for part in path.trim_prefix("res://").split("/"):
+		if part.is_empty() or part.begins_with(".") or directory.is_link(part):
+			return false
+		if directory.dir_exists(part) and (not directory.get_directories().has(part) or directory.change_dir(part) != OK):
+			return false
+	return directory.get_files().has(path.get_file()) and not ResourceLoader.exists(path) and not ResourceLoader.has_cached(path)
+
+func edit_helper_source(path: String) -> bool:
+	if is_instance_valid(_source_window) or not _source_allowed(path):
+		return false
+	var input := FileAccess.open(path, FileAccess.READ)
+	if input == null or input.get_length() > SOURCE_LIMIT:
+		return false
+	var bytes := input.get_buffer(input.get_length())
+	if bytes.size() != input.get_length() or bytes.has(0):
+		return false
+	var text := bytes.get_string_from_utf8()
+	if text.to_utf8_buffer() != bytes or text.replace("\r\n", "").contains("\r") \
+			or (text.contains("\r\n") and text.replace("\r\n", "").contains("\n")):
+		return false
+	_source_path = path
+	_source_bytes = bytes
+	_source_initial = text.replace("\r\n", "\n")
+	_source_window = ConfirmationDialog.new()
+	_source_window.force_native = false
+	_source_window.title = path
+	_source_window.dialog_hide_on_ok = false
+	_source_window.ok_button_text = "Save"
+	_source_window.cancel_button_text = "Close"
+	var box := VBoxContainer.new()
+	_source_window.add_child(box)
+	_source_status = Label.new()
+	_source_status.text = "Source only. Build and restart to register scripts."
+	box.add_child(_source_status)
+	_source_code = CodeEdit.new()
+	_source_code.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_source_code.gutters_draw_line_numbers = true
+	_source_code.text = _source_initial
+	box.add_child(_source_code)
+	EditorInterface.get_base_control().add_child(_source_window)
+	_source_window.confirmed.connect(_save_helper)
+	_source_window.canceled.connect(_close_helper, CONNECT_DEFERRED)
+	_source_window.popup_centered_clamped(Vector2i(860, 560))
+	_source_code.grab_focus()
+	return true
+
+func _close_helper() -> void:
+	if not is_instance_valid(_source_window):
+		return
+	if _source_code.text != _source_initial:
+		var prompt := ConfirmationDialog.new()
+		prompt.force_native = false
+		prompt.dialog_text = "Discard unsaved Kotlin changes?"
+		prompt.ok_button_text = "Discard"
+		_source_window.add_child(prompt)
+		prompt.confirmed.connect(_release_helper)
+		prompt.canceled.connect(prompt.queue_free)
+		_source_window.popup_centered_clamped(Vector2i(860, 560))
+		prompt.popup_centered()
+	else:
+		_release_helper()
+
+func _release_helper() -> void:
+	if is_instance_valid(_source_window):
+		_source_window.queue_free()
+	_source_window = null
+	_source_code = null
+	_source_status = null
+	_source_path = ""
+	_source_bytes.clear()
+	_source_initial = ""
+
+func _get_unsaved_status(for_scene := "") -> String:
+	if for_scene.is_empty() and is_instance_valid(_source_code) and _source_code.text != _source_initial:
+		return "Unsaved Kotlin source: " + _source_path
+	return ""
+
+func _save_external_data() -> void:
+	if not _get_unsaved_status("").is_empty():
+		_save_helper()
+		if is_instance_valid(_source_code):
+			# A global editor shutdown cannot be cancelled here. Keep the draft
+			# separate from the conflicting project file.
+			var backup := "user://kotlin-draft-" + Crypto.new().generate_random_bytes(16).hex_encode() + ".txt"
+			var file := FileAccess.open(backup, FileAccess.WRITE)
+			if file != null and file.store_string(_source_code.text):
+				file.close()
+				push_warning("Kotlin source not saved. Draft: " + ProjectSettings.globalize_path(backup))
+			else:
+				push_error("Could not preserve unsaved Kotlin draft: " + _source_path)
+
+func _save_helper() -> void:
+	var path := _source_path
+	var text := _source_code.text
+	if _source_bytes.get_string_from_utf8().contains("\r\n"):
+		text = text.replace("\n", "\r\n")
+	var data := text.to_utf8_buffer()
+	_source_status.text = "Cannot save. Check file size, permissions and encoding."
+	const WRITE_BITS := FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_WRITE_GROUP | FileAccess.UNIX_WRITE_OTHER
+	if data.size() > SOURCE_LIMIT or data.has(0) or not _source_allowed(path) \
+			or (FileAccess.get_unix_permissions(path) & WRITE_BITS) == 0:
+		return
+	var temp := path + ".tmp-" + Crypto.new().generate_random_bytes(16).hex_encode()
+	var output := FileAccess.open(temp, FileAccess.WRITE)
+	if output == null:
+		return
+	var written := data.is_empty() or output.store_buffer(data)
+	output.close()
+	if written and FileAccess.get_file_as_bytes(temp) == data and _source_allowed(path) \
+			and FileAccess.set_unix_permissions(temp, FileAccess.get_unix_permissions(path)) == OK:
+		_source_status.text = "Source changed on disk. Copy your edits before reopening."
+		var current := FileAccess.open(path, FileAccess.READ)
+		if current != null and current.get_length() == _source_bytes.size() and current.get_buffer(current.get_length()) == _source_bytes:
+			_source_status.text = "Could not replace source file."
+			if DirAccess.rename_absolute(temp, path) == OK:
+				EditorInterface.get_resource_filesystem().update_file(path)
+				_release_helper()
+				return
+	DirAccess.remove_absolute(temp)
