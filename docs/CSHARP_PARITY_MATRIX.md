@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[泛型内部别名误跳修复](../logs/development/stable-4.8-projection-error/README.md)（2026-12-19）K2 导航拒绝嵌套 out 投影内缺失或循环的别名，保留合法投影及星投影导航。官方无头编辑器 27 组通过。
+
 [跨文件类型别名误跳修复](../logs/development/stable-4.8-alias-error/README.md)（2026-12-19）K2 导航拒绝缺失或循环别名导致的错误实参类型。显式导入与同包声明分别命中 Int 和 Any。官方无头编辑器 23 组通过。
 
 [未保存脚本的泛型重载导航](../logs/development/stable-4.8-diamond/README.md)（2026-12-19）官方无头编辑器 19 组通过。多接口继承下区分 Any 与收窄后的 Int，嵌套形参优先，歧义、私有和缺参不跳转。未覆盖并发写入。

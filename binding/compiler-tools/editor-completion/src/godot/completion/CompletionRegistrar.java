@@ -142,6 +142,7 @@ import org.jetbrains.kotlin.fir.types.FirTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
+import org.jetbrains.kotlin.fir.types.ConeKotlinTypeProjection;
 import org.jetbrains.kotlin.fir.types.ConeDefinitelyNotNullType;
 import org.jetbrains.kotlin.fir.types.ConeIntersectionType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
@@ -1209,17 +1210,39 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         System.out.println("GODOT_K2_STANDARD_LAZY " + source.getStartOffset() + " " + source.getEndOffset());
     }
 
+    private static boolean resolvedArgumentTypes(CheckerContext context, FirFunctionCall call) {
+        var arguments = call.getArgumentList().getArguments();
+        if (arguments.isEmpty()) return true;
+        var pending = new java.util.ArrayDeque<ConeKotlinType>();
+        var seen = new java.util.IdentityHashMap<ConeKotlinType, Boolean>();
+        for (var argument : arguments) {
+            var type = argument.getConeTypeOrNull();
+            if (type == null) return false;
+            pending.add(type);
+        }
+        // Visit both written and expanded parameters. Aliases can introduce nested
+        // errors even when their outer classifier and the recovered call are valid.
+        while (!pending.isEmpty()) {
+            var type = pending.removeLast();
+            if (seen.put(type, Boolean.TRUE) != null) continue;
+            if (type instanceof ConeErrorType || seen.size() > 4096) return false;
+            var expanded = TypeExpansionUtilsKt.fullyExpandedType(context, type);
+            if (expanded != type) pending.add(expanded);
+            for (var projection : type.getTypeArguments()) {
+                // A star has no underlying argument to resolve.
+                if (projection instanceof ConeKotlinTypeProjection typed) pending.add(typed.getType());
+            }
+        }
+        return true;
+    }
+
     private static void reportFunctionLookup(CheckerContext context, FirFunctionCall call) {
         var reference = call.getCalleeReference();
         var symbol = exactLookup(context, reference);
         if (!(symbol instanceof FirNamedFunctionSymbol) && !(symbol instanceof FirConstructorSymbol)) return;
         // A broken alias may be diagnosed only in another source file. FIR recovery
         // still selects the narrowest overload when the argument has an error type.
-        for (var argument : call.getArgumentList().getArguments()) {
-            var type = argument.getConeTypeOrNull();
-            if (type == null || type instanceof ConeErrorType
-                    || TypeExpansionUtilsKt.fullyExpandedType(context, type) instanceof ConeErrorType) return;
-        }
+        if (!resolvedArgumentTypes(context, call)) return;
         if (symbol.getResolvedStatus().isSuspend()) {
             if (!COMPLETE_SOURCE_SCOPE && !SCOPED_EFFECT_LOOKUP) return;
             System.out.println(SUSPEND_CALL_CANDIDATE);

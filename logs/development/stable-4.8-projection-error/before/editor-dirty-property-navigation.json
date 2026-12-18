@@ -1,0 +1,54 @@
+{
+  "passed": false,
+  "headless": true,
+  "records": [
+    {
+      "case": "dirty-projected",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-projected dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-projected.log",
+      "sha256": "f18428277cc77db1604249397489fac11ae8aeb09821e857cfecb7fa781c5868"
+    },
+    {
+      "case": "dirty-star",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-star dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-star.log",
+      "sha256": "f26c2cf47b19b428cee85e797994af57255dbfe1f147a2b448f78ea4a4a39ca4"
+    },
+    {
+      "case": "dirty-inner-error",
+      "passed": false,
+      "engine_exit": 1,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-inner-error dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-inner-error.log",
+      "sha256": "11a4e2b4f26c3da901af9fa680ebcfdda0a39331dfc93767288e507f619bf254"
+    },
+    {
+      "case": "dirty-inner-cycle",
+      "passed": false,
+      "engine_exit": 1,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-inner-cycle dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-inner-cycle.log",
+      "sha256": "045c5f07b34e133cec2f393eef3b1eb8405332c36c34a853d31168e62eae7e7c"
+    }
+  ]
+}
