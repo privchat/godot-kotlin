@@ -176,6 +176,75 @@ func _template_current() -> bool:
 		and _template_editor.editable and _template_editor.get_caret_count() == 1 and not _template_editor.has_selection() \
 		and _template_version(_template_editor) == _template_stamp and Time.get_ticks_msec() < _template_deadline
 
+# Validate only explicitly selected suffixes. Keep newlines outside arguments
+# so a comment cannot splice two different identifier fragments together.
+func _template_chain(tail: String) -> bool:
+	if tail.length() > 4096 or tail.count("\n") >= 64 or "{" in tail or "}" in tail or "$" in tail:
+		return false
+	var shape := ""
+	var stack := ""
+	var quote := ""
+	var block := 0
+	var i := 0
+	while i < tail.length():
+		var c := tail[i]
+		var pair := tail.substr(i, 2)
+		i += 1
+		if block > 0:
+			if pair == "/*" or pair == "*/":
+				block += 1 if pair == "/*" else -1
+				i += 1
+			elif c == "\n" and stack.is_empty():
+				shape += c
+			continue
+		if not quote.is_empty():
+			if c == "\n":
+				return false
+			if c == "\\":
+				i += 1
+			elif c == quote:
+				quote = ""
+			continue
+		if pair == "//":
+			i = tail.find("\n", i)
+			if i < 0:
+				return false
+			continue
+		if pair == "/*":
+			block = 1
+			i += 1
+			if stack.is_empty():
+				shape += " "
+			continue
+		if c == "(" or c == "[":
+			if stack.is_empty():
+				if c != "(" or not ("a" + shape.right(1)).is_valid_identifier():
+					return false
+				shape += "()"
+			stack += ")" if c == "(" else "]"
+		elif c == ")" or c == "]":
+			if not stack.ends_with(c):
+				return false
+			stack = stack.left(-1)
+		elif stack.is_empty():
+			shape += c
+		elif c == '"' or c == "'":
+			quote = c
+		elif c == ";" or c == "`":
+			return false
+	if block or not stack.is_empty() or not quote.is_empty():
+		return false
+	var lines := shape.split("\n")
+	if not ("a" + lines[0].trim_suffix("()").strip_edges()).is_valid_identifier():
+		return false
+	for n in range(1, lines.size()):
+		var part := lines[n].strip_edges()
+		if part.is_empty() and n < lines.size() - 1:
+			continue
+		if not (part.begins_with(".") or part.begins_with("?.")) or not part.trim_prefix("?").trim_prefix(".").trim_suffix("()").is_valid_identifier():
+			return false
+	return lines.size() > 1
+
 func _template_complete(replace_tail := false) -> void:
 	_template_reset()
 	var scripts := EditorInterface.get_script_editor()
@@ -194,13 +263,8 @@ func _template_complete(replace_tail := false) -> void:
 		if last <= row or col <= 0 or end <= 0:
 			return
 		var tail := code.get_selected_text()
-		var parts := tail.split("\n")
-		if parts.size() > 64 or tail.length() > 4096 or (not parts[0].is_empty() and not ("a" + parts[0]).is_valid_identifier()):
+		if not _template_chain(tail):
 			return
-		for i in range(1, parts.size()):
-			var part := parts[i].strip_edges()
-			if not (part.begins_with(".") or part.begins_with("?.")) or not part.trim_prefix("?").trim_prefix(".").is_valid_identifier():
-				return
 		var suffix := code.get_line(last).substr(end, 1)
 		if not suffix.is_empty() and ("a" + suffix).is_valid_identifier():
 			return

@@ -1,8 +1,10 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[模板跨行替换调用和注释](../logs/development/stable-4.8-tail-call/README.md)（2026-12-19）普通标签显式选区支持嵌套实参、下标和注释，错配括号及未闭合块注释保留原文。官方无头编辑器 58 项、双档导出各 65 个场景通过。含花括号或美元符的选区仍拒绝。
+
 [双档 GPU 与交互复核](../logs/development/stable-4.8-drop-refresh/README.md)（2026-12-19）Metal 和 MoltenVK 离屏包与 C# 对照通过 176 张接收区图、440 项纹理检查和 480 次整数及归一化 mip 对照。官方双语无头均复现旧目标误投递，保护仅在本地修正构建验证。原生窗口仍待验。
 
-[跨行替换模板属性尾部](../logs/development/stable-4.8-template-tail/README.md)（2026-12-19）官方 4.8-stable 普通标签可显式选中旧尾部并用 K2 成员替换，支持反向选择、撤销、取消，拒绝跨模板或半截末端名称。五组 54 项通过。带参数调用和注释未覆盖。
+[跨行替换模板属性尾部](../logs/development/stable-4.8-template-tail/README.md)（2026-12-19）官方 4.8-stable 普通标签可显式选中旧尾部并用 K2 成员替换，支持反向选择、撤销、取消，拒绝跨模板或半截末端名称。五组 54 项通过。该批未覆盖带参数调用和注释。
 
 [模板补全列表布局](../logs/development/stable-4.8-template-placement/README.md)（2026-12-19）普通标签按光标行上下空间放置列表，滚出视野后关闭。官方无头编辑器 4 组 43 项通过，原生窗口显示待验。
 

@@ -1,0 +1,118 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "script-tail",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "apply": true,
+          "boundary": true,
+          "broken": true,
+          "call": true,
+          "cancel": true,
+          "changed": true,
+          "comment": true,
+          "parameter": true,
+          "partial": true,
+          "refuse": true,
+          "released": true,
+          "reverse": true,
+          "unclosed": true,
+          "undo": true
+        }
+      ],
+      "log": "editor-source-root-completion-script-tail.log"
+    },
+    {
+      "profile": "script-keys",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "cancel": true,
+          "keyboard": true,
+          "lost_focus": true,
+          "multiline": true,
+          "parameter": true,
+          "pending_cancel": true,
+          "pending_focus": true,
+          "pending_return": true,
+          "placement": true,
+          "released": true
+        }
+      ],
+      "log": "editor-source-root-completion-script-keys.log"
+    },
+    {
+      "profile": "script-template",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "expired": true,
+          "extension_alias": true,
+          "extension_call": true,
+          "old_menu": true,
+          "parameter": true,
+          "released": true,
+          "selection": true,
+          "stale_caret": true,
+          "stale_text": true
+        }
+      ],
+      "log": "editor-source-root-completion-script-template.log"
+    },
+    {
+      "profile": "helper-self",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "braced": true,
+          "closed": true,
+          "confirm": true,
+          "extension_alias": true,
+          "extension_call": true,
+          "external": true,
+          "jump": true,
+          "local": true,
+          "middle": true,
+          "open": true,
+          "parameter": true,
+          "preview": true,
+          "quoted": true,
+          "stale": true,
+          "template": true,
+          "undo": true,
+          "untouched": true
+        }
+      ],
+      "log": "editor-source-root-completion-helper-self.log"
+    },
+    {
+      "profile": "stock",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "direct": true,
+          "parameter": true,
+          "reference": true
+        }
+      ],
+      "log": "editor-source-root-completion-stock.log"
+    }
+  ]
+}
