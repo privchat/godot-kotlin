@@ -9,4 +9,5 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var passed := preload("res://mips.gd").new().run(root, FIXTURE)
-	quit(0 if passed else 1)
+	var extended := preload("res://mips.gd").new().run(root, FIXTURE, true)
+	quit(0 if passed and extended else 1)

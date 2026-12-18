@@ -10,12 +10,7 @@ import tempfile
 from run import DOTNET, sha256, stage, valid_rows
 
 
-def verify_staged(text, rows):
-    staged = [line for line in text.splitlines() if line.startswith("STAGED_MIPS ")]
-    expected = ["STAGED_MIPS " + row.split()[2] + " initial=true updated=true retained=true layer_refused=true"
-                for row in rows]
-    if not expected or staged != expected:
-        raise ValueError("staged mip-chain checks missing or out of order")
+from mip_contract import verify_staged, full_mip_rows
 
 
 def verify(text, enabled, separate=False, original=False, backend="metal", *, archived=True):
@@ -30,7 +25,7 @@ def verify(text, enabled, separate=False, original=False, backend="metal", *, ar
         raise ValueError("unexpected display or rendering device")
     rows = [s for s in lines if s.startswith("TEXTURE_MIPS ")]
     if not enabled:
-        if markers or rows:
+        if markers or rows or any(s.startswith(("FORMAT_", "STAGED_MIPS ", "TEXTURE_MIPS_RESULT ")) for s in lines):
             raise ValueError("unexpected GPU work in control")
         return []
     if len(markers) != 1 or not markers[0].startswith(f"HEADLESS_LOCAL_{backend.upper()} device= Apple "):
@@ -117,9 +112,8 @@ def main():
                 (logs / "runs.json").write_text(json.dumps(results, indent=2) + "\n")
                 p.check_returncode()
                 rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend, archived=False)
-                if enabled and language == "kotlin":
-                    verify_staged(p.stdout, rows)
                 if enabled:
+                    rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin")
                     if reference is None:
                         reference = rows
                     if rows != reference:

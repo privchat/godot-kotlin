@@ -11,19 +11,16 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, prefixed, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
+from macos_passive import FIXTURES, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
+
+from mip_contract import valid_rows, full_mip_rows
+from passive_tooltip_matrix import require_passive_observation
 
 HERE = Path(__file__).resolve().parent
 KOTLIN = "kotlin_texture_mip_readback.kt"
 CSHARP = "TextureMipReadbackReference.cs"
-ARCHIVED_CASES = ("square", "wide", "tall", "thin", "volume", "multi_region", "bc3")
-CASES = ARCHIVED_CASES + ("pixel", "row", "odd_square", "tiled", "bc3_column", "bc3_square")
-CORRECT_BEFORE_FIX = {"square", "pixel", "odd_square", "tiled", "bc3_square"}
-MIP_ROW = re.compile(r"^TEXTURE_MIPS (\w+) bytes=(\d+) sync=true async=(true|false) updated_sync=true "
-                     r"updated_async=(true|false) snapshots=true uint_refused=true rid_freed=true "
-                     r"device_closed=true$")
 RID_LEAK = re.compile(r"\bRIDs? of type .* (?:was|were) leaked\.", re.I)
 
 
@@ -52,24 +49,15 @@ def stage(scratch, resources):
     return projects
 
 
-def valid_rows(traces, original, *, archived=False):
-    matches = [MIP_ROW.fullmatch(trace) for trace in traces]
-    if not all(matches) or tuple(match[1] for match in matches) != (ARCHIVED_CASES if archived else CASES):
-        return False
-    for match in matches:
-        expected = str(not original or match[1] in CORRECT_BEFORE_FIX).lower()
-        if (match[3], match[4]) != (expected, expected):
-            return False
-    return True
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for engine in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + engine, type=Path, required=True)
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe",
-                        help="Use this thread mode on the candidate engine")
+                        help="Use this thread mode on both builds")
     args = parser.parse_args()
+    if os.getenv("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
+        raise SystemExit("Dedicated graphical session required. No engine launched.")
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"before-kotlin": args.before.resolve(), "before-csharp": args.before_mono.resolve(),
@@ -92,7 +80,7 @@ def main():
         home = scratch / "home"
         home.mkdir()
         env = dict(os.environ, HOME=str(home), DOTNET_CLI_HOME=str(home), DOTNET_ROOT=str(DOTNET.parent),
-                   DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+                   DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false",
                    NUGET_PACKAGES=str(scratch / "packages"), **{PASSIVE: "1"})
         code, _, _ = run([DOTNET, "build"], logs / "managed-build.log",
                          cwd=projects["csharp"], env=env, timeout=120)
@@ -119,17 +107,13 @@ def main():
                            "--resolution", "160x90", "--script", "res://probe.gd"]
                 if original:
                     command.extend(("--", "--expect-incorrect-mips"))
-                if not original:
-                    command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
+                command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
                 for attempt in range(3):
                     code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
-                    window = OBSERVATION.search(output)
-                    traces = prefixed(output, "TEXTURE_MIPS ")
-                    expected = f"TEXTURE_MIPS_RESULT passed=true expected_bug={str(original).lower()}"
+                    window = require_passive_observation(output, name)
+                    traces = full_mip_rows(output, original, language == "kotlin")
                     valid = bool(code == 0 and window
                                   and f" - {renderer} - Using Device" in output
-                                  and prefixed(output, "TEXTURE_MIPS_RESULT ") == [expected]
-                                  and valid_rows(traces, original)
                                   and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))
                     passed = valid and window.groups() == ("true", "true")
                     if passed or not valid or attempt == 2:

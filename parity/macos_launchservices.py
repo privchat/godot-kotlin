@@ -14,6 +14,8 @@ import time
 import zipfile
 
 from metadata_shutdown import shutdown_stats
+from mip_contract import full_mip_rows
+from passive_tooltip_matrix import require_passive_observation
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, ROOT, sha256
 
 sys.path.insert(0, str(ROOT))
@@ -156,7 +158,10 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
                  '\t_check(dual, "Metal queue transfer mismatch")\n'
                  '\tvar mips := preload("res://scene/mips.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_texture_mip_readback.kt")\n'
-                 '\t_check(mips, "Async texture readback mismatch")\n')
+                 '\t_check(mips, "Async texture readback mismatch")\n'
+                 '\tvar formats := preload("res://scene/mips.gd").new().run(get_tree().root, '
+                 '"res://scripts/kotlin_texture_mip_readback.kt", true)\n'
+                 '\t_check(formats, "Extended texture readback mismatch")\n')
     mouse.write_text(source.replace(marker, call + marker))
 
 
@@ -217,7 +222,8 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     engine_log = logs / f"{variant}-engine.log"
     gl = method == "gl_compatibility"
     driver = "opengl3" if gl else "metal"
-    command = [watcher, "35", app, "--stdout", stdout, "--stderr", stderr,
+    child_timeout = 90 if compute else 35
+    command = [watcher, str(child_timeout), app, "--stdout", stdout, "--stderr", stderr,
                "--env", f"{PASSIVE}=1", "--env", "GODOT_KOTLIN_PASSIVE_POINTER=1",
                "--env", f"HOME={home}", "--env", f"CFFIXED_USER_HOME={home}", "--env", "GODOT_KOTLIN_PROBE=",
                "--args", "--disable-crash-handler", "--audio-driver", "Dummy", "--log-file", engine_log,
@@ -251,9 +257,9 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if compute or viewport or rebind or gl or media or shortcut:
         command[command.index("--"):command.index("--")] = ["--render-thread", thread]
     quiet = media or shortcut or rebind or os.getenv("GODOT_KOTLIN_WAIT_QUIET") == "1"
-    # The watcher can wait up to 180 seconds before starting the 35-second child.
+    # The watcher can wait up to 180 seconds before starting the child.
     wait_budget = 180 if os.getenv("GODOT_KOTLIN_LONG_QUIET") == "1" else 30
-    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=wait_budget + 50 if quiet else 45,
+    code, observed = run(command, logs / f"{variant}-launcher.log", timeout=child_timeout + (wait_budget + 15 if quiet else 10),
                          env=dict(os.environ, GODOT_KOTLIN_WAIT_QUIET="1") if quiet else None)
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
     marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
@@ -330,7 +336,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
         shutil.copy2(capture, png)
     if result_file.is_file():
         shutil.copy2(result_file, logs / f"{variant}-probe-result.json")
-    observation = OBSERVATION.search(observed)
+    observation = require_passive_observation(observed, variant) if compute else OBSERVATION.search(observed)
     expected_lines = ("PROBE_REQUEST channel=argv scene=mouse_probe", "MOUSE_RESULT failures=0",
                       "PROBE_CLEANUP scene=mouse_probe failures=0")
     window = re.search(r"^MOUSE_WINDOW display=macOS .* focused=false$", output, re.M)
@@ -372,7 +378,13 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     graph_ok = (len(set(graph_frames.values())) == 2
                 and output.splitlines().count("GRAPH_DRAG_TARGET_RESULT passed=true released=true") == 1
                 and "DRAG MISMATCH" not in output)
-    compute_ok = (output.splitlines().count("TEXTURE_MIPS_RESULT passed=true expected_bug=false") == 1
+    mip_rows = []
+    if compute:
+        try:
+            mip_rows = full_mip_rows(output, original=False, kotlin=True)
+        except ValueError as failure:
+            (logs / f"{variant}-mips-error.log").write_text(str(failure) + "\n")
+    compute_ok = (bool(mip_rows)
                   and "Never signaled fence." not in output + diagnostics
                   and "COMPUTE_IDLE cycles=4 released=true active_live=true" in output
                   and [s for s in output.splitlines() if s.startswith("DUAL_DRAW ")] == [
@@ -392,7 +404,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     return {"passed": bool(passed and not changed), "desktop_changed_only": changed, "launcher_exit": code, "window_observation": observation[0] if observation else None,
             "launchservices_window": registered, ("opengl" if gl else "metal"): device[0] if device else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
-            "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
+            "mip_rows": mip_rows, "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
 
 
 def main():
@@ -424,6 +436,8 @@ def main():
     parser.add_argument("--xr-rate-map", type=Path, help="Check native Metal XR rate maps on both render thread modes")
     parser.add_argument("--render-panels", type=Path, help="Check packaged Metal XR maps, decals, surfaces and animation frames")
     args = parser.parse_args()
+    if args.compute_readback and os.getenv("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
+        raise SystemExit("Dedicated graphical session required. No engine launched.")
     panels = {}
     if args.media:
         import media_products

@@ -1,0 +1,82 @@
+"""Shared exact GPU transfer checks for window, package and headless runners."""
+import re
+
+ARCHIVED_CASES = ("square", "wide", "tall", "thin", "volume", "multi_region", "bc3")
+CASES = ARCHIVED_CASES + ("pixel", "row", "odd_square", "tiled", "bc3_column", "bc3_square")
+CORRECT_BEFORE_FIX = {"square", "pixel", "odd_square", "tiled", "bc3_square"}
+MIP_ROW = re.compile(r"^TEXTURE_MIPS (\w+) bytes=(\d+) sync=true async=(true|false) updated_sync=true "
+                     r"updated_async=(true|false) snapshots=true uint_refused=true rid_freed=true "
+                     r"device_closed=true$")
+
+
+def valid_rows(traces, original, *, archived=False):
+    matches = [MIP_ROW.fullmatch(trace) for trace in traces]
+    if not all(matches) or tuple(match[1] for match in matches) != (ARCHIVED_CASES if archived else CASES):
+        return False
+    for match in matches:
+        expected = str(not original or match[1] in CORRECT_BEFORE_FIX).lower()
+        if (match[3], match[4]) != (expected, expected):
+            return False
+    return True
+
+
+def verify_formats(text, fixed=True, *, volumes=False, depth=False, bc=False):
+    lengths = {"R8_UNORM": 87, "R8G8_UNORM": 174, "R8G8B8A8_SRGB": 348,
+               "R16_SFLOAT": 174, "R16G16_SFLOAT": 348, "R16G16B16A16_SFLOAT": 696,
+               "R32_SFLOAT": 348, "R32G32_SFLOAT": 696, "R32G32B32A32_SFLOAT": 1392,
+               "BC3_SRGB_BLOCK": 144}
+    if volumes:
+        # Per-level texel counts for 13x7x5, 6x3x2, 3x1x1 and 1x1x1.
+        lengths.update({"volume_" + name: 495 * (size // 87)
+                        for name, size in lengths.items() if name.endswith("_SFLOAT")})
+    if depth:
+        lengths.update(depth_line=(17 + 8 + 4 + 2 + 1) * 4,
+                       depth_odd=(3 * 5 * 33 + 1 * 2 * 16 + 8 + 4 + 2 + 1) * 8,
+                       depth_cube=(512 + 64 + 8 + 1) * 4)
+    if bc:
+        # 4 + 2 + 1 + 1 + 1 blocks, independently rounded at every level.
+        for family in ("BC1_RGB", "BC1_RGBA", "BC2", "BC4", "BC5", "BC6H", "BC7"):
+            variants = ("UNORM", "SRGB")
+            if family in ("BC4", "BC5"):
+                variants = ("UNORM", "SNORM")
+            elif family == "BC6H":
+                variants = ("UFLOAT", "SFLOAT")
+            for variant in variants:
+                lengths[f"{family}_{variant}_BLOCK"] = 72 if family.startswith(("BC1", "BC4")) else 144
+    flag = str(fixed).lower()
+    expected = [f"FORMAT_MIPS {name} bytes={n} sync=true async={flag} updated_sync=true "
+                f"updated_async={flag} snapshots=true uint_refused=true rid_freed=true device_closed=true"
+                for name, n in lengths.items()]
+    if depth and not fixed:
+        # The cube never shifts width or height to zero, including the last level.
+        cube = list(lengths).index("depth_cube")
+        expected[cube] = expected[cube].replace("async=false", "async=true")
+    expected.append(f"FORMAT_RESULT passed=true expected_bug={str(not fixed).lower()}")
+    if [s for s in text.splitlines() if s.startswith("FORMAT_")] != expected:
+        raise ValueError("Extended texture readback mismatch")
+    return expected[:-1]
+
+
+def verify_staged(text, rows):
+    staged = [line for line in text.splitlines() if line.startswith("STAGED_MIPS ")]
+    expected = ["STAGED_MIPS " + row.split()[2] + " initial=true updated=true retained=true layer_refused=true"
+                for row in rows]
+    if not expected or staged != expected:
+        raise ValueError("staged mip-chain checks missing or out of order")
+
+
+
+def full_mip_rows(text, original, kotlin):
+    lines = text.splitlines()
+    rows = [line for line in lines if line.startswith("TEXTURE_MIPS ")]
+    sizes = [340, 224, 224, 64, 584, 9308, 144, 4, 128, 4980, 350548, 144, 368]
+    verdict = f"TEXTURE_MIPS_RESULT passed=true expected_bug={str(original).lower()}"
+    if (not valid_rows(rows, original) or [row.split()[2] for row in rows] != [f"bytes={n}" for n in sizes]
+            or [line for line in lines if line.startswith("TEXTURE_MIPS_RESULT ")] != [verdict]):
+        raise ValueError("Basic mip readback mismatch")
+    rows += verify_formats(text, not original, volumes=True, depth=True, bc=True)
+    if kotlin:
+        verify_staged(text, rows)
+    elif any(line.startswith("STAGED_MIPS ") for line in lines):
+        raise ValueError("Unexpected Kotlin staged output in managed comparison")
+    return rows
