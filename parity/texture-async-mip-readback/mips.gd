@@ -68,7 +68,7 @@ func _mip_payload(size: Vector3i, levels: int, compressed: bool, seed: int, stri
 	return data
 
 
-func run(root: Window, fixture: String, extended := false) -> bool:
+func run(root: Window, fixture: String, extended := false, custom: Array = []) -> bool:
 	var script := load(fixture) as Script
 	var host := script.new() as Node if script and script.can_instantiate() else null
 	if not host:
@@ -77,7 +77,7 @@ func run(root: Window, fixture: String, extended := false) -> bool:
 	var host_id := host.get_instance_id()
 	var expected_bug := "--expect-incorrect-mips" in OS.get_cmdline_user_args()
 	var passed := true
-	var cases := FORMATS if extended else CASES
+	var cases := custom if not custom.is_empty() else (FORMATS if extended else CASES)
 	for row in cases:
 		var size: Vector3i = row[1]
 		var layers: int = row[2]

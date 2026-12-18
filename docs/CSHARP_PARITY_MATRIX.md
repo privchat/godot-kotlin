@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[2026-12-18 · 整数纹理逐级读回](../logs/development/stable-4.8-integer-mips/README.md) · LocalRenderingDevice.readStagedMipChain 支持 R、RG、RGBA 的 8、16、32 位 UINT 与 SINT。Metal 原始范围算法下双语直接异步读回复现错误，Kotlin 分级路径 72 项正确。Metal、MoltenVK 修正模板双档共 288 项通过。官方窗口仍待验。
+
 [2026-12-18 · 共享子资源存档](../logs/development/stable-4.8-packed-graph/README.md) · 六种打包数组在四条双语文本互载路径通过，目标端分别用文本和二进制保存、清空并重载，空槽和共享关系保留。外层为引擎元数据，C# 释放使用显式 GC，P0-04、07 仍部分对等。
 
 [2026-12-18 · 跨窗口投递](../logs/development/stable-4.8-route-guard/README.md) · 官方双语嵌入窗口各 19 条复验，离屏归档已逐项核对备用接收方及坐标。官方旧目标投递差异仍存在，P0-09、12 原生待验。

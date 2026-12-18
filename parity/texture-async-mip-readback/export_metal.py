@@ -14,6 +14,7 @@ import tempfile
 
 from headless_metal import verify, verify_staged  # Used by archived acceptance checks.
 from mip_contract import full_mip_rows
+from integer import verify as verify_integer
 from tail_pair import verify as verify_pairs, verify_reuse, verify_formats
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
 from macos_passive import ROOT, sha256
@@ -137,6 +138,8 @@ def reference(scratch, args, logs, env):
     here = Path(__file__).resolve().parent
     shutil.copy2(SOURCE / "scripts" / CSHARP, managed / "scripts")
     shutil.copy2(here / "mips.gd", managed)
+    if args.integer:
+        (managed / "integer.gd").write_text((here / "integer.gd").read_text().replace(KOTLIN, CSHARP))
     (managed / "all_textures.gd").write_text((here / "probe.gd").read_text().replace(KOTLIN, CSHARP))
     (managed / "tail_pair.gd").write_text((here / "tail_pair.gd").read_text().replace(KOTLIN, CSHARP))
     env = dict(env, DOTNET_ROOT=str(DOTNET.parent), DOTNET_CLI_HOME=env["HOME"],
@@ -161,6 +164,11 @@ def reference(scratch, args, logs, env):
         if code:
             raise ValueError("managed texture reference failed " + mode)
         traces[mode] += packaged_texture_rows(text, backend, kotlin=False)
+        if args.integer:
+            log = logs / f"integer-cs-{mode}.log"
+            run([mono, "--headless", "--path", managed, "--render-thread", mode,
+                 "--script", "res://integer.gd"], log, env=env)
+            verify_integer(log.read_text(), backend, "csharp")
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
                          logs / ("pending-cs-" + mode + ".log"), env=env)
@@ -203,6 +211,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("debug", "release", "logs", "mono", "official-mono-app"):
         parser.add_argument("--" + key, required=True, type=Path)
+    parser.add_argument("--integer", action="store_true", help="Include array and volume integer mip chains")
     parser.add_argument("--clip-drag", action="store_true", help="Exercise Control virtuals in both packaged GPU modes")
     parser.add_argument("--vulkan-icd", type=Path)
     args = parser.parse_args()
@@ -222,6 +231,15 @@ def main():
                                ("compute-readback", "exit_pending"), ("compute-readback", "dual_draw")):
             shutil.copy2(ROOT / "parity" / folder / (script + ".gd"), scene)
         driver = DRIVER
+        if args.integer:
+            script = Path(__file__).with_name("integer.gd").read_text()
+            script = script.replace("extends SceneTree", "extends Node").replace("_initialize()", "_ready()")
+            script = script.replace("probe.run(root,", "probe.run(get_tree().root,").replace("res://mips.gd", "res://scene/mips.gd")
+            (scene / "integer.gd").write_text(script.replace("quit(", "get_tree().quit("))
+            pending = '\tif "--pending"'
+            driver = driver.replace(pending, '\tif "--integer" in OS.get_cmdline_user_args():\n'
+                                    '\t\tadd_child(preload("res://scene/integer.gd").new())\n'
+                                    '\t\treturn\n' + pending)
         if args.clip_drag:
             folder = ROOT / "parity/clip-hover"
             sys.path.insert(0, str(folder))
@@ -303,14 +321,19 @@ def main():
                     else:
                         check_drag_rows(text, stock=False, kotlin=True, layout=True)
                     print(name, "passed")
-            for case in ("disabled", "safe", "separate", "pending-safe", "pending-separate"):
-                mode = case.removeprefix("pending-")
+            cases = ["disabled", "safe", "separate", "pending-safe", "pending-separate"]
+            if args.integer:
+                cases.extend(["integer-safe", "integer-separate"])
+            for case in cases:
+                mode = case.removeprefix("pending-").removeprefix("integer-")
                 key = variant + "-" + case
                 cmd = [dev.product_executable(app), "--headless", "--quit-after", "600"]
                 if mode != "disabled":
                     cmd += ["--render-thread", mode]
                 if case.startswith("pending-"):
                     cmd += ["--", "--pending"]
+                if case.startswith("integer-"):
+                    cmd += ["--", "--integer"]
                 code, text = run(cmd, logs / (key + ".log"),
                                  env=dict(env, DYLD_PRINT_LIBRARIES="1", GODOT_KOTLIN_HEADLESS_METAL=str(int(mode != "disabled" and backend == "metal")),
                                           GODOT_KOTLIN_HEADLESS_VULKAN=str(int(mode != "disabled" and backend == "vulkan"))))
@@ -322,6 +345,12 @@ def main():
                     raise ValueError(key)
                 if case.startswith("pending-"):
                     print(key, pending_rows(text, variant, backend))
+                    continue
+                if case.startswith("integer-"):
+                    verify_integer(text, backend, "kotlin")
+                    if f"PACKAGED mode={variant}" not in text:
+                        raise ValueError(key)
+                    print(key, "passed")
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":

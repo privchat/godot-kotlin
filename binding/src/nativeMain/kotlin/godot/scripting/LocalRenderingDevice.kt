@@ -45,7 +45,8 @@ class LocalRenderingDevice private constructor(
     }
 
     /**
-     * Snapshot one UNORM8, floating-point, sRGB or BC1–BC7 layer in mip order. Call on an idle local device with
+     * Snapshot one UNORM8, integer (R/RG/RGBA, 8/16/32-bit signed or unsigned), floating-point, sRGB
+     * or BC1–BC7 layer in mip order. Call on an idle local device with
      * exclusive access. This submits the device queue and blocks until sync returns.
      * Each copy has only level zero, avoiding 4.8's async tail-mip extent calculation.
      * The source RID remains owned by the caller.
@@ -79,15 +80,33 @@ class LocalRenderingDevice private constructor(
                 else -> null
             }
             val bytesPerBlock = compressedBlockBytes ?: when (fmt.format) {
+                RenderingDevice.DataFormat.R8_UINT,
+                RenderingDevice.DataFormat.R8_SINT,
                 RenderingDevice.DataFormat.R8_UNORM -> 1L
+                RenderingDevice.DataFormat.R8G8_UINT,
+                RenderingDevice.DataFormat.R8G8_SINT,
+                RenderingDevice.DataFormat.R16_UINT,
+                RenderingDevice.DataFormat.R16_SINT,
                 RenderingDevice.DataFormat.R8G8_UNORM,
                 RenderingDevice.DataFormat.R16_SFLOAT -> 2L
+                RenderingDevice.DataFormat.R8G8B8A8_UINT,
+                RenderingDevice.DataFormat.R8G8B8A8_SINT,
+                RenderingDevice.DataFormat.R16G16_UINT,
+                RenderingDevice.DataFormat.R16G16_SINT,
+                RenderingDevice.DataFormat.R32_UINT,
+                RenderingDevice.DataFormat.R32_SINT,
                 RenderingDevice.DataFormat.R8G8B8A8_UNORM,
                 RenderingDevice.DataFormat.R8G8B8A8_SRGB,
                 RenderingDevice.DataFormat.R16G16_SFLOAT,
                 RenderingDevice.DataFormat.R32_SFLOAT -> 4L
+                RenderingDevice.DataFormat.R16G16B16A16_UINT,
+                RenderingDevice.DataFormat.R16G16B16A16_SINT,
+                RenderingDevice.DataFormat.R32G32_UINT,
+                RenderingDevice.DataFormat.R32G32_SINT,
                 RenderingDevice.DataFormat.R16G16B16A16_SFLOAT,
                 RenderingDevice.DataFormat.R32G32_SFLOAT -> 8L
+                RenderingDevice.DataFormat.R32G32B32A32_UINT,
+                RenderingDevice.DataFormat.R32G32B32A32_SINT,
                 RenderingDevice.DataFormat.R32G32B32A32_SFLOAT -> 16L
                 else -> throw IllegalArgumentException("Unsupported staged readback format")
             }

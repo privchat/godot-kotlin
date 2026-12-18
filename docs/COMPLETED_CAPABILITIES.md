@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[2026-12-18 · 整数纹理逐级读回](../logs/development/stable-4.8-integer-mips/README.md) · LocalRenderingDevice.readStagedMipChain 支持 R、RG、RGBA 的 8、16、32 位 UINT 与 SINT。Metal 原始范围算法下双语直接异步读回复现错误，Kotlin 分级路径 72 项正确。Metal、MoltenVK 修正模板双档共 288 项通过。官方窗口仍待验。
+
 [2026-12-18 · 共享子资源存档](../logs/development/stable-4.8-packed-graph/README.md) · 六种打包数组在四条双语文本互载路径通过，目标端分别用文本和二进制保存、清空并重载，空槽和共享关系保留。外层为引擎元数据，C# 释放使用显式 GC，P0-04、07 仍部分对等。
 
 [2026-12-18 · 持久信号互载](../logs/development/stable-4.8-signal-transfer/README.md) · 官方 4.8-stable 双语保存与加载四种组合通过，覆盖同步、延迟、单次、延迟单次、断开、实例隔离和退出后重新进入。跨语言需映射脚本路径，反射元数据和连接记录仍有差异，P0-07 保留。
