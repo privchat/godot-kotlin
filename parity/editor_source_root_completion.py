@@ -15,6 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
+    "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
@@ -357,6 +358,59 @@ func _helper_self(editor: CodeEdit, results: Dictionary) -> void:
 	await _frames(5)
 	results["closed"] = not is_instance_valid(code)
 
+func _template_press(editor: CodeEdit, key: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = down
+		editor.get_viewport().push_input(event, true)
+	await _frames(3)
+
+func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
+	var plugin = Engine.get_meta("godot_kotlin_plugin")
+	EditorInterface.set_main_screen_editor("Script")
+	await _frames(5)
+	for action in ["keyboard", "cancel", "lost_focus", "multiline"]:
+		var draft := "package game\nclass Actor(val playerName: String, val playerRank: Int)\n"
+		var row := 2
+		if action == "multiline":
+			draft += 'fun inspect(actor: Actor?) = \"\"\"🧪 ${\n actor\n ?.playerJunk ?: 0\n} tail\"\"\"\n'
+			row = 4
+		else:
+			draft += 'fun inspect(actor: Actor) = "🧪 ${actor.playerJunk} tail"\n'
+		editor.text = draft
+		editor.set_caret_line(row)
+		var column := editor.get_line(row).find("Junk")
+		editor.set_caret_column(column)
+		editor.grab_focus()
+		await _frames(2)
+		plugin._template_complete()
+		results[action] = false
+		if await _until(func(): return is_instance_valid(plugin._template_choices), 18000):
+			var choices := plugin._template_choices as ItemList
+			await _frames(3)
+			var valid := choices.has_focus() and choices.item_count == 2 and choices.get_item_text(0) == "playerName" and choices.get_item_text(1) == "playerRank"
+			if action == "cancel":
+				await _template_press(editor, KEY_ESCAPE)
+				results[action] = valid and editor.has_focus() and editor.text == draft and editor.get_caret_column() == column
+			elif action == "lost_focus":
+				editor.grab_focus()
+				await _frames(3)
+				results[action] = valid and plugin._template_choices == null and editor.text == draft
+			else:
+				await _template_press(editor, KEY_DOWN)
+				var moved := is_instance_valid(choices) and choices.is_selected(1)
+				await _template_press(editor, KEY_ENTER)
+				var exact := editor.text == draft.replace("playerJunk", "playerRank")
+				print("KEYS moved=", moved, " exact=", exact, " focus=", editor.has_focus())
+				if exact:
+					editor.undo()
+				results[action] = valid and moved and exact and editor.has_focus() and editor.text == draft
+			print("KEYS ", action, " valid=", valid, " focus=", editor.has_focus(), " closed=", plugin._template_choices == null)
+		plugin._template_reset()
+		await _frames(3)
+	results["released"] = not editor.has_meta("godot_kotlin_template_request") and not editor.has_meta("godot_kotlin_template_answer")
+
 func _script_template(editor: CodeEdit, results: Dictionary) -> void:
 	var plugin = Engine.get_meta("godot_kotlin_plugin")
 	for item in [["extension_call", "String", ".", "descri", "()", "describePlayer"],
@@ -429,6 +483,8 @@ func _run() -> void:
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
 	if profile == "helper-budget":
 		await _helper_budget(editor, results)
+	if profile == "script-keys":
+		await _script_keys(editor, results)
 	if profile == "script-template":
 		await _script_template(editor, results)
 	if profile == "helper-self":
@@ -514,7 +570,7 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
-            if profile in ("helper-pair", "helper-self", "helper-budget", "script-template"):
+            if profile in ("helper-pair", "helper-self", "helper-budget", "script-template", "script-keys"):
                 cfg = project / "project.godot"
                 cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
                 (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")

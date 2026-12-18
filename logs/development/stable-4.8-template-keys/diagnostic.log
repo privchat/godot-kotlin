@@ -1,0 +1,7 @@
+KEYS moved=false exact=false focus=false
+KEYS keyboard valid=true focus=false closed=true
+KEYS cancel valid=true focus=true closed=true
+KEYS lost_focus valid=true focus=true closed=true
+KEYS moved=false exact=false focus=false
+KEYS multiline valid=true focus=false closed=true
+SOURCE_ROOT_COMPLETION {"alias":true,"cancel":true,"keyboard":false,"lost_focus":true,"multiline":false,"parameter":true,"released":true}

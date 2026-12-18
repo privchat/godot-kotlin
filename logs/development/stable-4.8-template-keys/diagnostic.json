@@ -1,0 +1,23 @@
+{
+  "passed": false,
+  "records": [
+    {
+      "profile": "script-keys",
+      "passed": false,
+      "editor_exit": 1,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "cancel": true,
+          "keyboard": false,
+          "lost_focus": true,
+          "multiline": false,
+          "parameter": true,
+          "released": true
+        }
+      ],
+      "log": "editor-source-root-completion-script-keys.log"
+    }
+  ]
+}

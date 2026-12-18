@@ -205,7 +205,6 @@ func _process(_delta: float) -> void:
 	choices.size = Vector2(300, mini(200, choices.item_count * 30 + 16)).min(_template_editor.size)
 	choices.position = (_template_editor.get_caret_draw_pos() + Vector2(0, 6)).clamp(Vector2.ZERO, _template_editor.size - choices.size)
 	choices.item_activated.connect(_template_apply.bind(choices))
-	choices.gui_input.connect(_template_key.bind(choices))
 	choices.focus_exited.connect(_template_dismiss.bind(choices.get_instance_id()), CONNECT_DEFERRED)
 	choices.select(0)
 	choices.grab_focus()
@@ -214,10 +213,28 @@ func _template_dismiss(menu_id: int) -> void:
 	if is_instance_valid(_template_choices) and _template_choices.get_instance_id() == menu_id:
 		_template_reset()
 
-func _template_key(event: InputEvent, choices: ItemList) -> void:
-	if choices == _template_choices and event.is_action_pressed("ui_cancel"):
-		_template_choices.accept_event()
+func _input(event: InputEvent) -> void:
+	var choices := _template_choices
+	if not is_instance_valid(choices) or not choices.has_focus() or not event is InputEventKey or not event.pressed:
+		return
+	var step := int(event.is_action_pressed("ui_down", true)) - int(event.is_action_pressed("ui_up", true))
+	if step == 0 and not event.is_action_pressed("ui_accept") and not event.is_action_pressed("ui_cancel"):
+		return
+	choices.get_viewport().set_input_as_handled()
+	if not _template_current():
 		_template_reset()
+		return
+	var selected := choices.get_selected_items()
+	var index := selected[0] if not selected.is_empty() else 0
+	if step != 0:
+		choices.select(clampi(index + step, 0, choices.item_count - 1))
+		choices.ensure_current_is_visible()
+	elif event.is_action_pressed("ui_cancel"):
+		var editor := _template_editor
+		_template_reset()
+		editor.grab_focus()
+	else:
+		_template_apply(index, choices)
 
 func _template_apply(index: int, choices: ItemList) -> void:
 	if choices != _template_choices:

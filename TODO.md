@@ -2,7 +2,15 @@
 
 更新于 2026-12-19。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**还剩 13 项，其中 7 项有本地开发缺口，4 项待独立桌面验收，2 项待发布权限。** [P0-03 reified 下标](logs/development/stable-4.8-reified-index/README.md)两种编译失败样例已通过 480 个停点，调试器其他缺口仍保留。下方按整项统计，测试用例数不代表完成百分比。
+**还剩 13 项，其中 7 项有本地开发缺口，4 项待独立桌面验收，2 项待发布权限。** 按工作流统计，子项通过后只缩小对应缺口。
+
+**12 月 19 日最新进度**
+
+| 工作流 | 已通过 | 仍需验证或实现 |
+|---|---|---|
+| P0-01 / 11 编辑器 | [普通标签模板补全](logs/development/stable-4.8-script-template/README.md)及[方向键、确认、取消与焦点恢复](logs/development/stable-4.8-template-keys/README.md)已通过无头验证 | 复杂接收者、跨行替换、独立桌面菜单与实体键鼠 |
+| P0-03 调试 | [reified 下标](logs/development/stable-4.8-reified-index/README.md)两种编译失败样例修复后通过 480 个停点 | 嵌套内联单步、工作线程求值和跨语言帧排序 |
+| P0-12 GPU | [Metal 与 MoltenVK 离屏对照](logs/development/stable-4.8-index-budgets/README.md)通过 | 原生窗口呈现和交互仍需独立桌面 |
 
 **P0 工作流分组**（按开发影响排序）
 
