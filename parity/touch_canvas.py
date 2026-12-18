@@ -8,7 +8,8 @@ import shutil
 import tempfile
 
 from PIL import Image
-from passive_tooltip_matrix import DOTNET, LOCK, ROOT, run, sha256, stage
+from passive_tooltip_matrix import frame_matches, DOTNET, LOCK, ROOT, run, sha256, stage
+import graph_guard_frames as guard_frames
 from mouse_canvas import prepare_mouse, mouse_trace
 from touch_pixels import check, PAIR, RESIZE
 from verify_interaction_matrix import expected
@@ -105,12 +106,7 @@ def main():
                    GODOT_KOTLIN_OFFSCREEN_CANVAS="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false")
         runs = {}
         if args.guard:
-            actions = ("valid", "removed", "disabled", "replaced", "recovered", "reverse",
-                       "reverse_removed", "remount_disabled", "detach", "final")
-            valid = ("valid", "recovered", "reverse", "final")
-            guard_frames = [a + suffix for a in actions for suffix in ("-snap", "-held", "-end")
-                            if (a, suffix) != ("remount_disabled", "-held")]
-            cases = [("graph-drag-targets", "GRAPH_STOCK", guard_frames)]
+            cases = [("graph-drag-targets", "GRAPH_STOCK", [Path(f).stem for f in guard_frames.GROUPS])]
         elif args.mouse:
             cases = [("mouse", "MOUSE_", ("drop",))]
         elif args.graph:
@@ -129,12 +125,7 @@ def main():
             reference = None
             if args.guard:
                 mode = "--guard"
-                trace = []
-                for action in actions:
-                    origin = "Target:0:false" if action.startswith("reverse") else "Source:0:true"
-                    connect = ",connect:Source:0→Target:0" if action in valid else ""
-                    trace.append(f"GRAPH_STOCK {action} start:{origin}{connect},end")
-                trace.append("GRAPH_STOCK passed=true")
+                trace = guard_frames.trace()
             elif args.mouse:
                 trace, mode = None, "--mouse"
             elif args.graph:
@@ -174,18 +165,15 @@ def main():
                                 if marker == "GRAPH_DRAG_TARGET":
                                     check_drag(image, step)
                                 elif args.guard:
-                                    if step.endswith("-snap") or (step.endswith("-held") and step[:-5] in valid):
-                                        check_drag(image, "snapped")
-                                    else:
-                                        pixels = image.convert("RGB").load()
-                                        if image.size != (468, 250) or any(pixels[x, y] != pixels[200, 20]
-                                                for x in range(136, 328) for y in range(104, 115)):
-                                            raise RuntimeError("residual wire: " + step)
+                                    guard_frames.check_frame(image, path.name)
                                 elif not args.graph and not args.mouse:
                                     check(image, marker, step, not (args.stock_control or args.stock_resize), False)
                             frames[step] = sha256(path)
                         if marker == "GRAPH_DRAG_TARGET" and len(set(frames.values())) != 2:
                             raise RuntimeError("target removal did not change image")
+                        if args.guard and not frame_matches({k + ".png": v for k, v in frames.items()},
+                                                           set(guard_frames.GROUPS), guard_frames.GROUPS):
+                            raise RuntimeError("inconsistent GraphEdit frame groups " + key)
                         if reference is not None and frames != reference:
                             raise RuntimeError("frame mismatch " + key)
                         reference = frames

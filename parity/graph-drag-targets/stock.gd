@@ -7,7 +7,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	root.size = Vector2i(480, 260)
+	var native := DisplayServer.get_name() != "headless"
+	if native:
+		if OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1" or OS.get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") != "1":
+			quit(1)
+			return
+	else:
+		root.size = Vector2i(480, 260)
 	var harness := preload("res://drag.gd").new()
 	harness.root = root
 	harness.output = OS.get_environment("GRAPH_STOCK_LOGS")
@@ -21,7 +27,7 @@ func _run() -> void:
 	root.add_child(graph)
 	var source := harness._add_node(graph, "Source", Vector2(24, 55))
 	var target := harness._add_node(graph, "Target", Vector2(340, 55))
-	var guarded := "--guard" in OS.get_cmdline_user_args()
+	var guarded := native or "--guard" in OS.get_cmdline_user_args()
 	var guard := preload("res://drag_guard.gd").new()
 	if guarded:
 		graph.add_child(guard)
@@ -74,9 +80,14 @@ func _run() -> void:
 		elif step in ["disabled", "remount_disabled"]:
 			target.set_slot(0, true, 1, Color.BLUE, true, 1, Color.BLUE)
 		await harness._settle()
+	var ids := [guard.get_instance_id(), graph.get_instance_id(), fixture.get_instance_id()]
 	guard.free()
 	graph.free()
 	fixture.free()
 	await process_frame
+	var released := ids.all(func(id): return not is_instance_id_valid(id))
+	passed = passed and released
 	print("GRAPH_STOCK passed=", passed)
+	if native:
+		print("GRAPH_STOCK_RESULT passed=", passed, " released=", released)
 	quit(0 if passed else 1)
