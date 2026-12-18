@@ -73,6 +73,9 @@ def references(directory, scene="rebind_probe"):
                         raise ValueError(f"Unexpected {backend} format: {image.mode}")
                     if image.size != (480, 260):
                         raise ValueError("Unexpected reference canvas")
+                    if marker in ("TOUCH_PAIR", "RESIZE_UI"):
+                        from touch_pixels import check
+                        check(image, marker, step, mapped, backend == "gl_compatibility")
                     # The exported project is larger, with the same 1:1 top-left layout.
                     canvas = Image.new(mode, (960, 540), image.getpixel((479, 259)))
                     canvas.paste(image)

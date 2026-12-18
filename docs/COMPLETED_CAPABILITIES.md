@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[触控画面逐像素复核](../logs/development/stable-4.8-touch-raster/README.md)（2026-12-19）208 张历史窗口图通过 216 次布局检查，648 个单像素错误均拒绝。新映射组实跑待验。
+
 [触控映射窗口验收入口](../logs/development/stable-4.8-touch-window-route/README.md)（2026-12-19）双语驱动与导出链已支持映射参数。16 次无头复跑与 15 项窗口保护测试通过。独立桌面实跑待验。
 
 [触控映射双档导出](../logs/development/stable-4.8-touch-exports/README.md)（2026-12-19）官方 4.8-stable 模板导出 Kotlin/Native 应用，八次包内无头运行与官方 C# 归档一致。两档默认边缘命中 2/5，适配后 5/5。原生窗口待验。

@@ -200,6 +200,12 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                               and errors == expected_errors
                               and traces == [*expected, f"{marker}_RESULT passed=true released=true"]
                               and frame_matches(images, frames, None if original else frame_groups))
+                if valid and marker in ("TOUCH_PAIR", "RESIZE_UI"):
+                    from PIL import Image
+                    from touch_pixels import check
+                    for file in frames:
+                        with Image.open(output_folder / file) as image:
+                            check(image, marker, Path(file).stem, mapped_touch, gl)
                 if valid and native_check:
                     native_check(output, output_folder, kotlin=language == "kotlin")
                 passed = valid and window.groups() == ("true", "true")
