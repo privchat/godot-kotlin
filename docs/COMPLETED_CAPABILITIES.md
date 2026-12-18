@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[场景迁移预检](../parity/scene-transfer/README.md) · 官方双语 4 次保存、8 次重载与 9 次预检确认普通场景保留资源和节点别名。C# 非法枚举及非空数组中的空槽会在 Kotlin 重载时丢失，预检可提前拒绝。[证据与限制](../logs/development/stable-4.8-scene-transfer/README.md)。
+
 [Control 拖放与布局变化](../logs/development/stable-4.8-drag-layout/README.md) · Kotlin 与 C# 均复现官方版在移出命中区域、忽略鼠标或窗口缩窄后向旧目标投递。可选修正构建取消失效投递，保留自定义命中和恢复接收。双档 120 项无头验证通过，原生窗口仍待验。
 
 [三维纹理的深度轴读回](../logs/development/stable-4.8-depth/README.md) · 原始范围算法在 1×1×17 和 3×5×33 的直接异步读回出现差异，8×8×8 正常。Kotlin 逐级路径通过。修正模板在 Metal 与 MoltenVK 上共通过 72 个三维纹理用例，官方窗口待验。

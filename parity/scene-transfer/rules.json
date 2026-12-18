@@ -1,0 +1,4 @@
+{
+  "Stats": {"lives": "int32", "stance": [0, 1, 2]},
+  "Slots": {"strictLooks": "nonnull_slots", "strictSquad": "nonnull_slots"}
+}
