@@ -15,7 +15,7 @@ from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
 from macos_passive import FIXTURES, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
-from mip_contract import check_all_cube_faces, check_readback_threads, valid_rows, full_mip_rows, verify_transfers
+from mip_contract import check_window_engines, check_window_pairs, check_all_cube_faces, check_readback_threads, valid_rows, full_mip_rows, verify_transfers
 from macos_passive import require_dedicated_desktop, require_passive_observation
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +62,7 @@ def main():
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"before-kotlin": args.before.resolve(), "before-csharp": args.before_mono.resolve(),
                 "after-kotlin": args.after.resolve(), "after-csharp": args.after_mono.resolve()}
+    initial = check_window_engines({name: sha256(binary) for name, binary in binaries.items()})
     release = LOCK["godot_release"].replace("-", ".")
     for name, binary in binaries.items():
         suffix = "mono.kotlin_passive" if name.endswith("csharp") else "kotlin_passive"
@@ -128,8 +129,13 @@ def main():
     report = {"passed": passed, "render_thread": args.render_thread, "same_traces": matched, "engine_commit": LOCK["engine_commit"],
               "binaries": {name: sha256(binary) for name, binary in binaries.items()},
               "kotlin_dylib_sha256": binding_hash, "runs": runs}
+    try:
+        check_window_engines(report["binaries"], initial)
+        check_window_pairs(runs)
+    except ValueError as error:
+        report.update(passed=False, failure=str(error))
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
-    return int(not passed)
+    return int(not report["passed"])
 
 
 if __name__ == "__main__":

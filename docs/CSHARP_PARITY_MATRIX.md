@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[Metal 窗口验收工具](../logs/development/stable-4.8-window-engines/README.md)（2026-12-19）增加运行前后与跨线程模式的引擎摘要比对，独立核对修复前后两语言各 106 行。离屏归档回放拒绝 92 个反例，原生窗口仍待验。
+
 [泛型内联下标写回](../logs/development/stable-4.8-generic-index/README.md)（2026-12-19）已验证普通、泛型和 reified set 的调用者快照。官方 4.8-stable 远程调试 90 组、720 个停点通过，双档各 65 个场景通过。无插件编译反例保留。
 
 [reified get 复合写回](../logs/development/stable-4.8-reified-index/README.md)（2026-12-19）已在脚本编译插件中补齐可证明的标量下标类型。读取端及读写双端两种声明、60 组远程调试、480 个停点通过。官方 4.8-stable 双档各 65 个场景通过。嵌套泛型和可空下标未覆盖。

@@ -176,3 +176,28 @@ def check_all_cube_faces(text):
     if rows != expected:
         raise ValueError(("Compressed cube readback mismatch", rows))
     return plain + rows
+
+
+def check_window_engines(hashes, baseline=None):
+    """Pin each side of the Metal comparison across the entire window run."""
+    keys = {f"{phase}-{lang}" for phase in ("before", "after") for lang in ("kotlin", "csharp")}
+    if (not isinstance(hashes, dict) or hashes.keys() != keys or
+            any(not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes.values()) or
+            len(set(hashes.values())) != len(keys)):
+        raise ValueError("Expected distinct control and candidate Metal ordinary and Mono binaries")
+    if baseline is not None and hashes != baseline:
+        raise ValueError("Metal engine binaries changed during verification")
+    return hashes.copy()
+
+
+def check_window_pairs(runs):
+    """Require the full two-language comparison, including the original failure."""
+    keys = {f"{phase}-{lang}-{method}" for phase in ("before", "after")
+            for lang in ("kotlin", "csharp") for method in ("mobile", "forward_plus")}
+    if runs.keys() != keys or any(r["passed"] is not True or r["exit"] != 0 for r in runs.values()):
+        raise ValueError("Missing or failed Metal window run")
+    for phase in ("before", "after"):
+        for method in ("mobile", "forward_plus"):
+            left, right = (runs[f"{phase}-{lang}-{method}"]["trace"] for lang in ("kotlin", "csharp"))
+            if not isinstance(left, list) or len(left) != 106 or left != right:
+                raise ValueError(f"Metal mip comparison failed for {phase} {method}")

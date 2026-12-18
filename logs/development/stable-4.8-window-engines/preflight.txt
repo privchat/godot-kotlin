@@ -1,0 +1,4 @@
+console_sessions 1
+dedicated=unset
+     0 valid identities found
+gh_status=1

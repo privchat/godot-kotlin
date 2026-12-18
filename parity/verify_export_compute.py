@@ -8,7 +8,7 @@ import re
 from verify_interactions import digest, require
 from macos_launchservices import check_bundle_receipt, bundle_output
 from macos_passive import passive_observation
-from mip_contract import check_all_cube_faces, check_readback_threads, full_mip_rows, verify_transfers
+from mip_contract import check_window_engines, check_window_pairs, check_all_cube_faces, check_readback_threads, full_mip_rows, verify_transfers
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
@@ -55,9 +55,13 @@ def verify(directory):
     require(before["engine_commit"] == COMMIT, "control")
     proof = {}
     packs = set()
+    engines = None
     for mode in ("safe", "separate"):
         compute = read_report(directory / f"compute-{mode}")
         mips = read_report(directory / f"mips-{mode}")
+        engines = check_window_engines(mips["binaries"], engines)
+        check_window_pairs(mips["runs"])
+        require(mips["same_traces"] is True, mode)
         folder = directory / f"apps-{mode}"
         apps = read_report(folder)
         require(compute["engine_commit"] == mips["engine_commit"] == COMMIT, mode)
