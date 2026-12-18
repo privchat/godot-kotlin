@@ -14,7 +14,11 @@ static func _format(width: int, height: int, levels: int) -> RDTextureFormat:
 
 func _run() -> void:
 	run_pairs(root)
-	quit()
+	if "--pairs-only" in OS.get_cmdline_user_args():
+		quit()
+		return
+	var passed: bool = load("res://mips.gd").new().run(root, "res://scripts/kotlin_texture_mip_readback.kt", true)
+	quit(0 if passed else 1)
 
 static func run_pairs(parent: Window) -> void:
 	var host: Node = load("res://scripts/kotlin_texture_mip_readback.kt").new()

@@ -22,7 +22,7 @@ def bench(engine, library, log):
         (project / "probe.gd").write_text(probe)
         start = time.monotonic()
         run = subprocess.run([engine, "--headless", "--path", project, "--render-thread", "safe",
-                              "--script", "res://probe.gd"], env=dict(os.environ, GODOT_KOTLIN_HEADLESS_METAL="1"),
+                              "--script", "res://probe.gd", "--", "--pairs-only"], env=dict(os.environ, GODOT_KOTLIN_HEADLESS_METAL="1"),
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=720)
         elapsed = time.monotonic() - start
         log.write_text(run.stdout + f"exit={run.returncode} seconds={elapsed:.3f} engine={sha256(engine)} library={sha256(library)}\n")

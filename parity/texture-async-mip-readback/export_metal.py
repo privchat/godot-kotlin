@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 from headless_metal import verify, verify_staged
-from tail_pair import verify as verify_pairs, verify_reuse
+from tail_pair import verify as verify_pairs, verify_reuse, verify_formats
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
 from macos_passive import ROOT, sha256
 
@@ -41,10 +41,11 @@ func _check_gpu() -> void:
 		return
 	preload("res://scene/tail_pair.gd").run_pairs(root)
 	var mips := preload("res://scene/mips.gd").new().run(root, "res://scripts/kotlin_texture_mip_readback.kt")
+	var formats := preload("res://scene/mips.gd").new().run(root, "res://scripts/kotlin_texture_mip_readback.kt", true)
 	var compute := preload("res://scene/compute.gd").new().run(root, target)
 	var draw := preload("res://scene/dual_draw.gd").new().run(root, load(target))
 	print("PACKAGED mips=", mips, " compute=", compute, " draw=", draw)
-	get_tree().quit(0 if mips and compute and draw else 1)
+	get_tree().quit(0 if formats and mips and compute and draw else 1)
 '''
 
 
@@ -240,8 +241,8 @@ def main():
                 if mode != "disabled":
                     verify_pairs(text, True, backend)
                     verify_reuse(text, True)
-                    verify_staged(text, checked)
-                elif any(line.startswith(("PAIR ", "REUSE ")) for line in text.splitlines()):
+                    verify_staged(text, checked + verify_formats(text))
+                elif any(line.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for line in text.splitlines()):
                     raise ValueError("unexpected tail transfers with disabled device")
                 print(key, len(checked))
                 if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) != traces[mode]:

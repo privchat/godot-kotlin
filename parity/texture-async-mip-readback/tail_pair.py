@@ -25,6 +25,21 @@ def verify_reuse(text, fixed):
     return rows[0]
 
 
+def verify_formats(text, fixed=True):
+    lengths = {"R8_UNORM": 87, "R8G8_UNORM": 174, "R8G8B8A8_SRGB": 348,
+               "R16_SFLOAT": 174, "R16G16_SFLOAT": 348, "R16G16B16A16_SFLOAT": 696,
+               "R32_SFLOAT": 348, "R32G32_SFLOAT": 696, "R32G32B32A32_SFLOAT": 1392,
+               "BC3_SRGB_BLOCK": 144}
+    flag = str(fixed).lower()
+    expected = [f"FORMAT_MIPS {name} bytes={n} sync=true async={flag} updated_sync=true "
+                f"updated_async={flag} snapshots=true uint_refused=true rid_freed=true device_closed=true"
+                for name, n in lengths.items()]
+    expected.append(f"FORMAT_RESULT passed=true expected_bug={str(not fixed).lower()}")
+    if [s for s in text.splitlines() if s.startswith("FORMAT_")] != expected:
+        raise ValueError("Extended texture readback mismatch")
+    return expected[:-1]
+
+
 def main(build, app, logs):
     logs.mkdir(parents=True, exist_ok=True)
     resources = app / "Contents/Resources/GodotSharp"
@@ -51,12 +66,17 @@ def main(build, app, logs):
                 for mode in ("safe", "separate"):
                     name = f"{lang}-{variant}-{mode}"
                     p = subprocess.run([engine, "--headless", "--quit-after", "120", "--render-thread", mode, "--path", project,
-                                        "--script", "res://probe.gd"], env=env, stdout=subprocess.PIPE,
+                                        "--script", "res://probe.gd", "--", *(["--expect-incorrect-mips"] if variant == "before" else [])],
+                                       env=env, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, timeout=720, text=True)
                     (logs / (name + ".log")).write_text(p.stdout + f"engine={sha256(engine)} exit={p.returncode}\n")
                     p.check_returncode()
                     verify(p.stdout, variant == "after")
                     verify_reuse(p.stdout, variant == "after")
+                    formats = verify_formats(p.stdout, variant == "after")
+                    if lang == "kotlin":
+                        from headless_metal import verify_staged
+                        verify_staged(p.stdout, formats)
                     print(name, "passed")
 
 

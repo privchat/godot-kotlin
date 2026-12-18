@@ -1,5 +1,18 @@
 extends RefCounted
 
+const FORMATS := [
+	["R8_UNORM", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R8_UNORM, 1],
+	["R8G8_UNORM", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R8G8_UNORM, 2],
+	["R8G8B8A8_SRGB", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB, 4],
+	["R16_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R16_SFLOAT, 2],
+	["R16G16_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R16G16_SFLOAT, 4],
+	["R16G16B16A16_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, 8],
+	["R32_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R32_SFLOAT, 4],
+	["R32G32_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, 8],
+	["R32G32B32A32_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, 16],
+	["BC3_SRGB_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC3_SRGB_BLOCK, 16],
+]
+
 const CASES := [
 	["square", Vector3i(8, 8, 1), 2, 4, false],
 	["wide", Vector3i(9, 5, 1), 2, 4, false],
@@ -17,11 +30,11 @@ const CASES := [
 ]
 
 
-func _mip_payload(size: Vector3i, levels: int, compressed: bool, seed: int) -> PackedByteArray:
+func _mip_payload(size: Vector3i, levels: int, compressed: bool, seed: int, stride := 4) -> PackedByteArray:
 	var data := PackedByteArray()
 	for level in levels:
 		var block_width := 4 if compressed else 1
-		var bytes_per_block := 16 if compressed else 4
+		var bytes_per_block := 16 if compressed else stride
 		var blocks := Vector2i((size.x + block_width - 1) / block_width, (size.y + block_width - 1) / block_width)
 		var count := blocks.x * blocks.y * size.z * bytes_per_block
 		var offset := data.size()
@@ -32,7 +45,7 @@ func _mip_payload(size: Vector3i, levels: int, compressed: bool, seed: int) -> P
 	return data
 
 
-func run(root: Window, fixture: String) -> bool:
+func run(root: Window, fixture: String, extended := false) -> bool:
 	var script := load(fixture) as Script
 	var host := script.new() as Node if script and script.can_instantiate() else null
 	if not host:
@@ -41,7 +54,8 @@ func run(root: Window, fixture: String) -> bool:
 	var host_id := host.get_instance_id()
 	var expected_bug := "--expect-incorrect-mips" in OS.get_cmdline_user_args()
 	var passed := true
-	for row in CASES:
+	var cases := FORMATS if extended else CASES
+	for row in cases:
 		var size: Vector3i = row[1]
 		var layers: int = row[2]
 		var levels: int = row[3]
@@ -54,12 +68,16 @@ func run(root: Window, fixture: String) -> bool:
 		format.mipmaps = levels
 		format.texture_type = RenderingDevice.TEXTURE_TYPE_3D if size.z > 1 else (RenderingDevice.TEXTURE_TYPE_2D_ARRAY if layers > 1 else RenderingDevice.TEXTURE_TYPE_2D)
 		format.format = RenderingDevice.DATA_FORMAT_BC3_UNORM_BLOCK if bc3 else RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		var stride := 4
+		if extended:
+			format.format = row[5]
+			stride = row[6]
 		format.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
-		var initial := _mip_payload(size, levels, bc3, 17)
-		var second := _mip_payload(size, levels, bc3, 101) if layers == 2 else PackedByteArray()
-		var updated := _mip_payload(size, levels, bc3, 193)
+		var initial := _mip_payload(size, levels, bc3, 17, stride)
+		var second := _mip_payload(size, levels, bc3, 101, stride) if layers == 2 else PackedByteArray()
+		var updated := _mip_payload(size, levels, bc3, 193, stride)
 		var status: String = host.call("texture_round", format, RDTextureView.new(), initial, second, updated)
-		print("TEXTURE_MIPS ", row[0], " ", status)
+		print("FORMAT_MIPS " if extended else "TEXTURE_MIPS ", row[0], " ", status)
 		var async_good: bool = not expected_bug or (size.x >> (levels - 1) > 0 and size.y >> (levels - 1) > 0)
 		var expected := "bytes=%d sync=true async=%s updated_sync=true updated_async=%s snapshots=true uint_refused=true rid_freed=true device_closed=true" % [
 			initial.size(), str(async_good), str(async_good),
@@ -67,5 +85,5 @@ func run(root: Window, fixture: String) -> bool:
 		passed = passed and status == expected
 	host.free()
 	passed = passed and not is_instance_id_valid(host_id)
-	print("TEXTURE_MIPS_RESULT passed=", passed, " expected_bug=", expected_bug)
+	print("FORMAT_RESULT passed=" if extended else "TEXTURE_MIPS_RESULT passed=", passed, " expected_bug=", expected_bug)
 	return passed

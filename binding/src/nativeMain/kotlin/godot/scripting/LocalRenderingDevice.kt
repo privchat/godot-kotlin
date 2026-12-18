@@ -45,7 +45,7 @@ class LocalRenderingDevice private constructor(
     }
 
     /**
-     * Snapshot one RGBA8 or BC3 layer in mip order. Call on an idle local device with
+     * Snapshot one UNORM8, floating-point, sRGB or BC3 layer in mip order. Call on an idle local device with
      * exclusive access. This submits the device queue and blocks until sync returns.
      * Each copy has only level zero, avoiding 4.8's async tail-mip extent calculation.
      * The source RID remains owned by the caller.
@@ -59,8 +59,23 @@ class LocalRenderingDevice private constructor(
             require(fmt.samples == RenderingDevice.TextureSamples.TEXTURE_SAMPLES_1)
             val copyFrom = RenderingDevice.TextureUsageBits.CAN_COPY_FROM_BIT.value
             require((fmt.usageBits.value and copyFrom) != 0L)
-            val bc3 = fmt.format == RenderingDevice.DataFormat.BC3_UNORM_BLOCK
-            require(bc3 || fmt.format == RenderingDevice.DataFormat.R8G8B8A8_UNORM)
+            val bytesPerBlock = when (fmt.format) {
+                RenderingDevice.DataFormat.R8_UNORM -> 1L
+                RenderingDevice.DataFormat.R8G8_UNORM,
+                RenderingDevice.DataFormat.R16_SFLOAT -> 2L
+                RenderingDevice.DataFormat.R8G8B8A8_UNORM,
+                RenderingDevice.DataFormat.R8G8B8A8_SRGB,
+                RenderingDevice.DataFormat.R16G16_SFLOAT,
+                RenderingDevice.DataFormat.R32_SFLOAT -> 4L
+                RenderingDevice.DataFormat.R16G16B16A16_SFLOAT,
+                RenderingDevice.DataFormat.R32G32_SFLOAT -> 8L
+                RenderingDevice.DataFormat.R32G32B32A32_SFLOAT,
+                RenderingDevice.DataFormat.BC3_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC3_SRGB_BLOCK -> 16L
+                else -> throw IllegalArgumentException("Unsupported staged readback format")
+            }
+            val bc3 = fmt.format == RenderingDevice.DataFormat.BC3_UNORM_BLOCK ||
+                fmt.format == RenderingDevice.DataFormat.BC3_SRGB_BLOCK
             when (fmt.textureType) {
                 RenderingDevice.TextureType.TEXTURE_TYPE_2D_ARRAY,
                 RenderingDevice.TextureType.TEXTURE_TYPE_2D -> fmt.textureType = RenderingDevice.TextureType.TEXTURE_TYPE_2D
@@ -88,7 +103,8 @@ class LocalRenderingDevice private constructor(
                         val w = maxOf(1L, width shr i)
                         val h = maxOf(1L, height shr i)
                         val d = maxOf(1L, depth shr i)
-                        sizes[i] = if (bc3) ((w + 3) / 4) * ((h + 3) / 4) * 16 else w * h * d * 4
+                        val blocks = if (bc3) ((w + 3) / 4) * ((h + 3) / 4) else w * h * d
+                        sizes[i] = blocks * bytesPerBlock
                         fmt.width = w
                         fmt.height = h
                         fmt.depth = d
