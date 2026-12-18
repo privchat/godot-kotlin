@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[断点查看字符串切片](../logs/development/stable-4.8-watch-index/README.md) · 终端支持局部整数、位置参数、四则运算、取余和括号。141 个终端响应、60 次远程求值和 27 项官方 .NET 表达式对照通过。复验 16 组远程停点和双档各 65 个场景，远程面板待验。
+
 [失焦与投递对照](../logs/development/stable-4.8-window-control/README.md) 官方无头对照含 19 条投递，原生窗口保留 18 条，避免主动抢焦点。两语言两线程模式均复现官方失焦后拖动残留，修正引擎均取消成功。
 
 [导出包跨窗口像素](../logs/development/stable-4.8-packed-pixels/README.md) Metal、MoltenVK 修正模板各 Debug / Release，两种渲染线程模式下 112 张接收区 PNG 与 C# 离屏编辑器逐字节一致，224 份读回快照通过。原生窗口与实体指针待验。

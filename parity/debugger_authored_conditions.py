@@ -8821,13 +8821,18 @@ def remote_string_watches(source):
         'text.rfind("o")', 'text.findn("LO", 0)', 'text.rfindn("O", 5)',
         'text.find("note", n)', 'text.substr(n, 2).to_upper()', 'text.substr(0, -1)',
         'text.substr(0, 1)' + '.to_lower()' * 63,
+        'text.substr(0, n + 1)', 'text.substr((n - 1) * 2, n)', 'text.substr(n + 2 * 2, 8 / n)',
+        'text.left(13 % n + 2)', 'text.right(n - 5 / 2)', 'text.substr(2 * (n - 1), n).to_upper()',
+        "text.find('o', n - -1)", 'text.substr(0, -n / 2 + 5)',
     ]
     samples = [
         ("local-note", 121, ["loca", "NOTE", 4, 6, True, False, -1, -1, -1, "ca", 0,
-                             True, 7, 0, 1, 6, "L-", "local-note", "l"]),
+                             True, 7, 0, 1, 6, "L-", "local-note", "l",
+                             "local", "note", "te", "loc", "te", "NOTE", 7, "loc"]),
         (None, 111, []),
         ("甲乙丙丁戊己庚辛壬癸", 121, ["甲乙丙丁", "庚辛壬癸", 4, -1, False, False, -1, -1, -1,
-                                   "丙丁", -1, False, -1, -1, -1, -1, "戊己", "甲乙丙丁戊己庚辛壬癸", "甲"]),
+                                   "丙丁", -1, False, -1, -1, -1, -1, "戊己", "甲乙丙丁戊己庚辛壬癸", "甲",
+                                   "甲乙丙丁戊", "庚辛壬癸", "壬癸", "甲乙丙", "壬癸", "庚辛壬癸", -1, "甲乙丙"]),
     ]
     evaluations, stops = [], []
     for text, result, answers in samples:

@@ -18,7 +18,7 @@ EXTRA = [
     ("p null?.substr(0, times)?.length()", "<null>"),
     ("p note?.substr(0, $999)", ""),
     ("p note?.substr(0, debug_bump())", ""),
-    ("p note?.substr(0, times + 1)", ""),
+    ("p note?.substr(0, times + )", ""),
     ("p note?.substr(0,,times)", ""),
     ('p note?.find("unclosed)', ""),
     ("p note?.repeat(9999999)", ""),
@@ -41,7 +41,19 @@ EXTRA = [
 ]
 
 
-def groups():
+ARITHMETIC = [
+    ("p note?.substr(0, times + 1)", "local"),
+    ("p note?.substr((times - 1) * 2, times)", "note"),
+    ("p note?.substr(times + 2 * 2, 8 / times)", "te"),
+    ("p note?.left(13 % times + 2)", "loc"),
+    ("p note?.right(times - 5 / 2)", "te"),
+    ("p note?.substr(2 * ($2 - 1), $2)?.to_upper()", "NOTE"),
+    ("p note?.find('o', times - -1)", "7"),
+    ("p note?.substr(0, -times / 2 + 5)", "loc"),
+]
+
+
+def groups(*, arithmetic=False):
     result = [list(group) for group in GROUPS]
     result[0] += [
         ("p transferAccessor?.substr(0, missing)", ""),
@@ -51,6 +63,28 @@ def groups():
         ("p transferAccessorTrace", "agagagagagag"),
     ]
     result[-1] += EXTRA
+    if arithmetic:
+        for bad in ["hits + 1", "1 / 0", "2 % 0", "2 + debug_bump()", "1 + self",
+                    "2147483647 + 1", "50000 * 50000", "1+missing", "3 ** 2",
+                    "2 + (1", "1.0 + 2", "1+2)+(", "1+" * 64 + "1", "(" * 17 + "1" + ")" * 17]:
+            result[0].insert(-1, (f"p transferAccessor?.substr(0, {bad})", ""))
+        result[-1] += ARITHMETIC + [
+            ("p note?.left(" + "(" * 16 + "times" + ")" * 16 + ")", "loca"),
+            ("p note?.left(" + "0+" * 63 + "4)", "loca"),
+            ("p note?.left(1" + " " * 253 + "+3)", "loca"),
+            ("p note?.left(1" + " " * 254 + "+3)", ""),
+            ("p note?.left(2147483647 - 2147483643)", "loca"),
+            ("p note?.left((-2147483647 - 1) / -1)", ""),
+            ("p note?.left(12 / 2 / 3)", "lo"),
+            ("p note?.left(9 - 3 - 2)", "loca"),
+            ("p null?.left(times / 0)", ""),
+            ("p null?.left(times + 1)", "<null>"),
+            ("p note?.left(1 + note)", ""),
+            ("p note?.left($999 + 1)", ""),
+            ("p note?.left(times / (times - 4))", ""),
+            ("p note?.left(times + debug_bump())", ""),
+            ("p hits", "0"),
+        ]
     return result
 
 
@@ -59,4 +93,4 @@ if __name__ == "__main__":
     parser.add_argument("--workspace", type=Path, default=ROOT)
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
-    verify(args.workspace.resolve(), args.log, groups())
+    verify(args.workspace.resolve(), args.log, groups(arithmetic=True))

@@ -409,7 +409,7 @@ private data class WatchStep(val selector: String, val locals: List<Int>, val st
 private data class WatchPath(val root: String, val steps: List<WatchStep>)
 
 // Only bounded string queries and slices take arguments. Never dispatch a method with
-// arguments on an Object, resolve an implicit getter, or evaluate an argument expression.
+// arguments on an Object, resolve an implicit getter, or evaluate arbitrary argument code.
 private val watchStringArity = mapOf(
     "substr" to 1..2, "left" to 1..1, "right" to 1..1,
     "find" to 1..2, "rfind" to 1..2, "findn" to 1..2, "rfindn" to 1..2,
@@ -417,6 +417,86 @@ private val watchStringArity = mapOf(
 )
 private val watchInteger = Regex("-?[0-9]+")
 private val watchQuoted = Regex("""(?:"[^"]*"|'[^']*')""")
+
+// Fold only integer arithmetic before any getter runs. Narrow each intermediate
+// to a string index so even the widest product fits in a signed Long.
+private class WatchIndex(private val text: String, private val locals: List<Pair<String, CValue>>) {
+    private var cursor = 0
+    private var terms = 0
+
+    private fun peek(): Char? {
+        while (text.getOrNull(cursor)?.isWhitespace() == true) cursor++
+        return text.getOrNull(cursor)
+    }
+
+    fun read(): Long? {
+        if (text.length > 256) return null
+        val value = expression(0, 0) ?: return null
+        return value.takeIf { peek() == null }
+    }
+
+    private fun checked(value: Long): Long? = value.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }
+
+    private fun expression(minimum: Int, depth: Int): Long? {
+        if (depth > 16 || ++terms > 64) return null
+        val first = peek() ?: return null
+        var value = when (first) {
+            '(' -> {
+                cursor++
+                val inner = expression(0, depth + 1) ?: return null
+                if (peek() != ')') return null
+                cursor++
+                inner
+            }
+            '-' -> {
+                cursor++
+                checked(-(expression(3, depth + 1) ?: return null)) ?: return null
+            }
+            else -> {
+                val start = cursor
+                if (first == '$') cursor++
+                while (cursor < text.length && (text[cursor].isLetterOrDigit() || text[cursor] == '_')) cursor++
+                val token = text.substring(start, cursor)
+                val raw = when {
+                    watchInteger.matches(token) -> token.toLongOrNull()
+                    else -> {
+                        val index = when {
+                            first == '$' -> token.drop(1).toIntOrNull() ?: return null
+                            watchIdentifier.matches(token) -> locals.indexOfFirst { it.first == token }
+                            else -> return null
+                        }
+                        when (val local = locals.getOrNull(index)?.second) {
+                            is CValue.Number -> local.value
+                            is CValue.Copy -> if (variantTypeOf(local.source) == GDEXTENSION_VARIANT_TYPE_INT)
+                                variantReadInt(local.source) else null
+                            else -> null
+                        }
+                    }
+                }
+                checked(raw ?: return null) ?: return null
+            }
+        }
+        while (true) {
+            val op = peek()
+            val precedence = when (op) {
+                '+', '-' -> 1
+                '*', '/', '%' -> 2
+                else -> return value
+            }
+            if (precedence < minimum) return value
+            cursor++
+            val rhs = expression(precedence + 1, depth + 1) ?: return null
+            value = checked(when (op) {
+                '+' -> value + rhs
+                '-' -> value - rhs
+                '*' -> value * rhs
+                '/' -> if (rhs == 0L) return null else value / rhs
+                '%' -> if (rhs == 0L) return null else value % rhs
+                else -> return null
+            }) ?: return null
+        }
+    }
+}
 
 private fun safeWatchPath(expression: String, locals: List<Pair<String, CValue>>): WatchPath? {
     val code = debuggerExpressionCode(expression)
@@ -444,6 +524,7 @@ private fun safeWatchPath(expression: String, locals: List<Pair<String, CValue>>
             when {
                 watchQuoted.matches(token) -> literal
                 watchInteger.matches(token) && token.toLongOrNull() != null -> literal
+                token.any { it in "+-*/%()" } -> (WatchIndex(token, locals).read() ?: return null).toString()
                 else -> {
                     val slot = when {
                         debuggerExpressionPositions.matches(token) -> token.drop(1).toIntOrNull() ?: return null
