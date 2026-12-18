@@ -59,6 +59,7 @@ SCRIPTS = {
     "export_scalar_store": "ExportScalarStore",
     "export_object_store": "ExportObjectStore",
     "method_meta_store": "MethodMetaStore",
+    "arity_store": "ArityStore",
     "signal_meta_store": "SignalMetaStore",
     "kotlin_unicode_metadata": "KotlinUnicodeMetadata",
     "kotlin_file_dictionary_identity": "KotlinFileDictionaryIdentity",

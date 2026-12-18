@@ -173,4 +173,27 @@ func _packed_calls() -> void:
 	_check(results == [8, 0, -2, 6, 4294967296] and results.all(func(v): return typeof(v) == TYPE_INT),
 		"explicit default and packed rest values: %s" % [results])
 	print("METHOD_META_PACKED values=", results)
+	var store := Node2D.new()
+	add_child(store)
+	store.set_script(load("res://scripts/arity_store.kt"))
+	var snapshot := PackedInt64Array([2, 4])
+	var array_values := [
+		store.call("arity_only_vararg", PackedInt64Array([4294967297, -1])),
+		store.call("arity_debug_rest_int", PackedInt32Array([-1, 2147483647])),
+		store.call("arity_debug_rest_float", PackedFloat32Array([0.5, -2.25])),
+		store.call("arity_vararg_scale", PackedFloat64Array([1.5, 0.25])),
+		store.call("arity_required_then_vararg", "tag", PackedStringArray(["猫", "", "end"])),
+		store.call("arity_debug_rest_vector2", PackedVector2Array([Vector2.ONE])),
+		store.call("arity_debug_rest_vector3", PackedVector3Array([Vector3.ZERO, Vector3.ONE])),
+		store.call("arity_debug_rest_vector4", PackedVector4Array([Vector4.ONE])),
+		store.call("arity_debug_rest_color", PackedColorArray([Color.RED, Color.GREEN])),
+		store.call("arity_rest", 1, 2, PackedInt64Array()),
+		store.call("arity_debug_rest_mutate", 10, snapshot),
+	]
+	_check(array_values == [4294967296, "-1/2147483647", "0.5/-2.25", 1.75, "tag:猫,,end", 1, 2, 1, 2, "rest/1/2/", "6/16"],
+		"packed values %s" % [array_values])
+	_check(snapshot == PackedInt64Array([2, 4]), "vararg mutation escaped the callee")
+	print("METHOD_META_ARRAYS array_values=", array_values, " retained=", snapshot)
+
+	store.free()
 	packed_complete = true
