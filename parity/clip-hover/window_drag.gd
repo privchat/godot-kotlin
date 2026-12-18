@@ -1,0 +1,134 @@
+extends SceneTree
+
+var native := false
+var container: Viewport
+var passed := true
+var ids := []
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _send(source: Window, over: Window, point: Vector2, action: String) -> void:
+	var event: InputEventMouse
+	if action in ["press", "release"]:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = action == "press"
+		event = button
+	else:
+		var movement := InputEventMouseMotion.new()
+		movement.relative = point + Vector2(over.position - source.position) - Vector2(20, 30) if action == "drag" else Vector2.ZERO
+		event = movement
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if action in ["press", "drag"] else 0
+	event.position = point
+	if native:
+		# Device 512 updates only the passive engine's window under the synthetic pointer.
+		# The source retains the drag. Deliver its captured events in source coordinates.
+		event.window_id = over.get_window_id()
+		event.device = 512
+		event.global_position = point
+		if source == over or action == "drag":
+			Input.parse_input_event(event)
+			Input.flush_buffered_events()
+		if source != over:
+			var captured := event.duplicate() as InputEventMouse
+			captured.window_id = source.get_window_id()
+			captured.position = point + Vector2(over.position - source.position)
+			captured.global_position = captured.position
+			source.push_input(captured, true)
+	else:
+		event.position += Vector2(over.position)
+		event.global_position = event.position
+		container.push_input(event, true)
+
+func _panel(offset: Vector2i) -> Window:
+	var panel := Window.new()
+	panel.borderless = true
+	panel.size = Vector2i(160, 160)
+	panel.position = offset + (root.position if native else Vector2i.ZERO)
+	container.add_child(panel)
+	return panel
+
+func _paint(parent: Control, color: Color) -> void:
+	var ink := ColorRect.new()
+	ink.color = color
+	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink.size = parent.size
+	parent.add_child(ink)
+
+func _run() -> void:
+	native = DisplayServer.get_name() != "headless"
+	if native and (OS.get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") != "1" or OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1"):
+		quit(1)
+		return
+	container = root
+	if not native:
+		var view := SubViewport.new()
+		view.size = Vector2i(480, 260)
+		root.add_child(view)
+		view.notify_mouse_entered()
+		container = view
+	container.gui_embed_subwindows = not native
+	var script := load("res://scripts/control_virtuals.kt")
+	for mode in ["normal", "clip", "restore", "reject"]:
+		var first := _panel(Vector2i(10, 30))
+		var second := _panel(Vector2i(240, 30))
+		var src: Control = script.new()
+		var dst: Control = script.new()
+		var host := Control.new()
+		ids.append(src.get_instance_id())
+		ids.append(dst.get_instance_id())
+		src.size = Vector2(100, 100)
+		host.size = Vector2(50, 130)
+		dst.size = Vector2(100, 100)
+		dst.position = Vector2(20, 20)
+		first.add_child(src)
+		second.add_child(host)
+		host.add_child(dst)
+		var background := ColorRect.new()
+		background.size = Vector2(160, 160)
+		background.color = Color.RED
+		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		second.add_child(background)
+		second.move_child(background, 0)
+		_paint(dst, Color.GREEN)
+		await process_frame
+		await process_frame
+		var valid := first.is_embedded() != native and second.is_embedded() != native
+		valid = valid and first.position.x + first.size.x < second.position.x
+		if native:
+			valid = valid and first.get_window_id() != second.get_window_id() and not first.has_focus() and not second.has_focus()
+		_send(first, first, Vector2(20, 30), "hover")
+		_send(first, first, Vector2(20, 30), "press")
+		_send(first, second, Vector2(90, 60), "drag")
+		valid = valid and first.gui_is_dragging() and second.gui_get_hovered_control() == dst
+		host.clip_contents = mode in ["clip", "restore"]
+		if mode == "reject":
+			dst.call("kotlin_refuse_drops")
+		await process_frame
+		await process_frame
+		if native and mode in ["normal", "clip"]:
+			await RenderingServer.frame_post_draw
+			var image := second.get_texture().get_image()
+			var pixel := image.get_pixel(90, 60)
+			valid = valid and (pixel.g > 0.9 and pixel.r < 0.1 if mode == "normal" else pixel.r > 0.9 and pixel.g < 0.1)
+			valid = valid and image.save_png(OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")) == OK
+		if mode == "restore":
+			host.clip_contents = false
+		_send(first, second, Vector2(90, 60), "release")
+		var stale: bool = mode == "clip" and "--expect-stale" in OS.get_cmdline_user_args()
+		var checks := 1 if mode == "clip" and not stale else 2
+		var data := "payload@20,30->70,40" if mode in ["normal", "restore"] or stale else ""
+		var state := str(dst.call("kotlin_drag_state"))
+		valid = valid and not first.gui_is_dragging() and src.call("kotlin_drag_state") == "drag=1 checks=0 dropped="
+		valid = valid and state == "drag=0 checks=%d dropped=%s" % [checks, data]
+		print("WINDOW_DROP ", mode, " valid=", valid, " ", state)
+		passed = passed and valid
+		first.free()
+		second.free()
+		await process_frame
+	if not native:
+		container.free()
+	var released := ids.all(func(id): return not is_instance_id_valid(id))
+	print("WINDOW_DROP_RESULT passed=", passed, " released=", released)
+	quit(0 if passed and released else 1)

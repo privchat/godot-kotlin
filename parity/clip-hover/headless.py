@@ -11,21 +11,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256
 from run import ROWS
 from virtual_rows import check_drag_rows
+from window_pair import expected as window_rows
 
 
-def main(build, app, logs, *, virtual_only=False):
+def main(build, app, logs, *, virtual_only=False, window_only=False):
     logs.mkdir(parents=True, exist_ok=True)
     resources = app / "Contents/Resources/GodotSharp"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         projects = stage(root, resources, Path(__file__).with_name("probe.gd"),
                          "kotlin_control_tooltip.kt", "ControlTooltipReference.cs", "Clipped hover")
-        driver = Path(__file__).with_name("virtual_drag.gd").read_text()
+        probe = "window_drag.gd" if window_only else "virtual_drag.gd"
+        driver = Path(__file__).with_name(probe).read_text()
         for lang, project in projects.items():
             fixture = "control_virtuals.kt" if lang == "kotlin" else "ControlVirtuals.cs"
             base = ROOT / "test-project" if lang == "kotlin" else SOURCE
             shutil.copy2(base / "scripts" / fixture, project / "scripts")
-            (project / "virtual_drag.gd").write_text(driver.replace("control_virtuals.kt", fixture))
+            (project / probe).write_text(driver.replace("control_virtuals.kt", fixture))
         shutil.copy2(SOURCE / "scripts/KFormat.cs", projects["csharp"] / "scripts")
         env = dict(os.environ, DOTNET_ROOT=str(DOTNET.parent), DOTNET_CLI_HOME=str(root),
                    NUGET_PACKAGES=str(root / "packages"), DOTNET_CLI_TELEMETRY_OPTOUT="1")
@@ -41,21 +43,27 @@ def main(build, app, logs, *, virtual_only=False):
             stock = app if lang == "csharp" else ROOT / "tools/Godot.app"
             patched = mono if lang == "csharp" else build / "godot.macos.editor.arm64"
             for variant, engine in (("stock", stock / "Contents/MacOS/Godot"), ("patched", patched)):
-                cases = ("virtual",) if virtual_only else ("virtual", "moving", "fixed", "drag")
+                cases = ("virtual",) if virtual_only or window_only else ("virtual", "moving", "fixed", "drag")
                 for mode, case in product(("safe", "separate"), cases):
                     stationary = case == "fixed"
                     name = f"{lang}-{variant}-{mode}" + ("" if case == "moving" else "-" + case)
                     env["CLIP_DRAG"] = str(int(case == "drag"))
                     env["CLIP_FIXED"] = str(int(stationary))
-                    script = "virtual_drag.gd" if case == "virtual" else "probe.gd"
+                    script = probe if case == "virtual" else "probe.gd"
+                    extra = ["--", "--expect-stale"] if window_only and variant == "stock" else []
                     p = subprocess.run([engine, "--headless", "--render-thread", mode,
-                                        "--path", project, "--script", f"res://{script}"], env=env,
+                                        "--path", project, "--script", f"res://{script}", *extra], env=env,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, text=True)
                     (logs / (name + ".log")).write_text(p.stdout + f"engine={sha256(engine)} exit={p.returncode}\n")
                     if case == "virtual":
                         if p.returncode or "ERROR:" in p.stdout or "leaked" in p.stdout:
                             raise ValueError(name)
-                        check_drag_rows(p.stdout, variant == "stock", lang == "kotlin")
+                        if window_only:
+                            rows = [row for row in p.stdout.splitlines() if row.startswith("WINDOW_DROP")]
+                            if rows != [*window_rows(variant == "stock"), "WINDOW_DROP_RESULT passed=true released=true"]:
+                                raise ValueError(name)
+                        else:
+                            check_drag_rows(p.stdout, variant == "stock", lang == "kotlin")
                         print(name, "reproduced" if variant == "stock" else "passed")
                         continue
                     baseline = case != "moving" and variant == "stock"
@@ -77,7 +85,9 @@ def main(build, app, logs, *, virtual_only=False):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--virtual-only", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--window-only", action="store_true")
+    selection.add_argument("--virtual-only", action="store_true")
     parser.add_argument("paths", nargs=3, type=Path)
     args = parser.parse_args()
-    main(*(path.resolve() for path in args.paths), virtual_only=args.virtual_only)
+    main(*(path.resolve() for path in args.paths), virtual_only=args.virtual_only, window_only=args.window_only)
