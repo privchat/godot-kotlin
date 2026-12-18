@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from window_pair import expected, FRAME_GROUPS, ROUTE_GROUPS
+from window_pair import expected, FRAME_GROUPS, ROUTE_GROUPS, READY_GROUPS, ready_order, check_routes
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256, frame_matches
 
 HERE = Path(__file__).resolve().parent
@@ -27,9 +27,13 @@ def expected_snapshots(groups, order):
             for filename in order for index in range(2)]
 
 
-def verify(logs, backend, *, routes=False):
+def verify(logs, backend, *, routes=False, restored=False):
     groups = ROUTE_GROUPS if routes else FRAME_GROUPS
     order = [row.split()[1] + ".png" for row in expected(True, layout=True, roundtrip=routes)]
+    if restored:
+        assert routes
+        groups = READY_GROUPS
+        order = ready_order(order)
     snapshots = expected_snapshots(groups, order)
     baseline = None
     for lang in ("kotlin", "csharp"):
@@ -41,9 +45,11 @@ def verify(logs, backend, *, routes=False):
             rows = [line for line in text.splitlines() if line.startswith("WINDOW_DROP")]
             assert rows == [*expected(True, layout=True, roundtrip=routes), "WINDOW_DROP_RESULT passed=true released=true"]
             damaged = [line for line in text.splitlines() if line.startswith("MASK_CHECK ")]
-            assert damaged == [f"MASK_CHECK {row.split()[1]} damaged_refused=true" for row in rows[:-1]]
+            assert damaged == [f"MASK_CHECK {Path(name).stem} damaged_refused=true" for name in order]
             assert [line for line in text.splitlines() if line.startswith("LANGUAGE_SNAPSHOT ")] == snapshots
-            if routes:
+            if restored:
+                check_routes(text, kotlin=lang == "kotlin", native=False, stock=True, restored=True)
+            elif routes:
                 points = [
                     ("resize_restore", (90, 60), (70, 40)), ("move_restore", (90, 60), (70, 40)),
                     ("third", (80, 55), (65, 30)), ("roundtrip", (75, 80), (55, 60)),
@@ -102,7 +108,7 @@ def run(engine, managed, app, logs, icd=None):
                 p.check_returncode()
                 if "MASK_CHECK " not in p.stdout:
                     raise ValueError(folder)
-    verify(logs, backend, routes=True)
+    verify(logs, backend, routes=True, restored=True)
 
 
 if __name__ == "__main__":

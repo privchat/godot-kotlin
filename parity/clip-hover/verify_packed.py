@@ -10,7 +10,7 @@ sys.path.insert(0, str(root / "parity/texture-async-mip-readback"))
 from export_metal import (check, compute_rows, language_snapshots, exit_rows, pending_rows,
                           loaded_images, packaged_texture_rows)
 sys.path.insert(0, str(root / "parity/clip-hover"))
-from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS
+from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS, READY_GROUPS, ready_order
 from virtual_rows import check_drag_rows
 from mask import expected_snapshots
 
@@ -20,7 +20,14 @@ packs = set()
 drops = list(expected(False, layout=True, roundtrip=True))
 order = [row.split()[1] + ".png" for row in drops]
 assert len(order) == 14
-with ZipFile(here / "logs.zip") as z, ZipFile(here.parent / "stable-4.8-route-pixels/logs.zip") as refs:
+restored = sys.argv[2:] == ["--restored"]
+if sys.argv[2:] and not restored:
+    raise SystemExit("Expected --restored")
+groups = READY_GROUPS if restored else ROUTE_GROUPS
+if restored:
+    order = ready_order(order)
+refs_path = here / "reference.zip" if restored else here.parent / "stable-4.8-route-pixels/logs.zip"
+with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
     def read(name):
         return z.read(name).decode()
 
@@ -83,20 +90,20 @@ with ZipFile(here / "logs.zip") as z, ZipFile(here.parent / "stable-4.8-route-pi
                 assert pixels.rstrip().endswith("[exit 0]") and "ERROR:" not in pixels and "leaked" not in pixels
                 assert f"PACKAGED mode={variant}" in pixels
                 assert f"HEADLESS_LOCAL_{backend.upper()} device= Apple M3 Max" in pixels
-                assert {"instance_create=46", "instance_free=46", "instances_alive=0"} <= set(pixels.split())
+                assert {f"instance_create={32 + len(order)}", f"instance_free={32 + len(order)}", "instances_alive=0"} <= set(pixels.split())
                 refdir = f"{backend}/csharp-{mode}/"
                 reference = refs.read(refdir + "engine.log").decode()
-                check_routes(reference, kotlin=False, native=False, stock=True)
-                check_routes(pixels, kotlin=True, native=False)
+                check_routes(reference, kotlin=False, native=False, stock=True, restored=restored)
+                check_routes(pixels, kotlin=True, native=False, restored=restored)
                 def rows(data, prefix):
                     return [s for s in data.splitlines() if s.startswith(prefix)]
                 assert rows(pixels, "WINDOW_DROP") == drops + ["WINDOW_DROP_RESULT passed=true released=true"]
-                assert rows(pixels, "LANGUAGE_SNAPSHOT ") == expected_snapshots(ROUTE_GROUPS, order)
-                assert len(rows(pixels, "ROUTE_FRAME ")) == 6
-                assert len(rows(pixels, "MASK_CHECK ")) == 14
+                assert rows(pixels, "LANGUAGE_SNAPSHOT ") == expected_snapshots(groups, order)
+                assert len(rows(pixels, "ROUTE_FRAME ")) == len(order) - 8
+                assert len(rows(pixels, "MASK_CHECK ")) == len(order)
                 for prefix in ("ROUTE_FRAME ", "MASK_CHECK ", "LANGUAGE_SNAPSHOT "):
                     assert rows(pixels, prefix) == rows(reference, prefix)
                 for image in order:
                     assert z.read(f"{backend}/{key}/{image}") == refs.read(refdir + image)
 assert len(packs) == 1
-print("PASS", packs.pop(), "112 PNGs, 224 snapshots, 8 x 55 texture checks")
+print("PASS", packs.pop(), f"{8*len(order)} PNGs, {16*len(order)} snapshots, 8 x 55 texture checks")

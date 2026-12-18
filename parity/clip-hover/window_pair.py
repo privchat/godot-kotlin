@@ -25,6 +25,18 @@ ROUTE_GROUPS = {
 }
 
 
+READY_GROUPS = {**ROUTE_GROUPS, "restore_ready.png": "base", "reenable_ready.png": "base"}
+
+
+def ready_order(order):
+    frames = []
+    for name in order:
+        frames.append(name)
+        if name in ("restore.png", "reenable.png"):
+            frames.append(Path(name).stem + "_ready.png")
+    return frames
+
+
 def expected(stock, *, layout=False, transitions=False, roundtrip=False):
     for mode in ("normal", "clip", "restore", "reject") + (LAYOUT if layout else ()):
         cancelled = mode in ("clip", "shift_out", "ignore") and not stock
@@ -84,7 +96,7 @@ ALTERNATES = {
 }
 
 
-def check_routes(text, *, kotlin, native=True, stock=False):
+def check_routes(text, *, kotlin, native=True, stock=False, restored=False):
     """Check independent receiver callbacks and coordinates in delivery order."""
     coords = {
         "resize_restore": ((90, 60), (70, 40)), "move_restore": ((90, 60), (70, 40)),
@@ -96,6 +108,10 @@ def check_routes(text, *, kotlin, native=True, stock=False):
         mode = row.split()[1]
         if not native:
             wanted.append(f"MASK_CHECK {mode} damaged_refused=true")
+        if restored and mode in ("restore", "reenable"):
+            if not native:
+                wanted.append(f"MASK_CHECK {mode}_ready damaged_refused=true")
+            wanted.append(f"ROUTE_FRAME {mode}_ready point=(90, 60) local=(70, 40) matched=true")
         if mode in coords:
             point, local = coords[mode]
             wanted.append(f"ROUTE_FRAME {mode} point={point} local={local} matched=true")
@@ -108,7 +124,7 @@ def check_routes(text, *, kotlin, native=True, stock=False):
     if actual != wanted:
         raise ValueError("Receiver, mask or route mismatch", actual)
     if kotlin:
-        count = 42 if native else 46  # Offscreen renderer also creates one script per mask.
+        count = 42 if native else (48 if restored else 46)  # Offscreen renderer also creates one script per mask.
         if not {f"instance_create={count}", f"instance_free={count}", "instances_alive=0"} <= set(text.split()):
             raise ValueError("Window route script lifetime mismatch")
 
@@ -147,7 +163,7 @@ if __name__ == "__main__":
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
-        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(ROUTE_GROUPS), frame_groups=ROUTE_GROUPS,
+        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(READY_GROUPS), frame_groups=READY_GROUPS,
         official_stale=True, official_traces=official_rows(),
-        official_only=headless, official_check=check_embedded, native_check=check_routes,
+        official_only=headless, official_check=check_embedded, native_check=lambda text, kotlin: check_routes(text, kotlin=kotlin, restored=True),
     ))

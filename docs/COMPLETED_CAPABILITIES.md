@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[静止指针下的拖放恢复](../logs/development/stable-4.8-restore-hit/README.md)（2026-12-19）已核对解除裁剪、重新启用接收前后的 16 帧序列。Metal、MoltenVK 编辑器和双档包离屏共 256 张图、512 份快照。官方 4.8-stable 两语言各 19 条嵌入投递一致，仍有误投和失焦残留，原生窗口待验。
+
 [本地设备异步纹理回调](../logs/development/stable-4.8-mip-owner/README.md)（2026-12-18）在修正的 4.8 离屏构建上核对 Metal、MoltenVK 的 safe 和 separate。C# 与 Kotlin 双档共 1272 轮，3816 次回调均在调用线程。官方双档导出各 65 场景通过。原生窗口、跨设备显示仍待验。
 
 [Watch 实参校验](../logs/development/stable-4.8-watch-types/README.md)（4.8-stable，2026-12-18）覆盖 10 种字符串查询及截取方法，在访问接收者前拒绝类型和索引范围错误。终端核对 213 条响应，远程 39 个有效表达式与官方 .NET Expression 一致。未覆盖完整 C# IDE 调试工作流。

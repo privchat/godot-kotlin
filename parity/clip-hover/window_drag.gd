@@ -87,7 +87,7 @@ static func matches_frame(image: Image, mode: String) -> bool:
 			rect = Rect2i(100, 20, 60, 100)
 		"third", "late_third":
 			rect.position = Vector2i(15, 25)
-		"normal", "reject", "ignore", "reenable", "resize_restore", "move_restore", "roundtrip", "late_return":
+		"normal", "reject", "ignore", "reenable", "restore_ready", "reenable_ready", "resize_restore", "move_restore", "roundtrip", "late_return":
 			pass
 		_:
 			return false
@@ -212,6 +212,18 @@ func _run() -> void:
 			dst.mouse_filter = Control.MOUSE_FILTER_STOP
 		# Keep the pointer in screen space even if the receiving window moves.
 		var screen := second.position + Vector2i(90, 60)
+		if (native or gpu) and mode in ["restore", "reenable"]:
+			# No synthetic motion between restoring eligibility and releasing capture.
+			await process_frame
+			await process_frame
+			var ready: String = mode + "_ready"
+			var point := screen - second.position
+			var local := Vector2i(dst.get_global_transform().affine_inverse() * Vector2(point))
+			var frame_ok: bool = await _capture(second, host, dst, ready, point)
+			var eligible := not host.clip_contents and dst.mouse_filter == Control.MOUSE_FILTER_STOP
+			valid = valid and eligible and frame_ok and first.gui_is_dragging() and dst.get_viewport() == second
+			valid = valid and point == Vector2i(90, 60) and local == Vector2i(70, 40)
+			print("ROUTE_FRAME ", ready, " point=", point, " local=", local, " matched=", frame_ok)
 		if transition:
 			if mode == "hide_window":
 				second.hide()

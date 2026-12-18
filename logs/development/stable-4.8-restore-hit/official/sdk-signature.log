@@ -1,0 +1,3 @@
+$ codesign --verify --deep --strict /Users/brian/projects/MMORPG/godot-kotlin/binding/build/stable-run-1797348022/managed/editor/Godot_mono.app
+
+[exit 0]
