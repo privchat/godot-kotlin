@@ -3,7 +3,7 @@ extends SceneTree
 func _initialize() -> void:
 	_run.call_deferred()
 
-func _format(width: int, height: int, levels: int) -> RDTextureFormat:
+static func _format(width: int, height: int, levels: int) -> RDTextureFormat:
 	var fmt := RDTextureFormat.new()
 	fmt.width = width
 	fmt.height = height
@@ -13,8 +13,12 @@ func _format(width: int, height: int, levels: int) -> RDTextureFormat:
 	return fmt
 
 func _run() -> void:
+	run_pairs(root)
+	quit()
+
+static func run_pairs(parent: Window) -> void:
 	var host: Node = load("res://scripts/kotlin_texture_mip_readback.kt").new()
-	root.add_child(host)
+	parent.add_child(host)
 	for i in 8:
 		var previous := PackedByteArray()
 		previous.resize(176304)
@@ -27,4 +31,3 @@ func _run() -> void:
 		var result = host.call("tail_pair", _format(3673, 12, 1), _format(257, 129, 9), RDTextureView.new(), previous, wanted)
 		print("PAIR ", i, " ", result)
 	host.free()
-	quit()

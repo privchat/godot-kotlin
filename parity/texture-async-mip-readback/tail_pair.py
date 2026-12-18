@@ -9,11 +9,11 @@ import tempfile
 from run import stage, KOTLIN, CSHARP, DOTNET, sha256
 
 
-def verify(text, fixed):
+def verify(text, fixed, backend="metal"):
     rows = [line for line in text.splitlines() if line.startswith("PAIR ")]
     expected = [f"PAIR {i} correct={str(fixed or i % 2 == 0).lower()} prior={str(not fixed or i % 2 == 0).lower()} closed=true"
                 for i in range(8)]
-    if rows != expected or text.count("HEADLESS_LOCAL_METAL device= Apple ") != 1 or any(
+    if rows != expected or text.count(f"HEADLESS_LOCAL_{backend.upper()} device= Apple ") != 1 or any(
             token in text for token in ("ERROR:", "leaked", "falling back to")):
         raise ValueError("unexpected Metal result or engine diagnostic")
 

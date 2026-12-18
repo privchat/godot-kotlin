@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from headless_metal import verify, verify_staged
+from tail_pair import verify as verify_pairs
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
 from macos_passive import ROOT, sha256
 
@@ -38,6 +39,7 @@ func _check_gpu() -> void:
 	if "--pending" in OS.get_cmdline_user_args():
 		preload("res://scene/exit_pending.gd").run_pending(get_tree(), target)
 		return
+	preload("res://scene/tail_pair.gd").run_pairs(root)
 	var mips := preload("res://scene/mips.gd").new().run(root, "res://scripts/kotlin_texture_mip_readback.kt")
 	var compute := preload("res://scene/compute.gd").new().run(root, target)
 	var draw := preload("res://scene/dual_draw.gd").new().run(root, load(target))
@@ -186,7 +188,7 @@ def main():
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         configure_presets(project, template, "io.godotkotlin.offscreen")
         scene = project / "scene"
-        for folder, script in (("texture-async-mip-readback", "mips"), ("compute-readback", "compute"),
+        for folder, script in (("texture-async-mip-readback", "tail_pair"), ("texture-async-mip-readback", "mips"), ("compute-readback", "compute"),
                                ("compute-readback", "exit_pending"), ("compute-readback", "dual_draw")):
             shutil.copy2(ROOT / "parity" / folder / (script + ".gd"), scene)
         (scene / "simulator_acceptance.gd").write_text(DRIVER)
@@ -236,7 +238,10 @@ def main():
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
+                    verify_pairs(text, True, backend)
                     verify_staged(text, checked)
+                elif any(line.startswith("PAIR ") for line in text.splitlines()):
+                    raise ValueError("unexpected tail transfers with disabled device")
                 print(key, len(checked))
                 if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
