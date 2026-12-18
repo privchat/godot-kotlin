@@ -88,6 +88,29 @@ func _run() -> void:
 	await _sample("outside", Vector2(180, 140))
 	host.clip_contents = false
 	await _sample("unclipped", Vector2(175, 145), Vector2(75, 15))
+	if not gpu and OS.get_environment("CLIP_FIXED") == "1":
+		tile.call("configure_tooltip", "stationary")
+		await _move(Vector2(300, 200))
+		await _move(Vector2(175, 145))
+		var body: int = tile.call("tooltip_last_body")
+		var acquired := is_instance_id_valid(body) and target.gui_get_hovered_control() == tile
+		host.clip_contents = true
+		await process_frame
+		await process_frame
+		var freed := not is_instance_id_valid(body)
+		var exited := target.gui_get_hovered_control() != tile
+		host.clip_contents = false
+		await process_frame
+		await process_frame
+		var restored := target.gui_get_hovered_control() == tile
+		host.clip_contents = true
+		target.notify_mouse_exited()
+		await process_frame
+		await process_frame
+		var left := target.gui_get_hovered_control() == null
+		target.notify_mouse_entered()
+		print("CLIP_FIXED acquired=", acquired, " freed=", freed, " exited=", exited, " restored=", restored, " left=", left)
+		ok = ok and acquired and freed and exited and restored and left
 	host.hide()
 	await _sample("hidden", Vector2(180, 140))
 	host.show()
@@ -96,6 +119,9 @@ func _run() -> void:
 	await _move(Vector2(300, 200))
 	host.free()
 	if not gpu:
+		host = Control.new()
+		target.add_child(host)
+		host.clip_contents = true
 		target.free()
 	await process_frame
 	var released := bodies.size() == 3 and bodies.all(func(id): return not is_instance_id_valid(id))

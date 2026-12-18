@@ -1,4 +1,5 @@
 """Headless regression for the stock and protected clip hover paths."""
+from itertools import product
 import os
 from pathlib import Path
 import shutil
@@ -32,17 +33,22 @@ def main(build, app, logs):
             stock = app if lang == "csharp" else ROOT / "tools/Godot.app"
             patched = mono if lang == "csharp" else build / "godot.macos.editor.arm64"
             for variant, engine in (("stock", stock / "Contents/MacOS/Godot"), ("patched", patched)):
-                for mode in ("safe", "separate"):
-                    name = f"{lang}-{variant}-{mode}"
+                for mode, stationary in product(("safe", "separate"), (False, True)):
+                    name = f"{lang}-{variant}-{mode}" + ("-fixed" if stationary else "")
+                    env["CLIP_FIXED"] = str(int(stationary))
                     p = subprocess.run([engine, "--headless", "--render-thread", mode,
                                         "--path", project, "--script", "res://probe.gd"], env=env,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, text=True)
                     (logs / (name + ".log")).write_text(p.stdout + f"engine={sha256(engine)} exit={p.returncode}\n")
-                    p.check_returncode()
+                    baseline = stationary and variant == "stock"
+                    flag = "false" if baseline else "true"
+                    fixed = f"CLIP_FIXED acquired=true freed={flag} exited={flag} restored=true left=true"
+                    if p.returncode != int(baseline) or p.stdout.splitlines().count(fixed) != int(stationary):
+                        raise ValueError(name, p.stdout[-1300:])
                     rows = [line for line in p.stdout.splitlines() if line.startswith("CLIP_UI")]
-                    if rows != ROWS + ["CLIP_UI_RESULT passed=true released=true"] or "ERROR:" in p.stdout or "leaked" in p.stdout:
+                    if rows != ROWS + [f"CLIP_UI_RESULT passed={flag} released=true"] or "ERROR:" in p.stdout or "leaked" in p.stdout:
                         raise ValueError(name)
-                    print(name, "passed")
+                    print(name, "reproduced" if baseline else "passed")
 
 
 if __name__ == "__main__":

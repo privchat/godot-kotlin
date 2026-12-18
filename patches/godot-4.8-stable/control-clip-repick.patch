@@ -1,0 +1,25 @@
+--- a/scene/gui/control.cpp
++++ b/scene/gui/control.cpp
+@@ -3775,2 +3775,22 @@
+ 	queue_redraw();
++	if (!is_inside_tree() || !is_visible_in_tree()) {
++		return;
++	}
++	// Coalesce clip changes outside enter/exit delivery. Resolve the viewport
++	// again and use its latest pointer, never a queued motion or a stale Control.
++	Viewport *vp = get_viewport();
++	if (!vp || !vp->gui.mouse_in_viewport) {
++		return;
++	}
++	static const auto repick = +[](ObjectID p_id) {
++		Viewport *view = ObjectDB::get_instance<Viewport>(p_id);
++		if (view && view->is_inside_tree() && view->gui.mouse_in_viewport && !view->gui.subwindow_over &&
++				!view->is_input_disabled() && !view->gui.mouse_focus && !view->gui.dragging) {
++			view->_update_mouse_over(view->gui.last_mouse_pos);
++		}
++	};
++	const Callable refresh = callable_mp_static(repick).bind(vp->get_instance_id());
++	if (!get_tree()->is_connected(SNAME("process_frame"), refresh)) {
++		get_tree()->connect(SNAME("process_frame"), refresh, CONNECT_ONE_SHOT);
++	}
+ }
