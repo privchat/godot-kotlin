@@ -14,6 +14,7 @@ import editor_tooling as probe
 
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
+    "helper-self": {"parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
     "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
     "workspace": {"parameter", "alias"},
@@ -197,6 +198,57 @@ func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary, h
 		results["closed%d" % i] = scripts.close_file(paths[i]) == OK
 		await _frames(3)
 
+func _helper_self(editor: CodeEdit, results: Dictionary) -> void:
+	var plugin = Engine.get_meta("godot_kotlin_plugin")
+	editor.cancel_code_completion()
+	# The preceding alias test leaves a deliberately unresolved call. K2 checks every overlay.
+	editor.text = "package test.project\nfun openDependency(): Int = 42\n"
+	await _frames(3)
+	var prior := editor.text
+	results["open"] = plugin.edit_helper_source("res://scripts/Helper.kt")
+	if not results["open"]:
+		return
+	await _frames(8)
+	var code := plugin._source_code as CodeEdit
+	var button := plugin._source_window.find_child("KotlinLookup", true, false) as Button
+	var local := "package sdk.pair\nfun helperName(level: Int): Int = level\nfun inspect() = helperN(7)\n"
+	results["local"] = await _expect(code, local, 2, "helperN", ["helperName"])
+	if results["local"]:
+		code.confirm_code_completion(true)
+		await _frames(3)
+		results["confirm"] = code.text == local.replace("helperN(", "helperName(")
+		code.undo()
+		await _frames(3)
+		results["undo"] = code.text == local
+	code.cancel_code_completion()
+	code.text = local.replace("helperN(", "helperName(")
+	code.set_caret_line(2)
+	code.set_caret_column(18)
+	button.pressed.emit()
+	results["jump"] = await _until(func(): return code.get_caret_line() == 1, 15000)
+	var external := "package sdk.pair\nimport sdk.game.launchRoute as chooseRoute\nfun inspect() = chooseR(level = 7)\n"
+	results["external"] = await _expect(code, external, 2, "chooseR", ["chooseRoute"])
+	code.cancel_code_completion()
+	code.text = external.replace("chooseR(", "chooseRoute(")
+	code.set_caret_line(2)
+	code.set_caret_column(18)
+	button.pressed.emit()
+	var base := EditorInterface.get_base_control()
+	var arrived := await _until(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		return dialog != null and dialog.visible
+	, 15000)
+	results["preview"] = false
+	if arrived:
+		var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		var view := preview.get_node("KotlinSourceCode") as CodeEdit
+		results["preview"] = preview.title.ends_with("scripts/Tools.kt") and not view.editable and view.get_line(view.get_caret_line()).begins_with("fun launchRoute(level: Int)")
+		preview.hide()
+	results["untouched"] = editor.text == prior
+	plugin._release_helper()
+	await _frames(5)
+	results["closed"] = not is_instance_valid(code)
+
 func _run() -> void:
 	await _frames(24)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -219,6 +271,8 @@ func _run() -> void:
 		results["direct"] = await _expect(editor, direct, 2, "launchR", ["launchRoute"])
 	var alias := "package test.project\nimport sdk.game.launchRoute as routeReady\nimport sdk.game.discardRoute as routeWrong\nfun inspect(): String = route(level = 7)\n"
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
+	if profile == "helper-self":
+		await _helper_self(editor, results)
 	if profile in ["dirty-pair", "helper-pair"]:
 		await _dirty_pair(scripts, editor, results, profile == "helper-pair")
 	if profile == "gradle":
@@ -295,7 +349,7 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
-            if profile == "helper-pair":
+            if profile in ("helper-pair", "helper-self"):
                 cfg = project / "project.godot"
                 cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
                 (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")

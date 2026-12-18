@@ -218,6 +218,9 @@ internal object CallableBridge {
     fun connectEditorLookup(editorId: Long, handler: (SignalArgs) -> Unit): Long =
         connectAt(editorId, "symbol_lookup", editorId, handler, legacy = false, editorOwned = true)
 
+    fun connectHelperCompletion(editorId: Long, handler: () -> Unit): Long =
+        connectAt(editorId, "code_completion_requested", editorId, { handler() }, legacy = false, editorOwned = true)
+
     fun connectEditorHover(editorId: Long, handler: (SignalArgs) -> Unit): Long =
         connectAt(editorId, "symbol_hovered", editorId, handler, legacy = false, editorOwned = true)
 

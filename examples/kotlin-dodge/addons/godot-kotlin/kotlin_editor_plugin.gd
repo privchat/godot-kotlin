@@ -126,6 +126,13 @@ func edit_helper_source(path: String) -> bool:
 	_source_code = CodeEdit.new()
 	_source_code.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_source_code.gutters_draw_line_numbers = true
+	_source_code.code_completion_enabled = true
+	var lookup := Button.new()
+	lookup.name = "KotlinLookup"
+	lookup.text = "Go to Definition"
+	lookup.focus_mode = Control.FOCUS_NONE
+	lookup.pressed.connect(_lookup_helper)
+	box.add_child(lookup)
 	_source_code.text = _source_initial
 	box.add_child(_source_code)
 	EditorInterface.get_base_control().add_child(_source_window)
@@ -136,6 +143,13 @@ func edit_helper_source(path: String) -> bool:
 	Engine.set_meta("godot_kotlin_helper_path", path)
 	_source_code.grab_focus()
 	return true
+
+func _lookup_helper() -> void:
+	if not is_instance_valid(_source_code) or _source_code.get_caret_count() != 1:
+		return
+	var word := _source_code.get_word_under_caret()
+	if not word.is_empty():
+		_source_code.symbol_lookup.emit(word, _source_code.get_caret_line(), _source_code.get_caret_column())
 
 func _close_helper() -> void:
 	if not is_instance_valid(_source_window):

@@ -214,16 +214,19 @@ internal object CompilerCompletion {
     }
 
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
-               cachedOnly: Boolean = false, hover: Boolean = false): CompilerReceiver? {
+               cachedOnly: Boolean = false, hover: Boolean = false, helperInput: Boolean = false): CompilerReceiver? {
         if (!MainThread.isCurrent() || path == null || !path.startsWith("res://") || !path.endsWith(".kt")) return null
         val source = target.compilerSource ?: return null
         val command = host ?: return null
         if (hover && navigation != null) return null
         if (!Engine.isEditorHint() || !usesBuiltinKotlinEditor()) return null
         val scripts = EditorInterface.getScriptEditor() ?: return null
-        val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
-        val scriptId = currentScriptId(scripts) ?: return null
-        if (scriptPath(scriptId) != path) return null
+        val editor = if (helperInput) helperEditor() ?: return null
+            else scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
+        val scriptId = if (helperInput) 0L else currentScriptId(scripts) ?: return null
+        if (helperInput) {
+            if (helperPath() != path || path in generatedScriptPaths || editor.instanceId != helperId) return null
+        } else if (scriptPath(scriptId) != path) return null
         // Godot replaces the rest of its string rather than the current word when the caret is in a delimiter.
         if (QUOTED_ARGUMENT_COMPLETION_MARKER in source &&
             (editor.getCaretCount() != 1L || editor.hasSelection() ||
@@ -249,7 +252,7 @@ internal object CompilerCompletion {
                         !indexedDestinationMatches(scripts, member)) return null
                     // Validation can itself take time on a large document. Keep the original job deadline.
                     if (replay != null && Time.getTicksMsec() - replay.startedAt >= compilerDeadline) return null
-                    if (clicked && member != null) previewSource(member)
+                    if (clicked && member != null) previewSource(member, request)
                     if (hover && member != null) {
                         member.currentLocation()?.let { showHover(editor, request, it, member) }
                     }
@@ -304,14 +307,16 @@ internal object CompilerCompletion {
 
     private fun overlays(scripts: ScriptEditor, activePath: String, activeEditor: Long, sourceLength: Int): List<Overlay>? {
         val dirty = scripts.getUnsavedFiles().filter { it != activePath && it.startsWith("res://") && it.endsWith(".kt") }.toSet()
-        val helper = helperPath() ?: return null
+        val openHelper = helperPath() ?: return null
+        val fromHelper = activePath == openHelper && activeEditor == helperId
+        val helper = if (fromHelper) "" else openHelper
         if (helper.isNotEmpty() && (!helper.startsWith("res://") || !helper.endsWith(".kt") ||
                 helper == activePath || helper in generatedScriptPaths || helper in dirty)) return null
         if (dirty.isEmpty() && helper.isEmpty()) return emptyList()
         // A disk version can select a different declaration than an unavailable dirty tab.
         if (dirty.size > 8 || (dirty.size == 8 && helper.isNotEmpty())) return null
         val editors = openScriptEditors(scripts) ?: return null
-        if (editors[activePath]?.let(::scriptCodeEdit)?.instanceId != activeEditor) return null
+        if (!fromHelper && editors[activePath]?.let(::scriptCodeEdit)?.instanceId != activeEditor) return null
         val result = mutableListOf<Overlay>()
         var total = sourceLength
         if (helper.isNotEmpty()) {
@@ -444,7 +449,54 @@ internal object CompilerCompletion {
         running = Job(request, directory, pid, startedAt)
     }
 
+    private var helperId = 0L
+    private var helperCompletion = -1L
+    private var helperLookup = -1L
+
+    private fun detachHelper() {
+        if (helperCompletion >= 0) CallableBridge.disconnect(helperCompletion)
+        if (helperLookup >= 0) CallableBridge.disconnect(helperLookup)
+        helperCompletion = -1L
+        helperLookup = -1L
+        helperId = 0L
+    }
+
+    private fun monitorHelper() {
+        val editor = helperEditor()
+        if ((editor?.instanceId ?: 0L) == helperId) return
+        detachHelper()
+        if (editor == null) return
+        helperId = editor.instanceId
+        helperCompletion = CallableBridge.connectHelperCompletion(helperId) {
+            if (editor.instanceId != helperId) return@connectHelperCompletion
+            val target = completionTarget(editor.getTextForCodeCompletion()) ?: return@connectHelperCompletion
+            // CodeEdit's public option API cannot express a replacement range.
+            if (target.editRange != null) return@connectHelperCompletion
+            val answer = typeOf(helperPath(), target, helperInput = true) ?: return@connectHelperCompletion
+            if (!answer.usable(target)) return@connectHelperCompletion
+            val options = answer.members.filter { it.name.startsWith(target.prefix) && it.name != target.prefix }
+                .distinctBy { it.name }.sortedBy { it.name }.take(64)
+            for (option in options) {
+                editor.addCodeCompletionOption(CodeEdit.CodeCompletionKind(option.kind), option.name, option.name)
+            }
+            editor.updateCodeCompletionOptions(true)
+        }
+        helperLookup = CallableBridge.connectEditorLookup(helperId) { args ->
+            if (editor.instanceId != helperId) return@connectEditorLookup
+            val symbol = (args.values.getOrNull(0) as? SArg.Text)?.value ?: return@connectEditorLookup
+            val row = (args.values.getOrNull(1) as? SArg.Number)?.value ?: return@connectEditorLookup
+            val column = (args.values.getOrNull(2) as? SArg.Number)?.value ?: return@connectEditorLookup
+            if (row !in 0L until editor.getLineCount() || column !in 0L..editor.getLine(row).length.toLong()) return@connectEditorLookup
+            val target = completionTarget(editor.getTextWithCursorChar(row, column), symbol, qualifiedLookup = true)
+                ?: return@connectEditorLookup
+            if (target.compilerLookup != null) typeOf(helperPath(), target, clicked = true, helperInput = true)
+        }
+    }
+
+    private fun Request.liveEditorId() = if (scriptId == 0L) helperId else connectedEditor
+
     private fun monitorEditor() {
+        monitorHelper()
         val scripts = EditorInterface.getScriptEditor()
         val editor = scripts?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
         val id = editor?.instanceId ?: 0L
@@ -461,7 +513,7 @@ internal object CompilerCompletion {
         disconnectHover()
         connectedEditor = id
         lookupConnection = -1L
-        if (navigation?.editorId != id) navigation = null
+        if (navigation?.editorId != id && navigation?.scriptId != 0L) navigation = null
         result = null
         if (editor == null) return
         val scriptId = currentScriptId(scripts) ?: return
@@ -653,10 +705,10 @@ internal object CompilerCompletion {
                 positionHover(it)
             }
         }
-        if (pending?.matchesEditor(connectedEditor, hoverRevision) == false) pending = null
+        if (pending?.let { !it.matchesEditor(it.liveEditorId(), hoverRevision) } == true) pending = null
         val job = running ?: return
         val answer = "${job.directory}/answer"
-        val active = job.request.matchesEditor(connectedEditor, hoverRevision)
+        val active = job.request.matchesEditor(job.request.liveEditorId(), hoverRevision)
         val runningProcess = active && OS.isProcessRunning(job.pid)
         val withinDeadline = Time.getTicksMsec() - job.startedAt < compilerDeadline
         if (runningProcess && withinDeadline) return
@@ -666,7 +718,7 @@ internal object CompilerCompletion {
         pending?.takeIf { it.lookup == null }?.let { queued ->
             // The caret or prefix may have moved again while this answer was in flight.
             // An obsolete menu must not displace verification of the current one.
-            val editor = EditorInterface.getScriptEditor()?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
+            val editor = if (queued.scriptId == 0L) helperEditor() else EditorInterface.getScriptEditor()?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
             val target = editor?.takeIf { it.instanceId == queued.editorId }?.let {
                 completionTarget(it.getTextForCodeCompletion())
             }
@@ -709,11 +761,13 @@ internal object CompilerCompletion {
         val clicked = navigation == job.request
         if (clicked) navigation = null
         val scripts = EditorInterface.getScriptEditor() ?: return
-        val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return
-        val scriptId = currentScriptId(scripts) ?: return
+        val fromHelper = job.request.scriptId == 0L
+        val editor = if (fromHelper) helperEditor() ?: return
+            else scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return
+        val scriptId = if (fromHelper) 0L else currentScriptId(scripts) ?: return
         // A rename can leave the CodeEdit instance and its text unchanged.
         if (editor.instanceId != job.request.editorId || scriptId != job.request.scriptId ||
-            scriptPath(scriptId) != job.request.path ||
+            (if (fromHelper) helperPath() else scriptPath(scriptId)) != job.request.path ||
             overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
         if (receiver == null && verification?.refreshOnFailure == true) {
             result = null
@@ -751,7 +805,7 @@ internal object CompilerCompletion {
                 editor.setSymbolLookupWordAsValid(true)
             }
             if (clicked) {
-                if (!previewSource(member)) {
+                if (!previewSource(member, job.request)) {
                     replaying = job
                     try {
                         NodeAccess.emitSignal(editor.instanceId, "symbol_lookup", listOf(
@@ -774,13 +828,18 @@ internal object CompilerCompletion {
         }
     }
 
-    private fun previewSource(member: CompilerMember): Boolean {
+    private fun previewSource(member: CompilerMember, request: Request): Boolean {
         val location = member.currentLocation() ?: return false
         if (location.path == helperPath()) {
             val code = helperEditor() ?: return true
             code.setCaretLine(location.line.toLong() - 1)
             code.setCaretColumn(0)
             code.grabFocus()
+            return true
+        }
+        if (request.scriptId == 0L) {
+            val source = request.overlays.firstOrNull { it.path == location.path }?.source ?: member.sourceSnapshot
+            if (source != null) showSource(location, source)
             return true
         }
         if (!member.isLibrarySource && (member.indexedDigest == null || location.path in generatedScriptPaths)) return false
@@ -944,6 +1003,7 @@ internal object CompilerCompletion {
     }
 
     fun stop() {
+        detachHelper()
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
         lookupConnection = -1L
         disconnectHover()

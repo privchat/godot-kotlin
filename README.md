@@ -188,7 +188,7 @@ class Mover : Node2D() {
 
 Gradle 会将脚本部署到工程的 `scripts/`，并将库部署到 `addons/godot-kotlin/bin/`。可参考 [Kotlin Dodge 的工程设置](examples/kotlin-dodge/README.md) 配置 Kotlin Build 面板。要在 Godot 内编辑 Kotlin 文件，可以启用 `godot_kotlin/editor/use_builtin_editor`。编辑器宿主、源码目录授权和外部编辑器优先级见 [编译器工具设置](binding/compiler-tools/editor-completion/README.md)。
 
-在 macOS 上启用 Kotlin 插件后，可在文件系统面板选中一个未注册的项目 `.kt` 文件，使用「项目 → 工具 → Edit Selected Kotlin Source」打开文本编辑器。支持不超过 2 MiB 的无 BOM UTF-8 文件，保留统一的 LF 或 CRLF。隐藏路径和符号链接不可用。保存前会比较磁盘原文，若有冲突请先复制修改再重新打开。全局保存遇到冲突时查看输出中的 `user://` 草稿路径。编辑不会把文件注册为可挂载脚本，也不会同步到 Gradle 上游，请勿直接修改会被部署覆盖的副本。此编辑器一次打开一个文件。启用内置 Kotlin 编辑器与编译器宿主后，脚本标签的 K2 补全和跳转会读取该窗口的当前草稿，关窗后恢复使用磁盘内容。草稿窗口自身暂不提供实时补全。
+在 macOS 上启用 Kotlin 插件后，可在文件系统面板选中一个未注册的项目 `.kt` 文件，使用「项目 → 工具 → Edit Selected Kotlin Source」打开文本编辑器。支持不超过 2 MiB 的无 BOM UTF-8 文件，保留统一的 LF 或 CRLF。隐藏路径和符号链接不可用。保存前会比较磁盘原文，若有冲突请先复制修改再重新打开。全局保存遇到冲突时查看输出中的 `user://` 草稿路径。编辑不会把文件注册为可挂载脚本，也不会同步到 Gradle 上游，请勿直接修改会被部署覆盖的副本。此编辑器一次打开一个文件。启用内置 Kotlin 编辑器与编译器宿主后，脚本标签的 K2 补全和跳转会读取该窗口的当前草稿，关窗后恢复使用磁盘内容。在草稿窗口也可以请求 K2 前缀补全。将光标放在符号内，点击「Go to Definition」可跳到本文件声明或只读预览跨文件源码。若其他未保存标签有无效调用，编译器可能无法提供候选。
 
 ## 验证与发布
 
