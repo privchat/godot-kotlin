@@ -1,0 +1,23 @@
+scons: Reading SConscript files ...
+SCU: Generating build files... (max includes per SCU: 12)
+Building for macOS 13.0+.
+WARNING: The screen reader support driver requires dependencies to be installed.
+You can install them by running `python3 misc/scripts/install_accesskit.py`.
+See the documentation for more information:
+	https://docs.godotengine.org/en/latest/engine_details/development/compiling/compiling_for_macos.html#compiling-with-accesskit-support
+Alternatively, disable this driver by compiling with `accesskit=no` explicitly.
+WARNING: The ANGLE rendering driver requires dependencies to be installed.
+You can install them by running `python3 misc/scripts/install_angle.py`.
+See the documentation for more information:
+	https://docs.godotengine.org/en/latest/engine_details/development/compiling/compiling_for_macos.html#compiling-with-angle-support
+Alternatively, disable this driver by compiling with `angle=no` explicitly.
+Building for platform "macos", architecture "arm64", target "editor".
+INFO: Using custom build name: 'kotlin_passive'.
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling editor/script/.scu/scu_editor_script.gen.cpp ...
+Linking Static Library bin/obj/editor/libeditor.macos.editor.arm64.a ...
+Ranlib Library bin/obj/editor/libeditor.macos.editor.arm64.a ...
+Linking Program bin/godot.macos.editor.arm64 ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:07.46

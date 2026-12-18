@@ -16,7 +16,7 @@ CROSS_FILE_CASES = ("dirty", "saved", "dirty-no-compiler", "saved-no-compiler",
                     "clean-no-compiler", "clean-crlf-no-compiler")
 SAME_FILE_CASES = tuple(f"samefile-{case}" for case in CROSS_FILE_CASES)
 OVERLOAD_CASES = tuple("dirty-" + part for part in ("limit", "over", "wide", "wide-cycle", "projected", "star", "inner-error", "inner-cycle", "alias", "shadow", "broken", "cycle", "diamond", "broad", "smart", "nested", "ambiguous", "private", "missing"))
-CASES = CROSS_FILE_CASES + SAME_FILE_CASES + OVERLOAD_CASES
+CASES = CROSS_FILE_CASES + SAME_FILE_CASES + OVERLOAD_CASES + ("closed",)
 DRIVER = r"""
 @tool
 extends EditorPlugin
@@ -40,6 +40,39 @@ func _run() -> void:
 		return
 	var interface := get_editor_interface()
 	var scripts := interface.get_script_editor()
+	if case == "closed":
+		interface.edit_script(load(CALLER), 1, 0, false)
+		await _frames(12)
+		var code := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var saved := code.text
+		var draft := "package test.project\nfun inspect(value: DebugStore): Long = value.count\n"
+		code.text = draft
+		var initial := FileAccess.get_file_as_string(TARGET)
+		var swap := OS.get_environment("TEST_DISK_WRITE") == "1"
+		var valid := not scripts.get_open_scripts().any(func(item): return item.resource_path == TARGET)
+		code.symbol_lookup.emit("count", 1, code.get_line(1).find(".count") + 2)
+		var until := Time.get_ticks_msec() + 22000
+		var line := 0
+		while Time.get_ticks_msec() < until:
+			await get_tree().process_frame
+			if scripts.get_current_script().resource_path == TARGET:
+				var opened := scripts.get_current_editor().get_base_editor() as CodeEdit
+				line = opened.get_caret_line() + 1
+				valid = valid and opened.text == initial and "@Export var count:" in opened.get_line(line - 1)
+				break
+		var disk := FileAccess.get_file_as_string(TARGET)
+		valid = valid and disk == ("// replaced\n" + initial if swap else initial) and code.text == draft
+		valid = valid and (line == 0 and scripts.get_current_script().resource_path == CALLER if swap else line > 0)
+		print("KOTLIN_DIRTY_PROPERTY case=closed swap=", swap, " line=", line, " preserved=", code.text == draft, " valid=", valid)
+		if line > 0:
+			scripts.close_file(TARGET)
+		code.text = saved
+		code.tag_saved_version()
+		valid = scripts.close_file(CALLER) == OK and valid
+		await _frames(4)
+		print("KOTLIN_DIRTY_PROPERTY_RESULT failures=", 0 if valid else 1)
+		get_tree().quit(0 if valid else 1)
+		return
 	interface.edit_script(load(TARGET), 1, 0, false)
 	await _frames(12)
 	var target := scripts.get_current_editor().get_base_editor() as CodeEdit
@@ -213,7 +246,10 @@ def main():
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
     parser.add_argument("--control-engine", type=Path)
     parser.add_argument("--race-engine", type=Path, help="Instrumented local editor with TEST_TAB_WRITE hook")
+    parser.add_argument("--disk-swap", action="store_true")
     args = parser.parse_args()
+    if args.disk_swap and (args.case != ["closed"] or not args.control_engine):
+        parser.error("Use --case closed with an instrumented --control-engine")
     if args.race_engine and args.control_engine:
         parser.error("Choose one editor")
     if args.race_engine and args.case != ["dirty"]:
@@ -260,8 +296,13 @@ def main():
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case
+            env["TEST_DISK_WRITE"] = "1" if args.disk_swap else "0"
+            if args.disk_swap:
+                replacement = b"// replaced\n" + target.read_bytes()
+                (project / "race.pending").write_bytes(replacement)
+                hashes[1] = hashlib.sha256(replacement).hexdigest()
             env["TEST_TAB_WRITE"] = "1" if args.race_engine else "0"
-            if workflow in ("dirty", "saved") or case in OVERLOAD_CASES:
+            if workflow in ("dirty", "saved", "closed") or case in OVERLOAD_CASES:
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
@@ -276,6 +317,8 @@ def main():
         passed = (output.splitlines().count("TEST_TAB_WRITE after_load") == int(bool(args.race_engine))
                   and (not args.race_engine or [line for line in output.splitlines() if line.startswith("TAB_DECISION ")]
                        == [f"TAB_DECISION reject {old_line}", f"TAB_DECISION open {old_line + 1}"])
+                  and (not args.disk_swap or (sum(line.split() == ["DISK_SWAP", "0"] for line in output.splitlines()) == 1
+                       and "DISK_DECISION reject " in output and "DISK_DECISION open " not in output))
                   and result.returncode == 0 and restored and len(markers) == 1 and not unexpected
                   and "KOTLIN_DIRTY_PROPERTY_RESULT failures=0" in output)
         records.append({"case": case, "passed": passed, "engine_exit": result.returncode,

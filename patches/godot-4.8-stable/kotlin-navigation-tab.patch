@@ -1,6 +1,6 @@
 --- a/editor/script/script_text_editor.cpp
 +++ b/editor/script/script_text_editor.cpp
-@@ -1218,2 +1218,24 @@
+@@ -1218,2 +1218,27 @@
  	} else if (lc_error == OK) {
 +		// Kotlin lookup locations may belong to an unsaved CodeEdit. Loading a
 +		// resource or moving the caller caret can reenter editor callbacks.
@@ -23,16 +23,26 @@
 +					break;
 +				}
 +			}
++			if (kotlin_tab.is_null()) {
++				kotlin_text = FileAccess::get_file_as_string(result.script_path);
++			}
 +		}
  		goto_line_without_history(p_row, p_column);
-@@ -1297,3 +1319,11 @@
+@@ -1297,3 +1322,18 @@
  				Ref<Script> scr = ResourceLoader::load(result.script_path);
 -				emit_signal(SNAME("request_open_script_at_line"), scr, result.location - 1);
 +				bool current = true;
 +				if (check_kotlin) {
 +					ScriptEditorBase *tab = scr.is_valid() ? ScriptEditor::get_singleton()->get_script_container()->get_resource_editor(scr) : nullptr;
 +					CodeEdit *box = tab ? Object::cast_to<CodeEdit>(tab->get_base_editor()) : nullptr;
-+					current = scr.is_valid() && (box ? box->get_instance_id() == kotlin_tab && box->get_text() == kotlin_text : !tab && kotlin_tab.is_null());
++					if (box) {
++						current = box->get_instance_id() == kotlin_tab && box->get_text() == kotlin_text;
++					} else {
++						// A cached Script can predate a replacement on disk. Require all
++						// three views to agree before passing the line to the editor.
++						current = scr.is_valid() && !tab && kotlin_tab.is_null() && !kotlin_text.is_empty() &&
++								scr->get_source_code() == kotlin_text && FileAccess::get_file_as_string(result.script_path) == kotlin_text;
++					}
 +				}
 +				if (current) {
 +					emit_signal(SNAME("request_open_script_at_line"), scr, result.location - 1);
