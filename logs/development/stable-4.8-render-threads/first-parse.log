@@ -1,0 +1,18 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/tmpy7yqgbdh/Mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/tmpy7yqgbdh/managed --render-thread safe --script res://all_textures.gd
+Godot Engine v4.8.stable.mono.kotlin_passive.6b1d9928d (2026-12-10 10:22:37 UTC) - https://godotengine.org
+HEADLESS_LOCAL_METAL device= Apple M3 Max (Apple9)
+
+SCRIPT ERROR: Parse Error: Could not preload resource script "res://mips.gd".
+          at: GDScript::reload (res://all_textures.gd:11)
+SCRIPT ERROR: Parse Error: Could not resolve script "res://mips.gd".
+          at: GDScript::reload (res://all_textures.gd:11)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "passed" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://all_textures.gd:11)
+SCRIPT ERROR: Parse Error: Could not resolve script "res://mips.gd".
+          at: GDScript::reload (res://all_textures.gd:12)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "extended" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://all_textures.gd:12)
+ERROR: Failed to load script "res://all_textures.gd" with error "Parse error".
+   at: load (./modules/gdscript/gdscript_resource_format.cpp:50)
+
+[exit 0]

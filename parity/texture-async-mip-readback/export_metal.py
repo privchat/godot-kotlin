@@ -68,6 +68,28 @@ def loaded_images(text, entry):
         raise ValueError("wrong or missing loaded template/binding pair")
 
 
+def stage_thread_probe(path):
+    source = path.read_text()
+    hook = "var script := load(fixture) as Script"
+    if source.count(hook) != 1:
+        raise ValueError("missing unique mip probe entry")
+    source = source.replace(hook, """RenderingServer.call_on_render_thread(_record_render_thread.bind(OS.get_thread_caller_id()))
+\t""" + hook)
+    path.write_text(source + """
+static func _record_render_thread(caller: int) -> void:
+\tprint("MIP_THREAD caller=", caller, " render=", OS.get_thread_caller_id())
+""")
+
+
+def check_threads(text, mode, count):
+    rows = [line for line in text.splitlines() if line.startswith("MIP_THREAD")]
+    if mode not in ("safe", "separate") or len(rows) != count or len(set(rows)) != 1:
+        raise ValueError((mode, rows))
+    match = re.fullmatch(r"MIP_THREAD caller=([1-9][0-9]*) render=([1-9][0-9]*)", rows[0])
+    if not match or (match[1] == match[2]) != (mode == "safe"):
+        raise ValueError((mode, rows))
+
+
 def snapshots(text):
     actual = [line for line in text.splitlines() if line.startswith("QUEUE_SNAPSHOT ")]
     wanted = []
@@ -138,6 +160,7 @@ def reference(scratch, args, logs, env):
     here = Path(__file__).resolve().parent
     shutil.copy2(SOURCE / "scripts" / CSHARP, managed / "scripts")
     shutil.copy2(here / "mips.gd", managed)
+    stage_thread_probe(managed / "mips.gd")
     if args.integer:
         (managed / "integer.gd").write_text((here / "integer.gd").read_text().replace(KOTLIN, CSHARP))
     (managed / "all_textures.gd").write_text((here / "probe.gd").read_text().replace(KOTLIN, CSHARP))
@@ -163,12 +186,14 @@ def reference(scratch, args, logs, env):
                           "--script", "res://all_textures.gd"], logs / ("textures-cs-" + mode + ".log"), env=env)
         if code:
             raise ValueError("managed texture reference failed " + mode)
+        check_threads(text, mode, 2)
         traces[mode] += packaged_texture_rows(text, backend, kotlin=False)
         if args.integer:
             for family in ("integer", "normalized"):
                 log = logs / f"{family}-cs-{mode}.log"
                 run([mono, "--headless", "--path", managed, "--render-thread", mode,
                      "--script", "res://integer.gd", "--", "--" + family], log, env=env)
+                check_threads(log.read_text(), mode, 1)
                 verify_integer(log.read_text(), backend, "csharp", normalized=family == "normalized")
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
@@ -231,6 +256,7 @@ def main():
         for folder, script in (("texture-async-mip-readback", "tail_pair"), ("texture-async-mip-readback", "mips"), ("compute-readback", "compute"),
                                ("compute-readback", "exit_pending"), ("compute-readback", "dual_draw")):
             shutil.copy2(ROOT / "parity" / folder / (script + ".gd"), scene)
+        stage_thread_probe(scene / "mips.gd")
         driver = DRIVER
         if args.integer:
             script = Path(__file__).with_name("integer.gd").read_text()
@@ -350,6 +376,7 @@ def main():
                     print(key, pending_rows(text, variant, backend))
                     continue
                 if case.startswith(("integer-", "normalized-")):
+                    check_threads(text, mode, 1)
                     verify_integer(text, backend, "kotlin", normalized=case.startswith("normalized-"))
                     if f"PACKAGED mode={variant}" not in text:
                         raise ValueError(key)
@@ -357,6 +384,7 @@ def main():
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
+                    check_threads(text, mode, 2)
                     textures = packaged_texture_rows(text, backend, kotlin=True)
                 elif any(line.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for line in text.splitlines()):
                     raise ValueError("unexpected tail transfers with disabled device")

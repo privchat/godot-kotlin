@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/texture-async-mip-readback/export_metal.py", line 401, in <module>
+    main()
+    ~~~~^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/texture-async-mip-readback/export_metal.py", line 300, in main
+    traces = reference(scratch, args, logs, env)
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/texture-async-mip-readback/export_metal.py", line 189, in reference
+    check_threads(text, mode, 2)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/texture-async-mip-readback/export_metal.py", line 87, in check_threads
+    raise ValueError((mode, rows))
+ValueError: ('safe', [])
