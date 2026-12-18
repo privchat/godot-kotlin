@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[嵌入窗口失焦取消](../logs/development/stable-4.8-drag-focus/README.md) · 新窗口抢占焦点后官方两语言共四次出现拖动未结束。可选修正构建四次均取消。152 个窗口用例和 240 条既有拖放路径核对通过，原生窗口待验。
+
 [Metal 与 MoltenVK 包内实测](../logs/development/stable-4.8-paired-export/README.md) · 修正模板 Debug、Release 共 8 组，每组 46 项纹理与 9 条传输记录同 C# 一致。240 条拖放路径通过，未修正模板仍向缩小的旧窗口投递。官方系统窗口待验。
 
 [窗口与包内双纹理检查](../logs/development/stable-4.8-window-pairs/README.md) · 两个入口新增 8 对传输与同设备 12 份释放后快照。双语 Metal 离屏原始算法每组 6/12 份正确，修正后 12/12。官方窗口及安装包仍待验。

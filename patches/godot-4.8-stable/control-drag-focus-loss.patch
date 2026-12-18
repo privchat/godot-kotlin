@@ -1,0 +1,16 @@
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -767,6 +767,13 @@
+ 		case NOTIFICATION_WM_WINDOW_FOCUS_OUT: {
+ 			_gui_cancel_tooltip();
+ 			_drop_physics_mouseover();
+ 			_drop_mouse_focus();
++			// A newly focused embedded window receives the captured release.
++			// Cancel on the source only, never on a peer sharing its section.
++			Window *source = Object::cast_to<Window>(this);
++			if (gui.dragging && source && source->is_embedded()) {
++				_perform_drop();
++			}
++
+ 			// When the window focus changes, we want to end mouse_focus, but
+ 			// not the mouse_over. Note: The OS will trigger a separate mouse

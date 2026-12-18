@@ -18,7 +18,7 @@ FRAME_GROUPS = {
 }
 
 
-def expected(stock, *, layout=False, transitions=False):
+def expected(stock, *, layout=False, transitions=False, roundtrip=False):
     for mode in ("normal", "clip", "restore", "reject") + (LAYOUT if layout else ()):
         cancelled = mode in ("clip", "shift_out", "ignore") and not stock
         payload = "" if cancelled or mode == "reject" else "payload@20,30->70,40"
@@ -36,6 +36,14 @@ def expected(stock, *, layout=False, transitions=False):
             yield f"WINDOW_DROP {mode} valid=true drag=0 checks={2 if stale else 1} dropped={payload if stale else ''}"
 
 
+    if roundtrip:
+        for mode in ("resize_restore", "move_restore"):
+            yield f"WINDOW_DROP {mode} valid=true drag=0 checks=2 dropped=payload@20,30->70,40"
+        for outward, returned in (("third", "roundtrip"), ("late_third", "late_return")):
+            yield f"WINDOW_DROP {outward} valid=true drag=0 checks=1 dropped="
+            yield f"WINDOW_DROP {returned} valid=true drag=0 checks=3 dropped=payload@20,30->55,60"
+
+
 if __name__ == "__main__":
     if os.environ.get("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
         raise SystemExit("Dedicated graphical session required. No engine launched.")
@@ -43,6 +51,6 @@ if __name__ == "__main__":
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
-        before=(), after=list(expected(False, layout=True, transitions=True)), screenshots=set(FRAME_GROUPS), frame_groups=FRAME_GROUPS,
-        official_stale=True, official_traces=list(expected(True, layout=True, transitions=True)),
+        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(FRAME_GROUPS), frame_groups=FRAME_GROUPS,
+        official_stale=True, official_traces=list(expected(True, layout=True, transitions=True, roundtrip=True)),
     ))

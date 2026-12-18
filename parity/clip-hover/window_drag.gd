@@ -41,13 +41,22 @@ func _send(source: Window, over: Window, point: Vector2, action: String) -> void
 		event.global_position = event.position
 		container.push_input(event, true)
 
-func _panel(offset: Vector2i) -> Window:
+func _panel(offset: Vector2i, passive := false) -> Window:
 	var panel := Window.new()
 	panel.borderless = true
+	panel.unfocusable = passive
 	panel.size = Vector2i(160, 160)
 	panel.position = offset + (root.position if native else Vector2i.ZERO)
 	container.add_child(panel)
 	return panel
+
+func _receiver(panel: Window, script: Script, offset: Vector2) -> Control:
+	var target: Control = script.new()
+	ids.append(target.get_instance_id())
+	target.position = offset
+	target.size = Vector2(100, 100)
+	panel.add_child(target)
+	return target
 
 func _paint(parent: Control, color: Color) -> void:
 	var ink := ColorRect.new()
@@ -99,9 +108,12 @@ func _run() -> void:
 		container = view
 	container.gui_embed_subwindows = not native
 	var script := load("res://scripts/control_virtuals.kt")
+	var transitions := ["hide_window", "move_window", "overlay", "retarget", "resize_restore", "move_restore", "third", "roundtrip", "late_third", "late_return"]
 	var modes := ["normal", "clip", "restore", "reject", "shift", "shift_out", "ignore", "reenable"]
 	if not "--gpu-mask" in OS.get_cmdline_user_args():
-		modes.append_array(["hide_window", "move_window", "overlay", "retarget"])
+		if not native:
+			transitions.append("focus_cancel")
+		modes.append_array(transitions)
 	for mode in modes:
 		var first := _panel(Vector2i(10, 30))
 		var second := _panel(Vector2i(240, 30))
@@ -123,6 +135,11 @@ func _run() -> void:
 		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		second.add_child(background)
 		second.move_child(background, 0)
+		var other: Control
+		var third: Window
+		if mode in ["third", "roundtrip"]:
+			third = _panel(Vector2i(440, 30))
+			other = _receiver(third, script, Vector2(15, 25))
 		_paint(dst, Color.GREEN)
 		await process_frame
 		await process_frame
@@ -145,7 +162,8 @@ func _run() -> void:
 			dst.call("kotlin_refuse_drops")
 		await process_frame
 		await process_frame
-		var transition: bool = mode in ["hide_window", "move_window", "overlay", "retarget"]
+		var expect_stuck: bool = mode == "focus_cancel" and "--expect-stale" in OS.get_cmdline_user_args()
+		var transition: bool = mode in transitions
 		if native and not transition:
 			await RenderingServer.frame_post_draw
 			var image := second.get_texture().get_image()
@@ -169,18 +187,18 @@ func _run() -> void:
 			dst.mouse_filter = Control.MOUSE_FILTER_STOP
 		# Keep the pointer in screen space even if the receiving window moves.
 		var screen := second.position + Vector2i(90, 60)
-		var other: Control
 		if transition:
 			if mode == "hide_window":
 				second.hide()
-			elif mode == "move_window":
+			elif mode == "resize_restore":
+				second.size = Vector2i(64, 160)
+			elif mode in ["move_window", "move_restore"]:
 				second.position += Vector2i(110, 0)
-			else:
-				other = script.new()
-				ids.append(other.get_instance_id())
-				other.position = Vector2(60, 30)
-				other.size = Vector2(100, 100)
-				second.add_child(other)
+			elif mode in ["late_third", "late_return", "focus_cancel"]:
+				third = _panel(Vector2i(440, 30), mode != "focus_cancel")
+				other = _receiver(third, script, Vector2(15, 25))
+			elif third == null:
+				other = _receiver(second, script, Vector2(60, 30))
 			await process_frame
 			await process_frame
 			if mode == "hide_window":
@@ -188,6 +206,27 @@ func _run() -> void:
 			elif mode == "move_window":
 				print("MOVED window=", second.position, " screen=", screen, " local=", screen - second.position)
 				valid = valid and second.position.x == screen.x + 20
+			elif mode in ["resize_restore", "move_restore"]:
+				valid = valid and not Rect2i(second.position, second.size).has_point(screen)
+				second.size = Vector2i(160, 160)
+				second.position = screen - Vector2i(90, 60)
+				await process_frame
+				await process_frame
+				valid = valid and second.size == Vector2i(160, 160) and screen - second.position == Vector2i(90, 60)
+			elif mode == "focus_cancel":
+				print("FOCUS_CANCEL focused=", third.has_focus(), " dragging=", first.gui_is_dragging())
+				valid = valid and third.has_focus() and first.gui_is_dragging() == expect_stuck
+			elif third != null:
+				valid = valid and third.is_embedded() != native and third.position.x >= second.position.x + second.size.x
+				if native:
+					valid = valid and not third.has_focus() and third.get_window_id() != second.get_window_id()
+				screen = third.position + Vector2i(80, 55)
+				_send(first, third, Vector2(80, 55), "drag")
+				valid = valid and third.gui_get_hovered_control() == other and first.gui_is_dragging()
+				if mode in ["roundtrip", "late_return"]:
+					screen = second.position + Vector2i(75, 80)
+					_send(first, second, Vector2(75, 80), "drag")
+					valid = valid and second.gui_get_hovered_control() == dst
 			elif mode == "overlay":
 				valid = valid and other.is_visible_in_tree() and other.get_index() > host.get_index()
 				valid = valid and other.get_global_rect().has_point(Vector2(screen - second.position))
@@ -201,17 +240,29 @@ func _run() -> void:
 		_send(first, first, Vector2(screen - first.position), "release")
 		var displaced: bool = mode in ["clip", "shift_out", "ignore", "hide_window", "move_window", "overlay"]
 		var stale: bool = displaced and "--expect-stale" in OS.get_cmdline_user_args()
-		var checks := 1 if (displaced and not stale) or mode == "retarget" else 2
-		var data := "payload@20,30->70,40" if mode in ["normal", "restore", "reenable"] or stale else ""
+		var checks := 1 if (displaced and not stale) or mode in ["retarget", "third", "late_third", "focus_cancel"] else 2
+		var data := "payload@20,30->70,40" if mode in ["normal", "restore", "reenable", "resize_restore", "move_restore"] or stale else ""
 		if mode == "shift":
 			data = "payload@20,30->60,20"
 		if mode == "shift_out" and stale:
 			data = "payload@20,30->-10,40"
+		if mode in ["roundtrip", "late_return"]:
+			checks = 3
+			data = "payload@20,30->55,60"
 		if other != null:
 			var result := str(other.call("kotlin_drag_state"))
 			var expected := "drag=0 checks=2 dropped=payload@20,30->35,35" if mode == "retarget" else "drag=0 checks=0 dropped="
+			if mode in ["third", "late_third"]:
+				expected = "drag=0 checks=2 dropped=payload@20,30->65,30"
+			if mode in ["roundtrip", "late_return"]:
+				expected = "drag=0 checks=1 dropped="
 			print("ALTERNATE ", mode, " ", result)
 			valid = valid and result == expected
+		if mode == "focus_cancel":
+			print("POST dragging=", first.gui_is_dragging(), " src=", src.call("kotlin_drag_state"))
+			valid = valid and first.gui_is_dragging() == expect_stuck and not first.gui_is_drag_successful()
+			if expect_stuck:
+				first.gui_cancel_drag()
 		var state := str(dst.call("kotlin_drag_state"))
 		valid = valid and not first.gui_is_dragging() and src.call("kotlin_drag_state") == "drag=1 checks=0 dropped="
 		valid = valid and state == "drag=0 checks=%d dropped=%s" % [checks, data]
@@ -219,6 +270,8 @@ func _run() -> void:
 		passed = passed and valid
 		first.free()
 		second.free()
+		if third != null:
+			third.free()
 		await process_frame
 	if not native:
 		container.free()
