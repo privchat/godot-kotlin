@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[同名同参数数量重载](../logs/development/stable-4.8-overload-order/README.md) 官方 stable C# 两组反序声明均仅向 Godot 公开首个签名。Kotlin 生成时拒绝歧义并提示两个签名和修正方式。三例拒绝及正常生成通过，保留两端行为差异。
+
 [重载与非连续枚举回放](../logs/development/stable-4.8-call-dispatch/README.md) 官方 stable 六进程通过。每端新增 17 组回放，覆盖按参数数量选择重载、默认值展开及显式映射 64 位枚举码。仅限测试夹具，未实现通用自动映射。
 
 [多参数、枚举与默认值回放](../logs/development/stable-4.8-call-transfer/README.md) 官方 stable 六进程通过。Kotlin 发送 13 组、C# 发送 6 组，两端各重放 19 组。C# 编译期七种省略形式通过，但反射未发布默认值，夹具拒绝从 C# 推断缺参。保留枚举元数据差异。

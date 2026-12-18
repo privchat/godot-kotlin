@@ -21,10 +21,20 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.copy2(HERE / "calls.gd", project)
         shutil.copy2(HERE / "dispatch.gd", project)
         if managed:
+            shutil.copy2(HERE / "OrderProbe.cs", project / "scripts")
+            shutil.copy2(HERE / "order.gd", project)
             for name in ("ArityStore.cs", "EnumMetaStore.cs"):
                 shutil.copy2(HERE.parent / "csharp-reference/scripts" / name, project / "scripts")
             if ref.run([ref.DOTNET, "build"], out / "build.log", cwd=project, env=env)[0]:
                 raise RuntimeError("managed build")
+    engine = ref.WORK / "editor/Godot_mono.app/Contents/MacOS/Godot"
+    code, text, _ = ref.run([engine, "--headless", "--path", Path(tmp) / "csharp", "--quit-after", "200",
+                             "--script", "res://order.gd"], out / "order.log", env=env, timeout=90)
+    if (code or "ERROR:" in text or "WARNING:" in text or "mono.official.6b1d9928d" not in text
+            or ref.prefixed(text, "ORDER ") != ["ORDER integer_first type=2 result=int/7",
+                                                "ORDER text_first type=4 result=text/七", "ORDER passed=true"]):
+        raise RuntimeError("same-arity C# dispatch")
+    print("C# same-arity reflection passed")
     for source in ("kotlin", "csharp"):
         for action, lang in (("send", source), ("receive", "kotlin"), ("receive", "csharp")):
             engine = ref.WORK / "editor/Godot_mono.app" if lang == "csharp" else ref.ROOT / "tools/Godot.app"

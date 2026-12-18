@@ -8872,7 +8872,9 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             (if (signaturesAgree(clash.second, method)) "the two signatures are the same, which " +
                                 "Kotlin itself refuses"
                             else "a call with ${overlappingArity(clash.second, method)} argument(s) reaches both, " +
-                                "and the table can only run one body for it"),
+                                "and the table can only run one body for it " +
+                                "(${describeSignature(clash.second)} vs ${describeSignature(method)}). " +
+                                "Use distinct Godot method names or non-overlapping argument counts"),
                     )
                     return null
                 }
@@ -9080,7 +9082,8 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
                             "(${candidate.fileName}:${candidate.line}) answers ${candidate.describeArity()} — " +
                             "a call with ${overlappingArity(overlap, candidate)} argument(s) reaches both, and " +
                             "this dispatch has only a name and an argument count to choose with " +
-                            "(${describeSignature(overlap)} vs ${describeSignature(candidate)})",
+                            "(${describeSignature(overlap)} vs ${describeSignature(candidate)}). " +
+                            "Use distinct Godot method names or non-overlapping argument counts",
                     )
                     failed = true
                     continue
