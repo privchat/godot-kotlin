@@ -15,7 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
-    "helper-self": {"middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
+    "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
     "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
     "workspace": {"parameter", "alias"},
@@ -317,6 +317,17 @@ func _helper_self(editor: CodeEdit, results: Dictionary) -> void:
 				code.undo()
 				results[key] = replaced and code.text == draft
 		code.cancel_code_completion()
+	for item in [["extension_call", "String", ".", "descri", "()", "describePlayer"],
+			["extension_alias", "String?", "?.", "heroNick", "", "heroNickname"]]:
+		var draft := "package game\nimport helpers.describePlayer\nimport helpers.playerNickname as heroNickname\n"
+		draft += "fun probe(x:%s) = \"🧪 ${x%s%sJunk%s} tail\"\n" % [item[1], item[2], item[3], item[4]]
+		results[item[0]] = false
+		if await _expect(code, draft, 3, item[3], [item[5]]):
+			code.confirm_code_completion(false)
+			var replaced := code.text == draft.replace(item[3] + "Junk", item[5])
+			code.undo()
+			results[item[0]] = replaced and code.text == draft
+		code.cancel_code_completion()
 	code.text = local.replace("helperN(", "helperName(")
 	code.set_caret_line(2)
 	code.set_caret_column(18)
@@ -456,6 +467,10 @@ def main():
                 cfg = project / "project.godot"
                 cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
                 (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")
+            if profile == "helper-self":
+                noise = "".join(f"fun describeOther{i}() = {i}\nval heroNickOther{i} = {i}\n" for i in range(10))
+                (root / "Helpers.kt").write_text("package helpers\nval String.playerNickname: String get() = this\n"
+                                                 "fun String.describePlayer() = this\n" + noise)
             if profile == "helper-budget":
                 names = "animation_store api_store array_store bind_store chain_base chain_child chain_middle callable_store".split()
                 for name in names:

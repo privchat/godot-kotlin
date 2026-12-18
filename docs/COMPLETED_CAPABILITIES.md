@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[模板扩展补全预算](../logs/development/stable-4.8-template-budget/README.md)（2026-12-19）官方 4.8-stable 辅助源码 CodeEdit 可在同名前缀顶层声明干扰下补全扩展调用和安全访问的属性别名，替换后缀并撤销。旧宿主两项失败，新宿主 18 项通过。普通脚本标签仍缺范围入口。
+
 [拖放截图像素复核](../logs/development/stable-4.8-receiver-pixels/README.md)（2026-12-19）独立解码编辑器和双档包共 320 张离屏 PNG，核对六种接收区范围及透明度。两语言共同偏移一列的反例被拒绝。原生窗口待验。
 
 [跨窗口镜像接收区](../logs/development/stable-4.8-mirror-window/README.md)（2026-12-19）官方签名版本两语言无头各 22 项一致，仍误投负坐标。保护构建取消越界投递，恢复后落在 (30,40)。双档包 160 张离屏图与 C# 参考一致，原生窗口待验。

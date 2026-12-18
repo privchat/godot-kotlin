@@ -1683,10 +1683,27 @@ def template_member_completions(source_text, sources, output, env, prefix, compl
                    else r"(?<!\w)(?:val|var)\s+(" + re.escape(prefix) + r"\w+)")
     candidate = re.compile(declaration)
     names = set()
+    selector = re.search(r"([A-Za-z_][A-Za-z_0-9]*)\s*(\??\.)\s*\Z", before)
     for source in sources:
-        names.update(candidate.findall(anchor_source_text(source.read_text(encoding="utf-8"))))
-        if len(names) > TEMPLATE_MEMBER_CANDIDATES:
-            return "- false false"
+        masked = anchor_source_text(source.read_text(encoding="utf-8"))
+        # A plain top-level declaration cannot be selected through a value.
+        # Do not spend the verification budget on it. Keep constructor
+        # properties, nested members and explicit extension receivers.
+        package = source_package(masked)
+        # Preserve package-qualified calls and uncertain receiver syntax.
+        value_only = selector and (selector[2] == "?." or (
+            package and package.split(".")[-1] != selector[1]))
+        braces = parens = cursor = 0
+        for match in candidate.finditer(masked):
+            segment = masked[cursor:match.start()]
+            braces += segment.count("{") - segment.count("}")
+            parens += segment.count("(") - segment.count(")")
+            cursor = match.start()
+            if value_only and not braces and not parens and "." not in masked[cursor:match.start(1)]:
+                continue
+            names.add(match.group(1))
+            if len(names) > TEMPLATE_MEMBER_CANDIDATES:
+                return "- false false"
 
     # Discover binary names from the expression's resolved receiver. The marker
     # pass only supplies spellings. Each spelling still needs a clean compile

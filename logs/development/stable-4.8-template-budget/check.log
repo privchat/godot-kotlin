@@ -1,0 +1,6 @@
+call ['- false false', '1 describePlayer indexed-0.kt 3']
+wrong ['- false false']
+invisible ['- false false']
+alias ['- false false', '4 heroNickname indexed-0.kt 2']
+package ['- false false', '1 describeOther10 indexed-0.kt 24']
+overflow ['- false false']

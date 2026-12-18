@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "helper-self",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "braced": true,
+          "closed": true,
+          "confirm": true,
+          "extension_alias": true,
+          "extension_call": true,
+          "external": true,
+          "jump": true,
+          "local": true,
+          "middle": true,
+          "open": true,
+          "parameter": true,
+          "preview": true,
+          "quoted": true,
+          "stale": true,
+          "template": true,
+          "undo": true,
+          "untouched": true
+        }
+      ],
+      "log": "editor-source-root-completion-helper-self.log"
+    }
+  ]
+}
