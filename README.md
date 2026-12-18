@@ -79,6 +79,7 @@ python3 demo.py play
 | 模块 | 开发者可以做什么 | 参考 |
 | --- | --- | --- |
 | 源码项目模型 | 在 Godot CodeEdit 中分析项目脚本、已授权的 Gradle 源集、打开的未保存缓冲区和匹配的 Native KLIB 源码。Kotlin PSI 提供源码结构，K2 提供语义。Native K2/FIR 是默认路径，独立 Analysis API 路径另有专项验收。 | [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器)、[编译器工具配置](binding/compiler-tools/editor-completion/README.md) |
+| 字符串模板补全 | 在内置编辑器启用 Kotlin 插件和 K2 宿主，打开已注册的 .kt 脚本。光标放在模板成员名中，使用项目工具菜单的 `Complete Kotlin Template`，从候选列表确认单行替换，可撤销。 | [官方无头编辑器验收及窗口限制](logs/development/stable-4.8-script-template/README.md) |
 | 补全、导航与声明预览 | 使用类型推断、成员和扩展补全、命名实参、定义跳转和声明提示。实参重载导航覆盖已验证的接收者、别名及构造调用。超预算时，跳转要求影响解析的候选和类型依赖完整。缺失、歧义、不可见或过期的目标会被拒绝。 | [P1–P4 验收](docs/COMPLETED_CAPABILITIES.md#kotlin-源码分析和导航的-p1p4-验收)、[接收者与拒绝](logs/development/beta3-p0-main-receiver-contracts/manifest.json) |
 | 断点、单步和 Watch | 在真实 Godot 远程调试会话使用作者源码映射、断点和条件断点，检查调用栈、局部值及已支持的 Watch 快照。覆盖已验收的续行表达式、分支、循环与回调。 | [调试验收](docs/CSHARP_PARITY_MATRIX.md#5-调试)、[Watch 回归](logs/development/beta3-p0-main-regression-gate-coverage/manifest.json) |
 | 性能分析与外部附着 | 使用脚本性能采样和已验收的自定义性能分析器。macOS 开发签名副本支持 LLDB 和已复验的 LLDB DAP 附着。实际 VS Code CodeLLDB 窗口及部分混合调试流程仍待复验。 | [性能分析相关验收](docs/COMPLETED_CAPABILITIES.md#官方-beta3-自定义性能分析器)、[IDE 附着证据](logs/development/beta3-ide-attach/README.md) |

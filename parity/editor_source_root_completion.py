@@ -15,6 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
+    "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
     "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
@@ -356,6 +357,54 @@ func _helper_self(editor: CodeEdit, results: Dictionary) -> void:
 	await _frames(5)
 	results["closed"] = not is_instance_valid(code)
 
+func _script_template(editor: CodeEdit, results: Dictionary) -> void:
+	var plugin = Engine.get_meta("godot_kotlin_plugin")
+	for item in [["extension_call", "String", ".", "descri", "()", "describePlayer"],
+			["extension_alias", "String?", "?.", "heroNick", "", "heroNickname"],
+			["stale_caret", "String", ".", "descri", "()", "describePlayer"],
+			["stale_text", "String", ".", "descri", "()", "describePlayer"],
+			["expired", "String", ".", "descri", "()", "describePlayer"]]:
+		var draft := "package game\nimport helpers.describePlayer\nimport helpers.playerNickname as heroNickname\n"
+		draft += "fun probe(x:%s) = \"🧪 角色 ${x%s%sJunk%s} tail\"\n" % [item[1], item[2], item[3], item[4]]
+		editor.text = draft
+		editor.set_caret_line(3)
+		editor.set_caret_column(editor.get_line(3).find(item[3]) + len(item[3]))
+		plugin._template_complete()
+		results[item[0]] = false
+		if await _until(func(): return is_instance_valid(plugin._template_choices), 18000):
+			var choices := plugin._template_choices as ItemList
+			if choices.item_count == 1 and choices.get_item_text(0) == item[5]:
+				if item[0] == "extension_call":
+					var previous := ItemList.new()
+					plugin._template_dismiss(previous.get_instance_id())
+					plugin._template_apply(0, previous)
+					previous.free()
+					results["old_menu"] = plugin._template_choices == choices and editor.text == draft
+				if item[0] == "stale_text":
+					editor.text = draft + "// revised"
+					choices.item_activated.emit(0)
+					results[item[0]] = editor.text == draft + "// revised"
+				elif item[0] == "expired":
+					plugin._template_deadline = 0
+					choices.item_activated.emit(0)
+					results[item[0]] = editor.text == draft
+				elif item[0] == "stale_caret":
+					editor.set_caret_column(1)
+					choices.item_activated.emit(0)
+					results[item[0]] = editor.text == draft
+				else:
+					choices.item_activated.emit(0)
+					var replaced := editor.text == draft.replace(item[3] + "Junk", item[5])
+					editor.undo()
+					results[item[0]] = replaced and editor.text == draft
+		plugin._template_reset()
+		await _frames(3)
+	editor.select(3, 0, 3, 2)
+	plugin._template_complete()
+	results["selection"] = editor.has_selection() and plugin._template_editor == null
+	editor.deselect()
+	results["released"] = not editor.has_meta("godot_kotlin_template_request") and not editor.has_meta("godot_kotlin_template_answer")
+
 func _run() -> void:
 	await _frames(24)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -380,6 +429,8 @@ func _run() -> void:
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
 	if profile == "helper-budget":
 		await _helper_budget(editor, results)
+	if profile == "script-template":
+		await _script_template(editor, results)
 	if profile == "helper-self":
 		await _helper_self(editor, results)
 	if profile in ["dirty-pair", "helper-pair"]:
@@ -463,11 +514,11 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
-            if profile in ("helper-pair", "helper-self", "helper-budget"):
+            if profile in ("helper-pair", "helper-self", "helper-budget", "script-template"):
                 cfg = project / "project.godot"
                 cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
                 (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")
-            if profile == "helper-self":
+            if profile in ("helper-self", "script-template"):
                 noise = "".join(f"fun describeOther{i}() = {i}\nval heroNickOther{i} = {i}\n" for i in range(10))
                 (root / "Helpers.kt").write_text("package helpers\nval String.playerNickname: String get() = this\n"
                                                  "fun String.describePlayer() = this\n" + noise)

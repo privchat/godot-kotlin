@@ -11,6 +11,7 @@ import godot.api.EditorInterface
 import godot.api.EditorSettings
 import godot.api.Engine
 import godot.api.getMeta
+import godot.api.setMeta
 import godot.scripting.StringName
 import godot.api.FileAccess
 import godot.api.GodotError
@@ -182,6 +183,7 @@ internal object CompilerCompletion {
     private var sequence = 0L
     private var connectedEditor = 0L
     private var lookupConnection = -1L
+    private var templateConnection = -1L
     private var hoverBinding: HoverBinding? = null
     private var hoverTooltip: HoverTooltip? = null
     private var hoverRevision = 0L
@@ -461,9 +463,25 @@ internal object CompilerCompletion {
         helperId = 0L
     }
 
+    // Stock CodeEdit replaces the surrounding string. Only an explicit plugin
+    // request may receive a template range; never submit it to the native popup.
+    private fun templateRequest(editor: CodeEdit): String? {
+        val request = (editor.getMeta(StringName("godot_kotlin_template_request"), "") as? String)
+            ?.takeIf { it.isNotEmpty() } ?: return null
+        if (editor.getCaretCount() != 1L || editor.hasSelection()) return null
+        return request.takeIf { it == "${editor.getVersion()}:${editor.getCaretLine()}:${editor.getCaretColumn()}" }
+    }
+
     private fun editorTarget(editor: CodeEdit, helper: Boolean): CompletionTarget? {
         val ranges = helper && Engine.getMeta(StringName("godot_kotlin_helper_ranges"), 0L) == editor.instanceId
-        return completionTarget(editor.getTextForCodeCompletion(), helperRanges = ranges)
+        val code = editor.getTextForCodeCompletion()
+        if (!helper && templateRequest(editor) != null) {
+            val target = completionTarget(code, helperRanges = true)
+            if (target?.editRange != null && target.compilerOnlyCompletion &&
+                target.compilerSource?.let { TEMPLATE_MEMBER_COMPLETION_MARKER in it || BARE_EXPRESSION_COMPLETION_MARKER in it } == true)
+                return target
+        }
+        return completionTarget(code, helperRanges = ranges)
     }
 
     private fun monitorHelper() {
@@ -520,6 +538,8 @@ internal object CompilerCompletion {
             }
             return
         }
+        if (templateConnection >= 0) CallableBridge.disconnect(templateConnection)
+        templateConnection = -1L
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
         disconnectHover()
         connectedEditor = id
@@ -529,6 +549,21 @@ internal object CompilerCompletion {
         if (editor == null) return
         val scriptId = currentScriptId(scripts) ?: return
         if (scriptPath(scriptId) !in generatedScriptPaths) return
+        templateConnection = CallableBridge.connectHelperCompletion(id) {
+            if (id != connectedEditor) return@connectHelperCompletion
+            val stamp = templateRequest(editor) ?: return@connectHelperCompletion
+            val target = editorTarget(editor, false) ?: return@connectHelperCompletion
+            val range = target.editRange ?: return@connectHelperCompletion
+            val source = target.compilerSource ?: return@connectHelperCompletion
+            if (!target.compilerOnlyCompletion || (TEMPLATE_MEMBER_COMPLETION_MARKER !in source &&
+                BARE_EXPRESSION_COMPLETION_MARKER !in source)) return@connectHelperCompletion
+            val answer = typeOf(scriptPath(scriptId), target) ?: return@connectHelperCompletion
+            if (!answer.usable(target) || range.line.toLong() != editor.getCaretLine()) return@connectHelperCompletion
+            val names = answer.members.map { it.name }.filter { it.startsWith(target.prefix) && it != target.prefix }
+                .distinct().sorted().take(64)
+            editor.setMeta(StringName("godot_kotlin_template_answer"),
+                "$stamp:${range.start}:${range.end}:" + names.joinToString(":"))
+        }
         lookupConnection = CallableBridge.connectEditorLookup(id) { args ->
             val (path, code, symbol) = symbolEvent(scripts, editor, args) ?: return@connectEditorLookup
             var target = completionTarget(code, symbol) ?: return@connectEditorLookup
@@ -1015,6 +1050,8 @@ internal object CompilerCompletion {
 
     fun stop() {
         detachHelper()
+        if (templateConnection >= 0) CallableBridge.disconnect(templateConnection)
+        templateConnection = -1L
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
         lookupConnection = -1L
         disconnectHover()

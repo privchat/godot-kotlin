@@ -1,6 +1,8 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
-[模板扩展补全预算](../logs/development/stable-4.8-template-budget/README.md)（2026-12-19）官方 4.8-stable 辅助源码 CodeEdit 可在同名前缀顶层声明干扰下补全扩展调用和安全访问的属性别名，替换后缀并撤销。旧宿主两项失败，新宿主 18 项通过。普通脚本标签仍缺范围入口。
+[普通脚本标签模板补全](../logs/development/stable-4.8-script-template/README.md)（2026-12-19）官方 4.8-stable 插件命令可对扩展调用和安全访问别名执行单行范围替换与撤销。普通标签 10 项、辅助源码 18 项、常规补全 4 项及双档各 65 场景通过。实际菜单与键鼠操作待验。
+
+[模板扩展补全预算](../logs/development/stable-4.8-template-budget/README.md)（2026-12-19）官方 4.8-stable 辅助源码 CodeEdit 可在同名前缀顶层声明干扰下补全扩展调用和安全访问的属性别名，替换后缀并撤销。旧宿主两项失败，新宿主 18 项通过。当时普通脚本标签尚无范围入口。
 
 [拖放截图像素复核](../logs/development/stable-4.8-receiver-pixels/README.md)（2026-12-19）独立解码编辑器和双档包共 320 张离屏 PNG，核对六种接收区范围及透明度。两语言共同偏移一列的反例被拒绝。原生窗口待验。
 

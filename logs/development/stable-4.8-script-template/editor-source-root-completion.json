@@ -1,0 +1,70 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "script-template",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "expired": true,
+          "extension_alias": true,
+          "extension_call": true,
+          "old_menu": true,
+          "parameter": true,
+          "released": true,
+          "selection": true,
+          "stale_caret": true,
+          "stale_text": true
+        }
+      ],
+      "log": "editor-source-root-completion-script-template.log"
+    },
+    {
+      "profile": "helper-self",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "braced": true,
+          "closed": true,
+          "confirm": true,
+          "extension_alias": true,
+          "extension_call": true,
+          "external": true,
+          "jump": true,
+          "local": true,
+          "middle": true,
+          "open": true,
+          "parameter": true,
+          "preview": true,
+          "quoted": true,
+          "stale": true,
+          "template": true,
+          "undo": true,
+          "untouched": true
+        }
+      ],
+      "log": "editor-source-root-completion-helper-self.log"
+    },
+    {
+      "profile": "stock",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "direct": true,
+          "parameter": true,
+          "reference": true
+        }
+      ],
+      "log": "editor-source-root-completion-stock.log"
+    }
+  ]
+}

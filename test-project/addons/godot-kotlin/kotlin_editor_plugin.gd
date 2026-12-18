@@ -60,8 +60,10 @@ var _exact_int64_inspector: EditorInspectorPlugin = null
 var _build_panel: Control = null
 
 func _enter_tree() -> void:
+	set_process(false)
 	if OS.get_name() == "macOS":
 		add_tool_menu_item(SOURCE_MENU, _edit_selection)
+		add_tool_menu_item(TEMPLATE_MENU, _template_complete)
 	_export_plugin = KotlinExportPlugin.new()
 	add_export_plugin(_export_plugin)
 	_exact_int64_inspector = KotlinExactInt64Inspector.new()
@@ -91,6 +93,8 @@ func show_build_panel() -> void:
 func _exit_tree() -> void:
 	if OS.get_name() == "macOS":
 		remove_tool_menu_item(SOURCE_MENU)
+		remove_tool_menu_item(TEMPLATE_MENU)
+	_template_reset()
 	_release_helper()
 	if _exact_int64_inspector != null:
 		remove_inspector_plugin(_exact_int64_inspector)
@@ -106,6 +110,132 @@ func _exit_tree() -> void:
 		_build_panel = null
 
 # Helpers are source files, not instantiable Kotlin scripts. Never take over a resource path.
+const TEMPLATE_MENU := "Complete Kotlin Template"
+const TEMPLATE_REQUEST := &"godot_kotlin_template_request"
+const TEMPLATE_ANSWER := &"godot_kotlin_template_answer"
+var _template_editor: CodeEdit
+var _template_script: Script
+var _template_path := ""
+var _template_text := ""
+var _template_stamp := ""
+var _template_deadline := 0
+var _template_choices: ItemList
+var _template_start := 0
+var _template_end := 0
+
+func _template_reset() -> void:
+	set_process(false)
+	if is_instance_valid(_template_editor):
+		for key in [TEMPLATE_REQUEST, TEMPLATE_ANSWER]:
+			if _template_editor.has_meta(key):
+				_template_editor.remove_meta(key)
+	if is_instance_valid(_template_choices):
+		_template_choices.queue_free()
+	_template_choices = null
+	_template_editor = null
+	_template_script = null
+	_template_text = ""
+	_template_path = ""
+	_template_stamp = ""
+
+func _template_version(code: CodeEdit) -> String:
+	return "%d:%d:%d" % [code.get_version(), code.get_caret_line(), code.get_caret_column()]
+
+func _template_current() -> bool:
+	var scripts := EditorInterface.get_script_editor()
+	var tab := scripts.get_current_editor()
+	return is_instance_valid(_template_editor) and tab != null and tab.get_base_editor() == _template_editor \
+		and scripts.get_current_script() == _template_script and _template_script.resource_path == _template_path \
+		and _template_editor.editable and _template_editor.get_caret_count() == 1 and not _template_editor.has_selection() \
+		and _template_version(_template_editor) == _template_stamp and Time.get_ticks_msec() < _template_deadline
+
+func _template_complete() -> void:
+	_template_reset()
+	var scripts := EditorInterface.get_script_editor()
+	var tab := scripts.get_current_editor()
+	var code := tab.get_base_editor() as CodeEdit if tab != null else null
+	var script := scripts.get_current_script()
+	if code == null or script == null or not script.resource_path.ends_with(".kt") or not code.editable \
+			or code.has_selection() or code.get_caret_count() != 1:
+		return
+	_template_editor = code
+	_template_script = script
+	_template_path = script.resource_path
+	_template_text = code.text
+	_template_stamp = _template_version(code)
+	_template_deadline = Time.get_ticks_msec() + 20000
+	code.cancel_code_completion()
+	code.set_meta(TEMPLATE_REQUEST, _template_stamp)
+	set_process(true)
+	code.request_code_completion(true)
+
+func _process(_delta: float) -> void:
+	if not _template_current():
+		_template_reset()
+		return
+	if _template_choices != null:
+		return
+	var packet := str(_template_editor.get_meta(TEMPLATE_ANSWER, ""))
+	if packet.is_empty():
+		return
+	var fields := packet.split(":")
+	if not packet.begins_with(_template_stamp + ":") or fields.size() < 6 or not fields[3].is_valid_int() or not fields[4].is_valid_int():
+		_template_reset()
+		return
+	_template_start = int(fields[3])
+	_template_end = int(fields[4])
+	var col := _template_editor.get_caret_column()
+	var line := _template_editor.get_line(_template_editor.get_caret_line())
+	if _template_start < 0 or _template_start >= col or col > _template_end or _template_end > line.length() or _template_editor.text != _template_text:
+		_template_reset()
+		return
+	var prefix := line.substr(_template_start, col - _template_start)
+	var choices := ItemList.new()
+	_template_choices = choices
+	for i in range(5, fields.size()):
+		if fields[i].is_valid_identifier() and fields[i].begins_with(prefix):
+			choices.add_item(fields[i])
+	if choices.item_count == 0:
+		_template_reset()
+		return
+	_template_editor.remove_meta(TEMPLATE_REQUEST)
+	_template_editor.remove_meta(TEMPLATE_ANSWER)
+	_template_editor.cancel_code_completion()
+	_template_editor.add_child(choices)
+	choices.size = Vector2(300, mini(200, choices.item_count * 30 + 16)).min(_template_editor.size)
+	choices.position = (_template_editor.get_caret_draw_pos() + Vector2(0, 6)).clamp(Vector2.ZERO, _template_editor.size - choices.size)
+	choices.item_activated.connect(_template_apply.bind(choices))
+	choices.gui_input.connect(_template_key.bind(choices))
+	choices.focus_exited.connect(_template_dismiss.bind(choices.get_instance_id()), CONNECT_DEFERRED)
+	choices.select(0)
+	choices.grab_focus()
+
+func _template_dismiss(menu_id: int) -> void:
+	if is_instance_valid(_template_choices) and _template_choices.get_instance_id() == menu_id:
+		_template_reset()
+
+func _template_key(event: InputEvent, choices: ItemList) -> void:
+	if choices == _template_choices and event.is_action_pressed("ui_cancel"):
+		_template_choices.accept_event()
+		_template_reset()
+
+func _template_apply(index: int, choices: ItemList) -> void:
+	if choices != _template_choices:
+		return
+	if not _template_current() or not is_instance_valid(_template_choices) or index < 0 \
+			or index >= _template_choices.item_count or _template_editor.text != _template_text:
+		_template_reset()
+		return
+	var code := _template_editor
+	var name_text := _template_choices.get_item_text(index)
+	var row := code.get_caret_line()
+	_template_reset()
+	code.begin_complex_operation()
+	code.select(row, _template_start, row, _template_end)
+	code.insert_text_at_caret(name_text)
+	code.end_complex_operation()
+	code.grab_focus()
+
 const SOURCE_MENU := "Edit Selected Kotlin Source"
 const SOURCE_LIMIT := 2 * 1024 * 1024
 var _source_window: ConfirmationDialog
