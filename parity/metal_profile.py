@@ -94,6 +94,7 @@ def compose(engine, *, editor_preview=False, interactions=False, local_device=Fa
                 raise ValueError("Control hover requires --button-shortcuts")
             run("apply", "--cached", "--whitespace=error-all", str(patches / "control-hover-ownership.patch"))
             run("apply", "--cached", "--whitespace=error-all", str(patches / "control-clip-repick.patch"))
+            run("apply", "--cached", "--whitespace=error-all", str(patches / "control-clip-drop.patch"))
         if word_hover:
             if not control_hover:
                 raise ValueError("Word hover requires --control-hover")

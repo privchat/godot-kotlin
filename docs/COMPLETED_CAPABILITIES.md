@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[拖动释放目标复核](../logs/development/stable-4.8-clip-drop/README.md) · 官方双语控件在裁剪后仍向旧目标投递。可选补丁拒绝三种过期投递，恢复原目标时仅投递一次。公共驱动使用嵌入视口合成输入，原生窗口和语言虚方法仍待验。
+
 [静止悬停与动态裁剪](../logs/development/stable-4.8-clip-repick/README.md) · 官方 4.8-stable 的 Kotlin 和 C# 四组对照均保留了已裁掉的悬停目标。可选引擎补丁在下一帧更新命中并释放旧提示，四组修正测试和八组移动测试通过。仅验收嵌入弹窗，P0-09 仍待原生窗口复验。
 
 [终端 Watch 与双档导出](../logs/development/stable-4.8-watch-paths/README.md) · 官方 4.8-stable 下，简单连续安全调用可在空值处短路，查看表达式时阻止 Kotlin 方法修改游戏状态。显式属性读取仍可能调用 getter。10 组终端专项通过，双档各 65 个包内场景通过。P0-03 仍为部分对等，远程求值未覆盖。

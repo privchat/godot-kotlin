@@ -1,0 +1,10 @@
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -2066,3 +2066,6 @@
+ 			if (gui.dragging && mb->get_button_index() == MouseButton::LEFT) {
+-				_perform_drop(gui.drag_mouse_over);
++				// A clip or layout change can invalidate the last accepted motion
++				// target. Never send the payload to it or to an untested replacement.
++				Viewport *section = get_section_root_viewport();
++				_perform_drop(section && section->gui.target_control == gui.drag_mouse_over ? gui.drag_mouse_over : nullptr);
+ 			}

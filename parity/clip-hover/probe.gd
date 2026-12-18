@@ -58,6 +58,36 @@ func _sample(step: String, point: Vector2, local: Vector2 = Vector2.ZERO) -> voi
 	print("CLIP_UI ", step, " hit=", hit)
 	ok = ok and hit
 
+var drops: Array[String] = []
+var replacement: Control
+
+func _drag_case(host: Control, mode: String) -> void:
+	var at := Vector2(175, 145)
+	host.clip_contents = false
+	tile.force_drag(mode, null)
+	await _move(at)
+	var ready := target.gui_is_dragging() and target.gui_get_hovered_control() == tile
+	host.clip_contents = true
+	replacement.visible = mode == "replacement"
+	if mode != "same_frame":
+		await process_frame
+		await process_frame
+	if mode == "restored":
+		host.clip_contents = false
+	var release := InputEventMouseButton.new()
+	release.position = at
+	release.global_position = at
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	target.push_input(release, true)
+	await process_frame
+	var delivered := drops.count(mode)
+	var settled := not target.gui_is_dragging() and (target.gui_get_hovered_control() == tile) == (mode == "restored")
+	settled = settled and (mode != "replacement" or target.gui_get_hovered_control() == replacement) and not drops.has("wrong")
+	replacement.hide()
+	print("CLIP_DRAG ", mode, " ready=", ready, " delivered=", delivered, " settled=", settled)
+	ok = ok and ready and settled and delivered == int(mode == "restored")
+
 func _run() -> void:
 	gpu = DisplayServer.get_name() != "headless"
 	if gpu:
@@ -111,6 +141,17 @@ func _run() -> void:
 		target.notify_mouse_entered()
 		print("CLIP_FIXED acquired=", acquired, " freed=", freed, " exited=", exited, " restored=", restored, " left=", left)
 		ok = ok and acquired and freed and exited and restored and left
+	if not gpu and OS.get_environment("CLIP_DRAG") == "1":
+		tile.set_drag_forwarding(Callable(), func(_at, _data): return true, func(_at, data): drops.append(data))
+		replacement = Control.new()
+		replacement.position = Vector2(155, 125)
+		replacement.size = Vector2(40, 40)
+		replacement.hide()
+		target.add_child(replacement)
+		target.move_child(replacement, 0)
+		replacement.set_drag_forwarding(Callable(), func(_at, _data): return true, func(_at, _data): drops.append("wrong"))
+		for mode in ["same_frame", "delayed", "replacement", "restored"]:
+			await _drag_case(host, mode)
 	host.hide()
 	await _sample("hidden", Vector2(180, 140))
 	host.show()
