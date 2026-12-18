@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[2026-12-18 · CodeEdit 双依赖补全](../logs/development/stable-4.8-dirty-pair/README.md) · 官方 4.8-stable 无头编辑器六组 25 项通过。两份未保存依赖跨行互换参数类型，旧候选未交付，新候选可确认、撤销和反向切换。P0-01 的多文件导航与复杂模板仍待验。
+
 [2026-12-18 · 整数纹理逐级读回](../logs/development/stable-4.8-integer-mips/README.md) · LocalRenderingDevice.readStagedMipChain 支持 R、RG、RGBA 的 8、16、32 位 UINT 与 SINT。Metal 原始范围算法下双语直接异步读回复现错误，Kotlin 分级路径 72 项正确。Metal、MoltenVK 修正模板双档共 288 项通过。官方窗口仍待验。
 
 [2026-12-18 · 共享子资源存档](../logs/development/stable-4.8-packed-graph/README.md) · 六种打包数组在四条双语文本互载路径通过，目标端分别用文本和二进制保存、清空并重载，空槽和共享关系保留。外层为引擎元数据，C# 释放使用显式 GC，P0-04、07 仍部分对等。

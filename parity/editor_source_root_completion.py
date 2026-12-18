@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,6 +13,7 @@ import editor_tooling as probe
 
 
 WORKFLOWS = {
+    "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "stock": {"parameter", "reference", "direct", "alias"},
     "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
     "workspace": {"parameter", "alias"},
@@ -80,6 +82,73 @@ func _expect(editor: CodeEdit, source: String, row: int, prefix: String, names: 
 	var answered := await _until(func(): return not _options(editor).is_empty(), 14000 if not names.is_empty() else 5000)
 	return editor.text == source and (not answered if names.is_empty() else _options(editor) == names)
 
+func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary) -> void:
+	var paths := ["res://scripts/chain_base.kt", "res://scripts/chain_middle.kt"]
+	var tabs: Array[CodeEdit] = []
+	var originals: Array[String] = []
+	for path in paths:
+		var script := load(path) as Script
+		if script == null:
+			results["loaded"] = false
+			return
+		get_editor_interface().edit_script(script, 1, 0, false)
+		await _frames(8)
+		var tab := scripts.get_current_editor().get_base_editor() as CodeEdit
+		tabs.append(tab)
+		originals.append(tab.text)
+	get_editor_interface().edit_script(load(PATH), 1, 0, false)
+	await _frames(8)
+	var first := "package sdk.pair\nfun firstRoute(level: Int): String = level.toString()\n"
+	var second := "package sdk.pair\nfun secondRoute(level: String): String = level.toString()\n"
+	tabs[0].text = first
+	tabs[1].text = second
+	await _frames(5)
+	results["both_dirty"] = paths.all(func(path): return path in scripts.get_unsaved_files())
+	var src := "package test.project\nimport sdk.pair.firstRoute as ceremonyReady\nimport sdk.pair.secondRoute as ceremonyChanged\nfun inspect(): String = ceremony(level = 7)\n"
+	var gate := OS.get_environment("P0_SOURCE_COMPLETION_GATE")
+	_request(editor, src, 3, "ceremony")
+	var caret := Vector2i(editor.get_caret_column(), editor.get_caret_line())
+	var ready := await _until(func(): return FileAccess.file_exists(gate), 16000)
+	tabs[0].text = first.replace("level: Int", "\n    level: String\n")
+	tabs[1].text = second.replace("level: String", "\n    level: Int\n")
+	await _frames(3)
+	var release := FileAccess.open(gate.get_basename() + ".release", FileAccess.WRITE)
+	release.store_string("release")
+	release.close()
+	var finished := await _until(func(): return FileAccess.file_exists(gate.get_basename() + ".finished"), 2000)
+	var stale := await _until(func(): return "ceremonyReady" in _options(editor), 1700)
+	results["discard_old"] = ready and finished and not stale and editor.text == src and (
+		Vector2i(editor.get_caret_column(), editor.get_caret_line()) == caret and scripts.get_current_script().resource_path == PATH)
+	editor.cancel_code_completion()
+	editor.request_code_completion(true)
+	var answered := await _until(func(): return not _options(editor).is_empty(), 16000)
+	results["fresh"] = answered and _options(editor) == ["ceremonyChanged"] and editor.text == src
+	print("PAIR_TRACE ready=", ready, " finished=", finished, " stale=", stale, " options=", _options(editor))
+	if results["fresh"]:
+		editor.confirm_code_completion(true)
+		await _frames(3)
+		results["confirm"] = editor.text == src.replace("= ceremony(", "= ceremonyChanged(")
+		editor.undo()
+		await _frames(3)
+		results["undo"] = editor.text == src
+		print("PAIR_EDIT confirm=", results["confirm"], " undo=", results["undo"])
+	editor.cancel_code_completion()
+	editor.set_caret_line(caret.y)
+	editor.set_caret_column(caret.x)
+	tabs[0].text = first
+	tabs[1].text = second
+	await _frames(5)
+	editor.request_code_completion(true)
+	answered = await _until(func(): return not _options(editor).is_empty(), 16000)
+	results["reverse"] = answered and _options(editor) == ["ceremonyReady"] and editor.text == src
+	editor.cancel_code_completion()
+	for i in paths.size():
+		tabs[i].text = originals[i]
+		await _frames(3)
+		tabs[i].tag_saved_version()
+		results["closed%d" % i] = scripts.close_file(paths[i]) == OK
+		await _frames(3)
+
 func _run() -> void:
 	await _frames(24)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -102,6 +171,8 @@ func _run() -> void:
 		results["direct"] = await _expect(editor, direct, 2, "launchR", ["launchRoute"])
 	var alias := "package test.project\nimport sdk.game.launchRoute as routeReady\nimport sdk.game.discardRoute as routeWrong\nfun inspect(): String = route(level = 7)\n"
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
+	if profile == "dirty-pair":
+		await _dirty_pair(scripts, editor, results)
 	if profile == "gradle":
 		var old_source := "package test.project\nimport sdk.game.launchRoute as ceremonyReady\nimport sdk.game.launchText as ceremonyChanged\nfun inspect(): String = ceremony(level = 7)\n"
 		var gate := OS.get_environment("P0_SOURCE_COMPLETION_GATE")
@@ -176,6 +247,9 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
+            if profile == "dirty-pair":
+                shutil.copy2(probe.ROOT / "test-project/scripts/chain_base.kt", root)
+            inputs = {path: path.read_bytes() for path in root.glob("*.kt")}
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
                                     env=env, capture_output=True, text=True, timeout=115)
             output = result.stdout + result.stderr
@@ -184,6 +258,7 @@ def main():
             reports = [json.loads(line.split(" ", 1)[1]) for line in output.splitlines()
                        if line.startswith("SOURCE_ROOT_COMPLETION ")]
             clean = hashlib.sha256(target.read_bytes()).hexdigest() == before
+            clean = clean and all(path.read_bytes() == data for path, data in inputs.items())
             errors = [line for line in output.splitlines() if "ERROR:" in line or "leaked at exit" in line]
             passed = (result.returncode == 0 and len(reports) == 1 and set(reports[0]) == WORKFLOWS[profile]
                       and all(reports[0].values()) and clean and not errors)
