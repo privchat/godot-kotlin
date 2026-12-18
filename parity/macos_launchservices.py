@@ -205,6 +205,11 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
     mouse.write_text(source.replace(marker, call + marker))
 
 
+def stage_touch_mapping(project):
+    mapping = ROOT / "examples/touch/stretch_touch.gd"
+    return sha256(Path(shutil.copy2(mapping, project)))
+
+
 def stage_tree_probe(project, folder, name, *, media=False):
     # Templates use the project scene router. Adapt only the SceneTree lifecycle and
     # member access, keeping all interactions and checks shared with the language pair.
@@ -290,6 +295,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if rebind:
         scene, prefix = rebind[:2]
         command[-1] = f"--probe={scene}"
+        command.extend(rebind[4:])
         command[command.index("--args"):command.index("--args")] = ["--env", f"{prefix}_LOGS={home}"]
     if media:
         from media_products import scene_name
@@ -484,6 +490,7 @@ def main():
                         help="Also check both OpenGL thread modes, keyboard, touch and menu in the same app")
     parser.add_argument("--script-rebind", type=Path, help="Compare both apps with archived script-rebind references")
     parser.add_argument("--method-callback", type=Path, help="Verify packaged Button.pressed against paired method references")
+    parser.add_argument("--touch-pair", type=Path, help="Compare mapped dual-touch edges with paired window captures")
     parser.add_argument("--touch-resize", type=Path, help="Verify multitouch capture across live viewport changes")
     parser.add_argument("--shortcut-context", type=Path, help="Check shared shortcuts after context removal and reassignment")
     parser.add_argument("--slot-roundtrip", type=Path, help="Check nullable exported slots after scene reload")
@@ -523,6 +530,7 @@ def main():
         ("context", "shortcut-context", "shortcut_context_probe", args.shortcut_context),
         ("rebind", "script-rebind", "rebind_probe", args.script_rebind),
         ("slots", "slot-roundtrip", "slot_roundtrip_probe", args.slot_roundtrip),
+        ("touch_pair", "subviewport-touch", "touch_pair_probe", args.touch_pair),
         ("touch", "touch-resize", "touch_resize_probe", args.touch_resize),
         ("callback", "method-callback", "method_callback_probe", args.method_callback),
     ):
@@ -601,6 +609,8 @@ def main():
         for case in panels:
             if case != "video":
                 stage_tree_probe(project, case, media_products.scene_name(case), media=True)
+        if any("--mapped" in ref[4:] for _, _, refs in interactions.values() for ref in refs.values()):
+            report["touch_mapping_sha256"] = stage_touch_mapping(project)
         for folder, scene, _ in interactions.values():
             stage_tree_probe(project, folder, scene)
         if shortcut_cases:

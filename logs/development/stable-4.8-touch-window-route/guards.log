@@ -1,0 +1,20 @@
+test_ambiguous_observations_abort_in_either_order (__main__.WindowMipTest.test_ambiguous_observations_abort_in_either_order) ... ok
+test_bundle_hidden_diagnostics (__main__.WindowMipTest.test_bundle_hidden_diagnostics) ... ok
+test_bundle_registration (__main__.WindowMipTest.test_bundle_registration) ... ok
+test_bundle_requires_unique_matching_ownership (__main__.WindowMipTest.test_bundle_requires_unique_matching_ownership) ... ok
+test_combined_output (__main__.WindowMipTest.test_combined_output) ... ok
+test_dedicated_session_before_any_variant (__main__.WindowMipTest.test_dedicated_session_before_any_variant) ... ok
+test_desktop_change_invalidates_entire_run (__main__.WindowMipTest.test_desktop_change_invalidates_entire_run) ... ok
+test_export_driver_loads_extended_formats (__main__.WindowMipTest.test_export_driver_loads_extended_formats) ... ok
+test_mapped_touch_args_in_bundle (__main__.WindowMipTest.test_mapped_touch_args_in_bundle) ... ok
+test_mapped_touch_requires_dedicated_session (__main__.WindowMipTest.test_mapped_touch_requires_dedicated_session) ... ok
+test_no_native_runner_starts_on_shared_desktop (__main__.WindowMipTest.test_no_native_runner_starts_on_shared_desktop) ... ok
+test_readback_callback_ownership (__main__.WindowMipTest.test_readback_callback_ownership) ... ok
+test_rendering_device_aborts_before_second_window (__main__.WindowMipTest.test_rendering_device_aborts_before_second_window) ... ok
+test_texture_dispatch (__main__.WindowMipTest.test_texture_dispatch) ... ok
+test_watcher_failure_aborts_before_panel_dispatch (__main__.WindowMipTest.test_watcher_failure_aborts_before_panel_dispatch) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.045s
+
+OK

@@ -3,13 +3,12 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile
 
 from macos_launchservices import (ROOT, VARIANTS, configure_presets, dev, run, sha256,
-                                  shutdown_stats, stage_tree_probe, stage_unbuffered_output, verify_product)
+                                  shutdown_stats, stage_touch_mapping, stage_tree_probe, stage_unbuffered_output, verify_product)
 
 SCENES = {"subviewport-touch": "touch_pair_probe", "touch-resize": "touch_resize_probe"}
 
@@ -53,7 +52,8 @@ def main():
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         configure_presets(project, template, f"io.godotkotlin.touch.p{os.getpid()}")
         stage_unbuffered_output(project)
-        shutil.copy2(helper, project)
+        if stage_touch_mapping(project) != report["helper"]:
+            raise RuntimeError("mapping changed during staging")
         for folder, scene in SCENES.items():
             stage_tree_probe(project, folder, scene)
         home = scratch / "export-home"

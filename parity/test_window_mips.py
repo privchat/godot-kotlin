@@ -17,12 +17,32 @@ from passive_tooltip_matrix import require_passive_observation
 
 class WindowMipTest(unittest.TestCase):
     def test_dedicated_session_before_any_variant(self):
-        for option in ([], ["--compute-readback"], ["--gpu-readback"], ["--media", "input"]):
+        for option in ([], ["--compute-readback"], ["--gpu-readback"], ["--media", "input"], ["--touch-pair", "pair", "--touch-resize", "resize"]):
             argv = ["launch", "--debug-engine", "a", "--release-engine", "b", "--logs", "out", *option]
             with patch.object(sys, "argv", argv), patch.dict(os.environ, {}, clear=True), patch.object(launch, "run") as run:
                 with self.assertRaisesRegex(SystemExit, "Dedicated graphical session required"):
                     launch.main()
                 run.assert_not_called()
+
+    def test_mapped_touch_requires_dedicated_session(self):
+        for name in ("touch-resize", "subviewport-touch"):
+            script = Path(__file__).parent / name / "run.py"
+            args = [str(script), "--mapped", "--engine", "a", "--mono", "b", "--official-mono-app", "c", "--logs", "out"]
+            with patch.dict(os.environ, {}, clear=True), patch.object(sys, "argv", args), \
+                 patch.object(sys, "path", sys.path.copy()), patch.object(subprocess, "Popen") as run, \
+                 self.assertRaisesRegex(SystemExit, "Dedicated graphical session required"):
+                runpy.run_path(str(script), run_name="__main__")
+            run.assert_not_called()
+
+    def test_mapped_touch_args_in_bundle(self):
+        for scene in ("touch_pair_probe", "touch_resize_probe"):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(launch, "run", return_value=(1, "")) as run:
+                base = Path(tmp)
+                with self.assertRaises(SystemExit):
+                    launch.observe_bundle("debug", base / "test.app", "watch", base / "home", base,
+                                          rebind=(scene, "TOUCH_PAIR", [], {}, "--mapped"))
+                command = run.call_args.args[0]
+                self.assertEqual(command[-3:], ["--", "--probe=" + scene, "--mapped"])
 
     def test_desktop_change_invalidates_entire_run(self):
         green = "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"

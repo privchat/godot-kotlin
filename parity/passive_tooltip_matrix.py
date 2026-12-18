@@ -56,7 +56,13 @@ def frame_matches(images, frames, groups=None):
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
             before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
             script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False, frame_groups=None,
-            official_only=False, official_check=None, native_check=None, official_args=()):
+            official_only=False, official_check=None, native_check=None, official_args=(), mapped_touch=False):
+    if mapped_touch:
+        if marker not in ("TOUCH_PAIR", "RESIZE_UI") or not compare_threads:
+            raise ValueError("Touch mapping requires the two-thread touch matrix")
+        mapping = ROOT / "examples/touch/stretch_touch.gd"
+        helpers = (*helpers, mapping)
+        official_args = (*official_args, "--mapped")
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     if official_only and official_traces is None:
         raise ValueError("Headless control requires official traces")
@@ -176,6 +182,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                            "--script", "res://probe.gd"]
                 if compare_threads:
                     command.extend(("--render-thread", build))
+                if mapped_touch:
+                    command.extend(("--", "--mapped"))
                 if original:
                     command.extend(("--", "--expect-stale"))
                 code, output, _ = run(command, output_folder / "engine.log",
@@ -207,9 +215,16 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
     report = {"passed": passed, "same_language_frames": matched, "engine_commit": LOCK["engine_commit"],
               "binaries": {name: sha256(binary) for name, binary in binaries.items()},
               "kotlin_dylib_sha256": binding_hash, "runs": runs}
+    if mapped_touch:
+        report["touch_mapping_sha256"] = sha256(mapping)
     if compare_threads and args.compatibility:
         report["compatibility"] = True
     if official:
         report["official_headless"] = official
     (logs / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+    if mapped_touch and passed:
+        from zipfile import ZipFile, ZIP_DEFLATED
+        with ZipFile(logs / "evidence.zip", "x", compression=ZIP_DEFLATED) as archive:
+            for path in [logs / "result.json", *logs.glob("*/*.png"), *logs.glob("*/*.log"), *logs.glob("*.log")]:
+                archive.write(path, path.relative_to(logs))
     return int(not passed)

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[触控映射窗口验收入口](../logs/development/stable-4.8-touch-window-route/README.md)（2026-12-19）双语驱动与导出链已支持映射参数。16 次无头复跑与 15 项窗口保护测试通过。独立桌面实跑待验。
+
 [触控映射双档导出](../logs/development/stable-4.8-touch-exports/README.md)（2026-12-19）官方 4.8-stable 模板导出 Kotlin/Native 应用，八次包内无头运行与官方 C# 归档一致。两档默认边缘命中 2/5，适配后 5/5。原生窗口待验。
 
 [可选子视口触控适配](../examples/touch/README.md)（2026-12-19）官方 4.8-stable 上 Kotlin 与 C# 的边缘命中均从 2/5 提升到 5/5。按住双指后缩放、旋转及复用七阶段通过。[八次无头对照](../logs/development/stable-4.8-touch-mapped/README.md)。未改变引擎默认行为。

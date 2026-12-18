@@ -24,12 +24,9 @@ if __name__ == "__main__":
         sys.argv.remove("--official-only")
     mapped = "--mapped" in sys.argv
     if mapped:
-        if not headless:
-            raise SystemExit("--mapped requires --official-only")
         sys.argv.remove("--mapped")
     raise SystemExit(qualify(Path(__file__).with_name("probe.gd"),
-        helpers=(Path(__file__).resolve().parents[2] / "examples/touch/stretch_touch.gd",) if mapped else (),
-        official_args=("--mapped",) if mapped else (), compare_threads=mapped,
+        mapped_touch=mapped, compare_threads=mapped,
         official_only=headless, control="SubViewport touch",
         kotlin_fixture="kotlin_touch_surface.kt", csharp_fixture="TouchSurfaceReference.cs",
         marker="TOUCH_PAIR", screenshots=FRAMES, before_screenshots=FRAMES,
