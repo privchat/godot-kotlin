@@ -1,6 +1,8 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
-[泛型接收者与标签接口](../logs/development/stable-4.8-tail-generic/README.md)（2026-12-19）官方无头编辑器 69 项通过，含嵌套 List、安全访问、可空 Map 下标和双美元表达式内插值的替换及撤销。未知标签拒绝路径仍待验。
+[P0-01 已收口 · 未保存脚本与未知标签](../logs/development/stable-4.8-tab-proof/README.md)（2026-12-19）官方与本地对照读取未保存声明，测试子类拒绝派发且保留缓冲区，关闭后补全恢复。三组各 9 项通过。调用语义和原生交互分别保留在 P0-02 和 P0-11。
+
+[泛型接收者与标签接口](../logs/development/stable-4.8-tail-generic/README.md)（2026-12-19）官方无头编辑器 69 项通过，含嵌套 List、安全访问、可空 Map 下标和双美元表达式内插值的替换及撤销。该批只做公开接口预检。
 
 [三引号尾部替换](../logs/development/stable-4.8-tail-raw/README.md)（2026-12-19）普通标签显式选区支持多行原始字符串、嵌套插值与多美元前缀。未闭合和跨模板选择不改源码。官方无头编辑器 67 项通过，双档导出各 65 场景通过。
 

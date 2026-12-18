@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "tab-type",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "closed": true,
+          "completion": true,
+          "dirty": true,
+          "dispatch": true,
+          "parameter": true,
+          "preserved": true,
+          "recovered": true,
+          "type": true
+        }
+      ],
+      "log": "editor-source-root-completion-tab-type.log"
+    }
+  ]
+}

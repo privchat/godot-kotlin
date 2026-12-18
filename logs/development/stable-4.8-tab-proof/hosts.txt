@@ -1,0 +1,3 @@
+c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b  tools/Godot.app/Contents/MacOS/Godot
+772de21e6e9c8501e44c9dcf621b9a4335bd87e707060408de9193c95259ad6d  binding/build/metal-dec18/passive/roundtrip/removal/engine/bin/godot.macos.editor.arm64
+49a84e22fa80b2c4d3fec2d623301cc3eef07af5ee38fd0531d23b4a3010dca7  binding/build/tab-proof/engine/bin/godot.macos.editor.arm64

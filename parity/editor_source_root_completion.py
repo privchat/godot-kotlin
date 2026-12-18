@@ -13,6 +13,7 @@ import editor_tooling as probe
 
 
 WORKFLOWS = {
+    "tab-type": {"parameter", "alias", "type", "dirty", "completion", "dispatch", "preserved", "closed", "recovered"},
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
     "script-tail": {"generic", "nullable", "raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
@@ -42,6 +43,8 @@ import time
 if any(arg.startswith("--lookup=") for arg in sys.argv):
     with Path(os.environ["P0_SOURCE_COMPLETION_GATE"]).with_suffix(".requests").open("a") as stream:
         stream.write("lookup\n")
+if "--prefix=tabPro" in sys.argv:
+    Path(os.environ["P0_SOURCE_COMPLETION_GATE"]).with_suffix(".dispatch").touch()
 status = subprocess.call([os.environ["P0_SOURCE_COMPLETION_REAL_HOST"], *sys.argv[1:]])
 gate = Path(os.environ["P0_SOURCE_COMPLETION_GATE"])
 if status == 0 and "--prefix=ceremony" in sys.argv and not gate.exists():
@@ -633,6 +636,34 @@ func _run() -> void:
 		results["direct"] = await _expect(editor, direct, 2, "launchR", ["launchRoute"])
 	var alias := "package test.project\nimport sdk.game.launchRoute as routeReady\nimport sdk.game.discardRoute as routeWrong\nfun inspect(): String = route(level = 7)\n"
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
+	if profile == "tab-type":
+		editor.cancel_code_completion()
+		var path := "res://scripts/chain_base.kt"
+		get_editor_interface().edit_script(load(path), 1, 0, false)
+		await _frames(8)
+		var tab := scripts.get_current_editor()
+		var dirty := tab.get_base_editor() as CodeEdit
+		var saved := dirty.text
+		var edit := "package proof\nfun tabProof(level: Int): String = level.toString()\n"
+		var unknown := OS.get_environment("P0_TAB_TYPE") == "ProbeScriptTab"
+		print("TAB_TYPE ", tab.get_class(), " path=", scripts.get_current_script().resource_path)
+		results["type"] = tab.get_class() == OS.get_environment("P0_TAB_TYPE") and scripts.get_current_script().resource_path == path
+		dirty.text = edit
+		get_editor_interface().edit_script(load(PATH), 1, 0, false)
+		await _frames(8)
+		results["dirty"] = path in scripts.get_unsaved_files() and scripts.get_current_editor().get_base_editor() == editor
+		var draft := "package game\nimport proof.tabProof as tabProbe\nfun inspect(): String = tabPro(level = 7)\n"
+		results["completion"] = await _expect(editor, draft, 2, "tabPro", [] if unknown else ["tabProbe"])
+		var dispatched := FileAccess.file_exists(OS.get_environment("P0_SOURCE_COMPLETION_GATE").get_basename() + ".dispatch")
+		print("TAB_REQUEST dispatched=", dispatched, " options=", JSON.stringify(_options(editor)))
+		results["dispatch"] = dispatched != unknown
+		results["preserved"] = dirty.text == edit and path in scripts.get_unsaved_files() and editor.text == draft
+		editor.cancel_code_completion()
+		dirty.text = saved
+		dirty.tag_saved_version()
+		results["closed"] = scripts.close_file(path) == OK
+		await _frames(5)
+		results["recovered"] = await _expect(editor, alias, 3, "route", ["routeReady"])
 	if profile == "helper-budget":
 		await _helper_budget(editor, results)
 	if profile == "script-tail":
@@ -679,13 +710,21 @@ def main():
     parser.add_argument("--case", action="append", choices=WORKFLOWS)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
     parser.add_argument("--host", type=Path, default=probe.ROOT / "binding/compiler-tools/editor-completion/host.py")
+    parser.add_argument("--tab-host", type=Path)
+    parser.add_argument("--tab-control", action="store_true", help="Expect a standard tab in the unmodified local host")
     args = parser.parse_args()
+    if args.tab_control and not args.tab_host:
+        parser.error("--tab-control requires --tab-host")
+    if args.tab_host and args.case != ["tab-type"]:
+        parser.error("--tab-host requires --case tab-type")
     args.log_dir.mkdir(parents=True, exist_ok=True)
     records = []
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-source-roots-") as directory:
         scratch = Path(directory).resolve()
         app = scratch / "Godot.app"
         subprocess.run(["cp", "-cR", probe.ROOT / "tools/Godot.app", app], check=True)
+        if args.tab_host:
+            shutil.copy2(args.tab_host, app / "Contents/MacOS/Godot")
         (scratch / "_sc_").touch()
         # A driver parse failure otherwise leaves the editor waiting until timeout.
         driver = scratch / "source_completion.gd"
@@ -737,7 +776,9 @@ def main():
                 for name in names:
                     (root / (name + ".kt")).write_text(f"package sdk.budget\nfun disk_{name}() = 1\n")
                 env["P0_BUDGET_TABS"] = ",".join(f"res://scripts/{name}.kt" for name in names)
-            if profile == "dirty-pair":
+            if profile == "tab-type":
+                env["P0_TAB_TYPE"] = "ProbeScriptTab" if args.tab_host and not args.tab_control else "ScriptTextEditor"
+            if profile in ("dirty-pair", "tab-type"):
                 shutil.copy2(probe.ROOT / "test-project/scripts/chain_base.kt", root)
             inputs = {path: path.read_bytes() for path in root.glob("*.kt")}
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
