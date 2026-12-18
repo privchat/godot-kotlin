@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[暂停期间连续合成画面](../logs/development/stable-4.8-video-holds/README.md)（2026-12-19）本地离屏 Metal 12 次、312 帧通过，含 108 张暂停后的连续合成图。官方双语无头事件一致。根视口正常绘制与系统最终呈现待验。
+
 [视频合成与前景遮挡](../logs/development/stable-4.8-video-presentation/README.md)（2026-12-19）本地离屏 Metal 12 次共 204 帧通过，含 48 张全幅合成图。官方双语无头事件一致。根视口和系统最终呈现待验。
 
 [官方双语视频七事件](../logs/development/stable-4.8-video-cross/README.md)（2026-12-19）官方普通版 Kotlin 与 .NET C# 无头事件一致，12 次本地离屏 Metal 实跑与官方基线一致，156 帧通过。窗口脚本已同步传入片源参数，原生显示待验。

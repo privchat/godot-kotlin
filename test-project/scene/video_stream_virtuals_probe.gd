@@ -296,7 +296,10 @@ func _present_clip(source: SubViewport) -> Viewport:
 
 
 func _capture_presentation(surface: Viewport, step: String) -> void:
-	RenderingServer.force_draw(false)
+	if surface == get_tree().root:
+		await RenderingServer.frame_post_draw
+	else:
+		RenderingServer.force_draw(false)
 	var frame := surface.get_texture().get_image()
 	var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join(step + ".png")
 	_check(frame != null and frame.save_png(path) == OK, "save presentation " + step)
@@ -351,16 +354,15 @@ func _exercise_file(stream_script: Script, playback_script: Script, rendered := 
 			last_updates = updates[0]
 			var pixels: Image
 			if rendered:
-				RenderingServer.force_draw(false)
+				await _capture_presentation(surface, "present%d" % next)
 				pixels = viewport.get_texture().get_image()
 				var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("clip%d.png" % next)
 				_check(pixels.save_png(path) == OK, "save decoded frame")
-				_capture_presentation(surface, "present%d" % next)
 			print("VIDEO_TEXTURE phase=", next, " updates=", last_updates)
 			for held in 3:
 				await get_tree().process_frame
 				if rendered:
-					RenderingServer.force_draw(false)
+					await _capture_presentation(surface, "present%d_hold%d" % [next, held])
 					_check(viewport.get_texture().get_image().get_data() == pixels.get_data(), "pause holds pixels")
 				_check(decoder.stream_position == pos and updates[0] == last_updates, "pause holds decoded frame")
 			print("VIDEO_FILE phase=", next, " position=", pos, " held=3")
@@ -373,13 +375,12 @@ func _exercise_file(stream_script: Script, playback_script: Script, rendered := 
 	decoder.stream = null
 	await get_tree().process_frame
 	if rendered:
-		RenderingServer.force_draw(false)
+		await _capture_presentation(surface, "present_clear")
 		var empty := viewport.get_texture().get_image()
 		empty.convert(Image.FORMAT_RGBA8)
 		var zeros := PackedByteArray()
 		zeros.resize(32 * 16 * 4)
 		_check(empty.get_data() == zeros, "decoded viewport cleared")
-		_capture_presentation(surface, "present_clear")
 		surface.get_node("ClipPresentation").free()
 		if surface != get_tree().root:
 			surface.free()

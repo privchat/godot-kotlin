@@ -12,7 +12,7 @@ CLIP = Path(__file__).with_name("theora") / "phases.ogv"
 PHASES = ("pause1", "pause2", "pause3", "resume", "finish", "hold", "empty")
 
 
-def verify_video(out, output, method, thread, managed=False, *, native=False, file_clip=False, presentation=False):
+def verify_video(out, output, method, thread, managed=False, *, native=False, file_clip=False, presentation=False, holds=False):
     required = ["VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
                 "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
                 "VIDEO_STREAM_VIRTUALS_RESULT failures=0"]
@@ -47,16 +47,19 @@ def verify_video(out, output, method, thread, managed=False, *, native=False, fi
     if file_clip:
         trace.extend(check_clip(out, output, frames))
     if presentation:
-        trace.extend(check_presentation(out, output, frames, native))
+        trace.extend(check_presentation(out, output, frames, native, holds=holds))
     return dict(trace=trace, frames=frames, passed=True, release=behavior[1])
 
 
-def check_presentation(out, output, frames, native):
+def check_presentation(out, output, frames, native, *, holds=False):
     steps = ("present0", "present1", "present2", "present_clear")
+    if holds:
+        steps = [name + suffix for name in steps[:3] for suffix in ("", "_hold0", "_hold1", "_hold2")] + [steps[-1]]
     expected = [f"VIDEO_PRESENT step={step} root={str(native).lower()}" for step in steps]
     if [s for s in output.splitlines() if s.startswith("VIDEO_PRESENT ")] != expected:
         raise ValueError("presentation target or sequence")
-    for i, step in enumerate(steps):
+    for index, step in enumerate(steps):
+        i = index // 4 if holds else index
         frame = Image.new("RGBA", (960, 540), "red")
         if i < 3:
             frame.paste("black", (320, 190, 640, 350))
@@ -164,5 +167,5 @@ def references(scratch, logs, app, binaries):
                 raise RuntimeError(key)
             if clip_events(output) != rows["stock"]["events"]:
                 raise ValueError(key + " differs from official C# Theora playback")
-            rows[key] = dict(verify_video(out, output, method, thread, True, file_clip=True, presentation=True), exit=code, binary=sha256(mono))
+            rows[key] = dict(verify_video(out, output, method, thread, True, file_clip=True, presentation=True, holds=True), exit=code, binary=sha256(mono))
     return rows

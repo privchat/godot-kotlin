@@ -720,7 +720,7 @@ def main():
                 from video_canvas import verify_video
                 results[name]["timeline"] = verify_video(shot_dir, output, args.renderer, args.render_thread,
                                                          managed=name == "csharp", native=True, file_clip=args.video_file,
-                                                         presentation=args.video_file)
+                                                         presentation=args.video_file, holds=args.video_file)
     if args.case == "xr-vrs-metal":
         for language in ("kotlin", "csharp"):
             text = (logs / (language + ".log")).read_text()
