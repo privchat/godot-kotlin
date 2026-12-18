@@ -155,3 +155,24 @@ def check_cube_faces(text):
                 for faces in (6, 12)]:
         raise ValueError(("Cube or cube-array face isolation mismatch", rows))
     return rows
+
+
+def check_all_cube_faces(text):
+    plain = check_cube_faces(text)
+    # Independently round 16, 8, 4, 2 and 1 texels to complete 4x4 blocks.
+    blocks = 16 + 4 + 1 + 1 + 1
+    expected = []
+    for family in ("BC3", "BC1_RGB", "BC1_RGBA", "BC2", "BC4", "BC5", "BC6H", "BC7"):
+        variants = ("UNORM", "SRGB")
+        if family in ("BC4", "BC5"):
+            variants = ("UNORM", "SNORM")
+        elif family == "BC6H":
+            variants = ("UFLOAT", "SFLOAT")
+        size = blocks * (8 if family in ("BC1_RGB", "BC1_RGBA", "BC4") else 16)
+        for variant in variants:
+            for faces in (6, 12):
+                expected.append(f"BC_CUBE {family}_{variant}_BLOCK faces={faces} changed={faces - 6} bytes={size} passed=true")
+    rows = [line for line in text.splitlines() if line.startswith("BC_CUBE")]
+    if rows != expected:
+        raise ValueError(("Compressed cube readback mismatch", rows))
+    return plain + rows

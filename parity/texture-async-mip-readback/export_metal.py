@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from headless_metal import verify, verify_staged  # Used by archived acceptance checks.
-from mip_contract import check_cube_faces, check_readback_threads, check_threads, full_mip_rows
+from mip_contract import check_all_cube_faces, check_readback_threads, check_threads, full_mip_rows
 from integer import verify as verify_integer
 from tail_pair import verify as verify_pairs, verify_reuse, verify_formats
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
@@ -163,7 +163,7 @@ def reference(scratch, args, logs, env):
                           "--script", "res://all_textures.gd"], logs / ("textures-cs-" + mode + ".log"), env=env)
         if code:
             raise ValueError("managed texture reference failed " + mode)
-        check_cube_faces(text)
+        check_all_cube_faces(text)
         check_readback_threads(text, mode, 2)
         traces[mode] += packaged_texture_rows(text, backend, kotlin=False)
         if args.integer:
@@ -361,7 +361,7 @@ def main():
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
-                    check_cube_faces(text)
+                    check_all_cube_faces(text)
                     check_readback_threads(text, mode, 2)
                     textures = packaged_texture_rows(text, backend, kotlin=True)
                 elif any(line.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for line in text.splitlines()):

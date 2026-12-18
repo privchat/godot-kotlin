@@ -1,0 +1,4 @@
+metal 10 device runs, 4 no-device controls
+vulkan 10 device runs, 4 no-device controls
+PASS b1265eb396aef6f90fc26d10dd215da219dea3ef6f5a9ff8ecf6b1acca8a82c3 128 PNGs, 256 snapshots, 8 x 55 texture checks
+4 no-display bundle runs verified
