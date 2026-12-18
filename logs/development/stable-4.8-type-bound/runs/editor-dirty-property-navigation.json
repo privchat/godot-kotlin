@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "headless": true,
+  "records": [
+    {
+      "case": "dirty-limit",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-limit dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-limit.log",
+      "sha256": "fd9c9b98f57d9c7e3ac2058b523a4da0e47faed0c8126154d979520eb354f018"
+    },
+    {
+      "case": "dirty-over",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-over dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-over.log",
+      "sha256": "89a31bc4ffd4cf4279539c184f745bd600ceab04fe76d129bb8d63b0055b7ab0"
+    }
+  ]
+}
