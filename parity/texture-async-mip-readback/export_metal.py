@@ -223,7 +223,9 @@ def main():
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
     engines = {k: getattr(args, k).resolve() for k in VARIANTS}
-    with tempfile.TemporaryDirectory() as tmp:
+    # Keep the long-lived export fixture alongside build products. Validate it
+    # again after the first pack's GPU runs, before opening the second preset.
+    with tempfile.TemporaryDirectory(prefix="rd-", dir=ROOT / "binding/build") as tmp:
         scratch = Path(tmp).resolve()
         template = scratch / "metal.zip"
         report = {"template": make_template(template, engines)}
@@ -249,7 +251,7 @@ def main():
             sys.path.insert(0, str(folder))
             from virtual_rows import check_drag_rows
             from window_pair import check_embedded, check_routes, check_source_exit
-            from window_pair import expected as drops, MIRROR_GROUPS, ready_order
+            from window_pair import expected as drops, OVERLAY_GROUPS, ready_order
             from receiver_pixels import check_folder
             from mask import expected_snapshots
             from passive_tooltip_matrix import frame_matches
@@ -277,7 +279,16 @@ def main():
             env["VK_DRIVER_FILES"] = str(args.vulkan_icd.resolve(strict=True))
         traces = reference(scratch, args, logs, env)
         report["mono_sha256"] = sha256(args.mono)
+        inputs = {name: sha256(project / name) for name in ("icon.svg", "project.godot", "export_presets.cfg")}
+        uid_files = {f.relative_to(project) for f in project.rglob("*.uid")}
         for variant, preset in VARIANTS.items():
+            if sha256(template) != report["template"]["passive_zip_sha256"]:
+                raise ValueError("Offscreen export template changed before " + variant)
+            changed = [name for name, digest in inputs.items() if sha256(project / name) != digest]
+            missing = sorted(str(name) for name in uid_files if not (project / name).is_file())
+            if changed or missing:
+                raise ValueError((variant, "export inputs changed", changed, missing[:5]))
+            print(variant, "export inputs verified", len(uid_files), "UIDs", flush=True)
             app = scratch / variant / "KotlinPreview.app"
             app.parent.mkdir()
             code, output = run([dev.ENGINE, "--headless", "--verbose", "--path", project, "--export-" + variant,
@@ -308,16 +319,16 @@ def main():
                             or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
                         raise ValueError(name)
                     if case == "pixels":
-                        check_routes(text, kotlin=True, native=False, restored=True, mirror=True)
-                        rows = list(drops(False, layout=True, roundtrip=True, mirror=True))
-                        order = ready_order([row.split()[1] + ".png" for row in rows])
+                        check_routes(text, kotlin=True, native=False, restored=True, mirror=True, stacked=True)
+                        rows = list(drops(False, layout=True, transitions=True, roundtrip=True, mirror=True))
+                        order = ready_order([row.split()[1] + ".png" for row in rows if row.split()[1] + ".png" in OVERLAY_GROUPS])
                         frames = {p.name: sha256(p) for p in (logs / name).glob("*.png")}
-                        check_folder(logs / name, MIRROR_GROUPS)
-                        if not frame_matches(frames, set(MIRROR_GROUPS), MIRROR_GROUPS):
+                        check_folder(logs / name, OVERLAY_GROUPS)
+                        if not frame_matches(frames, set(OVERLAY_GROUPS), OVERLAY_GROUPS):
                             raise ValueError(name)
                         for prefix, wanted in (
                             ("WINDOW_DROP", [*rows, "WINDOW_DROP_RESULT passed=true released=true"]),
-                            ("LANGUAGE_SNAPSHOT ", expected_snapshots(MIRROR_GROUPS, order)),
+                            ("LANGUAGE_SNAPSHOT ", expected_snapshots(OVERLAY_GROUPS, order)),
                             ("MASK_CHECK ", [f"MASK_CHECK {Path(f).stem} damaged_refused=true" for f in order]),
                         ):
                             if [r for r in text.splitlines() if r.startswith(prefix)] != wanted:

@@ -10,7 +10,7 @@ sys.path.insert(0, str(root / "parity/texture-async-mip-readback"))
 from export_metal import (check, compute_rows, language_snapshots, exit_rows, pending_rows,
                           loaded_images, packaged_texture_rows)
 sys.path.insert(0, str(root / "parity/clip-hover"))
-from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS, READY_GROUPS, MIRROR_GROUPS, ready_order
+from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS, READY_GROUPS, MIRROR_GROUPS, OVERLAY_GROUPS, ready_order
 from virtual_rows import check_drag_rows
 from mask import expected_snapshots
 from receiver_pixels import check_receiver
@@ -18,15 +18,16 @@ from receiver_pixels import check_receiver
 if not __debug__:
     raise RuntimeError("Assertions required")
 packs = set()
-window_mirror = sys.argv[2:] == ["--restored", "--mirror", "--window-mirror"]
-drops = list(expected(False, layout=True, roundtrip=True, mirror=window_mirror))
-order = [row.split()[1] + ".png" for row in drops]
-assert len(order) == (17 if window_mirror else 14)
+stacked = sys.argv[2:] == ["--restored", "--mirror", "--window-mirror", "--stacked"]
+window_mirror = stacked or sys.argv[2:] == ["--restored", "--mirror", "--window-mirror"]
+drops = list(expected(False, layout=True, transitions=stacked, roundtrip=True, mirror=window_mirror))
+order = [row.split()[1] + ".png" for row in drops if row.split()[1] not in ("hide_window", "move_window")]
+assert len(order) == (19 if stacked else 17 if window_mirror else 14)
 mirror = window_mirror or sys.argv[2:] == ["--restored", "--mirror"]
 restored = mirror or sys.argv[2:] == ["--restored"]
 if sys.argv[2:] and not restored:
     raise SystemExit("Expected --restored")
-groups = MIRROR_GROUPS if window_mirror else READY_GROUPS if restored else ROUTE_GROUPS
+groups = OVERLAY_GROUPS if stacked else MIRROR_GROUPS if window_mirror else READY_GROUPS if restored else ROUTE_GROUPS
 if restored:
     order = ready_order(order)
 refs_path = here / "reference.zip" if restored else here.parent / "stable-4.8-route-pixels/logs.zip"
@@ -93,18 +94,18 @@ with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
                 assert pixels.rstrip().endswith("[exit 0]") and "ERROR:" not in pixels and "leaked" not in pixels
                 assert f"PACKAGED mode={variant}" in pixels
                 assert f"HEADLESS_LOCAL_{backend.upper()} device= Apple M3 Max" in pixels
-                assert {f"instance_create={32 + 6 * window_mirror + len(order)}", f"instance_free={32 + 6 * window_mirror + len(order)}", "instances_alive=0"} <= set(pixels.split())
+                assert {f"instance_create={32 + 6 * window_mirror + 10 * stacked + len(order)}", f"instance_free={32 + 6 * window_mirror + 10 * stacked + len(order)}", "instances_alive=0"} <= set(pixels.split())
                 refdir = f"{backend}/csharp-{mode}/"
                 reference = refs.read(refdir + "engine.log").decode()
-                check_routes(reference, kotlin=False, native=False, stock=True, restored=restored, mirror=window_mirror)
-                check_routes(pixels, kotlin=True, native=False, restored=restored, mirror=window_mirror)
+                check_routes(reference, kotlin=False, native=False, stock=True, restored=restored, mirror=window_mirror, stacked=stacked)
+                check_routes(pixels, kotlin=True, native=False, restored=restored, mirror=window_mirror, stacked=stacked)
                 def rows(data, prefix):
                     return [s for s in data.splitlines() if s.startswith(prefix)]
                 assert rows(pixels, "WINDOW_DROP") == drops + ["WINDOW_DROP_RESULT passed=true released=true"]
                 assert rows(pixels, "LANGUAGE_SNAPSHOT ") == expected_snapshots(groups, order)
-                assert len(rows(pixels, "ROUTE_FRAME ")) == len(order) - (11 if window_mirror else 8)
+                assert len(rows(pixels, "ROUTE_FRAME ")) == len(order) - (13 if stacked else 11 if window_mirror else 8)
                 assert len(rows(pixels, "MASK_CHECK ")) == len(order)
-                for prefix in ("ROUTE_FRAME ", "MASK_CHECK ", "LANGUAGE_SNAPSHOT "):
+                for prefix in ("ROUTE_FRAME ", "OVERLAY_FRAME ", "MASK_CHECK ", "LANGUAGE_SNAPSHOT "):
                     assert rows(pixels, prefix) == rows(reference, prefix)
                 for image in order:
                     capture = z.read(f"{backend}/{key}/{image}")

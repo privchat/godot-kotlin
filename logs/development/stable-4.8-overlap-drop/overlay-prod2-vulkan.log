@@ -1,0 +1,36 @@
+debug export inputs verified 570 UIDs
+debug-clip-safe passed
+debug-clip-separate passed
+debug-window-safe passed
+debug-window-separate passed
+debug-source-exit-safe passed
+debug-source-exit-separate passed
+debug-pixels-safe passed
+debug-pixels-separate passed
+debug-disabled 0
+debug-safe 55
+debug-separate 55
+debug-pending-safe ['EXIT_PENDING submitted=true', 'EXIT_READ count=1 matched=true closed=true']
+debug-pending-separate ['EXIT_PENDING submitted=true', 'EXIT_READ count=1 matched=true closed=true']
+debug-integer-safe passed
+debug-integer-separate passed
+debug-normalized-safe passed
+debug-normalized-separate passed
+release export inputs verified 570 UIDs
+release-clip-safe passed
+release-clip-separate passed
+release-window-safe passed
+release-window-separate passed
+release-source-exit-safe passed
+release-source-exit-separate passed
+release-pixels-safe passed
+release-pixels-separate passed
+release-disabled 0
+release-safe 55
+release-separate 55
+release-pending-safe ['EXIT_PENDING submitted=true', 'EXIT_READ count=1 matched=true closed=true']
+release-pending-separate ['EXIT_PENDING submitted=true', 'EXIT_READ count=1 matched=true closed=true']
+release-integer-safe passed
+release-integer-separate passed
+release-normalized-safe passed
+release-normalized-separate passed

@@ -1,0 +1,6 @@
+ERROR: Attempting to parent and popup a dialog that already has a parent.
+ERROR: Error opening file 'res://icon.svg'.
+ERROR: Export: Requested template binary "godot_macos_release.arm64" not found. It might be missing from your template archive.
+ERROR: Project export for preset "macOS Release" failed.
+[exit 1]
+Missing UID warnings: 437

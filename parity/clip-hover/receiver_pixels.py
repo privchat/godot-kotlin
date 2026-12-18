@@ -21,7 +21,9 @@ def check_receiver(data, state, label):
             raise ValueError(f"{label}: expected a single 160x160 receiver")
         actual = image.convert("RGBA")
     expected = Image.new("RGBA", actual.size, (255, 0, 0, 255))
-    expected.paste((0, 255, 0, 255), FOOTPRINTS[state])
+    expected.paste((0, 255, 0, 255), FOOTPRINTS["base" if state == "stacked" else state])
+    if state == "stacked":
+        expected.paste((255, 255, 0, 255), (60, 30, 160, 130))
     # Same color limits as matches_frame, checked on saved bytes including alpha.
     for band, channel, tolerance in zip(ImageChops.difference(actual, expected).split(), "RGBA", (25, 25, 25, 2)):
         if band.getextrema()[1] > tolerance:

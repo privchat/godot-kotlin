@@ -1,0 +1,68 @@
+{
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "WINDOW_DROP normal valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP clip valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP reject valid=true drag=0 checks=2 dropped=",
+        "WINDOW_DROP shift valid=true drag=0 checks=2 dropped=payload@20,30->60,20",
+        "WINDOW_DROP shift_out valid=true drag=0 checks=2 dropped=payload@20,30->-10,40",
+        "WINDOW_DROP ignore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP reenable valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP mirror valid=true drag=0 checks=2 dropped=payload@20,30->30,40",
+        "WINDOW_DROP mirror_out valid=true drag=0 checks=2 dropped=payload@20,30->-70,40",
+        "WINDOW_DROP mirror_restore valid=true drag=0 checks=2 dropped=payload@20,30->30,40",
+        "WINDOW_DROP hide_window valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP move_window valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP overlay valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP retarget valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP resize_restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP move_restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP third valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP roundtrip valid=true drag=0 checks=3 dropped=payload@20,30->55,60",
+        "WINDOW_DROP late_third valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP late_return valid=true drag=0 checks=3 dropped=payload@20,30->55,60",
+        "WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "WINDOW_DROP normal valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP clip valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP reject valid=true drag=0 checks=2 dropped=",
+        "WINDOW_DROP shift valid=true drag=0 checks=2 dropped=payload@20,30->60,20",
+        "WINDOW_DROP shift_out valid=true drag=0 checks=2 dropped=payload@20,30->-10,40",
+        "WINDOW_DROP ignore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP reenable valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP mirror valid=true drag=0 checks=2 dropped=payload@20,30->30,40",
+        "WINDOW_DROP mirror_out valid=true drag=0 checks=2 dropped=payload@20,30->-70,40",
+        "WINDOW_DROP mirror_restore valid=true drag=0 checks=2 dropped=payload@20,30->30,40",
+        "WINDOW_DROP hide_window valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP move_window valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP overlay valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP retarget valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP resize_restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP move_restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40",
+        "WINDOW_DROP third valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP roundtrip valid=true drag=0 checks=3 dropped=payload@20,30->55,60",
+        "WINDOW_DROP late_third valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP late_return valid=true drag=0 checks=3 dropped=payload@20,30->55,60",
+        "WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  },
+  "native_run": false,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+}

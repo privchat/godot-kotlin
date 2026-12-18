@@ -22,6 +22,22 @@ class ReceiverPixels(unittest.TestCase):
                 (self.folder / name).write_bytes(reference.read("metal/csharp-safe/" + name))
         check_folder(self.folder, MIRROR_GROUPS)
 
+    def test_stacked_receiver_edges_and_overlap(self):
+        archive = Path(__file__).resolve().parents[2] / "logs/development/stable-4.8-overlap-drop/reference.zip"
+        with ZipFile(archive) as reference:
+            for name in ("overlay", "retarget"):
+                data = reference.read("metal/csharp-safe/" + name + ".png")
+                check_receiver(data, "stacked", name)
+                for point, wrong in (((90, 60), "green"), ((59, 30), "yellow"),
+                                     ((159, 129), "red"), ((60, 130), "yellow")):
+                    with Image.open(BytesIO(data)) as image:
+                        image.putpixel(point, (0, 255, 0, 255) if wrong == "green" else
+                                       (255, 255, 0, 255) if wrong == "yellow" else (255, 0, 0, 255))
+                        changed = BytesIO()
+                        image.save(changed, format="PNG")
+                        with self.assertRaises(ValueError):
+                            check_receiver(changed.getvalue(), "stacked", name)
+
     def test_shared_wrong_edge(self):
         # A one-pixel shift common to both renderers preserves all digest groups.
         for name, group in MIRROR_GROUPS.items():

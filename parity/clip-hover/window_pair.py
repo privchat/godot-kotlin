@@ -32,6 +32,9 @@ MIRROR_GROUPS = {**READY_GROUPS, "mirror.png": "base", "mirror_out.png": "mirror
                  "mirror_restore.png": "mirror_out", "mirror_restore_ready.png": "base"}
 
 
+OVERLAY_GROUPS = {**MIRROR_GROUPS, "overlay.png": "stacked", "retarget.png": "stacked"}
+
+
 def ready_order(order):
     frames = []
     for name in order:
@@ -107,7 +110,7 @@ ALTERNATES = {
 }
 
 
-def check_routes(text, *, kotlin, native=True, stock=False, restored=False, mirror=False):
+def check_routes(text, *, kotlin, native=True, stock=False, restored=False, mirror=False, stacked=False):
     """Check independent receiver callbacks and coordinates in delivery order."""
     coords = {
         "resize_restore": ((90, 60), (70, 40)), "move_restore": ((90, 60), (70, 40)),
@@ -115,14 +118,17 @@ def check_routes(text, *, kotlin, native=True, stock=False, restored=False, mirr
         "roundtrip": ((75, 80), (55, 60)), "late_return": ((75, 80), (55, 60)),
     }
     wanted = []
-    for row in expected(stock, layout=True, transitions=native, roundtrip=True, mirror=mirror):
+    for row in expected(stock, layout=True, transitions=native or stacked, roundtrip=True, mirror=mirror):
         mode = row.split()[1]
-        if not native:
+        if not native and mode not in ("hide_window", "move_window"):
             wanted.append(f"MASK_CHECK {mode} damaged_refused=true")
         if restored and mode in ("restore", "reenable", "mirror_restore"):
             if not native:
                 wanted.append(f"MASK_CHECK {mode}_ready damaged_refused=true")
             wanted.append(f"ROUTE_FRAME {mode}_ready point=(90, 60) local=({30 if mode == 'mirror_restore' else 70}, 40) matched=true")
+        if stacked and mode in ("overlay", "retarget"):
+            point, local = ((90, 60), (30, 30)) if mode == "overlay" else ((95, 65), (35, 35))
+            wanted.append(f"OVERLAY_FRAME {mode} point={point} local={local} matched=true")
         if mode in coords:
             point, local = coords[mode]
             wanted.append(f"ROUTE_FRAME {mode} point={point} local={local} matched=true")
@@ -131,13 +137,15 @@ def check_routes(text, *, kotlin, native=True, stock=False, restored=False, mirr
         wanted.append(row)
     wanted.append("WINDOW_DROP_RESULT passed=true released=true")
     actual = [line for line in text.splitlines() if line.startswith(
-        ("WINDOW_DROP", "ROUTE_FRAME ", "ALTERNATE ", "MASK_CHECK ", "FOCUS_CANCEL ", "POST "))]
+        ("WINDOW_DROP", "OVERLAY_FRAME ", "ROUTE_FRAME ", "ALTERNATE ", "MASK_CHECK ", "FOCUS_CANCEL ", "POST "))]
     if actual != wanted:
         raise ValueError("Receiver, mask or route mismatch", actual)
     if kotlin:
         count = 42 if native else (48 if restored else 46)  # Offscreen renderer also creates one script per mask.
         if mirror:
             count += 6 if native else 10
+        if stacked and not native:
+            count += 12
         if not {f"instance_create={count}", f"instance_free={count}", "instances_alive=0"} <= set(text.split()):
             raise ValueError("Window route script lifetime mismatch")
 
@@ -169,8 +177,8 @@ def check_embedded(text, *, stock, kotlin, mirror=False):
 
 def check_native(text, folder, *, kotlin):
     from receiver_pixels import check_folder
-    check_routes(text, kotlin=kotlin, restored=True, mirror=True)
-    check_folder(folder, MIRROR_GROUPS)
+    check_routes(text, kotlin=kotlin, restored=True, mirror=True, stacked=True)
+    check_folder(folder, OVERLAY_GROUPS)
 
 
 if __name__ == "__main__":
@@ -183,7 +191,7 @@ if __name__ == "__main__":
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
-        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True, mirror=True)), screenshots=set(MIRROR_GROUPS), frame_groups=MIRROR_GROUPS,
+        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True, mirror=True)), screenshots=set(OVERLAY_GROUPS), frame_groups=OVERLAY_GROUPS,
         official_stale=True, official_args=("--mirror",), official_traces=official_rows(mirror=True),
         official_only=headless, official_check=lambda text, **kw: check_embedded(text, mirror=True, **kw),
         native_check=check_native,

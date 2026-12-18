@@ -79,6 +79,8 @@ static func matches_frame(image: Image, mode: String) -> bool:
 		return false
 	var rect := Rect2i(20, 20, 100, 100)
 	match mode:
+		"overlay", "retarget":
+			pass
 		"clip", "restore":
 			rect.size.x = 30
 		"mirror_out", "mirror_restore":
@@ -98,7 +100,10 @@ static func matches_frame(image: Image, mode: String) -> bool:
 			var pixel := image.get_pixel(x, y)
 			if pixel.a < 0.99 or pixel.b > 0.1:
 				return false
-			if rect.has_point(Vector2i(x, y)):
+			if mode in ["overlay", "retarget"] and x >= 60 and y >= 30 and y < 130:
+				if pixel.r < 0.9 or pixel.g < 0.9:
+					return false
+			elif rect.has_point(Vector2i(x, y)):
 				if pixel.g < 0.9 or pixel.r > 0.1:
 					return false
 			elif pixel.r < 0.9 or pixel.g > 0.1:
@@ -106,13 +111,13 @@ static func matches_frame(image: Image, mode: String) -> bool:
 	return true
 
 
-func _capture(panel: Window, host: Control, target: Control, mode: String, sample := Vector2i(20, 20)) -> bool:
+func _capture(panel: Window, host: Control, target: Control, mode: String, sample := Vector2i(20, 20), overlay: Control = null) -> bool:
 	var image: Image
 	if native:
 		await RenderingServer.frame_post_draw
 		image = panel.get_texture().get_image()
 	else:
-		image = load("res://mask.gd").new().render(root, host, target)
+		image = load("res://mask.gd").new().render(root, host, target, overlay)
 	if not matches_frame(image, mode):
 		push_error("Receiver frame mismatch: " + mode)
 		return false
@@ -154,12 +159,9 @@ func _run() -> void:
 	var gpu := not native and "--gpu-mask" in OS.get_cmdline_user_args()
 	var routes := ["resize_restore", "move_restore", "third", "roundtrip", "late_third", "late_return"]
 	transitions.append_array(routes)
-	if gpu:
-		modes.append_array(routes)
-	else:
-		if not native:
-			transitions.append("focus_cancel")
-		modes.append_array(transitions)
+	if not native and not gpu:
+		transitions.append("focus_cancel")
+	modes.append_array(transitions)
 	for mode in modes:
 		var first := _panel(Vector2i(10, 30))
 		var second := _panel(Vector2i(240, 30))
@@ -253,6 +255,7 @@ func _run() -> void:
 				_paint(other, Color.GREEN)
 			elif third == null:
 				other = _receiver(second, script, Vector2(60, 30))
+				_paint(other, Color.YELLOW)
 			await process_frame
 			await process_frame
 			if mode == "hide_window":
@@ -290,6 +293,13 @@ func _run() -> void:
 				valid = valid and second.gui_get_hovered_control() == other
 			if native:
 				valid = valid and not first.has_focus() and (not second.visible or not second.has_focus())
+		if (native or gpu) and mode in ["overlay", "retarget"]:
+			var point := screen - second.position
+			var local := Vector2i(other.get_global_transform().affine_inverse() * Vector2(point))
+			var frame_ok: bool = await _capture(second, host, dst, mode, point, other)
+			valid = valid and frame_ok and first.gui_is_dragging() and other.get_index() > host.get_index()
+			valid = valid and local == (Vector2i(30, 30) if mode == "overlay" else Vector2i(35, 35))
+			print("OVERLAY_FRAME ", mode, " point=", point, " local=", local, " matched=", frame_ok)
 		if mode in routes and (native or gpu):
 			var outward: bool = mode in ["third", "late_third"]
 			var receiving := third if outward else second
