@@ -32,7 +32,7 @@ def integer_rows(original=False, *, normalized=False):
                            "uint_refused=true rid_freed=true device_closed=true")
 
 
-def verify_formats(text, fixed=True, *, volumes=False, depth=False, bc=False, integers=False):
+def verify_formats(text, fixed=True, *, volumes=False, depth=False, bc=False, integers=False, normalized=False):
     lengths = {"R8_UNORM": 87, "R8G8_UNORM": 174, "R8G8B8A8_SRGB": 348,
                "R16_SFLOAT": 174, "R16G16_SFLOAT": 348, "R16G16B16A16_SFLOAT": 696,
                "R32_SFLOAT": 348, "R32G32_SFLOAT": 696, "R32G32B32A32_SFLOAT": 1392,
@@ -65,6 +65,8 @@ def verify_formats(text, fixed=True, *, volumes=False, depth=False, bc=False, in
         expected[cube] = expected[cube].replace("async=false", "async=true")
     if integers:
         expected.extend(integer_rows(original=not fixed))
+    if normalized:
+        expected.extend(integer_rows(original=not fixed, normalized=True))
     expected.append(f"FORMAT_RESULT passed=true expected_bug={str(not fixed).lower()}")
     if [s for s in text.splitlines() if s.startswith("FORMAT_")] != expected:
         raise ValueError("Extended texture readback mismatch")
@@ -80,7 +82,7 @@ def verify_staged(text, rows):
 
 
 
-def full_mip_rows(text, original, kotlin, *, integers=False):
+def full_mip_rows(text, original, kotlin, *, integers=False, normalized=False):
     lines = text.splitlines()
     rows = [line for line in lines if line.startswith("TEXTURE_MIPS ")]
     sizes = [340, 224, 224, 64, 584, 9308, 144, 4, 128, 4980, 350548, 144, 368]
@@ -88,7 +90,7 @@ def full_mip_rows(text, original, kotlin, *, integers=False):
     if (not valid_rows(rows, original) or [row.split()[2] for row in rows] != [f"bytes={n}" for n in sizes]
             or [line for line in lines if line.startswith("TEXTURE_MIPS_RESULT ")] != [verdict]):
         raise ValueError("Basic mip readback mismatch")
-    rows += verify_formats(text, not original, volumes=True, depth=True, bc=True, integers=integers)
+    rows += verify_formats(text, not original, volumes=True, depth=True, bc=True, integers=integers, normalized=normalized)
     if kotlin:
         verify_staged(text, rows)
     elif any(line.startswith("STAGED_MIPS ") for line in lines):

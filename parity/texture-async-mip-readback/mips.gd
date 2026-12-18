@@ -95,9 +95,10 @@ func channel_cases(normalized: bool) -> Array:
 
 func run_extended(root: Window, fixture: String) -> bool:
 	var integers := integer_cases()
-	if integers.size() != 36:
+	var normalized := channel_cases(true)
+	if integers.size() != 36 or normalized.size() != 24:
 		return false
-	return run(root, fixture, true, FORMATS + integers)
+	return run(root, fixture, true, FORMATS + integers + normalized)
 
 
 func run(root: Window, fixture: String, extended := false, custom: Array = []) -> bool:

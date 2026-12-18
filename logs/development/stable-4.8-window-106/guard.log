@@ -1,0 +1,8 @@
+test_dedicated_session_before_any_variant (parity.test_window_mips.WindowMipTest.test_dedicated_session_before_any_variant) ... ok
+test_export_driver_loads_extended_formats (parity.test_window_mips.WindowMipTest.test_export_driver_loads_extended_formats) ... ok
+test_watcher_failure_aborts_before_panel_dispatch (parity.test_window_mips.WindowMipTest.test_watcher_failure_aborts_before_panel_dispatch) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.010s
+
+OK

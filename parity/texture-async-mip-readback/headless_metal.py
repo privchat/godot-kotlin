@@ -85,7 +85,8 @@ def main():
                                                    indent=2, sort_keys=True) + "\n")
         results = {}
         reference = None
-        for language, editor in (("kotlin", args.editor), ("csharp", mono)):
+        kotlin_editor = mono if args.editor.samefile(args.mono) else args.editor
+        for language, editor in (("kotlin", kotlin_editor), ("csharp", mono)):
             for mode in ("official", "disabled", "safe", "separate"):
                 key = language + "-" + mode
                 engine = editor
@@ -114,7 +115,7 @@ def main():
                 rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend, archived=False)
                 if enabled:
                     verify_transfers(p.stdout, not args.expect_incorrect_mips)
-                    rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin", integers=True)
+                    rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin", integers=True, normalized=True)
                     if reference is None:
                         reference = rows
                     if rows != reference:

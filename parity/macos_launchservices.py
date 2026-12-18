@@ -385,7 +385,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     if compute:
         try:
             verify_transfers(output, True)
-            mip_rows = full_mip_rows(output, original=False, kotlin=True, integers=True)
+            mip_rows = full_mip_rows(output, original=False, kotlin=True, integers=True, normalized=True)
         except ValueError as failure:
             (logs / f"{variant}-mips-error.log").write_text(str(failure) + "\n")
     compute_ok = (bool(mip_rows)

@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+2026-12-18 · [窗口与应用包纹理检查](../logs/development/stable-4.8-window-106/README.md)扩展至 106 项。修正 Metal 和 MoltenVK 离屏双语合计 848 项通过，原始 Metal 另核 424 项含已知反例。真实窗口待验。
+
 2026-12-18 · [归一化纹理快照](../logs/development/stable-4.8-normalized/README.md)新增 9 种格式。Debug 双语离屏修正构建 192 项通过，原始 Metal 算法 96 项直接异步错误复现，Kotlin 逐级快照 48 项正确。[归一化纹理双档复验](../logs/development/stable-4.8-normalized-packed/README.md)官方导出各 65 场景通过。Metal 与 MoltenVK 本地离屏模板通过归一化 192 项、整数 288 项，与同后端 C# 对照一致。原生窗口仍待独立桌面。
 
 [2026-12-18 · CodeEdit 双依赖补全](../logs/development/stable-4.8-dirty-pair/README.md) · 官方 4.8-stable 无头编辑器六组 25 项通过。两份未保存依赖跨行互换参数类型，旧候选未交付，新候选可确认、撤销和反向切换。P0-01 的多文件导航与复杂模板仍待验。

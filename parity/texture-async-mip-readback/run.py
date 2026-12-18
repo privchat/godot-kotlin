@@ -113,7 +113,7 @@ def main():
                     code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
                     window = require_passive_observation(output, name)
                     verify_transfers(output, not original)
-                    traces = full_mip_rows(output, original, language == "kotlin", integers=True)
+                    traces = full_mip_rows(output, original, language == "kotlin", integers=True, normalized=True)
                     valid = bool(code == 0 and window
                                   and f" - {renderer} - Using Device" in output
                                   and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))

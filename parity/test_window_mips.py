@@ -39,7 +39,10 @@ class WindowMipTest(unittest.TestCase):
             launch.stage_input_probe(project, compute=True)
             driver = (scene / "mouse_probe.gd").read_text()
             self.assertEqual(driver.count('preload("res://scene/mips.gd").new().run_extended('), 1)
-            self.assertIn("func integer_cases()", (scene / "mips.gd").read_text())
+            mips = (scene / "mips.gd").read_text()
+            self.assertIn("func integer_cases()", mips)
+            self.assertIn("var normalized := channel_cases(true)", mips)
+            self.assertIn("FORMATS + integers + normalized", mips)
 
 
 if __name__ == "__main__":
