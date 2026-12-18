@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[300 帧生命周期对照](../logs/development/stable-4.8-natural-lifetime/README.md) 官方 4.8-stable 双语无头 18 次通过。场景释放后观察 300 帧，Kotlin 首次采样已释放全部 22 个目标，C# 仍有 7 个存活，期间 GC 计数未变。强制回收后两端均归零。
+
 [跨窗口落点与像素](../logs/development/stable-4.8-route-pixels/README.md) · 新增 6 种接收窗口变化。Metal 和 MoltenVK 双语离屏 112 帧、224 次读回与独立矩形摘要匹配，原生窗口合成待验。
 
 [关闭嵌入拖动源后重新投递](../logs/development/stable-4.8-source-exit/README.md) · 官方版仍会阻塞下一次拖动。可选修正覆盖不可聚焦窗口的 force_drag，关闭无关窗口时保留原拖动。双后端双档 64 项与修正版 C# 编辑器一致。原生窗口待验。

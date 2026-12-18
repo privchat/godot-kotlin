@@ -6,7 +6,37 @@ from pathlib import Path
 from run import HERE, MARKS, ref
 
 
-def verify(out):
+def natural_trace(text, scene, count, cs):
+    frames = (0, 1, 4, 30, 60, 120, 180, 240, 300)
+    rows = ref.prefixed(text, "NATURAL ")
+    assert len(rows) == len(frames) and "--natural" in text
+    previous_frame = elapsed = -1
+    previous = [-1] * count
+    counters = [0] * 3
+    for frame, row in zip(frames, rows):
+        match = re.fullmatch(rf"NATURAL {scene} frame={frame} elapsed_us=(\d+) last=(\[.*\]) gc=(.*)", row)
+        assert match, row
+        stamp, values, gc = match.groups()
+        assert int(stamp) > elapsed
+        elapsed = int(stamp)
+        current = json.loads(values)
+        assert len(current) == count
+        for old, last in zip(previous, current):
+            assert type(last) is int and old <= last <= frame
+            if old < previous_frame:
+                assert last == old, "Released ID reappeared"
+        if cs:
+            observed = [int(v) for v in gc.split(",")]
+            assert len(observed) == 3 and all(a <= b for a, b in zip(counters, observed))
+            counters = observed
+        else:
+            assert gc == "native"
+        previous_frame, previous = frame, current
+    assert elapsed >= 4_500_000
+    return previous
+
+
+def verify(out, *, natural=False):
     if not __debug__:
         raise RuntimeError("Assertions required")
     assert (out / "build.log").read_text().rstrip().endswith("[exit 0]")
@@ -32,6 +62,9 @@ def verify(out):
                 assert ref.prefixed(text, "REBIND ") == [f"REBIND cycles=32 baseline={int(cs)} failures=0"]
                 continue
             count = {"signal_ownership": 14, "ref_life": 2}.get(key, 1)
+            if natural or "--natural" in text:
+                last = natural_trace(text, scene, count, cs)
+                print(lang, scene, "last observed", last)
             row, = ref.prefixed(text, "LIFETIME ")
             assert re.fullmatch(f"LIFETIME {scene} tracked={count} before=([0-9]+) remaining=0 "
                                 f"scene_freed=true barriers={3 if cs else 0} failures=0", row), row
@@ -46,4 +79,4 @@ def verify(out):
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]))
+    verify(Path(sys.argv[1]), natural="--natural" in sys.argv[2:])

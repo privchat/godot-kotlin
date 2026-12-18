@@ -22,7 +22,7 @@ MARKS = {
 }
 
 
-def run(out):
+def run(out, natural=False):
     out.mkdir(parents=True)
     env = ref.dotnet_env()
     with tempfile.TemporaryDirectory() as tmp:
@@ -53,12 +53,17 @@ def run(out):
                         raise ValueError((scene, line))
                     text = text.replace(line, line + f'\n\tget_tree().set_meta("tracking", get_tree().get_meta("tracking", []) + [{item}])')
                 driver.write_text(text)
-                code, result, _ = ref.run([engine, "--headless", "--path", project, "--quit-after", "600",
-                                           "res://scene/" + scene + ".tscn"], out / f"{lang}-{key}.log", env=env, timeout=120)
+                command = [engine, "--headless", "--path", project, "--quit-after", "900"]
+                if natural:
+                    command.extend(["--max-fps", "60"])
+                command.append("res://scene/" + scene + ".tscn")
+                if natural:
+                    command.extend(["--", "--natural"])
+                code, result, _ = ref.run(command, out / f"{lang}-{key}.log", env=env, timeout=120)
                 print(lang, key, code, ref.prefixed(result, "LIFETIME "))
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), natural="--natural" in sys.argv[2:])
     from verify import verify
-    verify(Path(sys.argv[1]))
+    verify(Path(sys.argv[1]), natural="--natural" in sys.argv[2:])
