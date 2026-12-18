@@ -14,7 +14,8 @@ import editor_tooling as probe
 CROSS_FILE_CASES = ("dirty", "saved", "dirty-no-compiler", "saved-no-compiler",
                     "clean-no-compiler", "clean-crlf-no-compiler")
 SAME_FILE_CASES = tuple(f"samefile-{case}" for case in CROSS_FILE_CASES)
-CASES = CROSS_FILE_CASES + SAME_FILE_CASES
+OVERLOAD_CASES = tuple("dirty-" + part for part in ("diamond", "broad", "smart", "nested", "ambiguous", "private", "missing"))
+CASES = CROSS_FILE_CASES + SAME_FILE_CASES + OVERLOAD_CASES
 DRIVER = r"""
 @tool
 extends EditorPlugin
@@ -48,7 +49,7 @@ func _run() -> void:
 			break
 		original_line += 1
 	var moved := case.begins_with("dirty")
-	var compiler := case in ["dirty", "saved"]
+	var compiler := case in ["dirty", "saved"] or (case.begins_with("dirty-") and case != "dirty-no-compiler")
 	var target_text := "\n".repeat(14) + target_original if moved else target_original
 	if moved:
 		target.text = target_text
@@ -59,10 +60,41 @@ func _run() -> void:
 	var caller := scripts.get_current_editor().get_base_editor() as CodeEdit
 	var caller_original := caller.text
 	var caller_text := "package test.project\nclass ChainMiddle : ChainBase() {\n    fun inspect(value: DebugStore): Long {\n        return value.count\n    }\n}\n"
+	var symbol := "count"
+	var declaration := "@Export var count:"
+	var row := 3
+	if moved and compiler and case != "dirty":
+		symbol = "resolveRoute"
+		var root := "package test.project\ninterface Root<T> {\n    fun resolveRoute(value: Any): Int = 1\n"
+		declaration = "fun resolveRoute(value: T): Int = 2"
+		var body := "return listOf(receiver).firstOrNull()?.resolveRoute(7) ?: 0"
+		if case == "dirty-broad":
+			body = "return receiver.resolveRoute(arg)"
+		elif case == "dirty-smart":
+			body = "if (arg !is Int) return 0\n    return receiver.resolveRoute(arg)"
+		elif case == "dirty-nested":
+			body = "fun local(arg: Int): Int = receiver.resolveRoute(arg)\n    return local(7)"
+		elif case == "dirty-ambiguous":
+			root = "package test.project\ninterface Root<T> {\n    fun resolveRoute(value: String?): Int = 1\n"
+			declaration = "fun resolveRoute(value: T?): Int = 2"
+			body = "return receiver.resolveRoute(null)"
+		elif case == "dirty-private":
+			root = "package test.project\ninterface Root<T> {\n"
+			declaration = "private fun resolveRoute(value: T): Int = 2"
+		elif case == "dirty-missing":
+			body = "return receiver.resolveRoute()"
+		expected_line = root.count("\n")
+		target_text = root + "    " + declaration + "\n}\ninterface Left<T> : Root<T>\ninterface Right<T> : Root<T>\nclass Leaf : Left<Int>, Right<Int>\n"
+		if case == "dirty-broad":
+			expected_line -= 1
+			declaration = "fun resolveRoute(value: Any): Int = 1"
+		target.text = target_text
+		caller_text = "package test.project\nfun inspect(receiver: Leaf, arg: Any): Int {\n    " + body + "\n}\n"
+		row = caller_text.left(caller_text.find(symbol)).count("\n")
 	caller.text = caller_text
 	caller.set_caret_line(0, false)
 	var dirty := TARGET in scripts.get_unsaved_files()
-	caller.symbol_lookup.emit("count", 3, caller.get_line(3).find(".count") + 2)
+	caller.symbol_lookup.emit(symbol, row, caller.get_line(row).find(symbol) + 1)
 	var deadline := Time.get_ticks_msec() + (22000 if compiler else 500)
 	var arrived := false
 	while Time.get_ticks_msec() < deadline:
@@ -75,9 +107,9 @@ func _run() -> void:
 	var target_preserved := target.text == target_text
 	var caller_preserved := caller.text == caller_text
 	var refused := not arrived and scripts.get_current_script().resource_path == CALLER and caller.get_caret_line() == 0
-	var exact := arrived and actual == expected_line and "@Export var count:" in target.get_line(actual)
+	var exact := arrived and actual == expected_line and declaration in target.get_line(actual)
 	var passed := dirty == moved and target_preserved and caller_preserved and DisplayServer.get_name() == "headless"
-	passed = passed and (refused if case in ["dirty-no-compiler", "saved-no-compiler"] else exact)
+	passed = passed and (refused if case in ["dirty-no-compiler", "saved-no-compiler", "dirty-ambiguous", "dirty-private", "dirty-missing"] else exact)
 	print("KOTLIN_DIRTY_PROPERTY case=", case, " dirty=", dirty, " arrived=", arrived, " exact=", exact,
 		" refused=", refused, " caller_preserved=", caller_preserved, " target_preserved=", target_preserved,
 		" line=", actual + 1, " expected=", expected_line + 1, " compiled=", original_line + 1)
@@ -175,7 +207,7 @@ def main():
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case
-            if workflow in ("dirty", "saved"):
+            if workflow in ("dirty", "saved") or case in OVERLOAD_CASES:
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],

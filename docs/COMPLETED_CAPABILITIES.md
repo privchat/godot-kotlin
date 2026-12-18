@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[未保存脚本的泛型重载导航](../logs/development/stable-4.8-diamond/README.md)（2026-12-19）官方无头编辑器 19 组通过。多接口继承下区分 Any 与收窄后的 Int，嵌套形参优先，歧义、私有和缺参不跳转。未覆盖并发写入。
+
 [P0-01 已收口 · 未保存脚本与未知标签](../logs/development/stable-4.8-tab-proof/README.md)（2026-12-19）官方与本地对照读取未保存声明，测试子类拒绝派发且保留缓冲区，关闭后补全恢复。三组各 9 项通过。调用语义和原生交互分别保留在 P0-02 和 P0-11。
 
 [泛型接收者与标签接口](../logs/development/stable-4.8-tail-generic/README.md)（2026-12-19）官方无头编辑器 69 项通过，含嵌套 List、安全访问、可空 Map 下标和双美元表达式内插值的替换及撤销。该批只做公开接口预检。
