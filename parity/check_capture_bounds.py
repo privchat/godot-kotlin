@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 stderr=subprocess.STDOUT, timeout=40)
         print(script, result.returncode, result.stdout, flush=True)
         if result.returncode or "ERROR:" in result.stdout or "leaked" in result.stdout or (
-                script == "check_capture_bounds.gd" and "CAPTURE_BOUNDS checks=73 failures=0" not in result.stdout):
+                script == "check_capture_bounds.gd" and "CAPTURE_BOUNDS checks=93 failures=0" not in result.stdout):
             raise SystemExit(1)
 
 
@@ -65,5 +65,5 @@ with tempfile.TemporaryDirectory() as tmp:
                                     text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
             print(mode, result.returncode, result.stdout, flush=True)
             if result.returncode or "ERROR:" in result.stdout or "leaked" in result.stdout or (
-                    result.stdout.splitlines().count("CAPTURE_BOUNDS checks=73 failures=0") != 1):
+                    result.stdout.splitlines().count("CAPTURE_BOUNDS checks=93 failures=0") != 1):
                 raise SystemExit(1)

@@ -17,8 +17,11 @@ STATES = {
 ROWS = [f"RESIZE_UI step={step} a={a} b={b}" for step, (a, b) in STATES.items()]
 
 if __name__ == "__main__":
+    headless = "--official-only" in sys.argv
+    if headless:
+        sys.argv.remove("--official-only")
     raise SystemExit(qualify(
-        Path(__file__).with_name("probe.gd"), control="TouchResize",
+        Path(__file__).with_name("probe.gd"), official_only=headless, control="TouchResize",
         kotlin_fixture="kotlin_touch_surface.kt", csharp_fixture="TouchSurfaceReference.cs",
         compare_threads=True, marker="RESIZE_UI", before=(), after=ROWS,
         screenshots={step + ".png" for step in STATES}, official_traces=ROWS,

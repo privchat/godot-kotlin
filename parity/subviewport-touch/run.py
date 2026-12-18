@@ -19,8 +19,11 @@ def expected(fixed):
 
 
 if __name__ == "__main__":
+    headless = "--official-only" in sys.argv
+    if headless:
+        sys.argv.remove("--official-only")
     raise SystemExit(qualify(
-        Path(__file__).with_name("probe.gd"), control="SubViewport touch",
+        Path(__file__).with_name("probe.gd"), official_only=headless, control="SubViewport touch",
         kotlin_fixture="kotlin_touch_surface.kt", csharp_fixture="TouchSurfaceReference.cs",
         marker="TOUCH_PAIR", screenshots=FRAMES, before_screenshots=FRAMES,
         before=expected(False), after=expected(True),

@@ -40,7 +40,7 @@ func _case(host: SubViewportContainer, view: SubViewport, tile: ColorRect, fixtu
 		await process_frame
 	var point := host.position + host.size - Vector2.ONE
 	var image := root.get_texture().get_image()
-	var drawn := _edge_pixel(image, point)
+	var drawn := _edge_pixel(image, _texture_transform(host) * (host.size - Vector2.ONE))
 	var saved := image != null and not image.is_empty() and image.save_png(OS.get_environment("VIEW_EDGE_LOGS").path_join(label + ".png")) == OK
 	var projected := view.get_screen_transform() * Vector2(view.size)
 	var expected := root.get_screen_transform() * (host.position + host.size)
@@ -100,4 +100,9 @@ static func _edge_pixel(image: Image, point: Vector2) -> bool:
 	if image == null or image.is_empty() or not Rect2(Vector2.ZERO, image.get_size()).has_point(point):
 		return false
 	var pixel := image.get_pixelv(Vector2i(point))
-	return pixel.g > 0.9 and pixel.r < 0.1 and pixel.b < 0.1
+	return pixel.g > 0.9 and pixel.r < 0.1 and pixel.b < 0.1 and pixel.a > 0.9
+
+
+static func _texture_transform(host: Control) -> Transform2D:
+	var viewport := host.get_viewport()
+	return viewport.get_stretch_transform() * viewport.global_canvas_transform * host.get_global_transform_with_canvas()

@@ -68,8 +68,9 @@ func _frame(step: String, host: SubViewportContainer, a: Control, b: Control) ->
 	var image := root.get_texture().get_image()
 	if image == null or image.is_empty():
 		return false
+	var viewport_size := Vector2(a.get_viewport().size)
 	for tile in [a, b]:
-		var rect: Rect2 = host.get_transform() * Rect2(tile.position * host.stretch_shrink, tile.size * host.stretch_shrink)
+		var rect := _tile_rect(host, tile, viewport_size)
 		var corner := Vector2i(rect.position.round())
 		var last := Vector2i(rect.end.round()) - Vector2i.ONE
 		var ink: Color = tile.get_child(0).color
@@ -192,3 +193,13 @@ func _run() -> void:
 static func _tile_bounds(image: Image, corner: Vector2i, last: Vector2i) -> bool:
 	var bounds := Rect2i(Vector2i.ZERO, image.get_size())
 	return bounds.has_point(corner) and bounds.has_point(last) and last.x >= corner.x and last.y >= corner.y
+
+
+static func _texture_transform(host: Control) -> Transform2D:
+	var viewport := host.get_viewport()
+	return viewport.get_stretch_transform() * viewport.global_canvas_transform * host.get_global_transform_with_canvas()
+
+
+static func _tile_rect(host: SubViewportContainer, tile: Control, viewport_size: Vector2) -> Rect2:
+	var scale := host.size / viewport_size
+	return _texture_transform(host) * Rect2(tile.position * scale, tile.size * scale)

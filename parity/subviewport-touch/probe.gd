@@ -82,7 +82,8 @@ func _case(script: Script, dim: Vector2i, shrink: int, label: String, miss: bool
 	var saved := false
 	if not headless:
 		var image := root.get_texture().get_image()
-		drawn = _touch_pixels(image, host.position + edge, host.position + other)
+		var projection := _texture_transform(host)
+		drawn = _touch_pixels(image, projection * edge, projection * other)
 		saved = image != null and not image.is_empty() and image.save_png(OS.get_environment("TOUCH_PAIR_LOGS").path_join(label + ".png")) == OK
 	_send(2, host.position + edge, "down")
 	_send(7, host.position + other, "down")
@@ -135,5 +136,14 @@ static func _touch_pixels(image: Image, edge: Vector2, other: Vector2) -> bool:
 	if image == null or image.is_empty():
 		return false
 	var bounds := Rect2(Vector2.ZERO, image.get_size())
-	return bounds.has_point(edge) and bounds.has_point(other) \
-		and image.get_pixelv(Vector2i(edge)).g > 0.9 and image.get_pixelv(Vector2i(other)).b > 0.9
+	if not bounds.has_point(edge) or not bounds.has_point(other):
+		return false
+	var a := image.get_pixelv(Vector2i(edge))
+	var b := image.get_pixelv(Vector2i(other))
+	return a.g > 0.9 and a.r < 0.1 and a.b < 0.1 and a.a > 0.9 \
+		and b.b > 0.9 and b.r < 0.1 and b.g < 0.1 and b.a > 0.9
+
+
+static func _texture_transform(host: Control) -> Transform2D:
+	var viewport := host.get_viewport()
+	return viewport.get_stretch_transform() * viewport.global_canvas_transform * host.get_global_transform_with_canvas()

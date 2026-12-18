@@ -1,0 +1,34 @@
+{
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR both drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR right drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR bottom drawn=false edge=false start=true drag=true finish=true",
+        "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+        "TOUCH_PAIR_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  },
+  "native_run": false,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+}

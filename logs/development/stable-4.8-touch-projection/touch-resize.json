@@ -1,0 +1,38 @@
+{
+  "official_headless": {
+    "kotlin": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "c10b61184966c27232258c8d9a803a73d1baa311c246a1b31c540393f822c64b",
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI step=rotate a=8:2:drag b=5:7:drag",
+        "RESIZE_UI step=retarget a=11:7:up b=8:2:up",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    },
+    "csharp": {
+      "passed": true,
+      "exit": 0,
+      "sha256": "da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847",
+      "trace": [
+        "RESIZE_UI step=down a=1:2:down b=1:7:down",
+        "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+        "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+        "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+        "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+        "RESIZE_UI step=rotate a=8:2:drag b=5:7:drag",
+        "RESIZE_UI step=retarget a=11:7:up b=8:2:up",
+        "RESIZE_UI_RESULT passed=true released=true"
+      ],
+      "diagnostics": []
+    }
+  },
+  "native_run": false,
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+}

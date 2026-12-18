@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[子视口触控与旋转](../logs/development/stable-4.8-touch-projection/README.md)（2026-12-19）官方双语无头七阶段一致，同时复现三种边缘漏接。编辑器和双档模板各通过 93 项采样检查。新窗口画面待验。
+
 [双触控截图坐标](../logs/development/stable-4.8-touch-scale/README.md)（2026-12-19）修正拉伸后采样位置与白帧误判。官方 stable 编辑器及双档模板无头各通过 73 项。使用实际子视口变换和人工图像，原生窗口待验。
 
 [拖放后截图检查](../logs/development/stable-4.8-mouse-pixels/README.md)（2026-12-19）双语输入和导出包验收新增三个控件的像素抽查。两档历史图像回放通过，26 个异常样本全部拒绝。官方 stable 原生窗口待验。
