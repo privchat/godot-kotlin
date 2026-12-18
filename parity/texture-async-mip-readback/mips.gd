@@ -11,6 +11,12 @@ const FORMATS := [
 	["R32G32_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, 8],
 	["R32G32B32A32_SFLOAT", Vector3i(16, 4, 1), 2, 5, false, RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, 16],
 	["BC3_SRGB_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC3_SRGB_BLOCK, 16],
+	["volume_R16_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R16_SFLOAT, 2],
+	["volume_R16G16_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R16G16_SFLOAT, 4],
+	["volume_R16G16B16A16_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, 8],
+	["volume_R32_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R32_SFLOAT, 4],
+	["volume_R32G32_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, 8],
+	["volume_R32G32B32A32_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, 16],
 ]
 
 const CASES := [

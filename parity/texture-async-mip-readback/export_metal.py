@@ -18,7 +18,8 @@ from macos_passive import ROOT, sha256
 
 sys.path.insert(0, str(ROOT / "parity/compute-readback"))
 from verify_dual import expected
-from csharp_reference import DOTNET
+from csharp_reference import DOTNET, SOURCE
+from run import CSHARP, KOTLIN
 
 compute = runpy.run_path(str(ROOT / "parity/compute-readback/run.py"))
 
@@ -108,6 +109,13 @@ def compute_rows(text, kotlin, backend="metal"):
     return common
 
 
+def texture_rows(text, backend):
+    verify_pairs(text, True, backend)
+    verify_reuse(text, True)
+    verify_formats(text, volumes=True)
+    return [s for s in text.splitlines() if s.startswith(("PAIR ", "REUSE ", "FORMAT_"))]
+
+
 def reference(scratch, args, logs, env):
     projects, resources = compute["stage_projects"](scratch, args.official_mono_app.resolve())
     mono = scratch / "Mono.app/Contents/MacOS/Godot"
@@ -116,6 +124,10 @@ def reference(scratch, args, logs, env):
     (mono.parents[1] / "Resources/GodotSharp").symlink_to(resources)
     shutil.copy2(args.mono, mono)
     managed = projects["csharp"]
+    here = Path(__file__).resolve().parent
+    shutil.copy2(SOURCE / "scripts" / CSHARP, managed / "scripts")
+    shutil.copy2(here / "mips.gd", managed)
+    (managed / "tail_pair.gd").write_text((here / "tail_pair.gd").read_text().replace(KOTLIN, CSHARP))
     env = dict(env, DOTNET_ROOT=str(DOTNET.parent), DOTNET_CLI_HOME=env["HOME"],
                DOTNET_CLI_TELEMETRY_OPTOUT="1", NUGET_PACKAGES=str(scratch / "packages"),
                GODOT_KOTLIN_HEADLESS_METAL="1")
@@ -133,6 +145,11 @@ def reference(scratch, args, logs, env):
         if code or "ERROR:" in text or "leaked" in text or f"HEADLESS_LOCAL_{backend.upper()} device=" not in text:
             raise ValueError("managed reference failed " + mode)
         traces[mode] = compute_rows(text, False, backend) + language_snapshots(text) + exit_rows(text)
+        code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
+                          "--script", "res://tail_pair.gd"], logs / ("textures-cs-" + mode + ".log"), env=env)
+        if code:
+            raise ValueError("managed texture reference failed " + mode)
+        traces[mode] += texture_rows(text, backend)
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
                          logs / ("pending-cs-" + mode + ".log"), env=env)
@@ -239,13 +256,11 @@ def main():
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
-                    verify_pairs(text, True, backend)
-                    verify_reuse(text, True)
-                    verify_staged(text, checked + verify_formats(text))
+                    verify_staged(text, checked + verify_formats(text, volumes=True))
                 elif any(line.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for line in text.splitlines()):
                     raise ValueError("unexpected tail transfers with disabled device")
                 print(key, len(checked))
-                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) != traces[mode]:
+                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) + texture_rows(text, backend) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:
             raise ValueError("packed inputs differ")

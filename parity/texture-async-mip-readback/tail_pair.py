@@ -25,11 +25,15 @@ def verify_reuse(text, fixed):
     return rows[0]
 
 
-def verify_formats(text, fixed=True):
+def verify_formats(text, fixed=True, *, volumes=False):
     lengths = {"R8_UNORM": 87, "R8G8_UNORM": 174, "R8G8B8A8_SRGB": 348,
                "R16_SFLOAT": 174, "R16G16_SFLOAT": 348, "R16G16B16A16_SFLOAT": 696,
                "R32_SFLOAT": 348, "R32G32_SFLOAT": 696, "R32G32B32A32_SFLOAT": 1392,
                "BC3_SRGB_BLOCK": 144}
+    if volumes:
+        # Per-level texel counts for 13x7x5, 6x3x2, 3x1x1 and 1x1x1.
+        lengths.update({"volume_" + name: 495 * (size // 87)
+                        for name, size in lengths.items() if name.endswith("_SFLOAT")})
     flag = str(fixed).lower()
     expected = [f"FORMAT_MIPS {name} bytes={n} sync=true async={flag} updated_sync=true "
                 f"updated_async={flag} snapshots=true uint_refused=true rid_freed=true device_closed=true"
@@ -73,7 +77,7 @@ def main(build, app, logs):
                     p.check_returncode()
                     verify(p.stdout, variant == "after")
                     verify_reuse(p.stdout, variant == "after")
-                    formats = verify_formats(p.stdout, variant == "after")
+                    formats = verify_formats(p.stdout, variant == "after", volumes=True)
                     if lang == "kotlin":
                         from headless_metal import verify_staged
                         verify_staged(p.stdout, formats)

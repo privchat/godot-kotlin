@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[Metal 与 MoltenVK 三维纹理](../logs/development/stable-4.8-volume/README.md) · 六种浮点格式的逐级快照和直接读回已在本地修正模板验收。双档各两种线程模式，共 232 项纹理检查，含 48 项浮点体纹理。扩展格式与同后端 C# 结果一致。仅覆盖 M3 Max 离屏设备。
+
 [逐级纹理读回新增十种格式](../logs/development/stable-4.8-metal-formats/README.md) · R8、RG8、RGBA8 sRGB、BC3 sRGB 和六种 16/32 位浮点格式。双层二维数组在原始与修正范围算法下均通过 Kotlin 逐级检查。直接异步路径与 C# 同现末级差异，修正模板双档新增 40 项通过，官方窗口待验。
 
 [Metal 同设备连续更新](../logs/development/stable-4.8-metal-reuse/README.md) · Kotlin 与 C# 复用两张纹理六轮，离屏原始逻辑每次 6/12 份正确，修正后均为 12/12。Debug、Release 本地修正模板导出包共 48/48 份正确。官方窗口仍待复验。
