@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[镜像控件拖放](../logs/development/stable-4.8-mirror/README.md)（2026-12-19）在单视口和嵌入窗口复现官方 4.8-stable Kotlin、C# 共同的负坐标误投。保护构建拒绝越界，恢复后只投递一次。Metal、MoltenVK 离屏双档及两种线程模式各 36 行与保护版 C# 一致。原生窗口待验。
+
 [Metal 窗口验收工具](../logs/development/stable-4.8-window-engines/README.md)（2026-12-19）增加运行前后与跨线程模式的引擎摘要比对，独立核对修复前后两语言各 106 行。离屏归档回放拒绝 92 个反例，原生窗口仍待验。
 
 [泛型内联下标写回](../logs/development/stable-4.8-generic-index/README.md)（2026-12-19）已验证普通、泛型和 reified set 的调用者快照。官方 4.8-stable 远程调试 90 组、720 个停点通过，双档各 65 个场景通过。无插件编译反例保留。

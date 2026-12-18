@@ -292,6 +292,8 @@ def main():
                 for case, mode in product(("clip", "window", "source-exit", "pixels"), ("safe", "separate")):
                     name = f"{variant}-{case}-{mode}"
                     flags = ["--window-drag", "--source-exit"] if case == "source-exit" else [f"--{case}-drag"]
+                    if case == "clip":
+                        flags.append("--mirror")
                     if case == "pixels":
                         flags = ["--window-drag", "--gpu-mask"]
                         (logs / name).mkdir()
@@ -323,7 +325,7 @@ def main():
                     elif case == "window":
                         check_embedded(text, stock=False, kotlin=True)
                     else:
-                        check_drag_rows(text, stock=False, kotlin=True, layout=True)
+                        check_drag_rows(text, stock=False, kotlin=True, layout=True, mirror=True)
                     print(name, "passed")
             cases = ["disabled", "safe", "separate", "pending-safe", "pending-separate"]
             if args.integer:

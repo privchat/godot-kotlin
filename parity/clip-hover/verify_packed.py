@@ -20,7 +20,8 @@ packs = set()
 drops = list(expected(False, layout=True, roundtrip=True))
 order = [row.split()[1] + ".png" for row in drops]
 assert len(order) == 14
-restored = sys.argv[2:] == ["--restored"]
+mirror = sys.argv[2:] == ["--restored", "--mirror"]
+restored = mirror or sys.argv[2:] == ["--restored"]
 if sys.argv[2:] and not restored:
     raise SystemExit("Expected --restored")
 groups = READY_GROUPS if restored else ROUTE_GROUPS
@@ -64,7 +65,7 @@ with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
                 loaded_images(clip, entry)
                 assert all("[exit 0]" in t and "ERROR:" not in t and "leaked" not in t for t in (clip, text, pending))
                 assert "OFFSCREEN display=headless rd=true" in clip and "PACKAGED mode=" + variant in clip
-                check_drag_rows(clip, stock=False, kotlin=True, layout=True)
+                check_drag_rows(clip, stock=False, kotlin=True, layout=True, mirror=mirror)
                 source = log(f"{variant}-source-exit-{mode}")
                 loaded_images(source, entry)
                 assert "OFFSCREEN display=headless rd=true" in source and "PACKAGED mode=" + variant in source

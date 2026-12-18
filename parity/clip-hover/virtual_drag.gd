@@ -36,6 +36,8 @@ func _window(view: SubViewport, origin: Vector2i) -> Window:
 
 func _series(script: Resource, embedded: bool) -> void:
 	var modes := ["normal", "clipped", "restore", "refuse", "replace", "move", "shift", "ignore", "scale", "ignore_now", "reenable", "shrink", "shift_out"]
+	if "--mirror" in OS.get_cmdline_user_args():
+		modes.append_array(["mirror", "mirror_out", "mirror_restore"])
 	if embedded:
 		modes.append_array(["hide_window", "move_window", "shift_window", "shrink_window"])
 	for mode in modes:
@@ -97,6 +99,10 @@ func _series(script: Resource, embedded: bool) -> void:
 			(to_view as Window).size = Vector2i(180, 240)
 		elif mode in ["ignore", "reenable"]:
 			receiver.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		elif mode.begins_with("mirror"):
+			if mode == "mirror":
+				receiver.pivot_offset = Vector2(50, 50)
+			receiver.scale = Vector2(-1, 1)
 		elif mode == "scale":
 			receiver.scale = Vector2(2, 0.5)
 		elif mode not in ["normal", "refuse", "ignore_now"]:
@@ -114,6 +120,15 @@ func _series(script: Resource, embedded: bool) -> void:
 			ready = ready and receiver.size == Vector2(70, 100)
 		if mode == "shift_window":
 			ready = ready and (to_view as Window).position == Vector2i(310, 60)
+		if mode.begins_with("mirror"):
+			var point := end - (Vector2(300, 40) if embedded else Vector2.ZERO)
+			var local := receiver.get_global_transform_with_canvas().affine_inverse() * point
+			var expected := Vector2(24.5 if mode == "mirror" else -75.5, 14.5)
+			ready = ready and local.distance_to(expected) < 0.001 and view.gui_is_dragging()
+			if mode == "mirror_restore":
+				receiver.pivot_offset = Vector2(50, 50)
+				var restored := receiver.get_global_transform_with_canvas().affine_inverse() * point
+				ready = ready and restored.distance_to(Vector2(24.5, 14.5)) < 0.001
 		if mode == "ignore_now":
 			receiver.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if mode == "reenable":
