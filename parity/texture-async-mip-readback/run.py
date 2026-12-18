@@ -26,7 +26,7 @@ RID_LEAK = re.compile(r"\bRIDs? of type .* (?:was|were) leaked\.", re.I)
 
 def stage(scratch, resources):
     projects = {}
-    probe = (HERE / "probe.gd").read_text()
+    probe = (HERE / "probe.gd").read_text().replace(".run(root, FIXTURE, true)", ".run_extended(root, FIXTURE)")
     for language, fixture in (("kotlin", KOTLIN), ("csharp", CSHARP)):
         project = projects[language] = scratch / language
         (project / "scripts").mkdir(parents=True)
@@ -113,7 +113,7 @@ def main():
                     code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
                     window = require_passive_observation(output, name)
                     verify_transfers(output, not original)
-                    traces = full_mip_rows(output, original, language == "kotlin")
+                    traces = full_mip_rows(output, original, language == "kotlin", integers=True)
                     valid = bool(code == 0 and window
                                   and f" - {renderer} - Using Device" in output
                                   and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))

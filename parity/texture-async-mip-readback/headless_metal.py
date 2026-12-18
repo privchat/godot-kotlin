@@ -114,7 +114,7 @@ def main():
                 rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend, archived=False)
                 if enabled:
                     verify_transfers(p.stdout, not args.expect_incorrect_mips)
-                    rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin")
+                    rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin", integers=True)
                     if reference is None:
                         reference = rows
                     if rows != reference:
