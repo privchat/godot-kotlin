@@ -1,18 +1,36 @@
 """Offscreen GPU control for the receiving-window screenshot contract."""
 from pathlib import Path
+import hashlib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 
-from window_pair import expected, FRAME_GROUPS
+from window_pair import expected, FRAME_GROUPS, ROUTE_GROUPS
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256, frame_matches
 
 HERE = Path(__file__).resolve().parent
 
 
-def verify(logs, backend):
+def expected_snapshots(groups, order):
+    # Reconstruct the whole RGBA buffer independently of the Godot node transforms.
+    bounds = {"base": (20, 20, 120, 120), "clipped": (20, 20, 50, 120),
+              "shifted": (30, 40, 130, 140), "outside": (100, 20, 160, 120),
+              "third": (15, 25, 115, 125)}
+    digests = {}
+    for name, (left, top, right, bottom) in bounds.items():
+        data = "".join("00ff00ff" if left <= x < right and top <= y < bottom else "ff0000ff"
+                       for y in range(160) for x in range(160))
+        digests[name] = hashlib.sha256(data.encode("ascii")).hexdigest()
+    return [f"LANGUAGE_SNAPSHOT index={index} width=160 hex_sha256={digests[groups[filename]]}"
+            for filename in order for index in range(2)]
+
+
+def verify(logs, backend, *, routes=False):
+    groups = ROUTE_GROUPS if routes else FRAME_GROUPS
+    order = [row.split()[1] + ".png" for row in expected(True, layout=True, roundtrip=routes)]
+    snapshots = expected_snapshots(groups, order)
     baseline = None
     for lang in ("kotlin", "csharp"):
         for mode in ("safe", "separate"):
@@ -21,16 +39,26 @@ def verify(logs, backend):
             assert text.rstrip().endswith("exit=0") and "ERROR:" not in text and "leaked" not in text
             assert f"HEADLESS_LOCAL_{backend.upper()} device= Apple " in text
             rows = [line for line in text.splitlines() if line.startswith("WINDOW_DROP")]
-            assert rows == [*expected(True, layout=True), "WINDOW_DROP_RESULT passed=true released=true"]
+            assert rows == [*expected(True, layout=True, roundtrip=routes), "WINDOW_DROP_RESULT passed=true released=true"]
             damaged = [line for line in text.splitlines() if line.startswith("MASK_CHECK ")]
             assert damaged == [f"MASK_CHECK {row.split()[1]} damaged_refused=true" for row in rows[:-1]]
-            assert text.count("LANGUAGE_SNAPSHOT index=") == 16
+            assert [line for line in text.splitlines() if line.startswith("LANGUAGE_SNAPSHOT ")] == snapshots
+            if routes:
+                points = [
+                    ("resize_restore", (90, 60), (70, 40)), ("move_restore", (90, 60), (70, 40)),
+                    ("third", (80, 55), (65, 30)), ("roundtrip", (75, 80), (55, 60)),
+                    ("late_third", (80, 55), (65, 30)), ("late_return", (75, 80), (55, 60)),
+                ]
+                assert [line for line in text.splitlines() if line.startswith("ROUTE_FRAME ")] == [
+                    f"ROUTE_FRAME {name} point={point} local={local} matched=true" for name, point, local in points]
+                if lang == "kotlin":
+                    assert {"instance_create=46", "instance_free=46", "instances_alive=0"} <= set(text.split())
             frames = {p.name: sha256(p) for p in folder.glob("*.png")}
-            assert frame_matches(frames, set(FRAME_GROUPS), FRAME_GROUPS)
+            assert frame_matches(frames, set(groups), groups)
             if baseline is None:
                 baseline = frames
             assert frames == baseline
-    print(backend, "32 frames, 32 damaged controls, 64 language snapshots verified")
+    print(backend, 4 * len(groups), "frames with damaged controls and two snapshots each")
     return baseline
 
 
@@ -74,7 +102,7 @@ def run(engine, managed, app, logs, icd=None):
                 p.check_returncode()
                 if "MASK_CHECK " not in p.stdout:
                     raise ValueError(folder)
-    verify(logs, backend)
+    verify(logs, backend, routes=True)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,14 @@ func _receiver(panel: Window, script: Script, offset: Vector2) -> Control:
 	panel.add_child(target)
 	return target
 
+func _backdrop(panel: Window) -> void:
+	var background := ColorRect.new()
+	background.size = Vector2(160, 160)
+	background.color = Color.RED
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(background)
+	panel.move_child(background, 0)
+
 func _paint(parent: Control, color: Color) -> void:
 	var ink := ColorRect.new()
 	ink.color = color
@@ -77,7 +85,9 @@ static func matches_frame(image: Image, mode: String) -> bool:
 			rect.position = Vector2i(30, 40)
 		"shift_out":
 			rect = Rect2i(100, 20, 60, 100)
-		"normal", "reject", "ignore", "reenable":
+		"third", "late_third":
+			rect.position = Vector2i(15, 25)
+		"normal", "reject", "ignore", "reenable", "resize_restore", "move_restore", "roundtrip", "late_return":
 			pass
 		_:
 			return false
@@ -93,6 +103,25 @@ static func matches_frame(image: Image, mode: String) -> bool:
 				return false
 	return true
 
+
+func _capture(panel: Window, host: Control, target: Control, mode: String, sample := Vector2i(20, 20)) -> bool:
+	var image: Image
+	if native:
+		await RenderingServer.frame_post_draw
+		image = panel.get_texture().get_image()
+	else:
+		image = load("res://mask.gd").new().render(root, host, target)
+	if not matches_frame(image, mode):
+		push_error("Receiver frame mismatch: " + mode)
+		return false
+	if image.save_png(OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")) != OK:
+		return false
+	if not native:
+		image.set_pixelv(sample, Color.BLUE)
+		var refused := not matches_frame(image, mode)
+		print("MASK_CHECK ", mode, " damaged_refused=", refused)
+		return refused
+	return true
 
 func _run() -> void:
 	native = DisplayServer.get_name() != "headless"
@@ -116,9 +145,14 @@ func _run() -> void:
 		container = view
 	container.gui_embed_subwindows = not native
 	var script := load("res://scripts/control_virtuals.kt")
-	var transitions := ["hide_window", "move_window", "overlay", "retarget", "resize_restore", "move_restore", "third", "roundtrip", "late_third", "late_return"]
+	var transitions := ["hide_window", "move_window", "overlay", "retarget"]
 	var modes := ["normal", "clip", "restore", "reject", "shift", "shift_out", "ignore", "reenable"]
-	if not "--gpu-mask" in OS.get_cmdline_user_args():
+	var gpu := not native and "--gpu-mask" in OS.get_cmdline_user_args()
+	var routes := ["resize_restore", "move_restore", "third", "roundtrip", "late_third", "late_return"]
+	transitions.append_array(routes)
+	if gpu:
+		modes.append_array(routes)
+	else:
 		if not native:
 			transitions.append("focus_cancel")
 		modes.append_array(transitions)
@@ -137,17 +171,14 @@ func _run() -> void:
 		first.add_child(src)
 		second.add_child(host)
 		host.add_child(dst)
-		var background := ColorRect.new()
-		background.size = Vector2(160, 160)
-		background.color = Color.RED
-		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		second.add_child(background)
-		second.move_child(background, 0)
+		_backdrop(second)
 		var other: Control
 		var third: Window
 		if mode in ["third", "roundtrip"]:
 			third = _panel(Vector2i(440, 30))
 			other = _receiver(third, script, Vector2(15, 25))
+			_backdrop(third)
+			_paint(other, Color.GREEN)
 		_paint(dst, Color.GREEN)
 		await process_frame
 		await process_frame
@@ -172,23 +203,9 @@ func _run() -> void:
 		await process_frame
 		var expect_stuck: bool = mode == "focus_cancel" and "--expect-stale" in OS.get_cmdline_user_args()
 		var transition: bool = mode in transitions
-		if native and not transition:
-			await RenderingServer.frame_post_draw
-			var image := second.get_texture().get_image()
-			valid = valid and matches_frame(image, mode)
-			valid = valid and image.save_png(OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")) == OK
-		if not native and "--gpu-mask" in OS.get_cmdline_user_args():
-			var mask = load("res://mask.gd").new()
-			var image: Image = mask.render(root, host, dst)
-			if image == null or not matches_frame(image, mode):
-				push_error("GPU mask mismatch: " + mode)
-				quit(1)
-				return
-			var path := OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")
-			valid = valid and image.save_png(path) == OK
-			image.set_pixel(20, 20, Color.BLUE)
-			valid = valid and not matches_frame(image, mode)
-			print("MASK_CHECK ", mode, " damaged_refused=", not matches_frame(image, mode))
+		if (native or gpu) and not transition:
+			var captured: bool = await _capture(second, host, dst, mode)
+			valid = valid and captured
 		if mode == "restore":
 			host.clip_contents = false
 		if mode == "reenable":
@@ -205,6 +222,8 @@ func _run() -> void:
 			elif mode in ["late_third", "late_return", "focus_cancel"]:
 				third = _panel(Vector2i(440, 30), mode != "focus_cancel")
 				other = _receiver(third, script, Vector2(15, 25))
+				_backdrop(third)
+				_paint(other, Color.GREEN)
 			elif third == null:
 				other = _receiver(second, script, Vector2(60, 30))
 			await process_frame
@@ -244,6 +263,18 @@ func _run() -> void:
 				valid = valid and second.gui_get_hovered_control() == other
 			if native:
 				valid = valid and not first.has_focus() and (not second.visible or not second.has_focus())
+		if mode in routes and (native or gpu):
+			var outward: bool = mode in ["third", "late_third"]
+			var receiving := third if outward else second
+			var target := other if outward else dst
+			var point := screen - receiving.position
+			var local := Vector2i(target.get_global_transform().affine_inverse() * Vector2(point))
+			var wanted := Vector2i(65, 30) if outward else Vector2i(70, 40)
+			if mode in ["roundtrip", "late_return"]:
+				wanted = Vector2i(55, 60)
+			var frame_ok: bool = await _capture(receiving, target if outward else host, target, mode, point)
+			valid = valid and frame_ok and local == wanted and target.get_viewport() == receiving
+			print("ROUTE_FRAME ", mode, " point=", point, " local=", local, " matched=", frame_ok)
 		# Capture belongs to the source even if the target lost its native handle.
 		_send(first, first, Vector2(screen - first.position), "release")
 		var displaced: bool = mode in ["clip", "shift_out", "ignore", "hide_window", "move_window", "overlay"]

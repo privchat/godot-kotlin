@@ -18,6 +18,13 @@ FRAME_GROUPS = {
 }
 
 
+ROUTE_GROUPS = {
+    **FRAME_GROUPS, "resize_restore.png": "base", "move_restore.png": "base",
+    "third.png": "third", "late_third.png": "third",
+    "roundtrip.png": "base", "late_return.png": "base",
+}
+
+
 def expected(stock, *, layout=False, transitions=False, roundtrip=False):
     for mode in ("normal", "clip", "restore", "reject") + (LAYOUT if layout else ()):
         cancelled = mode in ("clip", "shift_out", "ignore") and not stock
@@ -100,6 +107,6 @@ if __name__ == "__main__":
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
-        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(FRAME_GROUPS), frame_groups=FRAME_GROUPS,
+        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(ROUTE_GROUPS), frame_groups=ROUTE_GROUPS,
         official_stale=True, official_traces=list(expected(True, layout=True, transitions=True, roundtrip=True)),
     ))
