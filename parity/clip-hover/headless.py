@@ -11,10 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256
 from run import ROWS
 from virtual_rows import check_drag_rows
-from window_pair import check_embedded
+from window_pair import check_embedded, check_source_exit
 
 
-def main(build, app, logs, *, virtual_only=False, window_only=False):
+def main(build, app, logs, *, virtual_only=False, window_only=False, source_exit=False):
+    window_only = window_only or source_exit
     logs.mkdir(parents=True, exist_ok=True)
     resources = app / "Contents/Resources/GodotSharp"
     with tempfile.TemporaryDirectory() as tmp:
@@ -51,6 +52,8 @@ def main(build, app, logs, *, virtual_only=False, window_only=False):
                     env["CLIP_FIXED"] = str(int(stationary))
                     script = probe if case == "virtual" else "probe.gd"
                     extra = ["--", "--expect-stale"] if window_only and variant == "stock" else []
+                    if source_exit:
+                        extra = ["--", "--source-exit"]
                     p = subprocess.run([engine, "--headless", "--render-thread", mode,
                                         "--path", project, "--script", f"res://{script}", *extra], env=env,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, text=True)
@@ -58,7 +61,9 @@ def main(build, app, logs, *, virtual_only=False, window_only=False):
                     if case == "virtual":
                         if p.returncode or "ERROR:" in p.stdout or "leaked" in p.stdout:
                             raise ValueError(name)
-                        if window_only:
+                        if source_exit:
+                            check_source_exit(p.stdout, stock=variant == "stock", kotlin=lang == "kotlin")
+                        elif window_only:
                             check_embedded(p.stdout, stock=variant == "stock", kotlin=lang == "kotlin")
                         else:
                             check_drag_rows(p.stdout, variant == "stock", lang == "kotlin", layout=True)
@@ -84,8 +89,9 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--source-exit", action="store_true")
     selection.add_argument("--window-only", action="store_true")
     selection.add_argument("--virtual-only", action="store_true")
     parser.add_argument("paths", nargs=3, type=Path)
     args = parser.parse_args()
-    main(*(path.resolve() for path in args.paths), virtual_only=args.virtual_only, window_only=args.window_only)
+    main(*(path.resolve() for path in args.paths), virtual_only=args.virtual_only, window_only=args.window_only, source_exit=args.source_exit)

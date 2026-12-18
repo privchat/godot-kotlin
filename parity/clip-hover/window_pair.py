@@ -44,6 +44,26 @@ def expected(stock, *, layout=False, transitions=False, roundtrip=False):
             yield f"WINDOW_DROP {returned} valid=true drag=0 checks=3 dropped=payload@20,30->55,60"
 
 
+def check_source_exit(text, *, stock, kotlin):
+    expected_rows = []
+    for mode in ("hide", "detach", "queue", "free"):
+        for forced in (False, True):
+            checks = int(not forced)
+            stuck = str(stock).lower()
+            payload = "" if stock else "payload@20,30->70,40"
+            expected_rows.append(
+                f"SOURCE_EXIT {mode} forced={str(forced).lower()} started=true retained=true "
+                f"first=drag={checks} checks=0 dropped= stuck={stuck} next=drag={int(not stock)} "
+                f"checks=0 dropped= destination=drag=0 checks={checks + (0 if stock else 2)} "
+                f"dropped={payload} remaining={stuck}")
+    expected_rows.append("SOURCE_CLEAN released=true")
+    actual = [line for line in text.splitlines() if line.startswith(("SOURCE_EXIT ", "SOURCE_CLEAN "))]
+    if actual != expected_rows:
+        raise ValueError("Source removal or subsequent drag mismatch", actual)
+    if kotlin and not {"instance_create=24", "instance_free=24", "instances_alive=0"} <= set(text.split()):
+        raise ValueError("Source removal leaked a Control")
+
+
 def check_embedded(text, *, stock, kotlin):
     lines = text.splitlines()
     state = str(stock).lower()

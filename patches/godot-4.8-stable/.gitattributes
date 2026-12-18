@@ -2,3 +2,4 @@ editor-preview-registration-cache.patch -whitespace
 editor-preview-path-cache.patch -whitespace
 editor-gradient-preview-worker.patch -whitespace
 control-drag-focus-loss.patch whitespace=-space-before-tab
+control-drag-source-exit.patch whitespace=-space-before-tab,-blank-at-eol

@@ -1,0 +1,12 @@
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -550,4 +550,9 @@
+ 	RenderingServer::get_singleton()->viewport_set_parent_viewport(p_window->viewport, p_window->parent ? p_window->parent->viewport : RID());
++	// An unfocusable source can start a drag without ever receiving focus out.
++	// Finish before Window clears its embedder. A peer only shares global_dragging.
++	if (p_window->gui.dragging) {
++		p_window->_perform_drop();
++	}
+ }
+ 
+ int Viewport::_sub_window_find(Window *p_window) const {

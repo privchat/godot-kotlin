@@ -99,6 +99,14 @@ func _run() -> void:
 	if native and (OS.get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") != "1" or OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1"):
 		quit(1)
 		return
+	if not native and "--source-exit" in OS.get_cmdline_user_args():
+		for mode in ["hide", "detach", "queue", "free"]:
+			await _source_exit(load("res://scripts/control_virtuals.kt"), mode, false)
+			await _source_exit(load("res://scripts/control_virtuals.kt"), mode, true)
+		var cleaned := ids.all(func(id): return not is_instance_id_valid(id))
+		print("SOURCE_CLEAN released=", cleaned)
+		quit(0 if cleaned else 1)
+		return
 	container = root
 	if not native:
 		var view := SubViewport.new()
@@ -278,3 +286,55 @@ func _run() -> void:
 	var released := ids.all(func(id): return not is_instance_id_valid(id))
 	print("WINDOW_DROP_RESULT passed=", passed, " released=", released)
 	quit(0 if passed and released else 1)
+
+# An abandoned drag must not prevent the next source from using the same section.
+func _source_exit(script: Script, mode: String, forced: bool) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(620, 260)
+	root.add_child(view)
+	view.notify_mouse_entered()
+	view.gui_embed_subwindows = true
+	container = view
+	var source := _panel(Vector2i(10, 30), forced)
+	var second := _panel(Vector2i(240, 30))
+	var peer := _panel(Vector2i(440, 30), true)
+	var src := _receiver(source, script, Vector2.ZERO)
+	var dst := _receiver(second, script, Vector2(20, 20))
+	await process_frame
+	await process_frame
+	_send(source, source, Vector2(20, 30), "hover")
+	if forced:
+		src.force_drag("payload@20,30", null)
+	else:
+		_send(source, source, Vector2(20, 30), "press")
+	_send(source, second, Vector2(90, 60), "drag")
+	var started := source.gui_is_dragging() and second.gui_get_hovered_control() == dst
+	var first_state := str(src.call("kotlin_drag_state"))
+	peer.free()
+	var retained := view.gui_is_dragging()
+	match mode:
+		"hide":
+			source.hide()
+		"detach":
+			view.remove_child(source)
+		"queue":
+			source.queue_free()
+		"free":
+			source.free()
+	await process_frame
+	await process_frame
+	var stuck := view.gui_is_dragging()
+	var next := _panel(Vector2i(10, 30))
+	var replacement := _receiver(next, script, Vector2.ZERO)
+	await process_frame
+	_send(next, next, Vector2(20, 30), "hover")
+	_send(next, next, Vector2(20, 30), "press")
+	_send(next, second, Vector2(90, 60), "drag")
+	_send(next, next, Vector2(320, 60), "release")
+	print("SOURCE_EXIT ", mode, " forced=", forced, " started=", started, " retained=", retained, " first=", first_state, " stuck=", stuck,
+		" next=", replacement.call("kotlin_drag_state"), " destination=", dst.call("kotlin_drag_state"),
+		" remaining=", view.gui_is_dragging())
+	if is_instance_valid(source):
+		source.free()
+	view.free()
+	await process_frame

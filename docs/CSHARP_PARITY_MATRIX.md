@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[关闭嵌入拖动源后重新投递](../logs/development/stable-4.8-source-exit/README.md) · 官方版仍会阻塞下一次拖动。可选修正覆盖不可聚焦窗口的 force_drag，关闭无关窗口时保留原拖动。双后端双档 64 项与修正版 C# 编辑器一致。原生窗口待验。
+
 [包内失焦与跨窗口投递](../logs/development/stable-4.8-focus-packed/README.md) · 本地修正模板 Metal 与 MoltenVK 双档 8 组，每组 19 项嵌入窗口记录均与修正版 C# 编辑器一致。官方版仍复现失焦后拖动未结束。系统窗口待验。
 
 [嵌入窗口失焦取消](../logs/development/stable-4.8-drag-focus/README.md) · 新窗口抢占焦点后官方两语言共四次出现拖动未结束。可选修正构建四次均取消。152 个窗口用例和 240 条既有拖放路径核对通过，原生窗口待验。

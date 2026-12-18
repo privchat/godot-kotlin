@@ -226,7 +226,7 @@ def main():
             folder = ROOT / "parity/clip-hover"
             sys.path.insert(0, str(folder))
             from virtual_rows import check_drag_rows
-            from window_pair import check_embedded
+            from window_pair import check_embedded, check_source_exit
             pending = '\tif "--pending"'
             for case, filename in (("clip", "virtual_drag.gd"), ("window", "window_drag.gd")):
                 probe = (folder / filename).read_text()
@@ -262,10 +262,11 @@ def main():
             if not entry["passed"]:
                 raise ValueError(entry)
             if args.clip_drag:
-                for case, mode in product(("clip", "window"), ("safe", "separate")):
+                for case, mode in product(("clip", "window", "source-exit"), ("safe", "separate")):
                     name = f"{variant}-{case}-{mode}"
+                    flags = ["--window-drag", "--source-exit"] if case == "source-exit" else [f"--{case}-drag"]
                     code, text = run([dev.product_executable(app), "--headless", "--render-thread", mode,
-                                      "--", f"--{case}-drag"], logs / (name + ".log"),
+                                      "--", *flags], logs / (name + ".log"),
                                      env=dict(env, DYLD_PRINT_LIBRARIES="1",
                                               GODOT_KOTLIN_HEADLESS_METAL=str(int(backend == "metal")),
                                               GODOT_KOTLIN_HEADLESS_VULKAN=str(int(backend == "vulkan"))))
@@ -273,7 +274,9 @@ def main():
                     if (code or "OFFSCREEN display=headless rd=true" not in text
                             or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
                         raise ValueError(name)
-                    if case == "window":
+                    if case == "source-exit":
+                        check_source_exit(text, stock=False, kotlin=True)
+                    elif case == "window":
                         check_embedded(text, stock=False, kotlin=True)
                     else:
                         check_drag_rows(text, stock=False, kotlin=True, layout=True)

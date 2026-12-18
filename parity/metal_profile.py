@@ -96,6 +96,7 @@ def compose(engine, *, editor_preview=False, interactions=False, local_device=Fa
             run("apply", "--cached", "--whitespace=error-all", str(patches / "control-clip-repick.patch"))
             run("apply", "--cached", "--whitespace=error-all", str(patches / "control-clip-drop.patch"))
             run("apply", "--cached", "--whitespace=error-all", str(patches / "control-drag-focus-loss.patch"))
+            run("apply", "--cached", "--whitespace=error-all", str(patches / "control-drag-source-exit.patch"))
         if word_hover:
             if not control_hover:
                 raise ValueError("Word hover requires --control-hover")
