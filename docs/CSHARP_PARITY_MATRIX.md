@@ -1,6 +1,8 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
-[拖动释放目标复核](../logs/development/stable-4.8-clip-drop/README.md) · 官方双语控件在裁剪后仍向旧目标投递。可选补丁拒绝三种过期投递，恢复原目标时仅投递一次。公共驱动使用嵌入视口合成输入，原生窗口和语言虚方法仍待验。
+[拖放虚方法](../logs/development/stable-4.8-virtual-drop/README.md) · Kotlin 与 C# 在独立 SubViewport 的六种拖放路径结果一致。官方两端均复现裁剪误投，可选修正构建拒绝过期目标并保留正常转投。核对 48 行状态及 Kotlin 实例释放。
+
+[拖动释放目标复核](../logs/development/stable-4.8-clip-drop/README.md) · 官方双语控件在裁剪后仍向旧目标投递。可选补丁拒绝三种过期投递，恢复原目标时仅投递一次。公共驱动使用嵌入视口合成输入，原生窗口仍待验。
 
 [静止悬停与动态裁剪](../logs/development/stable-4.8-clip-repick/README.md) · 官方 4.8-stable 的 Kotlin 和 C# 四组对照均保留了已裁掉的悬停目标。可选引擎补丁在下一帧更新命中并释放旧提示，四组修正测试和八组移动测试通过。仅验收嵌入弹窗，P0-09 仍待原生窗口复验。
 
