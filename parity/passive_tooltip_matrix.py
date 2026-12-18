@@ -65,7 +65,7 @@ def frame_matches(images, frames, groups=None):
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
             before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
             script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False, frame_groups=None,
-            official_only=False, official_check=None):
+            official_only=False, official_check=None, native_check=None):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     if official_only and official_traces is None:
         raise ValueError("Headless control requires official traces")
@@ -202,6 +202,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                                   and errors == expected_errors
                                   and traces == [*expected, f"{marker}_RESULT passed=true released=true"]
                                   and frame_matches(images, frames, None if original else frame_groups))
+                    if valid and native_check:
+                        native_check(output, kotlin=language == "kotlin")
                     if not valid or window.groups() == ("true", "true") or attempt + 1 == limit or errors:
                         break
                     archive = logs / f"{name}-desktop-change-{attempt}"

@@ -77,21 +77,52 @@ def check_source_exit(text, *, stock, kotlin):
         raise ValueError("Source removal leaked a Control")
 
 
+ALTERNATES = {
+    "overlay": "0 dropped=", "retarget": "2 dropped=payload@20,30->35,35",
+    "third": "2 dropped=payload@20,30->65,30", "roundtrip": "1 dropped=",
+    "late_third": "2 dropped=payload@20,30->65,30", "late_return": "1 dropped=",
+}
+
+
+def check_routes(text, *, kotlin, native=True, stock=False):
+    """Check independent receiver callbacks and coordinates in delivery order."""
+    coords = {
+        "resize_restore": ((90, 60), (70, 40)), "move_restore": ((90, 60), (70, 40)),
+        "third": ((80, 55), (65, 30)), "late_third": ((80, 55), (65, 30)),
+        "roundtrip": ((75, 80), (55, 60)), "late_return": ((75, 80), (55, 60)),
+    }
+    wanted = []
+    for row in expected(stock, layout=True, transitions=native, roundtrip=True):
+        mode = row.split()[1]
+        if not native:
+            wanted.append(f"MASK_CHECK {mode} damaged_refused=true")
+        if mode in coords:
+            point, local = coords[mode]
+            wanted.append(f"ROUTE_FRAME {mode} point={point} local={local} matched=true")
+        if mode in ALTERNATES:
+            wanted.append(f"ALTERNATE {mode} drag=0 checks={ALTERNATES[mode]}")
+        wanted.append(row)
+    wanted.append("WINDOW_DROP_RESULT passed=true released=true")
+    actual = [line for line in text.splitlines() if line.startswith(
+        ("WINDOW_DROP", "ROUTE_FRAME ", "ALTERNATE ", "MASK_CHECK ", "FOCUS_CANCEL ", "POST "))]
+    if actual != wanted:
+        raise ValueError("Receiver, mask or route mismatch", actual)
+    if kotlin:
+        count = 42 if native else 46  # Offscreen renderer also creates one script per mask.
+        if not {f"instance_create={count}", f"instance_free={count}", "instances_alive=0"} <= set(text.split()):
+            raise ValueError("Window route script lifetime mismatch")
+
+
 def check_embedded(text, *, stock, kotlin):
     lines = text.splitlines()
     state = str(stock).lower()
     rows = [line for line in lines if line.startswith(("WINDOW_DROP", "FOCUS_CANCEL ", "ALTERNATE ", "POST "))]
     drops = list(expected(stock, layout=True, transitions=True, roundtrip=True))
     wanted = []
-    alternates = {
-        "overlay": "0 dropped=", "retarget": "2 dropped=payload@20,30->35,35",
-        "third": "2 dropped=payload@20,30->65,30", "roundtrip": "1 dropped=",
-        "late_third": "2 dropped=payload@20,30->65,30", "late_return": "1 dropped=",
-    }
     for row in drops:
         mode = row.split()[1]
-        if mode in alternates:
-            wanted.append(f"ALTERNATE {mode} drag=0 checks={alternates[mode]}")
+        if mode in ALTERNATES:
+            wanted.append(f"ALTERNATE {mode} drag=0 checks={ALTERNATES[mode]}")
         wanted.append(row)
     wanted.extend([
         f"FOCUS_CANCEL focused=true dragging={state}",
@@ -118,5 +149,5 @@ if __name__ == "__main__":
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
         before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(ROUTE_GROUPS), frame_groups=ROUTE_GROUPS,
         official_stale=True, official_traces=official_rows(),
-        official_only=headless, official_check=check_embedded,
+        official_only=headless, official_check=check_embedded, native_check=check_routes,
     ))

@@ -1,0 +1,35 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-window drop-tooltip-fxiba1yn/csharp --script res://probe.gd -- --expect-stale
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+WINDOW_DROP normal valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+WINDOW_DROP clip valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+WINDOW_DROP restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+WINDOW_DROP reject valid=true drag=0 checks=2 dropped=
+WINDOW_DROP shift valid=true drag=0 checks=2 dropped=payload@20,30->60,20
+WINDOW_DROP shift_out valid=true drag=0 checks=2 dropped=payload@20,30->-10,40
+WINDOW_DROP ignore valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+WINDOW_DROP reenable valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+WINDOW_DROP hide_window valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+MOVED window=(350, 30) screen=(330, 90) local=(-20, 60)
+WINDOW_DROP move_window valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+ALTERNATE overlay drag=0 checks=0 dropped=
+WINDOW_DROP overlay valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+ALTERNATE retarget drag=0 checks=2 dropped=payload@20,30->35,35
+WINDOW_DROP retarget valid=true drag=0 checks=1 dropped=
+WINDOW_DROP resize_restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+WINDOW_DROP move_restore valid=true drag=0 checks=2 dropped=payload@20,30->70,40
+ALTERNATE third drag=0 checks=2 dropped=payload@20,30->65,30
+WINDOW_DROP third valid=true drag=0 checks=1 dropped=
+ALTERNATE roundtrip drag=0 checks=1 dropped=
+WINDOW_DROP roundtrip valid=true drag=0 checks=3 dropped=payload@20,30->55,60
+ALTERNATE late_third drag=0 checks=2 dropped=payload@20,30->65,30
+WINDOW_DROP late_third valid=true drag=0 checks=1 dropped=
+ALTERNATE late_return drag=0 checks=1 dropped=
+WINDOW_DROP late_return valid=true drag=0 checks=3 dropped=payload@20,30->55,60
+FOCUS_CANCEL focused=true dragging=true
+ALTERNATE focus_cancel drag=0 checks=0 dropped=
+POST dragging=true src=drag=1 checks=0 dropped=
+WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped=
+WINDOW_DROP_RESULT passed=true released=true
+
+[exit 0]

@@ -1,0 +1,9 @@
+test_activation_or_uncertain_observation_aborts_batch (__main__.PassiveGuard.test_activation_or_uncertain_observation_aborts_batch) ... ok
+test_focus_cancellation_is_only_an_embedded_control (__main__.PassiveGuard.test_focus_cancellation_is_only_an_embedded_control) ... ok
+test_only_expected_visual_equivalences_are_allowed (__main__.PassiveGuard.test_only_expected_visual_equivalences_are_allowed) ... ok
+test_route_projection_and_alternate_receivers (__main__.PassiveGuard.test_route_projection_and_alternate_receivers) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK

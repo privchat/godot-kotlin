@@ -226,7 +226,7 @@ def main():
             folder = ROOT / "parity/clip-hover"
             sys.path.insert(0, str(folder))
             from virtual_rows import check_drag_rows
-            from window_pair import check_embedded, check_source_exit
+            from window_pair import check_embedded, check_routes, check_source_exit
             from window_pair import expected as drops, ROUTE_GROUPS
             from mask import expected_snapshots
             from passive_tooltip_matrix import frame_matches
@@ -283,6 +283,7 @@ def main():
                             or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
                         raise ValueError(name)
                     if case == "pixels":
+                        check_routes(text, kotlin=True, native=False)
                         rows = list(drops(False, layout=True, roundtrip=True))
                         order = [row.split()[1] + ".png" for row in rows]
                         frames = {p.name: sha256(p) for p in (logs / name).glob("*.png")}

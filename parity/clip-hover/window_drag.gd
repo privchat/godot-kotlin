@@ -44,7 +44,7 @@ func _send(source: Window, over: Window, point: Vector2, action: String) -> void
 func _panel(offset: Vector2i, passive := false) -> Window:
 	var panel := Window.new()
 	panel.borderless = true
-	panel.unfocusable = passive
+	panel.unfocusable = native or passive
 	panel.size = Vector2i(160, 160)
 	panel.position = offset + (root.position if native else Vector2i.ZERO)
 	container.add_child(panel)

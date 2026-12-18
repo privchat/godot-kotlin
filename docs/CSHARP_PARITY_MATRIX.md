@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[2026-12-18 · 跨窗口投递](../logs/development/stable-4.8-route-guard/README.md) · 官方双语嵌入窗口各 19 条复验，离屏归档已逐项核对备用接收方及坐标。官方旧目标投递差异仍存在，P0-09、12 原生待验。
+
 [2026-12-18 · 持久信号互载](../logs/development/stable-4.8-signal-transfer/README.md) · 官方 4.8-stable 双语保存与加载四种组合通过，覆盖同步、延迟、单次、延迟单次、断开、实例隔离和退出后重新进入。跨语言需映射脚本路径，反射元数据和连接记录仍有差异，P0-07 保留。
 
 [主线程 Object、RefCounted 和 Node 求值](../logs/development/stable-4.8-evaluator-owners/README.md) · 官方编辑器 9 轮无头游戏，72 项 Evaluator 结果与对应的 .NET Expression 一致。重挂脚本后核对选帧、显式修改和还原计数、弱引用失效。工作线程待验。

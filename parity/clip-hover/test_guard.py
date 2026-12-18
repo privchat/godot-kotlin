@@ -7,7 +7,7 @@ from zipfile import ZipFile
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "parity"))
 from passive_tooltip_matrix import frame_matches, require_passive_observation
-from window_pair import FRAME_GROUPS, check_embedded, expected, official_rows
+from window_pair import FRAME_GROUPS, check_embedded, check_routes, expected, official_rows
 
 
 class PassiveGuard(unittest.TestCase):
@@ -37,6 +37,38 @@ class PassiveGuard(unittest.TestCase):
                 require_passive_observation(log, "probe")
         self.assertEqual(require_passive_observation(green, "probe").groups(), ("true", "true"))
 
+
+    def test_route_projection_and_alternate_receivers(self):
+        # Build a synthetic native trace from two independent headless archives.
+        base = root / "logs/development"
+        with ZipFile(base / "stable-4.8-evaluator-owners/logs.zip") as z:
+            pixels = z.read("metal/debug-pixels-safe.log").decode()
+        check_routes(pixels, kotlin=True, native=False)
+        with self.assertRaises(ValueError):
+            check_routes(pixels.replace("damaged_refused=true", "damaged_refused=false"), kotlin=True, native=False)
+        frames = {r.split()[1]: r for r in pixels.splitlines() if r.startswith("ROUTE_FRAME ")}
+        with ZipFile(base / "stable-4.8-window-control/logs.zip") as z:
+            rows = z.read("kotlin-patched-safe-virtual.log").decode().splitlines()
+        trace = []
+        for row in rows:
+            if row.startswith(("ALTERNATE ", "WINDOW_DROP ")) and "focus_cancel" not in row:
+                frame = frames.pop(row.split()[1], None)
+                if frame:
+                    trace.append(frame)
+                trace.append(row)
+        self.assertFalse(frames)
+        trace.extend(["WINDOW_DROP_RESULT passed=true released=true",
+                      "instance_create=42 instance_free=42 instances_alive=0"])
+        text = "\n".join(trace)
+        check_routes(text, kotlin=True)
+        check_routes(text, kotlin=False)
+        for i, row in enumerate(trace):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                check_routes("\n".join(trace[:i] + trace[i+1:]), kotlin=True)
+        for old, new in (("local=(65, 30)", "local=(64, 30)"), ("matched=true", "matched=false"),
+                         ("->35,35", "->35,36"), ("instance_free=42", "instance_free=41")):
+            with self.assertRaises(ValueError):
+                check_routes(text.replace(old, new), kotlin=True)
 
     def test_focus_cancellation_is_only_an_embedded_control(self):
         native = list(expected(False, layout=True, transitions=True, roundtrip=True))

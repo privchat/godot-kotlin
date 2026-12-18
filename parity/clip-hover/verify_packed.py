@@ -10,7 +10,7 @@ sys.path.insert(0, str(root / "parity/texture-async-mip-readback"))
 from export_metal import (check, compute_rows, language_snapshots, exit_rows, pending_rows,
                           loaded_images, packaged_texture_rows)
 sys.path.insert(0, str(root / "parity/clip-hover"))
-from window_pair import check_embedded, check_source_exit, expected, ROUTE_GROUPS
+from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS
 from virtual_rows import check_drag_rows
 from mask import expected_snapshots
 
@@ -86,6 +86,8 @@ with ZipFile(here / "logs.zip") as z, ZipFile(here.parent / "stable-4.8-route-pi
                 assert {"instance_create=46", "instance_free=46", "instances_alive=0"} <= set(pixels.split())
                 refdir = f"{backend}/csharp-{mode}/"
                 reference = refs.read(refdir + "engine.log").decode()
+                check_routes(reference, kotlin=False, native=False, stock=True)
+                check_routes(pixels, kotlin=True, native=False)
                 def rows(data, prefix):
                     return [s for s in data.splitlines() if s.startswith(prefix)]
                 assert rows(pixels, "WINDOW_DROP") == drops + ["WINDOW_DROP_RESULT passed=true released=true"]
