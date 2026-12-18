@@ -46,9 +46,24 @@ def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, contro
     return projects
 
 
+def frame_matches(images, frames, groups=None):
+    """Require identical hashes within each visual state and distinct hashes across states."""
+    if set(images) != frames:
+        return False
+    if groups is None:
+        return len(set(images.values())) == len(images)
+    if set(groups) != frames:
+        return False
+    by_state = {}
+    for name, digest in images.items():
+        if by_state.setdefault(groups[name], digest) != digest:
+            return False
+    return len(set(by_state.values())) == len(by_state)
+
+
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
             before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
-            script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False):
+            script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False, frame_groups=None):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     options = ("engine", "mono") if compare_threads else ("before", "before-mono", "after", "after-mono")
     for name in (*options, "official-mono-app", "logs"):
@@ -170,8 +185,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                     valid = bool(code == 0 and window
                                   and any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
                                   and errors == expected_errors
-                                  and traces == [*expected, f"{marker}_RESULT passed=true released=true"] and set(images) == frames
-                                  and len(set(images.values())) == len(images))
+                                  and traces == [*expected, f"{marker}_RESULT passed=true released=true"]
+                                  and frame_matches(images, frames, None if original else frame_groups))
                     if not valid or window.groups() == ("true", "true") or attempt + 1 == limit or errors:
                         break
                     archive = logs / f"{name}-desktop-change-{attempt}"

@@ -10,6 +10,14 @@ from passive_tooltip_matrix import qualify
 LAYOUT = ("shift", "shift_out", "ignore", "reenable")
 
 
+# Frames are captured before restoration and before the captured release.
+FRAME_GROUPS = {
+    "normal.png": "base", "reject.png": "base", "ignore.png": "base", "reenable.png": "base",
+    "clip.png": "clipped", "restore.png": "clipped",
+    "shift.png": "shifted", "shift_out.png": "outside",
+}
+
+
 def expected(stock, *, layout=False):
     for mode in ("normal", "clip", "restore", "reject") + (LAYOUT if layout else ()):
         cancelled = mode in ("clip", "shift_out", "ignore") and not stock
@@ -28,6 +36,6 @@ if __name__ == "__main__":
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
-        before=(), after=list(expected(False, layout=True)), screenshots={m + ".png" for m in ("normal", "clip", "restore", "reject", *LAYOUT)},
+        before=(), after=list(expected(False, layout=True)), screenshots=set(FRAME_GROUPS), frame_groups=FRAME_GROUPS,
         official_stale=True, official_traces=list(expected(True, layout=True)),
     ))

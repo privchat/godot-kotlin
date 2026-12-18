@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[双窗口拖放检查](../logs/development/stable-4.8-window-mask/README.md) · 官方与可选修正构建核对 64 条嵌入窗口投递记录。Metal、MoltenVK 离屏绘制 64 帧，逐像素检查并拒绝 64 份损坏对照。官方版三种过期投递仍可复现，原生窗口待验。
+
 [BC1–BC7 分级读回](../logs/development/stable-4.8-bc/README.md) · 4.8-stable 本地设备新增 14 种二维压缩格式。Metal、MoltenVK 双档导出共 368 项纹理检查通过，含 112 项新增格式，与 C# 对照。官方窗口、跨物理 GPU 待验。
 
 [场景释放与信号重连](../logs/development/stable-4.8-lifetime-transfer/README.md) · 4.8-stable 双语 18 次无头运行通过，每端 22 个观测对象最终释放，32 轮接收者替换后连接数恢复。C# 端主动 GC，释放时机与连接初值仍有差异，P0-07 保持部分对等。

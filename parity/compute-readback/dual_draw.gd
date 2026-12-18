@@ -46,7 +46,7 @@ class Target:
 		var premature: PackedByteArray = host.call("take_texture_snapshot")
 		return premature.is_empty()
 
-	func open(root: Window, script: Script, size: int) -> bool:
+	func open(root: Window, script: Script, size: int, height := 31, fragment := FRAGMENT) -> bool:
 		width = size
 		host = script.new()
 		root.add_child(host)
@@ -55,7 +55,7 @@ class Target:
 			return false
 		var source := RDShaderSource.new()
 		source.source_vertex = VERTEX
-		source.source_fragment = FRAGMENT
+		source.source_fragment = fragment
 		var code := rd.shader_compile_spirv_from_source(source, false)
 		if code == null or code.compile_error_vertex != "" or code.compile_error_fragment != "":
 			return false
@@ -64,7 +64,7 @@ class Target:
 			return false
 		var format := RDTextureFormat.new()
 		format.width = width
-		format.height = 31
+		format.height = height
 		format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
 		format.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
 		texture = rd.texture_create(format, RDTextureView.new())

@@ -56,6 +56,35 @@ func _paint(parent: Control, color: Color) -> void:
 	ink.size = parent.size
 	parent.add_child(ink)
 
+# Independent expected footprint in the receiving window, before pointer release.
+static func matches_frame(image: Image, mode: String) -> bool:
+	if image == null or image.get_size() != Vector2i(160, 160):
+		return false
+	var rect := Rect2i(20, 20, 100, 100)
+	match mode:
+		"clip", "restore":
+			rect.size.x = 30
+		"shift":
+			rect.position = Vector2i(30, 40)
+		"shift_out":
+			rect = Rect2i(100, 20, 60, 100)
+		"normal", "reject", "ignore", "reenable":
+			pass
+		_:
+			return false
+	for y in 160:
+		for x in 160:
+			var pixel := image.get_pixel(x, y)
+			if pixel.a < 0.99 or pixel.b > 0.1:
+				return false
+			if rect.has_point(Vector2i(x, y)):
+				if pixel.g < 0.9 or pixel.r > 0.1:
+					return false
+			elif pixel.r < 0.9 or pixel.g > 0.1:
+				return false
+	return true
+
+
 func _run() -> void:
 	native = DisplayServer.get_name() != "headless"
 	if native and (OS.get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") != "1" or OS.get_environment("GODOT_KOTLIN_PASSIVE_POINTER") != "1"):
@@ -116,9 +145,20 @@ func _run() -> void:
 		if native:
 			await RenderingServer.frame_post_draw
 			var image := second.get_texture().get_image()
-			var pixel := image.get_pixel(90, 60)
-			valid = valid and (pixel.g > 0.9 and pixel.r < 0.1 if mode not in ["clip", "restore", "shift_out"] else pixel.r > 0.9 and pixel.g < 0.1)
+			valid = valid and matches_frame(image, mode)
 			valid = valid and image.save_png(OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")) == OK
+		if not native and "--gpu-mask" in OS.get_cmdline_user_args():
+			var mask = load("res://mask.gd").new()
+			var image: Image = mask.render(root, host, dst)
+			if image == null or not matches_frame(image, mode):
+				push_error("GPU mask mismatch: " + mode)
+				quit(1)
+				return
+			var path := OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")
+			valid = valid and image.save_png(path) == OK
+			image.set_pixel(20, 20, Color.BLUE)
+			valid = valid and not matches_frame(image, mode)
+			print("MASK_CHECK ", mode, " damaged_refused=", not matches_frame(image, mode))
 		if mode == "restore":
 			host.clip_contents = false
 		if mode == "reenable":
