@@ -46,7 +46,7 @@ def check_canvas(output, out, folder, mode, method, thread):
     return frames
 
 
-def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thread=None):
+def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thread=None, official=None):
     key = f"{variant}-{folder}-{mode}"
     env = dict(os.environ, GODOT_KOTLIN_PROBE="")
     flags = []
@@ -69,7 +69,12 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     cleanup = json.loads(verdict.read_text())
     expected = dict(scene=scene, failures=0, platform="macOS", arm64=True, callables_balanced=True,
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
-    if folder == "mouse":
+    if folder == "mouse" and not method:
+        from mouse_canvas import mouse_trace
+        trace = mouse_trace(None, output)
+        frames = {}
+        reference = dict(passed=official["csharp"]["exit"] == 0, trace=official["csharp"]["trace"])
+    elif folder == "mouse":
         from mouse_canvas import mouse_trace
         trace = mouse_trace(out, output)
         frames = check_canvas(output, out, folder, mode, method, thread)
@@ -99,9 +104,10 @@ def main():
     parser.add_argument("--logs", type=Path, required=True)
     parser.add_argument("--canvas-bin", type=Path, help="Local arm64 offscreen Metal template directory")
     parser.add_argument("--mouse", action="store_true")
+    parser.add_argument("--official-mono-app", type=Path, help="Official signed .NET app for stock mouse runs")
     args = parser.parse_args()
-    if args.mouse and not args.canvas_bin:
-        parser.error("--mouse requires --canvas-bin")
+    if args.mouse and not args.canvas_bin and not args.official_mono_app:
+        parser.error("--mouse requires --canvas-bin or --official-mono-app")
     scenes = {"mouse": "mouse_probe"} if args.mouse else SCENES
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
@@ -111,6 +117,9 @@ def main():
     report = dict(tpz=archive, template=stock, helper=sha256(helper), products={})
     with tempfile.TemporaryDirectory() as tmp, ZipFile(template) as package:
         scratch = Path(tmp)
+        if args.mouse and not args.canvas_bin:
+            from mouse_canvas import official_mouse
+            report["official"] = official_mouse(scratch, logs, args.official_mono_app.resolve())
         if args.canvas_bin:
             engines = {v: args.canvas_bin.resolve() / f"godot.macos.template_{v}.arm64" for v in VARIANTS}
             template = scratch / "canvas.zip"
@@ -125,7 +134,7 @@ def main():
         for folder, scene in scenes.items():
             if args.mouse:
                 from mouse_canvas import stage_driver
-                stage_driver(project / "scene/mouse_probe.gd", packaged=True)
+                stage_driver(project / "scene/mouse_probe.gd", packaged=True, gpu=bool(args.canvas_bin))
                 continue
             stage_tree_probe(project, folder, scene)
             if args.canvas_bin:
@@ -156,10 +165,10 @@ def main():
             product["runs"] = {}
             profiles = [(m, t) for m in ("mobile", "forward_plus") for t in ("safe", "separate")]
             for folder, scene in scenes.items():
-                for mode in (("canvas",) if args.mouse else ("stock", "mapped")):
+                for mode in (("canvas" if args.canvas_bin else "stock",) if args.mouse else ("stock", "mapped")):
                     for method, thread in (profiles if args.canvas_bin else [(None, None)]):
                         key = "-".join(filter(None, (folder, mode, method, thread)))
-                        product["runs"][key] = exercise(app, logs, variant, scene, mode, folder, scratch, method, thread)
+                        product["runs"][key] = exercise(app, logs, variant, scene, mode, folder, scratch, method, thread, report.get("official"))
         if args.canvas_bin:
             for key, row in report["products"]["debug"]["runs"].items():
                 if row["frames"] != report["products"]["release"]["runs"][key]["frames"]:
