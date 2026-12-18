@@ -25,7 +25,7 @@ def verify_reuse(text, fixed):
     return rows[0]
 
 
-def verify_formats(text, fixed=True, *, volumes=False, depth=False):
+def verify_formats(text, fixed=True, *, volumes=False, depth=False, bc=False):
     lengths = {"R8_UNORM": 87, "R8G8_UNORM": 174, "R8G8B8A8_SRGB": 348,
                "R16_SFLOAT": 174, "R16G16_SFLOAT": 348, "R16G16B16A16_SFLOAT": 696,
                "R32_SFLOAT": 348, "R32G32_SFLOAT": 696, "R32G32B32A32_SFLOAT": 1392,
@@ -38,13 +38,24 @@ def verify_formats(text, fixed=True, *, volumes=False, depth=False):
         lengths.update(depth_line=(17 + 8 + 4 + 2 + 1) * 4,
                        depth_odd=(3 * 5 * 33 + 1 * 2 * 16 + 8 + 4 + 2 + 1) * 8,
                        depth_cube=(512 + 64 + 8 + 1) * 4)
+    if bc:
+        # 4 + 2 + 1 + 1 + 1 blocks, independently rounded at every level.
+        for family in ("BC1_RGB", "BC1_RGBA", "BC2", "BC4", "BC5", "BC6H", "BC7"):
+            variants = ("UNORM", "SRGB")
+            if family in ("BC4", "BC5"):
+                variants = ("UNORM", "SNORM")
+            elif family == "BC6H":
+                variants = ("UFLOAT", "SFLOAT")
+            for variant in variants:
+                lengths[f"{family}_{variant}_BLOCK"] = 72 if family.startswith(("BC1", "BC4")) else 144
     flag = str(fixed).lower()
     expected = [f"FORMAT_MIPS {name} bytes={n} sync=true async={flag} updated_sync=true "
                 f"updated_async={flag} snapshots=true uint_refused=true rid_freed=true device_closed=true"
                 for name, n in lengths.items()]
     if depth and not fixed:
         # The cube never shifts width or height to zero, including the last level.
-        expected[-1] = expected[-1].replace("async=false", "async=true")
+        cube = list(lengths).index("depth_cube")
+        expected[cube] = expected[cube].replace("async=false", "async=true")
     expected.append(f"FORMAT_RESULT passed=true expected_bug={str(not fixed).lower()}")
     if [s for s in text.splitlines() if s.startswith("FORMAT_")] != expected:
         raise ValueError("Extended texture readback mismatch")
@@ -84,7 +95,7 @@ def main(build, app, logs):
                     p.check_returncode()
                     verify(p.stdout, variant == "after")
                     verify_reuse(p.stdout, variant == "after")
-                    formats = verify_formats(p.stdout, variant == "after", volumes=True, depth=True)
+                    formats = verify_formats(p.stdout, variant == "after", volumes=True, depth=True, bc=True)
                     if lang == "kotlin":
                         from headless_metal import verify_staged
                         verify_staged(p.stdout, formats)

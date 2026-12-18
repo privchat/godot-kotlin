@@ -45,7 +45,7 @@ class LocalRenderingDevice private constructor(
     }
 
     /**
-     * Snapshot one UNORM8, floating-point, sRGB or BC3 layer in mip order. Call on an idle local device with
+     * Snapshot one UNORM8, floating-point, sRGB or BC1–BC7 layer in mip order. Call on an idle local device with
      * exclusive access. This submits the device queue and blocks until sync returns.
      * Each copy has only level zero, avoiding 4.8's async tail-mip extent calculation.
      * The source RID remains owned by the caller.
@@ -59,7 +59,26 @@ class LocalRenderingDevice private constructor(
             require(fmt.samples == RenderingDevice.TextureSamples.TEXTURE_SAMPLES_1)
             val copyFrom = RenderingDevice.TextureUsageBits.CAN_COPY_FROM_BIT.value
             require((fmt.usageBits.value and copyFrom) != 0L)
-            val bytesPerBlock = when (fmt.format) {
+            val compressedBlockBytes = when (fmt.format) {
+                RenderingDevice.DataFormat.BC1_RGB_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC1_RGB_SRGB_BLOCK,
+                RenderingDevice.DataFormat.BC1_RGBA_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC1_RGBA_SRGB_BLOCK,
+                RenderingDevice.DataFormat.BC4_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC4_SNORM_BLOCK -> 8L
+                RenderingDevice.DataFormat.BC2_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC2_SRGB_BLOCK,
+                RenderingDevice.DataFormat.BC3_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC3_SRGB_BLOCK,
+                RenderingDevice.DataFormat.BC5_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC5_SNORM_BLOCK,
+                RenderingDevice.DataFormat.BC6H_UFLOAT_BLOCK,
+                RenderingDevice.DataFormat.BC6H_SFLOAT_BLOCK,
+                RenderingDevice.DataFormat.BC7_UNORM_BLOCK,
+                RenderingDevice.DataFormat.BC7_SRGB_BLOCK -> 16L
+                else -> null
+            }
+            val bytesPerBlock = compressedBlockBytes ?: when (fmt.format) {
                 RenderingDevice.DataFormat.R8_UNORM -> 1L
                 RenderingDevice.DataFormat.R8G8_UNORM,
                 RenderingDevice.DataFormat.R16_SFLOAT -> 2L
@@ -69,17 +88,13 @@ class LocalRenderingDevice private constructor(
                 RenderingDevice.DataFormat.R32_SFLOAT -> 4L
                 RenderingDevice.DataFormat.R16G16B16A16_SFLOAT,
                 RenderingDevice.DataFormat.R32G32_SFLOAT -> 8L
-                RenderingDevice.DataFormat.R32G32B32A32_SFLOAT,
-                RenderingDevice.DataFormat.BC3_UNORM_BLOCK,
-                RenderingDevice.DataFormat.BC3_SRGB_BLOCK -> 16L
+                RenderingDevice.DataFormat.R32G32B32A32_SFLOAT -> 16L
                 else -> throw IllegalArgumentException("Unsupported staged readback format")
             }
-            val bc3 = fmt.format == RenderingDevice.DataFormat.BC3_UNORM_BLOCK ||
-                fmt.format == RenderingDevice.DataFormat.BC3_SRGB_BLOCK
             when (fmt.textureType) {
                 RenderingDevice.TextureType.TEXTURE_TYPE_2D_ARRAY,
                 RenderingDevice.TextureType.TEXTURE_TYPE_2D -> fmt.textureType = RenderingDevice.TextureType.TEXTURE_TYPE_2D
-                RenderingDevice.TextureType.TEXTURE_TYPE_3D -> require(!bc3)
+                RenderingDevice.TextureType.TEXTURE_TYPE_3D -> require(compressedBlockBytes == null)
                 else -> throw IllegalArgumentException("Unsupported texture type")
             }
             val levels = fmt.mipmaps.toInt()
@@ -103,7 +118,7 @@ class LocalRenderingDevice private constructor(
                         val w = maxOf(1L, width shr i)
                         val h = maxOf(1L, height shr i)
                         val d = maxOf(1L, depth shr i)
-                        val blocks = if (bc3) ((w + 3) / 4) * ((h + 3) / 4) else w * h * d
+                        val blocks = if (compressedBlockBytes != null) ((w + 3) / 4) * ((h + 3) / 4) else w * h * d
                         sizes[i] = blocks * bytesPerBlock
                         fmt.width = w
                         fmt.height = h

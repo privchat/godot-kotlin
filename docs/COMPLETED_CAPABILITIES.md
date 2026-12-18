@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[BC1–BC7 分级读回](../logs/development/stable-4.8-bc/README.md) · 4.8-stable 本地设备新增 14 种二维压缩格式。Metal、MoltenVK 双档导出共 368 项纹理检查通过，含 112 项新增格式，与 C# 对照。官方窗口、跨物理 GPU 待验。
+
 [场景释放与信号重连](../logs/development/stable-4.8-lifetime-transfer/README.md) · 4.8-stable 双语 18 次无头运行通过，每端 22 个观测对象最终释放，32 轮接收者替换后连接数恢复。C# 端主动 GC，释放时机与连接初值仍有差异，P0-07 保持部分对等。
 
 [Inspector 菜单还原](../logs/development/stable-4.8-accessor-menu/README.md) · 官方 4.8-stable 无头编辑器双语实测 11 个属性的普通与继承场景，44 次还原及撤销重做通过。普通场景 title 的编辑器占位值不同，两边另存重载后均为 KNIGHT。保留运行时还原查询差异。

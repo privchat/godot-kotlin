@@ -20,6 +20,20 @@ const FORMATS := [
 	["depth_line", Vector3i(1, 1, 17), 1, 5, false, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, 4],
 	["depth_odd", Vector3i(3, 5, 33), 1, 6, false, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, 8],
 	["depth_cube", Vector3i(8, 8, 8), 1, 4, false, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, 4],
+	["BC1_RGB_UNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC1_RGB_UNORM_BLOCK, 8],
+	["BC1_RGB_SRGB_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC1_RGB_SRGB_BLOCK, 8],
+	["BC1_RGBA_UNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC1_RGBA_UNORM_BLOCK, 8],
+	["BC1_RGBA_SRGB_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC1_RGBA_SRGB_BLOCK, 8],
+	["BC2_UNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC2_UNORM_BLOCK, 16],
+	["BC2_SRGB_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC2_SRGB_BLOCK, 16],
+	["BC4_UNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC4_UNORM_BLOCK, 8],
+	["BC4_SNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC4_SNORM_BLOCK, 8],
+	["BC5_UNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC5_UNORM_BLOCK, 16],
+	["BC5_SNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC5_SNORM_BLOCK, 16],
+	["BC6H_UFLOAT_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC6H_UFLOAT_BLOCK, 16],
+	["BC6H_SFLOAT_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC6H_SFLOAT_BLOCK, 16],
+	["BC7_UNORM_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC7_UNORM_BLOCK, 16],
+	["BC7_SRGB_BLOCK", Vector3i(16, 4, 1), 2, 5, true, RenderingDevice.DATA_FORMAT_BC7_SRGB_BLOCK, 16],
 ]
 
 const CASES := [
@@ -43,7 +57,7 @@ func _mip_payload(size: Vector3i, levels: int, compressed: bool, seed: int, stri
 	var data := PackedByteArray()
 	for level in levels:
 		var block_width := 4 if compressed else 1
-		var bytes_per_block := 16 if compressed else stride
+		var bytes_per_block := stride
 		var blocks := Vector2i((size.x + block_width - 1) / block_width, (size.y + block_width - 1) / block_width)
 		var count := blocks.x * blocks.y * size.z * bytes_per_block
 		var offset := data.size()
@@ -68,7 +82,7 @@ func run(root: Window, fixture: String, extended := false) -> bool:
 		var size: Vector3i = row[1]
 		var layers: int = row[2]
 		var levels: int = row[3]
-		var bc3: bool = row[4]
+		var compressed: bool = row[4]
 		var format := RDTextureFormat.new()
 		format.width = size.x
 		format.height = size.y
@@ -76,15 +90,15 @@ func run(root: Window, fixture: String, extended := false) -> bool:
 		format.array_layers = layers
 		format.mipmaps = levels
 		format.texture_type = RenderingDevice.TEXTURE_TYPE_3D if size.z > 1 else (RenderingDevice.TEXTURE_TYPE_2D_ARRAY if layers > 1 else RenderingDevice.TEXTURE_TYPE_2D)
-		format.format = RenderingDevice.DATA_FORMAT_BC3_UNORM_BLOCK if bc3 else RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
-		var stride := 4
+		format.format = RenderingDevice.DATA_FORMAT_BC3_UNORM_BLOCK if compressed else RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		var stride := 16 if compressed else 4
 		if extended:
 			format.format = row[5]
 			stride = row[6]
 		format.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
-		var initial := _mip_payload(size, levels, bc3, 17, stride)
-		var second := _mip_payload(size, levels, bc3, 101, stride) if layers == 2 else PackedByteArray()
-		var updated := _mip_payload(size, levels, bc3, 193, stride)
+		var initial := _mip_payload(size, levels, compressed, 17, stride)
+		var second := _mip_payload(size, levels, compressed, 101, stride) if layers == 2 else PackedByteArray()
+		var updated := _mip_payload(size, levels, compressed, 193, stride)
 		var status: String = host.call("texture_round", format, RDTextureView.new(), initial, second, updated)
 		print("FORMAT_MIPS " if extended else "TEXTURE_MIPS ", row[0], " ", status)
 		var async_good: bool = not expected_bug or (size.x >> (levels - 1) > 0 and size.y >> (levels - 1) > 0)
