@@ -9959,6 +9959,24 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    val kotlinArg_${rest.name} = run {")
             line("        val count = " + (if (start == 0) "frame.argumentCount.toInt()"
                 else "(frame.argumentCount - $start).toInt().coerceAtLeast(0)"))
+            // A single matching packed tail is also the Godot ABI for a C# params array.
+            // Keep fixed/default parameters positional and never flatten nested or mixed tails.
+            val packedRest = when (rest.type) {
+                "Long" -> "packedInt64ArrayArg" to "toLongArray"
+                "Int" -> "packedInt32ArrayArg" to "toIntArray"
+                "Float" -> "packedFloat32ArrayArg" to "toFloatArray"
+                "Double" -> "packedFloat64ArrayArg" to "toDoubleArray"
+                "String", "Vector2", "Vector3", "Vector4", "Color" ->
+                    "packed${rest.type}ArrayArg" to "toTypedArray"
+                else -> null
+            }
+            if (packedRest != null) {
+                val (reader, convert) = packedRest
+                line("        if (count == 1) {")
+                line("            val packed = frame.$reader($start)")
+                line("            if (packed != null) return@run packed.values.$convert()")
+                line("        }")
+            }
             line("        val collected = " + (if (text) "arrayOfNulls<$elementType>(count)" else "$arrayType(count)"))
             val index = if (start == 0) "slot" else "$start + slot"
             line("        for (slot in 0 until count) {")

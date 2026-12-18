@@ -66,6 +66,9 @@ func _ready() -> void:
 	_omitted()
 	_vararg_metadata()
 	_vararg_calls()
+	var before := failures
+	_packed_calls()
+	_check(packed_complete and failures == before, "shared packed calls did not complete")
 	print("METHOD_META_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "method_meta_probe", failures)
 
@@ -157,3 +160,17 @@ func _vararg_calls() -> void:
 	var fp = func(): return holder.call("kotlin_vararg", 1, 2, 3)
 	var positional = fp.call()
 	print("METHOD_META_VARARG_CALL positional=", positional)
+
+var packed_complete := false
+
+func _packed_calls() -> void:
+	var explicit = holder.call("kotlin_default", 3, 5)
+	var empty = holder.call("kotlin_vararg", PackedInt64Array())
+	var one = holder.callv("kotlin_vararg", [PackedInt64Array([-2])])
+	var many = Callable(holder, "kotlin_vararg").call(PackedInt64Array([1, 2, 3]))
+	var wide = holder.call("kotlin_vararg", PackedInt64Array([4294967297, -1]))
+	var results := [explicit, empty, one, many, wide]
+	_check(results == [8, 0, -2, 6, 4294967296] and results.all(func(v): return typeof(v) == TYPE_INT),
+		"explicit default and packed rest values: %s" % [results])
+	print("METHOD_META_PACKED values=", results)
+	packed_complete = true

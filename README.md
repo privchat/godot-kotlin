@@ -44,7 +44,7 @@ python3 demo.py play
 | 模块 | 开发者可以做什么 | 参考 |
 | --- | --- | --- |
 | 脚本注册与场景生命周期 | 给 Node、Resource 和工具对象挂载 `.kt`，用资源路径加载脚本和实例化场景。覆盖进出场景树、`_ready`、逐帧与逐物理帧回调，以及已绑定的通知、输入和绘制虚方法。 | [脚本 ABI](docs/M2_SCRIPT_LANGUAGE_ABI.md)、[虚方法调用点](docs/API_SURFACE.md#已复核的虚方法调用点) |
-| 脚本加载与跨语言调用 | 运行多个已编译 Kotlin 脚本，按 `res://` 路径加载，在 Kotlin 与 GDScript 之间调用已注册方法、读取属性并连接信号。脚本替换后旧实例句柄失效。 | [脚本 ABI](docs/M2_SCRIPT_LANGUAGE_ABI.md)、[跨脚本调用](docs/CSHARP_PARITY_MATRIX.md#2-kotlin-源码与生成) |
+| 脚本加载与跨语言调用 | 运行多个已编译 Kotlin 脚本，按 `res://` 路径加载，在 Kotlin 与 GDScript 之间调用已注册方法、读取属性并连接信号。脚本替换后旧实例句柄失效。支持将[同类型打包数组](logs/development/stable-4.8-packed-rest/README.md)作为唯一的可变参数传入。 | [脚本 ABI](docs/M2_SCRIPT_LANGUAGE_ABI.md)、[跨脚本调用](docs/CSHARP_PARITY_MATRIX.md#2-kotlin-源码与生成) |
 | 脚本声明与继承 | 继承 Godot 类型或 Kotlin 脚本类，声明 `@GlobalClass`、`@Icon`、`@Tool`、`@Export`、`@Signal`、`@Rpc`。支持已覆盖的默认参数、变参和参数数量区间互不重叠的引擎侧重载。 | [源码与生成](docs/CSHARP_PARITY_MATRIX.md#2-kotlin-源码与生成) |
 | 类型化引擎 API | 生成类型化类、方法、属性和枚举，另有手写绑定。可以调用节点、资源、单例和服务器，并使用 `Vector*`、变换、`Color`、`StringName`、`NodePath`、RID 和位标志。当前生成清单为 **1,058 类、15,700 个方法、4,264 个属性**，清单另列跳过项和原因。 | [API 清单](docs/API_SURFACE.md) |
 | Variant、容器与事件 | 在已支持签名中交换可空值、打包数组、Kotlin `List`／`Map`、类型化 Array／Dictionary 及其已覆盖的嵌套形状。用 `Callable` 和信号连接、发射与断开回调。 | [容器、枚举与信号](docs/CSHARP_PARITY_MATRIX.md#1-类型化-godot-api自动生成) |

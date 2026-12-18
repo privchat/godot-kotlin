@@ -1,6 +1,8 @@
 # Godot Kotlin 已具备能力
 
-[官方双语诊断核对](../logs/development/stable-4.8-shared-gate/README.md) · 全量与专项共用诊断检查。36 对场景实跑，16 条预期错误逐条匹配。342 对输出相同，30 对差异已定位到各场景标记行，P0-07 保持部分对等。
+[可变参数与打包数组](../logs/development/stable-4.8-packed-rest/README.md) · Kotlin 支持九种同类型打包数组作为唯一可变参数。官方 C# 同场景核对覆盖 PackedInt64Array，其他八种仅验证 Kotlin。
+
+[官方双语诊断核对](../logs/development/stable-4.8-shared-gate/README.md) · 全量与专项共用诊断检查。36 对场景实跑，16 条预期错误逐条匹配。343 对输出相同，30 对差异已定位到各场景标记行，P0-07 保持部分对等。
 
 [双窗口测试入口](../logs/development/stable-4.8-window-drop/README.md) · 32 条嵌入路径记录已核对实际按下点与落点。未声明独立桌面时拒绝启动原生测试。AppKit 投递、像素和前台状态仍待实测。
 

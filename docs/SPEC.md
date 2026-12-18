@@ -927,3 +927,9 @@ Git 编辑器基础回归分六组运行。各组分别记录退出状态、场�
 脚本可用 `import godot.scripting.GodotRead` 和 `@GodotRead val derived: Long get() = hp * 2` 开放读取。调用方用 `actor.get("derived")` 读取当次结果。只允许公开、显式声明非空标量类型且定义 getter 的 val。支持 Boolean、String、Byte、Short、Int、Long、UByte、UShort、UInt、Float、Double。避免与原生属性、方法和信号重名。
 
 该标记不提供写入、Inspector 条目、场景存储或还原默认值。需要这些能力时使用 @Export。未标记的普通字段仍按原规则处理。调试器自动枚举保留计算属性占位符。显式读取会执行用户 getter，同一实例的同名递归读取不会再次进入该读取器。共享场景实测见[访问器与子场景验收](../logs/development/stable-4.8-named-read/README.md)。
+
+## 跨语言调用的可变参数
+
+固定形参按位置绑定，含默认值的形参也占用位置。剩余实参既可逐个传入，也可仅传一个元素类型匹配的 Godot 打包数组。空数组对应零个元素。绑定层复制元素后再调用 Kotlin，保持调用方数组不变。方法元数据和原有标量路径保持不变。
+
+Kotlin 的 Long、Int、Double、Float 分别对应 PackedInt64Array、PackedInt32Array、PackedFloat64Array、PackedFloat32Array。String、Vector2、Vector3、Vector4 和 Color 对应同名 Packed 数组。禁止混传标量与打包数组、跨宽度转换或将 PackedByteArray 当作有符号 Byte 数组。校验失败时返回参数错误，不执行目标方法。

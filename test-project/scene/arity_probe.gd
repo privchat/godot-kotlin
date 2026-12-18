@@ -515,6 +515,9 @@ func _refuse_value(label: String, throughCall: int, call: Callable) -> void:
 # instance-level list; the two refusals prove a short call still answers too-few and a wrong-shaped *element* is
 # refused by its own index without running the body.
 func _varargs() -> void:
+	var packed_before := _probe()
+	_packed_rests()
+	_check(_delta(packed_before, _probe(), "table_hits=") == 11.0, "V", "packed tail dispatch count")
 	var before := _probe()
 	var none = store.call("arity_only_vararg")
 	_check(int(none) == 0 and typeof(none) == TYPE_INT, "V", "arity_only_vararg() answered %s, expected 0" % str(none))
@@ -692,3 +695,24 @@ func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:
 		failures += 1
 		print("ARITY_FAIL ", case, ": ", detail)
+
+
+func _packed_rests() -> void:
+	var snapshot := PackedInt64Array([2, 4])
+	var results := [
+		store.call("arity_only_vararg", PackedInt64Array([4294967297, -1])),
+		store.call("arity_debug_rest_int", PackedInt32Array([-1, 2147483647])),
+		store.call("arity_debug_rest_float", PackedFloat32Array([0.5, -2.25])),
+		store.call("arity_vararg_scale", PackedFloat64Array([1.5, 0.25])),
+		store.call("arity_required_then_vararg", "tag", PackedStringArray(["猫", "", "end"])),
+		store.call("arity_debug_rest_vector2", PackedVector2Array([Vector2.ONE])),
+		store.call("arity_debug_rest_vector3", PackedVector3Array([Vector3.ZERO, Vector3.ONE])),
+		store.call("arity_debug_rest_vector4", PackedVector4Array([Vector4.ONE])),
+		store.call("arity_debug_rest_color", PackedColorArray([Color.RED, Color.GREEN])),
+		store.call("arity_rest", 1, 2, PackedInt64Array()),
+		store.call("arity_debug_rest_mutate", 10, snapshot),
+	]
+	_check(results == [4294967296, "-1/2147483647", "0.5/-2.25", 1.75, "tag:猫,,end", 1, 2, 1, 2, "rest/1/2/", "6/16"],
+		"V", "packed values %s" % [results])
+	_check(snapshot == PackedInt64Array([2, 4]), "V", "vararg mutation escaped the callee")
+	print("ARITY_PACKED results=", results, " retained=", snapshot)
