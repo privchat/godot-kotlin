@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+2026-12-18 · [Watch 字符串拼接](../logs/development/stable-4.8-watch-sums/README.md)支持七种字符串查询的首参拼接。终端专项核对 178 个响应，远程专项覆盖英文、中文和空值，39 项英文结果与官方 .NET Expression 一致。P0-03 仍为部分对等，未覆盖 C# IDE 交互。
+
 2026-12-18 · [测试包进程回执](../logs/development/stable-4.8-launch-receipt/README.md)在本地保护模板 Debug、Release 无头导出包中与实际进程号一致。P0-11 的系统注册、超时和退出仍待独立桌面验证。
 
 2026-12-18 · [窗口验收保护](../logs/development/stable-4.8-shared-desktop/README.md)统一拒绝重复、冲突及异常退出记录。模拟验证首窗异常后停止，28 次 Swift 预检无子进程启动。P0-11、12 的原生交互与 GPU 显示仍待独立桌面。

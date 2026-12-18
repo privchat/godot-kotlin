@@ -498,6 +498,70 @@ private class WatchIndex(private val text: String, private val locals: List<Pair
     }
 }
 
+// Validate every operand before resolving the receiver. Keep captured strings in
+// positional slots: their contents must never become Expression source code.
+private fun watchStringSum(
+    masked: String, literal: String, locals: List<Pair<String, CValue>>, slots: MutableList<Int>,
+): String? {
+    if (masked.length != literal.length || masked.length > 256) return null
+    val result = StringBuilder()
+    var index = 0
+    var depth = 0
+    var operands = 0
+    var needValue = true
+    while (index < masked.length) {
+        val ch = masked[index]
+        if (ch.isWhitespace()) {
+            index++
+            continue
+        }
+        if (needValue && ch == '(') {
+            if (++depth > 16) return null
+            index++
+            continue
+        }
+        if (!needValue) {
+            when (ch) {
+                ')' -> if (--depth < 0) return null
+                '+' -> {
+                    needValue = true
+                    result.append('+')
+                }
+                else -> return null
+            }
+            index++
+            continue
+        }
+        if (++operands > 16) return null
+        val start = index
+        if (ch == '\'' || ch == '"') {
+            val closing = masked.indexOf(ch, start + 1)
+            if (closing < 0) return null
+            index = closing + 1
+            result.append(literal.substring(start, index))
+        } else {
+            if (ch == '$') index++
+            while (index < masked.length && (masked[index].isLetterOrDigit() || masked[index] == '_')) index++
+            val name = masked.substring(start, index)
+            val slot = when {
+                debuggerExpressionPositions.matches(name) -> name.drop(1).toIntOrNull() ?: return null
+                watchIdentifier.matches(name) -> locals.indexOfFirst { it.first == name }
+                else -> return null
+            }
+            when (val local = locals.getOrNull(slot)?.second) {
+                is CValue.Text -> if (local.isDebuggerPlaceholder) return null
+                is CValue.Copy -> if (variantTypeOf(local.source) != GDEXTENSION_VARIANT_TYPE_STRING) return null
+                else -> return null
+            }
+            slots.add(slot)
+            result.append('$').append(slots.size)
+        }
+        needValue = false
+    }
+    // String addition is associative. Removing grouping keeps evaluation shallow.
+    return result.toString().takeIf { !needValue && depth == 0 && operands > 0 }
+}
+
 private fun safeWatchPath(expression: String, locals: List<Pair<String, CValue>>): WatchPath? {
     val code = debuggerExpressionCode(expression)
     val parts = code.split("?.")
@@ -517,13 +581,15 @@ private fun safeWatchPath(expression: String, locals: List<Pair<String, CValue>>
         if (args.size !in arity) return null
         var index = start + raw.indexOf('(') + 1
         val slots = mutableListOf<Int>()
-        val values = args.map { masked ->
+        val values = args.mapIndexed { argument, masked ->
             val literal = expression.substring(index, index + masked.length).trim()
             index += masked.length + 1
             val token = masked.trim()
             when {
                 watchQuoted.matches(token) -> literal
                 watchInteger.matches(token) && token.toLongOrNull() != null -> literal
+                argument == 0 && method !in setOf("substr", "left", "right") && token.any { it in "+()" } ->
+                    watchStringSum(token, literal, locals, slots) ?: return null
                 token.any { it in "+-*/%()" } -> (WatchIndex(token, locals).read() ?: return null).toString()
                 else -> {
                     val slot = when {

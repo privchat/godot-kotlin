@@ -53,7 +53,23 @@ ARITHMETIC = [
 ]
 
 
-def groups(*, arithmetic=False):
+STRING_SUMS = [
+    ('p note?.find("lo" + "cal")', "0"),
+    ('p note?.rfind("n" + ("o" + "te"), times + 2)', "6"),
+    ('p note?.rfind("n" + ("o" + "te"), times + 5)', "-1"),
+    ('p note?.findn("L" + "O")', "0"),
+    ('p note?.rfindn("N" + "OTE")', "6"),
+    ('p note?.begins_with("" + note)', "true"),
+    ('p note?.ends_with($1 + "")', "true"),
+    ('p note?.contains(note + note)', "false"),
+    ('p note?.find("?,+" + "?.")', "-1"),
+    ("p note?.find('c' + 'al-')", "2"),
+    ('p note?.find("\\"" + ",")', "-1"),
+    ('p note?.find("甲" + "乙")', "-1"),
+]
+
+
+def groups(*, arithmetic=False, sums=False):
     result = [list(group) for group in GROUPS]
     result[0] += [
         ("p transferAccessor?.substr(0, missing)", ""),
@@ -85,6 +101,24 @@ def groups(*, arithmetic=False):
             ("p note?.left(times + debug_bump())", ""),
             ("p hits", "0"),
         ]
+    if sums:
+        for invalid in ['"x" + transferAccessor', '"x" + debug_bump()', '"x" + self', '"x" + $999',
+                        '"x" + 3', '"x" +', '"x" + ()', '("a" + "b"', '"a" + "b")', '"a" + "b" "c"',
+                        '"a" + ("b").to_upper()', '"a" + "b" * 2', '"x" + ' + '(' * 17 + '"y"' + ')' * 17,
+                        '+'.join(['"x"'] * 17), '"x"' + ' ' * 251 + '+"x"']:
+            result[0].insert(-1, (f"p transferAccessor?.find({invalid})", ""))
+        result[-1] += STRING_SUMS + [
+            ('p note?.find("a" + times)', ""),
+            ('p note?.contains("a" + $2)', ""),
+            ('p note?.contains("a" + missing)', ""),
+            ('p note?.contains("a" + debug_bump())', ""),
+            ('p note?.find("no" + "te", times / 0)', ""),
+            ('p note?.find(' + '+'.join(['""'] * 15 + ['"note"']) + ')', "6"),
+            ('p note?.find("n" + ' + '(' * 16 + '"ote"' + ')' * 16 + ')', "6"),
+            ('p note?.find("n"' + ' ' * 247 + '+"ote")', "6"),
+            ('p null?.contains(note + "")', "<null>"),
+            ('p hits', "0"),
+        ]
     return result
 
 
@@ -93,4 +127,4 @@ if __name__ == "__main__":
     parser.add_argument("--workspace", type=Path, default=ROOT)
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
-    verify(args.workspace.resolve(), args.log, groups(arithmetic=True))
+    verify(args.workspace.resolve(), args.log, groups(arithmetic=True, sums=True))

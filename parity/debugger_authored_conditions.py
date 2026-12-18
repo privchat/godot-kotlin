@@ -8808,7 +8808,7 @@ def engine_call_fixed_unsigned_collections(source):
     }, [(frame, {"xs": case[3]}) for frame, case in zip(frames, cases, strict=True)]
 
 
-def remote_string_watches(source):
+def remote_string_watches(source, *, sums=False):
     function = "kotlin_condition_sites"
     body = method_lines(source, function)
     live = next(i for i, line in body if line.strip() == "total += text.length")
@@ -8834,6 +8834,13 @@ def remote_string_watches(source):
                                    "丙丁", -1, False, -1, -1, -1, -1, "戊己", "甲乙丙丁戊己庚辛壬癸", "甲",
                                    "甲乙丙丁戊", "庚辛壬癸", "壬癸", "甲乙丙", "壬癸", "庚辛壬癸", -1, "甲乙丙"]),
     ]
+    if sums:
+        from debugger_string_watches import STRING_SUMS
+        queries.extend(q.removeprefix("p ").replace("?.", ".", 1).replace("$1", "text")
+                       .replace("times", "n").replace("note.", "text.", 1).replace("+ note", "+ text")
+                       .replace("(note +", "(text +") for q, _ in STRING_SUMS)
+        samples[0][2].extend([0, 6, -1, 0, 6, True, True, False, -1, 2, -1, -1])
+        samples[2][2].extend([-1, -1, -1, -1, -1, True, True, False, -1, -1, -1, 0])
     evaluations, stops = [], []
     for text, result, answers in samples:
         if text is not None:
@@ -8882,6 +8889,7 @@ DIRECT_METHOD_CASES = {
 
 CASES = {
     "remote-string-watches": remote_string_watches,
+    "remote-string-sums": lambda source: remote_string_watches(source, sums=True),
     **DIRECT_METHOD_CASES,
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,

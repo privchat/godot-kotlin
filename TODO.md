@@ -2,7 +2,41 @@
 
 更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**还剩 13 项，其中 7 项有本地开发缺口，4 项待独立桌面验收，2 项待发布权限。** 本次推进了 P0-01、P0-02 的部分场景，两个工作流仍未关闭。下方按整项统计，测试用例数不代表完成百分比。
+**还剩 13 项，其中 7 项有本地开发缺口，4 项待独立桌面验收，2 项待发布权限。** 本轮 P0-03 已支持七种字符串查询的拼接实参，断点、单步和线程求值仍有缺口。[复验记录](logs/development/stable-4.8-watch-sums/README.md)。下方按整项统计，测试用例数不代表完成百分比。
+
+**P0 工作流分组**（按开发影响排序）
+
+| 数量 | 范围 | 下一步 |
+|---|---|---|
+| 7 | P0-01 至 07 · 本地功能 | 先补调试断点、复杂容器和虚方法，再核对导航、跨语言行为和 Git |
+| 4 | P0-09 至 12 · 交互和图形 | 独立桌面验证原生窗口、外部调试器及 GPU 实际显示 |
+| 2 | P0-13 至 14 · 发布 | 补齐签名、公证凭据和远端 CI 认证 |
+
+## 第一组 · 本地开发缺口
+
+按游戏开发影响排序。每项先复现差异，修复后用同一输入核对 Kotlin 与 C#。关闭子项时将证据移入能力文档，保留仍有差异的条件。
+
+- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[字符串索引整数运算](logs/development/stable-4.8-watch-index/README.md)和[三类主线程实例的选帧与显式调用](logs/development/stable-4.8-evaluator-owners/README.md)基础上补工作线程的远程成员求值与生命周期验证、调用中途卸载脚本的拒绝路径、字符串拼接以外的非整数复合实参、混合类型运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
+- [ ] **P0-04 · 容器、Inspector 与方法边界**。在[共享子资源六种打包数组互载](logs/development/stable-4.8-packed-graph/README.md)基础上，继续补 Kotlin 直接声明的更深层混合容器写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
+- [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
+- [ ] **P0-01 · 源码索引与编辑缓冲区**。补齐模板中尚未覆盖的扩展表达式与跨行替换。未知 ScriptEditorBase 子类的拒绝路径待可构造的标签入口验证。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
+- [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
+- [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。[Inspector 菜单还原与重载已复验](logs/development/stable-4.8-accessor-menu/README.md)。保留 title 编辑器默认值及运行时还原查询差异，[场景释放和信号重连已复验](logs/development/stable-4.8-lifetime-transfer/README.md)，[300 帧自然观察](logs/development/stable-4.8-natural-lifetime/README.md)已完成，继续验证反射参数名、提示与连接记录差异及长时自然回收。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
+- [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)
+
+## 第二组 · 环境与引擎入口
+
+- [ ] **P0-09 · 实际窗口悬停**。按[备用接收方及坐标校验](logs/development/stable-4.8-route-guard/README.md)、[18 种原生投递及独立失焦对照](logs/development/stable-4.8-window-control/README.md)、[最新双档复验](logs/development/stable-4.8-evaluator-owners/README.md)和[双档包内 14 种接收区图像](logs/development/stable-4.8-packed-pixels/README.md)在原生窗口复验接收区像素、目标变化及捕获释放。用[静止指针裁剪反例](logs/development/stable-4.8-clip-repick/README.md)核对原生弹窗释放、解除裁剪后的命中。按[嵌入窗口与双档包内证据](logs/development/stable-4.8-embedded-drop/README.md)使用[双窗口像素与投递驱动](logs/development/stable-4.8-window-drop/README.md)在 macOS 原生窗口之间复验[布局移动、忽略与恢复命中](logs/development/stable-4.8-drag-layout/README.md)、裁剪、拒收、替代目标以及释放前隐藏或移走窗口。在独立图形会话用[第二版启动保护构建](logs/development/stable-4.8-passive-v2/README.md)重跑[裁剪提示 12 组](logs/development/stable-4.8-clip-hover/README.md)，确认注册及弹窗期间均不激活，再复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
+- [ ] **P0-10 · VS Code 与 CodeLLDB**。在独立图形环境附着开发签名进程，核对选进程、源码映射、断点、继续和恢复。[条件](docs/ACCEPTANCE_HISTORY.md#p0-10)
+- [ ] **P0-11 · 原生界面与应用窗口**。独立桌面复验[监控记录冲突或异常退出时不再启动后续窗口](logs/development/stable-4.8-shared-desktop/README.md)，实测[前台或指针变化即停止](logs/development/stable-4.8-desktop-stop/README.md)，核对[双档进程回执](logs/development/stable-4.8-launch-receipt/README.md)与系统注册 PID，验证延迟注册、回执缺失时保留未确认实例及已确认实例退出。按[窗口观察与清理预检](logs/development/stable-4.8-watch-guard/README.md)在独立登录会话复验激活、超时、已有实例和竞争注册，确认不干扰其他窗口。在独立桌面用实体键盘复验[分发中关闭按钮和父面板](logs/development/stable-4.8-shortcut-rapid/README.md)及[独立作用域关闭](logs/development/stable-4.8-shortcut-scoped/README.md)，区分官方版与可选补丁。在独立桌面复验[第三窗口接收、返回及尺寸恢复的 14 帧画面与落点](logs/development/stable-4.8-route-pixels/README.md)，核对失焦及[关闭拖动源](logs/development/stable-4.8-source-exit/README.md)后能否重新拖动。继续验证系统窗口快速关闭、鼠标、多点触控和系统对话框。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
+- [ ] **P0-12 · GPU 与视频输出**。补齐归一化纹理官方双档原生窗口对照。在官方原生窗口复验[18 种整数纹理](logs/development/stable-4.8-integer-mips/README.md)的数组层、体纹理、异步末级及逐级快照。按[106 项纹理与子进程监控](logs/development/stable-4.8-window-106/README.md)及[8 对传输和 12 份快照](logs/development/stable-4.8-window-pairs/README.md)补齐原生窗口及 LaunchServices 双档实跑，分别保留官方版与保护构建结果。在官方窗口核对 [BC1–BC7 分级读回](logs/development/stable-4.8-bc/README.md)的数组层、更新和末级块。在官方窗口复验[十种新增格式](logs/development/stable-4.8-metal-formats/README.md)的逐级读回，并复验[六种浮点三维纹理](logs/development/stable-4.8-volume/README.md)的窗口输出。按[深度轴读回](logs/development/stable-4.8-depth/README.md)在官方窗口复核宽高提前缩至 1 的体纹理和立方体对照。按[同设备六轮交替读回](logs/development/stable-4.8-metal-reuse/README.md)在官方窗口核对两语言释放后 12 份快照。按[双语离屏对照](logs/development/stable-4.8-metal-pair/README.md)在官方窗口复核原始异步读回的 8 组反例，并用 Kotlin 与 C# 复验 [257×129 末级及三次同步检查](logs/development/stable-4.8-metal-sync-tail/README.md)。跨物理 GPU、Vulkan 附件和真机 XR 待验。[临时 MoltenVK](logs/development/stable-4.8-vulkan-local/README.md)可用，但未提供 FSR 或 FDM 附件，需换支持设备。在具备独立图形会话的官方版本复验纹理清空、异步读回和设备释放，按[无窗口反例](logs/development/stable-4.8-headless-metal/README.md)逐项检查非方形 mip 和退出日志。按[双档离屏基准](logs/development/stable-4.8-metal-packed-pairs/README.md)核对官方窗口下生产者退出后的跨队列纹理和再次绘制，并对比[设备关闭后的两份快照](logs/development/stable-4.8-queue-snapshots/README.md)。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
+
+## 第三组 · 待执行的验收与发布
+
+- [ ] **P0-13 · 签名、公证与最终产物**。取得 Developer ID Application 证书、私钥和有效公证配置，再核对双档签名、公证、校验值和安装运行。[预检](logs/development/stable-4.8-normalized-packed/preflight.txt)
+- [ ] **P0-14 · Apple Silicon 远端 CI**。[本机 gh 未通过认证](logs/development/stable-4.8-normalized-packed/preflight.txt)，取得私有仓库 Actions 读取授权后核对候选提交、运行编号、十步退出码、服务端摘要和包内产物。SSH 推送与[本机双档检查](logs/development/stable-4.8-ci-exports/README.md)不能证明远端通过。
+
+## 验收基线与历史记录
 
 2026-12-18 · [索引预算与 GPU 复验](logs/development/stable-4.8-index-budgets/README.md)。官方 CodeEdit 源码回归 9 组 66 项，导航 9 组 15 项。256000 个 UTF-16 单元或 8 个未保存依赖时命中 Int，超过限制拒绝，恢复后重新命中。文件和字节预算截断时未误跳 Any。Debug 修正构建 Metal 与 MoltenVK 离屏双语合计 848 条通过，原生窗口仍待验。
 
@@ -21,14 +55,6 @@
 - `fb9f7100b` [整数纹理逐级读回](logs/development/stable-4.8-integer-mips/README.md)新增 18 种格式，离屏双档 288 项通过。
 
 [持久信号跨语言场景互载](logs/development/stable-4.8-signal-transfer/README.md)四条路径均通过，含退出时延迟事件隔离。[调试器及双档复验](logs/development/stable-4.8-evaluator-owners/README.md)通过。主线程 Node、Object、RefCounted 的 72 项求值结果和类型与官方 .NET 一致，Debug、Release 各通过 65 个场景，双后端离屏核对 112 张图像。P0-03 仍缺工作线程和调用中卸载验证，P0-09、12 仍缺原生窗口实测。
-
-**P0 工作流分组**（按开发影响排序）
-
-| 数量 | 范围 | 下一步 |
-|---|---|---|
-| 7 | P0-01 至 07 · 本地功能 | 先补调试断点、复杂容器和虚方法，再核对导航、跨语言行为和 Git |
-| 4 | P0-09 至 12 · 交互和图形 | 独立桌面验证原生窗口、外部调试器及 GPU 实际显示 |
-| 2 | P0-13 至 14 · 发布 | 补齐签名、公证凭据和远端 CI 认证 |
 
 **12 月 18 日验收进度**　以下为待办的验收基线，已通过的子项不再单列为任务。
 
@@ -49,27 +75,3 @@
 现有 13 个未关闭工作流。前 7 项包含代码缺口或行为差异，另 4 项需要特定设备、图形会话或上游支持，最后 2 项是发行验收。编号用于追溯，数量不代表工作量或完成百分比。
 
 - [按模块查能力](docs/COMPLETED_CAPABILITIES.md) · [逐项验收记录](docs/ACCEPTANCE_HISTORY.md) · [对标矩阵](docs/CSHARP_PARITY_MATRIX.md) · [规格](docs/SPEC.md)
-
-## 第一组 · 本地开发缺口
-
-按游戏开发影响排序。每项先复现差异，修复后用同一输入核对 Kotlin 与 C#。关闭子项时将证据移入能力文档，保留仍有差异的条件。
-
-- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[字符串索引整数运算](logs/development/stable-4.8-watch-index/README.md)和[三类主线程实例的选帧与显式调用](logs/development/stable-4.8-evaluator-owners/README.md)基础上补工作线程的远程成员求值与生命周期验证、调用中途卸载脚本的拒绝路径、非整数复合实参、混合类型运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
-- [ ] **P0-04 · 容器、Inspector 与方法边界**。在[共享子资源六种打包数组互载](logs/development/stable-4.8-packed-graph/README.md)基础上，继续补 Kotlin 直接声明的更深层混合容器写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
-- [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
-- [ ] **P0-01 · 源码索引与编辑缓冲区**。补齐模板中尚未覆盖的扩展表达式与跨行替换。未知 ScriptEditorBase 子类的拒绝路径待可构造的标签入口验证。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
-- [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
-- [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。[Inspector 菜单还原与重载已复验](logs/development/stable-4.8-accessor-menu/README.md)。保留 title 编辑器默认值及运行时还原查询差异，[场景释放和信号重连已复验](logs/development/stable-4.8-lifetime-transfer/README.md)，[300 帧自然观察](logs/development/stable-4.8-natural-lifetime/README.md)已完成，继续验证反射参数名、提示与连接记录差异及长时自然回收。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
-- [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)
-
-## 第二组 · 环境与引擎入口
-
-- [ ] **P0-09 · 实际窗口悬停**。按[备用接收方及坐标校验](logs/development/stable-4.8-route-guard/README.md)、[18 种原生投递及独立失焦对照](logs/development/stable-4.8-window-control/README.md)、[最新双档复验](logs/development/stable-4.8-evaluator-owners/README.md)和[双档包内 14 种接收区图像](logs/development/stable-4.8-packed-pixels/README.md)在原生窗口复验接收区像素、目标变化及捕获释放。用[静止指针裁剪反例](logs/development/stable-4.8-clip-repick/README.md)核对原生弹窗释放、解除裁剪后的命中。按[嵌入窗口与双档包内证据](logs/development/stable-4.8-embedded-drop/README.md)使用[双窗口像素与投递驱动](logs/development/stable-4.8-window-drop/README.md)在 macOS 原生窗口之间复验[布局移动、忽略与恢复命中](logs/development/stable-4.8-drag-layout/README.md)、裁剪、拒收、替代目标以及释放前隐藏或移走窗口。在独立图形会话用[第二版启动保护构建](logs/development/stable-4.8-passive-v2/README.md)重跑[裁剪提示 12 组](logs/development/stable-4.8-clip-hover/README.md)，确认注册及弹窗期间均不激活，再复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
-- [ ] **P0-10 · VS Code 与 CodeLLDB**。在独立图形环境附着开发签名进程，核对选进程、源码映射、断点、继续和恢复。[条件](docs/ACCEPTANCE_HISTORY.md#p0-10)
-- [ ] **P0-11 · 原生界面与应用窗口**。独立桌面复验[监控记录冲突或异常退出时不再启动后续窗口](logs/development/stable-4.8-shared-desktop/README.md)，实测[前台或指针变化即停止](logs/development/stable-4.8-desktop-stop/README.md)，核对[双档进程回执](logs/development/stable-4.8-launch-receipt/README.md)与系统注册 PID，验证延迟注册、回执缺失时保留未确认实例及已确认实例退出。按[窗口观察与清理预检](logs/development/stable-4.8-watch-guard/README.md)在独立登录会话复验激活、超时、已有实例和竞争注册，确认不干扰其他窗口。在独立桌面用实体键盘复验[分发中关闭按钮和父面板](logs/development/stable-4.8-shortcut-rapid/README.md)及[独立作用域关闭](logs/development/stable-4.8-shortcut-scoped/README.md)，区分官方版与可选补丁。在独立桌面复验[第三窗口接收、返回及尺寸恢复的 14 帧画面与落点](logs/development/stable-4.8-route-pixels/README.md)，核对失焦及[关闭拖动源](logs/development/stable-4.8-source-exit/README.md)后能否重新拖动。继续验证系统窗口快速关闭、鼠标、多点触控和系统对话框。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
-- [ ] **P0-12 · GPU 与视频输出**。补齐归一化纹理官方双档原生窗口对照。在官方原生窗口复验[18 种整数纹理](logs/development/stable-4.8-integer-mips/README.md)的数组层、体纹理、异步末级及逐级快照。按[106 项纹理与子进程监控](logs/development/stable-4.8-window-106/README.md)及[8 对传输和 12 份快照](logs/development/stable-4.8-window-pairs/README.md)补齐原生窗口及 LaunchServices 双档实跑，分别保留官方版与保护构建结果。在官方窗口核对 [BC1–BC7 分级读回](logs/development/stable-4.8-bc/README.md)的数组层、更新和末级块。在官方窗口复验[十种新增格式](logs/development/stable-4.8-metal-formats/README.md)的逐级读回，并复验[六种浮点三维纹理](logs/development/stable-4.8-volume/README.md)的窗口输出。按[深度轴读回](logs/development/stable-4.8-depth/README.md)在官方窗口复核宽高提前缩至 1 的体纹理和立方体对照。按[同设备六轮交替读回](logs/development/stable-4.8-metal-reuse/README.md)在官方窗口核对两语言释放后 12 份快照。按[双语离屏对照](logs/development/stable-4.8-metal-pair/README.md)在官方窗口复核原始异步读回的 8 组反例，并用 Kotlin 与 C# 复验 [257×129 末级及三次同步检查](logs/development/stable-4.8-metal-sync-tail/README.md)。跨物理 GPU、Vulkan 附件和真机 XR 待验。[临时 MoltenVK](logs/development/stable-4.8-vulkan-local/README.md)可用，但未提供 FSR 或 FDM 附件，需换支持设备。在具备独立图形会话的官方版本复验纹理清空、异步读回和设备释放，按[无窗口反例](logs/development/stable-4.8-headless-metal/README.md)逐项检查非方形 mip 和退出日志。按[双档离屏基准](logs/development/stable-4.8-metal-packed-pairs/README.md)核对官方窗口下生产者退出后的跨队列纹理和再次绘制，并对比[设备关闭后的两份快照](logs/development/stable-4.8-queue-snapshots/README.md)。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
-
-## 第三组 · 待执行的验收与发布
-
-- [ ] **P0-13 · 签名、公证与最终产物**。取得 Developer ID Application 证书、私钥和有效公证配置，再核对双档签名、公证、校验值和安装运行。[预检](logs/development/stable-4.8-normalized-packed/preflight.txt)
-- [ ] **P0-14 · Apple Silicon 远端 CI**。[本机 gh 未通过认证](logs/development/stable-4.8-normalized-packed/preflight.txt)，取得私有仓库 Actions 读取授权后核对候选提交、运行编号、十步退出码、服务端摘要和包内产物。SSH 推送与[本机双档检查](logs/development/stable-4.8-ci-exports/README.md)不能证明远端通过。
