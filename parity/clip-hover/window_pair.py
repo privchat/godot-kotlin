@@ -44,6 +44,35 @@ def expected(stock, *, layout=False, transitions=False, roundtrip=False):
             yield f"WINDOW_DROP {returned} valid=true drag=0 checks=3 dropped=payload@20,30->55,60"
 
 
+def check_embedded(text, *, stock, kotlin):
+    lines = text.splitlines()
+    state = str(stock).lower()
+    rows = [line for line in lines if line.startswith(("WINDOW_DROP", "FOCUS_CANCEL ", "ALTERNATE ", "POST "))]
+    drops = list(expected(stock, layout=True, transitions=True, roundtrip=True))
+    wanted = []
+    alternates = {
+        "overlay": "0 dropped=", "retarget": "2 dropped=payload@20,30->35,35",
+        "third": "2 dropped=payload@20,30->65,30", "roundtrip": "1 dropped=",
+        "late_third": "2 dropped=payload@20,30->65,30", "late_return": "1 dropped=",
+    }
+    for row in drops:
+        mode = row.split()[1]
+        if mode in alternates:
+            wanted.append(f"ALTERNATE {mode} drag=0 checks={alternates[mode]}")
+        wanted.append(row)
+    wanted.extend([
+        f"FOCUS_CANCEL focused=true dragging={state}",
+        "ALTERNATE focus_cancel drag=0 checks=0 dropped=",
+        f"POST dragging={state} src=drag=1 checks=0 dropped=",
+        "WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped=",
+        "WINDOW_DROP_RESULT passed=true released=true",
+    ])
+    if rows != wanted:
+        raise ValueError("Embedded drop, focus cancellation or release mismatch", rows)
+    if kotlin and not {"instance_create=45", "instance_free=45", "instances_alive=0"} <= set(text.split()):
+        raise ValueError("Embedded Control lifetime mismatch")
+
+
 if __name__ == "__main__":
     if os.environ.get("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
         raise SystemExit("Dedicated graphical session required. No engine launched.")

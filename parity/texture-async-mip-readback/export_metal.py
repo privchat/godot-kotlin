@@ -4,6 +4,7 @@ import re
 import shlex
 import json
 import os
+from itertools import product
 from pathlib import Path
 import shutil
 import runpy
@@ -225,14 +226,16 @@ def main():
             folder = ROOT / "parity/clip-hover"
             sys.path.insert(0, str(folder))
             from virtual_rows import check_drag_rows
-            probe = (folder / "virtual_drag.gd").read_text()
-            probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
-            probe = re.sub(r"\b(root|process_frame|quit)\b", r"get_tree().\1", probe)
-            (scene / "virtual_drag.gd").write_text(probe)
+            from window_pair import check_embedded
             pending = '\tif "--pending"'
-            driver = driver.replace(pending, '\tif "--clip-drag" in OS.get_cmdline_user_args():\n'
-                                    '\t\tadd_child(preload("res://scene/virtual_drag.gd").new())\n'
-                                    '\t\treturn\n' + pending)
+            for case, filename in (("clip", "virtual_drag.gd"), ("window", "window_drag.gd")):
+                probe = (folder / filename).read_text()
+                probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
+                probe = re.sub(r"\b(root|process_frame|quit)\b", r"get_tree().\1", probe)
+                (scene / filename).write_text(probe)
+                driver = driver.replace(pending, f'\tif "--{case}-drag" in OS.get_cmdline_user_args():\n'
+                                        f'\t\tadd_child(preload("res://scene/{filename}").new())\n'
+                                        '\t\treturn\n' + pending)
         (scene / "simulator_acceptance.gd").write_text(driver)
         cfg = project / "project.godot"
         cfg.write_text(cfg.read_text().replace("[application]", "[application]\nrun/flush_stdout_on_print=true"))
@@ -259,10 +262,10 @@ def main():
             if not entry["passed"]:
                 raise ValueError(entry)
             if args.clip_drag:
-                for mode in ("safe", "separate"):
-                    name = f"{variant}-clip-{mode}"
+                for case, mode in product(("clip", "window"), ("safe", "separate")):
+                    name = f"{variant}-{case}-{mode}"
                     code, text = run([dev.product_executable(app), "--headless", "--render-thread", mode,
-                                      "--", "--clip-drag"], logs / (name + ".log"),
+                                      "--", f"--{case}-drag"], logs / (name + ".log"),
                                      env=dict(env, DYLD_PRINT_LIBRARIES="1",
                                               GODOT_KOTLIN_HEADLESS_METAL=str(int(backend == "metal")),
                                               GODOT_KOTLIN_HEADLESS_VULKAN=str(int(backend == "vulkan"))))
@@ -270,7 +273,10 @@ def main():
                     if (code or "OFFSCREEN display=headless rd=true" not in text
                             or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
                         raise ValueError(name)
-                    check_drag_rows(text, stock=False, kotlin=True, layout=True)
+                    if case == "window":
+                        check_embedded(text, stock=False, kotlin=True)
+                    else:
+                        check_drag_rows(text, stock=False, kotlin=True, layout=True)
                     print(name, "passed")
             for case in ("disabled", "safe", "separate", "pending-safe", "pending-separate"):
                 mode = case.removeprefix("pending-")

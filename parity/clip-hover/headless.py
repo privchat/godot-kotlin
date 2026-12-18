@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256
 from run import ROWS
 from virtual_rows import check_drag_rows
-from window_pair import expected as window_rows
+from window_pair import check_embedded
 
 
 def main(build, app, logs, *, virtual_only=False, window_only=False):
@@ -59,9 +59,7 @@ def main(build, app, logs, *, virtual_only=False, window_only=False):
                         if p.returncode or "ERROR:" in p.stdout or "leaked" in p.stdout:
                             raise ValueError(name)
                         if window_only:
-                            rows = [row for row in p.stdout.splitlines() if row.startswith("WINDOW_DROP")]
-                            if rows != [*window_rows(variant == "stock", layout=True, transitions=True, roundtrip=True), "WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped=", "WINDOW_DROP_RESULT passed=true released=true"]:
-                                raise ValueError(name)
+                            check_embedded(p.stdout, stock=variant == "stock", kotlin=lang == "kotlin")
                         else:
                             check_drag_rows(p.stdout, variant == "stock", lang == "kotlin", layout=True)
                         print(name, "reproduced" if variant == "stock" else "passed")

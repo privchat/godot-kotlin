@@ -6,7 +6,7 @@
 
 | 范围 | 已核实 | 尚未关闭 |
 |---|---|---|
-| [双后端包内对照](logs/development/stable-4.8-paired-export/README.md) | 修正模板双档 8 组各 55 行与 C# 一致，240 条拖放路径通过 | 官方系统窗口及安装后交互待验 |
+| [双后端包内对照](logs/development/stable-4.8-focus-packed/README.md) | 修正模板双档 8 组各 55 行与 C# 一致，152 项嵌入窗口及 240 条拖放路径通过 | 官方系统窗口及安装后交互待验 |
 | [BC1–BC7 压缩纹理](logs/development/stable-4.8-bc/README.md) | 新增 14 种格式，Metal 与 MoltenVK 双档离屏共 368 项通过 | 官方窗口仍需复验 |
 | [三维纹理与逐分量对照](logs/development/stable-4.8-depth/README.md) | Metal 和 MoltenVK 离屏 8 组共 256 个用例通过。向量、颜色 26 个分量在官方双语与 Kotlin 双档按位一致 | 官方窗口、跨物理 GPU 待验 |
 | [可变参数与拒绝检查](logs/development/stable-4.8-packed-rest/README.md) | 九种打包数组、七种错误输入和恢复调用通过。Debug、Release 各通过 65 个包内场景 | 默认参数省略与反射差异见 P0-07 |
