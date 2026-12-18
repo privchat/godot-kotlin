@@ -183,6 +183,9 @@ func _template_chain(tail: String) -> bool:
 		return false
 	var shape := ""
 	var stack := ""
+	var strings: Array[String] = []
+	var arities: Array[int] = []
+	var arity := 1
 	var quote := ""
 	var block := 0
 	var i := 0
@@ -197,15 +200,26 @@ func _template_chain(tail: String) -> bool:
 			elif c == "\n" and stack.is_empty():
 				shape += c
 			continue
-		# A template expression temporarily suspends its enclosing string.
-		# Never consume a raw string delimiter belonging to the outer template.
-		if tail.substr(i - 1, 3) == '"""':
-			return false
+		# Save both delimiter and interpolation arity across nested expressions.
 		if not quote.is_empty():
-			if quote == '"' and pair == "${":
-				stack += "$"
-				quote = ""
-				i += 1
+			if quote != "'" and c == "$":
+				var start := i - 1
+				while i < tail.length() and tail[i] == "$":
+					i += 1
+				if i - start >= arity and i < tail.length() and tail[i] == "{":
+					strings.append(quote)
+					arities.append(arity)
+					stack += "$"
+					quote = ""
+					i += 1
+				continue
+			if quote.length() == 3:
+				if c == '"':
+					var start := i - 1
+					while i < tail.length() and tail[i] == '"':
+						i += 1
+					if i - start >= 3:
+						quote = ""
 				continue
 			if c == "\n":
 				return false
@@ -238,7 +252,8 @@ func _template_chain(tail: String) -> bool:
 			stack += {"(": ")", "[": "]", "{": "}"}[c]
 		elif c in [")", "]", "}"]:
 			if c == "}" and stack.ends_with("$"):
-				quote = '"'
+				quote = strings.pop_back()
+				arity = arities.pop_back()
 			elif not stack.ends_with(c):
 				return false
 			stack = stack.left(-1)
@@ -246,6 +261,15 @@ func _template_chain(tail: String) -> bool:
 			shape += c
 		elif c == '"' or c == "'":
 			quote = c
+			arity = 1
+			if c == '"':
+				var prefix := i - 2
+				while prefix >= 0 and tail[prefix] == "$":
+					prefix -= 1
+				arity = maxi(1, i - 2 - prefix)
+				if tail.substr(i - 1, 3) == '"""':
+					quote = '"""'
+					i += 2
 		elif c == ";" or c == "`":
 			return false
 	if block or not stack.is_empty() or not quote.is_empty():

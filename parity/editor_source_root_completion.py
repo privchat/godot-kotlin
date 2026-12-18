@@ -15,7 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
-    "script-tail": {"indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
+    "script-tail": {"raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
     "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "placement", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
@@ -407,8 +407,12 @@ func _script_tail(editor: CodeEdit, results: Dictionary) -> void:
 		plugin._template_reset()
 		editor.deselect()
 		await _frames(3)
-	for action in ["indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed"]:
+	for action in ["raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed"]:
 		var fragment := {
+			"raw": 'Old\n    .map { \"\"\"line ) } /*\n${format(\"\"\"${it.name}\"\"\")}\nend\"\"\" }',
+			"multi_raw": 'Old\n    .format($$\"\"\"literal ${\n$nested ${it}\"\"\")',
+			"raw_open": 'Old\n    .map { \"\"\"missing\nend }',
+			"raw_scope": 'Old\n    .map { \"\"\"x\"\"\" }}\"\"\" trailing ${next',
 			"indexed": "Old\n    .map { it.name }",
 			"lambda": "Old\n    ?.mapIndexed(1) { i, item ->\n        item.map { it[i] }\n    }\n    .suffix",
 			"interpolate": 'Old\n    .map { "${format("${it.name}", list[0])}" }',
@@ -430,7 +434,7 @@ func _script_tail(editor: CodeEdit, results: Dictionary) -> void:
 		editor.select(2, prefix.get_slice("\n", 2).length(), last, finish)
 		await _frames(3)
 		plugin._template_complete(true)
-		if action in ["broken", "unclosed", "escape_scope", "open_string"]:
+		if action in ["raw_open", "raw_scope", "broken", "unclosed", "escape_scope", "open_string"]:
 			results[action] = plugin._template_editor == null and editor.get_selected_text() == fragment and editor.text == source
 		else:
 			results[action] = false
