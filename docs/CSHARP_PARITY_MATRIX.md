@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+2026-12-18 · [嵌套模板跨文件导航](../logs/development/stable-4.8-template-dependencies/README.md)官方无头编辑器六组通过，双美元插值中的别名调用正确选择 Int 和 Any，等长替换实参依赖后拒绝旧结果。未注册文件仅验证只读预览。
+
 2026-12-18 · [窗口监控](../logs/development/stable-4.8-desktop-stop/README.md)修复 GPU 与应用包对前台或指针变化的误判。四条模拟失败已修正，28 次预检未启动子程序。P0-11 真实桌面中止与清理仍待验。
 
 2026-12-18 · [窗口与应用包纹理检查](../logs/development/stable-4.8-window-106/README.md)扩展至 106 项。修正 Metal 和 MoltenVK 离屏双语合计 848 项通过，原始 Metal 另核 424 项含已知反例。真实窗口待验。

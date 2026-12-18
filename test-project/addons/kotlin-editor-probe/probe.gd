@@ -17678,6 +17678,13 @@ func _async_navigation_gate() -> void:
 			dependency_original = FileAccess.get_file_as_string(dependency)
 			target_declaration = "fun asyncTarget(value: Int): Int = 17"
 			source_row = 3
+		var lookup_symbol := "asyncTarget"
+		if case.begins_with("dependency-template-"):
+			lookup_symbol = "chosen"
+			source = "package test.project\nimport async.boundary.asyncTarget as chosen\nimport async.boundary.asyncDependency as argument\n"
+			source += 'fun inspect() = $$"""🌊 ${chosen(value = argument())} $${"nested ${chosen(value = argument())}"}"""\n'
+			if case == "dependency-template-any":
+				target_declaration = "fun asyncTarget(value: Any): Int = 29"
 		if overload_case:
 			source = "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget(7)\n"
 			target_declaration = "fun asyncTarget(value: Any): Int = 17"
@@ -17687,7 +17694,14 @@ func _async_navigation_gate() -> void:
 		if case == "repath-tab":
 			editor.tag_saved_version()
 		editor.set_caret_line(0, false)
-		editor.symbol_lookup.emit("asyncTarget", source_row, editor.get_line(source_row).find("asyncTarget") + 1)
+		var source_line := editor.get_line(source_row)
+		if case.begins_with("dependency-template-"):
+			_check(source_line.find(lookup_symbol) != source_line.rfind(lookup_symbol), "missing literal control")
+			editor.symbol_lookup.emit(lookup_symbol, source_row, source_line.find(lookup_symbol) + 1)
+			var literal_started := await _until_ms(func(): return FileAccess.file_exists(gate + ".started"), 700)
+			_check(not literal_started, "multi-dollar literal incorrectly started a lookup")
+			print("KOTLIN_ASYNC_LITERAL started=", literal_started)
+		editor.symbol_lookup.emit(lookup_symbol, source_row, source_line.rfind(lookup_symbol) + 1)
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
 		_check(ready, "real compiler did not reach the answer gate")
 		if case == "shutdown":
@@ -17731,7 +17745,7 @@ func _async_navigation_gate() -> void:
 				file.close()
 				_check(DirAccess.rename_absolute(ProjectSettings.globalize_path(replacement), ProjectSettings.globalize_path(target)) == OK,
 					"could not atomically replace the indexed source")
-			elif case in ["dependency-replace", "dependency-workspace-replace"]:
+			elif case in ["dependency-replace", "dependency-workspace-replace", "dependency-template-replace"]:
 				var replacement := dependency + ".replacement"
 				var file := FileAccess.open(replacement, FileAccess.WRITE)
 				file.store_string("package async.boundary\nfun asyncDependency(): Any = 7\n")
@@ -17810,7 +17824,7 @@ func _async_navigation_gate() -> void:
 					and FileAccess.get_file_as_string(target) == target_original,
 					"the stronger overload was not added after the first receipt with the selected source unchanged")
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
-			var should_arrive := case in ["control", "overload-ignored-added", "dependency-static", "dependency-workspace-static"]
+			var should_arrive := case in ["control", "overload-ignored-added", "dependency-static", "dependency-workspace-static", "dependency-template-static", "dependency-template-any"]
 			_check(arrived == should_arrive and selected == should_arrive and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
 			_check(expired == (case == "expired" or cancel_request), "source cancellation witness disagreed with the case")
@@ -17818,7 +17832,7 @@ func _async_navigation_gate() -> void:
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
 		if overload_case and FileAccess.file_exists(added_overload):
 			_check(DirAccess.remove_absolute(added_overload) == OK, "could not remove the temporary overload")
-		if case in ["dependency-replace", "dependency-workspace-replace"]:
+		if case in ["dependency-replace", "dependency-workspace-replace", "dependency-template-replace"]:
 			var file := FileAccess.open(dependency, FileAccess.WRITE)
 			file.store_string(dependency_original)
 			file.close()

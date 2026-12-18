@@ -36,7 +36,8 @@ AUTHORED_TARGET_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER
                          MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE, EXTENSION_PROPERTY_CASE,
                          MEMBER_CALL_RECEIVER_CASE, INVALID_CALL_INPUT_CASE)
 COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *AUTHORED_TARGET_CASES)
-CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
+TEMPLATE_DEPENDENCIES = ("dependency-template-static", "dependency-template-any", "dependency-template-replace")
+CASES = ("control", *TEMPLATE_DEPENDENCIES, REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
@@ -193,7 +194,8 @@ def main():
                     dependency = workspace / "Dependency.kt"
                 else:
                     dependency = indexed.with_name("Dependency.kt")
-                dependency.write_text("package async.boundary\nfun asyncDependency(): Int = 7\n")
+                value_type = "Any" if case == "dependency-template-any" else "Int"
+                dependency.write_text(f"package async.boundary\nfun asyncDependency(): {value_type} = 7\n")
                 dependency_hash = hashlib.sha256(dependency.read_bytes()).hexdigest()
             else:
                 indexed.write_text("package async.boundary\nfun asyncTarget(): Int = 17\n")
@@ -385,6 +387,15 @@ class InputSelector {
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and restored
                   and has_expected_answer)
+        if case in TEMPLATE_DEPENDENCIES:
+            stale = case == "dependency-template-replace"
+            expected_line = 0 if stale else (3 if case == "dependency-template-any" else 2)
+            expected = (["--source-stamp refused"] if stale else
+                        ["--source-stamp accepted", "--source-scope-only accepted"])
+            passed = (passed and answer.get("has_dependency_guard") is True and receipts == expected
+                      and output.splitlines().count("KOTLIN_ASYNC_LITERAL started=false") == 1
+                      and f"readonly=true unchanged=true line={expected_line}\n" in output
+                      and (not stale or "KOTLIN_ASYNC_NAVIGATION_DEPENDENCY target_unchanged=true same_size=true" in output))
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case in COMPLETE_SCOPE_CASES:
