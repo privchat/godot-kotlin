@@ -60,10 +60,10 @@ def main(build, app, logs, *, virtual_only=False, window_only=False):
                             raise ValueError(name)
                         if window_only:
                             rows = [row for row in p.stdout.splitlines() if row.startswith("WINDOW_DROP")]
-                            if rows != [*window_rows(variant == "stock"), "WINDOW_DROP_RESULT passed=true released=true"]:
+                            if rows != [*window_rows(variant == "stock", layout=True), "WINDOW_DROP_RESULT passed=true released=true"]:
                                 raise ValueError(name)
                         else:
-                            check_drag_rows(p.stdout, variant == "stock", lang == "kotlin")
+                            check_drag_rows(p.stdout, variant == "stock", lang == "kotlin", layout=True)
                         print(name, "reproduced" if variant == "stock" else "passed")
                         continue
                     baseline = case != "moving" and variant == "stock"

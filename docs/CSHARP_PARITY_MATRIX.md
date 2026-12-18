@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[Control 拖放与布局变化](../logs/development/stable-4.8-drag-layout/README.md) · Kotlin 与 C# 均复现官方版在移出命中区域、忽略鼠标或窗口缩窄后向旧目标投递。可选修正构建取消失效投递，保留自定义命中和恢复接收。双档 120 项无头验证通过，原生窗口仍待验。
+
 [三维纹理的深度轴读回](../logs/development/stable-4.8-depth/README.md) · 原始范围算法在 1×1×17 和 3×5×33 的直接异步读回出现差异，8×8×8 正常。Kotlin 逐级路径通过。修正模板在 Metal 与 MoltenVK 上共通过 72 个三维纹理用例，官方窗口待验。
 
 [可变参数与打包数组](../logs/development/stable-4.8-packed-rest/README.md) · Kotlin 支持九种同类型打包数组作为唯一可变参数。[官方 C# 同场景核对](../logs/development/stable-4.8-params/README.md)覆盖九种数组和两档 Kotlin 导出。[逐分量对照](../logs/development/stable-4.8-depth/README.md)核对了 26 个 float32 位模式与空数组。

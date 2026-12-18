@@ -260,7 +260,7 @@ def main():
                     if (code or "OFFSCREEN display=headless rd=true" not in text
                             or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
                         raise ValueError(name)
-                    check_drag_rows(text, stock=False, kotlin=True)
+                    check_drag_rows(text, stock=False, kotlin=True, layout=True)
                     print(name, "passed")
             for case in ("disabled", "safe", "separate", "pending-safe", "pending-separate"):
                 mode = case.removeprefix("pending-")

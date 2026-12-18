@@ -70,7 +70,7 @@ func _run() -> void:
 		container = view
 	container.gui_embed_subwindows = not native
 	var script := load("res://scripts/control_virtuals.kt")
-	for mode in ["normal", "clip", "restore", "reject"]:
+	for mode in ["normal", "clip", "restore", "reject", "shift", "shift_out", "ignore", "reenable"]:
 		var first := _panel(Vector2i(10, 30))
 		var second := _panel(Vector2i(240, 30))
 		var src: Control = script.new()
@@ -103,22 +103,35 @@ func _run() -> void:
 		_send(first, second, Vector2(90, 60), "drag")
 		valid = valid and first.gui_is_dragging() and second.gui_get_hovered_control() == dst
 		host.clip_contents = mode in ["clip", "restore"]
+		if mode in ["ignore", "reenable"]:
+			dst.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if mode == "shift":
+			host.position = Vector2(10, 20)
+		if mode == "shift_out":
+			host.position = Vector2(80, 0)
 		if mode == "reject":
 			dst.call("kotlin_refuse_drops")
 		await process_frame
 		await process_frame
-		if native and mode in ["normal", "clip"]:
+		if native:
 			await RenderingServer.frame_post_draw
 			var image := second.get_texture().get_image()
 			var pixel := image.get_pixel(90, 60)
-			valid = valid and (pixel.g > 0.9 and pixel.r < 0.1 if mode == "normal" else pixel.r > 0.9 and pixel.g < 0.1)
+			valid = valid and (pixel.g > 0.9 and pixel.r < 0.1 if mode not in ["clip", "restore", "shift_out"] else pixel.r > 0.9 and pixel.g < 0.1)
 			valid = valid and image.save_png(OS.get_environment("WINDOW_DROP_LOGS").path_join(mode + ".png")) == OK
 		if mode == "restore":
 			host.clip_contents = false
+		if mode == "reenable":
+			dst.mouse_filter = Control.MOUSE_FILTER_STOP
 		_send(first, second, Vector2(90, 60), "release")
-		var stale: bool = mode == "clip" and "--expect-stale" in OS.get_cmdline_user_args()
-		var checks := 1 if mode == "clip" and not stale else 2
-		var data := "payload@20,30->70,40" if mode in ["normal", "restore"] or stale else ""
+		var displaced: bool = mode in ["clip", "shift_out", "ignore"]
+		var stale: bool = displaced and "--expect-stale" in OS.get_cmdline_user_args()
+		var checks := 1 if displaced and not stale else 2
+		var data := "payload@20,30->70,40" if mode in ["normal", "restore", "reenable"] or stale else ""
+		if mode == "shift":
+			data = "payload@20,30->60,20"
+		if mode == "shift_out" and stale:
+			data = "payload@20,30->-10,40"
 		var state := str(dst.call("kotlin_drag_state"))
 		valid = valid and not first.gui_is_dragging() and src.call("kotlin_drag_state") == "drag=1 checks=0 dropped="
 		valid = valid and state == "drag=0 checks=%d dropped=%s" % [checks, data]

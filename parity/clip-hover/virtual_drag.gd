@@ -35,9 +35,9 @@ func _window(view: SubViewport, origin: Vector2i) -> Window:
 	return panel
 
 func _series(script: Resource, embedded: bool) -> void:
-	var modes := ["normal", "clipped", "restore", "refuse", "replace", "move"]
+	var modes := ["normal", "clipped", "restore", "refuse", "replace", "move", "shift", "ignore", "scale", "ignore_now", "reenable", "shrink", "shift_out"]
 	if embedded:
-		modes.append_array(["hide_window", "move_window"])
+		modes.append_array(["hide_window", "move_window", "shift_window", "shrink_window"])
 	for mode in modes:
 		var view := SubViewport.new()
 		view.size = Vector2i(480, 260)
@@ -85,7 +85,21 @@ func _series(script: Resource, embedded: bool) -> void:
 			(to_view as Window).hide()
 		elif mode == "move_window":
 			(to_view as Window).position = Vector2i(250, 40)
-		elif mode != "normal" and mode != "refuse":
+		elif mode == "shift_window":
+			(to_view as Window).position += Vector2i(10, 20)
+		elif mode == "shift":
+			host.position += Vector2(10, 20)
+		elif mode == "shift_out":
+			host.position += Vector2(0, 80)
+		elif mode == "shrink":
+			receiver.size = Vector2(70, 100)
+		elif mode == "shrink_window":
+			(to_view as Window).size = Vector2i(180, 240)
+		elif mode in ["ignore", "reenable"]:
+			receiver.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		elif mode == "scale":
+			receiver.scale = Vector2(2, 0.5)
+		elif mode not in ["normal", "refuse", "ignore_now"]:
 			host.clip_contents = true
 		other.visible = mode == "replace" or mode == "move"
 		await process_frame
@@ -95,6 +109,17 @@ func _series(script: Resource, embedded: bool) -> void:
 		if mode == "move_window":
 			var window := to_view as Window
 			ready = ready and window.position == Vector2i(250, 40) and not Rect2(window.position, window.size).has_point(end)
+		if mode == "shrink":
+			# _has_point still claims 100x100 even though the local x exceeds the new size.
+			ready = ready and receiver.size == Vector2(70, 100)
+		if mode == "shift_window":
+			ready = ready and (to_view as Window).position == Vector2i(310, 60)
+		if mode == "ignore_now":
+			receiver.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if mode == "reenable":
+			receiver.mouse_filter = Control.MOUSE_FILTER_STOP
+		if mode == "shrink_window":
+			ready = ready and (to_view as Window).size == Vector2i(180, 240)
 		if mode == "restore":
 			host.clip_contents = false
 		if mode == "move":
