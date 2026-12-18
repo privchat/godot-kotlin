@@ -6,6 +6,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import csharp_reference as ref
+from composed import exercise, verify_composed
+from verify import verify
 
 
 def run(out):
@@ -37,7 +39,7 @@ def run(out):
         (out / (lang + ".gd")).write_text(translate("kotlin", lang, (HERE / "transfer.gd").read_text()))
     def invoke(lang, action, path, case):
         code, text, _ = ref.run([engines[lang], "--headless", "--path", projects[lang], "--quit-after", "100",
-                                "--script", out / (lang + ".gd"), "--", action, path, case],
+                                "--script", out / (lang + ".gd"), "--", action, path, case, HERE / "checked_int32.gd"],
                                path.with_suffix("." + action + ".log"), env=ref.dotnet_env(), timeout=60)
         print(path.stem, action, code, ref.prefixed(text, "TRANSFER"))
     def preflight(path, rules=HERE / "rules.json"):
@@ -65,8 +67,16 @@ def run(out):
     missing = out / "missing.tscn"
     missing.write_text(normal.replace("lives = 7", ""))
     preflight(missing)
-    from verify import verify
+
+    def load_scene(lang, path):
+        code, text, _ = ref.run([engines[lang], "--headless", "--path", projects[lang], "--quit-after", "100",
+                                 "--script", HERE / "composed.gd", "--", path],
+                                path.with_suffix(".branches.log"), env=ref.dotnet_env(), timeout=60)
+        print(path.stem, code, ref.prefixed(text, "COMPOSED"))
+
+    exercise(out, preflight, load_scene)
     verify(out)
+    verify_composed(out)
     validate()
 
 

@@ -1,5 +1,5 @@
 extends SceneTree
-# Inspect explicitly serialized values of a trusted, flat scene before instantiate().
+# Inspect explicitly serialized values of a trusted scene before instantiate().
 # Every configured field must have a serialized override.
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -16,21 +16,9 @@ func _initialize() -> void:
 	if scene == null:
 		quit(2)
 		return
-	var state := scene.get_state()
 	var hits := {}
 	var errors := PackedStringArray()
-	for i in state.get_node_count():
-		var path := str(state.get_node_path(i)).trim_prefix("./")
-		if state.get_node_instance(i) != null or state.get_node_instance_placeholder(i) != "":
-			errors.append(path + " nested_or_inherited")
-		if not rules.has(path):
-			continue
-		hits[path] = {}
-		for j in state.get_node_property_count(i):
-			var key := str(state.get_node_property_name(i, j))
-			if rules[path].has(key):
-				hits[path][key] = true
-				_check(path + "." + key, state.get_node_property_value(i, j), rules[path][key], errors)
+	_visit(scene.get_state(), ".", rules, hits, errors, {})
 	for path in rules:
 		if not hits.has(path):
 			errors.append(path + " missing_node")
@@ -43,6 +31,35 @@ func _initialize() -> void:
 		print("PREFLIGHT_FAIL ", message)
 	print("PREFLIGHT_RESULT nodes=", hits.size(), " failures=", errors.size())
 	quit(0 if errors.is_empty() else 1)
+
+# A root instance is the inherited base. Visit it once, before the derived
+# overrides. A reused PackedScene is independent at each sibling path.
+func _visit(state: SceneState, prefix: String, rules: Dictionary, hits: Dictionary,
+		errors: PackedStringArray, active: Dictionary) -> void:
+	if active.has(state) or active.size() >= 128:
+		errors.append(prefix + " recursive_or_too_deep")
+		return
+	active[state] = true
+	for i in state.get_node_count():
+		var local := str(state.get_node_path(i)).trim_prefix("./")
+		var path := prefix if local == "." else (local if prefix == "." else prefix.path_join(local))
+		if state.is_node_instance_placeholder(i):
+			errors.append(path + " unresolved_placeholder")
+			continue
+		var child := state.get_node_instance(i)
+		if child != null:
+			_visit(child.get_state(), path, rules, hits, errors, active)
+		if not rules.has(path):
+			continue
+		if not hits.has(path):
+			hits[path] = {}
+		for j in state.get_node_property_count(i):
+			var key := str(state.get_node_property_name(i, j))
+			if rules[path].has(key):
+				hits[path][key] = true
+				# Invalid base writes can reach a setter even if later overwritten.
+				_check(path + "." + key, state.get_node_property_value(i, j), rules[path][key], errors)
+	active.erase(state)
 
 func _valid(rules: Variant) -> bool:
 	if not rules is Dictionary or rules.is_empty():

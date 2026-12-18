@@ -19,6 +19,17 @@ func _add(parent: Node, label: String, script_path := "") -> Node2D:
 	child.owner = parent
 	return child
 
+func _checked_write(stats: Node2D) -> void:
+	var guard = load(OS.get_cmdline_user_args()[3])
+	for value in [-2147483648, 2147483647]:
+		_check(guard.try_set(stats, &"lives", value) and stats.call("kotlin_lives") == str(value), "valid int32")
+	for value in [-2147483649, 2147483648, 1 << 40, 1.5, null, true, "7"]:
+		_check(not guard.try_set(stats, &"lives", value) and stats.call("kotlin_lives") == "2147483647", "unsafe int32")
+	_check(not guard.try_set(stats, &"label", 42), "wrong type")
+	_check(not guard.try_set(stats, &"missing", 42), "unknown field")
+	_check(guard.try_set(stats, &"lives", 7) and stats.call("kotlin_lives") == "7", "recovery")
+	print("INT32_GUARD limits=2 refused=9 recovered=7")
+
 func _create(edge: bool) -> Node2D:
 	var level := Node2D.new()
 	level.name = "Level"
@@ -31,7 +42,7 @@ func _create(edge: bool) -> Node2D:
 	resource.font_size = 37
 	stats.set("label", "地图/Ω")
 	stats.set("count", 4294967301)
-	stats.set("lives", 7)
+	_checked_write(stats)
 	stats.set("stance", 2)
 	slots.set("looks", [resource, null, resource])
 	slots.set("squad", [a, null, b, a])

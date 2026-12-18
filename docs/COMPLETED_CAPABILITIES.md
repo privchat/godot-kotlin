@@ -1,6 +1,6 @@
 # Godot Kotlin 已具备能力
 
-[场景迁移预检](../parity/scene-transfer/README.md) · 官方双语 4 次保存、8 次重载与 9 次预检确认普通场景保留资源和节点别名。C# 非法枚举及非空数组中的空槽会在 Kotlin 重载时丢失，预检可提前拒绝。[证据与限制](../logs/development/stable-4.8-scene-transfer/README.md)。
+[场景迁移预检](../parity/scene-transfer/README.md) · 官方双语 4 次保存、8 次重载与 9 次预检确认普通场景保留资源和节点别名。C# 非法枚举及非空数组中的空槽会在 Kotlin 重载时丢失，预检可提前拒绝。[嵌套与继承场景](../logs/development/stable-4.8-scene-branches/README.md)按实例路径校验，另提供显式 Int32 写入保护。直接 set 的语言差异仍在。[证据与限制](../logs/development/stable-4.8-scene-transfer/README.md)。
 
 [Control 拖放与布局变化](../logs/development/stable-4.8-drag-layout/README.md) · Kotlin 与 C# 均复现官方版在移出命中区域、忽略鼠标或窗口缩窄后向旧目标投递。可选修正构建取消失效投递，保留自定义命中和恢复接收。双档 120 项无头验证通过，原生窗口仍待验。
 
