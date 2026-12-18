@@ -10,7 +10,7 @@ import tempfile
 from run import DOTNET, sha256, stage, valid_rows
 
 
-from mip_contract import verify_staged, full_mip_rows
+from mip_contract import verify_staged, full_mip_rows, verify_transfers
 
 
 def verify(text, enabled, separate=False, original=False, backend="metal", *, archived=True):
@@ -25,7 +25,7 @@ def verify(text, enabled, separate=False, original=False, backend="metal", *, ar
         raise ValueError("unexpected display or rendering device")
     rows = [s for s in lines if s.startswith("TEXTURE_MIPS ")]
     if not enabled:
-        if markers or rows or any(s.startswith(("FORMAT_", "STAGED_MIPS ", "TEXTURE_MIPS_RESULT ")) for s in lines):
+        if markers or rows or any(s.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ", "TEXTURE_MIPS_RESULT ")) for s in lines):
             raise ValueError("unexpected GPU work in control")
         return []
     if len(markers) != 1 or not markers[0].startswith(f"HEADLESS_LOCAL_{backend.upper()} device= Apple "):
@@ -80,7 +80,7 @@ def main():
         inputs = [projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib",
                   projects["csharp"] / ".godot/mono/temp/bin/Debug/CSharpReference.dll"]
         for project in projects.values():
-            inputs.extend([project / "probe.gd", project / "mips.gd", *project.glob("scripts/*.*")])
+            inputs.extend([project / "probe.gd", project / "mips.gd", project / "tail_pair.gd", *project.glob("scripts/*.*")])
         (logs / "inputs.json").write_text(json.dumps({str(f.relative_to(root)): sha256(f) for f in inputs},
                                                    indent=2, sort_keys=True) + "\n")
         results = {}
@@ -113,6 +113,7 @@ def main():
                 p.check_returncode()
                 rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend, archived=False)
                 if enabled:
+                    verify_transfers(p.stdout, not args.expect_incorrect_mips)
                     rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin")
                     if reference is None:
                         reference = rows

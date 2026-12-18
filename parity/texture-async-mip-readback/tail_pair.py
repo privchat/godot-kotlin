@@ -9,23 +9,14 @@ import tempfile
 from run import stage, KOTLIN, CSHARP, DOTNET, sha256
 
 
+from mip_contract import verify_formats, verify_reuse, verify_pair_rows
+
+
 def verify(text, fixed, backend="metal"):
-    rows = [line for line in text.splitlines() if line.startswith("PAIR ")]
-    expected = [f"PAIR {i} correct={str(fixed or i % 2 == 0).lower()} prior={str(not fixed or i % 2 == 0).lower()} closed=true"
-                for i in range(8)]
-    if rows != expected or text.count(f"HEADLESS_LOCAL_{backend.upper()} device= Apple ") != 1 or any(
+    verify_pair_rows(text, fixed)
+    if text.count(f"HEADLESS_LOCAL_{backend.upper()} device= Apple ") != 1 or any(
             token in text for token in ("ERROR:", "leaked", "falling back to")):
         raise ValueError("unexpected Metal result or engine diagnostic")
-
-
-def verify_reuse(text, fixed):
-    rows = [line for line in text.splitlines() if line.startswith("REUSE ")]
-    if rows != [f"REUSE callbacks=12 correct={12 if fixed else 6} closed=true"]:
-        raise ValueError(f"Unexpected device reuse result: {rows}")
-    return rows[0]
-
-
-from mip_contract import verify_formats
 
 
 def main(build, app, logs):

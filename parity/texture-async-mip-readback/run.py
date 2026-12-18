@@ -15,7 +15,7 @@ from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
 from macos_passive import FIXTURES, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
-from mip_contract import valid_rows, full_mip_rows
+from mip_contract import valid_rows, full_mip_rows, verify_transfers
 from passive_tooltip_matrix import require_passive_observation
 
 HERE = Path(__file__).resolve().parent
@@ -31,6 +31,7 @@ def stage(scratch, resources):
         project = projects[language] = scratch / language
         (project / "scripts").mkdir(parents=True)
         shutil.copy2(HERE / "mips.gd", project)
+        (project / "tail_pair.gd").write_text((HERE / "tail_pair.gd").read_text().replace(KOTLIN, fixture))
         shutil.copy2(SOURCE / "project.godot", project)
         (project / "probe.gd").write_text(probe.replace(KOTLIN, fixture))
     kotlin = projects["kotlin"]
@@ -111,6 +112,7 @@ def main():
                 for attempt in range(3):
                     code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
                     window = require_passive_observation(output, name)
+                    verify_transfers(output, not original)
                     traces = full_mip_rows(output, original, language == "kotlin")
                     valid = bool(code == 0 and window
                                   and f" - {renderer} - Using Device" in output

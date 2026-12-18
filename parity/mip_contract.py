@@ -80,3 +80,23 @@ def full_mip_rows(text, original, kotlin):
     elif any(line.startswith("STAGED_MIPS ") for line in lines):
         raise ValueError("Unexpected Kotlin staged output in managed comparison")
     return rows
+
+
+def verify_transfers(text, fixed):
+    verify_pair_rows(text, fixed)
+    verify_reuse(text, fixed)
+
+
+def verify_pair_rows(text, fixed):
+    rows = [line for line in text.splitlines() if line.startswith("PAIR ")]
+    expected = [f"PAIR {i} correct={str(fixed or i % 2 == 0).lower()} prior={str(not fixed or i % 2 == 0).lower()} closed=true"
+                for i in range(8)]
+    if rows != expected:
+        raise ValueError("unexpected paired transfers")
+
+
+def verify_reuse(text, fixed):
+    rows = [line for line in text.splitlines() if line.startswith("REUSE ")]
+    if rows != [f"REUSE callbacks=12 correct={12 if fixed else 6} closed=true"]:
+        raise ValueError(f"Unexpected device reuse result: {rows}")
+    return rows[0]

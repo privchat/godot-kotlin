@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[窗口与包内双纹理检查](../logs/development/stable-4.8-window-pairs/README.md) · 两个入口新增 8 对传输与同设备 12 份释放后快照。双语 Metal 离屏原始算法每组 6/12 份正确，修正后 12/12。官方窗口及安装包仍待验。
+
 [终端 Watch 字符串安全调用](../logs/development/stable-4.8-watch-arguments/README.md) · 支持 10 个带参查询和切片方法。官方终端验证 104 个响应，19 项与 .NET Expression 对照一致。双档各 65 个场景通过，[远程 Watch](../logs/development/stable-4.8-remote-watch/README.md) 在 5 次停点连续核对 44 个回复，英文 19 项与官方 .NET Expression 归档一致。远程编辑器面板与副作用保护待验。
 
 [macOS 窗口观察保护](../logs/development/stable-4.8-watch-guard/README.md) · 独立桌面声明、运行中采样、同路径实例保护已接入。Swift 5 和 6 编译及无窗口预检通过，真实窗口仍待验。

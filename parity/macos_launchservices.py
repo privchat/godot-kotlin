@@ -14,7 +14,7 @@ import time
 import zipfile
 
 from metadata_shutdown import shutdown_stats
-from mip_contract import full_mip_rows
+from mip_contract import full_mip_rows, verify_transfers
 from passive_tooltip_matrix import require_passive_observation
 from macos_passive import FIXTURES, OBSERVATION, PASSIVE, ROOT, sha256
 
@@ -148,7 +148,8 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
                  '\t_check(drag_ok, "GraphEdit connection lifecycle mismatch")\n')
     if compute:
         for folder, script in (("compute-readback", "compute"), ("compute-readback", "dual_draw"),
-                               ("texture-async-mip-readback", "mips")):
+                               ("texture-async-mip-readback", "mips"),
+                               ("texture-async-mip-readback", "tail_pair")):
             shutil.copy2(ROOT / "parity" / folder / f"{script}.gd", project / f"scene/{script}.gd")
         call += ('\tvar compute := preload("res://scene/compute.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_compute_readback.kt")\n'
@@ -161,6 +162,7 @@ def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=Fa
                  '\t_check(mips, "Async texture readback mismatch")\n'
                  '\tvar formats := preload("res://scene/mips.gd").new().run(get_tree().root, '
                  '"res://scripts/kotlin_texture_mip_readback.kt", true)\n'
+                 '\tpreload("res://scene/tail_pair.gd").run_pairs(get_tree().root)\n'
                  '\t_check(formats, "Extended texture readback mismatch")\n')
     mouse.write_text(source.replace(marker, call + marker))
 
@@ -381,6 +383,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     mip_rows = []
     if compute:
         try:
+            verify_transfers(output, True)
             mip_rows = full_mip_rows(output, original=False, kotlin=True)
         except ValueError as failure:
             (logs / f"{variant}-mips-error.log").write_text(str(failure) + "\n")
