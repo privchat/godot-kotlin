@@ -192,6 +192,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("debug", "release", "logs", "mono", "official-mono-app"):
         parser.add_argument("--" + key, required=True, type=Path)
+    parser.add_argument("--clip-drag", action="store_true", help="Exercise Control virtuals in both packaged GPU modes")
     parser.add_argument("--vulkan-icd", type=Path)
     args = parser.parse_args()
     backend = args.backend = "vulkan" if args.vulkan_icd else "metal"
@@ -209,7 +210,20 @@ def main():
         for folder, script in (("texture-async-mip-readback", "tail_pair"), ("texture-async-mip-readback", "mips"), ("compute-readback", "compute"),
                                ("compute-readback", "exit_pending"), ("compute-readback", "dual_draw")):
             shutil.copy2(ROOT / "parity" / folder / (script + ".gd"), scene)
-        (scene / "simulator_acceptance.gd").write_text(DRIVER)
+        driver = DRIVER
+        if args.clip_drag:
+            folder = ROOT / "parity/clip-hover"
+            sys.path.insert(0, str(folder))
+            from virtual_rows import expected_virtual_rows
+            probe = (folder / "virtual_drag.gd").read_text()
+            probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
+            probe = re.sub(r"\b(root|process_frame|quit)\b", r"get_tree().\1", probe)
+            (scene / "virtual_drag.gd").write_text(probe)
+            pending = '\tif "--pending"'
+            driver = driver.replace(pending, '\tif "--clip-drag" in OS.get_cmdline_user_args():\n'
+                                    '\t\tadd_child(preload("res://scene/virtual_drag.gd").new())\n'
+                                    '\t\treturn\n' + pending)
+        (scene / "simulator_acceptance.gd").write_text(driver)
         cfg = project / "project.godot"
         cfg.write_text(cfg.read_text().replace("[application]", "[application]\nrun/flush_stdout_on_print=true"))
         count = len(list((project / "scripts").glob("*.kt")))
@@ -234,6 +248,21 @@ def main():
             (logs / "products.json").write_text(json.dumps(report, indent=2) + "\n")
             if not entry["passed"]:
                 raise ValueError(entry)
+            if args.clip_drag:
+                for mode in ("safe", "separate"):
+                    name = f"{variant}-clip-{mode}"
+                    code, text = run([dev.product_executable(app), "--headless", "--render-thread", mode,
+                                      "--", "--clip-drag"], logs / (name + ".log"),
+                                     env=dict(env, DYLD_PRINT_LIBRARIES="1",
+                                              GODOT_KOTLIN_HEADLESS_METAL=str(int(backend == "metal")),
+                                              GODOT_KOTLIN_HEADLESS_VULKAN=str(int(backend == "vulkan"))))
+                    loaded_images(text, entry)
+                    rows = [line for line in text.splitlines() if line.startswith("VIRTUAL ")]
+                    if (code or rows != list(expected_virtual_rows(False)) or "OFFSCREEN display=headless rd=true" not in text
+                            or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text
+                            or not {"instance_create=18", "instance_free=18", "instances_alive=0"} <= set(text.split())):
+                        raise ValueError(name, rows)
+                    print(name, "passed")
             for case in ("disabled", "safe", "separate", "pending-safe", "pending-separate"):
                 mode = case.removeprefix("pending-")
                 key = variant + "-" + case

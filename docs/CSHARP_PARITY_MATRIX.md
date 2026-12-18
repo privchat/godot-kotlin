@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[双档拖放与 Metal](../logs/development/stable-4.8-packed-clip/README.md) · 本地修正模板两种线程模式通过 24 例包内拖放、116 项纹理检查、4 次请求在途退出与 2 次禁用设备对照。已核对包内加载 UUID，原生跨窗口与官方 GPU 窗口仍待验。
+
 [拖放虚方法](../logs/development/stable-4.8-virtual-drop/README.md) · Kotlin 与 C# 在独立 SubViewport 的六种拖放路径结果一致。官方两端均复现裁剪误投，可选修正构建拒绝过期目标并保留正常转投。核对 48 行状态及 Kotlin 实例释放。
 
 [拖动释放目标复核](../logs/development/stable-4.8-clip-drop/README.md) · 官方双语控件在裁剪后仍向旧目标投递。可选补丁拒绝三种过期投递，恢复原目标时仅投递一次。公共驱动使用嵌入视口合成输入，原生窗口仍待验。
