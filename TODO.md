@@ -2,16 +2,25 @@
 
 更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**12 月 18 日 · 最近四次更新**　剩余 13 项，整项关闭 0 项。以下结果只覆盖各自的测试范围。
+**还剩 13 项，其中 7 项有本地开发缺口，4 项待独立桌面验收，2 项待发布权限。** 本次推进了 P0-01、P0-02 的部分场景，两个工作流仍未关闭。下方按整项统计，测试用例数不代表完成百分比。
+
+**12 月 18 日 · 编辑器进展**（官方 4.8-stable 无头编辑器）
+
+- `3745c096d` [草稿窗口直接查询](logs/development/stable-4.8-helper-queries/README.md)通过 8 组 50 项，覆盖普通前缀补全、确认与撤销、文件内跳转和跨文件只读预览。光标在标识符中间时仍需支持指定替换范围。
+- `a5ce5e1b5` [混合草稿](logs/development/stable-4.8-helper-k2/README.md)允许脚本标签按未保存的项目源码补全和跳转，拒绝过期结果。
+- `eabf7d89c` [未注册源码编辑](logs/development/stable-4.8-helper-edit/README.md)已验证打开、保存、冲突拒绝与草稿恢复数据。
+- `53e220f64` [嵌套模板跨文件导航](logs/development/stable-4.8-template-dependencies/README.md)通过 6 个项目的重载选择与失效检查。
+
+**此前验收与边界**
 
 - [归一化纹理快照](logs/development/stable-4.8-normalized/README.md)新增 9 种格式。Debug 双语离屏修正构建 192 项通过，原始 Metal 算法 96 项直接异步错误复现，Kotlin 逐级快照 48 项正确。[归一化纹理双档复验](logs/development/stable-4.8-normalized-packed/README.md)官方导出各 65 场景通过。Metal 与 MoltenVK 本地离屏模板通过归一化 192 项、整数 288 项，与同后端 C# 对照一致。原生窗口仍待独立桌面。
-- `89ea290c8` [编辑器双依赖补全](logs/development/stable-4.8-dirty-pair/README.md)在官方无头编辑器通过 6 组 25 项。两个未保存标签同时改签名后，过期结果被丢弃。仍需验证未注册源码编辑和多文件导航。
+- `89ea290c8` [编辑器双依赖补全](logs/development/stable-4.8-dirty-pair/README.md)在官方无头编辑器通过 6 组 25 项。两个未保存标签同时改签名后，过期结果被丢弃。后续未注册源码编辑与导航见上方记录。
 - [原生窗口验收脚本](logs/development/stable-4.8-window-106/README.md)新增 24 项归一化纹理，合计 106 项，离屏双后端已复验，尚未在独立桌面实跑。
 - `fb9f7100b` [整数纹理逐级读回](logs/development/stable-4.8-integer-mips/README.md)新增 18 种格式，离屏双档 288 项通过。
 
 [持久信号跨语言场景互载](logs/development/stable-4.8-signal-transfer/README.md)四条路径均通过，含退出时延迟事件隔离。[调试器及双档复验](logs/development/stable-4.8-evaluator-owners/README.md)通过。主线程 Node、Object、RefCounted 的 72 项求值结果和类型与官方 .NET 一致，Debug、Release 各通过 65 个场景，双后端离屏核对 112 张图像。P0-03 仍缺工作线程和调用中卸载验证，P0-09、12 仍缺原生窗口实测。
 
-**剩余 13 个 P0 工作流**（按开发影响排序）
+**P0 工作流分组**（按开发影响排序）
 
 | 数量 | 范围 | 下一步 |
 |---|---|---|
