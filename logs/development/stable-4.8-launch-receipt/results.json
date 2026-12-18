@@ -1,0 +1,36 @@
+{
+  "debug": {
+    "signature_exit": 0,
+    "engine_uuid": "67451EDB-0B41-42F3-8F33-1030E1C0CAC6",
+    "library_uuid": "3A54EA10-6061-34DA-A818-A2335DCBBF68",
+    "built_sha256": "d5432ab13bf15e1ff78c9e14633519ddb4ad2ed4304f56d3f40a37510895111b",
+    "deployed_sha256": "d5432ab13bf15e1ff78c9e14633519ddb4ad2ed4304f56d3f40a37510895111b",
+    "product_sha256": "c0368b712e670b3a5d63f7ee46d1091ae1a2c6837fa09f3ef63b4a60ae775b99",
+    "artifact_matches": true,
+    "pck_sha256": "64dca1df0dfe7a0ca05fb3f0de8e9390cacfc138f3eebc705a9e26fdf2332711",
+    "pck_bytes": 1387080,
+    "skipped_kt_sources": 429,
+    "passed": true,
+    "export_exit": 0,
+    "child_exit": 0,
+    "child_pid": 36638,
+    "reported_pid": "36638"
+  },
+  "release": {
+    "signature_exit": 0,
+    "engine_uuid": "A4D8A56F-EC12-48F9-A3EA-4DBBC16A7BEE",
+    "library_uuid": "D0BDC7D9-1258-3EF2-81B1-31D92AD9D1E6",
+    "built_sha256": "a3d075ef29c72b4c37b2c0eaf074728769b6d40ee8ef489a1741ba15156f1cbd",
+    "deployed_sha256": "a3d075ef29c72b4c37b2c0eaf074728769b6d40ee8ef489a1741ba15156f1cbd",
+    "product_sha256": "28ae5d7e63c118c5f6c74771768fd41925497c5043fa099a5101c22b89427702",
+    "artifact_matches": true,
+    "pck_sha256": "64dca1df0dfe7a0ca05fb3f0de8e9390cacfc138f3eebc705a9e26fdf2332711",
+    "pck_bytes": 1387080,
+    "skipped_kt_sources": 429,
+    "passed": true,
+    "export_exit": 0,
+    "child_exit": 0,
+    "child_pid": 36657,
+    "reported_pid": "36657"
+  }
+}

@@ -107,6 +107,18 @@ class WindowMipTest(unittest.TestCase):
                     self.assertEqual(run.call_count, 3)
                     self.assertEqual([entry.name for entry in args.logs.iterdir()], ["before-kotlin-mobile-safe"])
 
+    def test_bundle_requires_unique_matching_ownership(self):
+        green = "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+        report = "PASSIVE_OWNERSHIP confirmed=true registered_pid=123 reported_pid=123"
+        for owner in ("", report.replace("reported_pid=123", "reported_pid=124"),
+                      report.replace("true", "false"), report + "\n" + report):
+            with self.subTest(owner=owner), tempfile.TemporaryDirectory() as tmp, \
+                 patch.object(launch, "run", return_value=(0, green + "\n" + owner)) as run:
+                base = Path(tmp)
+                with self.assertRaisesRegex(SystemExit, "ownership unconfirmed"):
+                    launch.observe_bundle("debug", base / "test.app", "watch", base / "home", base)
+                run.assert_called_once()
+
     def test_export_driver_loads_extended_formats(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)

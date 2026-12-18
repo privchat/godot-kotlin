@@ -8,13 +8,17 @@ guard CommandLine.arguments.count >= 4, let timeout = Double(CommandLine.argumen
 let launchPath = URL(fileURLWithPath: CommandLine.arguments[2]).resolvingSymlinksInPath()
 let bundleLaunch = launchPath.pathExtension == "app"
 let task = Process()
+let receiptURL = FileManager.default.temporaryDirectory.appendingPathComponent("godot-window-" + UUID().uuidString)
+let receiptKey = "GODOT_KOTLIN_LAUNCH_RECEIPT"
 let launchArguments = Array(CommandLine.arguments.dropFirst(3))
 if bundleLaunch {
     guard let separator = launchArguments.firstIndex(of: "--args") else {
         exit(64)
     }
     task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-    task.arguments = ["-g", "-n", "-W"] + Array(launchArguments[..<separator]) + [launchPath.path]
+    let options = Array(launchArguments[..<separator])
+    guard !options.contains(where: { $0.hasPrefix(receiptKey + "=") }) else { exit(64) }
+    task.arguments = ["-g", "-n", "-W", "--env", receiptKey + "=" + receiptURL.path] + options + [launchPath.path]
         + Array(launchArguments[separator...])
 } else {
     task.executableURL = launchPath
@@ -110,10 +114,26 @@ struct BundleTrace {
     private(set) var pid: pid_t?
     private(set) var ambiguous = false
 
+    private(set) var reported: pid_t?
+    var confirmed: Bool { !ambiguous && pid != nil && pid == reported }
+
+    mutating func readReceipt(_ value: String) {
+        // A partial write must never authorize a process whose PID is a prefix.
+        guard value.hasSuffix("\n") else { return }
+        guard let candidate = pid_t(value.dropLast()), candidate > 0, value == "\(candidate)\n",
+              reported == nil || reported == candidate else {
+            ambiguous = true
+            return
+        }
+        reported = candidate
+        if let pid, pid != candidate { ambiguous = true }
+    }
+
     mutating func sample(_ matches: [pid_t]) {
         if matches.count > 1 { ambiguous = true }
         guard let candidate = matches.first else { return }
         if let pid, pid != candidate { ambiguous = true }
+        if let reported, reported != candidate { ambiguous = true }
         if !ambiguous { pid = candidate }
     }
 }
@@ -156,6 +176,9 @@ var bundleWindow = false
 }
 @MainActor func observeBundles() {
     guard bundleLaunch else { return }
+    if let receipt = try? String(contentsOf: receiptURL, encoding: .utf8) {
+        bundleTrace.readReceipt(receipt)
+    }
     let matches = workspace.runningApplications.filter(matchesBundle)
     bundleTrace.sample(matches.map { $0.processIdentifier })
     guard !bundleTrace.ambiguous, let app = matches.first else { return }
@@ -186,26 +209,40 @@ do {
     exit(1)
 }
 let deadline = Date().addingTimeInterval(timeout)
-while task.isRunning && !testActivated && Date() < deadline {
-    MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication) }
-    MainActor.assumeIsolated { observeBundles() }
-    // Keep observing open -W until its child is identified. Killing just the
-    // launcher during registration could leave a window running unobserved.
-    if bundleTrace.ambiguous || (!trace.unchanged && (!bundleLaunch || launchedBundle != nil)) { break }
+while task.isRunning && !testActivated && trace.unchanged && Date() < deadline {
+    MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication); observeBundles() }
+    if bundleTrace.ambiguous { break }
     RunLoop.current.run(until: Date().addingTimeInterval(0.025))
 }
-MainActor.assumeIsolated { observeBundles() }
-let timedOut = task.isRunning && Date() >= deadline && !testActivated && !bundleTrace.ambiguous
-// Never enumerate by path to terminate apps. Retain the single observed
-// NSRunningApplication instance, and fail closed on competing registrations.
-if (testActivated || timedOut || !trace.unchanged), !bundleTrace.ambiguous,
-   let app = launchedBundle, !app.isTerminated, app.processIdentifier == bundleTrace.pid {
+MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication); observeBundles() }
+let timedOut = task.isRunning && Date() >= deadline
+let interrupted = testActivated || timedOut || !trace.unchanged
+if bundleLaunch && interrupted {
+    // A desktop change can precede registration. Keep open -W alive briefly
+    // while waiting for both the launch receipt and the registered instance.
+    let registrationDeadline = Date().addingTimeInterval(2)
+    while !bundleTrace.confirmed && !bundleTrace.ambiguous && Date() < registrationDeadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+        MainActor.assumeIsolated { observeBundles() }
+    }
+}
+var cleanupFailed = false
+if interrupted && bundleTrace.confirmed, let app = launchedBundle,
+   !app.isTerminated, app.processIdentifier == bundleTrace.pid {
     app.terminate()
     let grace = Date().addingTimeInterval(2)
     while !app.isTerminated && Date() < grace {
         RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+        MainActor.assumeIsolated { observeBundles() }
     }
-    if !app.isTerminated { app.forceTerminate() }
+    if !app.isTerminated && bundleTrace.confirmed {
+        app.forceTerminate()
+        let finalGrace = Date().addingTimeInterval(1)
+        while !app.isTerminated && Date() < finalGrace {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.025))
+        }
+    }
+    cleanupFailed = !app.isTerminated
 }
 if task.isRunning {
     task.terminate()
@@ -218,11 +255,27 @@ if task.isRunning {
     }
 }
 task.waitUntilExit()
-RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+// open -W and NSWorkspace notifications can arrive in either order. Keep the
+// activation observer installed while waiting for the retained app to settle.
+let settle = Date().addingTimeInterval(1)
+repeat {
+    RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication); observeBundles() }
+} while bundleLaunch && !bundleTrace.ambiguous && Date() < settle
+    && (!bundleTrace.confirmed || launchedBundle?.isTerminated != true)
 MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication) }
 center.removeObserver(observer)
+MainActor.assumeIsolated { observeBundles() }
+if bundleLaunch {
+    try? FileManager.default.removeItem(at: receiptURL)
+    print("PASSIVE_OWNERSHIP confirmed=\(bundleTrace.confirmed) registered_pid=\(bundleTrace.pid ?? 0) reported_pid=\(bundleTrace.reported ?? 0)")
+}
 if bundleTrace.ambiguous {
     print("PASSIVE_REFUSED ambiguous_bundle_registration child_started=true")
+    exit(1)
+}
+if bundleLaunch && (!bundleTrace.confirmed || cleanupFailed || launchedBundle?.isTerminated != true) {
+    print("PASSIVE_REFUSED bundle_exit_unconfirmed child_started=true")
     exit(1)
 }
 let pointerUnchanged = !trace.pointerChanged

@@ -1,0 +1,26 @@
+test_ambiguous_observations_abort_in_either_order (parity.test_window_mips.WindowMipTest.test_ambiguous_observations_abort_in_either_order) ... ok
+test_bundle_requires_unique_matching_ownership (parity.test_window_mips.WindowMipTest.test_bundle_requires_unique_matching_ownership) ... ok
+test_dedicated_session_before_any_variant (parity.test_window_mips.WindowMipTest.test_dedicated_session_before_any_variant) ... ok
+test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) ... ok
+test_export_driver_loads_extended_formats (parity.test_window_mips.WindowMipTest.test_export_driver_loads_extended_formats) ... ok
+test_no_native_runner_starts_on_shared_desktop (parity.test_window_mips.WindowMipTest.test_no_native_runner_starts_on_shared_desktop) ... ok
+test_rendering_device_aborts_before_second_window (parity.test_window_mips.WindowMipTest.test_rendering_device_aborts_before_second_window) ... ok
+test_watcher_failure_aborts_before_panel_dispatch (parity.test_window_mips.WindowMipTest.test_watcher_failure_aborts_before_panel_dispatch) ... ok
+test_alternating_direction (parity.test_metal_stages.MetalStageChecks.test_alternating_direction) ... ok
+test_invalid_samples (parity.test_metal_stages.MetalStageChecks.test_invalid_samples) ... ok
+test_overlapping_envelopes_without_stage_overlap (parity.test_metal_stages.MetalStageChecks.test_overlapping_envelopes_without_stage_overlap) ... ok
+test_bad_pck (parity.test_ci_exports.CIExports.test_bad_pck) ... ok
+test_failed_exit (parity.test_ci_exports.CIExports.test_failed_exit) ... ok
+test_mismatched_project (parity.test_ci_exports.CIExports.test_mismatched_project) ... ok
+test_pair (parity.test_ci_exports.CIExports.test_pair) ... ok
+test_repeated_scene (parity.test_ci_exports.CIExports.test_repeated_scene) ... ok
+test_substituted_app (parity.test_ci_exports.CIExports.test_substituted_app) ... ok
+test_unreleased_callback (parity.test_ci_exports.CIExports.test_unreleased_callback) ... ok
+test_descriptor_stays_valid_for_readers (parity.test_macos_export_isolation.ExportIsolation.test_descriptor_stays_valid_for_readers) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.215s
+
+OK
+macos export negative pass: exit 0 with an unloadable extension, caught by the log scan
+macos export negative pass: exit 0 with an unloadable extension, caught by the log scan

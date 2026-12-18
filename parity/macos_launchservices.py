@@ -112,6 +112,33 @@ MENU_TRACE = ("EXPORT_MENU baseline=true reordered=true suppressed=true opened=t
               "selected=true released=true hits=[11, 11, 11]")
 
 
+def stage_launch_receipt(project):
+    # Instrument only the private export copy. The watcher supplies a fresh path to open -n.
+    script = project / "scene/simulator_acceptance.gd"
+    text = script.read_text()
+    if text.count("func _ready() -> void:") != 1 or "func _enter_tree(" in text:
+        raise ValueError("Unexpected template startup scene")
+    script.write_text(text.replace("func _ready() -> void:", LAUNCH_RECEIPT + "func _ready() -> void:"))
+
+
+LAUNCH_RECEIPT = r"""func _enter_tree() -> void:
+	var path := OS.get_environment("GODOT_KOTLIN_LAUNCH_RECEIPT")
+	if path.is_empty():
+		return
+	if not path.is_absolute_path() or not path.get_file().begins_with("godot-window-") or FileAccess.file_exists(path):
+		push_error("Invalid LaunchServices receipt destination")
+		return
+	var receipt := FileAccess.open(path, FileAccess.WRITE)
+	if receipt == null:
+		push_error("Cannot report the LaunchServices process")
+		return
+	receipt.store_line(str(OS.get_process_id()))
+	receipt.close()
+
+
+"""
+
+
 def stage_input_probe(project, *, menu=False, gpu=False, graph=False, compute=False):
     # Only the exported qualification copy receives this optional extension.
     mouse = project / "scene/mouse_probe.gd"
@@ -258,6 +285,10 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     observation = require_passive_observation(observed, variant)
     if code:
         raise SystemExit(f"{variant}: window watcher exited {code}, stopping the entire matrix")
+    owners = [line for line in observed.splitlines() if line.lstrip().startswith("PASSIVE_OWNERSHIP")]
+    if len(owners) != 1 or not re.fullmatch(
+            r"PASSIVE_OWNERSHIP confirmed=true registered_pid=([1-9][0-9]*) reported_pid=\1", owners[0]):
+        raise SystemExit(f"{variant}: launch ownership unconfirmed, stopping the entire matrix")
     output = stdout.read_text(errors="replace") if stdout.exists() else ""
     marker = "KEY_TOOLTIP_RESULT" if shortcut else ("VIEWPORT_RESULT" if viewport else "MOUSE_RESULT")
     if rebind:
@@ -525,6 +556,7 @@ def main():
         report["template"] = make_template(template, engines)
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
+        stage_launch_receipt(project)
         if args.integrated_input:
             stage_input_probe(project, menu=args.menu_actions, gpu=args.gpu_readback, graph=args.graph_drag, compute=args.compute_readback)
         if "xr-vrs-metal" in panels:

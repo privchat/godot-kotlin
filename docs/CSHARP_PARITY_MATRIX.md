@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+2026-12-18 · [测试包进程回执](../logs/development/stable-4.8-launch-receipt/README.md)在本地保护模板 Debug、Release 无头导出包中与实际进程号一致。P0-11 的系统注册、超时和退出仍待独立桌面验证。
+
 2026-12-18 · [窗口验收保护](../logs/development/stable-4.8-shared-desktop/README.md)统一拒绝重复、冲突及异常退出记录。模拟验证首窗异常后停止，28 次 Swift 预检无子进程启动。P0-11、12 的原生交互与 GPU 显示仍待独立桌面。
 
 2026-12-18 · [索引预算与 GPU 复验](../logs/development/stable-4.8-index-budgets/README.md)。官方 CodeEdit 源码回归 9 组 66 项，导航 9 组 15 项。256000 个 UTF-16 单元或 8 个未保存依赖时命中 Int，超过限制拒绝，恢复后重新命中。文件和字节预算截断时未误跳 Any。Debug 修正构建 Metal 与 MoltenVK 离屏双语合计 848 条通过，原生窗口仍待验。
