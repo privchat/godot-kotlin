@@ -10,7 +10,7 @@ import tempfile
 from run import DOTNET, sha256, stage, valid_rows
 
 
-from mip_contract import check_readback_threads, verify_staged, full_mip_rows, verify_transfers
+from mip_contract import check_cube_faces, check_readback_threads, verify_staged, full_mip_rows, verify_transfers
 
 
 def verify(text, enabled, separate=False, original=False, backend="metal", *, archived=True):
@@ -114,6 +114,7 @@ def main():
                 p.check_returncode()
                 rows = verify(p.stdout, enabled, mode == "separate", args.expect_incorrect_mips, backend, archived=False)
                 if enabled:
+                    check_cube_faces(p.stdout)
                     check_readback_threads(p.stdout, mode, 2)
                     verify_transfers(p.stdout, not args.expect_incorrect_mips)
                     rows = full_mip_rows(p.stdout, args.expect_incorrect_mips, language == "kotlin", integers=True, normalized=True)

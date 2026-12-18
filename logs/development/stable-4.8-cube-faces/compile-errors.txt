@@ -1,0 +1,3 @@
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/scripting/LocalRenderingDevice.kt:124:45 Unresolved reference 'TEXTURE_TYPE_CUBE'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/scripting/LocalRenderingDevice.kt:125:45 Unresolved reference 'TEXTURE_TYPE_CUBE_ARRAY'.
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/tmpoil8nndc/managed/scripts/TextureMipReadbackReference.cs(117,13): error CS1674: 'Array<byte[]>': type used in a using statement must implement 'System.IDisposable'. [/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/tmpoil8nndc/managed/CSharpReference.csproj]

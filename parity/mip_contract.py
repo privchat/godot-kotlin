@@ -147,3 +147,11 @@ def check_readback_threads(text, mode, count):
     if not rounds or pending is not None:
         raise ValueError("Missing texture result for callback ownership")
     return dict(threads, readback_callbacks=3 * rounds)
+
+
+def check_cube_faces(text):
+    rows = [line for line in text.splitlines() if line.startswith("CUBE_READBACK")]
+    if rows != [f"CUBE_READBACK faces={faces} changed={faces - 6} bytes=340 passed=true"
+                for faces in (6, 12)]:
+        raise ValueError(("Cube or cube-array face isolation mismatch", rows))
+    return rows

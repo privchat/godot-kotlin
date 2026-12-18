@@ -111,6 +111,20 @@ func run(root: Window, fixture: String, extended := false, custom: Array = []) -
 	var host_id := host.get_instance_id()
 	var expected_bug := "--expect-incorrect-mips" in OS.get_cmdline_user_args()
 	var passed := true
+	if not extended:
+		for faces in [6, 12]:
+			var cube := RDTextureFormat.new()
+			cube.width = 8
+			cube.height = 8
+			cube.array_layers = faces
+			cube.mipmaps = 4
+			cube.texture_type = RenderingDevice.TEXTURE_TYPE_CUBE if faces == 6 else RenderingDevice.TEXTURE_TYPE_CUBE_ARRAY
+			cube.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+			cube.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
+			var seed := _mip_payload(Vector3i(8, 8, 1), 4, false, 17)
+			var ok: bool = host.call("cube_round", cube, RDTextureView.new(), seed)
+			print("CUBE_READBACK faces=", faces, " changed=", faces - 6, " bytes=", seed.size(), " passed=", ok)
+			passed = passed and ok
 	var cases := custom if not custom.is_empty() else (FORMATS if extended else CASES)
 	for row in cases:
 		var size: Vector3i = row[1]

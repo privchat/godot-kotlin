@@ -8,7 +8,7 @@ import re
 from verify_interactions import digest, require
 from macos_launchservices import check_bundle_receipt, bundle_output
 from macos_passive import passive_observation
-from mip_contract import check_readback_threads, full_mip_rows, verify_transfers
+from mip_contract import check_cube_faces, check_readback_threads, full_mip_rows, verify_transfers
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
@@ -18,6 +18,7 @@ EXPECTED_INSTANCES = 13 + 4 + 1 + 1
 
 
 def texture_trace(text, report, mode, original, kotlin, *, product=False):
+    check_cube_faces(text)
     threads = check_readback_threads(text, mode, 2)
     verify_transfers(text, not original)
     rows = full_mip_rows(text, original, kotlin, integers=True, normalized=True)

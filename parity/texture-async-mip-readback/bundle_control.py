@@ -10,7 +10,7 @@ import tempfile
 
 from export_metal import VARIANTS, configure_presets, dev, loaded_images, make_template, run, verify_product
 from macos_launchservices import stage_input_probe, stage_unbuffered_output
-from mip_contract import check_readback_threads, check_threads, full_mip_rows, verify_transfers
+from mip_contract import check_cube_faces, check_readback_threads, check_threads, full_mip_rows, verify_transfers
 from verify_export_compute import EXPECTED_INSTANCES
 
 
@@ -148,6 +148,7 @@ def main():
                 path.write_text(text)
                 if code != 1:
                     raise ValueError((name, code))
+                check_cube_faces(text)
                 check_readback_threads(text, mode, 2)
                 verify_control(text, mode, entry, capture=args.capture)
                 print(name, "display rejected, input and cleanup passed", flush=True)

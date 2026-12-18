@@ -46,7 +46,7 @@ class LocalRenderingDevice private constructor(
 
     /**
      * Snapshot one normalized (R/RG/RGBA, signed or unsigned 8/16-bit), integer (R/RG/RGBA, 8/16/32-bit signed or unsigned), floating-point, sRGB
-     * or BC1–BC7 layer in mip order. Call on an idle local device with
+     * or BC1–BC7 layer in mip order. A cube layer is a face (6 * cube index + face index). Call on an idle local device with
      * exclusive access. This submits the device queue and blocks until sync returns.
      * Each copy has only level zero, avoiding 4.8's async tail-mip extent calculation.
      * The source RID remains owned by the caller.
@@ -120,6 +120,9 @@ class LocalRenderingDevice private constructor(
                 else -> throw IllegalArgumentException("Unsupported staged readback format")
             }
             when (fmt.textureType) {
+                // Copy one face into a flat image. A one-layer cube is not a valid staging target.
+                RenderingDevice.TextureType.CUBE,
+                RenderingDevice.TextureType.CUBE_ARRAY,
                 RenderingDevice.TextureType.TEXTURE_TYPE_2D_ARRAY,
                 RenderingDevice.TextureType.TEXTURE_TYPE_2D -> fmt.textureType = RenderingDevice.TextureType.TEXTURE_TYPE_2D
                 RenderingDevice.TextureType.TEXTURE_TYPE_3D -> require(compressedBlockBytes == null)
@@ -157,6 +160,7 @@ class LocalRenderingDevice private constructor(
                         val extent = Vector3(w.toDouble(), h.toDouble(), d.toDouble())
                         check(rd.textureCopy(texture, stage, zero, zero, extent, i.toLong(), 0L, layer, 0L) == GodotError.OK)
                         val callback = Godot.makeCallableArgs(owner, "read-mip-$i") { args ->
+                            if (OS.getThreadCallerId() != creatingThread) return@makeCallableArgs
                             counts[i]++
                             parts[i] = args.packedByteArray(0)
                         }

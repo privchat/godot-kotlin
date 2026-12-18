@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[立方体贴图逐面读回](../logs/development/stable-4.8-cube-faces/README.md)（2026-12-19）已在 Metal、MoltenVK 离屏构建上对照 C# 同步读取与 Kotlin 暂存读取。RGBA8 六面和十二面、四级 mip、单面更新、旧快照和释放通过。官方双档导出各 65 场景通过，原生窗口和压缩立方体仍待验证。
+
 [静止指针下的拖放恢复](../logs/development/stable-4.8-restore-hit/README.md)（2026-12-19）已核对解除裁剪、重新启用接收前后的 16 帧序列。Metal、MoltenVK 编辑器和双档包离屏共 256 张图、512 份快照。官方 4.8-stable 两语言各 19 条嵌入投递一致，仍有误投和失焦残留，原生窗口待验。
 
 [本地设备异步纹理回调](../logs/development/stable-4.8-mip-owner/README.md)（2026-12-18）在修正的 4.8 离屏构建上核对 Metal、MoltenVK 的 safe 和 separate。C# 与 Kotlin 双档共 1272 轮，3816 次回调均在调用线程。官方双档导出各 65 场景通过。原生窗口、跨设备显示仍待验。

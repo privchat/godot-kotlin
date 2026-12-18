@@ -100,6 +100,56 @@ public partial class TextureMipReadbackReference : Node
 
     private static string Flag(bool value) => value ? "true" : "false";
 
+    public bool cube_round(RDTextureFormat format, RDTextureView view, byte[] seed)
+    {
+        using var formatRef = format;
+        using var viewRef = view;
+        int faces = checked((int)format.ArrayLayers);
+        if (faces != 6 && faces != 12)
+            return false;
+        var device = RenderingServer.CreateLocalRenderingDevice();
+        if (device == null)
+            return false;
+        var id = device.GetInstanceId();
+        bool released;
+        try
+        {
+            var data = new Godot.Collections.Array<byte[]>();
+            for (int face = 0; face < faces; face++)
+                data.Add(seed.Select(value => unchecked((byte)(value + face))).ToArray());
+            var texture = device.TextureCreate(format, view, data);
+            if (!texture.IsValid)
+                return false;
+            try
+            {
+                var snapshots = new List<byte[]>();
+                for (int face = 0; face < faces; face++)
+                    snapshots.Add(device.TextureGetData(texture, (uint)face));
+                var replacement = seed.Select(value => unchecked((byte)(value + 128))).ToArray();
+                int changed = faces - 6;
+                if (device.TextureUpdate(texture, (uint)changed, replacement) != Error.Ok)
+                    return false;
+                for (int face = 0; face < faces; face++)
+                {
+                    var expected = face == changed ? replacement : data[face];
+                    if (!device.TextureGetData(texture, (uint)face).AsSpan().SequenceEqual(expected) ||
+                        !snapshots[face].AsSpan().SequenceEqual(data[face]))
+                        return false;
+                }
+            }
+            finally
+            {
+                device.FreeRid(texture);
+            }
+            released = !device.TextureIsValid(texture);
+        }
+        finally
+        {
+            device.Free();
+        }
+        return released && !GodotObject.IsInstanceIdValid(id);
+    }
+
     public string tail_pair(RDTextureFormat control, RDTextureFormat target, RDTextureView view,
         byte[] previous, byte[] wanted)
     {

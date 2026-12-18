@@ -93,6 +93,38 @@ class KotlinTextureMipReadback : Node() {
         return "$result rid_freed=${!device.textureIsValid(texture)}"
     }
 
+    fun cube_round(format: RDTextureFormat, view: RDTextureView, seed: PackedByteArray): Boolean {
+        val owner = LocalRenderingDevice.create() ?: return false
+        val device = owner.device
+        val ok = owner.use { rd ->
+            val faces = format.arrayLayers.toInt()
+            if (faces != 6 && faces != 12) return@use false
+            val data = List(faces) { face -> seed.values.map { (it.toLong() + face) and 255L } }
+            val texture = rd.textureCreate(format, view, data)
+            if (!texture.isValid) return@use false
+            try {
+                for (bad in listOf(-1L, faces.toLong())) {
+                    if (runCatching { owner.readStagedMipChain(this, texture, bad) }.exceptionOrNull() !is IllegalArgumentException)
+                        return@use false
+                }
+                val snapshots = List(faces) { owner.readStagedMipChain(this, texture, it.toLong()) }
+                val changed = faces - 6
+                val replacement = seed.values.map { (it.toLong() + 128L) and 255L }
+                if (rd.textureUpdate(texture, changed.toLong(), replacement) != GodotError.OK) return@use false
+                for (face in data.indices) {
+                    val expected = if (face == changed) replacement else data[face]
+                    if (rd.textureGetData(texture, face.toLong()) != expected ||
+                        owner.readStagedMipChain(this, texture, face.toLong()).values.map(UByte::toLong) != expected ||
+                        snapshots[face].values.map(UByte::toLong) != data[face]) return@use false
+                }
+            } finally {
+                rd.freeRid(texture)
+            }
+            !rd.textureIsValid(texture)
+        }
+        return ok && !device.isAlive && !owner.close()
+    }
+
     fun tail_pair(control: RDTextureFormat, target: RDTextureFormat, view: RDTextureView,
                   previous: PackedByteArray, wanted: PackedByteArray): String {
         val owner = LocalRenderingDevice.create() ?: return "device-unavailable"
