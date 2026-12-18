@@ -1,4 +1,4 @@
-"""Render touch or graph fixtures with the optional offscreen Metal compositor."""
+"""Render mouse, touch or graph fixtures with the optional offscreen Metal compositor."""
 import argparse
 import json
 import os
@@ -9,6 +9,7 @@ import tempfile
 
 from PIL import Image
 from passive_tooltip_matrix import DOTNET, LOCK, ROOT, run, sha256, stage
+from mouse_canvas import prepare_mouse, mouse_trace
 from touch_pixels import check, PAIR, RESIZE
 from verify_interaction_matrix import expected
 
@@ -78,8 +79,9 @@ def main():
                         help="Require the original non-divisible stretch miss without the helper")
     parser.add_argument("--stock-resize", action="store_true", help="Render the original 320x160 resize control")
     parser.add_argument("--graph", action="store_true")
+    parser.add_argument("--mouse", action="store_true")
     args = parser.parse_args()
-    if sum((args.stock_resize, args.stock_control, args.graph)) > 1:
+    if sum((args.stock_resize, args.stock_control, args.graph, args.mouse)) > 1:
         parser.error("select one control at a time")
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
@@ -99,7 +101,9 @@ def main():
                    NUGET_PACKAGES=str(base / "packages"), GODOT_KOTLIN_HEADLESS_METAL="1",
                    GODOT_KOTLIN_OFFSCREEN_CANVAS="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false")
         runs = {}
-        if args.graph:
+        if args.mouse:
+            cases = [("mouse", "MOUSE_", ("drop",))]
+        elif args.graph:
             graph = runpy.run_path(str(ROOT / "parity/graph-drag-targets/run.py"))
             hover = runpy.run_path(str(ROOT / "parity/graph-connection-hover/run.py"))
             cases = [("graph-connection-hover", "GRAPH_HOVER", ("initial", "scrolled", "zoom", "moved", "removed")),
@@ -109,18 +113,23 @@ def main():
         for folder, marker, steps in cases:
             if (args.stock_control and marker != "TOUCH_PAIR") or (args.stock_resize and marker != "RESIZE_UI"):
                 continue
-            projects = prepare(base / folder, sdk, folder)
+            projects = prepare_mouse(base / folder, sdk) if args.mouse else prepare(base / folder, sdk, folder)
             if run([DOTNET, "build"], logs / (folder + "-build.log"), cwd=projects["csharp"], env=env)[0]:
                 raise RuntimeError("managed build failed")
-            trace = ([f"TOUCH_PAIR {s} drawn=true edge=true start=true drag=true finish=true" for s in steps]
-                     + ["TOUCH_PAIR_RESULT passed=true released=true"] if marker == "TOUCH_PAIR"
-                     else expected("touch", marker, steps, False))
-            if args.stock_control:
-                for i in (1, 2, 3):
-                    trace[i] = trace[i].replace("edge=true", "edge=false")
-            if args.graph:
-                trace = (hover if marker == "GRAPH_HOVER" else graph)["AFTER"] + [marker + "_RESULT passed=true released=true"]
             reference = None
+            if args.mouse:
+                trace, mode = None, "--mouse"
+            elif args.graph:
+                trace = (hover if marker == "GRAPH_HOVER" else graph)["AFTER"] + [marker + "_RESULT passed=true released=true"]
+                mode = "--graph"
+            else:
+                mode = "--expect-stale" if args.stock_control else ("--stock" if args.stock_resize else "--mapped")
+                trace = ([f"TOUCH_PAIR {s} drawn=true edge=true start=true drag=true finish=true" for s in steps]
+                         + ["TOUCH_PAIR_RESULT passed=true released=true"] if marker == "TOUCH_PAIR"
+                         else expected("touch", marker, steps, False))
+                if args.stock_control:
+                    for i in (1, 2, 3):
+                        trace[i] = trace[i].replace("edge=true", "edge=false")
             for language, engine in (("kotlin", editor), ("csharp", mono)):
                 for method in ("mobile", "forward_plus"):
                     for thread in ("safe", "separate"):
@@ -129,8 +138,12 @@ def main():
                         out.mkdir()
                         code, output, _ = run([engine, "--headless", "--rendering-method", method, "--render-thread",
                                                thread, "--path", projects[language], "--quit-after", "600",
-                                               "--script", "res://probe.gd", "--", "--graph" if args.graph else "--expect-stale" if args.stock_control else ("--stock" if args.stock_resize else "--mapped")], out / "engine.log",
-                                              env={**env, marker + "_LOGS": str(out)}, timeout=90)
+                                               "--script", "res://probe.gd", "--", mode], out / "engine.log",
+                                              env={**env, marker.rstrip("_") + "_LOGS": str(out)}, timeout=90)
+                        if args.mouse:
+                            observed = mouse_trace(out, output)
+                            if trace is None:
+                                trace = observed
                         if (code or "ERROR:" in output or "leaked" in output or "HEADLESS_LOCAL_METAL device=" not in output
                                 or output.splitlines().count("CANVAS_RENDER_MAIN=" + str(thread == "safe").lower()) != 1
                                 or "OFFSCREEN_CANVAS method= " + method not in output or LOCK["engine_commit"][:9] not in output
@@ -142,7 +155,7 @@ def main():
                             with Image.open(path) as image:
                                 if marker == "GRAPH_DRAG_TARGET":
                                     check_drag(image, step)
-                                elif not args.graph:
+                                elif not args.graph and not args.mouse:
                                     check(image, marker, step, not (args.stock_control or args.stock_resize), False)
                             frames[step] = sha256(path)
                         if marker == "GRAPH_DRAG_TARGET" and len(set(frames.values())) != 2:
