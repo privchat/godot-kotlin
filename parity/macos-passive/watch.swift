@@ -52,10 +52,16 @@ if ProcessInfo.processInfo.environment["GODOT_KOTLIN_PREFLIGHT_ONLY"] == "1" {
     print("PASSIVE_PREFLIGHT child_started=false")
     exit(0)
 }
+// Preflight never opens a window. All real launches require the operator's
+// dedicated-session declaration, including callers that predate this guard.
+guard ProcessInfo.processInfo.environment["GODOT_KOTLIN_DEDICATED_DESKTOP"] == "1" else {
+    print("PASSIVE_REFUSED dedicated_desktop_required child_started=false")
+    exit(78)
+}
 let workspace = NSWorkspace.shared
 // Wait out desktop activity before a background interaction run. Never synthesize OS input.
-let monitorDesktop = ProcessInfo.processInfo.environment["GODOT_KOTLIN_WAIT_QUIET"] == "1"
-if monitorDesktop {
+let waitForQuiet = ProcessInfo.processInfo.environment["GODOT_KOTLIN_WAIT_QUIET"] == "1"
+if waitForQuiet {
     // Longer opt-in wait for passive tests while someone is using this Mac.
     // The observation interval after launch is unchanged.
     let extended = ProcessInfo.processInfo.environment["GODOT_KOTLIN_LONG_QUIET"] == "1"
@@ -80,17 +86,51 @@ if monitorDesktop {
         }
     }
 }
-let initialPointer = CGEvent(source: nil)?.location
-let initialFront = workspace.frontmostApplication?.processIdentifier
-var pointerChanged = false
-var frontChanged = false
+struct DesktopTrace {
+    let pointer: CGPoint
+    let front: pid_t
+    private(set) var pointerChanged = false
+    private(set) var frontChanged = false
+
+    init?(pointer: CGPoint?, front: pid_t?) {
+        guard let pointer, let front, front > 0 else { return nil }
+        self.pointer = pointer
+        self.front = front
+    }
+
+    mutating func sample(pointer: CGPoint?, front: pid_t?) {
+        pointerChanged = pointerChanged || pointer != self.pointer
+        frontChanged = frontChanged || front != self.front
+    }
+}
+
+struct BundleTrace {
+    private(set) var pid: pid_t?
+    private(set) var ambiguous = false
+
+    mutating func sample(_ matches: [pid_t]) {
+        if matches.count > 1 { ambiguous = true }
+        guard let candidate = matches.first else { return }
+        if let pid, pid != candidate { ambiguous = true }
+        if !ambiguous { pid = candidate }
+    }
+}
+
+guard let initialTrace = DesktopTrace(pointer: CGEvent(source: nil)?.location,
+                               front: workspace.frontmostApplication?.processIdentifier) else {
+    print("PASSIVE_REFUSED desktop_unobservable child_started=false")
+    exit(78)
+}
+var trace = initialTrace
+var bundleTrace = BundleTrace()
+var launchedBundle: NSRunningApplication?
 var testActivated = false
 var bundleRegistered = false
 var bundleWindow = false
 @Sendable func matchesBundle(_ app: NSRunningApplication) -> Bool {
     app.bundleURL?.resolvingSymlinksInPath().path == launchPath.path
 }
-func observeBundleWindow(_ app: NSRunningApplication) {
+@MainActor func observeBundleWindow(_ app: NSRunningApplication) {
     bundleRegistered = true
     if bundleWindow { return }
     let windows = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] ?? []
@@ -99,20 +139,38 @@ func observeBundleWindow(_ app: NSRunningApplication) {
             && (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
     }
 }
-func observe(_ app: NSRunningApplication?) {
-    guard let app else { return }
-    let match = bundleLaunch ? matchesBundle(app) : (
-        (task.isRunning && app.processIdentifier == task.processIdentifier)
-            || app.executableURL?.resolvingSymlinksInPath() == launchPath
-    )
-    if match {
-        testActivated = true
+@MainActor enum Activation {
+    static func record(_ app: NSRunningApplication?) {
+        trace.sample(pointer: CGEvent(source: nil)?.location, front: app?.processIdentifier)
+        guard let app else { return }
+        let match = bundleLaunch ? matchesBundle(app) : (
+            (task.isRunning && app.processIdentifier == task.processIdentifier)
+                || app.executableURL?.resolvingSymlinksInPath() == launchPath
+        )
+        if match {
+            testActivated = true
+        }
     }
+}
+@MainActor func observeBundles() {
+    guard bundleLaunch else { return }
+    let matches = workspace.runningApplications.filter(matchesBundle)
+    bundleTrace.sample(matches.map { $0.processIdentifier })
+    guard !bundleTrace.ambiguous, let app = matches.first else { return }
+    if launchedBundle == nil { launchedBundle = app }
+    observeBundleWindow(app)
+}
+if bundleLaunch && workspace.runningApplications.contains(where: matchesBundle) {
+    print("PASSIVE_REFUSED bundle_already_running child_started=false")
+    exit(78)
 }
 let center = workspace.notificationCenter
 let observer = center.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
                                   object: nil, queue: .main) { note in
-    observe(note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
+    let active = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+    MainActor.assumeIsolated {
+        Activation.record(active)
+    }
 }
 do {
     try task.run()
@@ -122,25 +180,23 @@ do {
 }
 let deadline = Date().addingTimeInterval(timeout)
 while task.isRunning && !testActivated && Date() < deadline {
-    observe(workspace.frontmostApplication)
-    if monitorDesktop {
-        pointerChanged = pointerChanged || CGEvent(source: nil)?.location != initialPointer
-        frontChanged = frontChanged || workspace.frontmostApplication?.processIdentifier != initialFront
-    }
-    if bundleLaunch, let app = workspace.runningApplications.first(where: matchesBundle) {
-        observeBundleWindow(app)
-    }
+    MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication) }
+    MainActor.assumeIsolated { observeBundles() }
+    if bundleTrace.ambiguous { break }
     RunLoop.current.run(until: Date().addingTimeInterval(0.025))
 }
-let timedOut = task.isRunning && !testActivated
-if bundleLaunch && (testActivated || timedOut) {
-    let apps = workspace.runningApplications.filter(matchesBundle)
-    for app in apps { app.terminate() }
+MainActor.assumeIsolated { observeBundles() }
+let timedOut = task.isRunning && !testActivated && !bundleTrace.ambiguous
+// Never enumerate by path to terminate apps. Retain the single observed
+// NSRunningApplication instance, and fail closed on competing registrations.
+if (testActivated || timedOut), !bundleTrace.ambiguous,
+   let app = launchedBundle, !app.isTerminated, app.processIdentifier == bundleTrace.pid {
+    app.terminate()
     let grace = Date().addingTimeInterval(2)
-    while apps.contains(where: { !$0.isTerminated }) && Date() < grace {
+    while !app.isTerminated && Date() < grace {
         RunLoop.current.run(until: Date().addingTimeInterval(0.025))
     }
-    for app in apps where !app.isTerminated { app.forceTerminate() }
+    if !app.isTerminated { app.forceTerminate() }
 }
 if task.isRunning {
     task.terminate()
@@ -154,11 +210,14 @@ if task.isRunning {
 }
 task.waitUntilExit()
 RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-observe(workspace.frontmostApplication)
+MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication) }
 center.removeObserver(observer)
-let finalPointer = CGEvent(source: nil)?.location
-let pointerUnchanged = !pointerChanged && initialPointer != nil && initialPointer == finalPointer
-let frontUnchanged = !frontChanged && initialFront != nil && initialFront == workspace.frontmostApplication?.processIdentifier
+if bundleTrace.ambiguous {
+    print("PASSIVE_REFUSED ambiguous_bundle_registration child_started=true")
+    exit(1)
+}
+let pointerUnchanged = !trace.pointerChanged
+let frontUnchanged = !trace.frontChanged
 print("PASSIVE_OBSERVED activated=\(testActivated) front_unchanged=\(frontUnchanged) pointer_unchanged=\(pointerUnchanged) timeout=\(timedOut) child_exit=\(task.terminationStatus)")
 if bundleLaunch {
     print("PASSIVE_LAUNCHSERVICES registered=\(bundleRegistered) window=\(bundleWindow)")

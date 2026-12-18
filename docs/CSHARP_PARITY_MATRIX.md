@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[macOS 窗口观察保护](../logs/development/stable-4.8-watch-guard/README.md) · 独立桌面声明、运行中采样、同路径实例保护已接入。Swift 5 和 6 编译及无窗口预检通过，真实窗口仍待验。
+
 [纹理验收入口](../logs/development/stable-4.8-window-mips/README.md) · 原生窗口与 LaunchServices 脚本纳入 33 个扩展用例。无头双语核对 8 × 46 项及 8 组无设备对照，官方引擎解析导出测试脚本通过。窗口与安装后运行仍待验。
 
 [接收窗口变化与重新投递](../logs/development/stable-4.8-window-transition/README.md) · 双语嵌入窗口核对 96 条投递。隐藏、移走、覆盖时，官方版仍投给旧目标，可选构建取消。明确移动到新目标后两版均正确。原生窗口待验。

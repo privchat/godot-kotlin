@@ -1,0 +1,4 @@
+PASS desktop=7 registration=3
+None 78 PASSIVE_REFUSED dedicated_desktop_required child_started=false
+0 78 PASSIVE_REFUSED dedicated_desktop_required child_started=false
+true 78 PASSIVE_REFUSED dedicated_desktop_required child_started=false
