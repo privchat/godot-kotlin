@@ -192,7 +192,7 @@ Gradle 会将脚本部署到工程的 `scripts/`，并将库部署到 `addons/go
 
 ### 调试时查询字符串
 
-在断点处，若局部变量 `note` 为 `"local-note"`、`times` 为 4，终端输入 `p note?.rfind("n" + ("o" + "te"), times + 2)` 返回 6。首参拼接适用于 `find`、`rfind`、`findn`、`rfindn`、`begins_with`、`ends_with`、`contains`。只接受字符串字面量和已捕获的字符串值，混入数字会拒绝求值。[验收范围](logs/development/stable-4.8-watch-sums/README.md)
+在断点处，若局部变量 `note` 为 `"local-note"`、`times` 为 4，终端输入 `p note?.rfind("n" + ("o" + "te"), times + 2)` 返回 6。首参拼接适用于 `find`、`rfind`、`findn`、`rfindn`、`begins_with`、`ends_with`、`contains`。只接受字符串字面量和已捕获的字符串值，混入数字会拒绝求值。字符串方法的整数参数须在 Int32 范围内。实参校验失败时不会读取接收者的 getter。[验收范围](logs/development/stable-4.8-watch-sums/README.md)
 
 ## 验证与发布
 

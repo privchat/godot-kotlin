@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[Watch 实参校验](../logs/development/stable-4.8-watch-types/README.md)（4.8-stable，2026-12-18）覆盖 10 种字符串查询及截取方法，在访问接收者前拒绝类型和索引范围错误。终端核对 213 条响应，远程 39 个有效表达式与官方 .NET Expression 一致。未覆盖完整 C# IDE 调试工作流。
+
 [文本与二进制持久信号互载](../logs/development/stable-4.8-binary-signals/README.md)通过 8 条读入路径和 4 个拒绝对照。二进制跨语言依赖临时脚本映射。单整数参数名及提示一致，C# 多一条非持久连接，业务回调一致。
 
 [截图采样边界](../logs/development/stable-4.8-capture-bounds/README.md)由 4.8-stable 编辑器和两个官方模板各跑 52 项，验证无头图像采样与越界拒绝。未核验实际显示，P0-11、12 保持待验。

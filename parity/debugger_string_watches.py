@@ -69,7 +69,7 @@ STRING_SUMS = [
 ]
 
 
-def groups(*, arithmetic=False, sums=False):
+def groups(*, arithmetic=False, sums=False, typed=False):
     result = [list(group) for group in GROUPS]
     result[0] += [
         ("p transferAccessor?.substr(0, missing)", ""),
@@ -119,6 +119,20 @@ def groups(*, arithmetic=False, sums=False):
             ('p null?.contains(note + "")', "<null>"),
             ('p hits', "0"),
         ]
+    if typed:
+        for method in ("find", "findn", "rfind", "rfindn", "begins_with", "ends_with", "contains"):
+            result[0].insert(-1, (f"p transferAccessor?.{method}(42)", ""))
+            result[-1].append((f"p null?.{method}(times)", ""))
+        for index in ["2147483647", "-2147483648"]:
+            result[-1].append((f"p null?.left({index})", "<null>"))
+        result[-1].extend([("p note?.contains($1)", "true"), ("p note?.right($2)", "note")])
+        for bad in ['find(3)', 'contains(-1)', 'left("x")', 'substr(0, "4")',
+                    'find("a", "1")', 'left(2147483648)', 'right(-2147483649)',
+                    'find("x", 9223372036854775807)', 'substr(0, 1)?.find(5)']:
+            result[0].insert(-1, (f"p transferAccessor?.{bad}", ""))
+        for bad in ['find(times)', 'left(note)', 'contains($2)', 'substr(0, $1)',
+                    'find("a", note)', 'right(4294967297)', 'find(3)', 'left("1")']:
+            result[-1].append((f"p null?.{bad}", ""))
     return result
 
 
@@ -127,4 +141,4 @@ if __name__ == "__main__":
     parser.add_argument("--workspace", type=Path, default=ROOT)
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
-    verify(args.workspace.resolve(), args.log, groups(arithmetic=True, sums=True))
+    verify(args.workspace.resolve(), args.log, groups(arithmetic=True, sums=True, typed=True))

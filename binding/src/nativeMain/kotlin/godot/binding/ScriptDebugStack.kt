@@ -585,23 +585,15 @@ private fun safeWatchPath(expression: String, locals: List<Pair<String, CValue>>
             val literal = expression.substring(index, index + masked.length).trim()
             index += masked.length + 1
             val token = masked.trim()
+            // Check the complete argument contract before evaluating the receiver.
+            // Expression.parse accepts mismatched types and a null root could hide them.
+            val needle = argument == 0 && method != "substr" && method != "left" && method != "right"
             when {
-                watchQuoted.matches(token) -> literal
-                watchInteger.matches(token) && token.toLongOrNull() != null -> literal
-                argument == 0 && method !in setOf("substr", "left", "right") && token.any { it in "+()" } ->
-                    watchStringSum(token, literal, locals, slots) ?: return null
-                token.any { it in "+-*/%()" } -> (WatchIndex(token, locals).read() ?: return null).toString()
-                else -> {
-                    val slot = when {
-                        debuggerExpressionPositions.matches(token) -> token.drop(1).toIntOrNull() ?: return null
-                        watchIdentifier.matches(token) -> locals.indexOfFirst { it.first == token }
-                        else -> return null
-                    }
-                    val value = locals.getOrNull(slot)?.second ?: return null
-                    if (value.hasDebuggerPlaceholder()) return null
-                    slots.add(slot)
-                    "\$" + slots.size
-                }
+                needle && watchQuoted.matches(token) -> literal
+                needle -> watchStringSum(token, literal, locals, slots) ?: return null
+                // Preserve Int.MIN_VALUE, whose positive magnitude cannot be an index.
+                watchInteger.matches(token) -> (token.toIntOrNull() ?: return null).toString()
+                else -> (WatchIndex(token, locals).read() ?: return null).toString()
             }
         }
         WatchStep(method + values.joinToString(",", "(", ")"), slots, true)
