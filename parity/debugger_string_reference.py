@@ -54,6 +54,10 @@ def verify(out):
     queries = [q.removeprefix("p ").replace("?.", ".").replace("$2", "times") for q, _ in ARITHMETIC]
     extra = "".join("            " + json.dumps(q) + ",\n" for q in queries)
     program = REFERENCE.replace("        };", extra + "        };", 1)
+    run_reference(out, program, reference_answers() + [v for _, v in ARITHMETIC])
+
+
+def run_reference(out, program, expected):
     out.mkdir(parents=True, exist_ok=True)
     env = dotnet_env()
     with tempfile.TemporaryDirectory() as tmp:
@@ -69,7 +73,7 @@ def verify(out):
         rc, text, _ = run([engine, "--headless", "--path", root, "--quit-after", "120", "res://main.tscn"],
                           out / "reference.log", env=env, timeout=60)
         values = [s.removeprefix("WATCH_CS ") for s in text.splitlines() if s.startswith("WATCH_CS ")]
-        if rc or "4.8.stable.mono.official.6b1d9928d" not in text or "ERROR:" in text or "leaked" in text or values != reference_answers() + [v for _, v in ARITHMETIC]:
+        if rc or "4.8.stable.mono.official.6b1d9928d" not in text or "ERROR:" in text or "leaked" in text or values != expected:
             raise RuntimeError(values)
         print("Official .NET Expression matched", len(values))
 

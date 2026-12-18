@@ -756,12 +756,27 @@ internal object KotlinScriptType {
      * act — but this map is read by `kotlin_state` while a load may still be in flight, so the rule is applied
      * uniformly rather than per-field.
      */
-    fun noteInstanceCreated(ownerId: Long, state: ScriptObject) {
-        withBindingLock { instanceStates[ownerId] = state }
+    fun noteInstanceCreated(state: ScriptObject, built: GDExtensionScriptInstancePtr) {
+        withBindingLock {
+            state.debuggerInstance = built
+            instanceStates[state.instanceId] = state
+        }
     }
 
-    fun noteInstanceFreed(ownerId: Long) {
-        withBindingLock { instanceStates.remove(ownerId) }
+    fun noteInstanceFreed(state: ScriptObject) {
+        withBindingLock {
+            state.debuggerInstance = null
+            if (instanceStates[state.instanceId] === state) instanceStates.remove(state.instanceId)
+        }
+    }
+
+    fun debuggerInstance(state: ScriptObject): GDExtensionScriptInstancePtr? {
+        // Main-thread Node callbacks cannot race an engine-side owner teardown.
+        // Never lend the engine a handle for a detached frame or another incarnation.
+        if (!godot.api.Thread.isMainThread() || !NodeAccess.isClassOf(state.instanceId, "Node")) return null
+        return withBindingLock {
+            if (instanceStates[state.instanceId] === state) state.debuggerInstance else null
+        }
     }
 
     /** The Kotlin state of one owner node, if its script instance is still attached. */
@@ -1722,7 +1737,7 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
-    KotlinScriptType.noteInstanceCreated(state.instanceId, state)
+    KotlinScriptType.noteInstanceCreated(state, built)
     KotlinScriptType.count("instance_create")
     KotlinScriptType.noteCreateError(0)
     rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = built
@@ -2655,7 +2670,7 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
     val instance = ref.get()
     // Dropping the registry entry is what releases the Kotlin state object; `instances_alive` reads the
     // registry, so a detached instance disappears from the exit counters instead of lingering.
-    KotlinScriptType.noteInstanceFreed(instance.state.instanceId)
+    KotlinScriptType.noteInstanceFreed(instance.state)
     ref.dispose()
     KotlinScriptType.count("instance_free")
     // This is the half of the ownership rule that makes a Kotlin field holding a resource survivable: the

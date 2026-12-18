@@ -512,6 +512,12 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 异步跳转使用编译器读取的本地输入内容指纹验证当前磁盘视图。验证覆盖有预算的已选项目文件，出现不一致或验证超时即拒绝。[真实编辑器证据](../logs/development/beta3-navigation-dependency-fingerprints/README.md)
 
+### 远程调试的实例与栈帧
+
+Godot 4.8 的 Evaluator 用当前选中栈帧的脚本实例定位 `self`。主线程 Node 仅在所属对象仍有效且实例状态与登记表逐对象相同时返回 `script_instance_create3` 的原始返回值。引擎拥有实例，绑定只借用。释放时在锁内清空借用记录，旧回调不得删除替代实例。工作线程、普通 Object 和 RefCounted 不返回此指针。
+
+成员列表自动刷新只展示计算属性的占位符。显式求值遵循 Godot Expression 规则，可读取公开属性并触发用户代码。验收必须在两个不同的 Node 之间切换调用帧，核对实例 ID、局部变量、成员值、计算属性访问次数和重启后的清理。[面板实测](../logs/development/stable-4.8-evaluator-panel/README.md)
+
 ## 依赖与许可证
 
 引擎接入以官方 Godot 的 MIT 头文件和 API 描述为基础。引入外部代码或依赖时记录来源、版本和许可证，发布时保留适用的许可与归属声明。引擎补丁同样纳入该检查。

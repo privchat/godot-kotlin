@@ -9431,9 +9431,11 @@ def verify_editor_headless_breakpoints():
             raise RuntimeError("CodeEdit breakpoint operations changed the Kotlin source")
         if len(re.findall(r"^HEADLESS_BREAKPOINT_PLAY index=", output, re.M)) != 3:
             raise RuntimeError("headless native breakpoint fixture did not complete its three game sessions")
+        if (output.count("HEADLESS_MEMBERS play=") != 4 or output.count("HEADLESS_EVALUATOR play=") != 16):
+            raise RuntimeError("missing debugger member snapshots or Evaluator responses")
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    print("verify-editor-headless-breakpoints: passed (CodeEdit mark API, panel/remote tables, 2/1/0 stops, cleanup)")
+    print("verify-editor-headless-breakpoints: passed (CodeEdit mark API, panel/remote tables, 2/1/0 stops, 16 Evaluator responses, cleanup)")
 
 
 def verify_editor_gizmo():

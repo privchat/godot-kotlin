@@ -640,19 +640,9 @@ private fun gdVirtualDebugStackMembers(
 }
 
 /**
- * `_debug_get_stack_level_instance` answers a null `ScriptInstance *`.
- *
- * `PtrToArg<GDExtensionPtr<T>>::EncodeT` is `T *`
- * ([core/variant/native_ptr.h:104-108](file:///Users/brian/projects/MMORPG/godot/core/variant/native_ptr.h#L104)),
- * so the return slot is eight uninitialised bytes and is written explicitly rather than left to
- * [gdVirtualNoOp]. Both consumers null-check before using it
- * ([core/debugger/remote_debugger.cpp:507](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L507),
- * [:608-611](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L608)), so null costs
- * the "self" row of the variables view and the expression evaluator's base object — nothing dereferences it.
- * Answering a *real* pointer is not available to this side of the boundary: `_instance_create` hands the engine
- * a `GDExtensionScriptInstanceDataPtr` of our own and never sees the `ScriptInstanceExtension` object that wraps
- * it, and a guessed pointer would be read as an `Object *` by `get_owner()`. C# answers null as well
- * ([modules/mono/csharp_script.h:595-607](file:///Users/brian/projects/MMORPG/godot/modules/mono/csharp_script.h#L595)).
+ * Godot 4.8 remote_debugger.cpp requests the native ScriptInstance for both
+ * the self row and Expression's base object. Return only the opaque wrapper
+ * supplied by script_instance_create3, never the Kotlin userdata StableRef.
  */
 private fun gdVirtualDebugStackInstance(
     instance: GDExtensionClassInstancePtr?,
@@ -660,7 +650,11 @@ private fun gdVirtualDebugStackInstance(
     rRet: GDExtensionTypePtr?,
 ) {
     ScriptDebugStack.count("level_instance")
-    rRet?.reinterpret<LongVar>()?.pointed?.value = 0L
+    val level = intArg(args, 0)
+    val frame = if (level != null && level in 0L..Int.MAX_VALUE.toLong())
+        ScriptDebugStack.frameAt(level.toInt()) else null
+    rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value =
+        frame?.state?.let { KotlinScriptType.debuggerInstance(it) }
 }
 
 /**

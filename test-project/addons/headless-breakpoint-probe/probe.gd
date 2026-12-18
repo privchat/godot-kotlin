@@ -9,11 +9,14 @@ class Observer extends EditorDebuggerPlugin:
 	var session: EditorDebuggerSession
 	var breaks := 0
 	var continues := 0
+	var owners := []
 	var tables := []
 	var completed := []
 	func _has_capture(prefix: String) -> bool:
 		return prefix == "hbprobe"
 	func _capture(message: String, data: Array, _id: int) -> bool:
+		if message == "hbprobe:owners":
+			owners = data.duplicate()
 		if message == "hbprobe:tables":
 			tables.append(data.duplicate(true))
 		if message == "hbprobe:done":
@@ -86,6 +89,76 @@ func _marks(code: CodeEdit) -> Array:
 	result.sort()
 	return result
 
+func _results(inspector: EditorInspector) -> Array:
+	var model := inspector.get_edited_object()
+	var rows := []
+	if model:
+		for prop in model.get_property_list():
+			var key := str(prop.name)
+			if key.begins_with("Evaluated/"):
+				rows.append([key.trim_prefix("Evaluated/").uri_decode(), model.get(key)])
+	return rows
+
+func _members(debugger: Node) -> Dictionary:
+	for inspector in debugger.find_children("*", "EditorInspector", true, false):
+		var model: Object = inspector.get_edited_object()
+		if not model:
+			continue
+		var rows := {}
+		for prop in model.get_property_list():
+			var key := str(prop.name)
+			if key in ["Members/transferAccessorTrace", "Members/transferAccessor", "Members/hits", "Members/self"]:
+				rows[key.trim_prefix("Members/")] = model.get(key)
+		if not rows.is_empty():
+			return rows
+	return {}
+
+func _evaluate(debugger: Node, index: int, outer: bool, owners: Array, caller := false) -> void:
+	var panel := debugger.find_child("Evaluator", true, false)
+	if panel == null:
+		_check(false, "Evaluator unavailable")
+		return
+	var input := panel.get_child(0).get_child(0) as LineEdit
+	var inspector := panel.find_children("*", "EditorInspector", true, false).front() as EditorInspector
+	var evaluate := panel.get_child(0).get_child(2) as Button
+	var clear := panel.get_child(0).get_child(3) as Button
+	if not input or not inspector or not evaluate or not clear or not input.editable:
+		_check(false, "Evaluator unavailable at stop")
+		return
+	if outer and not caller:
+		_check(_results(inspector).is_empty(), "stale results on new run")
+	var queries := [["note.substr(0, times - 1)", "hea"], ["times * 2", 8]] if outer else [["value + 1", 5]]
+	var hits := 4 if caller else (0 if outer else 12)
+	_check(await _until(func(): return _members(debugger).get("hits") == hits and _members(debugger).has("transferAccessor"), 3000), "member rows unavailable")
+	var members := _members(debugger)
+	print("HEADLESS_MEMBERS play=", index, " outer=", outer, " rows=", JSON.stringify(members))
+	_check(members.get("transferAccessorTrace") == "" and members.get("transferAccessor") == "<computed property>", "implicit getter ran")
+	_check(members.has("self") == (index == 1), "wrong owner visibility")
+	if index == 1:
+		_check(owners.size() == 2 and owners[0] != owners[1] and members.get("self") == owners[0 if outer else 1], "wrong instance ID")
+		queries.append(["hits", hits])
+		queries.append(["self.hits + 1", hits + 1])
+		queries.append(["self.label", "breakstore" if outer else "nested"])
+	for pair in queries:
+		var n := _results(inspector).size()
+		input.text = pair[0]
+		input.text_changed.emit(input.text)
+		_check(not evaluate.disabled, "evaluate disabled")
+		if n % 2 == 0:
+			input.text_submitted.emit(input.text)
+		else:
+			evaluate.pressed.emit()
+		if not await _until(func(): return _results(inspector).size() > n, 3000):
+			_check(false, "missing %s rows=%s" % [pair[0], _results(inspector)])
+			return
+		var actual: Array = _results(inspector)[0]
+		print("HEADLESS_EVALUATOR play=", index, " outer=", outer, " result=", JSON.stringify(actual))
+		_check(actual == pair and typeof(actual[1]) == typeof(pair[1]), "wrong evaluator result")
+		_check(input.text.is_empty(), "submitted expression not cleared")
+	if not outer:
+		clear.pressed.emit()
+		_check(_results(inspector).is_empty(), "clear failed")
+
 func _play(observer: Observer, debugger: Node, index: int, expected: Array, flags: Array) -> void:
 	var base := observer.breaks
 	var done_base := observer.completed.size()
@@ -103,6 +176,17 @@ func _play(observer: Observer, debugger: Node, index: int, expected: Array, flag
 		_check(await _until(func(): return not _frames(debugger).is_empty() and _frames(debugger)[0] == top),
 			"play %d wrong remote frame %s" % [index, _frames(debugger)])
 		print("HEADLESS_BREAKPOINT_STOP play=", index, " frames=", _frames(debugger))
+		await _evaluate(debugger, index, wanted[1] == "kotlin_outer", observer.owners)
+		if wanted[1] == "kotlin_inner":
+			var switched := false
+			for tree in debugger.find_children("*", "Tree", true, false):
+				if tree.get_column_title(0) == "Stack Frames" and tree.get_root().get_child_count() == 2:
+					tree.get_root().get_child(1).select(0)
+					switched = true
+					break
+			_check(switched, "missing caller frame")
+			if switched:
+				await _evaluate(debugger, index, true, observer.owners, true)
 		var before := observer.continues
 		observer.session.send_message("continue", [])
 		_check(await _until(func(): return observer.continues > before), "resume did not leave the break")

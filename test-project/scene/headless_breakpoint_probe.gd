@@ -17,9 +17,21 @@ func _ready() -> void:
 			inner = row + 1
 	await get_tree().create_timer(0.25).timeout
 	EngineDebugger.send_message("hbprobe:tables", ["before", _table(outer, inner)])
-	var store = load(STORE).new()
-	var hook := func(value): return store.call("kotlin_inner", value)
+	var store = Node.new() if EngineDebugger.is_breakpoint(inner, STORE) else load(STORE).new()
+	var receiver = store
+	if store is Node:
+		store.set_script(load(STORE))
+		receiver = Node.new()
+		receiver.set_script(load(STORE))
+		receiver.label = "nested"
+		receiver.hits = 12
+		EngineDebugger.send_message("hbprobe:owners", [store.get_instance_id(), receiver.get_instance_id()])
+	var hook := func(value): return receiver.call("kotlin_inner", value)
 	var answer: String = store.call("kotlin_outer", "headless", 4, hook)
+	if receiver != store:
+		if receiver.hits != 16 or store.hits != 4:
+			answer = "unexpected member mutation"
+		receiver.free()
 	store.free()
 	await get_tree().create_timer(0.1).timeout
 	EngineDebugger.send_message("hbprobe:tables", ["after", _table(outer, inner)])

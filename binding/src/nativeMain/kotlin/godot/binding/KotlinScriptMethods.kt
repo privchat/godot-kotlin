@@ -625,6 +625,9 @@ private fun defaultCValue(value: PropValue): CValue = when (value) {
  * binding itself needs — identity, and the read-back channel.
  */
 internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
+    // Borrowed, never owned. Only KotlinScriptType accesses this under BindingLock.
+    internal var debuggerInstance: GDExtensionScriptInstancePtr? = null
+
     open val scriptUser: godot.scripting.GodotScript? get() = null
 
     /**
