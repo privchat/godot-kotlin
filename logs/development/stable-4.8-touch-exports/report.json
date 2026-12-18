@@ -1,0 +1,271 @@
+{
+  "tpz": "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78",
+  "template": "f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197",
+  "helper": "4f1ad155e111b1e5c341af8b98b07e75da9d519fa6dcf83ad68f42c8c78233f7",
+  "products": {
+    "debug": {
+      "signature_exit": 0,
+      "engine_uuid": "4C4C44A4-5555-3144-A140-3DE61AD1EA9A",
+      "library_uuid": "25084F26-F3C8-3E33-BE2E-6C0C86599FDF",
+      "built_sha256": "e2bfad68e6e3aa408a4e3c5706966b6b01401afe81f03a8586b58f951f789cb4",
+      "deployed_sha256": "e2bfad68e6e3aa408a4e3c5706966b6b01401afe81f03a8586b58f951f789cb4",
+      "product_sha256": "608a4d13ec364a1b03b34b807260f1985ba584bb46119e4ddbb14bdcb795f338",
+      "artifact_matches": true,
+      "pck_sha256": "b035633e296b4220e2e6e8393d2cf628d803231f5f829e1afea6ade0c8223f50",
+      "pck_bytes": 1413144,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "export_exit": 0,
+      "runs": {
+        "subviewport-touch-stock": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_pair_probe"
+          },
+          "trace": [
+            "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR both drawn=false edge=false start=true drag=true finish=true",
+            "TOUCH_PAIR right drawn=false edge=false start=true drag=true finish=true",
+            "TOUCH_PAIR bottom drawn=false edge=false start=true drag=true finish=true",
+            "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR_RESULT passed=true released=true"
+          ],
+          "log_sha256": "519112bce6b06d033c8cc00c97316082ac19f27e4d343c618970d1588b206230"
+        },
+        "subviewport-touch-mapped": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_pair_probe"
+          },
+          "trace": [
+            "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR both drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR right drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR bottom drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR_RESULT passed=true released=true"
+          ],
+          "log_sha256": "cd1936a63105834c59b9877cb95471300cc283928a17d855d218d943fdd6f466"
+        },
+        "touch-resize-stock": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI step=rotate a=8:2:drag b=5:7:drag",
+            "RESIZE_UI step=retarget a=11:7:up b=8:2:up",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "log_sha256": "ffc188bdd04064df3998087cde8c8a214d140098ded45e8818756a05f059a882"
+        },
+        "touch-resize-mapped": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI step=rotate a=8:2:drag b=5:7:drag",
+            "RESIZE_UI step=retarget a=11:7:up b=8:2:up",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "log_sha256": "0a7de96eb03fc3c30b20bac2b4bff788a74a881e12600f52b4f7602f5dc3b463"
+        }
+      }
+    },
+    "release": {
+      "signature_exit": 0,
+      "engine_uuid": "4C4C448E-5555-3144-A1F4-0347B486F7D5",
+      "library_uuid": "7F4C4043-EA71-3A00-9060-B9B1B65F9416",
+      "built_sha256": "5354e8eedd95d3986cf7bca8c08a16a3b3e188241cd86c3397fc7087d4fd0f84",
+      "deployed_sha256": "5354e8eedd95d3986cf7bca8c08a16a3b3e188241cd86c3397fc7087d4fd0f84",
+      "product_sha256": "5189599a4324816d02b77d4200ecc6ddc8ac62089cb69309b3138ee0f2cb9441",
+      "artifact_matches": true,
+      "pck_sha256": "b035633e296b4220e2e6e8393d2cf628d803231f5f829e1afea6ade0c8223f50",
+      "pck_bytes": 1413144,
+      "skipped_kt_sources": 429,
+      "passed": true,
+      "export_exit": 0,
+      "runs": {
+        "subviewport-touch-stock": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_pair_probe"
+          },
+          "trace": [
+            "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR both drawn=false edge=false start=true drag=true finish=true",
+            "TOUCH_PAIR right drawn=false edge=false start=true drag=true finish=true",
+            "TOUCH_PAIR bottom drawn=false edge=false start=true drag=true finish=true",
+            "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR_RESULT passed=true released=true"
+          ],
+          "log_sha256": "c2e57cc8f87a27f6efbc3921d1fbbda11f3fa0ac3ea3c57e249ed4b2ed833688"
+        },
+        "subviewport-touch-mapped": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_pair_probe"
+          },
+          "trace": [
+            "TOUCH_PAIR exact drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR both drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR right drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR bottom drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR unit drawn=false edge=true start=true drag=true finish=true",
+            "TOUCH_PAIR_RESULT passed=true released=true"
+          ],
+          "log_sha256": "9a0d3f2abdb9e3f36bf55f7293c4ce155ce5566520ae9d7fb6840d8b246f3761"
+        },
+        "touch-resize-stock": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI step=rotate a=8:2:drag b=5:7:drag",
+            "RESIZE_UI step=retarget a=11:7:up b=8:2:up",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "log_sha256": "1b1b8cba103215f23601969cafff1aed455fc3ee9f0719cd7d3de6dd0fa0334b"
+        },
+        "touch-resize-mapped": {
+          "exit": 0,
+          "cleanup": {
+            "arm64": true,
+            "callables_balanced": true,
+            "cleanup": {
+              "cb_held_live": 0,
+              "conn_handout_live": 0,
+              "conn_live": 0,
+              "instances_alive": 0,
+              "owned_live": 0,
+              "pending_release": 0,
+              "script_refs_held": 0
+            },
+            "failures": 0,
+            "platform": "macOS",
+            "scene": "touch_resize_probe"
+          },
+          "trace": [
+            "RESIZE_UI step=down a=1:2:down b=1:7:down",
+            "RESIZE_UI step=cross a=2:2:drag b=2:7:drag",
+            "RESIZE_UI step=cancel a=2:2:drag b=3:7:cancel",
+            "RESIZE_UI step=reuse a=4:2:up b=3:7:cancel",
+            "RESIZE_UI step=finish a=6:7:up b=3:7:cancel",
+            "RESIZE_UI step=rotate a=8:2:drag b=5:7:drag",
+            "RESIZE_UI step=retarget a=11:7:up b=8:2:up",
+            "RESIZE_UI_RESULT passed=true released=true"
+          ],
+          "log_sha256": "07874241b79a1e8b2a82962cd427dad5a19c0f55e74371c0f471d74d78381949"
+        }
+      }
+    }
+  }
+}

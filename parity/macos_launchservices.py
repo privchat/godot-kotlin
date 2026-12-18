@@ -24,11 +24,11 @@ import dev
 VARIANTS = {"debug": dev.MACOS_PRESET, "release": dev.MACOS_RELEASE_PRESET}
 
 
-def run(command, log, *, timeout=120, env=None):
+def run(command, log, *, timeout=120, env=None, cwd=None):
     with log.open("w") as output:
         output.write("$ " + shlex.join(str(arg) for arg in command) + "\n")
         output.flush()
-        result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
+        result = subprocess.run(command, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
         output.write(f"\n[exit {result.returncode}]\n")
     return result.returncode, log.read_text(errors="replace")
 
@@ -220,9 +220,9 @@ def stage_tree_probe(project, folder, name, *, media=False):
         probe = (ROOT / "parity" / folder / "probe.gd").read_text()
     probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
     probe = re.sub(r"\b(root|process_frame|create_timer|quit)\b", r"get_tree().\1", probe)
-    if media or name in ("shortcut_context_probe", "shortcut_probe", "rebind_probe", "method_callback_probe", "touch_resize_probe", "slot_roundtrip_probe"):
+    if media or name in ("shortcut_context_probe", "shortcut_probe", "rebind_probe", "method_callback_probe", "touch_resize_probe", "touch_pair_probe", "slot_roundtrip_probe"):
         stop = "get_tree().quit("
-        expected_stops = 2 if name == "shortcut_probe" else 1
+        expected_stops = 2 if name in ("shortcut_probe", "touch_pair_probe") else 1
         if stop not in probe or (not media and probe.count(stop) != expected_stops):
             raise ValueError(f"Unexpected {name} lifecycle")
         probe = probe.replace(stop, f'preload("res://scene/probe_result.gd").finish(get_tree(), "{name}", ')
