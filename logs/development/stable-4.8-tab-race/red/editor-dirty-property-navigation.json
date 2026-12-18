@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "headless": true,
+  "records": [
+    {
+      "case": "dirty",
+      "passed": false,
+      "engine_exit": 1,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty dirty=true arrived=true exact=false refused=false caller_preserved=true target_preserved=true line=43 expected=43 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty.log",
+      "sha256": "be57cb7ec91fae746ae4f1cca08a97b325b212e3f3233bf1cafe87aa50b4bbda"
+    }
+  ]
+}

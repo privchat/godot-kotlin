@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[目标标签重入保护](../logs/development/stable-4.8-tab-race/README.md)（2026-12-19）本地可选引擎补丁在未保存目标被改写后拒绝旧行 43，仅放行新行 44。无钩子宿主五组通过。未覆盖官方二进制及磁盘替换。
+
 [类型遍历与项目索引边界](../logs/development/stable-4.8-type-bound/README.md)（2026-12-19）官方无头编辑器 31 组通过。4096 个类型对象可跳转，4097 个拒绝。额外 800 个同包文件下合法别名仍命中，循环别名拒绝。打开时的并发改写待验。
 
 [泛型内部别名误跳修复](../logs/development/stable-4.8-projection-error/README.md)（2026-12-19）K2 导航拒绝嵌套 out 投影内缺失或循环的别名，保留合法投影及星投影导航。官方无头编辑器 27 组通过。

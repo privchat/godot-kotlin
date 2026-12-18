@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -126,6 +127,10 @@ func _run() -> void:
 			arrived = true
 			break
 	var actual := target.get_caret_line()
+	var race := OS.get_environment("TEST_TAB_WRITE") == "1"
+	if race:
+		expected_line += 1
+		target_text = "// concurrently edited\n" + target_text
 	var target_preserved := target.text == target_text
 	var caller_preserved := caller.text == caller_text
 	var refused := not arrived and scripts.get_current_script().resource_path == CALLER and caller.get_caret_line() == 0
@@ -206,7 +211,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", action="append", choices=CASES)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
+    parser.add_argument("--control-engine", type=Path)
+    parser.add_argument("--race-engine", type=Path, help="Instrumented local editor with TEST_TAB_WRITE hook")
     args = parser.parse_args()
+    if args.race_engine and args.control_engine:
+        parser.error("Choose one editor")
+    if args.race_engine and args.case != ["dirty"]:
+        parser.error("Race injection requires --case dirty")
     args.log_dir.mkdir(parents=True, exist_ok=True)
     records = []
     for case in args.case or CASES:
@@ -214,6 +225,8 @@ def main():
             scratch = Path(directory).resolve()
             app = scratch / "Godot.app"
             subprocess.run(["cp", "-cR", probe.ROOT / "tools/Godot.app", app], check=True)
+            if args.race_engine or args.control_engine:
+                shutil.copy2(args.race_engine or args.control_engine, app / "Contents/MacOS/Godot")
             (scratch / "_sc_").touch()
             project = scratch / "project"
             probe.prepare_analysis_project(project)
@@ -241,9 +254,13 @@ def main():
                     path = project / "scripts" / f"Noise{i}.kt"
                     path.write_text(f"package test.project\nclass Noise{i}\n")
                     saved.append(path)
+            if args.race_engine:
+                old_line = next(i for i, line in enumerate(target.read_text().splitlines(), 15)
+                                if "@Export var count:" in line)
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case
+            env["TEST_TAB_WRITE"] = "1" if args.race_engine else "0"
             if workflow in ("dirty", "saved") or case in OVERLOAD_CASES:
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
@@ -256,7 +273,10 @@ def main():
         markers = [line for line in output.splitlines() if line.startswith("KOTLIN_DIRTY_PROPERTY ")]
         unexpected = any("ERROR:" in line or "leaked at exit" in line or "Leaked instance" in line
                          for line in output.splitlines())
-        passed = (result.returncode == 0 and restored and len(markers) == 1 and not unexpected
+        passed = (output.splitlines().count("TEST_TAB_WRITE after_load") == int(bool(args.race_engine))
+                  and (not args.race_engine or [line for line in output.splitlines() if line.startswith("TAB_DECISION ")]
+                       == [f"TAB_DECISION reject {old_line}", f"TAB_DECISION open {old_line + 1}"])
+                  and result.returncode == 0 and restored and len(markers) == 1 and not unexpected
                   and "KOTLIN_DIRTY_PROPERTY_RESULT failures=0" in output)
         records.append({"case": case, "passed": passed, "engine_exit": result.returncode,
                         "disk_preserved": restored, "witness": markers,
