@@ -10,7 +10,7 @@
 |---|---|---|
 | P0-11 编辑器 | [普通标签模板补全](logs/development/stable-4.8-script-template/README.md)及[方向键、确认、取消与焦点恢复](logs/development/stable-4.8-template-keys/README.md)、[等待期间切换焦点或按 Esc 取消](logs/development/stable-4.8-template-focus/README.md)及[随滚动与缩放调整列表](logs/development/stable-4.8-template-placement/README.md)已通过无头验证 | 独立桌面菜单与实体键鼠 |
 | P0-03 调试 | [reified 下标](logs/development/stable-4.8-reified-index/README.md)两种编译失败样例修复后通过 480 个停点 | 嵌套内联单步、工作线程求值和跨语言帧排序 |
-| P0-12 GPU | [双档离屏包](logs/development/stable-4.8-touch-metal-products/README.md)32 次共 192 帧通过。[双语离屏 Metal 触控](logs/development/stable-4.8-touch-metal/README.md)24 次共 136 帧通过，三种漏接经脚本适配修正。[Metal 与 MoltenVK 离屏对照](logs/development/stable-4.8-gpu-control/README.md)24 次退出正常，96 次错误日志均拒绝 | 原生窗口呈现和交互仍需独立桌面 |
+| P0-12 GPU | [GraphEdit 拖线离屏对照](logs/development/stable-4.8-graph-canvas/README.md)本地补丁版 8 次通过，原生窗口待验。[双档离屏包](logs/development/stable-4.8-touch-metal-products/README.md)32 次共 192 帧通过。[双语离屏 Metal 触控](logs/development/stable-4.8-touch-metal/README.md)24 次共 136 帧通过，三种漏接经脚本适配修正。[Metal 与 MoltenVK 离屏对照](logs/development/stable-4.8-gpu-control/README.md)24 次退出正常，96 次错误日志均拒绝 | 原生窗口呈现和交互仍需独立桌面 |
 
 **P0 工作流分组**（按开发影响排序）
 
