@@ -61,9 +61,12 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     home.mkdir()
     args = ["--mapped"] if mode == "mapped" else (["--expect-stale"] if folder == "subviewport-touch" else [])
     if folder == "video":
+        if not method:
+            out = logs / key
+            out.mkdir()
         env["GODOT_KOTLIN_SHOT_DIR"] = str(out)
         flags.extend(["--fixed-fps", "60"])
-        args = ["--require-rendering-device", "--video-timeline", "--video-file"]
+        args = ["--require-rendering-device", "--video-timeline", "--video-file"] if method else ["--video-file"]
     code, output = run([dev.product_executable(app), "--headless", *flags, "--disable-crash-handler", "--quit-after",
                         "600", "--", "--probe=" + scene, *args], logs / (key + ".log"), cwd=home,
                        env=dict(env, HOME=str(home), CFFIXED_USER_HOME=str(home)))
@@ -74,10 +77,14 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     expected = dict(scene=scene, failures=0, platform="macOS", arm64=True, callables_balanced=True,
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
     if folder == "video":
-        from video_canvas import verify_video
-        observed = verify_video(out, output, method, thread, file_clip=True)
-        trace, frames = observed["trace"], observed["frames"]
-        reference = official[method + "-" + thread]
+        from video_canvas import check_clip, verify_video
+        if method:
+            observed = verify_video(out, output, method, thread, file_clip=True)
+            trace, frames = observed["trace"], observed["frames"]
+        else:
+            frames = {}
+            trace = check_clip(out, output, None)
+        reference = official[method + "-" + thread if method else "stock"]
         if frames != reference["frames"]:
             raise RuntimeError(key + " C# frames differ")
     elif folder == "mouse" and not method:
@@ -123,8 +130,8 @@ def main():
         parser.error("--mouse requires --canvas-bin or --official-mono-app")
     scenes = {"mouse": "mouse_probe"} if args.mouse else SCENES
     if args.video:
-        if not args.canvas_bin or not args.official_mono_app:
-            parser.error("--video requires --canvas-bin and --official-mono-app")
+        if not args.official_mono_app:
+            parser.error("--video requires --official-mono-app")
         scenes = {"video": "video_stream_virtuals_probe"}
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
@@ -136,7 +143,7 @@ def main():
         scratch = Path(tmp)
         if args.video:
             from video_canvas import references
-            report["video_reference"] = references(scratch, logs, args.official_mono_app.resolve(), args.canvas_bin.resolve())
+            report["video_reference"] = references(scratch, logs, args.official_mono_app.resolve(), args.canvas_bin.resolve() if args.canvas_bin else None)
         if args.mouse and not args.canvas_bin:
             from mouse_canvas import official_mouse
             report["official"] = official_mouse(scratch, logs, args.official_mono_app.resolve())

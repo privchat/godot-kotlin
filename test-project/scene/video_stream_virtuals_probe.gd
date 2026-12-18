@@ -66,6 +66,8 @@ func _exercise() -> void:
 			DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "opengl3"))
 	if unavailable:
 		_check(false, "requested GPU driver unavailable")
+	elif not gpu and "--video-file" in arguments:
+		await _exercise_file(stream_script, playback_script, false)
 	elif gpu:
 		await _exercise_rendered_frames(stream_script, playback_script)
 		if "--video-timeline" in arguments:
@@ -264,7 +266,7 @@ func _exercise_timeline(stream_script: Script, playback_script: Script) -> void:
 	viewport.free()
 
 
-func _exercise_file(stream_script: Script, playback_script: Script) -> void:
+func _exercise_file(stream_script: Script, playback_script: Script, rendered := true) -> void:
 	var clip := load("res://phases.ogv") as VideoStreamTheora
 	if not clip:
 		_check(false, "load packed Theora stream")
@@ -297,6 +299,9 @@ func _exercise_file(stream_script: Script, playback_script: Script) -> void:
 	display.size = Vector2(viewport.size)
 	display.stream = stream
 	viewport.add_child(display)
+	var updates := [0]
+	texture.changed.connect(func(): updates[0] += 1)
+	var last_updates := 0
 	var next := 0
 	for _tick in 300:
 		await get_tree().process_frame
@@ -304,15 +309,22 @@ func _exercise_file(stream_script: Script, playback_script: Script) -> void:
 		if next < 3 and pos >= next + 0.35:
 			_check(pos < next + 0.8 and display.get_video_texture() == texture, "decoded frame timing and identity")
 			decoder.paused = true
-			RenderingServer.force_draw(false)
-			var pixels := viewport.get_texture().get_image()
-			var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("clip%d.png" % next)
-			_check(pixels.save_png(path) == OK, "save decoded frame")
+			_check(updates[0] > last_updates, "decoder updated the shared texture")
+			last_updates = updates[0]
+			var pixels: Image
+			if rendered:
+				RenderingServer.force_draw(false)
+				pixels = viewport.get_texture().get_image()
+				var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("clip%d.png" % next)
+				_check(pixels.save_png(path) == OK, "save decoded frame")
+			else:
+				print("VIDEO_TEXTURE phase=", next, " updates=", last_updates)
 			for held in 3:
 				await get_tree().process_frame
-				RenderingServer.force_draw(false)
-				_check(decoder.stream_position == pos and viewport.get_texture().get_image().get_data() == pixels.get_data(),
-					"pause holds decoded frame")
+				if rendered:
+					RenderingServer.force_draw(false)
+					_check(viewport.get_texture().get_image().get_data() == pixels.get_data(), "pause holds pixels")
+				_check(decoder.stream_position == pos and updates[0] == last_updates, "pause holds decoded frame")
 			print("VIDEO_FILE phase=", next, " position=", pos, " held=3")
 			decoder.paused = false
 			next += 1
@@ -322,12 +334,14 @@ func _exercise_file(stream_script: Script, playback_script: Script) -> void:
 	display.stream = null
 	decoder.stream = null
 	await get_tree().process_frame
-	RenderingServer.force_draw(false)
-	var empty := viewport.get_texture().get_image()
-	empty.convert(Image.FORMAT_RGBA8)
-	var zeros := PackedByteArray()
-	zeros.resize(32 * 16 * 4)
-	_check(empty.get_data() == zeros and display.get_video_texture() == null and decoder.get_video_texture() == null,
+	if rendered:
+		RenderingServer.force_draw(false)
+		var empty := viewport.get_texture().get_image()
+		empty.convert(Image.FORMAT_RGBA8)
+		var zeros := PackedByteArray()
+		zeros.resize(32 * 16 * 4)
+		_check(empty.get_data() == zeros, "decoded viewport cleared")
+	_check(display.get_video_texture() == null and decoder.get_video_texture() == null,
 		"decoded stream cleared")
 	print("VIDEO_FILE finished=", done[0], " phases=", next)
 	viewport.free()
