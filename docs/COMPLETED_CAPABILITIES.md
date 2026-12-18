@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[2026-12-18 · 共享子资源存档](../logs/development/stable-4.8-packed-graph/README.md) · 六种打包数组在四条双语文本互载路径通过，目标端分别用文本和二进制保存、清空并重载，空槽和共享关系保留。外层为引擎元数据，C# 释放使用显式 GC，P0-04、07 仍部分对等。
+
 [2026-12-18 · 持久信号互载](../logs/development/stable-4.8-signal-transfer/README.md) · 官方 4.8-stable 双语保存与加载四种组合通过，覆盖同步、延迟、单次、延迟单次、断开、实例隔离和退出后重新进入。跨语言需映射脚本路径，反射元数据和连接记录仍有差异，P0-07 保留。
 
 [主线程 Object、RefCounted 和 Node 求值](../logs/development/stable-4.8-evaluator-owners/README.md) · 官方编辑器 9 轮无头游戏，72 项 Evaluator 结果与对应的 .NET Expression 一致。重挂脚本后核对选帧、显式修改和还原计数、弱引用失效。工作线程待验。
