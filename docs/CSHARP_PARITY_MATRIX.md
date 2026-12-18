@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[拖放后截图检查](../logs/development/stable-4.8-mouse-pixels/README.md)（2026-12-19）双语输入和导出包验收新增三个控件的像素抽查。两档历史图像回放通过，26 个异常样本全部拒绝。官方 stable 原生窗口待验。
+
 [打开请求携带源码快照](../logs/development/stable-4.8-late-race/README.md)（2026-12-19）两份本地对照宿主在派发前替换文件后均误跳第 29 行。可选补丁拒绝旧请求，无钩子五组通过。官方版仅验正常打开，接收端校验后的写入待验。
 
 [未打开脚本的磁盘替换](../logs/development/stable-4.8-disk-race/README.md)（2026-12-19）本地可选补丁拒绝加载期间替换后的旧坐标，五组无钩子对照通过。官方版仅验证正常打开。最后检查之后的写入仍待处理。

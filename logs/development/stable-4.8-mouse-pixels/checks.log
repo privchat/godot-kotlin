@@ -1,0 +1,20 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.131s
+
+OK
+debug archive and scaled control accepted, 13 negatives rejected
+release archive and scaled control accepted, 13 negatives rejected
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.053s
+
+OK
+99775ce8ca3dbf46ba0130eea7af9d8b052c6400850a452cabbe105f82141f65  logs/development/macos-app-debug-frame.png
+279c5560917d9507f1805f16b36200526a591ed1a86ffc590d90ebef9a760779  logs/development/macos-app-debug.log
+99775ce8ca3dbf46ba0130eea7af9d8b052c6400850a452cabbe105f82141f65  logs/development/macos-app-release-frame.png
+63fd86d5544317bcbbf851bbbc7c514020c9bfccab075b1723d2689b8cce61bc  logs/development/macos-app-release.log
+2871d123931e6163fe6bf46bfdb12207255362d367c95f20677b0398b338d0c5  parity/mouse_frame.py
+cc78461ce00540b5a1070488fc66bfdef4fe912e27be3da0f2f2adc17497b03c  parity/test_mouse_frame.py
+43922558ddaf2da7512e1596728e7746565ea5318b5f5638e4655abdddbd900c  parity/macos_input_pair.py
+30fdb92a03d8b25d29bff66468fc9e29a43b1e60dd8719062eeb9a02a5bddddb  parity/macos_launchservices.py

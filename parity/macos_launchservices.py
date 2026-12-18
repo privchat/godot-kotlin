@@ -12,6 +12,7 @@ import sys
 import tempfile
 import zipfile
 
+from mouse_frame import valid_mouse_frame
 from metadata_shutdown import shutdown_stats
 from mip_contract import check_all_cube_faces, check_readback_threads, check_threads, full_mip_rows, verify_transfers
 from macos_passive import require_dedicated_desktop, require_passive_observation
@@ -386,7 +387,8 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
                 "callables_balanced": True, "cleanup": dict.fromkeys(dev.CLEANUP_CELLS, 0)}
     capture = user / "mouse_probe_frame.png"
     png = logs / f"{variant}-frame.png"
-    if capture.is_file():
+    captured = capture.is_file()
+    if captured:
         shutil.copy2(capture, png)
     if result_file.is_file():
         shutil.copy2(result_file, logs / f"{variant}-probe-result.json")
@@ -456,12 +458,12 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
               and (not integrated or integrated_hash) and registered and window and click and drag and device and verdict == expected
               and all(line in output for line in expected_lines)
               and not re.search(r"ERROR:|MOUSE_FAIL|leaked at exit", output + diagnostics, re.I)
-              and png.is_file() and png.stat().st_size > 1000)
+              and captured and valid_mouse_frame(png, output))
     changed = bool(passed and observation.groups() != ("true", "true"))
     return {"passed": bool(passed and not changed), "desktop_changed_only": changed, "launcher_exit": code, "window_observation": observation[0] if observation else None,
             "launchservices_window": registered, ("opengl" if gl else "metal"): device[0] if device else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
-            "mip_rows": mip_rows, "mip_threads": mip_threads, "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
+            "mip_rows": mip_rows, "mip_threads": mip_threads, "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if captured else None}
 
 
 def main():

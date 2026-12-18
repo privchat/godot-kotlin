@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 
+from mouse_frame import valid_mouse_frame
 from macos_launchservices import MENU_TRACE, require_passive_templates, run, stage_input_probe
 from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, ROOT, sha256
 from passive_tooltip_matrix import DOTNET, LOCK, SOURCE, stage, version
@@ -98,9 +99,11 @@ def main():
                                    out / "engine.log", env={**env, "HOME": str(out), "CFFIXED_USER_HOME": str(out)})
                 window = require_passive_observation(output, method, code)
                 rows = [line for line in output.splitlines() if line.startswith(("MOUSE_", "EXPORT_INPUT ", "EXPORT_MENU "))]
+                captures = list(out.rglob("mouse_probe_frame.png"))
+                frame_ok = len(captures) == 1 and valid_mouse_frame(captures[0], output)
                 frames = {f.name: sha256(f) for f in out.rglob("*.png") if f.name in
                           frames_required and f.stat().st_size > 1000}
-                ok = bool(not code and window and window.groups() == ("true", "true") and frames.keys() == frames_required
+                ok = bool(frame_ok and not code and window and window.groups() == ("true", "true") and frames.keys() == frames_required
                           and (not args.menu_actions or rows.count(MENU_TRACE) == 1)
                           and f" - {backend} - Using Device" in output and "ERROR:" not in output
                           and "leaked at exit" not in output and "MOUSE_RESULT failures=0" in rows
