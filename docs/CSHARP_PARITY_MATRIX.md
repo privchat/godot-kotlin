@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[场景释放与信号重连](../logs/development/stable-4.8-lifetime-transfer/README.md) · 4.8-stable 双语 18 次无头运行通过，每端 22 个观测对象最终释放，32 轮接收者替换后连接数恢复。C# 端主动 GC，释放时机与连接初值仍有差异，P0-07 保持部分对等。
+
 [Inspector 菜单还原](../logs/development/stable-4.8-accessor-menu/README.md) · 官方 4.8-stable 无头编辑器双语实测 11 个属性的普通与继承场景，44 次还原及撤销重做通过。普通场景 title 的编辑器占位值不同，两边另存重载后均为 KNIGHT。保留运行时还原查询差异。
 
 [场景迁移预检](../parity/scene-transfer/README.md) · 官方双语 4 次保存、8 次重载与 9 次预检确认普通场景保留资源和节点别名。C# 非法枚举及非空数组中的空槽会在 Kotlin 重载时丢失，预检可提前拒绝。[嵌套与继承场景](../logs/development/stable-4.8-scene-branches/README.md)按实例路径校验，另提供显式 Int32 写入保护。直接 set 的语言差异仍在。[证据与限制](../logs/development/stable-4.8-scene-transfer/README.md)。
