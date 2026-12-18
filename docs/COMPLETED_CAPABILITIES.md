@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[静止指针与连线高亮](../logs/development/stable-4.8-graph-hover-canvas/README.md)（2026-12-19）本地补丁版离屏 Metal 悬停与拖线共 16 次、56 帧通过。子视口使用注入坐标，系统窗口路由待验。
+
 [GraphEdit 拖线离屏对照](../logs/development/stable-4.8-graph-canvas/README.md)（2026-12-19）本地补丁版双语 8 次运行通过，吸附和移除后共 16 张 Metal 图像按状态一致。官方原版及原生窗口输入待验。
 
 [双档包内 Metal 触控](../logs/development/stable-4.8-touch-metal-products/README.md)（2026-12-19）本地模板 32 次实跑，192 张 960×540 图像通过布局检查，共同区域与 C# 逐像素一致。官方模板另跑 8 次无头事件对照。原生呈现和 LaunchServices 待验。

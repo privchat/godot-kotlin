@@ -13,17 +13,33 @@ from touch_pixels import check, PAIR, RESIZE
 from verify_interaction_matrix import expected
 
 
+def check_drag(image, step):
+    # Fixed 100 px nodes at x=24 and x=340, with a horizontal wire at y=109.
+    pixels = image.convert("RGB").load()
+    snapped = step == "snapped"
+    wire = (102, 102, 255) if snapped else (0, 0, 255)
+    port = (0, 0, 205)
+    if (image.size != (468, 250) or pixels[24, 109] != port
+            or any(pixels[x, 109] != wire for x in range(124, 340))
+            or any(pixels[x, 109] != (port if snapped else pixels[200, 20]) for x in (340, 440))):
+        raise RuntimeError("unexpected ports or wire: " + step)
+
+
 def prepare(scratch, sdk, folder):
     probe = ROOT / "parity" / folder / "probe.gd"
-    graph = folder == "graph-drag-targets"
-    projects = stage(scratch, sdk, probe, "kotlin_graph_drag_targets.kt", "GraphDragTargetsReference.cs", "GraphCanvas") if graph else stage(scratch, sdk, probe, "kotlin_touch_surface.kt", "TouchSurfaceReference.cs", "TouchCanvas")
+    fixtures = {
+        "graph-drag-targets": ("kotlin_graph_drag_targets.kt", "GraphDragTargetsReference.cs", "GraphCanvas"),
+        "graph-connection-hover": ("kotlin_graph_connection_snapshots.kt", "GraphConnectionSnapshotsReference.cs", "GraphHover"),
+    }
+    touch = ("kotlin_touch_surface.kt", "TouchSurfaceReference.cs", "TouchCanvas")
+    projects = stage(scratch, sdk, probe, *fixtures.get(folder, touch))
     for project in projects.values():
-        if graph:
+        if folder == "graph-drag-targets":
             drag = probe.with_name("drag.gd").read_text()
             drag = drag.replace("await RenderingServer.frame_post_draw", "RenderingServer.force_draw(false)")
             drag = drag.replace("Input.parse_input_event(event)", "root.push_input(event)")
             (project / "drag.gd").write_text(drag)
-        else:
+        elif folder not in fixtures:
             shutil.copy2(ROOT / "examples/touch/stretch_touch.gd", project)
         driver = project / "probe.gd"
         text = driver.read_text().replace("func _run() -> void:", """func _run() -> void:
@@ -33,6 +49,21 @@ def prepare(scratch, sdk, folder):
 	root.size = Vector2i(480, 260)
 	RenderingServer.call_on_render_thread(func():
 		print("CANVAS_RENDER_MAIN=", OS.get_thread_caller_id() == OS.get_main_thread_id()))""")
+        if folder == "graph-connection-hover":
+            # The headless display reports (0, 0). An independent SubViewport
+            # retains the actual pointer from push_input through layout changes.
+            text = text.replace("extends SceneTree", "extends SceneTree\nvar surface := SubViewport.new()")
+            text = text.replace("root.get_final_transform() * at", "at")
+            text = text.replace("Input.parse_input_event(event)", "surface.push_input(event, true)")
+            text = text.replace("root.get_texture()", "surface.get_texture()")
+            text = text.replace("root.get_mouse_position()", "surface.get_mouse_position()")
+            text = text.replace("root.add_child(graph)", """surface.size = root.size
+	surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(surface)
+	surface.notify_mouse_entered()
+	surface.add_child(graph)""")
+            text = text.replace("var stationary := ", "var stationary := pointer.is_equal_approx(at) and ")
+            text = text.replace("graph.free()", "graph.free()\n\tsurface.free()")
         text = text.replace('var headless := DisplayServer.get_name() == "headless"', 'var headless := false')
         text = text.replace('gpu = DisplayServer.get_name() != "headless"', 'gpu = true')
         driver.write_text(text.replace("await RenderingServer.frame_post_draw", "RenderingServer.force_draw(false)"))
@@ -70,7 +101,9 @@ def main():
         runs = {}
         if args.graph:
             graph = runpy.run_path(str(ROOT / "parity/graph-drag-targets/run.py"))
-            cases = [("graph-drag-targets", graph["MARKER"], sorted(Path(f).stem for f in graph["FRAMES"]))]
+            hover = runpy.run_path(str(ROOT / "parity/graph-connection-hover/run.py"))
+            cases = [("graph-connection-hover", "GRAPH_HOVER", ("initial", "scrolled", "zoom", "moved", "removed")),
+                     ("graph-drag-targets", graph["MARKER"], sorted(Path(f).stem for f in graph["FRAMES"]))]
         else:
             cases = (("subviewport-touch", "TOUCH_PAIR", PAIR), ("touch-resize", "RESIZE_UI", RESIZE))
         for folder, marker, steps in cases:
@@ -86,7 +119,7 @@ def main():
                 for i in (1, 2, 3):
                     trace[i] = trace[i].replace("edge=true", "edge=false")
             if args.graph:
-                trace = graph["AFTER"] + [marker + "_RESULT passed=true released=true"]
+                trace = (hover if marker == "GRAPH_HOVER" else graph)["AFTER"] + [marker + "_RESULT passed=true released=true"]
             reference = None
             for language, engine in (("kotlin", editor), ("csharp", mono)):
                 for method in ("mobile", "forward_plus"):
@@ -107,13 +140,12 @@ def main():
                         for step in steps:
                             path = out / (step + ".png")
                             with Image.open(path) as image:
-                                if args.graph:
-                                    if image.size != (468, 250) or image.convert("L").getextrema()[1] < 100:
-                                        raise RuntimeError("invalid graph frame")
-                                else:
+                                if marker == "GRAPH_DRAG_TARGET":
+                                    check_drag(image, step)
+                                elif not args.graph:
                                     check(image, marker, step, not (args.stock_control or args.stock_resize), False)
                             frames[step] = sha256(path)
-                        if args.graph and len(set(frames.values())) != 2:
+                        if marker == "GRAPH_DRAG_TARGET" and len(set(frames.values())) != 2:
                             raise RuntimeError("target removal did not change image")
                         if reference is not None and frames != reference:
                             raise RuntimeError("frame mismatch " + key)
