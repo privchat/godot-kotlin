@@ -15,7 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
-    "script-tail": {"raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
+    "script-tail": {"generic", "nullable", "raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed", "parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
     "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "placement", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
@@ -407,10 +407,12 @@ func _script_tail(editor: CodeEdit, results: Dictionary) -> void:
 		plugin._template_reset()
 		editor.deselect()
 		await _frames(3)
-	for action in ["raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed"]:
+	for action in ["generic", "nullable", "raw", "multi_raw", "raw_open", "raw_scope", "indexed", "lambda", "interpolate", "escape_scope", "open_string", "call", "comment", "broken", "unclosed"]:
 		var fragment := {
+			"generic": "Old\n    ?.map { it.name }",
+			"nullable": "Old\n    .obsolete(1)",
 			"raw": 'Old\n    .map { \"\"\"line ) } /*\n${format(\"\"\"${it.name}\"\"\")}\nend\"\"\" }',
-			"multi_raw": 'Old\n    .format($$\"\"\"literal ${\n$nested ${it}\"\"\")',
+			"multi_raw": 'Old\n    .format($$\"\"\"literal ${\n$${"nested ${it}"}\"\"\")',
 			"raw_open": 'Old\n    .map { \"\"\"missing\nend }',
 			"raw_scope": 'Old\n    .map { \"\"\"x\"\"\" }}\"\"\" trailing ${next',
 			"indexed": "Old\n    .map { it.name }",
@@ -424,6 +426,10 @@ func _script_tail(editor: CodeEdit, results: Dictionary) -> void:
 			"unclosed": "Old\n    .obsolete(/* pending)",
 		}[action] as String
 		var prefix := head.replace("actor.player", "listOf(actor)[0].player") if action == "indexed" else head
+		if action == "generic":
+			prefix = head.replace("actor.player", "listOf<List<Actor>>(listOf(actor)).firstOrNull()?.getOrNull(0)?.player")
+		elif action == "nullable":
+			prefix = head.replace("actor.player", "mapOf<String, Actor?>(\"k\" to actor)[\"k\"]?.player")
 		var source := prefix + fragment + rest
 		editor.text = source
 		editor.grab_focus()

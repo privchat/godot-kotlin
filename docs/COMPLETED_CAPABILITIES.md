@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[泛型接收者与标签接口](../logs/development/stable-4.8-tail-generic/README.md)（2026-12-19）官方无头编辑器 69 项通过，含嵌套 List、安全访问、可空 Map 下标和双美元表达式内插值的替换及撤销。未知标签拒绝路径仍待验。
+
 [三引号尾部替换](../logs/development/stable-4.8-tail-raw/README.md)（2026-12-19）普通标签显式选区支持多行原始字符串、嵌套插值与多美元前缀。未闭合和跨模板选择不改源码。官方无头编辑器 67 项通过，双档导出各 65 场景通过。
 
 [索引接收者和嵌套插值](../logs/development/stable-4.8-tail-lambda/README.md)（2026-12-19）显式选区可替换尾随 lambda 及字符串内嵌套插值，越过模板结束符时保留原文。官方无头编辑器 63 项、双档导出各 65 场景通过。该批未覆盖三引号尾部。

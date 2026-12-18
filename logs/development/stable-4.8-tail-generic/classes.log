@@ -1,0 +1,20 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BASE exists=true constructible=false
+METHOD get_current_editor
+METHOD get_open_script_editors
+METHOD get_breakpoints
+METHOD register_syntax_highlighter
+METHOD unregister_syntax_highlighter
+METHOD goto_line
+METHOD get_current_script
+METHOD get_open_scripts
+METHOD open_script_create_dialog
+METHOD reload_open_files
+METHOD goto_help
+METHOD update_docs_from_script
+METHOD clear_docs_from_script
+METHOD get_unsaved_files
+METHOD save_all_scripts
+METHOD close_file
+exit=0
