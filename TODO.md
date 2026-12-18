@@ -12,7 +12,7 @@
 | [场景释放与信号重连](logs/development/stable-4.8-lifetime-transfer/README.md) | 每端 22 个跟踪对象最终释放，32 轮接收者替换通过 | C# 测试主动 GC，连接初值与回收时机仍不同 |
 | [Inspector 右键还原](logs/development/stable-4.8-accessor-menu/README.md) | 官方编辑器双语、普通与继承场景合计 44 次还原、撤销及重做，另存重载一致 | 普通场景 title 编辑器默认值不同 |
 | [布局变化与拖放](logs/development/stable-4.8-drag-layout/README.md) | 官方与修正构建对照 304 条，官方仍向移出范围的目标投递。本地修正模板通过 120 例拖放和 128 项纹理检查 | 原生跨窗口及官方窗口像素待验 |
-| [12 月 18 日 · 终端 Watch 与导出](logs/development/stable-4.8-watch-paths/README.md) | 修复查看表达式意外执行 Kotlin 方法的问题。10 组终端专项通过，Debug、Release 各 65 个包内场景通过 | 远程调试与混合表达式仍待验，见 P0-03 |
+| [12 月 18 日 · 终端 Watch 与导出](logs/development/stable-4.8-watch-paths/README.md) | 修复查看表达式意外执行 Kotlin 方法的问题。10 组终端专项通过，Debug、Release 各 65 个包内场景通过 | [远程协议已核对 44 项](logs/development/stable-4.8-remote-watch/README.md)，面板与混合表达式待验，见 P0-03 |
 | [官方稳定版无头回归](logs/development/stable-4.8-packed-ci/README.md) · `3685a2018` | 被测代码 `623f624f5`，8 步通过，Debug 和 Release 各 65 个导出场景通过 | 编辑器偶发退出超时、补全空结果仍需跟踪 |
 | [官方 C# 对照](logs/development/stable-4.8-depth/README.md) | 36 个共享场景，16 条预期诊断逐条匹配，375 对输出中 345 对一致，九种数组同场景及双档各 65 个包内场景通过 | 13 个场景仍有 30 对差异，见 P0-07 |
 | [双档 Metal 离屏导出](logs/development/stable-4.8-metal-packed-pairs/README.md) · `5c1afe423` | 本地修正模板通过 32 轮末像素对照、52 个 mip 用例、4 次在途退出和 2 次禁用设备对照 | 官方未修改版本的窗口和设备复验，见 P0-12 |
@@ -25,7 +25,7 @@
 
 按游戏开发影响排序。每项先复现差异，修复后用同一输入核对 Kotlin 与 C#。关闭子项时将证据移入能力文档，保留仍有差异的条件。
 
-- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[终端字符串带参调用](logs/development/stable-4.8-watch-arguments/README.md)基础上补远程 Watch、复合实参、混合运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
+- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[终端字符串带参调用](logs/development/stable-4.8-watch-arguments/README.md)基础上补远程 Watch 面板交互和副作用检查、复合实参、混合运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
 - [ ] **P0-04 · 容器、Inspector 与方法边界**。补更深层混合容器的写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。用真实 CodeEdit 验证跨行替换、复杂模板、授权源码根和多个未保存依赖同时变化。预算不足时不得误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)

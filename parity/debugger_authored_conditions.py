@@ -134,6 +134,7 @@ var variant_frame_prefix := "set "
 var seen_locals := {}
 var record_full_stack := false
 var evaluation_queries := {}
+var pending_queries: Array = []
 
 func _initialize() -> void:
     receive.call_deferred()
@@ -245,18 +246,23 @@ func receive() -> void:
                 remaining -= 1
                 if remaining == 0:
                     print("AUTHORED_CONDITIONS_REMOTE_STOP ", JSON.stringify([frame, locals]))
-                    var expression: String = evaluation_queries.get(str(int(frame[1])), "")
-                    if expression.is_empty():
+                    var query: Variant = evaluation_queries.get(str(int(frame[1])), [])
+                    pending_queries = query.duplicate() if query is Array else [query]
+                    if pending_queries.is_empty():
                         resume_at_line()
                     else:
-                        send("evaluate", [expression, 0])
+                        send("evaluate", [pending_queries.front(), 0])
             "evaluation_return":
-                if data.size() != 5 or data[0] != evaluation_queries.get(str(int(frame[1]))):
+                if pending_queries.is_empty() or data.size() != 5 or data[0] != pending_queries.front():
                     print("AUTHORED_CONDITIONS_REMOTE_EVALUATION_MALFORMED ", data)
                     quit(1)
                     return
                 print("AUTHORED_CONDITIONS_REMOTE_EVALUATED ", JSON.stringify([frame[1], data[0], data[3]]))
-                resume_at_line()
+                pending_queries.pop_front()
+                if pending_queries.is_empty():
+                    resume_at_line()
+                else:
+                    send("evaluate", [pending_queries.front(), 0])
             "authored_conditions_probe:done":
                 print("AUTHORED_CONDITIONS_REMOTE_DONE ", JSON.stringify(data))
                 quit(0)
@@ -8802,6 +8808,43 @@ def engine_call_fixed_unsigned_collections(source):
     }, [(frame, {"xs": case[3]}) for frame, case in zip(frames, cases, strict=True)]
 
 
+def remote_string_watches(source):
+    function = "kotlin_condition_sites"
+    body = method_lines(source, function)
+    live = next(i for i, line in body if line.strip() == "total += text.length")
+    done = next(i for i, line in body if line.strip() == "return total + rounds")
+    queries = [
+        'text.substr(0, n)', 'text.substr(6, n).to_upper()', 'text.substr(6).length()',
+        'text.find("note", 1)', 'text.begins_with("local")', 'text.ends_with("missing")',
+        'text.find("?.")', 'text.find(",)")', 'text.find("\\"")',
+        'text.left(n).right(2)', "text.substr(0, 1).find('l')", 'text.contains("cal-")',
+        'text.rfind("o")', 'text.findn("LO", 0)', 'text.rfindn("O", 5)',
+        'text.find("note", n)', 'text.substr(n, 2).to_upper()', 'text.substr(0, -1)',
+        'text.substr(0, 1)' + '.to_lower()' * 63,
+    ]
+    samples = [
+        ("local-note", 121, ["loca", "NOTE", 4, 6, True, False, -1, -1, -1, "ca", 0,
+                             True, 7, 0, 1, 6, "L-", "local-note", "l"]),
+        (None, 111, []),
+        ("甲乙丙丁戊己庚辛壬癸", 121, ["甲乙丙丁", "庚辛壬癸", 4, -1, False, False, -1, -1, -1,
+                                   "丙丁", -1, False, -1, -1, -1, -1, "戊己", "甲乙丙丁戊己庚辛壬癸", "甲"]),
+    ]
+    evaluations, stops = [], []
+    for text, result, answers in samples:
+        if text is not None:
+            stops.append(([STORE, live, function], {"text": text, "n": 4}))
+            evaluations.extend([live, q, v] for q, v in zip(queries, answers, strict=True))
+        stops.append(([STORE, done, function], {"text": text, "n": 4}))
+        evaluations.extend([[done, "text == null", text is None], [done, "total + rounds", result]])
+    return {
+        "anchors": [live, done], "calls": [[function, 4, t] for t, _, _ in samples],
+        "typed_integer_arguments": True, "integer_results": True, "results": [v for _, v, _ in samples],
+        "present_locals": {live: ["text", "n"], done: ["text", "n"]},
+        "evaluation_queries": {live: queries, done: ["text == null", "total + rounds"]},
+        "expected_evaluations": evaluations, "strict_evaluation_types": True,
+    }, stops
+
+
 DIRECT_METHOD_CASES = {
     "engine-call-fixed-list-values": engine_call_fixed_list_values,
     "engine-call-fixed-container-body": engine_call_fixed_container_body,
@@ -8833,6 +8876,7 @@ DIRECT_METHOD_CASES = {
 
 
 CASES = {
+    "remote-string-watches": remote_string_watches,
     **DIRECT_METHOD_CASES,
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -9226,7 +9270,9 @@ def verify(root, engine, log, case, *, extra_scripts=()):
     if "expected_evaluations" in fixture:
         key = "AUTHORED_CONDITIONS_REMOTE_EVALUATED "
         evaluations = [json.loads(line.removeprefix(key)) for line in output.splitlines() if line.startswith(key)]
-        if evaluations != fixture["expected_evaluations"]:
+        if evaluations != fixture["expected_evaluations"] or (fixture.get("strict_evaluation_types") and any(
+                type(actual[2]) is not type(wanted[2])
+                for actual, wanted in zip(evaluations, fixture["expected_evaluations"]))):
             raise RuntimeError(f"Wrong official debugger expression values: {evaluations}, see {log}")
     if "expected_variants" in fixture:
         key = "AUTHORED_CONDITIONS_REMOTE_VARIANT "
