@@ -255,8 +255,16 @@ internal class ScriptStackFrame(
             }
             // Parse the whole path before reading a getter. Only simple safe selectors
             // are lowered, so quoted text and normal Expression operators stay untouched.
-            val chain = safeWatchPath(expression)
-            val receiver = chain?.first() ?: expression
+            val chain = if ("?." in expression && "?." in debuggerExpressionCode(expression)) {
+                safeWatchPath(expression, localInputs) ?: return null
+            } else null
+            val receiver = chain?.root ?: expression
+            // A malformed later selector must not cause an earlier getter to run.
+            fun parseStep(step: WatchStep): Boolean {
+                val status = invoke("parse", listOf(CValue.Text("\$0." + step.selector))) ?: return false
+                return try { variantReadInt(status.pointer) == 0L } finally { status.destroy() }
+            }
+            if (chain != null && !chain.steps.all(::parseStep)) return null
             if (chain != null && receiver !in names && receiver !in listOf("self", "null") &&
                 !debuggerExpressionPositions.matches(receiver)) return null
             val parsed = invoke("parse", listOf(CValue.Text(receiver), CValue.Items(names.map { CValue.Text(it) }))) ?: return null
@@ -312,16 +320,16 @@ internal class ScriptStackFrame(
             var current = execute(inputs) ?: return null
             try {
                 if (chain != null) {
-                    for (i in 1 until chain.size) {
+                    for (step in chain.steps) {
                         val type = variantTypeOf(current.pointer)
                         if (type == GDEXTENSION_VARIANT_TYPE_NIL ||
                             (type == GDEXTENSION_VARIANT_TYPE_OBJECT &&
                                 Gd.variantGetObjectInstanceId?.invoke(current.pointer)?.toLong() == 0L)
                         ) return "<null>"
-                        val status = invoke("parse", listOf(CValue.Text("\$0.${chain[i]}"))) ?: return null
-                        val ok = try { variantReadInt(status.pointer) == 0L } finally { status.destroy() }
-                        if (!ok) return null
-                        val next = execute(listOf(CValue.Copy(current.pointer))) ?: return null
+                        if (step.stringOnly && type != GDEXTENSION_VARIANT_TYPE_STRING) return null
+                        if (!parseStep(step)) return null
+                        val arguments = listOf(CValue.Copy(current.pointer)) + step.locals.map { localInputs[it].second }
+                        val next = execute(arguments) ?: return null
                         current.destroy()
                         current = next
                     }
@@ -397,14 +405,63 @@ private val debuggerExpressionPositions = Regex("\\$([0-9]+)")
 // An anchored path cannot match operators or literals embedded in another watch.
 private val watchIdentifier = Regex("[a-zA-Z_][a-zA-Z_0-9]*")
 
-private fun safeWatchPath(expression: String): List<String>? {
-    if ("?." !in expression) return null
-    val path = expression.split("?.").map { it.trim() }
-    if (path.size !in 2..65) return null
-    if (!watchIdentifier.matches(path.first()) && !debuggerExpressionPositions.matches(path.first())) return null
-    if (path.drop(1).any { !watchIdentifier.matches(it.removeSuffix("()")) }) return null
-    return path
+private data class WatchStep(val selector: String, val locals: List<Int>, val stringOnly: Boolean)
+private data class WatchPath(val root: String, val steps: List<WatchStep>)
+
+// Only bounded string queries and slices take arguments. Never dispatch a method with
+// arguments on an Object, resolve an implicit getter, or evaluate an argument expression.
+private val watchStringArity = mapOf(
+    "substr" to 1..2, "left" to 1..1, "right" to 1..1,
+    "find" to 1..2, "rfind" to 1..2, "findn" to 1..2, "rfindn" to 1..2,
+    "begins_with" to 1..1, "ends_with" to 1..1, "contains" to 1..1,
+)
+private val watchInteger = Regex("-?[0-9]+")
+private val watchQuoted = Regex("""(?:"[^"]*"|'[^']*')""")
+
+private fun safeWatchPath(expression: String, locals: List<Pair<String, CValue>>): WatchPath? {
+    val code = debuggerExpressionCode(expression)
+    val parts = code.split("?.")
+    if (parts.size !in 2..65) return null
+    val root = parts.first().trim()
+    if (!watchIdentifier.matches(root) && !debuggerExpressionPositions.matches(root)) return null
+    var offset = parts.first().length
+    val steps = parts.drop(1).map { raw ->
+        val start = offset + 2
+        offset = start + raw.length
+        val part = raw.trim()
+        if (watchIdentifier.matches(part.removeSuffix("()"))) return@map WatchStep(part, emptyList(), false)
+        val method = part.substringBefore('(')
+        val arity = watchStringArity[method] ?: return null
+        if (!part.endsWith(')') || '(' !in part) return null
+        val args = part.substringAfter('(').dropLast(1).split(',')
+        if (args.size !in arity) return null
+        var index = start + raw.indexOf('(') + 1
+        val slots = mutableListOf<Int>()
+        val values = args.map { masked ->
+            val literal = expression.substring(index, index + masked.length).trim()
+            index += masked.length + 1
+            val token = masked.trim()
+            when {
+                watchQuoted.matches(token) -> literal
+                watchInteger.matches(token) && token.toLongOrNull() != null -> literal
+                else -> {
+                    val slot = when {
+                        debuggerExpressionPositions.matches(token) -> token.drop(1).toIntOrNull() ?: return null
+                        watchIdentifier.matches(token) -> locals.indexOfFirst { it.first == token }
+                        else -> return null
+                    }
+                    val value = locals.getOrNull(slot)?.second ?: return null
+                    if (value.hasDebuggerPlaceholder()) return null
+                    slots.add(slot)
+                    "\$" + slots.size
+                }
+            }
+        }
+        WatchStep(method + values.joinToString(",", "(", ")"), slots, true)
+    }
+    return WatchPath(root, steps)
 }
+
 
 // Godot's Expression accepts both quote styles and backslash escapes.
 // Keep string delimiters so skipping lexical whitespace cannot join tokens across a literal.

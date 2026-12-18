@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[终端 Watch 字符串安全调用](../logs/development/stable-4.8-watch-arguments/README.md) · 支持 10 个带参查询和切片方法。官方终端验证 104 个响应，19 项与 .NET Expression 对照一致。双档各 65 个场景通过，远程求值仍待验。
+
 [macOS 窗口观察保护](../logs/development/stable-4.8-watch-guard/README.md) · 独立桌面声明、运行中采样、同路径实例保护已接入。Swift 5 和 6 编译及无窗口预检通过，真实窗口仍待验。
 
 [纹理验收入口](../logs/development/stable-4.8-window-mips/README.md) · 原生窗口与 LaunchServices 脚本纳入 33 个扩展用例。无头双语核对 8 × 46 项及 8 组无设备对照，官方引擎解析导出测试脚本通过。窗口与安装后运行仍待验。

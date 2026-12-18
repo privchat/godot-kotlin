@@ -107,7 +107,7 @@ GROUPS = [
 ]
 
 
-def verify(workspace, log):
+def verify(workspace, log, groups=GROUPS):
     sources = {
         "break_store.kt": "// accessor transfer caller resumes",
         "debug_store.kt": "fun debug_capture(",
@@ -127,7 +127,7 @@ def verify(workspace, log):
         (project / ".godot/extension_list.cfg").write_text(f"res://{EXT}\n")
         (project / "project.godot").write_text('[application]\nconfig/name="Kotlin terminal watches"\n')
         (project / "watch.gd").write_text(DRIVER)
-        commands = "".join("".join(command + "\n" for command, _ in group) + "c\n" for group in GROUPS)
+        commands = "".join("".join(command + "\n" for command, _ in group) + "c\n" for group in groups)
         result = subprocess.run(
             [workspace / ENGINE, "--headless", "--disable-crash-handler", "-d", "-b", ",".join(anchors),
              "--path", project, "--script", "res://watch.gd"],
@@ -139,7 +139,7 @@ def verify(workspace, log):
     observed = output.split("Debugger Break, Reason: 'Breakpoint'")[1:]
     expected_result = "AUTHOR_WATCH_READ_DONE 33:7:33:agagagagagagr | -1:7:33:atatr | fired=true note=local-note times=4"
     rows = [[value.rstrip() for value in re.findall(r"^debug> (.*)$", stop, re.M)] for stop in observed]
-    expected = [[value for _, value in group] for group in GROUPS]
+    expected = [[value for _, value in group] for group in groups]
     if (result.returncode or output.splitlines().count("debug> WATCH_RESUMED hits=5") != 1 or "ERROR:" in output
             or "leaked" in output or "instances_alive=0" not in output.split() or lock["engine_commit"][:9] not in output
             or len(rows) != len(expected) or expected_result not in output
