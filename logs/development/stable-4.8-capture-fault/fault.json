@@ -1,0 +1,38 @@
+{
+  "safe": {
+    "pid": 51259,
+    "uuid": "A4D8A56F-EC12-48F9-A3EA-4DBBC16A7BEE",
+    "frames": [
+      {
+        "symbol": "__ZNK5Image9get_pixelEii",
+        "offset": 91523064,
+        "prefix_sha256": "78f2dcaad58ca3266d773222c97b0f18df2de4b5ae6c2c1f41d27f3168537b7c"
+      },
+      {
+        "symbol": "__ZNK5Image10get_pixelvERK8Vector2i",
+        "offset": 91609576,
+        "prefix_sha256": "e0dad2974fdf73a51cfb65d8ad385760fcb948de7cc6a06637dbd1dfa64da0a9"
+      }
+    ],
+    "x11": 0,
+    "fault": "KERN_INVALID_ADDRESS at 0x0000000000000180"
+  },
+  "separate": {
+    "pid": 51284,
+    "uuid": "A4D8A56F-EC12-48F9-A3EA-4DBBC16A7BEE",
+    "frames": [
+      {
+        "symbol": "__ZNK5Image9get_pixelEii",
+        "offset": 91523064,
+        "prefix_sha256": "78f2dcaad58ca3266d773222c97b0f18df2de4b5ae6c2c1f41d27f3168537b7c"
+      },
+      {
+        "symbol": "__ZNK5Image10get_pixelvERK8Vector2i",
+        "offset": 91609576,
+        "prefix_sha256": "e0dad2974fdf73a51cfb65d8ad385760fcb948de7cc6a06637dbd1dfa64da0a9"
+      }
+    ],
+    "x11": 0,
+    "fault": "KERN_INVALID_ADDRESS at 0x0000000000000180"
+  }
+}

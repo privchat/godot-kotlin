@@ -1,0 +1,16 @@
+0000000000035d9c <__ZNK5Image9get_pixelEii>:
+   35d9c: a9be6ffc     	stp	x28, x27, [sp, #-0x20]!
+   35da0: a9017bfd     	stp	x29, x30, [sp, #0x10]
+   35da4: 910043fd     	add	x29, sp, #0x10
+   35da8: d108c3ff     	sub	sp, sp, #0x230
+   35dac: 910443e8     	add	x8, sp, #0x110
+   35db0: f90013e8     	str	x8, [sp, #0x20]
+   35db4: f90023e0     	str	x0, [sp, #0x40]
+   35db8: b9003fe1     	str	w1, [sp, #0x3c]
+   35dbc: b9003be2     	str	w2, [sp, #0x38]
+   35dc0: f94023eb     	ldr	x11, [sp, #0x40]
+   35dc4: b9403be9     	ldr	w9, [sp, #0x38]
+   35dc8: b941816a     	ldr	w10, [x11, #0x180]
+   35dcc: 1b0a7d29     	mul	w9, w9, w10
+   35dd0: b9403fea     	ldr	w10, [sp, #0x3c]
+   35dd4: 0b0a0129     	add	w9, w9, w10

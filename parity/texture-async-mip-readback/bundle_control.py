@@ -14,13 +14,22 @@ from mip_contract import check_threads, full_mip_rows, verify_transfers
 from verify_export_compute import EXPECTED_INSTANCES
 
 
-def verify_control(text, mode, entry):
+def verify_control(text, mode, entry, *, capture=False):
     loaded_images(text, entry)
     check_threads(text, mode, 2)
     verify_transfers(text, True)
     rows = full_mip_rows(text, False, True, integers=True, normalized=True)
     if len(rows) != 106 or not text.rstrip().endswith("[exit 1]"):
         raise ValueError("Expected display rejection after all transfers")
+    if capture:
+        # The dummy renderer rejects the root texture. Only its one known
+        # diagnostic is expected. The fixture must still finish every input.
+        errors = [line for line in text.splitlines() if "ERROR:" in line]
+        if (errors != ['ERROR: Parameter "t" is null.']
+                or text.count("at: texture_2d_get (./servers/rendering/dummy/storage/texture_storage.h:") != 1
+                or text.count("INPUT_CAPTURE null=true") != 1):
+            raise ValueError(("unexpected dummy capture", errors))
+        text = text.replace(errors[0], "")
     if re.search("ERROR:|leaked|PROBE_CLEANUP_FAIL|Never signaled fence", text, re.I):
         raise ValueError("Runtime error or lifecycle failure")
     required = [
@@ -61,6 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bin", type=Path)
     parser.add_argument("logs", type=Path)
+    parser.add_argument("--capture", action="store_true", help="Force the original input capture on dummy storage")
     args = parser.parse_args()
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
@@ -81,6 +91,14 @@ def main():
             source = path.read_text()
             if source.count("await RenderingServer.frame_post_draw") != 1:
                 raise ValueError(name)
+            if args.capture and name == "export_input":
+                hook = "var image := root.get_texture().get_image()"
+                if source.count(hook) != 1:
+                    raise ValueError("input capture missing")
+                source = source.replace("await RenderingServer.frame_post_draw",
+                                        "RenderingServer.force_draw.call_deferred(false)\n\t\tawait RenderingServer.frame_post_draw")
+                path.write_text(source.replace(hook, hook + '\n\tprint("INPUT_CAPTURE null=", image == null)'))
+                continue
             wait = "get_tree()" if name == "mouse_probe" else "root.get_tree()"
             source = source.replace("await RenderingServer.frame_post_draw", f"await {wait}.process_frame")
             texture = "get_viewport()" if name == "mouse_probe" else "root"
@@ -130,7 +148,7 @@ def main():
                 path.write_text(text)
                 if code != 1:
                     raise ValueError((name, code))
-                verify_control(text, mode, entry)
+                verify_control(text, mode, entry, capture=args.capture)
                 print(name, "display rejected, input and cleanup passed", flush=True)
 
 
