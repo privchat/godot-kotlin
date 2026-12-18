@@ -1,6 +1,38 @@
 --- a/scene/main/scene_tree.cpp
 +++ b/scene/main/scene_tree.cpp
-@@ -1521,8 +1521,19 @@
+@@ -1472,6 +1472,22 @@ void SceneTree::_call_input_pause(const StringName &p_group, CallInputType p_cal
+ 		nodes_removed_on_group_call_lock++;
+ 	}
+ 
++	// Earlier handlers can disable a shortcut or close its panel before
++	// either the scoped pass or the global fallback reaches it.
++	auto accepts_shortcut = [](const Control *p_control) {
++		if (!p_control->is_processing_shortcut_input() || !p_control->is_focus_owner_in_shortcut_context()) {
++			return false;
++		}
++		for (const Node *start : { static_cast<const Node *>(p_control), static_cast<const Node *>(p_control->get_shortcut_context()) }) {
++			for (const Node *node = start; node; node = node->get_parent()) {
++				if (node->is_queued_for_deletion()) {
++					return false;
++				}
++			}
++		}
++		return true;
++	};
++
+ 	Vector<ObjectID> no_context_node_ids; // Nodes may be deleted due to this shortcut input.
+ 
+ 	for (int i = gr_node_count - 1; i >= 0; i--) {
+@@ -1501,7 +1517,7 @@ void SceneTree::_call_input_pause(const StringName &p_group, CallInputType p_cal
+ 						no_context_node_ids.append(n->get_instance_id());
+ 						continue;
+ 					}
+-					if (!c->is_focus_owner_in_shortcut_context()) {
++					if (!accepts_shortcut(c)) {
+ 						continue;
+ 					}
+ 				}
+@@ -1521,9 +1537,13 @@ void SceneTree::_call_input_pause(const StringName &p_group, CallInputType p_cal
  		if (p_viewport->is_input_handled()) {
  			break;
  		}
@@ -12,14 +44,8 @@
 +		// Other handlers may also change the scope while this input is queued.
 +		Control *c = ObjectDB::get_instance<Control>(id);
 +		if (c && !nodes_removed_on_group_call.has(c) && c->is_inside_tree() && c->can_process() &&
-+				c->is_processing_shortcut_input() && c->is_focus_owner_in_shortcut_context()) {
-+			// A panel can close during the scoped pass but survive until the delete queue drains.
-+			const Node *ancestor = c;
-+			while (ancestor && !ancestor->is_queued_for_deletion()) {
-+				ancestor = ancestor->get_parent();
-+			}
-+			if (!ancestor) {
-+				c->_call_shortcut_input(p_input);
-+			}
++				accepts_shortcut(c)) {
++			c->_call_shortcut_input(p_input);
  		}
  	}
+ 

@@ -42,6 +42,8 @@ func _mutate(action: String) -> void:
 			target.process_mode = Node.PROCESS_MODE_DISABLED
 		"move":
 			target.reparent(other)
+		"context":
+			bag.queue_free()
 		"queued":
 			target.queue_free()
 		"panel":
@@ -104,5 +106,42 @@ func _run() -> void:
 		target.set_process_shortcut_input(true)
 		await _press()
 		print("RAPID ", action, " mutations=", mutations, " first=", first, " fresh=", hits - first)
+		target.free()
+	for action in ["control", "disable", "queued", "panel", "context"]:
+		_install()
+		if action == "panel":
+			var container := Control.new()
+			root.add_child(container)
+			target.reparent(container)
+		target.shortcut_context = bag
+		root.move_child(gate, -1)
+		field.grab_focus()
+		await process_frame
+		hits = 0
+		mutations = 0
+		gate.pending = _mutate.bind(action)
+		await _press()
+		var before := hits
+		if action in ["queued", "panel"]:
+			if is_instance_valid(target):
+				quit(3)
+				return
+			_install()
+		if action == "context":
+			if is_instance_valid(bag):
+				quit(4)
+				return
+			bag = Control.new()
+			root.add_child(bag)
+			gate.shortcut_context = bag
+			field = Control.new()
+			field.focus_mode = Control.FOCUS_ALL
+			bag.add_child(field)
+		target.shortcut_context = bag
+		target.set_process_shortcut_input(true)
+		field.grab_focus()
+		await process_frame
+		await _press()
+		print("SCOPED ", action, " mutations=", mutations, " first=", before, " fresh=", hits - before)
 		target.free()
 	quit()

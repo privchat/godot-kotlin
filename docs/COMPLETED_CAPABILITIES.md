@@ -1,6 +1,6 @@
 # Godot Kotlin 已具备能力
 
-[快捷键分发中关闭控件](../logs/development/stable-4.8-shortcut-rapid/README.md) · 官方 4.8 Kotlin 与 C# 共同复现 7 种旧事件误触。可选引擎补丁补齐按钮和父面板延迟删除检查，双端两种线程模式下 9 项无头用例通过。实体输入待验。
+[快捷键分发中关闭控件](../logs/development/stable-4.8-shortcut-rapid/README.md) · 官方 4.8 Kotlin 与 C# 共同复现 7 种旧事件误触。可选引擎补丁补齐按钮和父面板延迟删除检查，并修复[面板作用域直接分发](../logs/development/stable-4.8-shortcut-scoped/README.md)的四种误触，双端两种线程模式下 14 项无头用例通过。实体输入待验。
 
 [12 月 18 日双档离屏导出](../logs/development/stable-4.8-metal-packed-pairs/README.md)通过 32 轮包内末像素与 C# 对照、52 个 mip 用例、4 次在途退出和 2 次禁用设备对照。使用本地修正模板，官方窗口待验。
 
