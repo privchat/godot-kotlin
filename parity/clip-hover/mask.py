@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from window_pair import expected, FRAME_GROUPS, ROUTE_GROUPS, READY_GROUPS, ready_order, check_routes
+from window_pair import expected, FRAME_GROUPS, ROUTE_GROUPS, READY_GROUPS, MIRROR_GROUPS, ready_order, check_routes
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256, frame_matches
 
 HERE = Path(__file__).resolve().parent
@@ -17,7 +17,7 @@ def expected_snapshots(groups, order):
     # Reconstruct the whole RGBA buffer independently of the Godot node transforms.
     bounds = {"base": (20, 20, 120, 120), "clipped": (20, 20, 50, 120),
               "shifted": (30, 40, 130, 140), "outside": (100, 20, 160, 120),
-              "third": (15, 25, 115, 125)}
+              "mirror_out": (0, 20, 20, 120), "third": (15, 25, 115, 125)}
     digests = {}
     for name, (left, top, right, bottom) in bounds.items():
         data = "".join("00ff00ff" if left <= x < right and top <= y < bottom else "ff0000ff"
@@ -27,12 +27,12 @@ def expected_snapshots(groups, order):
             for filename in order for index in range(2)]
 
 
-def verify(logs, backend, *, routes=False, restored=False):
+def verify(logs, backend, *, routes=False, restored=False, mirror=False):
     groups = ROUTE_GROUPS if routes else FRAME_GROUPS
-    order = [row.split()[1] + ".png" for row in expected(True, layout=True, roundtrip=routes)]
+    order = [row.split()[1] + ".png" for row in expected(True, layout=True, roundtrip=routes, mirror=mirror)]
     if restored:
         assert routes
-        groups = READY_GROUPS
+        groups = MIRROR_GROUPS if mirror else READY_GROUPS
         order = ready_order(order)
     snapshots = expected_snapshots(groups, order)
     baseline = None
@@ -43,12 +43,12 @@ def verify(logs, backend, *, routes=False, restored=False):
             assert text.rstrip().endswith("exit=0") and "ERROR:" not in text and "leaked" not in text
             assert f"HEADLESS_LOCAL_{backend.upper()} device= Apple " in text
             rows = [line for line in text.splitlines() if line.startswith("WINDOW_DROP")]
-            assert rows == [*expected(True, layout=True, roundtrip=routes), "WINDOW_DROP_RESULT passed=true released=true"]
+            assert rows == [*expected(True, layout=True, roundtrip=routes, mirror=mirror), "WINDOW_DROP_RESULT passed=true released=true"]
             damaged = [line for line in text.splitlines() if line.startswith("MASK_CHECK ")]
             assert damaged == [f"MASK_CHECK {Path(name).stem} damaged_refused=true" for name in order]
             assert [line for line in text.splitlines() if line.startswith("LANGUAGE_SNAPSHOT ")] == snapshots
             if restored:
-                check_routes(text, kotlin=lang == "kotlin", native=False, stock=True, restored=True)
+                check_routes(text, kotlin=lang == "kotlin", native=False, stock=True, restored=True, mirror=mirror)
             elif routes:
                 points = [
                     ("resize_restore", (90, 60), (70, 40)), ("move_restore", (90, 60), (70, 40)),
@@ -102,13 +102,13 @@ def run(engine, managed, app, logs, icd=None):
                 folder.mkdir()
                 env["WINDOW_DROP_LOGS"] = str(folder)
                 p = subprocess.run([binary, "--headless", "--render-thread", mode, "--path", project,
-                                    "--quit-after", "300", "--script", "res://probe.gd", "--", "--expect-stale", "--gpu-mask"],
+                                    "--quit-after", "300", "--script", "res://probe.gd", "--", "--expect-stale", "--gpu-mask", "--mirror"],
                                    env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
                 (folder / "engine.log").write_text(p.stdout + f"engine={sha256(binary)} exit={p.returncode}\n")
                 p.check_returncode()
                 if "MASK_CHECK " not in p.stdout:
                     raise ValueError(folder)
-    verify(logs, backend, routes=True, restored=True)
+    verify(logs, backend, routes=True, restored=True, mirror=True)
 
 
 if __name__ == "__main__":

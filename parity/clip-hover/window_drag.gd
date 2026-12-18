@@ -81,13 +81,15 @@ static func matches_frame(image: Image, mode: String) -> bool:
 	match mode:
 		"clip", "restore":
 			rect.size.x = 30
+		"mirror_out", "mirror_restore":
+			rect = Rect2i(0, 20, 20, 100)
 		"shift":
 			rect.position = Vector2i(30, 40)
 		"shift_out":
 			rect = Rect2i(100, 20, 60, 100)
 		"third", "late_third":
 			rect.position = Vector2i(15, 25)
-		"normal", "reject", "ignore", "reenable", "restore_ready", "reenable_ready", "resize_restore", "move_restore", "roundtrip", "late_return":
+		"mirror", "mirror_restore_ready", "normal", "reject", "ignore", "reenable", "restore_ready", "reenable_ready", "resize_restore", "move_restore", "roundtrip", "late_return":
 			pass
 		_:
 			return false
@@ -147,6 +149,8 @@ func _run() -> void:
 	var script := load("res://scripts/control_virtuals.kt")
 	var transitions := ["hide_window", "move_window", "overlay", "retarget"]
 	var modes := ["normal", "clip", "restore", "reject", "shift", "shift_out", "ignore", "reenable"]
+	if native or "--mirror" in OS.get_cmdline_user_args():
+		modes.append_array(["mirror", "mirror_out", "mirror_restore"])
 	var gpu := not native and "--gpu-mask" in OS.get_cmdline_user_args()
 	var routes := ["resize_restore", "move_restore", "third", "roundtrip", "late_third", "late_return"]
 	transitions.append_array(routes)
@@ -197,6 +201,10 @@ func _run() -> void:
 			host.position = Vector2(10, 20)
 		if mode == "shift_out":
 			host.position = Vector2(80, 0)
+		if mode.begins_with("mirror"):
+			if mode == "mirror":
+				dst.pivot_offset = Vector2(50, 50)
+			dst.scale = Vector2(-1, 1)
 		if mode == "reject":
 			dst.call("kotlin_refuse_drops")
 		await process_frame
@@ -206,13 +214,20 @@ func _run() -> void:
 		if (native or gpu) and not transition:
 			var captured: bool = await _capture(second, host, dst, mode)
 			valid = valid and captured
+		if mode.begins_with("mirror"):
+			var hit := dst.get_global_transform().affine_inverse() * Vector2(90, 60)
+			valid = valid and hit.is_equal_approx(Vector2(30 if mode == "mirror" else -70, 40))
+			if mode == "mirror_restore":
+				dst.pivot_offset = Vector2(50, 50)
+				var restored := dst.get_global_transform().affine_inverse() * Vector2(90, 60)
+				valid = valid and restored.is_equal_approx(Vector2(30, 40))
 		if mode == "restore":
 			host.clip_contents = false
 		if mode == "reenable":
 			dst.mouse_filter = Control.MOUSE_FILTER_STOP
 		# Keep the pointer in screen space even if the receiving window moves.
 		var screen := second.position + Vector2i(90, 60)
-		if (native or gpu) and mode in ["restore", "reenable"]:
+		if (native or gpu) and mode in ["restore", "reenable", "mirror_restore"]:
 			# No synthetic motion between restoring eligibility and releasing capture.
 			await process_frame
 			await process_frame
@@ -222,7 +237,7 @@ func _run() -> void:
 			var frame_ok: bool = await _capture(second, host, dst, ready, point)
 			var eligible := not host.clip_contents and dst.mouse_filter == Control.MOUSE_FILTER_STOP
 			valid = valid and eligible and frame_ok and first.gui_is_dragging() and dst.get_viewport() == second
-			valid = valid and point == Vector2i(90, 60) and local == Vector2i(70, 40)
+			valid = valid and point == Vector2i(90, 60) and local == Vector2i(30 if mode == "mirror_restore" else 70, 40)
 			print("ROUTE_FRAME ", ready, " point=", point, " local=", local, " matched=", frame_ok)
 		if transition:
 			if mode == "hide_window":
@@ -289,12 +304,16 @@ func _run() -> void:
 			print("ROUTE_FRAME ", mode, " point=", point, " local=", local, " matched=", frame_ok)
 		# Capture belongs to the source even if the target lost its native handle.
 		_send(first, first, Vector2(screen - first.position), "release")
-		var displaced: bool = mode in ["clip", "shift_out", "ignore", "hide_window", "move_window", "overlay"]
+		var displaced: bool = mode in ["mirror_out", "clip", "shift_out", "ignore", "hide_window", "move_window", "overlay"]
 		var stale: bool = displaced and "--expect-stale" in OS.get_cmdline_user_args()
 		var checks := 1 if (displaced and not stale) or mode in ["retarget", "third", "late_third", "focus_cancel"] else 2
 		var data := "payload@20,30->70,40" if mode in ["normal", "restore", "reenable", "resize_restore", "move_restore"] or stale else ""
 		if mode == "shift":
 			data = "payload@20,30->60,20"
+		if mode in ["mirror", "mirror_restore"]:
+			data = "payload@20,30->30,40"
+		if mode == "mirror_out" and stale:
+			data = "payload@20,30->-70,40"
 		if mode == "shift_out" and stale:
 			data = "payload@20,30->-10,40"
 		if mode in ["roundtrip", "late_return"]:

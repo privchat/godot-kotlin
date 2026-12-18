@@ -28,16 +28,20 @@ ROUTE_GROUPS = {
 READY_GROUPS = {**ROUTE_GROUPS, "restore_ready.png": "base", "reenable_ready.png": "base"}
 
 
+MIRROR_GROUPS = {**READY_GROUPS, "mirror.png": "base", "mirror_out.png": "mirror_out",
+                 "mirror_restore.png": "mirror_out", "mirror_restore_ready.png": "base"}
+
+
 def ready_order(order):
     frames = []
     for name in order:
         frames.append(name)
-        if name in ("restore.png", "reenable.png"):
+        if name in ("restore.png", "reenable.png", "mirror_restore.png"):
             frames.append(Path(name).stem + "_ready.png")
     return frames
 
 
-def expected(stock, *, layout=False, transitions=False, roundtrip=False):
+def expected(stock, *, layout=False, transitions=False, roundtrip=False, mirror=False):
     for mode in ("normal", "clip", "restore", "reject") + (LAYOUT if layout else ()):
         cancelled = mode in ("clip", "shift_out", "ignore") and not stock
         payload = "" if cancelled or mode == "reject" else "payload@20,30->70,40"
@@ -46,6 +50,13 @@ def expected(stock, *, layout=False, transitions=False, roundtrip=False):
         elif mode == "shift_out" and stock:
             payload = "payload@20,30->-10,40"
         yield f"WINDOW_DROP {mode} valid=true drag=0 checks={1 if cancelled else 2} dropped={payload}"
+
+    if mirror:
+        for mode in ("mirror", "mirror_out", "mirror_restore"):
+            cancelled = mode == "mirror_out" and not stock
+            point = "-70,40" if mode == "mirror_out" else "30,40"
+            payload = "" if cancelled else "payload@20,30->" + point
+            yield f"WINDOW_DROP {mode} valid=true drag=0 checks={1 if cancelled else 2} dropped={payload}"
 
     if transitions:
         for mode in ("hide_window", "move_window", "overlay", "retarget"):
@@ -63,9 +74,9 @@ def expected(stock, *, layout=False, transitions=False, roundtrip=False):
             yield f"WINDOW_DROP {returned} valid=true drag=0 checks=3 dropped=payload@20,30->55,60"
 
 
-def official_rows():
+def official_rows(*, mirror=False):
     # Only embedded windows may deliberately acquire focus during a drag.
-    return [*expected(True, layout=True, transitions=True, roundtrip=True),
+    return [*expected(True, layout=True, transitions=True, roundtrip=True, mirror=mirror),
             "WINDOW_DROP focus_cancel valid=true drag=0 checks=1 dropped="]
 
 
@@ -96,7 +107,7 @@ ALTERNATES = {
 }
 
 
-def check_routes(text, *, kotlin, native=True, stock=False, restored=False):
+def check_routes(text, *, kotlin, native=True, stock=False, restored=False, mirror=False):
     """Check independent receiver callbacks and coordinates in delivery order."""
     coords = {
         "resize_restore": ((90, 60), (70, 40)), "move_restore": ((90, 60), (70, 40)),
@@ -104,14 +115,14 @@ def check_routes(text, *, kotlin, native=True, stock=False, restored=False):
         "roundtrip": ((75, 80), (55, 60)), "late_return": ((75, 80), (55, 60)),
     }
     wanted = []
-    for row in expected(stock, layout=True, transitions=native, roundtrip=True):
+    for row in expected(stock, layout=True, transitions=native, roundtrip=True, mirror=mirror):
         mode = row.split()[1]
         if not native:
             wanted.append(f"MASK_CHECK {mode} damaged_refused=true")
-        if restored and mode in ("restore", "reenable"):
+        if restored and mode in ("restore", "reenable", "mirror_restore"):
             if not native:
                 wanted.append(f"MASK_CHECK {mode}_ready damaged_refused=true")
-            wanted.append(f"ROUTE_FRAME {mode}_ready point=(90, 60) local=(70, 40) matched=true")
+            wanted.append(f"ROUTE_FRAME {mode}_ready point=(90, 60) local=({30 if mode == 'mirror_restore' else 70}, 40) matched=true")
         if mode in coords:
             point, local = coords[mode]
             wanted.append(f"ROUTE_FRAME {mode} point={point} local={local} matched=true")
@@ -125,15 +136,17 @@ def check_routes(text, *, kotlin, native=True, stock=False, restored=False):
         raise ValueError("Receiver, mask or route mismatch", actual)
     if kotlin:
         count = 42 if native else (48 if restored else 46)  # Offscreen renderer also creates one script per mask.
+        if mirror:
+            count += 6 if native else 10
         if not {f"instance_create={count}", f"instance_free={count}", "instances_alive=0"} <= set(text.split()):
             raise ValueError("Window route script lifetime mismatch")
 
 
-def check_embedded(text, *, stock, kotlin):
+def check_embedded(text, *, stock, kotlin, mirror=False):
     lines = text.splitlines()
     state = str(stock).lower()
     rows = [line for line in lines if line.startswith(("WINDOW_DROP", "FOCUS_CANCEL ", "ALTERNATE ", "POST "))]
-    drops = list(expected(stock, layout=True, transitions=True, roundtrip=True))
+    drops = list(expected(stock, layout=True, transitions=True, roundtrip=True, mirror=mirror))
     wanted = []
     for row in drops:
         mode = row.split()[1]
@@ -149,7 +162,8 @@ def check_embedded(text, *, stock, kotlin):
     ])
     if rows != wanted:
         raise ValueError("Embedded drop, focus cancellation or release mismatch", rows)
-    if kotlin and not {"instance_create=45", "instance_free=45", "instances_alive=0"} <= set(text.split()):
+    count = 51 if mirror else 45
+    if kotlin and not {f"instance_create={count}", f"instance_free={count}", "instances_alive=0"} <= set(text.split()):
         raise ValueError("Embedded Control lifetime mismatch")
 
 
@@ -163,7 +177,8 @@ if __name__ == "__main__":
         Path(__file__).with_name("window_drag.gd"), control="Window drop",
         kotlin_fixture="control_virtuals.kt", csharp_fixture="ControlVirtuals.cs",
         managed_helpers=("KFormat.cs",), compare_threads=True, marker="WINDOW_DROP",
-        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True)), screenshots=set(READY_GROUPS), frame_groups=READY_GROUPS,
-        official_stale=True, official_traces=official_rows(),
-        official_only=headless, official_check=check_embedded, native_check=lambda text, kotlin: check_routes(text, kotlin=kotlin, restored=True),
+        before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True, mirror=True)), screenshots=set(MIRROR_GROUPS), frame_groups=MIRROR_GROUPS,
+        official_stale=True, official_args=("--mirror",), official_traces=official_rows(mirror=True),
+        official_only=headless, official_check=lambda text, **kw: check_embedded(text, mirror=True, **kw),
+        native_check=lambda text, kotlin: check_routes(text, kotlin=kotlin, restored=True, mirror=True),
     ))

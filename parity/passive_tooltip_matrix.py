@@ -56,7 +56,7 @@ def frame_matches(images, frames, groups=None):
 def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, before, after, screenshots,
             before_screenshots=frozenset({"initial.png"}), before_diagnostics=(), official_traces=None, helpers=(),
             script_pairs=(), managed_helpers=(), compare_threads=False, official_stale=False, frame_groups=None,
-            official_only=False, official_check=None, native_check=None):
+            official_only=False, official_check=None, native_check=None, official_args=()):
     parser = argparse.ArgumentParser(description=f"Compare {control} before and after in passive Metal windows")
     if official_only and official_traces is None:
         raise ValueError("Headless control requires official traces")
@@ -128,6 +128,10 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                 version(engine, f"{release}.{suffix}.{LOCK['engine_commit'][:9]}")
                 command = [engine, "--headless", "--path", projects[language], "--script", "res://probe.gd",
                            *([] if compare_threads and not official_stale else ["--", "--expect-stale"])]
+                if official_args:
+                    if "--" not in command:
+                        command.append("--")
+                    command.extend(official_args)
                 code, output, _ = run(command, logs / f"official-{language}.log", env=env, timeout=40)
                 traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
                 errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]

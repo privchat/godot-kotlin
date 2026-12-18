@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[跨窗口镜像接收区](../logs/development/stable-4.8-mirror-window/README.md)（2026-12-19）官方签名版本两语言无头各 22 项一致，仍误投负坐标。保护构建取消越界投递，恢复后落在 (30,40)。双档包 160 张离屏图与 C# 参考一致，原生窗口待验。
+
 [镜像控件拖放](../logs/development/stable-4.8-mirror/README.md)（2026-12-19）在单视口和嵌入窗口复现官方 4.8-stable Kotlin、C# 共同的负坐标误投。保护构建拒绝越界，恢复后只投递一次。Metal、MoltenVK 离屏双档及两种线程模式各 36 行与保护版 C# 一致。原生窗口待验。
 
 [Metal 窗口验收工具](../logs/development/stable-4.8-window-engines/README.md)（2026-12-19）增加运行前后与跨线程模式的引擎摘要比对，独立核对修复前后两语言各 106 行。离屏归档回放拒绝 92 个反例，原生窗口仍待验。

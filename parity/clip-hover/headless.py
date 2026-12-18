@@ -52,6 +52,8 @@ def main(build, app, logs, *, virtual_only=False, window_only=False, source_exit
                     env["CLIP_FIXED"] = str(int(stationary))
                     script = probe if case == "virtual" else "probe.gd"
                     extra = ["--", "--expect-stale"] if window_only and variant == "stock" else []
+                    if window_only and not source_exit:
+                        extra = [*(extra or ["--"]), "--mirror"]
                     if case == "virtual" and not window_only:
                         extra = ["--", "--mirror"]
                     if source_exit:
@@ -66,7 +68,7 @@ def main(build, app, logs, *, virtual_only=False, window_only=False, source_exit
                         if source_exit:
                             check_source_exit(p.stdout, stock=variant == "stock", kotlin=lang == "kotlin")
                         elif window_only:
-                            check_embedded(p.stdout, stock=variant == "stock", kotlin=lang == "kotlin")
+                            check_embedded(p.stdout, stock=variant == "stock", kotlin=lang == "kotlin", mirror=True)
                         else:
                             check_drag_rows(p.stdout, variant == "stock", lang == "kotlin", layout=True, mirror=True)
                         print(name, "reproduced" if variant == "stock" else "passed")

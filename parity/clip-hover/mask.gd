@@ -15,7 +15,9 @@ func render(root: Window, host: Control, dst: Control) -> Image:
 	if not target.open(root, fixture, 160, 160, GREEN):
 		target.close()
 		return null
-	var area := Rect2i(dst.get_global_rect()).intersection(Rect2i(0, 0, 160, 160))
+	# A reflected Control can have its local origin at the right edge.
+	var footprint := dst.get_global_transform() * Rect2(Vector2.ZERO, dst.size)
+	var area := Rect2i(footprint).intersection(Rect2i(0, 0, 160, 160))
 	if host.clip_contents:
 		area = area.intersection(Rect2i(host.get_global_rect()))
 	var rd := target.rd
