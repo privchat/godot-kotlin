@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[泛型内联下标写回](../logs/development/stable-4.8-generic-index/README.md)（2026-12-19）已验证普通、泛型和 reified set 的调用者快照。官方 4.8-stable 远程调试 90 组、720 个停点通过，双档各 65 个场景通过。reified get 编译反例仍保留。
+
 [立方体贴图逐面读回](../logs/development/stable-4.8-cube-faces/README.md)（2026-12-19）已在 Metal、MoltenVK 离屏构建上对照 C# 同步读取与 Kotlin 暂存读取。RGBA8 六面和十二面、四级 mip、单面更新、旧快照和释放通过。官方双档导出各 65 场景通过。[16 种 BC 压缩格式](../logs/development/stable-4.8-cube-bc/README.md)的六面贴图及十二面数组在同一 GPU 的两后端离屏复验通过，官方原生窗口仍待验证。
 
 [静止指针下的拖放恢复](../logs/development/stable-4.8-restore-hit/README.md)（2026-12-19）已核对解除裁剪、重新启用接收前后的 16 帧序列。Metal、MoltenVK 编辑器和双档包离屏共 256 张图、512 份快照。官方 4.8-stable 两语言各 19 条嵌入投递一致，仍有误投和失焦残留，原生窗口待验。

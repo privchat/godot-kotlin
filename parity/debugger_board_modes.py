@@ -4,6 +4,19 @@ from debugger_external_board import split_sources, multi, run
 
 
 def generate(mode):
+    if mode in ("generic-inline", "reified-set"):
+        source, extra, cases = generate("inline")
+        prefix, board = source.split("private class ContinuationMemberBoard(")
+        board = board.replace("operator fun ", "operator fun <I : Number, J : Number> ")
+        board = board.replace("row: Int, column: Int, page: Int", "row: I, column: J, page: I")
+        board = board.replace("row == 1 && column == 2 && page == 3",
+                              "row.toInt() == 1 && column.toInt() == 2 && page.toInt() == 3")
+        if mode == "reified-set":
+            # Distinct types and reversed declaration order on set test symbol-based lookup.
+            prefix = prefix.replace("fun column(): Int", "fun column(): Long")
+            board = board.replace("<I : Number, J : Number> set", "<J : Number, reified I : Number> set")
+            board = board.replace('effect("s")', 'check(I::class == Int::class); effect("s")')
+        return prefix + "private class ContinuationMemberBoard(" + board, extra, cases
     if mode == "inline":
         script, cases = multi()
         prefix, board = script.split("private class ContinuationMemberBoard(")

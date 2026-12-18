@@ -5811,18 +5811,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
-        private boolean supportedIndexedAccessor(IrSimpleFunction accessor) {
+        private boolean supportedIndexedAccessor(IrCall call) {
+            var accessor = call.getSymbol().getOwner();
             if (accessor.isSuspend()) return false;
             // The snapshot wraps the already-resolved value argument before inlining.
             // Only scalar indices and a proven script value pass through this path.
             if (!accessor.isInline()) return true;
-            if (accessor.getModality() != Modality.FINAL || !accessor.getTypeParameters().isEmpty()) return false;
+            if (accessor.getModality() != Modality.FINAL) return false;
+            var typeParameters = accessor.getTypeParameters();
+            var actualTypes = call.getTypeArguments();
+            if (actualTypes.size() != typeParameters.size()) return false;
             var parameters = accessor.getParameters();
             int end = parameters.size() - (accessor.getName().asString().equals("set") ? 1 : 0);
+            // Resolve only direct method type parameters. The cached index IR is
+            // never re-evaluated, including when one parameter serves several slots.
+            var resolved = new java.util.HashMap<Integer, IrType>();
             for (int i = 1; i < end; i++) {
-                if (!isDebuggerScalar(parameters.get(i).getType())) return false;
+                var declared = parameters.get(i).getType();
+                if (isDebuggerScalar(declared)) continue;
+                if (!(declared instanceof IrSimpleType simple) ||
+                    !(simple.getClassifier() instanceof IrTypeParameterSymbol parameter)) return false;
+                int slot = typeParameters.indexOf(parameter.getOwner());
+                if (slot < 0 || !(call.getArguments().get(i) instanceof IrGetValue index)) return false;
+                // K2 can omit type arguments on the synthetic get. In that case
+                // require the same scalar IR type for every use of this slot.
+                var cached = index.getType();
+                var actual = actualTypes.get(slot);
+                if (!isDebuggerScalar(cached) || (actual != null &&
+                    !IrTypesKt.makeNotNull(actual).equals(IrTypesKt.makeNotNull(cached)))) return false;
+                var previous = resolved.putIfAbsent(slot, cached);
+                if (previous != null && !previous.equals(cached)) return false;
             }
-            return true;
+            return resolved.size() == typeParameters.size();
         }
 
         private IrCall indexedValueWriteback(IrBlock block) {
@@ -5837,7 +5857,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var writer = setter.getSymbol().getOwner();
             var args = setter.getArguments();
             if (updateReceiverIndex(setter) != 0 || !writer.getReturnType().equals(context.getIrBuiltIns().getUnitType()) ||
-                !supportedIndexedAccessor(writer) ||
+                !supportedIndexedAccessor(setter) ||
                 !(args.get(valueSlot) instanceof IrCall operation) || operation.getOrigin() != origin) return null;
             var arithmetic = operation.getSymbol().getOwner();
             var operands = operation.getArguments();
@@ -5851,7 +5871,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var file = IrUtilsKt.getFileOrNull(frameFunction);
             if (file == null || IrUtilsKt.getFileOrNull(writer) != file || IrUtilsKt.getFileOrNull(reader) != file ||
                 reader.getParent() != writer.getParent() || !reader.isOperator() ||
-                !reader.getName().asString().equals("get") || !supportedIndexedAccessor(reader)) return null;
+                !reader.getName().asString().equals("get") || !supportedIndexedAccessor(getter)) return null;
             for (int index = 0; index < valueSlot; index++) {
                 if (!(getter.getArguments().get(index) instanceof IrGetValue read) ||
                     !(args.get(index) instanceof IrGetValue used) || read.getSymbol() != used.getSymbol()) return null;
