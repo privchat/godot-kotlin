@@ -116,3 +116,13 @@ def verify_reuse(text, fixed):
     if rows != [f"REUSE callbacks=12 correct={12 if fixed else 6} closed=true"]:
         raise ValueError(f"Unexpected device reuse result: {rows}")
     return rows[0]
+
+
+def check_threads(text, mode, count):
+    rows = [line for line in text.splitlines() if line.startswith("MIP_THREAD")]
+    if mode not in ("safe", "separate") or len(rows) != count or len(set(rows)) != 1:
+        raise ValueError((mode, rows))
+    match = re.fullmatch(r"MIP_THREAD caller=([1-9][0-9]*) render=([1-9][0-9]*)", rows[0])
+    if not match or (match[1] == match[2]) != (mode == "safe"):
+        raise ValueError((mode, rows))
+    return {"caller": int(match[1]), "render": int(match[2]), "callbacks": count}

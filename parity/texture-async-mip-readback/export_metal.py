@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from headless_metal import verify, verify_staged  # Used by archived acceptance checks.
-from mip_contract import full_mip_rows
+from mip_contract import check_threads, full_mip_rows
 from integer import verify as verify_integer
 from tail_pair import verify as verify_pairs, verify_reuse, verify_formats
 from macos_launchservices import VARIANTS, configure_presets, dev, make_template, run, verify_product
@@ -66,28 +66,6 @@ def loaded_images(text, entry):
         (entry["engine_uuid"], binary), (entry["library_uuid"], library)
     ]:
         raise ValueError("wrong or missing loaded template/binding pair")
-
-
-def stage_thread_probe(path):
-    source = path.read_text()
-    hook = "var script := load(fixture) as Script"
-    if source.count(hook) != 1:
-        raise ValueError("missing unique mip probe entry")
-    source = source.replace(hook, """RenderingServer.call_on_render_thread(_record_render_thread.bind(OS.get_thread_caller_id()))
-\t""" + hook)
-    path.write_text(source + """
-static func _record_render_thread(caller: int) -> void:
-\tprint("MIP_THREAD caller=", caller, " render=", OS.get_thread_caller_id())
-""")
-
-
-def check_threads(text, mode, count):
-    rows = [line for line in text.splitlines() if line.startswith("MIP_THREAD")]
-    if mode not in ("safe", "separate") or len(rows) != count or len(set(rows)) != 1:
-        raise ValueError((mode, rows))
-    match = re.fullmatch(r"MIP_THREAD caller=([1-9][0-9]*) render=([1-9][0-9]*)", rows[0])
-    if not match or (match[1] == match[2]) != (mode == "safe"):
-        raise ValueError((mode, rows))
 
 
 def snapshots(text):
@@ -160,7 +138,6 @@ def reference(scratch, args, logs, env):
     here = Path(__file__).resolve().parent
     shutil.copy2(SOURCE / "scripts" / CSHARP, managed / "scripts")
     shutil.copy2(here / "mips.gd", managed)
-    stage_thread_probe(managed / "mips.gd")
     if args.integer:
         (managed / "integer.gd").write_text((here / "integer.gd").read_text().replace(KOTLIN, CSHARP))
     (managed / "all_textures.gd").write_text((here / "probe.gd").read_text().replace(KOTLIN, CSHARP))
@@ -256,7 +233,6 @@ def main():
         for folder, script in (("texture-async-mip-readback", "tail_pair"), ("texture-async-mip-readback", "mips"), ("compute-readback", "compute"),
                                ("compute-readback", "exit_pending"), ("compute-readback", "dual_draw")):
             shutil.copy2(ROOT / "parity" / folder / (script + ".gd"), scene)
-        stage_thread_probe(scene / "mips.gd")
         driver = DRIVER
         if args.integer:
             script = Path(__file__).with_name("integer.gd").read_text()

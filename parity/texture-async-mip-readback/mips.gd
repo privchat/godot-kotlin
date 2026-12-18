@@ -102,6 +102,7 @@ func run_extended(root: Window, fixture: String) -> bool:
 
 
 func run(root: Window, fixture: String, extended := false, custom: Array = []) -> bool:
+	RenderingServer.call_on_render_thread(_record_render_thread.bind(OS.get_thread_caller_id()))
 	var script := load(fixture) as Script
 	var host := script.new() as Node if script and script.can_instantiate() else null
 	if not host:
@@ -143,3 +144,6 @@ func run(root: Window, fixture: String, extended := false, custom: Array = []) -
 	passed = passed and not is_instance_id_valid(host_id)
 	print("FORMAT_RESULT passed=" if extended else "TEXTURE_MIPS_RESULT passed=", passed, " expected_bug=", expected_bug)
 	return passed
+
+static func _record_render_thread(caller: int) -> void:
+	print("MIP_THREAD caller=", caller, " render=", OS.get_thread_caller_id())

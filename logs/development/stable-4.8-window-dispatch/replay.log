@@ -1,0 +1,12 @@
+PASS 5d351aa5eca92bb2ccd2f3156f56299d8d8664f9ec15c10501f23bb7dc66b25b 112 PNGs, 224 snapshots, 8 x 55 texture checks
+macOS Debug 65 B0948B1B-3600-32E9-9B5D-14CD2A6C2762
+macOS Release 65 1CA9C6B9-85EB-3EC0-A217-DF010EF286C4
+metal safe integer both variants matched C#
+metal safe normalized both variants matched C#
+metal separate integer both variants matched C#
+metal separate normalized both variants matched C#
+vulkan safe integer both variants matched C#
+vulkan safe normalized both variants matched C#
+vulkan separate integer both variants matched C#
+vulkan separate normalized both variants matched C#
+6 invalid thread traces rejected

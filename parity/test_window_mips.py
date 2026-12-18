@@ -119,6 +119,19 @@ class WindowMipTest(unittest.TestCase):
                     launch.observe_bundle("debug", base / "test.app", "watch", base / "home", base)
                 run.assert_called_once()
 
+    def test_texture_dispatch(self):
+        same = "MIP_THREAD caller=1 render=1\n"
+        other = "MIP_THREAD caller=1 render=9\n"
+        self.assertEqual(launch.check_threads(other * 2, "separate", 2),
+                         {"caller": 1, "render": 9, "callbacks": 2})
+        self.assertEqual(launch.check_threads(same * 2, "safe", 2)["render"], 1)
+        for invalid in (same * 2, other, other * 3, other + other.replace("=9", "=8"),
+                        other.replace("=9", "=0") * 2, other * 2 + "MIP_THREAD malformed"):
+            with self.assertRaises(ValueError):
+                launch.check_threads(invalid, "separate", 2)
+        with self.assertRaises(ValueError):
+            launch.check_threads(other * 2, "safe", 2)
+
     def test_export_driver_loads_extended_formats(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
@@ -129,6 +142,7 @@ class WindowMipTest(unittest.TestCase):
             driver = (scene / "mouse_probe.gd").read_text()
             self.assertEqual(driver.count('preload("res://scene/mips.gd").new().run_extended('), 1)
             mips = (scene / "mips.gd").read_text()
+            self.assertEqual(mips.count("RenderingServer.call_on_render_thread("), 1)
             self.assertIn("func integer_cases()", mips)
             self.assertIn("var normalized := channel_cases(true)", mips)
             self.assertIn("FORMATS + integers + normalized", mips)

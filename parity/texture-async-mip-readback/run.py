@@ -15,7 +15,7 @@ from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
 from macos_passive import FIXTURES, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
-from mip_contract import valid_rows, full_mip_rows, verify_transfers
+from mip_contract import check_threads, valid_rows, full_mip_rows, verify_transfers
 from macos_passive import require_dedicated_desktop, require_passive_observation
 
 HERE = Path(__file__).resolve().parent
@@ -110,13 +110,14 @@ def main():
                 command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
                 code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
                 window = require_passive_observation(output, name, code)
+                threads = check_threads(output, args.render_thread, 2)
                 verify_transfers(output, not original)
                 traces = full_mip_rows(output, original, language == "kotlin", integers=True, normalized=True)
                 valid = bool(code == 0 and window
                               and f" - {renderer} - Using Device" in output
                               and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))
                 passed = valid and window.groups() == ("true", "true")
-                runs[name] = {"passed": passed, "exit": code, "trace": traces, "window": window[0] if window else None}
+                runs[name] = {"passed": passed, "exit": code, "trace": traces, "mip_threads": threads, "window": window[0] if window else None}
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         library = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
         binding_hash = sha256(library)

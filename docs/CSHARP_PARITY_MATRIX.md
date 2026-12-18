@@ -1,6 +1,6 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
-2026-12-18 · [渲染线程对照](../logs/development/stable-4.8-render-threads/README.md)在本地修正构建 Metal 和 MoltenVK 上验证 C# 与 Kotlin 双档共 48 条渲染服务器回调，safe 同线程、separate 独立线程。P0-12 保持部分对等，官方窗口输出仍待验。
+2026-12-18 · [渲染线程对照](../logs/development/stable-4.8-render-threads/README.md)在本地修正构建 Metal 和 MoltenVK 上验证 C# 与 Kotlin 双档共 48 条渲染服务器回调，safe 同线程、separate 独立线程。[窗口共用探针](../logs/development/stable-4.8-window-dispatch/README.md)已在三组离屏构建复核 24 次回调。P0-12 保持部分对等，官方窗口输出仍待验。
 
 2026-12-18 · [Watch 字符串拼接](../logs/development/stable-4.8-watch-sums/README.md)支持七种字符串查询的首参拼接。终端专项核对 178 个响应，远程专项覆盖英文、中文和空值，39 项英文结果与官方 .NET Expression 一致。P0-03 仍为部分对等，未覆盖 C# IDE 交互。
 

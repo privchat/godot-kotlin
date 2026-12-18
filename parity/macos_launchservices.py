@@ -13,7 +13,7 @@ import tempfile
 import zipfile
 
 from metadata_shutdown import shutdown_stats
-from mip_contract import full_mip_rows, verify_transfers
+from mip_contract import check_threads, full_mip_rows, verify_transfers
 from macos_passive import require_dedicated_desktop, require_passive_observation
 from macos_passive import FIXTURES, PASSIVE, ROOT, sha256
 
@@ -403,9 +403,11 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     graph_ok = (len(set(graph_frames.values())) == 2
                 and output.splitlines().count("GRAPH_DRAG_TARGET_RESULT passed=true released=true") == 1
                 and "DRAG MISMATCH" not in output)
+    mip_threads = None
     mip_rows = []
     if compute:
         try:
+            mip_threads = check_threads(output, thread, 2)
             verify_transfers(output, True)
             mip_rows = full_mip_rows(output, original=False, kotlin=True, integers=True, normalized=True)
         except ValueError as failure:
@@ -430,7 +432,7 @@ def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=F
     return {"passed": bool(passed and not changed), "desktop_changed_only": changed, "launcher_exit": code, "window_observation": observation[0] if observation else None,
             "launchservices_window": registered, ("opengl" if gl else "metal"): device[0] if device else None,
             "window": window[0] if window else None, "clicked": bool(click), "dragged": bool(drag),
-            "mip_rows": mip_rows, "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
+            "mip_rows": mip_rows, "mip_threads": mip_threads, "graph_frames": graph_frames, "texture_frames": textures, "verdict": verdict, "menu_frame_sha256": menu_hash, "input_frame_sha256": integrated_hash, "frame_png_sha256": sha256(png) if png.is_file() else None}
 
 
 def main():
