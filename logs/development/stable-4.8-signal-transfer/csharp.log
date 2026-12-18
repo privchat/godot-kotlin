@@ -1,0 +1,6 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/tmphaavar2u/csharp --quit-after 300 --script res://scene/transfer.gd -- save res://wire.tscn res://scripts/MemberMetaStore.cs res://scripts/SignalOwnershipStore.cs
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+RESULT save failures=0
+
+[exit 0]

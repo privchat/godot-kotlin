@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[2026-12-18 · 持久信号互载](../logs/development/stable-4.8-signal-transfer/README.md) · 官方 4.8-stable 双语保存与加载四种组合通过，覆盖同步、延迟、单次、延迟单次、断开、实例隔离和退出后重新进入。跨语言需映射脚本路径，反射元数据和连接记录仍有差异，P0-07 保留。
+
 [主线程 Object、RefCounted 和 Node 求值](../logs/development/stable-4.8-evaluator-owners/README.md) · 官方编辑器 9 轮无头游戏，72 项 Evaluator 结果与对应的 .NET Expression 一致。重挂脚本后核对选帧、显式修改和还原计数、弱引用失效。工作线程待验。
 
 [调试器 Evaluator 选帧](../logs/development/stable-4.8-evaluator-panel/README.md) · 主线程 Node 可从选中帧读取公开成员及 self。两次官方无头编辑器各运行三轮，16 项面板结果中 14 项 Node 查询与 .NET Expression 一致，另两项核对普通 Object 的局部变量。自动枚举不调用受测计算属性。原生窗口、非 Node 实例求值与工作线程待验。

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/MemberMetaStore.cs" id="1_bdjww"]
+[ext_resource type="Script" path="res://scripts/SignalOwnershipStore.cs" id="2_qj5kq"]
+
+[node name="Emitter" type="Node2D" unique_id=455707929]
+script = ExtResource("1_bdjww")
+label = "闸门 · 214"
+
+[node name="Receiver0" type="Node" parent="." unique_id=178512249]
+script = ExtResource("2_qj5kq")
+
+[node name="Receiver1" type="Node" parent="." unique_id=1883847248]
+script = ExtResource("2_qj5kq")
+
+[node name="Receiver2" type="Node" parent="." unique_id=337158908]
+script = ExtResource("2_qj5kq")
+
+[node name="Receiver3" type="Node" parent="." unique_id=1920591948]
+script = ExtResource("2_qj5kq")
+
+[connection signal="kotlin_pinged" from="." to="Receiver0" method="kotlin_on_ping"]
+[connection signal="kotlin_pinged" from="." to="Receiver1" method="kotlin_on_ping" flags=3]
+[connection signal="kotlin_pinged" from="." to="Receiver2" method="kotlin_on_ping" flags=6]
+[connection signal="kotlin_pinged" from="." to="Receiver3" method="kotlin_on_ping" flags=7]

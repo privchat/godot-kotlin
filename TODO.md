@@ -2,7 +2,7 @@
 
 更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**12 月 18 日最新进展**　[调试器及双档复验](logs/development/stable-4.8-evaluator-owners/README.md)通过。主线程 Node、Object、RefCounted 的 72 项求值结果和类型与官方 .NET 一致，Debug、Release 各通过 65 个场景，双后端离屏核对 112 张图像。P0-03 仍缺工作线程和调用中卸载验证，P0-09、12 仍缺原生窗口实测。
+**12 月 18 日最新进展**　[持久信号跨语言场景互载](logs/development/stable-4.8-signal-transfer/README.md)四条路径均通过，含退出时延迟事件隔离。[调试器及双档复验](logs/development/stable-4.8-evaluator-owners/README.md)通过。主线程 Node、Object、RefCounted 的 72 项求值结果和类型与官方 .NET 一致，Debug、Release 各通过 65 个场景，双后端离屏核对 112 张图像。P0-03 仍缺工作线程和调用中卸载验证，P0-09、12 仍缺原生窗口实测。
 
 **剩余 13 个 P0 工作流**（按开发影响排序）
 
@@ -41,7 +41,7 @@
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。用真实 CodeEdit 验证跨行替换、复杂模板、授权源码根和多个未保存依赖同时变化。预算不足时不得误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
 - [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
-- [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。[Inspector 菜单还原与重载已复验](logs/development/stable-4.8-accessor-menu/README.md)。保留 title 编辑器默认值及运行时还原查询差异，[场景释放和信号重连已复验](logs/development/stable-4.8-lifetime-transfer/README.md)，[300 帧自然观察](logs/development/stable-4.8-natural-lifetime/README.md)已完成，继续验证反射差异和长时自然回收。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
+- [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。[Inspector 菜单还原与重载已复验](logs/development/stable-4.8-accessor-menu/README.md)。保留 title 编辑器默认值及运行时还原查询差异，[场景释放和信号重连已复验](logs/development/stable-4.8-lifetime-transfer/README.md)，[300 帧自然观察](logs/development/stable-4.8-natural-lifetime/README.md)已完成，继续验证反射参数名、提示与连接记录差异及长时自然回收。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
 - [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)
 
 ## 第二组 · 环境与引擎入口
