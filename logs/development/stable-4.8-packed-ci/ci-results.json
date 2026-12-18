@@ -1,0 +1,122 @@
+{
+  "commit": "623f624f550b42e74b7c91ec35764ad929d3bd42",
+  "engine_commit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+  "tools_lock_sha256": "7c1c2e625ae3d7ca4b69772cacb7c8a062841a2540f08d2adea625a34cd2f25c",
+  "working_directory": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "steps": [
+    {
+      "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "setup",
+        "--from",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools"
+      ],
+      "log": "logs/development/ci-dev-setup.log",
+      "exit": 0,
+      "seconds": 2,
+      "log_sha256": "d0f23520b4647f6d252d0cc09a4292279ae205ab8ea41cbb322bab56971acf84"
+    },
+    {
+      "command": "dev.py build",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "build"
+      ],
+      "log": "logs/development/ci-dev-build.log",
+      "exit": 0,
+      "seconds": 11,
+      "log_sha256": "94964460b79fbf1df561e6099f03426b79f4b8feca21ad63ec91fbf821f17c3c"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "verify-native-only"
+      ],
+      "log": "logs/development/ci-dev-verify-native-only.log",
+      "exit": 0,
+      "seconds": 137,
+      "log_sha256": "33667a0bcf27f75c174a716f5241dd3d5b5a48574b0655823bcafafa4be118b1"
+    },
+    {
+      "command": "dev.py check --headless",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "check",
+        "--headless"
+      ],
+      "log": "logs/development/ci-dev-check.log",
+      "exit": 0,
+      "seconds": 18582,
+      "log_sha256": "b7fd510b38e4f2df275f874d42d4eb1705eea2a9819a08390bdfd5f4e6088a61"
+    },
+    {
+      "command": "dev.py export-macos",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "export-macos"
+      ],
+      "log": "logs/development/ci-dev-export-macos.log",
+      "exit": 0,
+      "seconds": 57,
+      "log_sha256": "060ff4d9e7a421aad591f506291830c201cd5f23185ad902444a4da31bc07036"
+    },
+    {
+      "command": "dev.py export-macos-release",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "dev.py",
+        "export-macos-release"
+      ],
+      "log": "logs/development/ci-dev-export-macos-release.log",
+      "exit": 0,
+      "seconds": 53,
+      "log_sha256": "d5ad3fdb2ac208dab639bda200ba5929cef024054091c8ee8d9762a1117196da"
+    },
+    {
+      "command": "demo.py check --headless",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "demo.py",
+        "check",
+        "--headless"
+      ],
+      "log": "logs/development/ci-demo-check.log",
+      "exit": 0,
+      "seconds": 77,
+      "log_sha256": "61ad39841e2d0501e6dc461055e8d7f773a06f98bacb09ce2f7314683ff90b54"
+    },
+    {
+      "command": "parity/csharp_reference.py --mono-archive /Users/brian/projects/MMORPG/godot-kotlin/tools/godot-mono/Godot_v4.8-stable_mono_macos.arm64.zip",
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-u",
+        "parity/csharp_reference.py",
+        "--mono-archive",
+        "/Users/brian/projects/MMORPG/godot-kotlin/tools/godot-mono/Godot_v4.8-stable_mono_macos.arm64.zip"
+      ],
+      "log": "logs/development/ci-csharp-reference.log",
+      "exit": 0,
+      "seconds": 1196,
+      "log_sha256": "ccba39a1004072016428b6ecd4289d74adbd77e9471ecc60b0025dff1bfb99b9"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": true,
+  "state": "finished",
+  "planned_steps": 8
+}

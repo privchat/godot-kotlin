@@ -2,7 +2,7 @@
 
 更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**当前可用范围**　[12 月 18 日全量无头验收](logs/development/stable-4.8-dec18-full/README.md)在 `e590a17ef` 上八步通过，Debug、Release 各 65 场景通过。官方 C# 对照 342 对逐行一致，13 个场景仍有 30 对已知差异。继续跟踪编辑器偶发退出超时和补全空结果。真实窗口、GPU 与发行条件仍待验。
+**当前可用范围**　[12 月 18 日全量无头验收](logs/development/stable-4.8-packed-ci/README.md)在 `623f624f5` 上八步通过，Debug、Release 各 65 场景通过。官方 C# 对照 342 对逐行一致，13 个场景仍有 30 对已知差异。继续跟踪编辑器偶发退出超时和补全空结果。真实窗口、GPU 与发行条件仍待验。
 
 **最新功能进展**　[只读计算属性与场景打包](logs/development/stable-4.8-named-read/README.md)已修复。官方双端均能按名称读取未列出的计算属性，调用与读写结果差异从 9 对降至 8 对。
 
