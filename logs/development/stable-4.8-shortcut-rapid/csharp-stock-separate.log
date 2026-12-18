@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature.
+However, bear in mind that at the moment it can lead to project crashes or instability.
+So, unless you want to test the engine, set the "rendering/driver/threads/thread_model" project setting to 'Safe'.
+     at: setup2 (main/main.cpp:3565)
+
+RAPID control mutations=1 first=1 fresh=1
+RAPID disable mutations=1 first=1 fresh=1
+RAPID pause mutations=1 first=1 fresh=1
+RAPID move mutations=1 first=1 fresh=1
+RAPID queued mutations=1 first=1 fresh=1
+RAPID panel mutations=1 first=1 fresh=1
+RAPID replace mutations=1 first=0 fresh=1
+RAPID restrict mutations=1 first=1 fresh=1
+RAPID close mutations=1 first=1 fresh=1
+engine=da78e338501ef7d9d42126356d98a548fbf952d9d029a77487349c29360bd847 exit=0
