@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import macos_launchservices as launch
+from passive_tooltip_matrix import require_passive_observation
 
 
 class WindowMipTest(unittest.TestCase):
@@ -19,6 +20,19 @@ class WindowMipTest(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "Dedicated graphical session required"):
                     launch.main()
                 run.assert_not_called()
+
+    def test_desktop_change_invalidates_entire_run(self):
+        green = "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"
+        self.assertEqual(require_passive_observation(green, "control").groups(), ("true", "true"))
+        for field in ("front_unchanged", "pointer_unchanged"):
+            output = green.replace(field + "=true", field + "=false")
+            with self.subTest(field=field), self.assertRaisesRegex(SystemExit, "stopping the entire matrix"):
+                require_passive_observation(output, "gpu")
+            with tempfile.TemporaryDirectory() as tmp, patch.object(launch, "run", return_value=(0, output)) as run:
+                base = Path(tmp)
+                with self.subTest(bundle=field), self.assertRaisesRegex(SystemExit, "stopping the entire matrix"):
+                    launch.observe_bundle("debug", base / "test.app", "watch", base / "home", base)
+                run.assert_called_once()
 
     def test_watcher_failure_aborts_before_panel_dispatch(self):
         green = "PASSIVE_OBSERVED activated=false front_unchanged=true pointer_unchanged=true timeout=false child_exit=0"

@@ -1,0 +1,50 @@
+test_dedicated_session_before_any_variant (parity.test_window_mips.WindowMipTest.test_dedicated_session_before_any_variant) ... ok
+test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) ...
+  test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (field='front_unchanged') ... FAIL
+  test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (bundle='front_unchanged') ... FAIL
+  test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (field='pointer_unchanged') ... FAIL
+  test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (bundle='pointer_unchanged') ... FAIL
+test_export_driver_loads_extended_formats (parity.test_window_mips.WindowMipTest.test_export_driver_loads_extended_formats) ... ok
+test_watcher_failure_aborts_before_panel_dispatch (parity.test_window_mips.WindowMipTest.test_watcher_failure_aborts_before_panel_dispatch) ... ok
+
+======================================================================
+FAIL: test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (field='front_unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/test_window_mips.py", line 29, in test_desktop_change_invalidates_entire_run
+    with self.subTest(field=field), self.assertRaisesRegex(SystemExit, "stopping the entire matrix"):
+                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (bundle='front_unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/test_window_mips.py", line 33, in test_desktop_change_invalidates_entire_run
+    with self.subTest(bundle=field), self.assertRaisesRegex(SystemExit, "stopping the entire matrix"):
+                                     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (field='pointer_unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/test_window_mips.py", line 29, in test_desktop_change_invalidates_entire_run
+    with self.subTest(field=field), self.assertRaisesRegex(SystemExit, "stopping the entire matrix"):
+                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_desktop_change_invalidates_entire_run (parity.test_window_mips.WindowMipTest.test_desktop_change_invalidates_entire_run) (bundle='pointer_unchanged')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/parity/test_window_mips.py", line 33, in test_desktop_change_invalidates_entire_run
+    with self.subTest(bundle=field), self.assertRaisesRegex(SystemExit, "stopping the entire matrix"):
+                                     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+FAILED (failures=4)
+exit=1

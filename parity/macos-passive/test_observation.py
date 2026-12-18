@@ -13,6 +13,8 @@ let baseline = DesktopTrace(pointer: point, front: 45)!
 precondition(DesktopTrace(pointer: nil, front: 45) == nil)
 precondition(DesktopTrace(pointer: point, front: nil) == nil)
 precondition(DesktopTrace(pointer: point, front: 0) == nil)
+precondition(DesktopTrace(pointer: CGPoint(x: CGFloat.nan, y: 0), front: 45) == nil)
+precondition(DesktopTrace(pointer: CGPoint(x: 0, y: CGFloat.infinity), front: 45) == nil)
 var still = baseline
 still.sample(pointer: point, front: 45)
 precondition(!still.pointerChanged && !still.frontChanged)
@@ -41,7 +43,8 @@ var multiple = BundleTrace()
 multiple.sample([42, 43])
 multiple.sample([42])
 precondition(multiple.ambiguous && multiple.pid == nil)
-print("PASS desktop=7 registration=3")
+precondition(still.unchanged && !moved.unchanged && !switched.unchanged && !unknown.unchanged)
+print("PASS desktop=10 registration=3")
 """
 
 

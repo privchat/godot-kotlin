@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+2026-12-18 · [窗口监控](../logs/development/stable-4.8-desktop-stop/README.md)修复 GPU 与应用包对前台或指针变化的误判。四条模拟失败已修正，28 次预检未启动子程序。P0-11 真实桌面中止与清理仍待验。
+
 2026-12-18 · [窗口与应用包纹理检查](../logs/development/stable-4.8-window-106/README.md)扩展至 106 项。修正 Metal 和 MoltenVK 离屏双语合计 848 项通过，原始 Metal 另核 424 项含已知反例。真实窗口待验。
 
 2026-12-18 · [归一化纹理快照](../logs/development/stable-4.8-normalized/README.md)新增 9 种格式。Debug 双语离屏修正构建 192 项通过，原始 Metal 算法 96 项直接异步错误复现，Kotlin 逐级快照 48 项正确。[归一化纹理双档复验](../logs/development/stable-4.8-normalized-packed/README.md)官方导出各 65 场景通过。Metal 与 MoltenVK 本地离屏模板通过归一化 192 项、整数 288 项，与同后端 C# 对照一致。原生窗口仍待独立桌面。

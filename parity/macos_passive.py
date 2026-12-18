@@ -20,7 +20,7 @@ PATCHES = tuple(ROOT / "patches/godot-4.8-stable" / name for name in
                 ("macos-passive-window.patch", "macos-passive-startup.patch", "resource-preview-wait-trace.patch", "macos-passive-pointer.patch"))
 PASSIVE = "GODOT_KOTLIN_PASSIVE_WINDOW"
 OBSERVATION = re.compile(
-    r"^PASSIVE_OBSERVED activated=false front_unchanged=(true|false) pointer_unchanged=(true|false) "
+    r"^PASSIVE_OBSERVED activated=false front_unchanged=(true) pointer_unchanged=(true) "
     r"timeout=false child_exit=0$", re.M
 )
 RUNTIME_CASES = {

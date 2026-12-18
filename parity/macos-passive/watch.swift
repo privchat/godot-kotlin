@@ -92,8 +92,10 @@ struct DesktopTrace {
     private(set) var pointerChanged = false
     private(set) var frontChanged = false
 
+    var unchanged: Bool { !pointerChanged && !frontChanged }
+
     init?(pointer: CGPoint?, front: pid_t?) {
-        guard let pointer, let front, front > 0 else { return nil }
+        guard let pointer, pointer.x.isFinite, pointer.y.isFinite, let front, front > 0 else { return nil }
         self.pointer = pointer
         self.front = front
     }
@@ -172,6 +174,11 @@ let observer = center.addObserver(forName: NSWorkspace.didActivateApplicationNot
         Activation.record(active)
     }
 }
+MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication) }
+guard trace.unchanged && !testActivated else {
+    print("PASSIVE_REFUSED desktop_changed child_started=false")
+    exit(78)
+}
 do {
     try task.run()
 } catch {
@@ -182,14 +189,16 @@ let deadline = Date().addingTimeInterval(timeout)
 while task.isRunning && !testActivated && Date() < deadline {
     MainActor.assumeIsolated { Activation.record(workspace.frontmostApplication) }
     MainActor.assumeIsolated { observeBundles() }
-    if bundleTrace.ambiguous { break }
+    // Keep observing open -W until its child is identified. Killing just the
+    // launcher during registration could leave a window running unobserved.
+    if bundleTrace.ambiguous || (!trace.unchanged && (!bundleLaunch || launchedBundle != nil)) { break }
     RunLoop.current.run(until: Date().addingTimeInterval(0.025))
 }
 MainActor.assumeIsolated { observeBundles() }
-let timedOut = task.isRunning && !testActivated && !bundleTrace.ambiguous
+let timedOut = task.isRunning && Date() >= deadline && !testActivated && !bundleTrace.ambiguous
 // Never enumerate by path to terminate apps. Retain the single observed
 // NSRunningApplication instance, and fail closed on competing registrations.
-if (testActivated || timedOut), !bundleTrace.ambiguous,
+if (testActivated || timedOut || !trace.unchanged), !bundleTrace.ambiguous,
    let app = launchedBundle, !app.isTerminated, app.processIdentifier == bundleTrace.pid {
     app.terminate()
     let grace = Date().addingTimeInterval(2)
@@ -222,4 +231,4 @@ print("PASSIVE_OBSERVED activated=\(testActivated) front_unchanged=\(frontUnchan
 if bundleLaunch {
     print("PASSIVE_LAUNCHSERVICES registered=\(bundleRegistered) window=\(bundleWindow)")
 }
-exit(testActivated || timedOut ? 1 : task.terminationStatus)
+exit(testActivated || timedOut || !trace.unchanged ? 1 : task.terminationStatus)
