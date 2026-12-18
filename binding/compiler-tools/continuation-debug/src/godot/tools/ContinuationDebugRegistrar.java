@@ -5547,6 +5547,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitBlock(IrBlock expression) {
+            restoreIndexedGetterTypes(expression);
             var indexedWriteback = indexedValueWriteback(expression);
             var enclosingScalars = liveScalars;
             var enclosingComponents = collectionComponents;
@@ -5809,6 +5810,53 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Native still evaluates every cached receiver, index and get/set argument.
             // This lowered block introduces no name that can shadow a caller local.
             return true;
+        }
+
+        // K2 can leave the synthetic get untyped. Native needs every type slot
+        // before inlining a reified getter. Only use the original cached scalar
+        // indices, corroborated by the resolved set, never its parameter order.
+        private void restoreIndexedGetterTypes(IrBlock block) {
+            if (!transparentIndexedSetter(block)) return;
+            int last = block.getStatements().size() - 1;
+            var setter = (IrCall) block.getStatements().get(last);
+            var writer = setter.getSymbol().getOwner();
+            var args = setter.getArguments();
+            if (updateReceiverIndex(setter) != 0 || !supportedIndexedAccessor(setter) ||
+                !(args.get(last) instanceof IrCall op) || op.getOrigin() != block.getOrigin()) return;
+            int receiver = updateReceiverIndex(op);
+            if (receiver < 0 || !(op.getArguments().get(receiver) instanceof IrCall getter) ||
+                getter.getOrigin() != block.getOrigin() || updateReceiverIndex(getter) != 0 ||
+                getter.getArguments().size() != last) return;
+            var reader = getter.getSymbol().getOwner();
+            if (reader.getParent() != writer.getParent() || !reader.isOperator() ||
+                !reader.getName().asString().equals("get") || !reader.isInline() ||
+                reader.getTypeParameters().stream().noneMatch(t -> t.isReified()) ||
+                !getter.getTypeArguments().contains(null) || !supportedIndexedAccessor(getter)) return;
+            var types = new java.util.HashMap<Integer, IrType>();
+            for (int i = 0; i < last; i++) {
+                if (!(getter.getArguments().get(i) instanceof IrGetValue read) ||
+                    !(args.get(i) instanceof IrGetValue used) || read.getSymbol() != used.getSymbol()) return;
+                if (i == 0) continue;
+                var type = read.getType();
+                if (!isDebuggerScalar(type) || !IrTypesKt.makeNotNull(type).equals(type)) return;
+                var target = writer.getParameters().get(i).getType();
+                if (target instanceof IrSimpleType st && st.getClassifier() instanceof IrTypeParameterSymbol symbol) {
+                    int slot = writer.getTypeParameters().indexOf(symbol.getOwner());
+                    if (slot < 0 || slot >= setter.getTypeArguments().size()) return;
+                    target = setter.getTypeArguments().get(slot);
+                }
+                if (!type.equals(target)) return;
+                var declared = reader.getParameters().get(i).getType();
+                if (declared instanceof IrSimpleType st && st.getClassifier() instanceof IrTypeParameterSymbol symbol) {
+                    int slot = reader.getTypeParameters().indexOf(symbol.getOwner());
+                    if (slot < 0 || st.getNullability() == org.jetbrains.kotlin.ir.types.SimpleTypeNullability.MARKED_NULLABLE) return;
+                    types.put(slot, type);
+                }
+            }
+            if (types.size() != reader.getTypeParameters().size()) return;
+            types.forEach((slot, type) -> {
+                if (getter.getTypeArguments().get(slot) == null) getter.getTypeArguments().set(slot, type);
+            });
         }
 
         private boolean supportedIndexedAccessor(IrCall call) {
