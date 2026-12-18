@@ -13,6 +13,7 @@ sys.path.insert(0, str(root / "parity/clip-hover"))
 from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS, READY_GROUPS, MIRROR_GROUPS, ready_order
 from virtual_rows import check_drag_rows
 from mask import expected_snapshots
+from receiver_pixels import check_receiver
 
 if not __debug__:
     raise RuntimeError("Assertions required")
@@ -106,6 +107,8 @@ with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
                 for prefix in ("ROUTE_FRAME ", "MASK_CHECK ", "LANGUAGE_SNAPSHOT "):
                     assert rows(pixels, prefix) == rows(reference, prefix)
                 for image in order:
-                    assert z.read(f"{backend}/{key}/{image}") == refs.read(refdir + image)
+                    capture = z.read(f"{backend}/{key}/{image}")
+                    check_receiver(capture, groups[image], f"{backend}/{key}/{image}")
+                    assert capture == refs.read(refdir + image)
 assert len(packs) == 1
 print("PASS", packs.pop(), f"{8*len(order)} PNGs, {16*len(order)} snapshots, 8 x 55 texture checks")

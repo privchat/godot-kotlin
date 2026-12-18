@@ -250,6 +250,7 @@ def main():
             from virtual_rows import check_drag_rows
             from window_pair import check_embedded, check_routes, check_source_exit
             from window_pair import expected as drops, MIRROR_GROUPS, ready_order
+            from receiver_pixels import check_folder
             from mask import expected_snapshots
             from passive_tooltip_matrix import frame_matches
             (scene / "mask.gd").write_text((folder / "mask.gd").read_text().replace(
@@ -311,6 +312,7 @@ def main():
                         rows = list(drops(False, layout=True, roundtrip=True, mirror=True))
                         order = ready_order([row.split()[1] + ".png" for row in rows])
                         frames = {p.name: sha256(p) for p in (logs / name).glob("*.png")}
+                        check_folder(logs / name, MIRROR_GROUPS)
                         if not frame_matches(frames, set(MIRROR_GROUPS), MIRROR_GROUPS):
                             raise ValueError(name)
                         for prefix, wanted in (

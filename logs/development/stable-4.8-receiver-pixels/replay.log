@@ -1,0 +1,21 @@
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.102s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.046s
+
+OK
+22 embedded cases, two signed references and eight editor runs
+metal 80 frames with damaged controls and two snapshots each
+vulkan 80 frames with damaged controls and two snapshots each
+PASS 5a736f8bfc728a1896f507580a18cc8a26f0de6dcab4cc04f0b8500e26fbf345 160 PNGs, 320 snapshots, 8 x 55 texture checks
+9a9b372489e6189530dc2f8cadfb9a412a8fb63fc43315c816134fbdb5fa9b9a  logs/development/stable-4.8-mirror-window/reference.zip
+58fa125c376fc9da4dc374b5475308d4087864e7d06f4c1722ddb86e66f80409  logs/development/stable-4.8-mirror-window/logs.zip

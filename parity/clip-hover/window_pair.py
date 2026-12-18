@@ -167,6 +167,12 @@ def check_embedded(text, *, stock, kotlin, mirror=False):
         raise ValueError("Embedded Control lifetime mismatch")
 
 
+def check_native(text, folder, *, kotlin):
+    from receiver_pixels import check_folder
+    check_routes(text, kotlin=kotlin, restored=True, mirror=True)
+    check_folder(folder, MIRROR_GROUPS)
+
+
 if __name__ == "__main__":
     headless = sys.argv[1:2] == ["--official-only"]
     if headless:
@@ -180,5 +186,5 @@ if __name__ == "__main__":
         before=(), after=list(expected(False, layout=True, transitions=True, roundtrip=True, mirror=True)), screenshots=set(MIRROR_GROUPS), frame_groups=MIRROR_GROUPS,
         official_stale=True, official_args=("--mirror",), official_traces=official_rows(mirror=True),
         official_only=headless, official_check=lambda text, **kw: check_embedded(text, mirror=True, **kw),
-        native_check=lambda text, kotlin: check_routes(text, kotlin=kotlin, restored=True, mirror=True),
+        native_check=check_native,
     ))

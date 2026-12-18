@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 
+from receiver_pixels import check_folder
 from window_pair import expected, FRAME_GROUPS, ROUTE_GROUPS, READY_GROUPS, MIRROR_GROUPS, ready_order, check_routes
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256, frame_matches
 
@@ -59,6 +60,7 @@ def verify(logs, backend, *, routes=False, restored=False, mirror=False):
                     f"ROUTE_FRAME {name} point={point} local={local} matched=true" for name, point, local in points]
                 if lang == "kotlin":
                     assert {"instance_create=46", "instance_free=46", "instances_alive=0"} <= set(text.split())
+            check_folder(folder, groups)
             frames = {p.name: sha256(p) for p in folder.glob("*.png")}
             assert frame_matches(frames, set(groups), groups)
             if baseline is None:

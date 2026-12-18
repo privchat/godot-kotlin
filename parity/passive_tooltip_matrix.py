@@ -193,7 +193,7 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                               and traces == [*expected, f"{marker}_RESULT passed=true released=true"]
                               and frame_matches(images, frames, None if original else frame_groups))
                 if valid and native_check:
-                    native_check(output, kotlin=language == "kotlin")
+                    native_check(output, output_folder, kotlin=language == "kotlin")
                 passed = valid and window.groups() == ("true", "true")
                 runs[name] = {"passed": passed, "exit": code, "trace": traces,
                               "window": window[0] if window else None, "screenshots": images, "diagnostics": errors}
