@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[离屏 Metal 触控实测](../logs/development/stable-4.8-touch-metal/README.md)（2026-12-19）本地 4.8-stable 未应用触控引擎补丁，双语两渲染器两线程模式共 24 次、136 张 GPU 画面通过。默认触控命中 2/5，可选脚本 5/5，画面一致。未验证原生窗口呈现。
+
 [触控画面逐像素复核](../logs/development/stable-4.8-touch-raster/README.md)（2026-12-19）208 张历史窗口图通过 216 次布局检查，648 个单像素错误均拒绝。新映射组实跑待验。
 
 [触控映射窗口验收入口](../logs/development/stable-4.8-touch-window-route/README.md)（2026-12-19）双语驱动与导出链已支持映射参数。16 次无头复跑与 15 项窗口保护测试通过。独立桌面实跑待验。

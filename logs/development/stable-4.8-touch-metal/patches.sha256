@@ -1,0 +1,5 @@
+b9a918e7dab7115db926770cf5d4b269f75c1b5d32e16762821f976a5539632c  patches/godot-4.8-stable/headless-local-metal.patch
+b92287aaffb7558f084e851e670991cbcedc40c83a818860ce0b4e3dc16da719  patches/godot-4.8-stable/headless-metal-canvas.patch
+69dcf82a8c285214230b180c6743220238e06ebd6b3068155f77c2995a1d8cb2  parity/touch_canvas.py
+4f1ad155e111b1e5c341af8b98b07e75da9d519fa6dcf83ad68f42c8c78233f7  examples/touch/stretch_touch.gd
+06d8162829002a847d2eac54bfba370cc8a271c956d2b462d9e77f57e7cdc4e5  logs/development/stable-4.8-touch-metal/runs.zip
