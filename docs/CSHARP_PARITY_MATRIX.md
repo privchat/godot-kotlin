@@ -1,6 +1,6 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
-[Theora 视频文件对照](../logs/development/stable-4.8-video-theora/README.md)（2026-12-19）Godot 解码后经脚本回调显示，本地离屏 Metal 下 C# 和 Kotlin/Native 双档包共 12 次、156 帧通过。原生窗口及音频待验。
+[Theora 视频文件对照](../logs/development/stable-4.8-video-theora/README.md)（2026-12-19）Godot 解码后经脚本回调显示，本地离屏 Metal 下 C# 和 Kotlin/Native 双档包共 12 次、156 帧通过。窗口校验器已用离屏归档拒绝 144 个错误时间戳及错帧样例。原生窗口及音频待验。
 
 [视频播放逐帧验收](../logs/development/stable-4.8-video-timeline/README.md)（2026-12-19）本地 Metal 渲染的 C# 与 Kotlin/Native Debug、Release 包内共 12 次、120 帧通过。覆盖脚本视频流暂停恢复及解除绑定。原生窗口待验。
 

@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp, ZipFile(here / "runs.zip") as z:
     base = Path(tmp) / "theora1"
     report = json.loads((base / "report.json").read_text())
     assert sha256(CLIP) == report["clip"]
-    count = 0
+    count = rejected = 0
     for method in ("mobile", "forward_plus"):
         for thread in ("safe", "separate"):
             profile = method + "-" + thread
@@ -33,5 +33,28 @@ with tempfile.TemporaryDirectory() as tmp, ZipFile(here / "runs.zip") as z:
                     assert product["passed"] and row["exit"] == 0 and row["frames"] == result["frames"]
                     assert row["cleanup"]["callables_balanced"] and not any(row["cleanup"]["cleanup"].values())
                 count += len(result["frames"])
+                for i in range(3):
+                    row = next(line for line in output.splitlines() if line.startswith(f"VIDEO_FILE phase={i} "))
+                    bad = [output.replace(row, f"VIDEO_FILE phase={i} position={v} held=3")
+                           for v in (i + 0.34, i + 0.8, "nan")]
+                    path = out / f"clip{i}.png"
+                    data = path.read_bytes()
+                    try:
+                        for n, text in enumerate([*bad, output]):
+                            if n == len(bad):
+                                path.write_bytes((out / f"clip{(i+1)%3}.png").read_bytes())
+                            try:
+                                verify_video(out, text, method, thread, managed, native=True, file_clip=True)
+                            except ValueError as err:
+                                if n < len(bad):
+                                    assert "timestamp" in str(err)
+                                else:
+                                    assert str(path) in str(err)
+                                rejected += 1
+                            else:
+                                raise AssertionError("invalid capture accepted")
+                    finally:
+                        path.write_bytes(data)
     assert count == 156
-    print(count, "frames verified")
+    assert rejected == 144
+    print(count, "frames verified,", rejected, "invalid captures rejected")

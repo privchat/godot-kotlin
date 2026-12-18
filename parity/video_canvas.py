@@ -51,6 +51,9 @@ def verify_video(out, output, method, thread, managed=False, *, native=False, fi
         for index in range(3):
             if not rows[index].startswith(f"VIDEO_FILE phase={index} position=") or not rows[index].endswith(" held=3"):
                 raise ValueError(rows[index])
+            position = float(rows[index].split(" position=", 1)[1].removesuffix(" held=3"))
+            if not index + 0.35 <= position < index + 0.8:
+                raise ValueError("decoded phase timestamp outside capture interval")
             path = out / f"clip{index}.png"
             with Image.open(path) as image:
                 if image.size != (32, 16):

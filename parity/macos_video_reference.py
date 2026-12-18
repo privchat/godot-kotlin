@@ -571,7 +571,9 @@ def main():
     parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     parser.add_argument("--video-timeline", action="store_true")
+    parser.add_argument("--video-file", action="store_true", help="Include the timeline and decoded Theora frames")
     args = parser.parse_args()
+    args.video_timeline |= args.video_file
     if args.video_timeline and (args.case != "video" or args.renderer == "gl_compatibility"):
         parser.error("--video-timeline requires the Metal video case")
     require_dedicated_desktop()
@@ -635,6 +637,12 @@ def main():
         csharp = scratch / "csharp"
         resources = official_app / "Contents/Resources/GodotSharp"
         stage_csharp(csharp, resources / "Tools/nupkgs", args.case)
+        if args.video_file:
+            from video_canvas import CLIP
+            clip_sha = sha256(CLIP)
+            for project in (kotlin, csharp):
+                if sha256(Path(shutil.copy2(CLIP, project))) != clip_sha:
+                    raise ValueError("Theora fixture changed while staging")
         metal_fixture_sha = stage_rate_map_fixture(scratch, (kotlin, csharp), logs) if args.case == "xr-vrs-metal" else None
         exit_code, _, _ = run([DOTNET, "build"], logs / "managed-build.log", cwd=csharp, env=env, timeout=120)
         if exit_code:
@@ -669,6 +677,9 @@ def main():
                 command.extend(("--", "--shared"))
         if args.video_timeline:
             gpu.append("--video-timeline")
+            if args.video_file:
+                gpu[0:0] = ["--fixed-fps", "60"]
+                gpu.append("--video-file")
         commands["csharp"].extend(gpu)
         commands["kotlin"].extend(gpu)
         if args.case in PATH_MAP_CASES:
@@ -703,7 +714,7 @@ def main():
             if rendered and args.video_timeline:
                 from video_canvas import verify_video
                 results[name]["timeline"] = verify_video(shot_dir, output, args.renderer, args.render_thread,
-                                                         managed=name == "csharp", native=True)
+                                                         managed=name == "csharp", native=True, file_clip=args.video_file)
     if args.case == "xr-vrs-metal":
         for language in ("kotlin", "csharp"):
             text = (logs / (language + ".log")).read_text()
@@ -730,6 +741,9 @@ def main():
     if args.case in image_cases:
         official_behavior_matches &= results["official_kotlin"]["behavior"] == results["kotlin"]["behavior"]
         frame_matches = results["csharp"]["images"] == results["kotlin"]["images"]
+    if args.video_timeline:
+        frame_matches &= all(results["csharp"]["timeline"][k] == results["kotlin"]["timeline"][k]
+                             for k in ("frames", "trace"))
     passed = (all(result["passed"] for result in results.values()) and difference is None
               and official_behavior_matches and device_matches and frame_matches)
     binaries = {"official": official, "csharp": mono_engine, "kotlin": kotlin_engine}
@@ -752,6 +766,8 @@ def main():
               "animation_blank_frame_matches": frame_matches if args.case == "animation-blank" else None,
               "viewport_target_frame_matches": frame_matches if args.case == "viewport-target" else None,
               "compositor_callback_frame_matches": frame_matches if args.case == "compositor-callback" else None}
+    if args.video_file:
+        report["clip_sha256"] = clip_sha
     if args.case == "xr-vrs-metal":
         report["xr_rate_map_frame_matches"] = frame_matches
         report["metal_fixture_sha256"] = metal_fixture_sha
