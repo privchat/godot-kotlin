@@ -2,7 +2,11 @@
 
 更新于 2026-12-18。目标为 macOS Apple Silicon 上的官方 Godot 4.8-stable（`6b1d9928d`）C# 工作流。**可用于游戏原型和项目试用，尚未达到完整对等。**
 
-**12 月 18 日最新进展**　[整数纹理逐级读回](logs/development/stable-4.8-integer-mips/README.md)新增 18 种格式，离屏双档 288 项通过。
+**12 月 18 日 19:12 · 最近三次更新**　剩余 13 项，整项关闭 0 项。以下结果只覆盖各自的测试范围。
+
+- `89ea290c8` [编辑器双依赖补全](logs/development/stable-4.8-dirty-pair/README.md)在官方无头编辑器通过 6 组 25 项。两个未保存标签同时改签名后，过期结果被丢弃。仍需验证未注册源码编辑和多文件导航。
+- `ddf4285b6` [原生窗口验收脚本](logs/development/stable-4.8-window-82/README.md)已覆盖 82 项纹理检查，尚未在独立桌面实跑。
+- `fb9f7100b` [整数纹理逐级读回](logs/development/stable-4.8-integer-mips/README.md)新增 18 种格式，离屏双档 288 项通过。
 
 [持久信号跨语言场景互载](logs/development/stable-4.8-signal-transfer/README.md)四条路径均通过，含退出时延迟事件隔离。[调试器及双档复验](logs/development/stable-4.8-evaluator-owners/README.md)通过。主线程 Node、Object、RefCounted 的 72 项求值结果和类型与官方 .NET 一致，Debug、Release 各通过 65 个场景，双后端离屏核对 112 张图像。P0-03 仍缺工作线程和调用中卸载验证，P0-09、12 仍缺原生窗口实测。
 
