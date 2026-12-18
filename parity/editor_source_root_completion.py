@@ -14,6 +14,7 @@ import editor_tooling as probe
 
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
+    "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
     "helper-self": {"middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
     "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
@@ -35,6 +36,9 @@ import subprocess
 import sys
 import time
 
+if any(arg.startswith("--lookup=") for arg in sys.argv):
+    with Path(os.environ["P0_SOURCE_COMPLETION_GATE"]).with_suffix(".requests").open("a") as stream:
+        stream.write("lookup\n")
 status = subprocess.call([os.environ["P0_SOURCE_COMPLETION_REAL_HOST"], *sys.argv[1:]])
 gate = Path(os.environ["P0_SOURCE_COMPLETION_GATE"])
 if status == 0 and "--prefix=ceremony" in sys.argv and not gate.exists():
@@ -198,6 +202,79 @@ func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary, h
 		results["closed%d" % i] = scripts.close_file(paths[i]) == OK
 		await _frames(3)
 
+func _helper_budget(editor: CodeEdit, results: Dictionary) -> void:
+	var plugin = Engine.get_meta("godot_kotlin_plugin")
+	editor.cancel_code_completion()
+	editor.text = "package test.project\nfun openDependency(): Int = 42\n"
+	await _frames(4)
+	results["open"] = plugin.edit_helper_source("res://scripts/Helper.kt")
+	if not results["open"]:
+		return
+	await _frames(8)
+	var code := plugin._source_code as CodeEdit
+	var button := plugin._source_window.find_child("KotlinLookup", true, false) as Button
+	var base := EditorInterface.get_base_control()
+	var requests := OS.get_environment("P0_SOURCE_COMPLETION_GATE").get_basename() + ".requests"
+	var call := "package sdk.pair\nimport sdk.game.launchRoute as chooseRoute\nfun inspect() = chooseRoute(level = 7)\n"
+	code.text = call
+	code.set_caret_line(2)
+	code.set_caret_column(18)
+	# Kotlin budgets count UTF-16 units across the query and unsaved dependencies.
+	var dep := editor.text + "//🎮"
+	var remaining := 256000 - ((dep + call).to_utf16_buffer().size() >> 1)
+	var padded := dep + "x".repeat(int(remaining))
+	var scripts := EditorInterface.get_script_editor()
+	var tabs: Array[CodeEdit] = []
+	var originals: Array[String] = []
+	var paths := OS.get_environment("P0_BUDGET_TABS").split(",")
+	for key in ["exact", "overflow", "recovered", "eight", "nine", "restored"]:
+		var reject: bool = key in ["overflow", "nine"]
+		if key in ["eight", "nine"]:
+			editor.text = dep
+			for i in range(tabs.size(), 7 if key == "eight" else 8):
+				EditorInterface.edit_script(load(paths[i]), 1, 0, false)
+				await _frames(8)
+				var tab := scripts.get_current_editor().get_base_editor() as CodeEdit
+				tabs.append(tab)
+				originals.append(tab.text)
+				tab.text = "package sdk.budget\nfun dirty%d() = 42\n" % i
+		elif key == "restored":
+			tabs[7].text = originals[7]
+			tabs[7].tag_saved_version()
+		else:
+			editor.text = padded + ("x" if key == "overflow" else "")
+		await _frames(5)
+		var before := FileAccess.get_file_as_string(requests) if FileAccess.file_exists(requests) else ""
+		button.pressed.emit()
+		var arrived := await _until(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			return dialog != null and dialog.visible
+		, 2500 if reject else 18000)
+		var after := FileAccess.get_file_as_string(requests) if FileAccess.file_exists(requests) else ""
+		var valid := false
+		if arrived:
+			var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			var view := preview.get_node("KotlinSourceCode") as CodeEdit
+			valid = preview.title.ends_with("scripts/Tools.kt") and not view.editable and view.get_line(view.get_caret_line()).begins_with("fun launchRoute(level: Int)")
+			preview.hide()
+		var count := scripts.get_unsaved_files().size()
+		var expected_count := 9 if key == "nine" else (8 if key in ["eight", "restored"] else 1)
+		var units := (editor.text + code.text).to_utf16_buffer().size() >> 1
+		for i in range(expected_count - 1):
+			units += tabs[i].text.to_utf16_buffer().size() >> 1
+		print("HELPER_BUDGET ", key, " units=", units, " dirty=", count, " requests=", after.count("lookup") - before.count("lookup"), " preview=", arrived)
+		var size_ok := expected_count > 1 or units == (256001 if reject else 256000)
+		results[key] = count == expected_count and size_ok and code.text == call and ((not arrived and before == after) if reject else (valid and after != before))
+	results["clean"] = true
+	for i in tabs.size():
+		tabs[i].text = originals[i]
+		tabs[i].tag_saved_version()
+		results["clean"] = scripts.close_file(paths[i]) == OK and results["clean"]
+		await _frames(3)
+	plugin._release_helper()
+	await _frames(5)
+	results["closed"] = not is_instance_valid(code) and not Engine.has_meta("godot_kotlin_helper_ranges")
+
 func _helper_self(editor: CodeEdit, results: Dictionary) -> void:
 	var plugin = Engine.get_meta("godot_kotlin_plugin")
 	editor.cancel_code_completion()
@@ -290,6 +367,8 @@ func _run() -> void:
 		results["direct"] = await _expect(editor, direct, 2, "launchR", ["launchRoute"])
 	var alias := "package test.project\nimport sdk.game.launchRoute as routeReady\nimport sdk.game.discardRoute as routeWrong\nfun inspect(): String = route(level = 7)\n"
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
+	if profile == "helper-budget":
+		await _helper_budget(editor, results)
 	if profile == "helper-self":
 		await _helper_self(editor, results)
 	if profile in ["dirty-pair", "helper-pair"]:
@@ -336,6 +415,11 @@ def main():
         app = scratch / "Godot.app"
         subprocess.run(["cp", "-cR", probe.ROOT / "tools/Godot.app", app], check=True)
         (scratch / "_sc_").touch()
+        # A driver parse failure otherwise leaves the editor waiting until timeout.
+        driver = scratch / "source_completion.gd"
+        driver.write_text(DRIVER)
+        subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--check-only", "--script", driver],
+                       cwd=scratch, check=True, timeout=20)
         wrapper = scratch / "host-gate.py"
         wrapper.write_text(GATE)
         wrapper.chmod(0o755)
@@ -368,10 +452,15 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
-            if profile in ("helper-pair", "helper-self"):
+            if profile in ("helper-pair", "helper-self", "helper-budget"):
                 cfg = project / "project.godot"
                 cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
                 (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")
+            if profile == "helper-budget":
+                names = "animation_store api_store array_store bind_store chain_base chain_child chain_middle callable_store".split()
+                for name in names:
+                    (root / (name + ".kt")).write_text(f"package sdk.budget\nfun disk_{name}() = 1\n")
+                env["P0_BUDGET_TABS"] = ",".join(f"res://scripts/{name}.kt" for name in names)
             if profile == "dirty-pair":
                 shutil.copy2(probe.ROOT / "test-project/scripts/chain_base.kt", root)
             inputs = {path: path.read_bytes() for path in root.glob("*.kt")}

@@ -4,6 +4,8 @@
 
 **还剩 13 项，其中 7 项有本地开发缺口，4 项待独立桌面验收，2 项待发布权限。** 本次推进了 P0-01、P0-02 的部分场景，两个工作流仍未关闭。下方按整项统计，测试用例数不代表完成百分比。
 
+2026-12-18 · [索引预算与 GPU 复验](logs/development/stable-4.8-index-budgets/README.md)。官方 CodeEdit 源码回归 9 组 66 项，导航 9 组 15 项。256000 个 UTF-16 单元或 8 个未保存依赖时命中 Int，超过限制拒绝，恢复后重新命中。文件和字节预算截断时未误跳 Any。Debug 修正构建 Metal 与 MoltenVK 离屏双语合计 848 条通过，原生窗口仍待验。
+
 **12 月 18 日 · 编辑器进展**（官方 4.8-stable 无头编辑器）
 
 - `3745c096d` [草稿窗口直接查询](logs/development/stable-4.8-helper-queries/README.md)通过 8 组 50 项，覆盖普通前缀补全、确认与撤销、文件内跳转和跨文件只读预览。后续[中段补全](logs/development/stable-4.8-helper-ranges/README.md)已覆盖函数名、字符串模板和反引号参数名的替换与撤销。
@@ -55,7 +57,7 @@
 - [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[字符串索引整数运算](logs/development/stable-4.8-watch-index/README.md)和[三类主线程实例的选帧与显式调用](logs/development/stable-4.8-evaluator-owners/README.md)基础上补工作线程的远程成员求值与生命周期验证、调用中途卸载脚本的拒绝路径、非整数复合实参、混合类型运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
 - [ ] **P0-04 · 容器、Inspector 与方法边界**。在[共享子资源六种打包数组互载](logs/development/stable-4.8-packed-graph/README.md)基础上，继续补 Kotlin 直接声明的更深层混合容器写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
-- [ ] **P0-01 · 源码索引与编辑缓冲区**。验证文件数、字符数与索引字节预算不足时拒绝误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
+- [ ] **P0-01 · 源码索引与编辑缓冲区**。补齐模板中尚未覆盖的扩展表达式与跨行替换。未知 ScriptEditorBase 子类的拒绝路径待可构造的标签入口验证。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
 - [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
 - [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。[Inspector 菜单还原与重载已复验](logs/development/stable-4.8-accessor-menu/README.md)。保留 title 编辑器默认值及运行时还原查询差异，[场景释放和信号重连已复验](logs/development/stable-4.8-lifetime-transfer/README.md)，[300 帧自然观察](logs/development/stable-4.8-natural-lifetime/README.md)已完成，继续验证反射参数名、提示与连接记录差异及长时自然回收。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
 - [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)

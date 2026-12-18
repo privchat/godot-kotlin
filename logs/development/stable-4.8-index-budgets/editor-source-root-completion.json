@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "dirty-pair",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "both_dirty": true,
+          "closed0": true,
+          "closed1": true,
+          "confirm": true,
+          "discard_old": true,
+          "fresh": true,
+          "parameter": true,
+          "reverse": true,
+          "undo": true
+        }
+      ],
+      "log": "editor-source-root-completion-dirty-pair.log"
+    },
+    {
+      "profile": "helper-budget",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "clean": true,
+          "closed": true,
+          "eight": true,
+          "exact": true,
+          "nine": true,
+          "open": true,
+          "overflow": true,
+          "parameter": true,
+          "recovered": true,
+          "restored": true
+        }
+      ],
+      "log": "editor-source-root-completion-helper-budget.log"
+    },
+    {
+      "profile": "helper-self",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "braced": true,
+          "closed": true,
+          "confirm": true,
+          "external": true,
+          "jump": true,
+          "local": true,
+          "middle": true,
+          "open": true,
+          "parameter": true,
+          "preview": true,
+          "quoted": true,
+          "stale": true,
+          "template": true,
+          "undo": true,
+          "untouched": true
+        }
+      ],
+      "log": "editor-source-root-completion-helper-self.log"
+    },
+    {
+      "profile": "stock",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "direct": true,
+          "parameter": true,
+          "reference": true
+        }
+      ],
+      "log": "editor-source-root-completion-stock.log"
+    },
+    {
+      "profile": "gradle",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "caret": true,
+          "direct": true,
+          "parameter": true,
+          "reference": true,
+          "revision": true
+        }
+      ],
+      "log": "editor-source-root-completion-gradle.log"
+    },
+    {
+      "profile": "workspace",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "parameter": true
+        }
+      ],
+      "log": "editor-source-root-completion-workspace.log"
+    },
+    {
+      "profile": "ungranted",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true
+        }
+      ],
+      "log": "editor-source-root-completion-ungranted.log"
+    },
+    {
+      "profile": "incomplete",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "parameter": true
+        }
+      ],
+      "log": "editor-source-root-completion-incomplete.log"
+    },
+    {
+      "profile": "helper-pair",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "both_dirty": true,
+          "closed0": true,
+          "closed1": true,
+          "confirm": true,
+          "discard_old": true,
+          "disk_again": true,
+          "fresh": true,
+          "jump": true,
+          "parameter": true,
+          "released": true,
+          "reverse": true,
+          "stale_jump": true,
+          "undo": true
+        }
+      ],
+      "log": "editor-source-root-completion-helper-pair.log"
+    }
+  ]
+}
