@@ -9,25 +9,24 @@ def prepare_mouse(scratch, sdk):
     projects = stage(scratch, sdk, source, "control_virtuals.kt", "ControlVirtuals.cs", "MouseCanvas")
     shutil.copy2(SOURCE / "scripts/KFormat.cs", projects["csharp"] / "scripts")
     for project in projects.values():
-        driver = project / "probe.gd"
-        text = driver.read_text()
-        # Only replace the OS-specific setup, event transport and shutdown.
-        body = text[text.index("\tvar button := _control"):]
-        body = body.replace("Input.parse_input_event(event)", "get_viewport().push_input(event, true)")
-        body = body.replace("await RenderingServer.frame_post_draw", "RenderingServer.force_draw(false)")
-        body = body.replace('"user://mouse_probe_frame.png"', 'OS.get_environment("MOUSE_LOGS").path_join("drop.png")')
+        stage_driver(project / "probe.gd")
+    return projects
+
+
+def stage_driver(driver, packaged=False):
+    text = driver.read_text()
+    # Only replace the OS-specific setup, event transport and shutdown.
+    body = text[text.index("\tvar button := _control"):]
+    body = body.replace("Input.parse_input_event(event)", "get_viewport().push_input(event, true)")
+    body = body.replace("await RenderingServer.frame_post_draw", "RenderingServer.force_draw(false)")
+    body = body.replace('"user://mouse_probe_frame.png"', 'OS.get_environment("MOUSE_LOGS").path_join("drop.png")')
+    if not packaged:
         body = body.replace('preload("res://scene/probe_result.gd").finish(get_tree(), "mouse_probe", failures)',
-                            'get_tree().quit(0 if failures == 0 else 1)')
-        body = body.replace("if _passive_pointer():", "if DisplayServer.get_name() == \"headless\":")
-        body = body.replace("get_tree().root.get_final_transform() * ", "")
-        (project / "mouse.gd").write_text(text[:text.index("func _ready()")] + "func _ready() -> void:\n" + body)
-        driver.write_text("""extends SceneTree
-
-func _initialize() -> void:
-    _run.call_deferred()
-
-func _run() -> void:
-    if DisplayServer.get_name() != "headless" or RenderingServer.get_rendering_device() == null:
+                        'get_tree().quit(0 if failures == 0 else 1)')
+    body = body.replace("if _passive_pointer():", "if DisplayServer.get_name() == \"headless\":")
+    body = body.replace("get_tree().root.get_final_transform() * ", "")
+    driver.with_name("mouse.gd").write_text(text[:text.index("func _ready()")] + "func _ready() -> void:\n" + body)
+    setup = """    if DisplayServer.get_name() != "headless" or RenderingServer.get_rendering_device() == null:
         quit(1)
         return
     RenderingServer.call_on_render_thread(func():
@@ -38,8 +37,19 @@ func _run() -> void:
     root.add_child(surface)
     surface.notify_mouse_entered()
     surface.add_child(preload("res://mouse.gd").new())
-""")
-    return projects
+"""
+    if packaged:
+        setup = setup.replace("quit(1)", "get_tree().quit(1)").replace("root.add_child", "add_child")
+        setup = setup.replace("res://mouse.gd", "res://scene/mouse.gd")
+        driver.write_text("extends Node\nfunc _ready() -> void:\n" + setup)
+    else:
+        driver.write_text("""extends SceneTree
+
+func _initialize() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+""" + setup)
 
 
 def mouse_trace(out, output):

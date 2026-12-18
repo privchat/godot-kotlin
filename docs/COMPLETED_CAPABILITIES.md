@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[双档包内点击和拖放](../logs/development/stable-4.8-mouse-products/README.md)（2026-12-19）本地 Metal 模板 8 次包内实跑通过，事件及画面与本轮 C# 一致，七项清理计数归零。原生窗口及官方模板呈现待验。
+
 [点击与拖放离屏复验](../logs/development/stable-4.8-mouse-canvas/README.md)（2026-12-19）双语两种渲染器和两种线程模式共 8 次通过，点击、拖放落点和三控件画面一致。使用本地补丁版子视口，原生窗口待验。
 
 [静止指针与连线高亮](../logs/development/stable-4.8-graph-hover-canvas/README.md)（2026-12-19）本地补丁版离屏 Metal 悬停与拖线共 16 次、56 帧通过。子视口使用注入坐标，系统窗口路由待验。

@@ -1,4 +1,4 @@
-"""Run mapped and unmodified touch paths in stock arm64 application exports."""
+"""Run touch or mouse paths in arm64 application exports."""
 import argparse
 import json
 import os
@@ -34,6 +34,8 @@ def check_canvas(output, out, folder, mode, method, thread):
             or [s for s in output.splitlines() if s.startswith("CANVAS_RENDER_MAIN=")] !=
                ["CANVAS_RENDER_MAIN=" + str(thread == "safe").lower()]):
         raise RuntimeError(out.name + " renderer or thread mismatch")
+    if folder == "mouse":
+        return {"drop": sha256(out / "drop.png")}
     pair = folder == "subviewport-touch"
     frames = {}
     for step in (PAIR if pair else RESIZE):
@@ -53,7 +55,7 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
         out = logs / key
         out.mkdir()
         env.update(GODOT_KOTLIN_HEADLESS_METAL="1", GODOT_KOTLIN_OFFSCREEN_CANVAS="1",
-                   TOUCH_PAIR_LOGS=str(out), RESIZE_UI_LOGS=str(out))
+                   MOUSE_LOGS=str(out), TOUCH_PAIR_LOGS=str(out), RESIZE_UI_LOGS=str(out))
         flags = ["--rendering-method", method, "--render-thread", thread]
     home = scratch / key
     home.mkdir()
@@ -67,13 +69,24 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     cleanup = json.loads(verdict.read_text())
     expected = dict(scene=scene, failures=0, platform="macOS", arm64=True, callables_balanced=True,
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
-    with ZipFile(ROOT / "logs/development/stable-4.8-touch-mapped/runs.zip") as z:
-        reference = json.loads(z.read(f"{folder}-{mode}-2/official.json"))["official_headless"]["csharp"]
-    frames = {}
-    if method:
+    if folder == "mouse":
+        from mouse_canvas import mouse_trace
+        trace = mouse_trace(out, output)
         frames = check_canvas(output, out, folder, mode, method, thread)
-        reference["trace"] = [s.replace("drawn=false", "drawn=true") for s in reference["trace"]]
-    trace = [line for line in output.splitlines() if line.startswith(("TOUCH_PAIR", "RESIZE_UI"))]
+        with ZipFile(ROOT / "logs/development/stable-4.8-mouse-canvas/runs.zip") as z:
+            name = f"mouse-csharp-{method}-{thread}"
+            reference = json.loads(z.read("mouse-off3/report.json"))["runs"][name]
+            reference["passed"] = reference["exit"] == 0 and frames == reference["frames"]
+            if z.read(f"mouse-off3/{name}/drop.png") != (out / "drop.png").read_bytes():
+                raise RuntimeError(key + " C# frame mismatch")
+    else:
+        with ZipFile(ROOT / "logs/development/stable-4.8-touch-mapped/runs.zip") as z:
+            reference = json.loads(z.read(f"{folder}-{mode}-2/official.json"))["official_headless"]["csharp"]
+        frames = {}
+        if method:
+            frames = check_canvas(output, out, folder, mode, method, thread)
+            reference["trace"] = [s.replace("drawn=false", "drawn=true") for s in reference["trace"]]
+        trace = [line for line in output.splitlines() if line.startswith(("TOUCH_PAIR", "RESIZE_UI"))]
     if (not reference["passed"] or trace != reference["trace"] or cleanup != expected
             or f"PROBE_REQUEST channel=argv scene={scene}" not in output):
         raise RuntimeError(key + " trace or cleanup mismatch")
@@ -85,7 +98,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--logs", type=Path, required=True)
     parser.add_argument("--canvas-bin", type=Path, help="Local arm64 offscreen Metal template directory")
+    parser.add_argument("--mouse", action="store_true")
     args = parser.parse_args()
+    if args.mouse and not args.canvas_bin:
+        parser.error("--mouse requires --canvas-bin")
+    scenes = {"mouse": "mouse_probe"} if args.mouse else SCENES
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
     template = dev.TEMPLATE_DIR / "macos.zip"
@@ -105,7 +122,11 @@ def main():
         stage_unbuffered_output(project)
         if stage_touch_mapping(project) != report["helper"]:
             raise RuntimeError("mapping changed during staging")
-        for folder, scene in SCENES.items():
+        for folder, scene in scenes.items():
+            if args.mouse:
+                from mouse_canvas import stage_driver
+                stage_driver(project / "scene/mouse_probe.gd", packaged=True)
+                continue
             stage_tree_probe(project, folder, scene)
             if args.canvas_bin:
                 stage_canvas(project / "scene" / (scene + ".gd"))
@@ -134,8 +155,8 @@ def main():
             app = scratch / variant / "Touch.app"
             product["runs"] = {}
             profiles = [(m, t) for m in ("mobile", "forward_plus") for t in ("safe", "separate")]
-            for folder, scene in SCENES.items():
-                for mode in ("stock", "mapped"):
+            for folder, scene in scenes.items():
+                for mode in (("canvas",) if args.mouse else ("stock", "mapped")):
                     for method, thread in (profiles if args.canvas_bin else [(None, None)]):
                         key = "-".join(filter(None, (folder, mode, method, thread)))
                         product["runs"][key] = exercise(app, logs, variant, scene, mode, folder, scratch, method, thread)
