@@ -109,10 +109,10 @@ def compute_rows(text, kotlin, backend="metal"):
     return common
 
 
-def texture_rows(text, backend):
+def texture_rows(text, backend, *, depth=False):
     verify_pairs(text, True, backend)
     verify_reuse(text, True)
-    verify_formats(text, volumes=True)
+    verify_formats(text, volumes=True, depth=depth)
     return [s for s in text.splitlines() if s.startswith(("PAIR ", "REUSE ", "FORMAT_"))]
 
 
@@ -149,7 +149,7 @@ def reference(scratch, args, logs, env):
                           "--script", "res://tail_pair.gd"], logs / ("textures-cs-" + mode + ".log"), env=env)
         if code:
             raise ValueError("managed texture reference failed " + mode)
-        traces[mode] += texture_rows(text, backend)
+        traces[mode] += texture_rows(text, backend, depth=True)
         code, text = run([mono, "--headless", "--path", managed, "--render-thread", mode,
                           "--script", "res://exit_pending.gd", "--quit-after", "60"],
                          logs / ("pending-cs-" + mode + ".log"), env=env)
@@ -284,11 +284,11 @@ def main():
                     continue
                 checked = check(text, variant, mode, backend, archived=False)
                 if mode != "disabled":
-                    verify_staged(text, checked + verify_formats(text, volumes=True))
+                    verify_staged(text, checked + verify_formats(text, volumes=True, depth=True))
                 elif any(line.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for line in text.splitlines()):
                     raise ValueError("unexpected tail transfers with disabled device")
                 print(key, len(checked))
-                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) + texture_rows(text, backend) != traces[mode]:
+                if mode != "disabled" and compute_rows(text, True, backend) + language_snapshots(text) + exit_rows(text) + texture_rows(text, backend, depth=True) != traces[mode]:
                     raise ValueError("C# mismatch " + key)
         if report["debug"]["pck_sha256"] != report["release"]["pck_sha256"]:
             raise ValueError("packed inputs differ")

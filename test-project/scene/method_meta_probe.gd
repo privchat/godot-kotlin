@@ -195,5 +195,26 @@ func _packed_calls() -> void:
 	_check(snapshot == PackedInt64Array([2, 4]), "vararg mutation escaped the callee")
 	print("METHOD_META_ARRAYS array_values=", array_values, " retained=", snapshot)
 
+	# Compare the raw float32 components in storage order, independently of display precision.
+	var inputs := [
+		PackedVector2Array([Vector2(-1.25, 0.125), Vector2(0.1, -32.5)]),
+		PackedVector3Array([Vector3(-2, 0.2, 1.75), Vector3(2.25, -3.5, 64)]),
+		PackedVector4Array([Vector4(0.5, -4, 8, 0.3), Vector4(1.125, 3, -0.25, 16)]),
+		PackedColorArray([Color(1.25, 0.4, 0.75, 0), Color(0.25, 0.5, 1, 0.625)]),
+	]
+	var methods := ["arity_bits_vector2", "arity_bits_vector3", "arity_bits_vector4", "arity_bits_color"]
+	var observed := PackedStringArray()
+	for i in inputs.size():
+		var components := PackedStringArray()
+		for bits in inputs[i].to_byte_array().to_int32_array():
+			components.append(str(bits))
+		var packed = store.call(methods[i], inputs[i])
+		var via_callv = store.callv(methods[i], [inputs[i]])
+		_check(packed == "/".join(components) and via_callv == packed, "component order " + methods[i])
+		observed.append(str(packed))
+		var empty_input = inputs[i].duplicate()
+		empty_input.clear()
+		_check(store.call(methods[i], empty_input) == "", "empty_input array " + methods[i])
+	print("METHOD_META_COMPONENTS ", "|".join(observed))
 	store.free()
 	packed_complete = true

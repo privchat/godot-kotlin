@@ -24,4 +24,12 @@ public partial class ArityStore : Node2D
         if (xs.Length > 0) xs[0] += step;
         return $"{before}/{xs.Sum()}";
     }
+    public string arity_bits_vector2(params Vector2[] xs) =>
+        string.Join("/", xs.Select(v => $"{System.BitConverter.SingleToInt32Bits(v.X)}/{System.BitConverter.SingleToInt32Bits(v.Y)}"));
+    public string arity_bits_vector3(params Vector3[] xs) =>
+        string.Join("/", xs.Select(v => $"{System.BitConverter.SingleToInt32Bits(v.X)}/{System.BitConverter.SingleToInt32Bits(v.Y)}/{System.BitConverter.SingleToInt32Bits(v.Z)}"));
+    public string arity_bits_vector4(params Vector4[] xs) =>
+        string.Join("/", xs.Select(v => $"{System.BitConverter.SingleToInt32Bits(v.X)}/{System.BitConverter.SingleToInt32Bits(v.Y)}/{System.BitConverter.SingleToInt32Bits(v.Z)}/{System.BitConverter.SingleToInt32Bits(v.W)}"));
+    public string arity_bits_color(params Color[] xs) =>
+        string.Join("/", xs.Select(v => $"{System.BitConverter.SingleToInt32Bits(v.R)}/{System.BitConverter.SingleToInt32Bits(v.G)}/{System.BitConverter.SingleToInt32Bits(v.B)}/{System.BitConverter.SingleToInt32Bits(v.A)}"));
 }

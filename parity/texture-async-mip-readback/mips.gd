@@ -17,6 +17,9 @@ const FORMATS := [
 	["volume_R32_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R32_SFLOAT, 4],
 	["volume_R32G32_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, 8],
 	["volume_R32G32B32A32_SFLOAT", Vector3i(13, 7, 5), 1, 4, false, RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, 16],
+	["depth_line", Vector3i(1, 1, 17), 1, 5, false, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, 4],
+	["depth_odd", Vector3i(3, 5, 33), 1, 6, false, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, 8],
+	["depth_cube", Vector3i(8, 8, 8), 1, 4, false, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, 4],
 ]
 
 const CASES := [

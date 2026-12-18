@@ -1,8 +1,10 @@
 # Godot Kotlin 已具备能力
 
-[可变参数与打包数组](../logs/development/stable-4.8-packed-rest/README.md) · Kotlin 支持九种同类型打包数组作为唯一可变参数。[官方 C# 同场景核对](../logs/development/stable-4.8-params/README.md)覆盖九种数组和两档 Kotlin 导出。向量和颜色仅核对数量。
+[三维纹理的深度轴读回](../logs/development/stable-4.8-depth/README.md) · 原始范围算法在 1×1×17 和 3×5×33 的直接异步读回出现差异，8×8×8 正常。Kotlin 逐级路径通过。修正模板在 Metal 与 MoltenVK 上共通过 72 个三维纹理用例，官方窗口待验。
 
-[官方双语诊断核对](../logs/development/stable-4.8-shared-gate/README.md) · 全量与专项共用诊断检查。36 对场景实跑，16 条预期错误逐条匹配。344 对输出相同，30 对差异已定位到各场景标记行，P0-07 保持部分对等。
+[可变参数与打包数组](../logs/development/stable-4.8-packed-rest/README.md) · Kotlin 支持九种同类型打包数组作为唯一可变参数。[官方 C# 同场景核对](../logs/development/stable-4.8-params/README.md)覆盖九种数组和两档 Kotlin 导出。[逐分量对照](../logs/development/stable-4.8-depth/README.md)核对了 26 个 float32 位模式与空数组。
+
+[官方双语诊断核对](../logs/development/stable-4.8-shared-gate/README.md) · 全量与专项共用诊断检查。36 对场景实跑，16 条预期错误逐条匹配。345 对输出相同，30 对差异已定位到各场景标记行，P0-07 保持部分对等。
 
 [双窗口测试入口](../logs/development/stable-4.8-window-drop/README.md) · 32 条嵌入路径记录已核对实际按下点与落点。未声明独立桌面时拒绝启动原生测试。AppKit 投递、像素和前台状态仍待实测。
 

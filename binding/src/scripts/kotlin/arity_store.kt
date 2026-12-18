@@ -294,6 +294,18 @@ class ArityStore : GodotScript() {
 
     fun arity_debug_fixed_name_list(rows: List<StringName>): String = rows.joinToString("/") { it.text }
 
+    fun arity_bits_vector2(vararg xs: Vector2): String = xs.joinToString("/") { v ->
+        "${v.x.toFloat().toRawBits()}/${v.y.toFloat().toRawBits()}"
+    }
+    fun arity_bits_vector3(vararg xs: Vector3): String = xs.joinToString("/") { v ->
+        "${v.x.toFloat().toRawBits()}/${v.y.toFloat().toRawBits()}/${v.z.toFloat().toRawBits()}"
+    }
+    fun arity_bits_vector4(vararg xs: Vector4): String = xs.joinToString("/") { v ->
+        "${v.x.toFloat().toRawBits()}/${v.y.toFloat().toRawBits()}/${v.z.toFloat().toRawBits()}/${v.w.toFloat().toRawBits()}"
+    }
+    fun arity_bits_color(vararg xs: Color): String = xs.joinToString("/") { v ->
+        "${v.r.toFloat().toRawBits()}/${v.g.toFloat().toRawBits()}/${v.b.toFloat().toRawBits()}/${v.a.toFloat().toRawBits()}"
+    }
 }
 
 
