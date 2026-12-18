@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[官方 GraphEdit 拖线保护对照](../logs/development/stable-4.8-graph-stock/README.md)（2026-12-19）官方 stable 双语均复现失效请求。可选脚本在五种失效情形取消拖线，四次正常连接保留。仅验收无头视口事件。
+
 [官方双语与双档鼠标对照](../logs/development/stable-4.8-mouse-stock/README.md)（2026-12-19）官方 stable 无头四次通过，点击与拖放记录和此前 24 次离屏 Metal 运行一致。官方模板原生呈现待验。
 
 [双档包内点击和拖放](../logs/development/stable-4.8-mouse-products/README.md)（2026-12-19）本地 Metal 模板 8 次包内实跑通过，事件及画面与本轮 C# 一致，七项清理计数归零。原生窗口及官方模板呈现待验。
