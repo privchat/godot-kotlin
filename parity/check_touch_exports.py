@@ -1,4 +1,4 @@
-"""Run touch or mouse paths in arm64 application exports."""
+"""Run video, touch or mouse paths in arm64 application exports."""
 import argparse
 import json
 import os
@@ -60,6 +60,9 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     home = scratch / key
     home.mkdir()
     args = ["--mapped"] if mode == "mapped" else (["--expect-stale"] if folder == "subviewport-touch" else [])
+    if folder == "video":
+        env["GODOT_KOTLIN_SHOT_DIR"] = str(out)
+        args = ["--require-rendering-device", "--video-timeline"]
     code, output = run([dev.product_executable(app), "--headless", *flags, "--disable-crash-handler", "--quit-after",
                         "600", "--", "--probe=" + scene, *args], logs / (key + ".log"), cwd=home,
                        env=dict(env, HOME=str(home), CFFIXED_USER_HOME=str(home)))
@@ -69,7 +72,14 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     cleanup = json.loads(verdict.read_text())
     expected = dict(scene=scene, failures=0, platform="macOS", arm64=True, callables_balanced=True,
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
-    if folder == "mouse" and not method:
+    if folder == "video":
+        from video_canvas import verify_video
+        observed = verify_video(out, output, method, thread)
+        trace, frames = observed["trace"], observed["frames"]
+        reference = official[method + "-" + thread]
+        if frames != reference["frames"]:
+            raise RuntimeError(key + " C# frames differ")
+    elif folder == "mouse" and not method:
         from mouse_canvas import mouse_trace
         trace = mouse_trace(None, output)
         frames = {}
@@ -103,12 +113,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--logs", type=Path, required=True)
     parser.add_argument("--canvas-bin", type=Path, help="Local arm64 offscreen Metal template directory")
-    parser.add_argument("--mouse", action="store_true")
-    parser.add_argument("--official-mono-app", type=Path, help="Official signed .NET app for stock mouse runs")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--mouse", action="store_true")
+    modes.add_argument("--video", action="store_true")
+    parser.add_argument("--official-mono-app", type=Path, help="Official signed .NET app for stock mouse or Metal video runs")
     args = parser.parse_args()
     if args.mouse and not args.canvas_bin and not args.official_mono_app:
         parser.error("--mouse requires --canvas-bin or --official-mono-app")
     scenes = {"mouse": "mouse_probe"} if args.mouse else SCENES
+    if args.video:
+        if not args.canvas_bin or not args.official_mono_app:
+            parser.error("--video requires --canvas-bin and --official-mono-app")
+        scenes = {"video": "video_stream_virtuals_probe"}
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
     template = dev.TEMPLATE_DIR / "macos.zip"
@@ -117,6 +133,9 @@ def main():
     report = dict(tpz=archive, template=stock, helper=sha256(helper), products={})
     with tempfile.TemporaryDirectory() as tmp, ZipFile(template) as package:
         scratch = Path(tmp)
+        if args.video:
+            from video_canvas import references
+            report["video_reference"] = references(scratch, logs, args.official_mono_app.resolve(), args.canvas_bin.resolve())
         if args.mouse and not args.canvas_bin:
             from mouse_canvas import official_mouse
             report["official"] = official_mouse(scratch, logs, args.official_mono_app.resolve())
@@ -132,6 +151,8 @@ def main():
         if stage_touch_mapping(project) != report["helper"]:
             raise RuntimeError("mapping changed during staging")
         for folder, scene in scenes.items():
+            if args.video:
+                continue
             if args.mouse:
                 from mouse_canvas import stage_driver
                 stage_driver(project / "scene/mouse_probe.gd", packaged=True, gpu=bool(args.canvas_bin))
@@ -165,10 +186,10 @@ def main():
             product["runs"] = {}
             profiles = [(m, t) for m in ("mobile", "forward_plus") for t in ("safe", "separate")]
             for folder, scene in scenes.items():
-                for mode in (("canvas" if args.canvas_bin else "stock",) if args.mouse else ("stock", "mapped")):
+                for mode in (("canvas" if args.canvas_bin else "stock",) if args.mouse or args.video else ("stock", "mapped")):
                     for method, thread in (profiles if args.canvas_bin else [(None, None)]):
                         key = "-".join(filter(None, (folder, mode, method, thread)))
-                        product["runs"][key] = exercise(app, logs, variant, scene, mode, folder, scratch, method, thread, report.get("official"))
+                        product["runs"][key] = exercise(app, logs, variant, scene, mode, folder, scratch, method, thread, report.get("video_reference" if args.video else "official"))
         if args.canvas_bin:
             for key, row in report["products"]["debug"]["runs"].items():
                 if row["frames"] != report["products"]["release"]["runs"][key]["frames"]:

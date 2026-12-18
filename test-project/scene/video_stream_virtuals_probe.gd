@@ -68,6 +68,8 @@ func _exercise() -> void:
 		_check(false, "requested GPU driver unavailable")
 	elif gpu:
 		await _exercise_rendered_frames(stream_script, playback_script)
+		if "--video-timeline" in arguments:
+			await _exercise_timeline(stream_script, playback_script)
 
 
 func _verify_pixels(pixels: Image, expected: Image, step: String) -> bool:
@@ -206,3 +208,55 @@ func _check(condition: bool, detail: String) -> void:
 	if not condition:
 		failures += 1
 		print("VIDEO_STREAM_VIRTUALS_FAIL ", detail)
+
+
+func _exercise_timeline(stream_script: Script, playback_script: Script) -> void:
+	RenderingServer.call_on_render_thread(func():
+		print("CANVAS_RENDER_MAIN=", OS.get_thread_caller_id() == OS.get_main_thread_id()))
+	var image := Image.create(13, 7, false, Image.FORMAT_RGBA8)
+	image.fill(Color.RED)
+	var texture := ImageTexture.create_from_image(image)
+	var playback := VideoStreamPlayback.new()
+	playback.set_script(playback_script)
+	playback.call("kotlin_set_texture", texture.get_instance_id())
+	playback.call("kotlin_prepare_scheduled", 3)
+	var stream := VideoStream.new()
+	stream.set_script(stream_script)
+	stream.call("kotlin_set_playback", playback.get_instance_id())
+	var viewport := SubViewport.new()
+	viewport.transparent_bg = true
+	viewport.size = image.get_size()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var player := VideoStreamPlayer.new()
+	player.expand = true
+	player.size = Vector2(viewport.size)
+	player.stream = stream
+	viewport.add_child(player)
+	var finished := [0]
+	player.finished.connect(func(): finished[0] += 1)
+	player.play()
+	for _frame in 20:
+		await get_tree().process_frame
+		if playback.call("kotlin_scheduled_updates") > 0:
+			break
+	player.paused = true
+	for phase in ["pause1", "pause2", "pause3", "resume", "finish", "hold", "empty"]:
+		if phase == "resume":
+			image.fill(Color.BLUE)
+			image.fill_rect(Rect2i(6, 0, 7, 7), Color.GREEN)
+			texture.update(image)
+			player.paused = false
+		elif phase == "empty":
+			player.stream = null
+			image.fill(Color(0, 0, 0, 0))
+		await get_tree().process_frame
+		RenderingServer.force_draw(false)
+		var count := int(playback.call("kotlin_scheduled_updates"))
+		var expected := 1 if phase.begins_with("pause") else (2 if phase == "resume" else 3)
+		var matched := _verify_pixels(viewport.get_texture().get_image(), image, phase)
+		var attached := player.get_video_texture() == (null if phase == "empty" else texture)
+		_check(matched and attached and count == expected and finished[0] == int(expected == 3)
+			and player.is_playing() == (expected < 3), "video timeline %s" % phase)
+		print("VIDEO_TIMELINE ", phase, " updates=", count, " finished=", finished[0], " pixels=", matched, " attached=", attached)
+	viewport.free()

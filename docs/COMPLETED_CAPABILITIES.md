@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[视频播放逐帧验收](../logs/development/stable-4.8-video-timeline/README.md)（2026-12-19）本地 Metal 渲染的 C# 与 Kotlin/Native Debug、Release 包内共 12 次、120 帧通过。覆盖脚本视频流暂停恢复及解除绑定。原生窗口待验。
+
 [双重上界与双档回归](../logs/development/stable-4.8-bounded-index/README.md)（2026-12-19）调试插件支持可空数值或字符串下标附加 Comparable<J> 约束，读写约束顺序可不同。官方 stable 无头 480 次停点通过，Debug 和 Release 各 65 个包内场景通过。
 
 [跨文件可空字符串与数值下标](../logs/development/stable-4.8-external-null-index/README.md)（2026-12-19）修复 J : CharSequence 的 J? 下标传入 null 时 Native 编译失败。跨文件内联访问器经嵌套辅助函数回到调用方，60 组、480 个停点通过。

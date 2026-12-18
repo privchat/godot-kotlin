@@ -338,7 +338,7 @@ def xr_threads(output, thread, *, require_readers=True, require_cancel=True, req
             and (main != allocated) == (thread == "separate") == (separate == "true"))
 
 
-def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False, legacy_xr=False, publication_only=False):
+def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False, legacy_xr=False, publication_only=False, timeline=False):
     observation = passive_observation(output)
     device = prefixed(output, device_prefix)
     result = {"exit": exit_code, device_key: device,
@@ -549,7 +549,12 @@ def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, devic
     pixels = prefixed(output, "VIDEO_GPU_READBACK ")
     blank = prefixed(output, "VIDEO_GPU_CLEAR ")
     frames, images = exact_frames(output, shot_dir, "VIDEO_GPU_FRAME", dict.fromkeys(VIDEO_FRAMES, "matches=true"))
-    rendered = len(frames) == len(images) == len({row["rgba"] for row in images.values()}) == len(VIDEO_FRAMES)
+    if timeline:
+        from video_canvas import PHASES
+        frames, images = exact_frames(output, shot_dir, "VIDEO_GPU_FRAME", dict.fromkeys((*VIDEO_FRAMES, *PHASES), "matches=true"))
+        rendered = len(frames) == len(images) == len(VIDEO_FRAMES) + len(PHASES)
+    else:
+        rendered = len(frames) == len(images) == len({row["rgba"] for row in images.values()}) == len(VIDEO_FRAMES)
     passed = (clean and behavior.count("VIDEO_STREAM_VIRTUALS_RESULT failures=0") == 1
               and (rendered and pixels == PIXELS and blank == ["VIDEO_GPU_CLEAR blank=true"] if gpu else not frames and not pixels and not blank)
               and (not kotlin or f"PROBE_CLEANUP scene={SCENE} failures=0" in output))
@@ -565,7 +570,10 @@ def main():
     parser.add_argument("--case", choices=("video", *SCRIPT_CASES), default="video")
     parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
+    parser.add_argument("--video-timeline", action="store_true")
     args = parser.parse_args()
+    if args.video_timeline and (args.case != "video" or args.renderer == "gl_compatibility"):
+        parser.error("--video-timeline requires the Metal video case")
     require_dedicated_desktop()
     if args.case == "xr-vrs-metal" and args.renderer != "mobile":
         parser.error("The XR Metal rate-map route uses Forward Mobile")
@@ -659,6 +667,8 @@ def main():
             gpu.append("--shared")
             for command in (commands["official"], commands["official_kotlin"]):
                 command.extend(("--", "--shared"))
+        if args.video_timeline:
+            gpu.append("--video-timeline")
         commands["csharp"].extend(gpu)
         commands["kotlin"].extend(gpu)
         if args.case in PATH_MAP_CASES:
@@ -674,7 +684,7 @@ def main():
         for name, command in commands.items():
             rendered = name in {"csharp", "kotlin"}
             shot_dir = logs / name
-            shot_dir.mkdir(exist_ok=True)
+            shot_dir.mkdir(exist_ok=not args.video_timeline)
             trial_env = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(
                              args.case in {"word-hover", "control-hover", "tooltip", "viewport-target", "compositor-callback"} and rendered)),
                              GODOT_KOTLIN_SHOT_DIR=str(shot_dir))
@@ -688,7 +698,12 @@ def main():
             if rendered:
                 require_passive_observation(output, name, code)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
-                                    case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix)
+                                    case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix,
+                                    timeline=args.video_timeline and rendered)
+            if rendered and args.video_timeline:
+                from video_canvas import verify_video
+                results[name]["timeline"] = verify_video(shot_dir, output, args.renderer, args.render_thread,
+                                                         managed=name == "csharp", native=True)
     if args.case == "xr-vrs-metal":
         for language in ("kotlin", "csharp"):
             text = (logs / (language + ".log")).read_text()
