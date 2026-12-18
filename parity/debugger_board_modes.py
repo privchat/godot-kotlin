@@ -4,6 +4,19 @@ from debugger_external_board import split_sources, multi, run
 
 
 def generate(mode):
+    if mode in ("bounded-number", "bounded-text"):
+        kind = mode.split("-")[1]
+        caller, extra, cases = generate("external-null-" + kind)
+        bound = "Number" if kind == "number" else "CharSequence"
+        board = extra["board.kt"].replace("J : " + bound + ">", "J>")
+        # Resolve the bound by symbol, independent of the where-clause order.
+        board = board.replace("page: I): ContinuationMemberAmount {",
+                              f"page: I): ContinuationMemberAmount where J : {bound}, J : Comparable<J> {{")
+        board = board.replace("value: ContinuationMemberAmount) {",
+                              f"value: ContinuationMemberAmount) where J : Comparable<J>, J : {bound} {{")
+        assert board.count("Comparable<J>") == 2
+        return caller, {"board.kt": board}, cases
+
     if mode in ("external-null-number", "external-null-text"):
         script, _, _ = generate("nullable-reified")
         caller, board, cases = split_sources(True)

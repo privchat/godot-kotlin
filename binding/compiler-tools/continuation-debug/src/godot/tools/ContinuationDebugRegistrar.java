@@ -5876,8 +5876,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 st.getNullability() != org.jetbrains.kotlin.ir.types.SimpleTypeNullability.MARKED_NULLABLE ||
                 !(st.getClassifier() instanceof IrTypeParameterSymbol symbol)) return false;
             var bounds = symbol.getOwner().getSuperTypes();
-            return bounds.size() == 1 && hasTypeArguments(bounds.get(0), bound) &&
-                IrTypesKt.makeNotNull(bounds.get(0)).equals(bounds.get(0));
+            if (bounds.isEmpty() || bounds.size() > 2) return false;
+            // A where clause may list the two constraints in either order.
+            // Accept only the same type parameter in Comparable<T>, never a star,
+            // a different index parameter or an unrelated comparable type.
+            var self = IrTypesKt.getDefaultType(symbol.getOwner());
+            boolean primary = false;
+            boolean comparable = false;
+            for (var constraint : bounds) {
+                if (!IrTypesKt.makeNotNull(constraint).equals(constraint)) return false;
+                if (!primary && hasTypeArguments(constraint, bound)) {
+                    primary = true;
+                } else if (!comparable && hasTypeArguments(constraint, "kotlin.Comparable", self)) {
+                    comparable = true;
+                } else {
+                    return false;
+                }
+            }
+            return primary;
         }
 
         private boolean supportedIndexedAccessor(IrCall call) {
