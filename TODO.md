@@ -8,6 +8,7 @@
 |---|---|---|
 | [三维纹理与逐分量对照](logs/development/stable-4.8-depth/README.md) | Metal 和 MoltenVK 离屏 8 组共 256 个用例通过。向量、颜色 26 个分量在官方双语与 Kotlin 双档按位一致 | 官方窗口、跨物理 GPU 待验 |
 | [可变参数与拒绝检查](logs/development/stable-4.8-packed-rest/README.md) | 九种打包数组、七种错误输入和恢复调用通过。Debug、Release 各通过 65 个包内场景 | 默认参数省略与反射差异见 P0-07 |
+| [Inspector 右键还原](logs/development/stable-4.8-accessor-menu/README.md) | 官方编辑器双语、普通与继承场景合计 44 次还原、撤销及重做，另存重载一致 | 普通场景 title 编辑器默认值不同 |
 | [布局变化与拖放](logs/development/stable-4.8-drag-layout/README.md) | 官方与修正构建对照 304 条，官方仍向移出范围的目标投递。本地修正模板通过 120 例拖放和 128 项纹理检查 | 原生跨窗口及官方窗口像素待验 |
 | [12 月 18 日 · 终端 Watch 与导出](logs/development/stable-4.8-watch-paths/README.md) | 修复查看表达式意外执行 Kotlin 方法的问题。10 组终端专项通过，Debug、Release 各 65 个包内场景通过 | 远程调试与混合表达式仍待验，见 P0-03 |
 | [官方稳定版无头回归](logs/development/stable-4.8-packed-ci/README.md) · `3685a2018` | 被测代码 `623f624f5`，8 步通过，Debug 和 Release 各 65 个导出场景通过 | 编辑器偶发退出超时、补全空结果仍需跟踪 |
@@ -27,7 +28,7 @@
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。用真实 CodeEdit 验证跨行替换、复杂模板、授权源码根和多个未保存依赖同时变化。预算不足时不得误跳。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)
 - [ ] **P0-02 · 调用语义与源码坐标**。补复杂接收者、泛型多接口继承、局部数据流和嵌套声明的重载解析。检查不可见、歧义和候选缺失的拒绝路径。最终校验与打开之间的写入竞态仍依赖引擎原子入口。[范围](docs/ACCEPTANCE_HISTORY.md#p0-02)
-- [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。继续验证 Inspector 还原、反射、信号和最终释放。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
+- [ ] **P0-07 · 官方 C# 对照**。按[30 对差异及原始行号](logs/development/stable-4.8-depth/README.md)验证跨语言存档与调用兼容性。[6 对边界差异已实测](logs/development/stable-4.8-scene-transfer/README.md)。[源端 Int32 显式保护及嵌套、继承文本场景已复验](logs/development/stable-4.8-scene-branches/README.md)。[Inspector 菜单还原与重载已复验](logs/development/stable-4.8-accessor-menu/README.md)。保留 title 编辑器默认值及运行时还原查询差异，继续验证反射、信号和最终释放。在官方图形环境复验[双语异步纹理回调](logs/development/stable-4.8-language-snapshots/README.md)，复验关闭实际窗口时仍有读回请求的清理行为。[无窗口节点销毁与退出对照](logs/development/stable-4.8-device-exit/README.md)已通过。[范围](docs/ACCEPTANCE_HISTORY.md#p0-07)
 - [ ] **P0-06 · Git 工作树、冲突和远端**。补重叠结构冲突、子模块恢复、脚本增量重载和受影响标签的编辑历史保全。无法原子校验目录身份时仍拒绝删除和改名。跨主机和代理路径需受控对端。[范围](docs/ACCEPTANCE_HISTORY.md#p0-06)
 
 ## 第二组 · 环境与引擎入口
