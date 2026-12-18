@@ -4,6 +4,20 @@ from debugger_external_board import split_sources, multi, run
 
 
 def generate(mode):
+    if mode in ("external-null-number", "external-null-text"):
+        script, _, _ = generate("nullable-reified")
+        caller, board, cases = split_sources(True)
+        _, after = script.split("private class ContinuationMemberBoard(")
+        caller = caller.replace("fun column(): Int", "fun column(): Long?")
+        caller = caller.replace("observed += 10L\n                return 2", "observed += 10L\n                return null")
+        board = board[:board.index("private val effect")] + after + "\ninternal class ContinuationMemberAmount(val number: Long)\n"
+        board = board.replace('effect("g")', 'forward("g")').replace('effect("s")', 'forward("s")')
+        board = board.replace("    var stored", "    private inline fun forward(mark: String) = effect(mark)\n    var stored")
+        if mode == "external-null-text":
+            caller = caller.replace("fun column(): Long?", "fun column(): String?")
+            board = board.replace("J : Number", "J : CharSequence").replace("J::class == Long::class", "J::class == String::class")
+        return caller, {"board.kt": board}, cases
+
     if mode == "nullable-reified":
         source, extra, cases = generate("reified-get")
         prefix, board = source.split("private class ContinuationMemberBoard(")

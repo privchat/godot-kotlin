@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[跨文件可空字符串与数值下标](../logs/development/stable-4.8-external-null-index/README.md)（2026-12-19）修复 J : CharSequence 的 J? 下标传入 null 时 Native 编译失败。跨文件内联访问器经嵌套辅助函数回到调用方，60 组、480 个停点通过。
+
 [可空数值下标复合写回](../logs/development/stable-4.8-nullable-index/README.md)（2026-12-19）调试插件修复 J : Number 的 J? 下标传入 null 时 reified getter 编译失败。官方 stable 无头可空及非空对照共 60 组、480 次停点通过。
 
 [GraphEdit 窗口验收入口](../logs/development/stable-4.8-graph-window-route/README.md)（2026-12-19）已接入五种画面校验和节点释放检查。本地离屏 232 帧通过，1392 个异常样例全部拒绝。共享桌面拒绝启动，原生窗口待验。

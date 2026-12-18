@@ -5843,10 +5843,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var declared = reader.getParameters().get(i).getType();
                 boolean nullable = !IrTypesKt.makeNotNull(type).equals(type);
                 if (nullable) {
-                    // For J? with J : Number, nullability belongs to the parameter
+                    // For J? with a non-null bound, nullability belongs to the parameter
                     // use, not the reified type argument. Require this on both sides.
-                    if (!nullableNumberIndex(declared) || !nullableNumberIndex(target)) return;
                     type = IrTypesKt.makeNotNull(type);
+                    String bound = type.equals(context.getIrBuiltIns().getStringType())
+                        ? "kotlin.CharSequence" : "kotlin.Number";
+                    if (!nullableIndexWithBound(declared, bound) || !nullableIndexWithBound(target, bound)) return;
                 }
                 if (target instanceof IrSimpleType st && st.getClassifier() instanceof IrTypeParameterSymbol symbol) {
                     int slot = writer.getTypeParameters().indexOf(symbol.getOwner());
@@ -5869,12 +5871,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             });
         }
 
-        private static boolean nullableNumberIndex(IrType declared) {
+        private static boolean nullableIndexWithBound(IrType declared, String bound) {
             if (!(declared instanceof IrSimpleType st) ||
                 st.getNullability() != org.jetbrains.kotlin.ir.types.SimpleTypeNullability.MARKED_NULLABLE ||
                 !(st.getClassifier() instanceof IrTypeParameterSymbol symbol)) return false;
             var bounds = symbol.getOwner().getSuperTypes();
-            return bounds.size() == 1 && hasTypeArguments(bounds.get(0), "kotlin.Number") &&
+            return bounds.size() == 1 && hasTypeArguments(bounds.get(0), bound) &&
                 IrTypesKt.makeNotNull(bounds.get(0)).equals(bounds.get(0));
         }
 
