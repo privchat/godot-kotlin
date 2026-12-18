@@ -60,6 +60,8 @@ func _motion(tile: Control, delta: Vector2, ratio: Vector2) -> bool:
 
 func _case(script: Script, dim: Vector2i, shrink: int, label: String, miss: bool) -> bool:
 	var host := SubViewportContainer.new()
+	if "--mapped" in OS.get_cmdline_user_args():
+		host.set_script(load("res://stretch_touch.gd"))
 	host.position = Vector2(40, 30)
 	host.stretch = true
 	host.size = dim

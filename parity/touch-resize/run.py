@@ -20,8 +20,15 @@ if __name__ == "__main__":
     headless = "--official-only" in sys.argv
     if headless:
         sys.argv.remove("--official-only")
-    raise SystemExit(qualify(
-        Path(__file__).with_name("probe.gd"), official_only=headless, control="TouchResize",
+    mapped = "--mapped" in sys.argv
+    if mapped:
+        if not headless:
+            raise SystemExit("--mapped requires --official-only")
+        sys.argv.remove("--mapped")
+    raise SystemExit(qualify(Path(__file__).with_name("probe.gd"),
+        helpers=(Path(__file__).resolve().parents[2] / "examples/touch/stretch_touch.gd",) if mapped else (),
+        official_args=("--mapped",) if mapped else (),
+        official_only=headless, control="TouchResize",
         kotlin_fixture="kotlin_touch_surface.kt", csharp_fixture="TouchSurfaceReference.cs",
         compare_threads=True, marker="RESIZE_UI", before=(), after=ROWS,
         screenshots={step + ".png" for step in STATES}, official_traces=ROWS,

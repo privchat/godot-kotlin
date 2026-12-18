@@ -90,10 +90,13 @@ func _run() -> void:
 	gpu = DisplayServer.get_name() != "headless"
 	var script := load(FIXTURE) as Script
 	var host := SubViewportContainer.new()
+	var mapped := "--mapped" in OS.get_cmdline_user_args()
+	if mapped:
+		host.set_script(load("res://stretch_touch.gd"))
 	host.stretch = true
 	host.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	host.position = Vector2(40, 30)
-	host.size = Vector2(320, 160)
+	host.size = Vector2(323, 163) if mapped else Vector2(320, 160)
 	host.stretch_shrink = 4
 	root.add_child(host)
 	var view := SubViewport.new()
@@ -102,11 +105,13 @@ func _run() -> void:
 	var b := _surface(script, view, Vector2(4, 3), Color.BLUE)
 	await process_frame
 	var ok := view.size == Vector2i(80, 40)
-	var first := Vector2(359, 189)
+	var first := Vector2(362, 192) if mapped else Vector2(359, 189)
 	var second := Vector2(76, 62)
 	_send(2, first, "down")
 	_send(7, second, "down")
-	ok = _state(a, "1:2:down", Vector2(13.75, 11.75)) and _state(b, "1:7:down", Vector2(5, 5)) and ok
+	var ratio := Vector2(80, 40) / host.size
+	ok = _state(a, "1:2:down", (first - host.position) * ratio - a.position) and ok
+	ok = _state(b, "1:7:down", (second - host.position) * ratio - b.position) and ok
 	_report("down", a, b)
 	ok = await _frame("down", host, a, b) and ok
 
