@@ -1,0 +1,44 @@
+"""Compare reflected invocation contracts on the two official Godot hosts."""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import csharp_reference as ref
+
+out = Path(sys.argv[1]).resolve()
+out.mkdir(parents=True)
+env = ref.dotnet_env()
+with tempfile.TemporaryDirectory() as tmp:
+    for lang in ("kotlin", "csharp"):
+        managed = lang == "csharp"
+        project = Path(tmp) / lang
+        src = ref.WORK / "project" if managed else ref.ROOT / "test-project"
+        subprocess.run(["cp", "-cR", src, project], check=True)
+        shutil.copy2(HERE / "calls.gd", project)
+        if managed:
+            for name in ("ArityStore.cs", "EnumMetaStore.cs"):
+                shutil.copy2(HERE.parent / "csharp-reference/scripts" / name, project / "scripts")
+            if ref.run([ref.DOTNET, "build"], out / "build.log", cwd=project, env=env)[0]:
+                raise RuntimeError("managed build")
+    for source in ("kotlin", "csharp"):
+        for action, lang in (("send", source), ("receive", "kotlin"), ("receive", "csharp")):
+            engine = ref.WORK / "editor/Godot_mono.app" if lang == "csharp" else ref.ROOT / "tools/Godot.app"
+            stem = f"{source}-{action}-{lang}"
+            code, text, _ = ref.run([engine / "Contents/MacOS/Godot", "--headless", "--path", Path(tmp) / lang,
+                                    "--quit-after", "200", "--script", "res://calls.gd", "--", lang, action,
+                                    out / (source + ".bin")], out / (stem + ".log"), env=env, timeout=90)
+            count = 13 if source == "kotlin" else 6
+            expected = f"CALLS {action} count={count} missing_defaults={7 if lang == 'csharp' else 0} failures=0"
+            print(stem, code, ref.prefixed(text, "CALLS "))
+            if lang == "kotlin":
+                if "instance_create=2 " not in text or "instance_free=2 " not in text:
+                    raise RuntimeError("instance cleanup")
+            elif ref.prefixed(text, "SOURCE_DEFAULTS ") != ["SOURCE_DEFAULTS checked=7"]:
+                raise RuntimeError("C# defaults")
+            if (code or "ERROR:" in text or "WARNING:" in text or "official.6b1d9928d" not in text
+                    or ref.prefixed(text, "CALLS ") != [expected]):
+                raise RuntimeError(stem)

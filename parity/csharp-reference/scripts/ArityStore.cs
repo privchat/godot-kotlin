@@ -5,6 +5,21 @@ using System.Linq;
 // Same packed arguments as the Kotlin ArityStore, through Godot's generated C# trampoline.
 public partial class ArityStore : Node2D
 {
+    public long arity_let_sum(long a, long b = 5, long c = 10) => a + b + c;
+    public string arity_negative(long step = -2, string marker = "-", bool on = false) =>
+        $"step={step} marker={marker} on={on.ToString().ToLowerInvariant()}";
+    public string arity_mixed(double scale, string label = "x", bool flag = true) =>
+        $"scale={scale.ToString(CultureInfo.InvariantCulture)} label={label} flag={flag.ToString().ToLowerInvariant()}";
+
+    // Native C# call sites supply these constants even when Script.default_args is empty.
+    public bool verify_source_defaults() =>
+        arity_let_sum(1) == 16 && arity_let_sum(1, 2) == 13 &&
+        arity_negative() == "step=-2 marker=- on=false" &&
+        arity_negative(0) == "step=0 marker=- on=false" &&
+        arity_negative(1, "中") == "step=1 marker=中 on=false" &&
+        arity_mixed(1.25) == "scale=1.25 label=x flag=true" &&
+        arity_mixed(1.25, "") == "scale=1.25 label= flag=true";
+
     public long arity_only_vararg(params long[] xs) => xs.Sum();
     public string arity_debug_rest_int(params int[] xs) => string.Join("/", xs);
     public string arity_debug_rest_float(params float[] xs) =>

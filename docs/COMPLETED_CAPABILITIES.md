@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[多参数、枚举与默认值回放](../logs/development/stable-4.8-call-transfer/README.md) 官方 stable 六进程通过。Kotlin 发送 13 组、C# 发送 6 组，两端各重放 19 组。C# 编译期七种省略形式通过，但反射未发布默认值，夹具拒绝从 C# 推断缺参。保留枚举元数据差异。
+
 [暂停期间连续合成画面](../logs/development/stable-4.8-video-holds/README.md)（2026-12-19）本地离屏 Metal 12 次、312 帧通过，含 108 张暂停后的连续合成图。官方双语无头事件一致。根视口正常绘制与系统最终呈现待验。
 
 [视频合成与前景遮挡](../logs/development/stable-4.8-video-presentation/README.md)（2026-12-19）本地离屏 Metal 12 次共 204 帧通过，含 48 张全幅合成图。官方双语无头事件一致。根视口和系统最终呈现待验。
