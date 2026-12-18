@@ -15,6 +15,7 @@ func run() -> void:
 	var valid_volume := (
 		volume.get_format() == Image.FORMAT_RGBA8 and not volume.has_mipmaps()
 		and placeholder != null and placeholder.size == Vector3i(4, 2, 2) and slices.size() == 2 and slices.is_typed() and slices.get_typed_class_name() == &"Image"
+		and slices[0] != null and slices[1] != null
 		and slices[0].get_size() == Vector2i(4, 2) and slices[1].get_size() == Vector2i(4, 2)
 		and slices[0].get_pixel(0, 0) == Color.RED and slices[1].get_pixel(0, 0) == Color.LIME
 	)
@@ -24,7 +25,7 @@ func run() -> void:
 		layered.get_layered_type() == TextureLayered.LAYERED_TYPE_CUBEMAP
 		and layered.get_layers() == 6 and layered.get_width() == 4 and layered.get_height() == 4
 		and layered.get_format() == Image.FORMAT_RGBA8 and not layered.has_mipmaps()
-		and face0 != null and face5 != null and face5.get_size() == Vector2i(4, 4)
+		and face0 != null and face5 != null and face0.get_size() == Vector2i(4, 4) and face5.get_size() == Vector2i(4, 4)
 		and face0.get_pixel(0, 0) == Color.BLUE and face5.get_pixel(0, 0) == Color.YELLOW
 	)
 	var refused := layered.get_layer_data(-1) == null and layered.get_layer_data(6) == null

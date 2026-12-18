@@ -110,7 +110,7 @@ func _check_rendered_texture(texture: Texture2D) -> bool:
 	await get_tree().process_frame
 	RenderingServer.force_draw(false)
 	var pixels := viewport.get_texture().get_image()
-	var matches := pixels != null and pixels.get_size() == viewport.size
+	var matches := pixels != null and pixels.get_size() == viewport.size and pixels.get_width() > 6 and pixels.get_height() > 2
 	if matches:
 		for position in [Vector2i(1, 1), Vector2i(6, 2)]:
 			var pixel := pixels.get_pixelv(position)

@@ -200,7 +200,7 @@ func _capture(step: String, expected: Array[Color]) -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 	var pixels := viewport.get_texture().get_image()
-	if pixels == null or pixels.is_empty():
+	if not _frame_fits(pixels):
 		frames_ok = false
 		return
 	pixels.convert(Image.FORMAT_RGBA8)
@@ -225,3 +225,7 @@ func _capture(step: String, expected: Array[Color]) -> void:
 	print("SURFACE_MATERIAL_GPU step=", step, " matches=", matches, " sha256=", digest.finish().hex_encode())
 	if not matches:
 		print("SURFACE_MATERIAL_GPU_SAMPLES ", top, " ", bottom, " background=", pixels.get_pixel(0, 0))
+
+
+static func _frame_fits(image: Image) -> bool:
+	return image != null and not image.is_empty() and image.get_size() == Vector2i(480, 240)

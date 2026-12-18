@@ -51,7 +51,7 @@ func draw_texture(texture: Texture2D, name_tag: String, padded: bool) -> void:
 	RenderingServer.force_draw(false)
 	var pixels := viewport.get_texture().get_image()
 	check(pixels != null and pixels.get_size() == viewport.size, name_tag)
-	if pixels != null:
+	if pixels != null and not pixels.is_empty() and pixels.get_size() == viewport.size:
 		var color := pixels.get_pixelv(viewport.size / 2)
 		check(absf(color.r - 0.2) < 0.02 and absf(color.g - 0.5) < 0.02 and absf(color.b - 0.8) < 0.02 and color.a > 0.99, "center " + name_tag)
 		check((pixels.get_pixel(0, 0).a < 0.01) == padded, "padding " + name_tag)

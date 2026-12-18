@@ -17,7 +17,7 @@ func _settle(gpu: bool) -> void:
 func _sample(step: String, center_color: Color, corner_color: Color) -> bool:
 	await _settle(true)
 	var image := root.get_texture().get_image()
-	if not image or image.is_empty():
+	if not _frame_fits(image):
 		return false
 	var center := image.get_pixel(image.get_width() >> 1, image.get_height() >> 1).to_html()
 	var corner := image.get_pixel(10, 10).to_html()
@@ -113,3 +113,7 @@ func _run() -> void:
 		" callback_ok=", no_failures, " released=", released)
 	print("COMPOSITOR_RESULT passed=", passed)
 	quit(0 if passed else 1)
+
+
+static func _frame_fits(image: Image) -> bool:
+	return image != null and not image.is_empty() and image.get_width() > 10 and image.get_height() > 10

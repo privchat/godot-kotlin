@@ -47,11 +47,13 @@ func _image(file: String) -> Image:
 	return frame if frame.save_png(OS.get_environment("GRAPH_HOVER_LOGS").path_join(file)) == OK else null
 
 
-func _color(frame: Image, at: Vector2, expected: Color) -> bool:
-	if frame == null:
+static func _color(frame: Image, at: Vector2, expected: Color) -> bool:
+	if frame == null or frame.is_empty() or not Rect2(Vector2.ZERO, frame.get_size()).has_point(at):
 		return false
 	var center := Vector2i(at)
 	for offset in [Vector2i.ZERO, Vector2i(0, 1), Vector2i(0, -1)]:
+		if not Rect2i(Vector2i.ZERO, frame.get_size()).has_point(center + offset):
+			continue
 		var pixel := frame.get_pixelv(center + offset)
 		if pixel.is_equal_approx(expected):
 			return true

@@ -545,7 +545,7 @@ func capture(step: String) -> String:
 
 func read_frame(view: SubViewport, step: String) -> String:
 	var image := view.get_texture().get_image()
-	if image == null or image.is_empty():
+	if not _frame_fits(image):
 		require(false, "missing frame " + step)
 		return ""
 	return save_frame(image, step)
@@ -590,3 +590,7 @@ func exercise_msaa(adapter: XRInterfaceExtension, baseline: String, half_rate: S
 			if samples == 1:
 				require(actual == (half_rate if stage == "half" else baseline), "MSAA disable recovery")
 		print("XR_MSAA samples=", samples, " passed=", not failed)
+
+
+static func _frame_fits(image: Image) -> bool:
+	return image != null and not image.is_empty() and image.get_size() == SIZE

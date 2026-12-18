@@ -82,9 +82,8 @@ func _case(script: Script, dim: Vector2i, shrink: int, label: String, miss: bool
 	var saved := false
 	if not headless:
 		var image := root.get_texture().get_image()
-		drawn = image.get_pixelv(Vector2i(host.position + edge)).g > 0.9 \
-			and image.get_pixelv(Vector2i(host.position + other)).b > 0.9
-		saved = image.save_png(OS.get_environment("TOUCH_PAIR_LOGS").path_join(label + ".png")) == OK
+		drawn = _touch_pixels(image, host.position + edge, host.position + other)
+		saved = image != null and not image.is_empty() and image.save_png(OS.get_environment("TOUCH_PAIR_LOGS").path_join(label + ".png")) == OK
 	_send(2, host.position + edge, "down")
 	_send(7, host.position + other, "down")
 	var start := _state(b, "1:7:down", other * ratio - b.position)
@@ -130,3 +129,11 @@ func _run() -> void:
 	ok = await _case(script, Vector2i(361, 181), 1, "unit", false) and ok
 	print("TOUCH_PAIR_RESULT passed=", ok, " released=", released)
 	quit(0 if ok and released else 1)
+
+
+static func _touch_pixels(image: Image, edge: Vector2, other: Vector2) -> bool:
+	if image == null or image.is_empty():
+		return false
+	var bounds := Rect2(Vector2.ZERO, image.get_size())
+	return bounds.has_point(edge) and bounds.has_point(other) \
+		and image.get_pixelv(Vector2i(edge)).g > 0.9 and image.get_pixelv(Vector2i(other)).b > 0.9

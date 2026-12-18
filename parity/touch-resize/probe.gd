@@ -73,6 +73,8 @@ func _frame(step: String, host: SubViewportContainer, a: Control, b: Control) ->
 		var corner := Vector2i(rect.position.round())
 		var last := Vector2i(rect.end.round()) - Vector2i.ONE
 		var ink: Color = tile.get_child(0).color
+		if not _tile_bounds(image, corner, last):
+			return false
 		if image.get_pixelv(corner) != ink or image.get_pixelv(last) != ink:
 			print("Pixel mismatch ", step, " ", corner, " ", last, " ", image.get_pixelv(corner))
 			return false
@@ -185,3 +187,8 @@ func _run() -> void:
 	var released := ids.all(func(id): return not is_instance_id_valid(id))
 	print("RESIZE_UI_RESULT passed=", ok, " released=", released)
 	quit(0 if ok and released else 1)
+
+
+static func _tile_bounds(image: Image, corner: Vector2i, last: Vector2i) -> bool:
+	var bounds := Rect2i(Vector2i.ZERO, image.get_size())
+	return bounds.has_point(corner) and bounds.has_point(last) and last.x >= corner.x and last.y >= corner.y

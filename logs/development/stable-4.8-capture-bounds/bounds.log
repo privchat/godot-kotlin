@@ -1,0 +1,13 @@
+texture-volume/probe.gd 0 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+editor-kotlin-preview/probe.gd 0 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+editor-preview-pair/probe.gd 0 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+check_capture_bounds.gd 0 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+CAPTURE_BOUNDS checks=52 failures=0
+<tmp>/debug: replacing existing signature
+Godot_v4.8-stable_export_templates.tpz b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+PCK dcfbc5b3f7e0036e6a15c3357f050ca0a4f859e7b6355de8efa47046be49de05
+debug 0 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+CAPTURE_BOUNDS checks=52 failures=0
+<tmp>/release: replacing existing signature
+release 0 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+CAPTURE_BOUNDS checks=52 failures=0

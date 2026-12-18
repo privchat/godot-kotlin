@@ -19,7 +19,7 @@ func _settle() -> void:
 func _frame(fixture: Node, texture: ViewportTexture, step: String, size: Vector2i, color: Color, attached := true, hud_color: Variant = null) -> bool:
 	await _settle()
 	var image := root.get_texture().get_image()
-	if not image or image.is_empty():
+	if not _frame_fits(image):
 		return false
 	var readback := bool(fixture.call("readback", texture, size, color))
 	var left := image.get_pixel(20, 20).to_html()
@@ -172,3 +172,7 @@ func _run() -> void:
 	var passed := switched and config and bool(bound) and stable and detached and released and frames
 	print("VIEWPORT_RESULT passed=", passed)
 	quit(0 if passed else 1)
+
+
+static func _frame_fits(image: Image) -> bool:
+	return image != null and not image.is_empty() and image.get_width() > 110 and image.get_height() > 20
