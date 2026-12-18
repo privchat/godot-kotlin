@@ -113,6 +113,7 @@ func edit_helper_source(path: String) -> bool:
 	_source_initial = text.replace("\r\n", "\n")
 	_source_window = ConfirmationDialog.new()
 	_source_window.force_native = false
+	_source_window.exclusive = false
 	_source_window.title = path
 	_source_window.dialog_hide_on_ok = false
 	_source_window.ok_button_text = "Save"
@@ -131,6 +132,8 @@ func edit_helper_source(path: String) -> bool:
 	_source_window.confirmed.connect(_save_helper)
 	_source_window.canceled.connect(_close_helper, CONNECT_DEFERRED)
 	_source_window.popup_centered_clamped(Vector2i(860, 560))
+	Engine.set_meta("godot_kotlin_helper_editor", _source_code.get_instance_id())
+	Engine.set_meta("godot_kotlin_helper_path", path)
 	_source_code.grab_focus()
 	return true
 
@@ -152,6 +155,8 @@ func _close_helper() -> void:
 
 func _release_helper() -> void:
 	if is_instance_valid(_source_window):
+		Engine.remove_meta("godot_kotlin_helper_path")
+		Engine.remove_meta("godot_kotlin_helper_editor")
 		_source_window.queue_free()
 	_source_window = null
 	_source_code = null

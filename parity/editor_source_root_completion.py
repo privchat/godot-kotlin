@@ -20,6 +20,7 @@ WORKFLOWS = {
     "ungranted": {"alias"},
     "incomplete": {"parameter", "alias"},
 }
+WORKFLOWS["helper-pair"] = WORKFLOWS["dirty-pair"] | {"jump", "released", "disk_again", "stale_jump"}
 TOOLS = """package sdk.game
 fun launchRoute(level: Int): String = level.toString()
 fun launchRoute(name: String): Int = name.length
@@ -44,6 +45,15 @@ if status == 0 and "--prefix=ceremony" in sys.argv and not gate.exists():
         while source.is_file() and not release.exists() and time.monotonic() < deadline:
             time.sleep(.02)
         gate.with_suffix(".finished").write_text("done")
+lookup = gate.with_suffix(".lookup")
+if status == 0 and any(arg.startswith("--lookup=") for arg in sys.argv) and not lookup.exists():
+    source, answer = map(Path, sys.argv[1:3])
+    if answer.is_file() and b" overlay-0.kt " in answer.read_bytes():
+        lookup.write_text("selected helper")
+        deadline = time.monotonic() + 4
+        while source.is_file() and not gate.with_suffix(".resume").exists() and time.monotonic() < deadline:
+            time.sleep(.02)
+        gate.with_suffix(".delivered").write_text("done")
 raise SystemExit(status)
 """
 DRIVER = r"""
@@ -82,11 +92,20 @@ func _expect(editor: CodeEdit, source: String, row: int, prefix: String, names: 
 	var answered := await _until(func(): return not _options(editor).is_empty(), 14000 if not names.is_empty() else 5000)
 	return editor.text == source and (not answered if names.is_empty() else _options(editor) == names)
 
-func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary) -> void:
+func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary, helper: bool) -> void:
 	var paths := ["res://scripts/chain_base.kt", "res://scripts/chain_middle.kt"]
+	var plugin = Engine.get_meta("godot_kotlin_plugin") if helper else null
+	if helper:
+		paths[0] = "res://scripts/Helper.kt"
 	var tabs: Array[CodeEdit] = []
 	var originals: Array[String] = []
 	for path in paths:
+		if helper and path == paths[0]:
+			if not plugin.edit_helper_source(path):
+				return
+			tabs.append(plugin._source_code)
+			originals.append(plugin._source_code.text)
+			continue
 		var script := load(path) as Script
 		if script == null:
 			results["loaded"] = false
@@ -103,7 +122,7 @@ func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary) -
 	tabs[0].text = first
 	tabs[1].text = second
 	await _frames(5)
-	results["both_dirty"] = paths.all(func(path): return path in scripts.get_unsaved_files())
+	results["both_dirty"] = paths.all(func(path): return (helper and path == paths[0] and not plugin._get_unsaved_status("").is_empty()) or path in scripts.get_unsaved_files())
 	var src := "package test.project\nimport sdk.pair.firstRoute as ceremonyReady\nimport sdk.pair.secondRoute as ceremonyChanged\nfun inspect(): String = ceremony(level = 7)\n"
 	var gate := OS.get_environment("P0_SOURCE_COMPLETION_GATE")
 	_request(editor, src, 3, "ceremony")
@@ -142,7 +161,36 @@ func _dirty_pair(scripts: ScriptEditor, editor: CodeEdit, results: Dictionary) -
 	answered = await _until(func(): return not _options(editor).is_empty(), 16000)
 	results["reverse"] = answered and _options(editor) == ["ceremonyReady"] and editor.text == src
 	editor.cancel_code_completion()
+	if helper:
+		var lookup := src.replace("= ceremony(", "= ceremonyReady(")
+		editor.text = lookup
+		tabs[0].set_caret_line(0)
+		editor.symbol_lookup.emit("ceremonyReady", 3, editor.get_line(3).find("ceremonyReady") + 1)
+		var held := await _until(func(): return FileAccess.file_exists(gate.get_basename() + ".lookup"), 16000)
+		tabs[0].text = first.replace("level: Int", "level: String")
+		tabs[1].text = second.replace("level: String", "level: Int")
+		tabs[0].set_caret_line(0)
+		var resume := FileAccess.open(gate.get_basename() + ".resume", FileAccess.WRITE)
+		resume.close()
+		var done := await _until(func(): return FileAccess.file_exists(gate.get_basename() + ".delivered"), 2000)
+		var moved := await _until(func(): return tabs[0].get_caret_line() != 0, 1800)
+		results["stale_jump"] = held and done and not moved and editor.text == lookup and scripts.get_current_script().resource_path == PATH
+		tabs[0].text = first
+		tabs[1].text = second
+		tabs[0].set_caret_line(0)
+		await _frames(4)
+		editor.symbol_lookup.emit("ceremonyReady", 3, editor.get_line(3).find("ceremonyReady") + 1)
+		results["jump"] = await _until(func(): return tabs[0].get_caret_line() == 1, 16000)
+		results["jump"] = results["jump"] and tabs[0].text == first and editor.text == lookup
+		plugin._release_helper()
+		await _frames(4)
+		results["released"] = not Engine.has_meta("godot_kotlin_helper_editor") and not Engine.has_meta("godot_kotlin_helper_path")
+		results["closed0"] = not is_instance_valid(tabs[0])
+		var disk_src := src.replace("import sdk.pair.secondRoute as ceremonyChanged", "import sdk.pair.diskRoute as ceremonyDisk")
+		results["disk_again"] = await _expect(editor, disk_src, 3, "ceremony", ["ceremonyDisk"])
 	for i in paths.size():
+		if helper and i == 0:
+			continue
 		tabs[i].text = originals[i]
 		await _frames(3)
 		tabs[i].tag_saved_version()
@@ -171,8 +219,8 @@ func _run() -> void:
 		results["direct"] = await _expect(editor, direct, 2, "launchR", ["launchRoute"])
 	var alias := "package test.project\nimport sdk.game.launchRoute as routeReady\nimport sdk.game.discardRoute as routeWrong\nfun inspect(): String = route(level = 7)\n"
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
-	if profile == "dirty-pair":
-		await _dirty_pair(scripts, editor, results)
+	if profile in ["dirty-pair", "helper-pair"]:
+		await _dirty_pair(scripts, editor, results, profile == "helper-pair")
 	if profile == "gradle":
 		var old_source := "package test.project\nimport sdk.game.launchRoute as ceremonyReady\nimport sdk.game.launchText as ceremonyChanged\nfun inspect(): String = ceremony(level = 7)\n"
 		var gate := OS.get_environment("P0_SOURCE_COMPLETION_GATE")
@@ -247,6 +295,10 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
+            if profile == "helper-pair":
+                cfg = project / "project.godot"
+                cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
+                (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")
             if profile == "dirty-pair":
                 shutil.copy2(probe.ROOT / "test-project/scripts/chain_base.kt", root)
             inputs = {path: path.read_bytes() for path in root.glob("*.kt")}

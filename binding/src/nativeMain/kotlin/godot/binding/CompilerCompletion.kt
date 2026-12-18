@@ -10,6 +10,8 @@ import godot.api.DisplayServer
 import godot.api.EditorInterface
 import godot.api.EditorSettings
 import godot.api.Engine
+import godot.api.getMeta
+import godot.scripting.StringName
 import godot.api.FileAccess
 import godot.api.GodotError
 import godot.api.Label
@@ -290,15 +292,34 @@ internal object CompilerCompletion {
         return null
     }
 
+    // The project helper window is not a ScriptEditor tab. Read its live CodeEdit
+    // on the main thread at request and delivery, never retain the node in a job.
+    private fun helperPath() = Engine.getMeta(StringName("godot_kotlin_helper_path"), "") as? String
+
+    private fun helperEditor(): CodeEdit? {
+        val id = Engine.getMeta(StringName("godot_kotlin_helper_editor"), 0L) as? Long ?: return null
+        if (id == 0L || NodeAccess.pointerOrNull(id) == null || NodeAccess.classNameOf(id) != "CodeEdit") return null
+        return CodeEdit.wrap(id)
+    }
+
     private fun overlays(scripts: ScriptEditor, activePath: String, activeEditor: Long, sourceLength: Int): List<Overlay>? {
         val dirty = scripts.getUnsavedFiles().filter { it != activePath && it.startsWith("res://") && it.endsWith(".kt") }.toSet()
-        if (dirty.isEmpty()) return emptyList()
+        val helper = helperPath() ?: return null
+        if (helper.isNotEmpty() && (!helper.startsWith("res://") || !helper.endsWith(".kt") ||
+                helper == activePath || helper in generatedScriptPaths || helper in dirty)) return null
+        if (dirty.isEmpty() && helper.isEmpty()) return emptyList()
         // A disk version can select a different declaration than an unavailable dirty tab.
-        if (dirty.size > 8) return null
+        if (dirty.size > 8 || (dirty.size == 8 && helper.isNotEmpty())) return null
         val editors = openScriptEditors(scripts) ?: return null
         if (editors[activePath]?.let(::scriptCodeEdit)?.instanceId != activeEditor) return null
         val result = mutableListOf<Overlay>()
         var total = sourceLength
+        if (helper.isNotEmpty()) {
+            val source = helperEditor()?.text ?: return null
+            total += source.length
+            if (total > 256_000 || source.contains(COMPILER_COMPLETION_MARKER)) return null
+            result += Overlay(helper, source)
+        }
         for (path in dirty.sorted()) {
             val editor = editors[path]?.let(::scriptCodeEdit) ?: return null
             val source = editor.text
@@ -755,6 +776,13 @@ internal object CompilerCompletion {
 
     private fun previewSource(member: CompilerMember): Boolean {
         val location = member.currentLocation() ?: return false
+        if (location.path == helperPath()) {
+            val code = helperEditor() ?: return true
+            code.setCaretLine(location.line.toLong() - 1)
+            code.setCaretColumn(0)
+            code.grabFocus()
+            return true
+        }
         if (!member.isLibrarySource && (member.indexedDigest == null || location.path in generatedScriptPaths)) return false
         member.sourceSnapshot?.let { showSource(location, it) }
         return true
