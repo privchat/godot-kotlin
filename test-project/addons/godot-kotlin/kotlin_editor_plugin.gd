@@ -1,6 +1,43 @@
 @tool
 extends EditorPlugin
 
+# K2 already filtered these candidates. CodeEdit's word scan cannot delimit
+# Kotlin template entries or an identifier suffix beyond the caret.
+class HelperCode extends CodeEdit:
+	var offered_text := ""
+
+	func _filter_code_completion_candidates(candidates: Array[Dictionary]) -> Array[Dictionary]:
+		offered_text = text
+		return candidates
+
+	func _confirm_code_completion(_replace: bool) -> void:
+		var index := get_code_completion_selected_index()
+		if index < 0:
+			return
+		var option := get_code_completion_option(index)
+		cancel_code_completion()
+		if get_caret_count() != 1 or has_selection() or text != offered_text:
+			return
+		var edit := str(option.get("default_value", "")).split(":")
+		if edit.size() != 5:
+			return
+		for field in edit:
+			if not field.is_valid_int():
+				return
+		var row := get_caret_line()
+		var col := get_caret_column()
+		var start := int(edit[3])
+		var finish := int(edit[4])
+		if get_version() != int(edit[0]) or row != int(edit[1]) or col != int(edit[2]):
+			return
+		if start < 0 or start > col or finish < col or finish > get_line(row).length():
+			return
+		begin_complex_operation()
+		select(row, start, row, finish)
+		insert_text_at_caret(option["insert_text"])
+		end_complex_operation()
+
+
 # P1-8b — the editor half of a source-free Kotlin export.
 #
 # An export writes `.godot/global_script_class_cache.cfg` filtered down to the paths it exports
@@ -123,7 +160,7 @@ func edit_helper_source(path: String) -> bool:
 	_source_status = Label.new()
 	_source_status.text = "Source only. Build and restart to register scripts."
 	box.add_child(_source_status)
-	_source_code = CodeEdit.new()
+	_source_code = HelperCode.new()
 	_source_code.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_source_code.gutters_draw_line_numbers = true
 	_source_code.code_completion_enabled = true
@@ -139,6 +176,7 @@ func edit_helper_source(path: String) -> bool:
 	_source_window.confirmed.connect(_save_helper)
 	_source_window.canceled.connect(_close_helper, CONNECT_DEFERRED)
 	_source_window.popup_centered_clamped(Vector2i(860, 560))
+	Engine.set_meta("godot_kotlin_helper_ranges", _source_code.get_instance_id())
 	Engine.set_meta("godot_kotlin_helper_editor", _source_code.get_instance_id())
 	Engine.set_meta("godot_kotlin_helper_path", path)
 	_source_code.grab_focus()
@@ -170,6 +208,7 @@ func _close_helper() -> void:
 func _release_helper() -> void:
 	if is_instance_valid(_source_window):
 		Engine.remove_meta("godot_kotlin_helper_path")
+		Engine.remove_meta("godot_kotlin_helper_ranges")
 		Engine.remove_meta("godot_kotlin_helper_editor")
 		_source_window.queue_free()
 	_source_window = null

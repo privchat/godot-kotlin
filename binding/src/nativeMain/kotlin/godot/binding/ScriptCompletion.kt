@@ -22,7 +22,7 @@ internal data class CompilerLookup(
 )
 internal data class CompletionLocation(val path: String, val line: Int)
 
-private val supportsCompletionEditRange by lazy {
+private val engineSupportsCompletionEditRange by lazy {
     godot.api.ClassDB.classHasMethod(godot.scripting.StringName("CodeEdit"),
         godot.scripting.StringName("supports_single_line_completion_edits"))
 }
@@ -38,7 +38,9 @@ private fun completionEditRange(code: String, start: Int, end: Int): CompletionE
  * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
  * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
  */
-internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false): CompletionTarget? {
+internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false,
+                              helperRanges: Boolean = false): CompletionTarget? {
+    val supportsCompletionEditRange = helperRanges || engineSupportsCompletionEditRange
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&

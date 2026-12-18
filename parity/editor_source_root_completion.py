@@ -14,7 +14,7 @@ import editor_tooling as probe
 
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
-    "helper-self": {"parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
+    "helper-self": {"middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
     "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
     "workspace": {"parameter", "alias"},
@@ -221,6 +221,25 @@ func _helper_self(editor: CodeEdit, results: Dictionary) -> void:
 		await _frames(3)
 		results["undo"] = code.text == local
 	code.cancel_code_completion()
+	for key in ["middle", "template", "braced", "quoted", "stale"]:
+		var draft := local.replace("helperN(", "/*🎮*/helperNJunk(")
+		if key in ["template", "braced"]:
+			var token := "$helperNJunk" if key == "template" else "${helperNJunk}"
+			draft = 'package sdk.pair\nval helperName = "demo"\nfun inspect() = "🎮 ' + token + ' tail"\n'
+		if key == "quoted":
+			draft = 'package sdk.pair\nfun take(`first helperName`: Int) = 1\nfun inspect() = take(`first helperNJunk` = 7)\n'
+		results[key] = false
+		if await _expect(code, draft, 2, "helperN", ["helperName"]):
+			if key == "stale":
+				code.set_caret_column(code.get_caret_column() - 1)
+				code.confirm_code_completion(true)
+				results[key] = code.text == draft
+			else:
+				code.confirm_code_completion(false)
+				var replaced := code.text == draft.replace("helperNJunk", "helperName")
+				code.undo()
+				results[key] = replaced and code.text == draft
+		code.cancel_code_completion()
 	code.text = local.replace("helperN(", "helperName(")
 	code.set_caret_line(2)
 	code.set_caret_column(18)

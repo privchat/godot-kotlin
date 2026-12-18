@@ -461,6 +461,11 @@ internal object CompilerCompletion {
         helperId = 0L
     }
 
+    private fun editorTarget(editor: CodeEdit, helper: Boolean): CompletionTarget? {
+        val ranges = helper && Engine.getMeta(StringName("godot_kotlin_helper_ranges"), 0L) == editor.instanceId
+        return completionTarget(editor.getTextForCodeCompletion(), helperRanges = ranges)
+    }
+
     private fun monitorHelper() {
         val editor = helperEditor()
         if ((editor?.instanceId ?: 0L) == helperId) return
@@ -469,15 +474,21 @@ internal object CompilerCompletion {
         helperId = editor.instanceId
         helperCompletion = CallableBridge.connectHelperCompletion(helperId) {
             if (editor.instanceId != helperId) return@connectHelperCompletion
-            val target = completionTarget(editor.getTextForCodeCompletion()) ?: return@connectHelperCompletion
-            // CodeEdit's public option API cannot express a replacement range.
-            if (target.editRange != null) return@connectHelperCompletion
+            val target = editorTarget(editor, true) ?: return@connectHelperCompletion
+            val range = target.editRange
+            if (range != null && Engine.getMeta(StringName("godot_kotlin_helper_ranges"), 0L) != helperId) return@connectHelperCompletion
             val answer = typeOf(helperPath(), target, helperInput = true) ?: return@connectHelperCompletion
             if (!answer.usable(target)) return@connectHelperCompletion
             val options = answer.members.filter { it.name.startsWith(target.prefix) && it.name != target.prefix }
                 .distinctBy { it.name }.sortedBy { it.name }.take(64)
+            val line = editor.getCaretLine()
+            val column = editor.getCaretColumn()
+            val start = range?.start?.toLong() ?: (column - target.prefix.count { !it.isLowSurrogate() })
+            val end = range?.end?.toLong() ?: column
+            if (range != null && range.line.toLong() != line) return@connectHelperCompletion
+            val edit = "${editor.getVersion()}:$line:$column:$start:$end"
             for (option in options) {
-                editor.addCodeCompletionOption(CodeEdit.CodeCompletionKind(option.kind), option.name, option.name)
+                editor.addCodeCompletionOption(CodeEdit.CodeCompletionKind(option.kind), option.name, option.name, value = edit)
             }
             editor.updateCodeCompletionOptions(true)
         }
@@ -720,7 +731,7 @@ internal object CompilerCompletion {
             // An obsolete menu must not displace verification of the current one.
             val editor = if (queued.scriptId == 0L) helperEditor() else EditorInterface.getScriptEditor()?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
             val target = editor?.takeIf { it.instanceId == queued.editorId }?.let {
-                completionTarget(it.getTextForCodeCompletion())
+                editorTarget(it, queued.scriptId == 0L)
             }
             if (target == null || target.compilerSource != queued.source || target.prefix != queued.prefix) {
                 pending = null
@@ -771,7 +782,7 @@ internal object CompilerCompletion {
             overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
         if (receiver == null && verification?.refreshOnFailure == true) {
             result = null
-            val target = completionTarget(editor.getTextForCodeCompletion())
+            val target = editorTarget(editor, fromHelper)
             if (withinDeadline && target?.compilerSource == job.request.source && target?.prefix == job.request.prefix) {
                 // Reuse the current request deadline and retry only once, after a cached receipt fails.
                 start(command, job.request, startedAt = job.startedAt)
@@ -818,7 +829,7 @@ internal object CompilerCompletion {
                     }
                 }
             }
-        } else if (completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source) {
+        } else if (editorTarget(editor, fromHelper)?.compilerSource == job.request.source) {
             replaying = job
             try {
                 editor.requestCodeCompletion(true)
