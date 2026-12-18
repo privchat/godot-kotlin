@@ -27,10 +27,10 @@ func _send(source: Window, over: Window, point: Vector2, action: String) -> void
 		event.window_id = over.get_window_id()
 		event.device = 512
 		event.global_position = point
-		if source == over or action == "drag":
+		if action != "release":
 			Input.parse_input_event(event)
 			Input.flush_buffered_events()
-		if source != over:
+		if action in ["drag", "release"]:
 			var captured := event.duplicate() as InputEventMouse
 			captured.window_id = source.get_window_id()
 			captured.position = point + Vector2(over.position - source.position)
@@ -93,13 +93,16 @@ func _run() -> void:
 	container = root
 	if not native:
 		var view := SubViewport.new()
-		view.size = Vector2i(480, 260)
+		view.size = Vector2i(620, 260)
 		root.add_child(view)
 		view.notify_mouse_entered()
 		container = view
 	container.gui_embed_subwindows = not native
 	var script := load("res://scripts/control_virtuals.kt")
-	for mode in ["normal", "clip", "restore", "reject", "shift", "shift_out", "ignore", "reenable"]:
+	var modes := ["normal", "clip", "restore", "reject", "shift", "shift_out", "ignore", "reenable"]
+	if not "--gpu-mask" in OS.get_cmdline_user_args():
+		modes.append_array(["hide_window", "move_window", "overlay", "retarget"])
+	for mode in modes:
 		var first := _panel(Vector2i(10, 30))
 		var second := _panel(Vector2i(240, 30))
 		var src: Control = script.new()
@@ -142,7 +145,8 @@ func _run() -> void:
 			dst.call("kotlin_refuse_drops")
 		await process_frame
 		await process_frame
-		if native:
+		var transition: bool = mode in ["hide_window", "move_window", "overlay", "retarget"]
+		if native and not transition:
 			await RenderingServer.frame_post_draw
 			var image := second.get_texture().get_image()
 			valid = valid and matches_frame(image, mode)
@@ -163,15 +167,51 @@ func _run() -> void:
 			host.clip_contents = false
 		if mode == "reenable":
 			dst.mouse_filter = Control.MOUSE_FILTER_STOP
-		_send(first, second, Vector2(90, 60), "release")
-		var displaced: bool = mode in ["clip", "shift_out", "ignore"]
+		# Keep the pointer in screen space even if the receiving window moves.
+		var screen := second.position + Vector2i(90, 60)
+		var other: Control
+		if transition:
+			if mode == "hide_window":
+				second.hide()
+			elif mode == "move_window":
+				second.position += Vector2i(110, 0)
+			else:
+				other = script.new()
+				ids.append(other.get_instance_id())
+				other.position = Vector2(60, 30)
+				other.size = Vector2(100, 100)
+				second.add_child(other)
+			await process_frame
+			await process_frame
+			if mode == "hide_window":
+				valid = valid and not second.visible
+			elif mode == "move_window":
+				print("MOVED window=", second.position, " screen=", screen, " local=", screen - second.position)
+				valid = valid and second.position.x == screen.x + 20
+			elif mode == "overlay":
+				valid = valid and other.is_visible_in_tree() and other.get_index() > host.get_index()
+				valid = valid and other.get_global_rect().has_point(Vector2(screen - second.position))
+			elif mode == "retarget":
+				screen += Vector2i(5, 5)
+				_send(first, second, Vector2(screen - second.position), "drag")
+				valid = valid and second.gui_get_hovered_control() == other
+			if native:
+				valid = valid and not first.has_focus() and (not second.visible or not second.has_focus())
+		# Capture belongs to the source even if the target lost its native handle.
+		_send(first, first, Vector2(screen - first.position), "release")
+		var displaced: bool = mode in ["clip", "shift_out", "ignore", "hide_window", "move_window", "overlay"]
 		var stale: bool = displaced and "--expect-stale" in OS.get_cmdline_user_args()
-		var checks := 1 if displaced and not stale else 2
+		var checks := 1 if (displaced and not stale) or mode == "retarget" else 2
 		var data := "payload@20,30->70,40" if mode in ["normal", "restore", "reenable"] or stale else ""
 		if mode == "shift":
 			data = "payload@20,30->60,20"
 		if mode == "shift_out" and stale:
 			data = "payload@20,30->-10,40"
+		if other != null:
+			var result := str(other.call("kotlin_drag_state"))
+			var expected := "drag=0 checks=2 dropped=payload@20,30->35,35" if mode == "retarget" else "drag=0 checks=0 dropped="
+			print("ALTERNATE ", mode, " ", result)
+			valid = valid and result == expected
 		var state := str(dst.call("kotlin_drag_state"))
 		valid = valid and not first.gui_is_dragging() and src.call("kotlin_drag_state") == "drag=1 checks=0 dropped="
 		valid = valid and state == "drag=0 checks=%d dropped=%s" % [checks, data]

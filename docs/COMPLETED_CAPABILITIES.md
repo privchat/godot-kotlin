@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[接收窗口变化与重新投递](../logs/development/stable-4.8-window-transition/README.md) · 双语嵌入窗口核对 96 条投递。隐藏、移走、覆盖时，官方版仍投给旧目标，可选构建取消。明确移动到新目标后两版均正确。原生窗口待验。
+
 [双窗口拖放检查](../logs/development/stable-4.8-window-mask/README.md) · 官方与可选修正构建核对 64 条嵌入窗口投递记录。Metal、MoltenVK 离屏绘制 64 帧，逐像素检查并拒绝 64 份损坏对照。官方版三种过期投递仍可复现，原生窗口待验。
 
 [BC1–BC7 分级读回](../logs/development/stable-4.8-bc/README.md) · 4.8-stable 本地设备新增 14 种二维压缩格式。Metal、MoltenVK 双档导出共 368 项纹理检查通过，含 112 项新增格式，与 C# 对照。官方窗口、跨物理 GPU 待验。
