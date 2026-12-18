@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "records": [
+    {
+      "profile": "script-tail",
+      "passed": false,
+      "editor_exit": 1,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "apply": false,
+          "cancel": false,
+          "changed": false,
+          "parameter": true,
+          "refuse": true,
+          "released": true,
+          "reverse": false
+        }
+      ],
+      "log": "editor-source-root-completion-script-tail.log"
+    }
+  ]
+}

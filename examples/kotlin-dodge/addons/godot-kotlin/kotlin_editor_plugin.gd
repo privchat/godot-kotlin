@@ -64,6 +64,7 @@ func _enter_tree() -> void:
 	if OS.get_name() == "macOS":
 		add_tool_menu_item(SOURCE_MENU, _edit_selection)
 		add_tool_menu_item(TEMPLATE_MENU, _template_complete)
+		add_tool_menu_item(TAIL_MENU, _template_complete.bind(true))
 	_export_plugin = KotlinExportPlugin.new()
 	add_export_plugin(_export_plugin)
 	_exact_int64_inspector = KotlinExactInt64Inspector.new()
@@ -94,6 +95,7 @@ func _exit_tree() -> void:
 	if OS.get_name() == "macOS":
 		remove_tool_menu_item(SOURCE_MENU)
 		remove_tool_menu_item(TEMPLATE_MENU)
+		remove_tool_menu_item(TAIL_MENU)
 	_template_reset()
 	_release_helper()
 	if _exact_int64_inspector != null:
@@ -110,8 +112,10 @@ func _exit_tree() -> void:
 		_build_panel = null
 
 # Helpers are source files, not instantiable Kotlin scripts. Never take over a resource path.
+const TAIL_MENU := "Replace Selected Kotlin Template Tail"
 const TEMPLATE_MENU := "Complete Kotlin Template"
 const TEMPLATE_REQUEST := &"godot_kotlin_template_request"
+const TEMPLATE_TAIL := &"godot_kotlin_template_tail"
 const TEMPLATE_ANSWER := &"godot_kotlin_template_answer"
 var _template_editor: CodeEdit
 var _template_script: Script
@@ -123,6 +127,8 @@ var _template_choices: ItemList
 var _template_start := 0
 var _template_end := 0
 
+var _template_tail := Vector2i(-1, -1)
+var _template_original_caret := Vector2i.ZERO
 var _template_viewport: Viewport
 
 func _template_focus_changed(control: Control) -> void:
@@ -138,12 +144,21 @@ func _template_reset() -> void:
 	_template_stop_waiting()
 	set_process(false)
 	if is_instance_valid(_template_editor):
-		for key in [TEMPLATE_REQUEST, TEMPLATE_ANSWER]:
+		for key in [TEMPLATE_REQUEST, TEMPLATE_ANSWER, TEMPLATE_TAIL]:
 			if _template_editor.has_meta(key):
 				_template_editor.remove_meta(key)
 	if is_instance_valid(_template_choices):
 		_template_choices.queue_free()
 	_template_choices = null
+	if _template_tail.y >= 0 and is_instance_valid(_template_editor):
+		var code := _template_editor
+		if code.get_caret_count() == 1 and not code.has_selection() and _template_version(code) == _template_stamp and code.text == _template_text:
+			var row := code.get_caret_line()
+			var col := code.get_caret_column()
+			code.set_caret_line(_template_original_caret.y, false)
+			code.set_caret_column(_template_original_caret.x, false)
+			code.select(row, col, _template_tail.y, _template_tail.x)
+	_template_tail = Vector2i(-1, -1)
 	_template_editor = null
 	_template_script = null
 	_template_text = ""
@@ -161,15 +176,41 @@ func _template_current() -> bool:
 		and _template_editor.editable and _template_editor.get_caret_count() == 1 and not _template_editor.has_selection() \
 		and _template_version(_template_editor) == _template_stamp and Time.get_ticks_msec() < _template_deadline
 
-func _template_complete() -> void:
+func _template_complete(replace_tail := false) -> void:
 	_template_reset()
 	var scripts := EditorInterface.get_script_editor()
 	var tab := scripts.get_current_editor()
 	var code := tab.get_base_editor() as CodeEdit if tab != null else null
 	var script := scripts.get_current_script()
 	if code == null or script == null or not script.resource_path.ends_with(".kt") or not code.editable \
-			or code.has_selection() or code.get_caret_count() != 1:
+			or code.has_selection() != replace_tail or code.get_caret_count() != 1:
 		return
+	if replace_tail:
+		# Only the explicit command can consume a user-selected continuation.
+		var row := code.get_selection_from_line()
+		var col := code.get_selection_from_column()
+		var last := code.get_selection_to_line()
+		var end := code.get_selection_to_column()
+		if last <= row or col <= 0 or end <= 0:
+			return
+		var tail := code.get_selected_text()
+		var parts := tail.split("\n")
+		if parts.size() > 64 or tail.length() > 4096 or (not parts[0].is_empty() and not ("a" + parts[0]).is_valid_identifier()):
+			return
+		for i in range(1, parts.size()):
+			var part := parts[i].strip_edges()
+			if not (part.begins_with(".") or part.begins_with("?.")) or not part.trim_prefix("?").trim_prefix(".").is_valid_identifier():
+				return
+		var suffix := code.get_line(last).substr(end, 1)
+		if not suffix.is_empty() and ("a" + suffix).is_valid_identifier():
+			return
+		code.set_meta(TEMPLATE_TAIL, tail)
+		_template_original_caret = Vector2i(code.get_caret_column(), code.get_caret_line())
+		_template_tail = Vector2i(end, last)
+		code.deselect()
+		code.set_caret_line(row)
+		code.set_caret_column(col)
+		code.adjust_viewport_to_caret()
 	_template_editor = code
 	_template_script = script
 	_template_path = script.resource_path
@@ -216,6 +257,8 @@ func _process(_delta: float) -> void:
 	_template_stop_waiting()
 	_template_editor.remove_meta(TEMPLATE_REQUEST)
 	_template_editor.remove_meta(TEMPLATE_ANSWER)
+	if _template_editor.has_meta(TEMPLATE_TAIL):
+		_template_editor.remove_meta(TEMPLATE_TAIL)
 	_template_editor.cancel_code_completion()
 	_template_editor.add_child(choices)
 	if not _template_layout():
@@ -291,9 +334,11 @@ func _template_apply(index: int, choices: ItemList) -> void:
 	var code := _template_editor
 	var name_text := _template_choices.get_item_text(index)
 	var row := code.get_caret_line()
+	var finish := _template_tail if _template_tail.y >= 0 else Vector2i(_template_end, row)
+	_template_tail = Vector2i(-1, -1)
 	_template_reset()
 	code.begin_complex_operation()
-	code.select(row, _template_start, row, _template_end)
+	code.select(row, _template_start, finish.y, finish.x)
 	code.insert_text_at_caret(name_text)
 	code.end_complex_operation()
 	code.grab_focus()

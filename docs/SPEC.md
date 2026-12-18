@@ -453,6 +453,9 @@ GridMap 的 `getMeshes(owner)`、`getBakeMeshes(owner)` 与 MeshLibrary 的 `get
 
 ## Godot 内置 Kotlin 编辑器
 
+4.8-stable 普通脚本标签的 Complete Kotlin Template 不消费选区。需要替换跨行属性链时，明确选中模板成员前缀之后的待删尾部，执行 Replace Selected Kotlin Template Tail。K2 按去除选区后的临时源码求候选，确认时才一次写入，取消不得覆盖后续修改。只接受最多 64 行、4096 字符的简单属性尾部，拒绝跨模板边界和截断末端名称。 [操作示例](../logs/development/stable-4.8-template-tail/README.md)
+
+
 官方 beta3 无头 CodeEdit 在超预算项目中可对作者回调内的 `!!` 接收者或不可变局部初始化器跳转，两处均定位实际 Int 重载。无效断言、缺失重载及越界跳转仍拒绝。完整专项通过 16 个精确跳转和五个预期拒绝，草稿和磁盘内容保全。 [无头证据](../logs/development/beta3-p0-main-callback-notnull-navigation/manifest.json)
 
 官方 beta3 的无头 CodeEdit 在超预算项目中识别作者回调内的 while 和 do…while，可准确定位成员接收者上的 Int 扩展重载。do…while 条件可解析循环体内声明的局部变量。跨回调跳转、无效条件和缺失精确候选保持拒绝，检查保留原有草稿和磁盘内容。 [真实 CodeEdit 证据](../logs/development/beta3-p0-main-callback-while-navigation/manifest.json)

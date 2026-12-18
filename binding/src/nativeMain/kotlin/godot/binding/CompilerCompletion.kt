@@ -476,7 +476,15 @@ internal object CompilerCompletion {
         val ranges = helper && Engine.getMeta(StringName("godot_kotlin_helper_ranges"), 0L) == editor.instanceId
         val code = editor.getTextForCodeCompletion()
         if (!helper && templateRequest(editor) != null) {
-            val target = completionTarget(code, helperRanges = true)
+            // Resolve against the proposed replacement, never a chain the user is deleting.
+            val tail = editor.getMeta(StringName("godot_kotlin_template_tail"), "") as? String ?: return null
+            val query = if (tail.isEmpty()) code else {
+                val caret = code.indexOf('\uFFFF')
+                if (caret < 0 || code.length > 256_000 || '\n' !in tail || !code.startsWith(tail, caret + 1) ||
+                    tail.any { !it.isLetterOrDigit() && it !in "_?. \t\n" }) return null
+                code.removeRange(caret + 1, caret + 1 + tail.length)
+            }
+            val target = completionTarget(query, helperRanges = true)
             if (target?.editRange != null && target.compilerOnlyCompletion &&
                 target.compilerSource?.let { TEMPLATE_MEMBER_COMPLETION_MARKER in it || BARE_EXPRESSION_COMPLETION_MARKER in it } == true)
                 return target

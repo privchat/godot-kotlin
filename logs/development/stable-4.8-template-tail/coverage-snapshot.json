@@ -1,0 +1,24 @@
+{
+  "api-coverage.json": {
+    "sha256": "e960b02e6cbc4df0f59cf4189830973598d7a31cb4148d75ab901d4601a41b8b",
+    "apiVersion": "4.8-stable",
+    "totals": {
+      "classes": 1058,
+      "membersListed": 21109,
+      "methodsTotal": 16839,
+      "methodsGenerated": 15701,
+      "methodsCoveredByProperty": 0,
+      "methodsSkipped": 1138,
+      "propertiesTotal": 4270,
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6
+    }
+  },
+  "api-virtual-census.json": {
+    "sha256": "9c8e32cea8821492bb97337987db80c5e0f55a80791dc473a4aed3c37a17644a",
+    "dumpVersion": "Godot Engine v4.8.stable.official",
+    "engineCommit": "6b1d9928daae3867beddb1110a99468b4b09cf34",
+    "productReachableDistinctNames": 495,
+    "productReachableOverriddenInAProbe": 353
+  }
+}

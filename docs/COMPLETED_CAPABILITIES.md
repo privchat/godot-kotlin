@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[跨行替换模板属性尾部](../logs/development/stable-4.8-template-tail/README.md)（2026-12-19）官方 4.8-stable 普通标签可显式选中旧尾部并用 K2 成员替换，支持反向选择、撤销、取消，拒绝跨模板或半截末端名称。五组 54 项通过。带参数调用和注释未覆盖。
+
 [模板补全列表布局](../logs/development/stable-4.8-template-placement/README.md)（2026-12-19）普通标签按光标行上下空间放置列表，滚出视野后关闭。官方无头编辑器 4 组 43 项通过，原生窗口显示待验。
 
 [等待模板补全时取消](../logs/development/stable-4.8-template-focus/README.md)（2026-12-19）同视口切换控件、同帧切回和 Esc 均清除请求。官方无头编辑器 4 组 42 项通过，原生窗口切换仍待验。

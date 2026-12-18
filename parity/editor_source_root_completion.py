@@ -15,6 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
+    "script-tail": {"parameter", "alias", "apply", "reverse", "undo", "cancel", "changed", "refuse", "boundary", "partial", "released"},
     "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "placement", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
@@ -366,6 +367,55 @@ func _template_press(editor: CodeEdit, key: Key) -> void:
 		editor.get_viewport().push_input(event, true)
 	await _frames(3)
 
+func _script_tail(editor: CodeEdit, results: Dictionary) -> void:
+	var plugin = Engine.get_meta("godot_kotlin_plugin")
+	EditorInterface.set_main_screen_editor("Script")
+	await _frames(5)
+	var head := 'package game\nclass Actor(val playerName: String)\nfun inspect(actor: Actor) = \"\"\"🧪 ${actor.player'
+	var tail := "Old\n    .obsolete\n    .suffix"
+	var rest := '} keep\"\"\"\n'
+	var draft := head + tail + rest
+	var col := head.get_slice("\n", 2).length()
+	for action in ["apply", "reverse", "cancel", "changed", "refuse"]:
+		editor.text = draft
+		editor.grab_focus()
+		editor.set_caret_line(2 if action == "reverse" else 4)
+		editor.set_caret_column(col if action == "reverse" else 11)
+		editor.select(2, col, 4, 11)
+		await _frames(3)
+		var selected := editor.get_selected_text() == tail
+		plugin._template_complete(action != "refuse")
+		print("REQUEST ", action, " ", plugin._template_stamp, " cell=", editor.get_rect_at_line_column(2, col), " selection=", editor.has_selection())
+		results[action] = false
+		if action == "refuse":
+			results[action] = selected and plugin._template_editor == null and editor.get_selected_text() == tail
+		elif await _until(func(): return is_instance_valid(plugin._template_choices) or plugin._template_editor == null, 18000) and is_instance_valid(plugin._template_choices):
+			await _frames(3)
+			if action == "cancel":
+				await _template_press(editor, KEY_ESCAPE)
+				results[action] = selected and editor.text == draft and editor.get_selected_text() == tail and editor.get_caret_line() == 4 and editor.get_caret_column() == 11
+			elif action == "changed":
+				editor.text = draft + "// newer"
+				plugin._template_choices.item_activated.emit(0)
+				results[action] = editor.text == draft + "// newer" and not editor.has_selection()
+			else:
+				await _template_press(editor, KEY_ENTER)
+				results[action] = selected and editor.text == head + "Name" + rest
+				editor.undo()
+				results["undo"] = results.get("undo", true) and editor.text == draft
+		print("TAIL ", action, " selected=", selected, " passed=", results[action])
+		plugin._template_reset()
+		editor.deselect()
+		await _frames(3)
+	for check in ["boundary", "partial"]:
+		editor.text = draft
+		editor.select(2, col, 4, 12 if check == "boundary" else 10)
+		var original := editor.get_selected_text()
+		plugin._template_complete(true)
+		results[check] = plugin._template_editor == null and not original.is_empty() and editor.get_selected_text() == original and editor.text == draft
+		editor.deselect()
+	results["released"] = not editor.has_meta("godot_kotlin_template_request") and not editor.has_meta("godot_kotlin_template_answer") and not editor.has_meta("godot_kotlin_template_tail")
+
 func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 	var plugin = Engine.get_meta("godot_kotlin_plugin")
 	EditorInterface.set_main_screen_editor("Script")
@@ -539,6 +589,8 @@ func _run() -> void:
 	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
 	if profile == "helper-budget":
 		await _helper_budget(editor, results)
+	if profile == "script-tail":
+		await _script_tail(editor, results)
 	if profile == "script-keys":
 		await _script_keys(editor, results)
 	if profile == "script-template":
@@ -626,7 +678,7 @@ def main():
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
             root.mkdir(exist_ok=True)
             (root / "Tools.kt").write_text(TOOLS)
-            if profile in ("helper-pair", "helper-self", "helper-budget", "script-template", "script-keys"):
+            if profile in ("helper-pair", "helper-self", "helper-budget", "script-template", "script-keys", "script-tail"):
                 cfg = project / "project.godot"
                 cfg.write_text(cfg.read_text().replace("PackedStringArray(", 'PackedStringArray("res://addons/godot-kotlin/plugin.cfg", '))
                 (root / "Helper.kt").write_text("package sdk.pair\nfun firstRoute(level: String): String = level\nfun diskRoute(level: Int): String = level.toString()\n")

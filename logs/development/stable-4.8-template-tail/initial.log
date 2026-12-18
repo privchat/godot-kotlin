@@ -1,0 +1,9 @@
+PACKET 8:2:47:41:50:
+TAIL apply selected=true passed=false
+PACKET 10:2:47:41:50:
+TAIL reverse selected=true passed=false
+PACKET 12:2:47:41:50:
+TAIL cancel selected=true passed=false
+PACKET 14:2:47:41:50:
+TAIL changed selected=true passed=false
+TAIL refuse selected=true passed=true
