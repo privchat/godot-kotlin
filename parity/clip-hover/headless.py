@@ -10,10 +10,10 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from passive_tooltip_matrix import stage, DOTNET, ROOT, SOURCE, sha256
 from run import ROWS
-from virtual_rows import expected_virtual_rows
+from virtual_rows import check_drag_rows
 
 
-def main(build, app, logs):
+def main(build, app, logs, *, virtual_only=False):
     logs.mkdir(parents=True, exist_ok=True)
     resources = app / "Contents/Resources/GodotSharp"
     with tempfile.TemporaryDirectory() as tmp:
@@ -41,7 +41,8 @@ def main(build, app, logs):
             stock = app if lang == "csharp" else ROOT / "tools/Godot.app"
             patched = mono if lang == "csharp" else build / "godot.macos.editor.arm64"
             for variant, engine in (("stock", stock / "Contents/MacOS/Godot"), ("patched", patched)):
-                for mode, case in product(("safe", "separate"), ("virtual", "moving", "fixed", "drag")):
+                cases = ("virtual",) if virtual_only else ("virtual", "moving", "fixed", "drag")
+                for mode, case in product(("safe", "separate"), cases):
                     stationary = case == "fixed"
                     name = f"{lang}-{variant}-{mode}" + ("" if case == "moving" else "-" + case)
                     env["CLIP_DRAG"] = str(int(case == "drag"))
@@ -52,10 +53,9 @@ def main(build, app, logs):
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, text=True)
                     (logs / (name + ".log")).write_text(p.stdout + f"engine={sha256(engine)} exit={p.returncode}\n")
                     if case == "virtual":
-                        observed = [line for line in p.stdout.splitlines() if line.startswith("VIRTUAL ")]
-                        if (p.returncode or "ERROR:" in p.stdout or "leaked" in p.stdout or
-                                observed != list(expected_virtual_rows(variant == "stock"))):
-                            raise ValueError(name, observed)
+                        if p.returncode or "ERROR:" in p.stdout or "leaked" in p.stdout:
+                            raise ValueError(name)
+                        check_drag_rows(p.stdout, variant == "stock", lang == "kotlin")
                         print(name, "reproduced" if variant == "stock" else "passed")
                         continue
                     baseline = case != "moving" and variant == "stock"
@@ -75,4 +75,9 @@ def main(build, app, logs):
 
 
 if __name__ == "__main__":
-    main(*(Path(s).resolve() for s in sys.argv[1:]))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--virtual-only", action="store_true")
+    parser.add_argument("paths", nargs=3, type=Path)
+    args = parser.parse_args()
+    main(*(path.resolve() for path in args.paths), virtual_only=args.virtual_only)

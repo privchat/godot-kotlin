@@ -22,11 +22,34 @@ func _motion(view: Viewport, at: Vector2, delta: Vector2) -> void:
 
 func _run() -> void:
 	var script := load("res://scripts/control_virtuals.kt")
-	for mode in ["normal", "clipped", "restore", "refuse", "replace", "move"]:
+	await _series(script, false)
+	await _series(script, true)
+	quit()
+
+func _window(view: SubViewport, origin: Vector2i) -> Window:
+	var panel := Window.new()
+	panel.borderless = true
+	panel.position = origin
+	panel.size = Vector2i(240, 240)
+	view.add_child(panel)
+	return panel
+
+func _series(script: Resource, embedded: bool) -> void:
+	var modes := ["normal", "clipped", "restore", "refuse", "replace", "move"]
+	if embedded:
+		modes.append_array(["hide_window", "move_window"])
+	for mode in modes:
 		var view := SubViewport.new()
 		view.size = Vector2i(480, 260)
 		root.add_child(view)
 		view.notify_mouse_entered()
+		var from_view: Viewport = view
+		var to_view: Viewport = view
+		if embedded:
+			view.size = Vector2i(600, 320)
+			view.gui_embed_subwindows = true
+			from_view = _window(view, Vector2i(10, 20))
+			to_view = _window(view, Vector2i(300, 40))
 		var source: Control = script.new()
 		var receiver: Control = script.new()
 		var other: Control = script.new()
@@ -39,24 +62,39 @@ func _run() -> void:
 		other.hide()
 		for node in [source, receiver, other]:
 			node.size = Vector2(100, 100)
-		view.add_child(source)
-		view.add_child(other)
-		view.add_child(host)
+		from_view.add_child(source)
+		to_view.add_child(other)
+		to_view.add_child(host)
 		host.add_child(receiver)
 		await process_frame
 		var start := Vector2(20, 30)
 		var end := Vector2(195.5, 145.5)
+		if embedded:
+			start += Vector2(10, 20)
+			end += Vector2(300, 40)
 		_motion(view, start, Vector2.ZERO)
 		_button(view, start, true)
 		_motion(view, end, end - start)
-		var ready := view.gui_is_dragging() and view.gui_get_hovered_control() == receiver
+		var ready := view.gui_is_dragging() and to_view.gui_get_hovered_control() == receiver
+		if embedded:
+			ready = ready and (from_view as Window).is_embedded() and (to_view as Window).is_embedded()
+			ready = ready and (from_view as Window).position == Vector2i(10, 20) and (to_view as Window).position == Vector2i(300, 40)
 		if mode == "refuse":
 			receiver.call("kotlin_refuse_drops")
-		if mode != "normal" and mode != "refuse":
+		if mode == "hide_window":
+			(to_view as Window).hide()
+		elif mode == "move_window":
+			(to_view as Window).position = Vector2i(250, 40)
+		elif mode != "normal" and mode != "refuse":
 			host.clip_contents = true
 		other.visible = mode == "replace" or mode == "move"
 		await process_frame
 		await process_frame
+		if mode == "hide_window":
+			ready = ready and not (to_view as Window).visible
+		if mode == "move_window":
+			var window := to_view as Window
+			ready = ready and window.position == Vector2i(250, 40) and not Rect2(window.position, window.size).has_point(end)
 		if mode == "restore":
 			host.clip_contents = false
 		if mode == "move":
@@ -64,8 +102,7 @@ func _run() -> void:
 			_motion(view, end, Vector2(5, 5))
 		_button(view, end, false)
 		var settled := not view.gui_is_dragging()
-		print("VIRTUAL ", mode, " ready=", ready, " settled=", settled, " src=", source.call("kotlin_drag_state"),
+		print("EMBEDDED " if embedded else "VIRTUAL ", mode, " ready=", ready, " settled=", settled, " src=", source.call("kotlin_drag_state"),
 			" dst=", receiver.call("kotlin_drag_state"), " other=", other.call("kotlin_drag_state"))
 		view.free()
 		await process_frame
-	quit()

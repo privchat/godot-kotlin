@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[嵌入窗口拖放](../logs/development/stable-4.8-embedded-drop/README.md) · 两种语言均复现接收窗口隐藏或移走后的误投。可选修正模板在两种线程模式下取消过期投递。核对 112 条双语编辑器记录和 56 条包内记录。AppKit 跨窗口仍待验。
+
 [双档拖放与 Metal](../logs/development/stable-4.8-packed-clip/README.md) · 本地修正模板两种线程模式通过 24 例包内拖放、116 项纹理检查、4 次请求在途退出与 2 次禁用设备对照。已核对包内加载 UUID，原生跨窗口与官方 GPU 窗口仍待验。
 
 [拖放虚方法](../logs/development/stable-4.8-virtual-drop/README.md) · Kotlin 与 C# 在独立 SubViewport 的六种拖放路径结果一致。官方两端均复现裁剪误投，可选修正构建拒绝过期目标并保留正常转投。核对 48 行状态及 Kotlin 实例释放。

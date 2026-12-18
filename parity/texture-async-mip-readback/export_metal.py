@@ -214,7 +214,7 @@ def main():
         if args.clip_drag:
             folder = ROOT / "parity/clip-hover"
             sys.path.insert(0, str(folder))
-            from virtual_rows import expected_virtual_rows
+            from virtual_rows import check_drag_rows
             probe = (folder / "virtual_drag.gd").read_text()
             probe = probe.replace("extends SceneTree", "extends Node", 1).replace("func _initialize()", "func _ready()", 1)
             probe = re.sub(r"\b(root|process_frame|quit)\b", r"get_tree().\1", probe)
@@ -257,11 +257,10 @@ def main():
                                               GODOT_KOTLIN_HEADLESS_METAL=str(int(backend == "metal")),
                                               GODOT_KOTLIN_HEADLESS_VULKAN=str(int(backend == "vulkan"))))
                     loaded_images(text, entry)
-                    rows = [line for line in text.splitlines() if line.startswith("VIRTUAL ")]
-                    if (code or rows != list(expected_virtual_rows(False)) or "OFFSCREEN display=headless rd=true" not in text
-                            or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text
-                            or not {"instance_create=18", "instance_free=18", "instances_alive=0"} <= set(text.split())):
-                        raise ValueError(name, rows)
+                    if (code or "OFFSCREEN display=headless rd=true" not in text
+                            or "PACKAGED mode=" + variant not in text or "ERROR:" in text or "leaked" in text):
+                        raise ValueError(name)
+                    check_drag_rows(text, stock=False, kotlin=True)
                     print(name, "passed")
             for case in ("disabled", "safe", "separate", "pending-safe", "pending-separate"):
                 mode = case.removeprefix("pending-")

@@ -6,7 +6,7 @@
 
 | 范围 | 已核实 | 尚未关闭 |
 |---|---|---|
-| [12 月 18 日 · 导出包拖放与 GPU](logs/development/stable-4.8-packed-clip/README.md) | 本地修正模板通过 24 例拖放和 116 项纹理检查 | 原生跨窗口及官方窗口像素待验 |
+| [12 月 18 日 · 导出包拖放与 GPU](logs/development/stable-4.8-embedded-drop/README.md) | 本地修正模板通过 56 例拖放和 116 项纹理检查 | 原生跨窗口及官方窗口像素待验 |
 | [12 月 18 日 · 终端 Watch 与最新导出](logs/development/stable-4.8-watch-paths/README.md) | 修复查看表达式意外执行 Kotlin 方法的问题。10 组终端专项通过，Debug、Release 各 65 个包内场景通过 | 远程调试与混合表达式仍待验，见 P0-03 |
 | [官方稳定版无头回归](logs/development/stable-4.8-packed-ci/README.md) · `3685a2018` | 被测代码 `623f624f5`，8 步通过，Debug 和 Release 各 65 个导出场景通过 | 编辑器偶发退出超时、补全空结果仍需跟踪 |
 | [官方 C# 对照](logs/development/stable-4.8-packed-ci/README.md) | 36 个共享场景，372 对输出中 342 对一致 | 13 个场景仍有 30 对差异，见 P0-07 |
@@ -30,7 +30,7 @@
 
 ## 第二组 · 环境与引擎入口
 
-- [ ] **P0-09 · 实际窗口悬停**。用[静止指针裁剪反例](logs/development/stable-4.8-clip-repick/README.md)核对原生弹窗释放、解除裁剪后的命中。按[双档包内拖放证据](logs/development/stable-4.8-packed-clip/README.md)在原生跨窗口复验裁剪、拒收与下层控件接替。在独立图形会话用[第二版启动保护构建](logs/development/stable-4.8-passive-v2/README.md)重跑[裁剪提示 12 组](logs/development/stable-4.8-clip-hover/README.md)，确认注册及弹窗期间均不激活，再复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
+- [ ] **P0-09 · 实际窗口悬停**。用[静止指针裁剪反例](logs/development/stable-4.8-clip-repick/README.md)核对原生弹窗释放、解除裁剪后的命中。按[嵌入窗口与双档包内证据](logs/development/stable-4.8-embedded-drop/README.md)在 macOS 原生窗口之间复验裁剪、拒收、替代目标以及释放前隐藏或移走窗口。在独立图形会话用[第二版启动保护构建](logs/development/stable-4.8-passive-v2/README.md)重跑[裁剪提示 12 组](logs/development/stable-4.8-clip-hover/README.md)，确认注册及弹窗期间均不激活，再复验实体指针和其余悬停入口。官方引擎需复验同名菜单重排、动态提示刷新和独立渲染线程关闭。[范围](docs/ACCEPTANCE_HISTORY.md#p0-09)
 - [ ] **P0-10 · VS Code 与 CodeLLDB**。在独立图形环境附着开发签名进程，核对选进程、源码映射、断点、继续和恢复。[条件](docs/ACCEPTANCE_HISTORY.md#p0-10)
 - [ ] **P0-11 · 原生界面与应用窗口**。在独立桌面用实体键盘复验[分发中关闭按钮和父面板](logs/development/stable-4.8-shortcut-rapid/README.md)及[独立作用域关闭](logs/development/stable-4.8-shortcut-scoped/README.md)，区分官方版与可选补丁。继续验证系统窗口快速关闭、鼠标、多点触控和系统对话框。签名公证后从 LaunchServices 打开最终双档包。[范围](docs/ACCEPTANCE_HISTORY.md#p0-11)
 - [ ] **P0-12 · GPU 与视频输出**。在官方窗口复验[十种新增格式](logs/development/stable-4.8-metal-formats/README.md)的逐级读回，并复验[六种浮点三维纹理](logs/development/stable-4.8-volume/README.md)的窗口输出。按[同设备六轮交替读回](logs/development/stable-4.8-metal-reuse/README.md)在官方窗口核对两语言释放后 12 份快照。按[双语离屏对照](logs/development/stable-4.8-metal-pair/README.md)在官方窗口复核原始异步读回的 8 组反例，并用 Kotlin 与 C# 复验 [257×129 末级及三次同步检查](logs/development/stable-4.8-metal-sync-tail/README.md)。跨物理 GPU、Vulkan 附件和真机 XR 待验。[临时 MoltenVK](logs/development/stable-4.8-vulkan-local/README.md)可用，但未提供 FSR 或 FDM 附件，需换支持设备。在具备独立图形会话的官方版本复验纹理清空、异步读回和设备释放，按[无窗口反例](logs/development/stable-4.8-headless-metal/README.md)逐项检查非方形 mip 和退出日志。按[双档离屏基准](logs/development/stable-4.8-metal-packed-pairs/README.md)核对官方窗口下生产者退出后的跨队列纹理和再次绘制，并对比[设备关闭后的两份快照](logs/development/stable-4.8-queue-snapshots/README.md)。[范围](docs/ACCEPTANCE_HISTORY.md#p0-12)
