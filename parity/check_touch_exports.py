@@ -81,7 +81,7 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
         if clip_events(output) != official["stock"]["events"]:
             raise RuntimeError(key + " differs from official C# Theora playback")
         if method:
-            observed = verify_video(out, output, method, thread, file_clip=True)
+            observed = verify_video(out, output, method, thread, file_clip=True, presentation=True)
             trace, frames = observed["trace"], observed["frames"]
         else:
             frames = {}

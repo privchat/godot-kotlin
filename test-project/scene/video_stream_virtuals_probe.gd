@@ -266,6 +266,43 @@ func _exercise_timeline(stream_script: Script, playback_script: Script) -> void:
 	viewport.free()
 
 
+func _present_clip(source: SubViewport) -> Viewport:
+	var surface: Viewport = get_tree().root
+	if DisplayServer.get_name() == "headless":
+		var target := SubViewport.new()
+		target.size = Vector2i(960, 540)
+		target.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(target)
+		surface = target
+	var layer := CanvasLayer.new()
+	layer.name = "ClipPresentation"
+	surface.add_child(layer)
+	var background := ColorRect.new()
+	background.size = Vector2(960, 540)
+	background.color = Color.RED
+	layer.add_child(background)
+	var video := TextureRect.new()
+	video.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	video.texture = source.get_texture()
+	video.position = Vector2(320, 190)
+	video.size = Vector2(320, 160)
+	layer.add_child(video)
+	var overlay := ColorRect.new()
+	overlay.position = Vector2(400, 330)
+	overlay.size = Vector2(160, 40)
+	overlay.color = Color.GREEN
+	layer.add_child(overlay)
+	return surface
+
+
+func _capture_presentation(surface: Viewport, step: String) -> void:
+	RenderingServer.force_draw(false)
+	var frame := surface.get_texture().get_image()
+	var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join(step + ".png")
+	_check(frame != null and frame.save_png(path) == OK, "save presentation " + step)
+	print("VIDEO_PRESENT step=", step, " root=", surface == get_tree().root)
+
+
 func _exercise_file(stream_script: Script, playback_script: Script, rendered := true) -> void:
 	var clip := load("res://phases.ogv") as VideoStreamTheora
 	if not clip:
@@ -299,6 +336,7 @@ func _exercise_file(stream_script: Script, playback_script: Script, rendered := 
 	display.size = Vector2(viewport.size)
 	display.stream = stream
 	viewport.add_child(display)
+	var surface := _present_clip(viewport) if rendered else null
 	var updates := [0]
 	texture.changed.connect(func(): updates[0] += 1)
 	var last_updates := 0
@@ -317,6 +355,7 @@ func _exercise_file(stream_script: Script, playback_script: Script, rendered := 
 				pixels = viewport.get_texture().get_image()
 				var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("clip%d.png" % next)
 				_check(pixels.save_png(path) == OK, "save decoded frame")
+				_capture_presentation(surface, "present%d" % next)
 			print("VIDEO_TEXTURE phase=", next, " updates=", last_updates)
 			for held in 3:
 				await get_tree().process_frame
@@ -340,6 +379,10 @@ func _exercise_file(stream_script: Script, playback_script: Script, rendered := 
 		var zeros := PackedByteArray()
 		zeros.resize(32 * 16 * 4)
 		_check(empty.get_data() == zeros, "decoded viewport cleared")
+		_capture_presentation(surface, "present_clear")
+		surface.get_node("ClipPresentation").free()
+		if surface != get_tree().root:
+			surface.free()
 	_check(display.get_video_texture() == null and decoder.get_video_texture() == null,
 		"decoded stream cleared")
 	print("VIDEO_FILE finished=", done[0], " phases=", next)
