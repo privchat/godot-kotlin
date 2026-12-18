@@ -1,0 +1,54 @@
+{
+  "passed": false,
+  "headless": true,
+  "records": [
+    {
+      "case": "dirty-alias",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-alias dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-alias.log",
+      "sha256": "4eee9aaf769a1330b7997f925f0322193637b1c025466473b87e071816e6f79e"
+    },
+    {
+      "case": "dirty-shadow",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-shadow dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=3 expected=3 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-shadow.log",
+      "sha256": "603a54ade101f0ffe5115c35e9083f026dc4be7ad52c8d1db79eefd2a7f8960b"
+    },
+    {
+      "case": "dirty-broken",
+      "passed": false,
+      "engine_exit": 1,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-broken dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-broken.log",
+      "sha256": "6240288c7df9e152cd8517d2504f2c7add9830580f8f7dcbf16b34da99cf360e"
+    },
+    {
+      "case": "dirty-cycle",
+      "passed": false,
+      "engine_exit": 1,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-cycle dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-cycle.log",
+      "sha256": "eb6ebda20e1b648eface165ca73dde99dcb801ab6ee9abf60d850f197249f9bd"
+    }
+  ]
+}

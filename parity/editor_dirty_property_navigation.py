@@ -14,7 +14,7 @@ import editor_tooling as probe
 CROSS_FILE_CASES = ("dirty", "saved", "dirty-no-compiler", "saved-no-compiler",
                     "clean-no-compiler", "clean-crlf-no-compiler")
 SAME_FILE_CASES = tuple(f"samefile-{case}" for case in CROSS_FILE_CASES)
-OVERLOAD_CASES = tuple("dirty-" + part for part in ("diamond", "broad", "smart", "nested", "ambiguous", "private", "missing"))
+OVERLOAD_CASES = tuple("dirty-" + part for part in ("alias", "shadow", "broken", "cycle", "diamond", "broad", "smart", "nested", "ambiguous", "private", "missing"))
 CASES = CROSS_FILE_CASES + SAME_FILE_CASES + OVERLOAD_CASES
 DRIVER = r"""
 @tool
@@ -90,6 +90,13 @@ func _run() -> void:
 			declaration = "fun resolveRoute(value: Any): Int = 1"
 		target.text = target_text
 		caller_text = "package test.project\nfun inspect(receiver: Leaf, arg: Any): Int {\n    " + body + "\n}\n"
+		if case in ["dirty-alias", "dirty-shadow", "dirty-broken", "dirty-cycle"]:
+			var imports := "" if case == "dirty-shadow" else "import bridge.Payload as InputKey\n"
+			target_text = "package test.project\nclass Router {\n    fun resolveRoute(value: Any) = 1\n    fun resolveRoute(value: Int) = 2\n}\n"
+			target.text = target_text
+			caller_text = "package test.project\n" + imports + "fun inspect(receiver: Router, key: InputKey): Int = receiver.resolveRoute(key)\n"
+			expected_line = 2 if case == "dirty-shadow" else 3
+			declaration = target_text.get_slice("\n", expected_line).strip_edges()
 		row = caller_text.left(caller_text.find(symbol)).count("\n")
 	caller.text = caller_text
 	caller.set_caret_line(0, false)
@@ -109,7 +116,7 @@ func _run() -> void:
 	var refused := not arrived and scripts.get_current_script().resource_path == CALLER and caller.get_caret_line() == 0
 	var exact := arrived and actual == expected_line and declaration in target.get_line(actual)
 	var passed := dirty == moved and target_preserved and caller_preserved and DisplayServer.get_name() == "headless"
-	passed = passed and (refused if case in ["dirty-no-compiler", "saved-no-compiler", "dirty-ambiguous", "dirty-private", "dirty-missing"] else exact)
+	passed = passed and (refused if case in ["dirty-no-compiler", "saved-no-compiler", "dirty-broken", "dirty-cycle", "dirty-ambiguous", "dirty-private", "dirty-missing"] else exact)
 	print("KOTLIN_DIRTY_PROPERTY case=", case, " dirty=", dirty, " arrived=", arrived, " exact=", exact,
 		" refused=", refused, " caller_preserved=", caller_preserved, " target_preserved=", target_preserved,
 		" line=", actual + 1, " expected=", expected_line + 1, " compiled=", original_line + 1)
@@ -204,6 +211,16 @@ def main():
                 target.write_bytes(b"\n" * 14 + target.read_bytes())
             if workflow == "clean-crlf-no-compiler":
                 target.write_bytes(target.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+            if case in {"dirty-alias", "dirty-shadow", "dirty-broken", "dirty-cycle"}:
+                definition = {"dirty-cycle": "bridge.Payload", "dirty-broken": "Unavailable"}.get(case, "Int")
+                for name, source in {
+                    "Key.kt": f"package model\ntypealias Identifier = {definition}\n",
+                    "Bridge.kt": "package bridge\nimport model.Identifier as RemoteKey\ntypealias Payload = RemoteKey\n",
+                    "Local.kt": "package test.project\ntypealias InputKey = String\n",
+                }.items():
+                    path = project / "scripts" / name
+                    path.write_text(source)
+                    saved.append(path)
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case

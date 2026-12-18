@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[跨文件类型别名误跳修复](../logs/development/stable-4.8-alias-error/README.md)（2026-12-19）K2 导航拒绝缺失或循环别名导致的错误实参类型。显式导入与同包声明分别命中 Int 和 Any。官方无头编辑器 23 组通过。
+
 [未保存脚本的泛型重载导航](../logs/development/stable-4.8-diamond/README.md)（2026-12-19）官方无头编辑器 19 组通过。多接口继承下区分 Any 与收窄后的 Int，嵌套形参优先，歧义、私有和缺参不跳转。未覆盖并发写入。
 
 [P0-01 已收口 · 未保存脚本与未知标签](../logs/development/stable-4.8-tab-proof/README.md)（2026-12-19）官方与本地对照读取未保存声明，测试子类拒绝派发且保留缓冲区，关闭后补全恢复。三组各 9 项通过。调用语义和原生交互分别保留在 P0-02 和 P0-11。

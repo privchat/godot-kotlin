@@ -1,0 +1,282 @@
+{
+  "passed": true,
+  "headless": true,
+  "records": [
+    {
+      "case": "dirty",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=43 expected=43 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty.log",
+      "sha256": "f558f5f5f14f49a723f8302d0e48e778ef6d3b091d00ef6d7fd0e7e207fbd92a"
+    },
+    {
+      "case": "saved",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=saved dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=43 expected=43 compiled=43"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-saved.log",
+      "sha256": "6ff924c6956cf1fab89d8ff175ee08e33555285dd436288590065b46c62f5d51"
+    },
+    {
+      "case": "dirty-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-no-compiler dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=43 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-no-compiler.log",
+      "sha256": "b533de41bb84fdbfb0692d035ad8fc6ee7256ba2958118c7b4f7ff27af801c3b"
+    },
+    {
+      "case": "saved-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=saved-no-compiler dirty=false arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=43 compiled=43"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-saved-no-compiler.log",
+      "sha256": "1111a2a8c23481d306417fe07ed45602ca8cc0e1e7aff605ff8babf3716b7509"
+    },
+    {
+      "case": "clean-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=clean-no-compiler dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=29 expected=29 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-clean-no-compiler.log",
+      "sha256": "0b7bdf975609c78e48b7aac5b5f1d34de0b5319a824d4576364c47fb95fd7544"
+    },
+    {
+      "case": "clean-crlf-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=clean-crlf-no-compiler dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=29 expected=29 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-clean-crlf-no-compiler.log",
+      "sha256": "1597439fd89a1aed422728e8e28293ebd418cf524fe2ed178f0f61b7eee72aca"
+    },
+    {
+      "case": "samefile-dirty",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=samefile-dirty dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=43 expected=43 scope=same-file"
+      ],
+      "scope": "same-file",
+      "log": "editor-dirty-property-samefile-dirty.log",
+      "sha256": "598789a0f99cfcc51fa60a2ff736fbfa411dee465791eda5a63dbf47e8ce9077"
+    },
+    {
+      "case": "samefile-saved",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=samefile-saved dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=43 expected=43 scope=same-file"
+      ],
+      "scope": "same-file",
+      "log": "editor-dirty-property-samefile-saved.log",
+      "sha256": "b6a6ef277e833a952a2ebadb8ae4ce3c8f66eaa76c57825f1a2ca2cf559c3492"
+    },
+    {
+      "case": "samefile-dirty-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=samefile-dirty-no-compiler dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=43 scope=same-file"
+      ],
+      "scope": "same-file",
+      "log": "editor-dirty-property-samefile-dirty-no-compiler.log",
+      "sha256": "fe2b7c25bbcd351109ec608912d5f2998a741144617c1d2c30d5b9ef04c78331"
+    },
+    {
+      "case": "samefile-saved-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=samefile-saved-no-compiler dirty=false arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=43 scope=same-file"
+      ],
+      "scope": "same-file",
+      "log": "editor-dirty-property-samefile-saved-no-compiler.log",
+      "sha256": "643b74dd0cc2634f22d00e4014e591d8cb229933fb8f981e72f90ebdf487540b"
+    },
+    {
+      "case": "samefile-clean-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=samefile-clean-no-compiler dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=29 expected=29 scope=same-file"
+      ],
+      "scope": "same-file",
+      "log": "editor-dirty-property-samefile-clean-no-compiler.log",
+      "sha256": "229dade1cb7b8af1018bfbb62e19a0485fe48e05909f7fe58a447030196b1e9b"
+    },
+    {
+      "case": "samefile-clean-crlf-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=samefile-clean-crlf-no-compiler dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=29 expected=29 scope=same-file"
+      ],
+      "scope": "same-file",
+      "log": "editor-dirty-property-samefile-clean-crlf-no-compiler.log",
+      "sha256": "195f2f231ef692cac54c2fcd8708f523dfdeaa937c545eac6b1699917616f5e5"
+    },
+    {
+      "case": "dirty-alias",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-alias dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-alias.log",
+      "sha256": "095e54060664f593484c62e28217d085d78bf56f2cbcb73b4375a0ae430b57dd"
+    },
+    {
+      "case": "dirty-shadow",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-shadow dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=3 expected=3 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-shadow.log",
+      "sha256": "6aa86c7df49f88b0fffbcf11aa93dbbfac75bf9016875e6d390fccc4c6aa28a7"
+    },
+    {
+      "case": "dirty-broken",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-broken dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-broken.log",
+      "sha256": "7138022fec0165e79434264dde0173fe3570172b909eea0fddc68acd32777ce4"
+    },
+    {
+      "case": "dirty-cycle",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-cycle dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-cycle.log",
+      "sha256": "97056be08879997f72e0c2bc5e399fbf52781f830276470a615af726dd184524"
+    },
+    {
+      "case": "dirty-diamond",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-diamond dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-diamond.log",
+      "sha256": "1d8e0e29ec7902a2012a8500fadd74f2ad512d5b465a5a936fe334058c6c0d96"
+    },
+    {
+      "case": "dirty-broad",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-broad dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=3 expected=3 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-broad.log",
+      "sha256": "33f326d1427ed911fd68ed043fc68748b28aa892e55d1426ed7eb2debf5a96c7"
+    },
+    {
+      "case": "dirty-smart",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-smart dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-smart.log",
+      "sha256": "a43d3f8cad8f9988b6a65cc442c1f1b08c4456f15157e53c89a4101dde676e8d"
+    },
+    {
+      "case": "dirty-nested",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-nested dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=4 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-nested.log",
+      "sha256": "6cbe1b705dec75a2e17e41dfea013de98944fe82c4720ef703e8f14ac81d02d1"
+    },
+    {
+      "case": "dirty-ambiguous",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-ambiguous dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-ambiguous.log",
+      "sha256": "fe6d4bb0070beaee707d39dffa6b281a09e08ea57b7deb8c06c49bac286cccee"
+    },
+    {
+      "case": "dirty-private",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-private dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=3 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-private.log",
+      "sha256": "93d87037c15e1df66d812f7d505b70b6f8f37461b6ae216d5b037d31f3bb29c0"
+    },
+    {
+      "case": "dirty-missing",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-missing dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=4 compiled=29"
+      ],
+      "scope": "cross-file",
+      "log": "editor-dirty-property-dirty-missing.log",
+      "sha256": "63a324747b6e3da6fb5c31d4912d61d25b90dc5575af4bc30fc06a819e0db4de"
+    }
+  ]
+}

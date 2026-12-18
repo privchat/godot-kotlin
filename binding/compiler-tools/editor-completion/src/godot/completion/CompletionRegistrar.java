@@ -1213,6 +1213,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var reference = call.getCalleeReference();
         var symbol = exactLookup(context, reference);
         if (!(symbol instanceof FirNamedFunctionSymbol) && !(symbol instanceof FirConstructorSymbol)) return;
+        // A broken alias may be diagnosed only in another source file. FIR recovery
+        // still selects the narrowest overload when the argument has an error type.
+        for (var argument : call.getArgumentList().getArguments()) {
+            var type = argument.getConeTypeOrNull();
+            if (type == null || type instanceof ConeErrorType
+                    || TypeExpansionUtilsKt.fullyExpandedType(context, type) instanceof ConeErrorType) return;
+        }
         if (symbol.getResolvedStatus().isSuspend()) {
             if (!COMPLETE_SOURCE_SCOPE && !SCOPED_EFFECT_LOOKUP) return;
             System.out.println(SUSPEND_CALL_CANDIDATE);
