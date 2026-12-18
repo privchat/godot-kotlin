@@ -7,13 +7,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
 from passive_tooltip_matrix import stage
 from csharp_reference import DOTNET, ROOT, SOURCE, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import version
 
 query = """var binding: KotlinScript = target.get_script()
@@ -29,6 +28,8 @@ parser.add_argument("--engine", type=Path)
 parser.add_argument("--mono", type=Path)
 parser.add_argument("--logs", type=Path, required=True)
 args = parser.parse_args()
+if args.engine or args.mono:
+    require_dedicated_desktop()
 logs = args.logs.resolve()
 logs.mkdir(parents=True)
 app = args.official_mono_app.resolve()
@@ -95,21 +96,13 @@ with tempfile.TemporaryDirectory(prefix="inspector-slot-") as td:
                 child_env.update(GODOT_KOTLIN_PASSIVE_WINDOW="1", GODOT_KOTLIN_PASSIVE_POINTER="1",
                                  GODOT_KOTLIN_WAIT_QUIET="1", SLOTS_OUTPUT=str(logs))
             cmd.extend(["--path", project, "--editor", "--single-window", "--quit-after", "900", "--max-fps", "60"])
-            for attempt in range(3):
-                current = logs / (name + ".log")
-                code, output, _ = run(cmd, current, env=child_env, timeout=100)
-                trace = [s for s in output.splitlines() if s.startswith("SLOTS ")]
-                passed = code == 0 and "SLOTS_RESULT failures=0" in output and len(trace) == (36 if window else 20) and "ERROR:" not in output
-                if not window or not passed:
-                    break
-                observation = OBSERVATION.search(output)
-                passed = bool(observation and "Metal " in output)
-                if not passed or observation.groups() == ("true", "true"):
-                    break
-                passed = False
-                if attempt < 2:
-                    current.rename(logs / f"{name}-desktop-change-{attempt}.log")
-                    time.sleep(2 ** attempt)
+            current = logs / (name + ".log")
+            code, output, _ = run(cmd, current, env=child_env, timeout=100)
+            trace = [s for s in output.splitlines() if s.startswith("SLOTS ")]
+            passed = code == 0 and "SLOTS_RESULT failures=0" in output and len(trace) == (36 if window else 20) and "ERROR:" not in output
+            if window:
+                require_passive_observation(output, name, code)
+                passed = passed and "Metal " in output
             results[name] = dict(passed=passed, exit=code, trace=trace, engine=sha256(binary if window else engine))
             print(name, passed, code, len(trace), flush=True)
             if not passed:

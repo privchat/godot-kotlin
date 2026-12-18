@@ -13,7 +13,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, prefixed, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import version
 
 DRIVER = Path(__file__).resolve().parent
@@ -47,7 +47,7 @@ def stage(folder, packages, managed):
 
 
 def inspect(output, exit_code, target, purpose):
-    observation = OBSERVATION.search(output)
+    observation = require_passive_observation(output, purpose, exit_code)
     trace = [row for row in output.splitlines() if row.startswith(CAPTURE)]
     diagnostics = re.findall(r"^.*(?:ERROR:|Leaked instance|leaked at exit).*$", output, re.I | re.M)
     accepted_errors = [row for row in diagnostics if REFUSED not in row]
@@ -109,6 +109,7 @@ def main():
     parser.add_argument("--official-mono-app", required=True, type=Path)
     parser.add_argument("--logs", required=True, type=Path)
     args = parser.parse_args()
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"stock_kotlin": args.stock_engine.resolve(), "stock_csharp": args.stock_mono.resolve(),

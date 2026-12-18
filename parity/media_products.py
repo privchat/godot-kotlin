@@ -3,7 +3,7 @@ import json
 import shutil
 
 from metal_stages import measure
-from macos_passive import OBSERVATION, sha256
+from macos_passive import passive_observation, sha256
 from macos_video_reference import (BAD_OUTPUT, WORD_FRAMES, HOVER_FRAMES, TOOLTIP_FRAMES, COMPOSITOR_FRAMES, SCENE, SHADER_DEFAULT_PIXELS, VOLUME_FRAMES,
                                    ANIMATION_BLANK_PIXELS, SURFACE_MATERIAL_FRAMES, TEXTURE_FRAMES,
                                    XR_RATE_MAP_FRAMES, XR_MSAA_FRAMES, xr_msaa, PATH_MAP_FRAMES, VIDEO_FRAMES, SHADER_FRAMES, STYLEBOX_FRAMES, outcome, xr_threads, xr_dual)
@@ -124,7 +124,7 @@ def observe(case, reference, variant, method, home, logs, code, observed, output
         matches &= bool(result["msaa"] and result["msaa"] == runs["kotlin"]["msaa"] == runs["csharp"]["msaa"])
         matches &= bool(xr_threads(output, reference["render_thread"]) and result["dual_maps"]
                         and result["dual_maps"] == runs["kotlin"]["dual_maps"] == runs["csharp"]["dual_maps"])
-    observation = OBSERVATION.search(observed)
+    observation = passive_observation(observed)
     changed = bool(matches and not code and not BAD_OUTPUT.search(output + diagnostics)
                    and observation and observation.groups() != ("true", "true"))
     return {**result, "passed": result["passed"] and matches, "desktop_changed_only": changed}

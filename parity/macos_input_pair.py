@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from macos_launchservices import MENU_TRACE, require_passive_templates, run, stage_input_probe
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, ROOT, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, ROOT, sha256
 from passive_tooltip_matrix import DOTNET, LOCK, SOURCE, stage, version
 
 
@@ -19,6 +19,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--menu-actions", action="store_true")
     args = parser.parse_args()
+    require_dedicated_desktop()
     frames_required = {"mouse_probe_frame.png", "export_input.png"}
     if args.menu_actions:
         frames_required.add("export_menu.png")
@@ -95,7 +96,7 @@ def main():
                                     "--rendering-method", method, "--rendering-driver", "metal",
                                     "--resolution", "960x540", "--disable-crash-handler", "res://scene/mouse.tscn"],
                                    out / "engine.log", env={**env, "HOME": str(out), "CFFIXED_USER_HOME": str(out)})
-                window = OBSERVATION.search(output)
+                window = require_passive_observation(output, method, code)
                 rows = [line for line in output.splitlines() if line.startswith(("MOUSE_", "EXPORT_INPUT ", "EXPORT_MENU "))]
                 frames = {f.name: sha256(f) for f in out.rglob("*.png") if f.name in
                           frames_required and f.stat().st_size > 1000}

@@ -11,7 +11,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from csharp_reference import LOCK, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
 
@@ -20,6 +20,7 @@ def main():
     for name in ("before", "after", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
     results = {}
@@ -54,7 +55,7 @@ def main():
                     trace = [line for line in output.splitlines() if line.startswith("RD_IMAGE_EDITOR ")]
                     marker = f"RD_IMAGE_EDITOR editor=true old_red=true latest_green={str(build == 'after').lower()} "
                     marker += "regular_updated=true detached=true passed=true"
-                    observation = OBSERVATION.search(output)
+                    observation = require_passive_observation(output, name, code)
                     passed = bool(code == 0 and trace == [marker] and not BAD_OUTPUT.search(output)
                                   and f" - {renderer} - Using Device" in output and observation
                                   and observation.groups() == ("true", "true"))

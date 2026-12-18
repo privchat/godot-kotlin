@@ -42,6 +42,26 @@ COMPLETION_CASES = ("codeedit-completion", "codeedit-quoted", "codeedit-string",
 EDITOR_CASES = ("preview", "preview-stop", "gutter", "gizmo", "tooltip", "connections", "codeedit-hover", *COMPLETION_CASES, "inspector", "inspector-hover")
 
 
+def require_dedicated_desktop():
+    if os.getenv("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
+        raise SystemExit("Dedicated graphical session required. No engine launched.")
+
+
+def passive_observation(output):
+    lines = output.splitlines()
+    if any(line.lstrip().startswith(("PASSIVE_REFUSED", "PASSIVE_BUSY", "PASSIVE_LAUNCH_ERROR")) for line in lines):
+        return None
+    records = [line for line in lines if line.lstrip().startswith("PASSIVE_OBSERVED")]
+    return OBSERVATION.fullmatch(records[0]) if len(records) == 1 else None
+
+
+def require_passive_observation(output, name, watcher_exit=0):
+    observation = passive_observation(output)
+    if watcher_exit or observation is None:
+        raise SystemExit(f"{name}: passive window not confirmed (watcher exit {watcher_exit}), stopping the entire matrix")
+    return observation
+
+
 def sha256(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
@@ -230,7 +250,7 @@ def run_case(watcher, engine, project, name, environment, log):
         result = subprocess.run([str(watcher), str(timeout), str(engine), *command],
                                 stdout=output, stderr=subprocess.STDOUT, env=environment, timeout=timeout + 10)
     output = log.read_text(errors="replace")
-    observed = OBSERVATION.search(output)
+    observed = require_passive_observation(output, name, result.returncode)
     missing = [marker for marker in markers if marker not in output]
     runtime = None
     if name == "mouse" and not re.search(r"^MOUSE_DRAG source=drag=1 .*dropped=payload@20,30->50,40$", output, re.M):
@@ -326,6 +346,7 @@ def main():
     parser.add_argument("--logs", required=True, type=Path)
     parser.add_argument("--case", action="append", choices=[*RUNTIME_CASES, *EDITOR_CASES])
     args = parser.parse_args()
+    require_dedicated_desktop()
     engine = args.engine.resolve(strict=True)
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     version = subprocess.check_output([str(engine), "--headless", "--version"], text=True).strip()

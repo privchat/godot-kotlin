@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from macos_launchservices import require_passive_templates, dev
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from metadata_shutdown import prepare_reload
 
 
@@ -28,7 +28,7 @@ def exercise(engine, watcher, project, method, log):
     output = log.read_text(errors="replace")
     rows = re.findall(r"^TABLE_(?!WINDOW).*", output, re.M)
     releases = re.findall(r"scene metadata released: slots=([1-9]\d*) names=([1-9]\d*) hints=([1-9]\d*)", output)
-    observed = OBSERVATION.search(output)
+    observed = require_passive_observation(output, method, code) if method != "headless" else None
     window = re.search(r"^TABLE_WINDOW method=(\w+) drawn=([1-9]\d*) focused=false$", output, re.M)
     shown = (method == "headless" or bool(observed and observed.groups() == ("true", "true")
              and window and window[1] == method and "Metal" in output))
@@ -47,6 +47,8 @@ def main():
     parser.add_argument("--passive", type=Path, help="optional editor with the passive window and pointer patches")
     parser.add_argument("--logs", type=Path, required=True)
     args = parser.parse_args()
+    if args.passive:
+        require_dedicated_desktop()
     args.logs.mkdir(parents=True, exist_ok=False)
     engines = {"headless": args.engine.resolve()}
     cases = {}

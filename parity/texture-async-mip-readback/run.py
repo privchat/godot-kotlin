@@ -16,7 +16,7 @@ from macos_passive import FIXTURES, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
 from mip_contract import valid_rows, full_mip_rows, verify_transfers
-from passive_tooltip_matrix import require_passive_observation
+from macos_passive import require_dedicated_desktop, require_passive_observation
 
 HERE = Path(__file__).resolve().parent
 KOTLIN = "kotlin_texture_mip_readback.kt"
@@ -57,8 +57,7 @@ def main():
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe",
                         help="Use this thread mode on both builds")
     args = parser.parse_args()
-    if os.getenv("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
-        raise SystemExit("Dedicated graphical session required. No engine launched.")
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"before-kotlin": args.before.resolve(), "before-csharp": args.before_mono.resolve(),
@@ -109,18 +108,14 @@ def main():
                 if original:
                     command.extend(("--", "--expect-incorrect-mips"))
                 command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
-                for attempt in range(3):
-                    code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
-                    window = require_passive_observation(output, name)
-                    verify_transfers(output, not original)
-                    traces = full_mip_rows(output, original, language == "kotlin", integers=True, normalized=True)
-                    valid = bool(code == 0 and window
-                                  and f" - {renderer} - Using Device" in output
-                                  and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))
-                    passed = valid and window.groups() == ("true", "true")
-                    if passed or not valid or attempt == 2:
-                        break
-                    (logs / f"{name}.log").rename(logs / f"{name}-desktop-change-{attempt}.log")
+                code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=105)
+                window = require_passive_observation(output, name, code)
+                verify_transfers(output, not original)
+                traces = full_mip_rows(output, original, language == "kotlin", integers=True, normalized=True)
+                valid = bool(code == 0 and window
+                              and f" - {renderer} - Using Device" in output
+                              and not BAD_OUTPUT.search(output) and not RID_LEAK.search(output))
+                passed = valid and window.groups() == ("true", "true")
                 runs[name] = {"passed": passed, "exit": code, "trace": traces, "window": window[0] if window else None}
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         library = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"

@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from PIL import Image
 
 import dev
-from macos_passive import OBSERVATION, ROOT, sha256
+from macos_passive import passive_observation, ROOT, sha256
 
 CASES = {
     "shortcut_context_probe": ("CONTEXT_UI", ("child", "self", "outside", "removed", "rebound"), 8),
@@ -77,7 +77,7 @@ def observe(reference, variant, method, home, logs, code, observed, output, diag
             frames[file] = sha256(image_path)
             if image.mode != mode or image.size != (960, 540) or image.tobytes() != pixels:
                 errors[file] = list(image.size)
-    observation = OBSERVATION.search(observed)
+    observation = passive_observation(observed)
     renderer = {"mobile": "Forward Mobile", "forward_plus": "Forward+", "gl_compatibility": "Compatibility"}[method]
     device = "OpenGL API " if gl else "Metal "
     rendered = any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())

@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+2026-12-18 · [窗口验收保护](../logs/development/stable-4.8-shared-desktop/README.md)统一拒绝重复、冲突及异常退出记录。模拟验证首窗异常后停止，28 次 Swift 预检无子进程启动。P0-11、12 的原生交互与 GPU 显示仍待独立桌面。
+
 2026-12-18 · [索引预算与 GPU 复验](../logs/development/stable-4.8-index-budgets/README.md)。官方 CodeEdit 源码回归 9 组 66 项，导航 9 组 15 项。256000 个 UTF-16 单元或 8 个未保存依赖时命中 Int，超过限制拒绝，恢复后重新命中。文件和字节预算截断时未误跳 Any。Debug 修正构建 Metal 与 MoltenVK 离屏双语合计 848 条通过，原生窗口仍待验。
 
 2026-12-18 · [未注册源码编辑](../logs/development/stable-4.8-helper-edit/README.md)支持从文件系统选择项目 .kt，文本保存、冲突拒绝与草稿恢复数据已在官方无头编辑器验证。后续[混合草稿验收](../logs/development/stable-4.8-helper-k2/README.md)已接入脚本标签的 K2 补全与跳转。七组 39 项和另六组导航通过，[草稿窗口自身查询](../logs/development/stable-4.8-helper-queries/README.md)已通过普通前缀补全、确认与撤销、本文件跳转和跨文件只读预览。[草稿替换范围](../logs/development/stable-4.8-helper-ranges/README.md)已验证光标中段的普通调用、简单与花括号字符串模板、反引号参数名，以及单步撤销和光标移走后的拒绝。仅覆盖插件草稿窗口。

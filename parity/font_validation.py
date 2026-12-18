@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run, sha256
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE
 
 FONT = "thirdparty/fonts/Inter_Regular.woff2"
 PROBE = ROOT / "parity/font-validation/probe.gd"
@@ -62,6 +62,8 @@ def main():
     parser.add_argument("--metal-engine", type=Path, help="passive ordinary Godot executable")
     parser.add_argument("--metal-mono-engine", type=Path, help="passive .NET Godot executable")
     args = parser.parse_args()
+    if args.metal_engine:
+        require_dedicated_desktop()
     if bool(args.metal_engine) != bool(args.metal_mono_engine):
         parser.error("Supply both passive Metal executables")
     logs = args.logs.resolve()
@@ -117,7 +119,7 @@ def main():
             code, output, _ = run(command, logs / f"{language}.log", env=env, timeout=50)
             trace = [line for line in output.splitlines() if line.startswith(("FONT_VALIDATION_CASE ", "FONT_VALIDATION_RESULT "))]
             frame = [line for line in output.splitlines() if line.startswith("FONT_VALIDATION_METAL ")]
-            observed = OBSERVATION.search(output)
+            observed = require_passive_observation(output, language, code) if metal else None
             errors = [line for line in output.splitlines() if re.search(r"ERROR:|leaked at exit|Leaked instance", line)]
             passed = code == 0 and trace == EXPECTED and errors == [REJECTION]
             if metal:

@@ -10,12 +10,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import zipfile
 
 from metadata_shutdown import shutdown_stats
 from mip_contract import full_mip_rows, verify_transfers
-from passive_tooltip_matrix import require_passive_observation
+from macos_passive import require_dedicated_desktop, require_passive_observation
 from macos_passive import FIXTURES, PASSIVE, ROOT, sha256
 
 sys.path.insert(0, str(ROOT))
@@ -195,25 +194,17 @@ def stage_tree_probe(project, folder, name, *, media=False):
 
 
 def observe_bundle(variant, app, watcher, home, logs, **options):
-    # Preserve attempts separately. A retry requires a clean child, no activation
-    # and a measured desktop change. Never retry failed app behavior or a timeout.
-    attempts = []
-    attempts_limit = 8 if options.get("media") or options.get("shortcut") or options.get("rebind") else (5 if options.get("viewport") else 3)
-    for attempt in range(attempts_limit):
-        if attempt:
-            # Avoid immediately launching another window in the middle of desktop activity.
-            time.sleep(min(2 ** attempt, 8))
-        folder = logs / f"{variant}-attempt-{attempt}"
-        folder.mkdir()
-        observation = _observe_once(variant, app, watcher, home.with_name(f"{home.name}-{attempt}"),
-                                    folder, **options)
-        if not observation.pop("desktop_changed_only") or attempt + 1 == attempts_limit:
-            for path in folder.iterdir():
-                path.rename(logs / path.name)
-            folder.rmdir()
-            observation["desktop_changes"] = attempts
-            return observation
-        attempts.append(folder.name)
+    # Keep the existing evidence layout, including the failed attempt on abort.
+    folder = logs / f"{variant}-attempt-0"
+    folder.mkdir()
+    observation = _observe_once(variant, app, watcher, home.with_name(f"{home.name}-0"), folder, **options)
+    if observation.pop("desktop_changed_only"):
+        raise SystemExit(f"{variant}: desktop changed, stopping the entire matrix")
+    for path in folder.iterdir():
+        path.rename(logs / path.name)
+    folder.rmdir()
+    observation["desktop_changes"] = []
+    return observation
 
 
 def _observe_once(variant, app, watcher, home, logs, *, integrated=False, menu=False, gpu=False,
@@ -440,8 +431,7 @@ def main():
     parser.add_argument("--xr-rate-map", type=Path, help="Check native Metal XR rate maps on both render thread modes")
     parser.add_argument("--render-panels", type=Path, help="Check packaged Metal XR maps, decals, surfaces and animation frames")
     args = parser.parse_args()
-    if os.getenv("GODOT_KOTLIN_DEDICATED_DESKTOP") != "1":
-        raise SystemExit("Dedicated graphical session required. No engine launched.")
+    require_dedicated_desktop()
     panels = {}
     if args.media:
         import media_products

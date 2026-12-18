@@ -10,7 +10,7 @@ import tempfile
 
 from csharp_reference import DOTNET, LOCK, ROOT, run
 from editor_kotlin_preview import BINDING, PLUGIN
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 from passive_tooltip_matrix import stage
 
@@ -24,6 +24,7 @@ def main():
     for option in ("ordinary", "mono", "official_mono_app", "logs"):
         parser.add_argument(option, type=Path)
     args = parser.parse_args()
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     apps = {"kotlin": ROOT / "tools/Godot.app", "csharp": args.official_mono_app.resolve()}
@@ -90,20 +91,8 @@ def main():
                     watcher, "55", binaries[lang], "--editor", "--single-window", "--path", project,
                     "--disable-crash-handler", "--audio-driver", "Dummy", "--rendering-method", method,
                     "--rendering-driver", "metal", "--max-fps", "60"]
-                # A desktop change is inconclusive. Keep every attempt and never
-                # retry activation, a child failure, missing output or a timeout.
-                attempts = []
-                for attempt in range(3):
-                    code, output, _ = run(argv, folder / "engine.log", env={**env, "PAIR_LOGS": str(folder)}, timeout=65)
-                    window = OBSERVATION.search(output)
-                    if (not renderer or code or not window or window.groups() == ("true", "true")
-                            or BAD_OUTPUT.search(output) or attempt == 2
-                            or "PAIR_RESULT passed=true registered=true deliveries=61 released=true" not in output):
-                        break
-                    archive = logs / f"{name}-desktop-change-{attempt}"
-                    folder.rename(archive)
-                    attempts.append(archive.name)
-                    folder.mkdir()
+                code, output, _ = run(argv, folder / "engine.log", env={**env, "PAIR_LOGS": str(folder)}, timeout=65)
+                window = require_passive_observation(output, name, code) if renderer else None
                 trace = [line for line in output.splitlines() if line.startswith("PAIR_")]
                 images = {p.name: sha256(p) for p in folder.glob("*.png")}
                 registered = "true" if renderer or lang == "csharp" else "false"
@@ -117,17 +106,16 @@ def main():
                     ok = bool(ok and window and window.groups() == ("true", "true")
                               and f" - {renderer} - Using Device" in output and set(images) == FRAMES
                               and len(trace) == 10 and trace[-2] == "PAIR_GRADIENT delivered=32"
-                              and trace[-4] == ("PAIR_INDEX prior=true" if method == "forward_plus" or attempts
+                              and trace[-4] == ("PAIR_INDEX prior=true" if method == "forward_plus"
                                                  else "PAIR_INDEX prior=false")
                               and trace[-3] == "PAIR_DISK generated=true cleared=true fresh=true calls=3"
                               and [row.split()[1] for row in trace[:-6]] == list(MODES)
                               and trace[-6:-4] == [f"PAIR_CYCLE {tag} cleared=true fresh=true cached=true"
                                                    for tag in ("replaced", "added")])
-                results[name] = dict(passed=ok, desktop_changes=attempts, exit=code, trace=trace, images=images, window=window[0] if window else None)
+                results[name] = dict(passed=ok, desktop_changes=[], exit=code, trace=trace, images=images, window=window[0] if window else None)
                 print(name, ok, flush=True)
     def comparable(row):
-        # Desktop retries can turn a cold start into a warm one in only one language.
-        return row["images"], [line for line in row["trace"] if not line.startswith("PAIR_INDEX ")]
+        return row["images"], row["trace"]
 
     matched = all(comparable(results["kotlin-" + method]) == comparable(results["csharp-" + method])
                   for method in ("mobile", "forward_plus"))

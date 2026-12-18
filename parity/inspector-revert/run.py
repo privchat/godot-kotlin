@@ -7,13 +7,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
 from passive_tooltip_matrix import stage
 from csharp_reference import DOTNET, ROOT, SOURCE, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import version
 
 query = """var binding: KotlinScript = target.get_script()
@@ -43,6 +42,8 @@ parser.add_argument("--selective", action="store_true", help="deselect an extern
 parser.add_argument("--resource-drop", action="store_true", help="drag resources onto a native Texture2D picker")
 parser.add_argument("--file-drop", action="store_true", help="drag from the native FileSystem dock to the Inspector")
 args = parser.parse_args()
+if args.engine or args.mono:
+    require_dedicated_desktop()
 if args.file_drop and (not args.unique or args.selective or args.resource_drop):
     parser.error("--file-drop requires --unique without --selective or --resource-drop")
 if args.resource_drop and (not args.unique or args.selective):
@@ -149,30 +150,22 @@ with tempfile.TemporaryDirectory(prefix="inspector-scalar-") as td:
             else:
                 cmd.append("--single-window")
             cmd.extend(["--path", project, "--editor", "--quit-after", frames, "--max-fps", "60"])
-            for attempt in range(3):
-                if args.inheritance:
-                    inherited.prepare(project, bool(args.tool_fixture), custom)
-                    if args.resource_drop:
-                        shutil.copyfile(here / "resource_drop.gd", plugin / "resource_drop.gd")
-                        cfg = plugin / "plugin.cfg"
-                        cfg.write_text(cfg.read_text().replace('script="unique.gd"', 'script="resource_drop.gd"'))
-                    if args.picker:
-                        with (project / "derived.tscn").open("a") as scene:
-                            scene.write('\n[editable path="Unit"]\n')
-                current = logs / (name + ".log")
-                code, output, _ = run(cmd, current, env=child_env, timeout=260 if window and child_env.get("GODOT_KOTLIN_LONG_QUIET") == "1" else 100)
-                trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]
-                passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == expected and "ERROR:" not in output
-                if not window or not passed:
-                    break
-                observation = OBSERVATION.search(output)
-                passed = bool(observation and "Metal " in output)
-                if not passed or observation.groups() == ("true", "true"):
-                    break
-                passed = False
-                if attempt < 2:
-                    current.rename(logs / f"{name}-desktop-change-{attempt}.log")
-                    time.sleep(2 ** attempt)
+            if args.inheritance:
+                inherited.prepare(project, bool(args.tool_fixture), custom)
+                if args.resource_drop:
+                    shutil.copyfile(here / "resource_drop.gd", plugin / "resource_drop.gd")
+                    cfg = plugin / "plugin.cfg"
+                    cfg.write_text(cfg.read_text().replace('script="unique.gd"', 'script="resource_drop.gd"'))
+                if args.picker:
+                    with (project / "derived.tscn").open("a") as scene:
+                        scene.write('\n[editable path="Unit"]\n')
+            current = logs / (name + ".log")
+            code, output, _ = run(cmd, current, env=child_env, timeout=260 if window and child_env.get("GODOT_KOTLIN_LONG_QUIET") == "1" else 100)
+            trace = [s for s in output.splitlines() if s.startswith("SCALAR ")]
+            passed = code == 0 and "SCALAR_RESULT failures=0" in output and len(trace) == expected and "ERROR:" not in output
+            if window:
+                require_passive_observation(output, name, code)
+                passed = passed and "Metal " in output
             results[name] = dict(passed=passed, exit=code, trace=trace, engine=sha256(binary if window else engine))
             print(name, passed, code, len(trace), flush=True)
             if not passed:

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from csharp_reference import DOTNET, LOCK, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 from passive_tooltip_matrix import stage
 
@@ -20,6 +20,7 @@ def qualify(probe, description, marker, log_env, frames, expected_trace, diagnos
     for name in ("before", "before-mono", "after", "after-mono", "official-mono-app", "logs"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"before-kotlin": args.before.resolve(), "before-csharp": args.before_mono.resolve(),
@@ -77,31 +78,20 @@ def qualify(probe, description, marker, log_env, frames, expected_trace, diagnos
                         command.append("--separate")
                     if not fixed:
                         command.append(before_option)
-                    changes = []
-                    for attempt in range(3):
-                        code, output, _ = run(command, output_folder / "engine.log", timeout=60,
-                                              env={**env, log_env: str(output_folder)})
-                        observation = OBSERVATION.search(output)
-                        markers = [line for line in output.splitlines() if line.startswith(marker)]
-                        errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
-                        images = {file.name: sha256(file) for file in output_folder.glob("*.png") if file.stat().st_size > 64}
-                        valid = bool(code == 0 and observation
-                                      and f" - {renderer} - Using Device" in output
-                                      and markers == expected_trace(fixed, separate)
-                                      and diagnostics_match(fixed, separate, errors)
-                                      and set(images) == frames and image_check(fixed, images))
-                        passed = valid and observation.groups() == ("true", "true")
-                        if passed or not valid or attempt == 2:
-                            break
-                        # Retry only external desktop changes after all probe assertions passed.
-                        archive = logs / f"{name}-desktop-change-{attempt}"
-                        output_folder.rename(archive)
-                        changes.append(archive.name)
-                        output_folder.mkdir()
+                    code, output, _ = run(command, output_folder / "engine.log", timeout=60,
+                                          env={**env, log_env: str(output_folder)})
+                    observation = require_passive_observation(output, name, code)
+                    markers = [line for line in output.splitlines() if line.startswith(marker)]
+                    errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
+                    images = {file.name: sha256(file) for file in output_folder.glob("*.png") if file.stat().st_size > 64}
+                    valid = bool(code == 0 and observation
+                                  and f" - {renderer} - Using Device" in output
+                                  and markers == expected_trace(fixed, separate)
+                                  and diagnostics_match(fixed, separate, errors)
+                                  and set(images) == frames and image_check(fixed, images))
+                    passed = valid and observation.groups() == ("true", "true")
                     runs[name] = {"passed": passed, "exit": code, "trace": markers, "errors": errors,
                                   "window": observation[0] if observation else None, "frames": images}
-                    if changes:
-                        runs[name]["desktop_changes"] = changes
                     print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         binding = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
         binding_hash = sha256(binding)

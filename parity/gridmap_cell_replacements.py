@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from csharp_reference import LOCK, ROOT, prefixed, run, sha256
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE
 
 SCRIPT = "kotlin_grid_map_replacement_probe.kt"
 PROBE = ROOT / "parity/gridmap-cell-replacements/probe.gd"
@@ -39,6 +39,7 @@ def main():
     parser.add_argument("--engine", type=Path, required=True)
     parser.add_argument("--logs", type=Path, required=True)
     args = parser.parse_args()
+    require_dedicated_desktop()
     engine = args.engine.resolve(strict=True)
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=True)
@@ -78,7 +79,7 @@ def main():
             trial = dict(env, GODOT_KOTLIN_PASSIVE_POINTER=str(int(name == "window")),
                          GODOT_KOTLIN_GRIDMAP_OFFICIAL=str(int(name == "official")), GODOT_KOTLIN_SHOT_DIR=str(frames))
             code, output, _ = run(command, logs / f"{name}.log", env=trial, timeout=65)
-            observed = OBSERVATION.search(output)
+            observed = require_passive_observation(output, name, code) if name != "official" else None
             trace = prefixed(output, "GRIDMAP_REGISTRY_")
             counters = prefixed(output, "[godot-kotlin] script counters: ")
             ledger = dict(re.findall(r"\b(\w+)=(\d+)\b", counters[0])) if len(counters) == 1 else {}

@@ -11,7 +11,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from csharp_reference import LOCK, prefixed, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
 HERE = Path(__file__).resolve().parent
@@ -51,6 +51,7 @@ def main():
     for argument in ("before", "after", "logs"):
         parser.add_argument(f"--{argument}", type=Path, required=True)
     args = parser.parse_args()
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     results = {}
@@ -82,7 +83,7 @@ def main():
             if name == "before":
                 command.extend(("--", "--expect-stale"))
             code, output, _ = run(command, output_folder / "editor.log", env=env, timeout=55)
-            window = OBSERVATION.search(output)
+            window = require_passive_observation(output, name, code)
             markers = [row for row in output.splitlines() if row.startswith(
                 ("SCENE_TOOLTIP ", "SCENE_TOOLTIP_LEGACY_BATCH ", "SCENE_TOOLTIP_BATCH ",
                  "SCENE_TOOLTIP_DELETE ", "SCENE_TOOLTIP_SWITCH "))]

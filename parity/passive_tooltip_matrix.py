@@ -7,19 +7,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import time
 
 from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
-
-def require_passive_observation(output, name):
-    records = [line for line in output.splitlines() if line.startswith("PASSIVE_OBSERVED ")]
-    observation = OBSERVATION.fullmatch(records[0]) if len(records) == 1 else None
-    if observation is None:
-        raise SystemExit(f"{name}: passive window not confirmed, stopping the entire matrix")
-    return observation
-
 
 def stage(scratch, resources, probe_file, kotlin_fixture, csharp_fixture, control):
     probe = probe_file.read_text()
@@ -77,6 +68,8 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
     if compare_threads:
         parser.add_argument("--compatibility", action="store_true", help="Also compare OpenGL on both render threads")
     args = parser.parse_args()
+    if not official_only:
+        require_dedicated_desktop()
     renderers = {"mobile": "Forward Mobile", "forward_plus": "Forward+"}
     if compare_threads and args.compatibility:
         renderers["gl_compatibility"] = "Compatibility"
@@ -181,40 +174,25 @@ def qualify(probe_file, *, control, kotlin_fixture, csharp_fixture, marker, befo
                     command.extend(("--render-thread", build))
                 if original:
                     command.extend(("--", "--expect-stale"))
-                # Only retry a clean, passive child if the surrounding desktop changed.
-                # Preserve all attempts, never retry activation, timeouts or probe failures.
-                attempts = []
-                limit = 8 if compare_threads else 3
-                for attempt in range(limit):
-                    if attempt and compare_threads:
-                        time.sleep(min(2 ** attempt, 8))
-                    code, output, _ = run(command, output_folder / "engine.log",
-                                          env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=70 if compare_threads else 40)
-                    window = require_passive_observation(output, name)
-                    traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
-                    expected = before if original else after
-                    frames = before_screenshots if original else screenshots
-                    errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
-                    expected_errors = list(before_diagnostics) if original else []
-                    images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
-                    valid = bool(code == 0 and window
-                                  and any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
-                                  and errors == expected_errors
-                                  and traces == [*expected, f"{marker}_RESULT passed=true released=true"]
-                                  and frame_matches(images, frames, None if original else frame_groups))
-                    if valid and native_check:
-                        native_check(output, kotlin=language == "kotlin")
-                    if not valid or window.groups() == ("true", "true") or attempt + 1 == limit or errors:
-                        break
-                    archive = logs / f"{name}-desktop-change-{attempt}"
-                    output_folder.rename(archive)
-                    attempts.append(archive.name)
-                    output_folder.mkdir()
+                code, output, _ = run(command, output_folder / "engine.log",
+                                      env={**env, f"{marker}_LOGS": str(output_folder)}, timeout=70 if compare_threads else 40)
+                window = require_passive_observation(output, name, code)
+                traces = [row for row in output.splitlines() if row.startswith((marker + " ", marker + "_"))]
+                expected = before if original else after
+                frames = before_screenshots if original else screenshots
+                errors = [line for line in output.splitlines() if BAD_OUTPUT.search(line)]
+                expected_errors = list(before_diagnostics) if original else []
+                images = {image.name: sha256(image) for image in output_folder.glob("*.png") if image.stat().st_size > 256}
+                valid = bool(code == 0 and window
+                              and any(line.startswith(device) and f" - {renderer} - Using Device" in line for line in output.splitlines())
+                              and errors == expected_errors
+                              and traces == [*expected, f"{marker}_RESULT passed=true released=true"]
+                              and frame_matches(images, frames, None if original else frame_groups))
+                if valid and native_check:
+                    native_check(output, kotlin=language == "kotlin")
                 passed = valid and window.groups() == ("true", "true")
                 runs[name] = {"passed": passed, "exit": code, "trace": traces,
                               "window": window[0] if window else None, "screenshots": images, "diagnostics": errors}
-                if attempts:
-                    runs[name]["desktop_changes"] = attempts
                 print(f"{name}: {'passed' if passed else 'failed'} ({code})", flush=True)
         binding = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
         binding_hash = sha256(binding)

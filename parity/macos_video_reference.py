@@ -9,11 +9,10 @@ import re
 import shutil
 import subprocess
 import tempfile
-import time
 
 from csharp_reference import DOTNET, DRIVERS, LOCK, ROOT, SCRIPTS, SOURCE, prefixed, run, unexpected_trace_difference
 from metal_stages import measure
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import passive_observation, FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 
 SCENE = "video_stream_virtuals_probe"
 VIDEO_FRAMES = ("frame0", "frame1", "cleared")
@@ -340,7 +339,7 @@ def xr_threads(output, thread, *, require_readers=True, require_cancel=True, req
 
 
 def outcome(exit_code, output, *, gpu, kotlin, case, shot_dir, device_key, device_prefix, legacy_viewport=False, legacy_xr=False, publication_only=False):
-    observation = OBSERVATION.search(output)
+    observation = passive_observation(output)
     device = prefixed(output, device_prefix)
     result = {"exit": exit_code, device_key: device,
               "window_observation": observation[0] if observation else None}
@@ -567,6 +566,7 @@ def main():
     parser.add_argument("--renderer", choices=("mobile", "forward_plus", "gl_compatibility"), default="mobile")
     parser.add_argument("--render-thread", choices=("safe", "separate"), default="safe")
     args = parser.parse_args()
+    require_dedicated_desktop()
     if args.case == "xr-vrs-metal" and args.renderer != "mobile":
         parser.error("The XR Metal rate-map route uses Forward Mobile")
     opengl = args.renderer == "gl_compatibility"
@@ -683,20 +683,10 @@ def main():
                         *XR_RATE_MAP_FRAMES, *XR_MSAA_FRAMES, *VIEWPORT_PIXELS, *COMPOSITOR_FRAMES):
                 (shot_dir / f"{tag}.png").unlink(missing_ok=True)
             log = logs / f"{name}.log"
-            for attempt in range(5):
-                extended = rendered and trial_env.get("GODOT_KOTLIN_LONG_QUIET") == "1"
-                code, output, _ = run(command, log, env=trial_env, timeout=250 if extended else 100)
-                # Discard only a successful, non-activating child observed during a desktop change.
-                observed = OBSERVATION.search(output)
-                if (not rendered or code or not observed or observed.groups() == ("true", "true")
-                        or BAD_OUTPUT.search(output) or attempt == 4):
-                    break
-                rejected = logs / f"{name}-desktop-change-{attempt}"
-                rejected.mkdir()
-                log.rename(rejected / log.name)
-                for image in shot_dir.glob("*.png"):
-                    image.rename(rejected / image.name)
-                time.sleep(2 ** (attempt + 1))
+            extended = rendered and trial_env.get("GODOT_KOTLIN_LONG_QUIET") == "1"
+            code, output, _ = run(command, log, env=trial_env, timeout=250 if extended else 100)
+            if rendered:
+                require_passive_observation(output, name, code)
             results[name] = outcome(code, output, gpu=rendered, kotlin=name in {"kotlin", "official_kotlin"},
                                     case=args.case, shot_dir=shot_dir, device_key=device_key, device_prefix=device_prefix)
     if args.case == "xr-vrs-metal":

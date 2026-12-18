@@ -12,7 +12,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from csharp_reference import DOTNET, LOCK, ROOT, SOURCE, prefixed, run
-from macos_passive import FIXTURES, OBSERVATION, PASSIVE, sha256
+from macos_passive import FIXTURES, require_dedicated_desktop, require_passive_observation, PASSIVE, sha256
 from macos_video_reference import BAD_OUTPUT, version
 
 HERE = Path(__file__).resolve().parent
@@ -72,6 +72,7 @@ def main():
                         help="Require the known upstream warning on an unpatched control")
     parser.add_argument("--dual-draw", action="store_true")
     args = parser.parse_args()
+    require_dedicated_desktop()
     logs = args.logs.resolve()
     logs.mkdir(parents=True, exist_ok=False)
     binaries = {"kotlin": args.engine.resolve(), "csharp": args.mono_engine.resolve()}
@@ -132,28 +133,24 @@ def main():
                 command[command.index("--script"):command.index("--script")] = ["--render-thread", args.render_thread]
                 if args.dual_draw:
                     command.extend(["--", "--dual-draw"])
-                for attempt in range(3):
-                    code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
-                    observation = OBSERVATION.search(output)
-                    device = prefixed(output, "COMPUTE_DEVICE ")
-                    markers = [line for line in prefixed(output, "COMPUTE_") if not line.startswith("COMPUTE_DEVICE ")]
-                    ownership = prefixed(output, "LOCAL_DEVICE_")
-                    expected_ownership = KOTLIN_OWNERSHIP if language == "kotlin" else []
-                    renderer = "Forward Mobile" if method == "mobile" else "Forward+"
-                    warnings = output.count("Never signaled fence.")
-                    valid = bool(code == 0 and observation and warnings == int(args.expect_empty_fence_warning)
-                                  and f"Metal 4.0 - {renderer}" in output and len(device) == 1
-                                  and device[0] != "COMPUTE_DEVICE unavailable"
-                                  and markers == MARKERS and ownership == expected_ownership
-                                  and BAD_OUTPUT.search(output) is None and LEAKED_RID.search(output) is None)
-                    if args.dual_draw:
-                        valid = valid and prefixed(output, "DUAL_DRAW ") == [
-                            f"DUAL_DRAW first={i} distinct=true retired=true peer_pending=true pixels=true adopted=true closed=true shared=true"
-                            for i in (0, 1)]
-                    passed = valid and observation.groups() == ("true", "true")
-                    if passed or not valid or attempt == 2:
-                        break
-                    (logs / f"{name}.log").rename(logs / f"{name}-desktop-change-{attempt}.log")
+                code, output, _ = run(command, logs / f"{name}.log", env=env, timeout=60)
+                observation = require_passive_observation(output, name, code)
+                device = prefixed(output, "COMPUTE_DEVICE ")
+                markers = [line for line in prefixed(output, "COMPUTE_") if not line.startswith("COMPUTE_DEVICE ")]
+                ownership = prefixed(output, "LOCAL_DEVICE_")
+                expected_ownership = KOTLIN_OWNERSHIP if language == "kotlin" else []
+                renderer = "Forward Mobile" if method == "mobile" else "Forward+"
+                warnings = output.count("Never signaled fence.")
+                valid = bool(code == 0 and observation and warnings == int(args.expect_empty_fence_warning)
+                              and f"Metal 4.0 - {renderer}" in output and len(device) == 1
+                              and device[0] != "COMPUTE_DEVICE unavailable"
+                              and markers == MARKERS and ownership == expected_ownership
+                              and BAD_OUTPUT.search(output) is None and LEAKED_RID.search(output) is None)
+                if args.dual_draw:
+                    valid = valid and prefixed(output, "DUAL_DRAW ") == [
+                        f"DUAL_DRAW first={i} distinct=true retired=true peer_pending=true pixels=true adopted=true closed=true shared=true"
+                        for i in (0, 1)]
+                passed = valid and observation.groups() == ("true", "true")
                 runs[name] = {"passed": passed, "exit": code, "device": device, "trace": markers,
                               "ownership": ownership, "empty_fence_warnings": warnings,
                               "window": observation[0] if observation else None}
