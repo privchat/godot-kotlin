@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[第二版启动保护与裁剪提示](../logs/development/stable-4.8-passive-v2/README.md) · 四种构建 28 项启动预检符合预期，官方与保护构建 8 组无头悬停测试通过。尚未确认可见窗口启动时前台不变。
+
 [Metal 与 MoltenVK 三维纹理](../logs/development/stable-4.8-volume/README.md) · 六种浮点格式的逐级快照和直接读回已在本地修正模板验收。双档各两种线程模式，共 232 项纹理检查，含 48 项浮点体纹理。扩展格式与同后端 C# 结果一致。仅覆盖 M3 Max 离屏设备。
 
 [逐级纹理读回新增十种格式](../logs/development/stable-4.8-metal-formats/README.md) · R8、RG8、RGBA8 sRGB、BC3 sRGB 和六种 16/32 位浮点格式。双层二维数组在原始与修正范围算法下均通过 Kotlin 逐级检查。直接异步路径与 C# 同现末级差异，修正模板双档新增 40 项通过，官方窗口待验。

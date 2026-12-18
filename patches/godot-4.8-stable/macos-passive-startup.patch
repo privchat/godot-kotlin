@@ -1,7 +1,17 @@
-diff --git a/platform/macos/os_macos.mm b/platform/macos/os_macos.mm
 --- a/platform/macos/os_macos.mm
 +++ b/platform/macos/os_macos.mm
-@@ -1187,7 +1187,17 @@
+@@ -347,6 +347,10 @@
+ }
+ 
+ void OS_MacOS::alert(const String &p_alert, const String &p_title) {
++	if (get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
++		fprintf(stderr, "GODOT_KOTLIN_PASSIVE_ALERT_V2 %s\n", p_alert.utf8().get_data());
++		exit(75);
++	}
+ 	NSAlert *window = [[NSAlert alloc] init];
+ 	NSString *ns_title = [NSString stringWithUTF8String:p_title.utf8().get_data()];
+ 	NSString *ns_alert = [NSString stringWithUTF8String:p_alert.utf8().get_data()];
+@@ -1187,7 +1191,17 @@
  	[GodotApplication sharedApplication];
  
  	// In case we are unbundled, make us a proper UI application.
@@ -20,7 +30,6 @@ diff --git a/platform/macos/os_macos.mm b/platform/macos/os_macos.mm
  
  	// Menu bar setup must go between sharedApplication above and
  	// finishLaunching below, in order to properly emulate the behavior
-diff --git a/platform/macos/godot_window.mm b/platform/macos/godot_window.mm
 --- a/platform/macos/godot_window.mm
 +++ b/platform/macos/godot_window.mm
 @@ -58,6 +58,11 @@
@@ -47,3 +56,16 @@ diff --git a/platform/macos/godot_window.mm b/platform/macos/godot_window.mm
  	// Required for NSWindowStyleMaskBorderless windows.
  	DisplayServerMacOS *ds = (DisplayServerMacOS *)DisplayServer::get_singleton();
  	if (!ds || !ds->has_window(window_id)) {
+--- a/platform/macos/godot_window_delegate.mm
++++ b/platform/macos/godot_window_delegate.mm
+@@ -307,6 +307,10 @@
+ }
+ 
+ - (void)windowDidBecomeKey:(NSNotification *)notification {
++	if ([[[NSProcessInfo processInfo] environment][@"GODOT_KOTLIN_PASSIVE_WINDOW"] isEqualToString:@"1"]) {
++		fprintf(stderr, "GODOT_KOTLIN_PASSIVE_KEY_V2 refused\n");
++		exit(75);
++	}
+ 	if (!ds->has_window(window_id)) {
+ 		return;
+ 	}

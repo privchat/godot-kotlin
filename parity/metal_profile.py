@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Applying render-thread-device-shutdown as well would patch that path twice.
 PATCHES = (
     "macos-passive-window",
+    "macos-passive-startup",
     "macos-passive-pointer",
     "macos-subwindow-render-sync",
     "control-stale-focus-paths",

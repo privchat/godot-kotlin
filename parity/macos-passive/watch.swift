@@ -37,8 +37,14 @@ if bundleLaunch {
     executable = launchPath
     enabled = ProcessInfo.processInfo.environment[passiveKey] == "1"
 }
+let requiredMarkers = [
+    "GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive",
+    "GODOT_KOTLIN_PASSIVE_PRESENT_V2 refused",
+    "GODOT_KOTLIN_PASSIVE_ALERT_V2",
+    "GODOT_KOTLIN_PASSIVE_KEY_V2 refused",
+]
 guard enabled, let binary = try? Data(contentsOf: executable, options: .mappedIfSafe),
-      binary.range(of: Data("GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive".utf8)) != nil else {
+      requiredMarkers.allSatisfy({ binary.range(of: Data($0.utf8)) != nil }) else {
     print("PASSIVE_REFUSED startup_guard_missing_or_disabled child_started=false")
     exit(78)
 }

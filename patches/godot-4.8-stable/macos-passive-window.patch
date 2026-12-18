@@ -1,17 +1,37 @@
 --- a/platform/macos/display_server_macos.mm
 +++ b/platform/macos/display_server_macos.mm
-@@ -1252,6 +1252,10 @@
- void DisplayServerMacOS::_mouse_apply_mode(DisplayServerEnums::MouseMode p_prev_mode, DisplayServerEnums::MouseMode p_new_mode) {
- 	_THREAD_SAFE_METHOD_
+@@ -1226,6 +1226,9 @@
+ }
  
+ void DisplayServerMacOS::set_confinement_window(DisplayServerEnums::WindowID p_window) {
 +	if (OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
 +		return;
 +	}
+ 	if (confinement_window != DisplayServerEnums::INVALID_WINDOW_ID && windows.has(confinement_window)) {
+ 		WindowData wd = windows[confinement_window];
+ 		if ([wd.window_object respondsToSelector:@selector(setMouseConfinementRect:)]) {
+@@ -1251,6 +1254,10 @@
+ 
+ void DisplayServerMacOS::_mouse_apply_mode(DisplayServerEnums::MouseMode p_prev_mode, DisplayServerEnums::MouseMode p_new_mode) {
+ 	_THREAD_SAFE_METHOD_
 +
++	if (OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
++		return;
++	}
+ 
  	DisplayServerEnums::WindowID window_id = _get_focused_window_or_popup();
  	if (!windows.has(window_id)) {
- 		window_id = DisplayServerEnums::MAIN_WINDOW_ID;
-@@ -1386,6 +1390,10 @@
+@@ -1315,6 +1322,9 @@
+ }
+ 
+ bool DisplayServerMacOS::update_mouse_wrap(WindowData &p_wd, NSPoint &r_delta, NSPoint &r_mpos, NSTimeInterval p_timestamp) {
++	if (OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
++		return false;
++	}
+ 	_THREAD_SAFE_METHOD_
+ 
+ 	if (ignore_warp) {
+@@ -1386,6 +1396,10 @@
  
  void DisplayServerMacOS::warp_mouse(const Point2i &p_position) {
  	_THREAD_SAFE_METHOD_
@@ -22,7 +42,7 @@
  
  	if (mouse_mode != DisplayServerEnums::MOUSE_MODE_CAPTURED) {
  		DisplayServerEnums::WindowID window_id = _get_focused_window_or_popup();
-@@ -1832,6 +1840,13 @@
+@@ -1832,6 +1846,19 @@
  
  void DisplayServerMacOS::show_window(DisplayServerEnums::WindowID p_id) {
  	WindowData &wd = windows[p_id];
@@ -30,13 +50,30 @@
 +	if (OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
 +		window_set_flag(DisplayServerEnums::WINDOW_FLAG_NO_FOCUS, true, p_id);
 +		window_set_flag(DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH, true, p_id);
++		// The flag alone is applied only on the next event pump.
++		[wd.window_object setIgnoresMouseEvents:YES];
++		if (![wd.window_object ignoresMouseEvents] || [NSApp isActive]) {
++			fprintf(stderr, "GODOT_KOTLIN_PASSIVE_PRESENT_V2 refused\n");
++			exit(75);
++		}
 +		[wd.window_object orderBack:nil];
 +		return;
 +	}
  
  	if (p_id == DisplayServerEnums::MAIN_WINDOW_ID) {
  		[GodotApp activateApplication];
-@@ -2800,6 +2815,10 @@
+@@ -2556,6 +2583,10 @@
+ }
+ 
+ void DisplayServerMacOS::window_set_flag(DisplayServerEnums::WindowFlags p_flag, bool p_enabled, DisplayServerEnums::WindowID p_window) {
++	if (!p_enabled && (p_flag == DisplayServerEnums::WINDOW_FLAG_NO_FOCUS || p_flag == DisplayServerEnums::WINDOW_FLAG_MOUSE_PASSTHROUGH) &&
++			OS::get_singleton()->get_environment("GODOT_KOTLIN_PASSIVE_WINDOW") == "1") {
++		return;
++	}
+ 	_THREAD_SAFE_METHOD_
+ 
+ 	ERR_FAIL_COND(!windows.has(p_window));
+@@ -2800,6 +2831,10 @@
  
  	ERR_FAIL_COND(!windows.has(p_window));
  	const WindowData &wd = windows[p_window];

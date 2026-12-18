@@ -333,7 +333,9 @@ def main():
     image = engine.read_bytes()
     # The wait trace is only used by the forced shutdown test. A production
     # preview profile can run normal preview and tooltip cases without that hook.
-    required = [PASSIVE.encode(), b"GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive", b"GODOT_KOTLIN_PASSIVE_POINTER"]
+    required = [PASSIVE.encode(), b"GODOT_KOTLIN_PASSIVE_STARTUP_V1 accessory inactive", b"GODOT_KOTLIN_PASSIVE_POINTER",
+                b"GODOT_KOTLIN_PASSIVE_PRESENT_V2 refused", b"GODOT_KOTLIN_PASSIVE_ALERT_V2",
+                b"GODOT_KOTLIN_PASSIVE_KEY_V2 refused"]
     if not args.case or "preview-stop" in args.case:
         required.append(b"GODOT_KOTLIN_PREVIEW_WAIT_FILE")
     patches = [patch for patch in PATCHES if patch.name != "resource-preview-wait-trace.patch"
