@@ -21,17 +21,19 @@ def verify(text, enabled, separate=False, original=False, backend="metal", *, ar
         text = text.replace(notice, "", 1)
     if any(s in text for s in ("ERROR:", "WARNING:", "SCRIPT ERROR", "leaked", "falling back to")):
         raise ValueError("diagnostics in engine log")
-    if lines.count("OFFSCREEN display=headless rd=" + str(enabled).lower()) != 1:
+    if [s for s in lines if s.startswith("OFFSCREEN")] != [f"OFFSCREEN display=headless rd={str(enabled).lower()}"]:
         raise ValueError("unexpected display or rendering device")
     rows = [s for s in lines if s.startswith("TEXTURE_MIPS ")]
     if not enabled:
-        if markers or rows or any(s.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ", "TEXTURE_MIPS_RESULT ")) for s in lines):
+        gpu_prefixes = ("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS", "TEXTURE_MIPS",
+                        "MIP_THREAD", "MIP_CALLBACK", "CUBE_READBACK", "BC_CUBE")
+        if markers or any(s.startswith(gpu_prefixes) for s in lines):
             raise ValueError("unexpected GPU work in control")
         return []
     if len(markers) != 1 or not markers[0].startswith(f"HEADLESS_LOCAL_{backend.upper()} device= Apple "):
         raise ValueError(f"missing {backend} hardware")
     verdict = "TEXTURE_MIPS_RESULT passed=true expected_bug=" + str(original).lower()
-    if not valid_rows(rows, original, archived=archived) or lines.count(verdict) != 1:
+    if not valid_rows(rows, original, archived=archived) or [s for s in lines if s.startswith("TEXTURE_MIPS_RESULT")] != [verdict]:
         raise ValueError("texture data or cleanup mismatch")
     sizes = [row.split()[2] for row in rows]
     lengths = [340, 224, 224, 64, 584, 9308, 144]

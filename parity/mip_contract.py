@@ -133,18 +133,32 @@ def check_readback_threads(text, mode, count):
     threads = check_threads(text, mode, count)
     pending = None
     rounds = 0
+    phase = 0
+    basic_rounds = 0
     for line in text.splitlines():
-        if line.startswith("MIP_CALLBACK"):
+        if line.startswith("MIP_THREAD"):
+            if pending is not None or (phase and not basic_rounds):
+                raise ValueError("Thread receipt outside phase boundary")
+            phase += 1
+        elif count == 2 and line.startswith("TEXTURE_MIPS_RESULT"):
+            if phase != 1 or not rounds or pending is not None or basic_rounds:
+                raise ValueError("Unexpected end of basic mip phase")
+            basic_rounds = rounds
+        elif line.startswith("MIP_CALLBACK"):
+            if not phase or (basic_rounds and phase == 1):
+                raise ValueError("Texture callback before phase thread receipt")
             if pending is not None:
                 raise ValueError("Duplicate texture callback receipt")
             pending = line
         elif line.startswith(("TEXTURE_MIPS ", "FORMAT_MIPS ")):
+            if count == 2 and line.startswith("FORMAT_MIPS ") != (phase == 2):
+                raise ValueError("Texture result outside its thread phase")
             row = re.match(r"^\w+ \w+ bytes=([1-9][0-9]*) ", line)
             if not row or pending != f"MIP_CALLBACK caller={threads['caller']} bytes={row[1]} owned=3":
                 raise ValueError(("Invalid texture callback ownership", pending, line))
             pending = None
             rounds += 1
-    if not rounds or pending is not None:
+    if not rounds or pending is not None or (count == 2 and not 0 < basic_rounds < rounds):
         raise ValueError("Missing texture result for callback ownership")
     return dict(threads, readback_callbacks=3 * rounds)
 

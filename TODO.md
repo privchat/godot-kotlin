@@ -10,7 +10,7 @@
 |---|---|---|
 | P0-01 / 11 编辑器 | [普通标签模板补全](logs/development/stable-4.8-script-template/README.md)及[方向键、确认、取消与焦点恢复](logs/development/stable-4.8-template-keys/README.md)已通过无头验证 | 复杂接收者、跨行替换、独立桌面菜单与实体键鼠 |
 | P0-03 调试 | [reified 下标](logs/development/stable-4.8-reified-index/README.md)两种编译失败样例修复后通过 480 个停点 | 嵌套内联单步、工作线程求值和跨语言帧排序 |
-| P0-12 GPU | [Metal 与 MoltenVK 离屏对照](logs/development/stable-4.8-index-budgets/README.md)通过 | 原生窗口呈现和交互仍需独立桌面 |
+| P0-12 GPU | [Metal 与 MoltenVK 离屏对照](logs/development/stable-4.8-gpu-control/README.md)24 次退出正常，96 次错误日志均拒绝 | 原生窗口呈现和交互仍需独立桌面 |
 
 **P0 工作流分组**（按开发影响排序）
 
