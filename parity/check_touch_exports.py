@@ -8,19 +8,59 @@ import tempfile
 from zipfile import ZipFile
 
 from macos_launchservices import (ROOT, VARIANTS, configure_presets, dev, run, sha256,
-                                  shutdown_stats, stage_touch_mapping, stage_tree_probe, stage_unbuffered_output, verify_product)
+                                  make_template, shutdown_stats, stage_touch_mapping, stage_tree_probe, stage_unbuffered_output, verify_product)
 
 SCENES = {"subviewport-touch": "touch_pair_probe", "touch-resize": "touch_resize_probe"}
 
 
-def exercise(app, logs, variant, scene, mode, folder, scratch):
+def stage_canvas(driver):
+    text = driver.read_text().replace("func _run() -> void:", """func _run() -> void:
+	if DisplayServer.get_name() != "headless" or RenderingServer.get_rendering_device() == null:
+		get_tree().quit(1)
+		return
+	get_tree().root.size = Vector2i(960, 540)
+	RenderingServer.call_on_render_thread(func():
+		print("CANVAS_RENDER_MAIN=", OS.get_thread_caller_id() == OS.get_main_thread_id()))""")
+    text = text.replace('var headless := DisplayServer.get_name() == "headless"', 'var headless := false')
+    text = text.replace('gpu = DisplayServer.get_name() != "headless"', 'gpu = true')
+    driver.write_text(text.replace("await RenderingServer.frame_post_draw", "RenderingServer.force_draw(false)"))
+
+
+def check_canvas(output, out, folder, mode, method, thread):
+    from PIL import Image
+    from touch_pixels import PAIR, RESIZE, check
+
+    if ("HEADLESS_LOCAL_METAL device=" not in output or "OFFSCREEN_CANVAS method= " + method not in output
+            or [s for s in output.splitlines() if s.startswith("CANVAS_RENDER_MAIN=")] !=
+               ["CANVAS_RENDER_MAIN=" + str(thread == "safe").lower()]):
+        raise RuntimeError(out.name + " renderer or thread mismatch")
+    pair = folder == "subviewport-touch"
+    frames = {}
+    for step in (PAIR if pair else RESIZE):
+        path = out / (step + ".png")
+        with Image.open(path) as image:
+            check(image, "TOUCH_PAIR" if pair else "RESIZE_UI", step, mode == "mapped", False, packaged=True)
+        frames[step] = sha256(path)
+    return frames
+
+
+def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thread=None):
     key = f"{variant}-{folder}-{mode}"
+    env = dict(os.environ, GODOT_KOTLIN_PROBE="")
+    flags = []
+    if method:
+        key += f"-{method}-{thread}"
+        out = logs / key
+        out.mkdir()
+        env.update(GODOT_KOTLIN_HEADLESS_METAL="1", GODOT_KOTLIN_OFFSCREEN_CANVAS="1",
+                   TOUCH_PAIR_LOGS=str(out), RESIZE_UI_LOGS=str(out))
+        flags = ["--rendering-method", method, "--render-thread", thread]
     home = scratch / key
     home.mkdir()
     args = ["--mapped"] if mode == "mapped" else (["--expect-stale"] if folder == "subviewport-touch" else [])
-    code, output = run([dev.product_executable(app), "--headless", "--disable-crash-handler", "--quit-after",
+    code, output = run([dev.product_executable(app), "--headless", *flags, "--disable-crash-handler", "--quit-after",
                         "600", "--", "--probe=" + scene, *args], logs / (key + ".log"), cwd=home,
-                       env=dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), GODOT_KOTLIN_PROBE=""))
+                       env=dict(env, HOME=str(home), CFFIXED_USER_HOME=str(home)))
     verdict = dev.project_user_dir(home) / "probe-result.json"
     if code or not verdict.exists() or "ERROR:" in output or "leaked" in output:
         raise RuntimeError(key)
@@ -29,18 +69,24 @@ def exercise(app, logs, variant, scene, mode, folder, scratch):
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
     with ZipFile(ROOT / "logs/development/stable-4.8-touch-mapped/runs.zip") as z:
         reference = json.loads(z.read(f"{folder}-{mode}-2/official.json"))["official_headless"]["csharp"]
+    frames = {}
+    if method:
+        frames = check_canvas(output, out, folder, mode, method, thread)
+        reference["trace"] = [s.replace("drawn=false", "drawn=true") for s in reference["trace"]]
     trace = [line for line in output.splitlines() if line.startswith(("TOUCH_PAIR", "RESIZE_UI"))]
     if (not reference["passed"] or trace != reference["trace"] or cleanup != expected
             or f"PROBE_REQUEST channel=argv scene={scene}" not in output):
         raise RuntimeError(key + " trace or cleanup mismatch")
     print(key, "passed", flush=True)
-    return dict(exit=code, cleanup=cleanup, trace=trace, log_sha256=sha256(logs / (key + ".log")))
+    return dict(exit=code, frames=frames, cleanup=cleanup, trace=trace, log_sha256=sha256(logs / (key + ".log")))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--logs", type=Path, required=True)
-    logs = parser.parse_args().logs.resolve()
+    parser.add_argument("--canvas-bin", type=Path, help="Local arm64 offscreen Metal template directory")
+    args = parser.parse_args()
+    logs = args.logs.resolve()
     logs.mkdir(parents=True)
     template = dev.TEMPLATE_DIR / "macos.zip"
     archive, stock = dev.verify_macos_export_template(template)
@@ -48,6 +94,11 @@ def main():
     report = dict(tpz=archive, template=stock, helper=sha256(helper), products={})
     with tempfile.TemporaryDirectory() as tmp, ZipFile(template) as package:
         scratch = Path(tmp)
+        if args.canvas_bin:
+            engines = {v: args.canvas_bin.resolve() / f"godot.macos.template_{v}.arm64" for v in VARIANTS}
+            template = scratch / "canvas.zip"
+            report["canvas"] = make_template(template, engines)
+            report["local_templates"] = {v: sha256(path) for v, path in engines.items()}
         project = scratch / "project"
         subprocess.run(["cp", "-cR", dev.PROJECT, project], check=True)
         configure_presets(project, template, f"io.godotkotlin.touch.p{os.getpid()}")
@@ -56,12 +107,14 @@ def main():
             raise RuntimeError("mapping changed during staging")
         for folder, scene in SCENES.items():
             stage_tree_probe(project, folder, scene)
+            if args.canvas_bin:
+                stage_canvas(project / "scene" / (scene + ".gd"))
         home = scratch / "export-home"
         home.mkdir()
         for variant, preset in VARIANTS.items():
             app = scratch / variant / "Touch.app"
             app.parent.mkdir()
-            engine = package.extract(f"macos_template.app/Contents/MacOS/godot_macos_{variant}.arm64", scratch)
+            engine = engines[variant] if args.canvas_bin else package.extract(f"macos_template.app/Contents/MacOS/godot_macos_{variant}.arm64", scratch)
             code, export = run([dev.ENGINE, "--headless", "--verbose", "--disable-crash-handler", "--path", project,
                                 f"--export-{variant}", preset, app], logs / f"{variant}-export.log", timeout=240,
                                env=dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home)))
@@ -79,10 +132,17 @@ def main():
         project.rename(scratch / "detached-project")
         for variant, product in report["products"].items():
             app = scratch / variant / "Touch.app"
-            product["runs"] = {
-                folder + "-" + mode: exercise(app, logs, variant, scene, mode, folder, scratch)
-                for folder, scene in SCENES.items() for mode in ("stock", "mapped")
-            }
+            product["runs"] = {}
+            profiles = [(m, t) for m in ("mobile", "forward_plus") for t in ("safe", "separate")]
+            for folder, scene in SCENES.items():
+                for mode in ("stock", "mapped"):
+                    for method, thread in (profiles if args.canvas_bin else [(None, None)]):
+                        key = "-".join(filter(None, (folder, mode, method, thread)))
+                        product["runs"][key] = exercise(app, logs, variant, scene, mode, folder, scratch, method, thread)
+        if args.canvas_bin:
+            for key, row in report["products"]["debug"]["runs"].items():
+                if row["frames"] != report["products"]["release"]["runs"][key]["frames"]:
+                    raise RuntimeError("Debug/Release frame mismatch: " + key)
     (logs / "report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 

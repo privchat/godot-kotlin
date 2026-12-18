@@ -37,7 +37,10 @@ def main():
         parser.add_argument("--" + key, required=True, type=Path)
     parser.add_argument("--stock-control", action="store_true",
                         help="Require the original non-divisible stretch miss without the helper")
+    parser.add_argument("--stock-resize", action="store_true", help="Render the original 320x160 resize control")
     args = parser.parse_args()
+    if args.stock_resize and args.stock_control:
+        parser.error("select one control at a time")
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
     sdk = args.sdk.resolve() / "Contents/Resources/GodotSharp"
@@ -57,7 +60,7 @@ def main():
                    GODOT_KOTLIN_OFFSCREEN_CANVAS="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false")
         runs = {}
         for folder, marker, steps in (("subviewport-touch", "TOUCH_PAIR", PAIR), ("touch-resize", "RESIZE_UI", RESIZE)):
-            if args.stock_control and marker != "TOUCH_PAIR":
+            if (args.stock_control and marker != "TOUCH_PAIR") or (args.stock_resize and marker != "RESIZE_UI"):
                 continue
             projects = prepare(base / folder, sdk, folder)
             if run([DOTNET, "build"], logs / (folder + "-build.log"), cwd=projects["csharp"], env=env)[0]:
@@ -77,7 +80,7 @@ def main():
                         out.mkdir()
                         code, output, _ = run([engine, "--headless", "--rendering-method", method, "--render-thread",
                                                thread, "--path", projects[language], "--quit-after", "600",
-                                               "--script", "res://probe.gd", "--", "--expect-stale" if args.stock_control else "--mapped"], out / "engine.log",
+                                               "--script", "res://probe.gd", "--", "--expect-stale" if args.stock_control else ("--stock" if args.stock_resize else "--mapped")], out / "engine.log",
                                               env={**env, marker + "_LOGS": str(out)}, timeout=90)
                         if (code or "ERROR:" in output or "leaked" in output or "HEADLESS_LOCAL_METAL device=" not in output
                                 or output.splitlines().count("CANVAS_RENDER_MAIN=" + str(thread == "safe").lower()) != 1
@@ -88,14 +91,14 @@ def main():
                         for step in steps:
                             path = out / (step + ".png")
                             with Image.open(path) as image:
-                                check(image, marker, step, not args.stock_control, False)
+                                check(image, marker, step, not (args.stock_control or args.stock_resize), False)
                             frames[step] = sha256(path)
                         if reference is not None and frames != reference:
                             raise RuntimeError("frame mismatch " + key)
                         reference = frames
                         runs[key] = dict(exit=code, frames=frames, trace=trace)
                         print(key, "passed")
-        (logs / "report.json").write_text(json.dumps(dict(editor=sha256(editor), mono=sha256(mono), stock_control=args.stock_control, runs=runs), indent=2))
+        (logs / "report.json").write_text(json.dumps(dict(editor=sha256(editor), mono=sha256(mono), stock_control=args.stock_control, stock_resize=args.stock_resize, runs=runs), indent=2))
 
 
 if __name__ == "__main__":

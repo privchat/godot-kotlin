@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[双档包内 Metal 触控](../logs/development/stable-4.8-touch-metal-products/README.md)（2026-12-19）本地模板 32 次实跑，192 张 960×540 图像通过布局检查，共同区域与 C# 逐像素一致。官方模板另跑 8 次无头事件对照。原生呈现和 LaunchServices 待验。
+
 [离屏 Metal 触控实测](../logs/development/stable-4.8-touch-metal/README.md)（2026-12-19）本地 4.8-stable 未应用触控引擎补丁，双语两渲染器两线程模式共 24 次、136 张 GPU 画面通过。默认触控命中 2/5，可选脚本 5/5，画面一致。未验证原生窗口呈现。
 
 [触控画面逐像素复核](../logs/development/stable-4.8-touch-raster/README.md)（2026-12-19）208 张历史窗口图通过 216 次布局检查，648 个单像素错误均拒绝。新映射组实跑待验。
