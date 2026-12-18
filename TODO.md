@@ -24,7 +24,7 @@
 
 按游戏开发影响排序。每项先复现差异，修复后用同一输入核对 Kotlin 与 C#。关闭子项时将证据移入能力文档，保留仍有差异的条件。
 
-- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[字符串索引整数运算](logs/development/stable-4.8-watch-index/README.md)和[三类主线程实例的选帧与显式调用](logs/development/stable-4.8-evaluator-owners/README.md)基础上补工作线程的远程成员求值与生命周期验证、调用中途卸载脚本的拒绝路径、字符串拼接以外的非整数复合实参、混合类型运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
+- [ ] **P0-03 · 调试器与性能分析**。优先补复合表达式和嵌套内联访问器的断点、续行单步及局部变量。在[字符串索引显式浮点转换](logs/development/stable-4.8-mixed-watch/README.md)和[三类主线程实例的选帧与显式调用](logs/development/stable-4.8-evaluator-owners/README.md)基础上补工作线程的远程成员求值与生命周期验证、调用中途卸载脚本的拒绝路径、字符串查询以外的非整数复合实参、混合类型运算与泛型对象显式求值，自动枚举不得触发用户 getter。逐例核对源代码行、停点顺序和副作用次数。跨语言帧排序还需共同栈标记。[范围](docs/ACCEPTANCE_HISTORY.md#p0-03)
 - [ ] **P0-04 · 容器、Inspector 与方法边界**。在[共享子资源六种打包数组互载](logs/development/stable-4.8-packed-graph/README.md)基础上，继续补 Kotlin 直接声明的更深层混合容器写入、拒绝、置空、存盘重载和释放。复合键含非引用计数对象时，需先解决引擎解码失败后无法回收的问题。[范围](docs/ACCEPTANCE_HISTORY.md#p0-04)
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法**。按[签名清单](docs/API_SURFACE.md)核对未覆盖入口、位宽和生命周期。区分手写实现与真正缺失，复验平台导入资源、Logger 并发、TextServer 和 MovieWriter 在官方引擎上的行为。[范围](docs/ACCEPTANCE_HISTORY.md#p0-05)
 - [ ] **P0-01 · 源码索引与编辑缓冲区**。补齐复杂接收者、带实参调用和注释的跨行替换。[显式选区](logs/development/stable-4.8-template-tail/README.md)仅覆盖简单属性链。未知 ScriptEditorBase 子类的拒绝路径待可构造的标签入口验证。[范围](docs/ACCEPTANCE_HISTORY.md#p0-01)

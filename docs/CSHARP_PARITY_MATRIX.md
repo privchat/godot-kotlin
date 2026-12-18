@@ -76,6 +76,8 @@
 
 [调试器 Evaluator 选帧](../logs/development/stable-4.8-evaluator-panel/README.md) · 主线程 Node 可从选中帧读取公开成员及 self。两次官方无头编辑器各运行三轮，16 项面板结果中 14 项 Node 查询与 .NET Expression 一致，另两项核对普通 Object 的局部变量。自动枚举不调用受测计算属性。原生窗口、非 Node 实例求值与工作线程待验。
 
+[Watch 混合数值索引](../logs/development/stable-4.8-mixed-watch/README.md)（2026-12-19）字符串安全访问的索引参数允许 int(...) 内整数与有限浮点运算。官方终端 252 个字符串响应及实际 Float 入参 8 项通过，官方 .NET Expression 47 项对照，16 组远程调试 126 个停点。通用对象混合实参仍待补。
+
 [断点查看字符串切片](../logs/development/stable-4.8-watch-index/README.md) · 终端支持局部整数、位置参数、四则运算、取余和括号。141 个终端响应、60 次远程求值和 27 项官方 .NET 表达式对照通过。复验 16 组远程停点和双档各 65 个场景，远程面板待验。
 
 [失焦与投递对照](../logs/development/stable-4.8-window-control/README.md) 官方无头对照含 19 条投递，原生窗口保留 18 条，避免主动抢焦点。两语言两线程模式均复现官方失焦后拖动残留，修正引擎均取消成功。

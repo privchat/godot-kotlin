@@ -53,6 +53,18 @@ ARITHMETIC = [
 ]
 
 
+MIXED = [
+    ("p note?.left(int(times * 0.75))", "loc"),
+    ("p note?.right(int(10.0 / times))", "te"),
+    ("p note?.substr(int(1.5 * $2), int(2.25 + 1.75))", "note"),
+    ("p note?.left(4 + int(-1.75))", "loc"),
+    ("p note?.right(int((times / 3) * 2.5))", "te"),
+    ("p note?.left(int(times / 3.0 * 2.5))", "loc"),
+    ("p note?.find('o', int(times + 1.99))", "7"),
+    ("p note?.left(int(int(3.8) * 1.5))", "loca"),
+]
+
+
 STRING_SUMS = [
     ('p note?.find("lo" + "cal")', "0"),
     ('p note?.rfind("n" + ("o" + "te"), times + 2)', "6"),
@@ -69,7 +81,7 @@ STRING_SUMS = [
 ]
 
 
-def groups(*, arithmetic=False, sums=False, typed=False):
+def groups(*, arithmetic=False, sums=False, typed=False, mixed=False):
     result = [list(group) for group in GROUPS]
     result[0] += [
         ("p transferAccessor?.substr(0, missing)", ""),
@@ -119,6 +131,15 @@ def groups(*, arithmetic=False, sums=False, typed=False):
             ('p null?.contains(note + "")', "<null>"),
             ('p hits', "0"),
         ]
+    if mixed:
+        result[-1] += MIXED
+        for bad in ("int(1.0/0.0)", "int(1/-0.0)", "int(3.1 % 2)", "int(2.0 * 2147483647)",
+                    "int(1.0 + hits)", "int(self)", "int(debug_bump())", "int(1.2.3)",
+                    "int(0.5) + 1.0", "int(0.5 + )", "int(1e3)", "int(2.0", "int()",
+                    "int(2.0) / 0", "int(" * 17 + "1.0" + ")" * 17):
+            result[0].insert(-1, (f"p transferAccessor?.left({bad})", ""))
+            result[-1].append((f"p null?.left({bad})", ""))
+        result[-1].append(("p hits", "0"))
     if typed:
         for method in ("find", "findn", "rfind", "rfindn", "begins_with", "ends_with", "contains"):
             result[0].insert(-1, (f"p transferAccessor?.{method}(42)", ""))
@@ -141,4 +162,4 @@ if __name__ == "__main__":
     parser.add_argument("--workspace", type=Path, default=ROOT)
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
-    verify(args.workspace.resolve(), args.log, groups(arithmetic=True, sums=True, typed=True))
+    verify(args.workspace.resolve(), args.log, groups(arithmetic=True, sums=True, typed=True, mixed=True))

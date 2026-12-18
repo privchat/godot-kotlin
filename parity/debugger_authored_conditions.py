@@ -8808,7 +8808,7 @@ def engine_call_fixed_unsigned_collections(source):
     }, [(frame, {"xs": case[3]}) for frame, case in zip(frames, cases, strict=True)]
 
 
-def remote_string_watches(source, *, sums=False):
+def remote_string_watches(source, *, sums=False, mixed=False):
     function = "kotlin_condition_sites"
     body = method_lines(source, function)
     live = next(i for i, line in body if line.strip() == "total += text.length")
@@ -8834,6 +8834,12 @@ def remote_string_watches(source, *, sums=False):
                                    "丙丁", -1, False, -1, -1, -1, -1, "戊己", "甲乙丙丁戊己庚辛壬癸", "甲",
                                    "甲乙丙丁戊", "庚辛壬癸", "壬癸", "甲乙丙", "壬癸", "庚辛壬癸", -1, "甲乙丙"]),
     ]
+    if mixed:
+        from debugger_string_watches import MIXED
+        queries.extend(q.removeprefix("p ").replace("?.", ".").replace("$2", "n")
+                       .replace("times", "n").replace("note.", "text.", 1) for q, _ in MIXED)
+        samples[0][2].extend(["loc", "te", "note", "loc", "te", "loc", 7, "loca"])
+        samples[2][2].extend(["甲乙丙", "壬癸", "庚辛壬癸", "甲乙丙", "壬癸", "甲乙丙", -1, "甲乙丙丁"])
     if sums:
         from debugger_string_watches import STRING_SUMS
         queries.extend(q.removeprefix("p ").replace("?.", ".", 1).replace("$1", "text")
@@ -8889,6 +8895,7 @@ DIRECT_METHOD_CASES = {
 
 CASES = {
     "remote-string-watches": remote_string_watches,
+    "remote-string-mixed": lambda source: remote_string_watches(source, mixed=True),
     "remote-string-sums": lambda source: remote_string_watches(source, sums=True),
     **DIRECT_METHOD_CASES,
     "authored-conditions": authored_conditions,

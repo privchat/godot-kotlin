@@ -5,7 +5,7 @@ import shutil
 import tempfile
 from pathlib import Path
 from csharp_reference import WORK, SOURCE, DOTNET, dotnet_env, run
-from debugger_string_watches import EXTRA, ARITHMETIC, STRING_SUMS
+from debugger_string_watches import EXTRA, ARITHMETIC, STRING_SUMS, MIXED
 
 def reference_answers():
     return [value for command, value in EXTRA if command != "p hits" and value not in ("", "<null>")]
@@ -51,11 +51,11 @@ public partial class WatchReference : Node
 
 
 def verify(out):
-    queries = [q.removeprefix("p ").replace("?.", ".").replace("$2", "times").replace("$1", "note") for q, _ in ARITHMETIC]
+    queries = [q.removeprefix("p ").replace("?.", ".").replace("$2", "times").replace("$1", "note") for q, _ in ARITHMETIC + MIXED]
     queries += [q.removeprefix("p ").replace("?.", ".", 1).replace("$1", "note") for q, _ in STRING_SUMS]
     extra = "".join("            " + json.dumps(q, ensure_ascii=False) + ",\n" for q in queries)
     program = REFERENCE.replace("        };", extra + "        };", 1)
-    run_reference(out, program, reference_answers() + [v for _, v in ARITHMETIC + STRING_SUMS])
+    run_reference(out, program, reference_answers() + [v for _, v in ARITHMETIC + MIXED + STRING_SUMS])
 
 
 def run_reference(out, program, expected):

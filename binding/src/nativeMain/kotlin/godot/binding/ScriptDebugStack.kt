@@ -418,8 +418,8 @@ private val watchStringArity = mapOf(
 private val watchInteger = Regex("-?[0-9]+")
 private val watchQuoted = Regex("""(?:"[^"]*"|'[^']*')""")
 
-// Fold only integer arithmetic before any getter runs. Narrow each intermediate
-// to a string index so even the widest product fits in a signed Long.
+// Evaluate before any getter. Floating values are permitted only inside an
+// explicit int(...) conversion. Keep integer operations exact and bounded.
 private class WatchIndex(private val text: String, private val locals: List<Pair<String, CValue>>) {
     private var cursor = 0
     private var terms = 0
@@ -431,33 +431,54 @@ private class WatchIndex(private val text: String, private val locals: List<Pair
 
     fun read(): Long? {
         if (text.length > 256) return null
-        val value = expression(0, 0) ?: return null
+        val value = expression(0, 0) as? Long ?: return null
         return value.takeIf { peek() == null }
     }
 
     private fun checked(value: Long): Long? = value.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }
 
-    private fun expression(minimum: Int, depth: Int): Long? {
+    private fun bounded(value: Double): Double? = value.takeIf {
+        it.isFinite() && it >= Int.MIN_VALUE.toDouble() && it <= Int.MAX_VALUE.toDouble()
+    }
+
+    private fun expression(minimum: Int, depth: Int, mixed: Boolean = false): Number? {
         if (depth > 16 || ++terms > 64) return null
         val first = peek() ?: return null
-        var value = when (first) {
+        var value: Number = when (first) {
             '(' -> {
                 cursor++
-                val inner = expression(0, depth + 1) ?: return null
+                val inner = expression(0, depth + 1, mixed) ?: return null
                 if (peek() != ')') return null
                 cursor++
                 inner
             }
             '-' -> {
                 cursor++
-                checked(-(expression(3, depth + 1) ?: return null)) ?: return null
+                val operand = expression(3, depth + 1, mixed) ?: return null
+                if (operand is Double) -operand else checked(-operand.toLong()) ?: return null
             }
             else -> {
                 val start = cursor
                 if (first == '$') cursor++
                 while (cursor < text.length && (text[cursor].isLetterOrDigit() || text[cursor] == '_')) cursor++
                 val token = text.substring(start, cursor)
-                val raw = when {
+                val decimal = mixed && watchInteger.matches(token) && text.getOrNull(cursor) == '.'
+                if (decimal) {
+                    cursor++
+                    val fraction = cursor
+                    while (cursor < text.length && text[cursor] in '0'..'9') cursor++
+                    if (cursor == fraction) return null
+                }
+                val raw: Number? = when {
+                    token == "int" && peek() == '(' -> {
+                        cursor++
+                        val inner = expression(0, depth + 1, true) ?: return null
+                        if (peek() != ')') return null
+                        cursor++
+                        inner.toLong()
+                    }
+                    decimal ->
+                        text.substring(start, cursor).toDoubleOrNull()
                     watchInteger.matches(token) -> token.toLongOrNull()
                     else -> {
                         val index = when {
@@ -467,13 +488,21 @@ private class WatchIndex(private val text: String, private val locals: List<Pair
                         }
                         when (val local = locals.getOrNull(index)?.second) {
                             is CValue.Number -> local.value
-                            is CValue.Copy -> if (variantTypeOf(local.source) == GDEXTENSION_VARIANT_TYPE_INT)
-                                variantReadInt(local.source) else null
+                            is CValue.Decimal -> local.value
+                            is CValue.Copy -> when (variantTypeOf(local.source)) {
+                                GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(local.source)
+                                GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(local.source)
+                                else -> null
+                            }
                             else -> null
                         }
                     }
                 }
-                checked(raw ?: return null) ?: return null
+                when (raw) {
+                    is Double -> if (mixed) bounded(raw) ?: return null else return null
+                    is Long -> checked(raw) ?: return null
+                    else -> return null
+                }
             }
         }
         while (true) {
@@ -485,15 +514,29 @@ private class WatchIndex(private val text: String, private val locals: List<Pair
             }
             if (precedence < minimum) return value
             cursor++
-            val rhs = expression(precedence + 1, depth + 1) ?: return null
-            value = checked(when (op) {
-                '+' -> value + rhs
-                '-' -> value - rhs
-                '*' -> value * rhs
-                '/' -> if (rhs == 0L) return null else value / rhs
-                '%' -> if (rhs == 0L) return null else value % rhs
-                else -> return null
-            }) ?: return null
+            val rhs = expression(precedence + 1, depth + 1, mixed) ?: return null
+            if (value is Double || rhs is Double) {
+                val a = value.toDouble()
+                val b = rhs.toDouble()
+                value = bounded(when (op) {
+                    '+' -> a + b
+                    '-' -> a - b
+                    '*' -> a * b
+                    '/' -> if (b == 0.0) return null else a / b
+                    else -> return null
+                }) ?: return null
+            } else {
+                val a = value.toLong()
+                val b = rhs.toLong()
+                value = checked(when (op) {
+                    '+' -> a + b
+                    '-' -> a - b
+                    '*' -> a * b
+                    '/' -> if (b == 0L) return null else a / b
+                    '%' -> if (b == 0L) return null else a % b
+                    else -> return null
+                }) ?: return null
+            }
         }
     }
 }
