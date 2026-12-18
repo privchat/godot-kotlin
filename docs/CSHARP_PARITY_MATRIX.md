@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[官方双语诊断核对](../logs/development/stable-4.8-shared-gate/README.md) · 全量与专项共用诊断检查。36 对场景实跑，16 条预期错误逐条匹配。342 对输出相同，30 对差异已定位到各场景标记行，P0-07 保持部分对等。
+
 [双窗口测试入口](../logs/development/stable-4.8-window-drop/README.md) · 32 条嵌入路径记录已核对实际按下点与落点。未声明独立桌面时拒绝启动原生测试。AppKit 投递、像素和前台状态仍待实测。
 
 [嵌入窗口拖放](../logs/development/stable-4.8-embedded-drop/README.md) · 两种语言均复现接收窗口隐藏或移走后的误投。可选修正模板在两种线程模式下取消过期投递。核对 112 条双语编辑器记录和 56 条包内记录。AppKit 跨窗口仍待验。

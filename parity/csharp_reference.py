@@ -6118,15 +6118,35 @@ def shared_deltas(probes):
     categories = {marker: group for group, markers in groups.items() for marker in markers.split()}
     rows = []
     for probe in probes:
-        for cs, kt in zip_longest(probe["csharp_only_lines"], probe["kotlin_only_lines"]):
+        for index, (cs, kt) in enumerate(zip_longest(probe["csharp_only_lines"], probe["kotlin_only_lines"])):
             marker = (cs or "").partition(" ")[0]
             group = categories.get(marker, "unknown") if marker and marker == (kt or "").partition(" ")[0] else "unknown"
             if marker == "ACCESSOR_META_LIST" and group == "reflection":
                 # Older captures also differed in the value returned by Object.get.
                 if re.findall(r"derived_get=\S+", cs) != re.findall(r"derived_get=\S+", kt):
                     group = "call_result"
-            rows.append(dict(scene=probe["scene"], group=group, csharp=cs, kotlin=kt))
+            row = dict(scene=probe["scene"], group=group, csharp=cs, kotlin=kt)
+            if "different_rows" in probe:
+                row["trace_row"] = probe["different_rows"][index]
+            rows.append(row)
     return rows
+
+
+def check_shared_report(report, observed_errors):
+    """Enforce identical per-language diagnostics for full CI and focused runs."""
+    probes = report["probes"]
+    differences = shared_deltas(probes)
+    contracts = Path(__file__).with_name("shared_scene_diagnostics.json")
+    expected = json.loads(contracts.read_text())
+    changed = sorted(key for key in expected.keys() | observed_errors.keys()
+                     if observed_errors.get(key) != expected.get(key))
+    report.update(differences=differences, diagnostics=observed_errors,
+                  diagnostics_match=not changed, diagnostic_mismatches=changed,
+                  diagnostics_sha256=sha256(contracts))
+    return (not changed and report["kotlin_runtime"]["deployed_matches_build"]
+            and [p["scene"] for p in probes] == [row[0] for row in PROBES]
+            and all(p["comparison_passed"] and p["kotlin_passed"] and p["csharp_passed"] for p in probes)
+            and all(row["group"] != "unknown" for row in differences))
 
 
 def main():
@@ -6357,12 +6377,11 @@ def main():
         only_cs = [cs for cs, kt in pairs if cs is not None and cs != kt]
         only_kt = [kt for cs, kt in pairs if kt is not None and cs != kt]
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
-        if args.only_shared:
-            for language, output in (("csharp", cs_out), ("kotlin", kt_out)):
-                diagnostics = [line for line in output.splitlines()
-                               if line.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
-                if diagnostics:
-                    observed_errors[scene + "/" + language] = diagnostics
+        for language, output in (("csharp", cs_out), ("kotlin", kt_out)):
+            diagnostics = [line for line in output.splitlines()
+                           if line.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
+            if diagnostics:
+                observed_errors[scene + "/" + language] = diagnostics
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
         if debugger or scene in {"mixer_post_process_probe", "window_minimum_probe",
@@ -6384,20 +6403,16 @@ def main():
                        "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
                        "csharp_passed": cs_code == 0 and cs_results == [expected_result] and cs_lines[-1:] == [expected_result],
                        "kotlin_error": kotlin_error, "kotlin_passed": kotlin_error is None,
+                       "different_rows": [i for i, (cs, kt) in enumerate(pairs, 1) if cs != kt],
                        "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
                        "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
     report["probes"] = probes
+    shared_passed = check_shared_report(report, observed_errors)
+    if report["diagnostic_mismatches"]:
+        print("Unexpected shared diagnostics:", report["diagnostic_mismatches"])
     if args.only_shared:
-        differences = shared_deltas(probes)
-        report["differences"] = differences
-        contracts = Path(__file__).with_name("shared_scene_diagnostics.json")
-        report["diagnostics"] = observed_errors
-        report["diagnostics_match"] = observed_errors == json.loads(contracts.read_text())
-        report["diagnostics_sha256"] = sha256(contracts)
-        report["passed"] = (report["diagnostics_match"] and bool(probes) and len(probes) == len(PROBES)
-                            and report["kotlin_runtime"]["deployed_matches_build"]
-                            and all(p["comparison_passed"] and p["kotlin_passed"] and p["csharp_passed"] for p in probes)
-                            and all(row["group"] != "unknown" for row in differences))
+        differences = report["differences"]
+        report["passed"] = shared_passed
         finish_runtime_report()
         target = LOGS / "report.json"
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
@@ -7075,6 +7090,7 @@ def main():
     report["passed"] = report["passed"] and text_span_features_report["passed"]
     report["passed"] = report["passed"] and triangle_mesh_hits_report["passed"]
     report["passed"] = report["passed"] and meshlibrary_null_slots_report["passed"] and surface_material_slots_report["passed"] and tile_resource_slots_report["passed"] and stream_slot_clear_report["passed"] and render_texture_clear_report["passed"] and gridmap_shape_write_report["passed"] and animation_method_keys_report["passed"] and csg_mesh_ownership_report["passed"] and nav_indexed_source_report["passed"] and builder_material_clear_report["passed"] and ui_item_icon_clear_report["passed"] and sprite_blank_frames_report["passed"] and packed_mesh_surfaces_report["passed"] and randomizer_null_streams_report["passed"] and tab_null_icons_report["passed"] and graph_port_resources_report["passed"] and codeedit_gutter_resources_report["passed"] and option_button_resources_report["passed"] and skeleton_damping_curves_report["passed"] and meshdata_metadata_report["passed"] and packed_morph_transfer_report["passed"] and physics_shape_data_report["passed"] and method_key_snapshots_report["passed"]
+    report["passed"] = report["passed"] and shared_passed
     finish_runtime_report()
     save_report(report)
     for p in probes:
