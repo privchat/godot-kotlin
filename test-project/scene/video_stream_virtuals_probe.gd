@@ -70,6 +70,8 @@ func _exercise() -> void:
 		await _exercise_rendered_frames(stream_script, playback_script)
 		if "--video-timeline" in arguments:
 			await _exercise_timeline(stream_script, playback_script)
+			if "--video-file" in arguments:
+				await _exercise_file(stream_script, playback_script)
 
 
 func _verify_pixels(pixels: Image, expected: Image, step: String) -> bool:
@@ -260,3 +262,73 @@ func _exercise_timeline(stream_script: Script, playback_script: Script) -> void:
 			and player.is_playing() == (expected < 3), "video timeline %s" % phase)
 		print("VIDEO_TIMELINE ", phase, " updates=", count, " finished=", finished[0], " pixels=", matched, " attached=", attached)
 	viewport.free()
+
+
+func _exercise_file(stream_script: Script, playback_script: Script) -> void:
+	var clip := load("res://phases.ogv") as VideoStreamTheora
+	if not clip:
+		_check(false, "load packed Theora stream")
+		return
+	var decoder := VideoStreamPlayer.new()
+	decoder.visible = false
+	decoder.stream = clip
+	add_child(decoder)
+	var done := [0]
+	decoder.finished.connect(func(): done[0] += 1)
+	decoder.play()
+	var texture := decoder.get_video_texture()
+	if not texture or texture.get_size() != Vector2(32, 16):
+		_check(false, "decoded texture size")
+		decoder.free()
+		return
+	var playback := VideoStreamPlayback.new()
+	playback.set_script(playback_script)
+	playback.call(&"kotlin_set_texture", texture.get_instance_id())
+	var stream := VideoStream.new()
+	stream.set_script(stream_script)
+	stream.call(&"kotlin_set_playback", playback.get_instance_id())
+	var viewport := SubViewport.new()
+	viewport.transparent_bg = true
+	viewport.size = Vector2i(32, 16)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var display := VideoStreamPlayer.new()
+	display.expand = true
+	display.size = Vector2(viewport.size)
+	display.stream = stream
+	viewport.add_child(display)
+	var next := 0
+	for _tick in 300:
+		await get_tree().process_frame
+		var pos := decoder.stream_position
+		if next < 3 and pos >= next + 0.35:
+			_check(pos < next + 0.8 and display.get_video_texture() == texture, "decoded frame timing and identity")
+			decoder.paused = true
+			RenderingServer.force_draw(false)
+			var pixels := viewport.get_texture().get_image()
+			var path := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("clip%d.png" % next)
+			_check(pixels.save_png(path) == OK, "save decoded frame")
+			for held in 3:
+				await get_tree().process_frame
+				RenderingServer.force_draw(false)
+				_check(decoder.stream_position == pos and viewport.get_texture().get_image().get_data() == pixels.get_data(),
+					"pause holds decoded frame")
+			print("VIDEO_FILE phase=", next, " position=", pos, " held=3")
+			decoder.paused = false
+			next += 1
+		if done[0] > 0:
+			break
+	_check(next == 3 and done[0] == 1 and not decoder.is_playing(), "decoded clip finished once")
+	display.stream = null
+	decoder.stream = null
+	await get_tree().process_frame
+	RenderingServer.force_draw(false)
+	var empty := viewport.get_texture().get_image()
+	empty.convert(Image.FORMAT_RGBA8)
+	var zeros := PackedByteArray()
+	zeros.resize(32 * 16 * 4)
+	_check(empty.get_data() == zeros and display.get_video_texture() == null and decoder.get_video_texture() == null,
+		"decoded stream cleared")
+	print("VIDEO_FILE finished=", done[0], " phases=", next)
+	viewport.free()
+	decoder.free()

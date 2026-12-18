@@ -62,7 +62,8 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
     args = ["--mapped"] if mode == "mapped" else (["--expect-stale"] if folder == "subviewport-touch" else [])
     if folder == "video":
         env["GODOT_KOTLIN_SHOT_DIR"] = str(out)
-        args = ["--require-rendering-device", "--video-timeline"]
+        flags.extend(["--fixed-fps", "60"])
+        args = ["--require-rendering-device", "--video-timeline", "--video-file"]
     code, output = run([dev.product_executable(app), "--headless", *flags, "--disable-crash-handler", "--quit-after",
                         "600", "--", "--probe=" + scene, *args], logs / (key + ".log"), cwd=home,
                        env=dict(env, HOME=str(home), CFFIXED_USER_HOME=str(home)))
@@ -74,7 +75,7 @@ def exercise(app, logs, variant, scene, mode, folder, scratch, method=None, thre
                     cleanup=dict.fromkeys(dev.CLEANUP_CELLS, 0))
     if folder == "video":
         from video_canvas import verify_video
-        observed = verify_video(out, output, method, thread)
+        observed = verify_video(out, output, method, thread, file_clip=True)
         trace, frames = observed["trace"], observed["frames"]
         reference = official[method + "-" + thread]
         if frames != reference["frames"]:
@@ -152,6 +153,10 @@ def main():
             raise RuntimeError("mapping changed during staging")
         for folder, scene in scenes.items():
             if args.video:
+                from video_canvas import CLIP
+                import shutil
+                report["clip"] = sha256(CLIP)
+                shutil.copy2(CLIP, project)
                 continue
             if args.mouse:
                 from mouse_canvas import stage_driver
@@ -176,6 +181,8 @@ def main():
                 raise RuntimeError(product)
             if export.count("Storing File: res://stretch_touch.gd.remap") != 1:
                 raise RuntimeError("missing or duplicate mapping script")
+            if args.video and export.count("Storing File: res://phases.ogv") != 1:
+                raise RuntimeError("missing or duplicate packed Theora file")
             product["export_exit"] = code
             report["products"][variant] = product
         if len({p["library_uuid"] for p in report["products"].values()}) != 2:

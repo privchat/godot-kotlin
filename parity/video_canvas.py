@@ -1,16 +1,18 @@
 """Compare scheduled playback, pause and clearing with C# on offscreen Metal."""
 import hashlib
 import os
+from pathlib import Path
 import shutil
 
 from PIL import Image
 
 from macos_video_reference import DOTNET, LOCK, SCENE, run, sha256, stage_csharp, version
 
+CLIP = Path(__file__).with_name("theora") / "phases.ogv"
 PHASES = ("pause1", "pause2", "pause3", "resume", "finish", "hold", "empty")
 
 
-def verify_video(out, output, method, thread, managed=False, *, native=False):
+def verify_video(out, output, method, thread, managed=False, *, native=False, file_clip=False):
     required = ["VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
                 "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
                 "VIDEO_STREAM_VIRTUALS_RESULT failures=0"]
@@ -42,6 +44,26 @@ def verify_video(out, output, method, thread, managed=False, *, native=False):
         digest = hashlib.sha256(data).hexdigest()
         if output.splitlines().count(f"VIDEO_GPU_FRAME step={name} matches=true sha256={digest}") != 1:
             raise ValueError("frame marker " + name)
+    if file_clip:
+        rows = [line for line in output.splitlines() if line.startswith("VIDEO_FILE ")]
+        if len(rows) != 4 or rows[-1] != "VIDEO_FILE finished=1 phases=3":
+            raise ValueError(rows)
+        for index in range(3):
+            if not rows[index].startswith(f"VIDEO_FILE phase={index} position=") or not rows[index].endswith(" held=3"):
+                raise ValueError(rows[index])
+            path = out / f"clip{index}.png"
+            with Image.open(path) as image:
+                if image.size != (32, 16):
+                    raise ValueError("decoded size")
+                pixels = image.convert("RGBA").load()
+                for y in range(16):
+                    for x in range(32):
+                        white = (x < 16, x >= 16, y < 8)[index]
+                        r, g, b, a = pixels[x, y]
+                        if a != 255 or (min(r, g, b) < 215 if white else max(r, g, b) > 40):
+                            raise ValueError((path, x, y, pixels[x, y]))
+            frames[path.stem] = sha256(path)
+        trace.extend(rows)
     return dict(trace=trace, frames=frames, passed=True, release=behavior[1])
 
 
@@ -52,6 +74,7 @@ def references(scratch, logs, app, binaries):
     sdk = app / "Contents/Resources/GodotSharp"
     project = scratch / "video-csharp"
     stage_csharp(project, sdk / "Tools/nupkgs", "video")
+    shutil.copy2(CLIP, project)
     mono = scratch / "Local.app/Contents/MacOS/Godot"
     mono.parent.mkdir(parents=True)
     (mono.parents[1] / "Resources").mkdir()
@@ -71,11 +94,11 @@ def references(scratch, logs, app, binaries):
             key = method + "-" + thread
             out = logs / ("csharp-" + key)
             out.mkdir()
-            code, output, _ = run([mono, "--headless", "--path", project, "--rendering-method", method,
+            code, output, _ = run([mono, "--headless", "--fixed-fps", "60", "--path", project, "--rendering-method", method,
                                    "--render-thread", thread, "--quit-after", "600", f"res://scene/{SCENE}.tscn",
-                                   "--", "--require-rendering-device", "--video-timeline"], out / "engine.log",
+                                   "--", "--require-rendering-device", "--video-timeline", "--video-file"], out / "engine.log",
                                   env=dict(env, GODOT_KOTLIN_SHOT_DIR=str(out)), timeout=90)
             if code or "ERROR:" in output or "leaked" in output:
                 raise RuntimeError(key)
-            rows[key] = dict(verify_video(out, output, method, thread, True), exit=code, binary=sha256(mono))
+            rows[key] = dict(verify_video(out, output, method, thread, True, file_clip=True), exit=code, binary=sha256(mono))
     return rows
