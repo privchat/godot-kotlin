@@ -20,11 +20,11 @@ def valid_rows(traces, original, *, archived=False):
     return True
 
 
-def integer_rows(original=False):
+def integer_rows(original=False, *, normalized=False):
     async_ok = str(not original).lower()
-    for bits in (8, 16, 32):
+    for bits in ((8, 16) if normalized else (8, 16, 32)):
         for channels in ("R", "RG", "RGBA"):
-            for sign in ("UINT", "SINT"):
+            for sign in (("UNORM", "SNORM") if normalized else ("UINT", "SINT")):
                 name = "".join(f"{c}{bits}" for c in channels) + "_" + sign
                 for suffix, count in (("array", 119 + 24 + 4 + 2 + 1), ("volume", 255 + 16 + 4 + 2 + 1)):
                     yield (f"FORMAT_MIPS {name}_{suffix} bytes={count * len(channels) * bits // 8} "

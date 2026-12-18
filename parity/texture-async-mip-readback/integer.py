@@ -1,4 +1,4 @@
-"""Headless two-language integer texture transfers on the patched 4.8 device builds."""
+"""Headless two-language integer and normalized texture transfers on the patched 4.8 device builds."""
 import os
 from pathlib import Path
 import shutil
@@ -9,9 +9,9 @@ from run import CSHARP, KOTLIN, DOTNET, run, sha256, stage
 from mip_contract import integer_rows, verify_staged
 
 
-def verify(text, backend, lang, *, original=False):
+def verify(text, backend, lang, *, original=False, normalized=False):
     rows = [line for line in text.splitlines() if line.startswith("FORMAT_MIPS ")]
-    if (rows != list(integer_rows(original))
+    if (rows != list(integer_rows(original, normalized=normalized))
             or text.splitlines().count(f"FORMAT_RESULT passed=true expected_bug={str(original).lower()}") != 1
             or text.count(f"HEADLESS_LOCAL_{backend.upper()} device= Apple ") != 1
             or any(token in text for token in ("ERROR:", "leaked", "falling back to"))
@@ -21,7 +21,7 @@ def verify(text, backend, lang, *, original=False):
         verify_staged(text, rows)
 
 
-def main(build, app, out):
+def main(build, app, out, *, normalized=False):
     out.mkdir(parents=True)
     resources = app / "Contents/Resources/GodotSharp"
     icd, = (build / "volume-vk/molten-vk").glob("*/etc/vulkan/icd.d/MoltenVK_icd.json")
@@ -33,6 +33,8 @@ def main(build, app, out):
         if run([DOTNET, "build"], out / "build.log", cwd=projects["csharp"], env=env)[0]:
             raise RuntimeError("Managed build")
         fixture = Path(__file__).with_suffix(".gd").read_text()
+        if normalized:
+            fixture = fixture.replace("probe.integer_cases()", "probe.channel_cases(true)")
         engines = {"original": build / "before-mono", "metal": build / "after-mono",
                    "vulkan": build / "volume-vk/engine/bin/godot.macos.editor.arm64.mono"}
         library = projects["kotlin"] / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
@@ -57,9 +59,14 @@ def main(build, app, out):
                     run([binary, "--headless", "--path", project, "--render-thread", mode, "--quit-after", "300",
                          "--script", "res://probe.gd", *(["--", "--expect-incorrect-mips"] if original else [])],
                         log, env=local, timeout=180)
-                    verify(log.read_text(), backend, lang, original=original)
-                    print(log.name, "passed", len(list(integer_rows())))
+                    verify(log.read_text(), backend, lang, original=original, normalized=normalized)
+                    print(log.name, "passed", len(list(integer_rows(normalized=normalized))))
 
 
 if __name__ == "__main__":
-    main(*(Path(arg).resolve() for arg in sys.argv[1:]))
+    import argparse
+    parser = argparse.ArgumentParser()
+    for arg in ("build", "app", "out"):
+        parser.add_argument(arg, type=lambda path: Path(path).resolve())
+    parser.add_argument("--normalized", action="store_true")
+    main(**vars(parser.parse_args()))

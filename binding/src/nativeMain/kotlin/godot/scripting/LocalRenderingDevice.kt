@@ -45,7 +45,7 @@ class LocalRenderingDevice private constructor(
     }
 
     /**
-     * Snapshot one UNORM8, integer (R/RG/RGBA, 8/16/32-bit signed or unsigned), floating-point, sRGB
+     * Snapshot one normalized (R/RG/RGBA, signed or unsigned 8/16-bit), integer (R/RG/RGBA, 8/16/32-bit signed or unsigned), floating-point, sRGB
      * or BC1–BC7 layer in mip order. Call on an idle local device with
      * exclusive access. This submits the device queue and blocks until sync returns.
      * Each copy has only level zero, avoiding 4.8's async tail-mip extent calculation.
@@ -80,17 +80,24 @@ class LocalRenderingDevice private constructor(
                 else -> null
             }
             val bytesPerBlock = compressedBlockBytes ?: when (fmt.format) {
+                RenderingDevice.DataFormat.R8_SNORM,
                 RenderingDevice.DataFormat.R8_UINT,
                 RenderingDevice.DataFormat.R8_SINT,
                 RenderingDevice.DataFormat.R8_UNORM -> 1L
+                RenderingDevice.DataFormat.R8G8_SNORM,
                 RenderingDevice.DataFormat.R8G8_UINT,
                 RenderingDevice.DataFormat.R8G8_SINT,
+                RenderingDevice.DataFormat.R16_SNORM,
+                RenderingDevice.DataFormat.R16_UNORM,
                 RenderingDevice.DataFormat.R16_UINT,
                 RenderingDevice.DataFormat.R16_SINT,
                 RenderingDevice.DataFormat.R8G8_UNORM,
                 RenderingDevice.DataFormat.R16_SFLOAT -> 2L
+                RenderingDevice.DataFormat.R8G8B8A8_SNORM,
                 RenderingDevice.DataFormat.R8G8B8A8_UINT,
                 RenderingDevice.DataFormat.R8G8B8A8_SINT,
+                RenderingDevice.DataFormat.R16G16_SNORM,
+                RenderingDevice.DataFormat.R16G16_UNORM,
                 RenderingDevice.DataFormat.R16G16_UINT,
                 RenderingDevice.DataFormat.R16G16_SINT,
                 RenderingDevice.DataFormat.R32_UINT,
@@ -99,6 +106,8 @@ class LocalRenderingDevice private constructor(
                 RenderingDevice.DataFormat.R8G8B8A8_SRGB,
                 RenderingDevice.DataFormat.R16G16_SFLOAT,
                 RenderingDevice.DataFormat.R32_SFLOAT -> 4L
+                RenderingDevice.DataFormat.R16G16B16A16_SNORM,
+                RenderingDevice.DataFormat.R16G16B16A16_UNORM,
                 RenderingDevice.DataFormat.R16G16B16A16_UINT,
                 RenderingDevice.DataFormat.R16G16B16A16_SINT,
                 RenderingDevice.DataFormat.R32G32_UINT,

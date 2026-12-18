@@ -69,10 +69,14 @@ func _mip_payload(size: Vector3i, levels: int, compressed: bool, seed: int, stri
 
 
 func integer_cases() -> Array:
+	return channel_cases(false)
+
+
+func channel_cases(normalized: bool) -> Array:
 	var cases := []
-	for bits in [8, 16, 32]:
+	for bits in ([8, 16] if normalized else [8, 16, 32]):
 		for channels in ["R", "RG", "RGBA"]:
-			for sign in ["UINT", "SINT"]:
+			for sign in (["UNORM", "SNORM"] if normalized else ["UINT", "SINT"]):
 				var name := ""
 				for channel in channels:
 					name += channel + str(bits)

@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+2026-12-18 · [归一化纹理快照](../logs/development/stable-4.8-normalized/README.md)新增 9 种格式。Debug 双语离屏修正构建 192 项通过，原始 Metal 算法 96 项直接异步错误复现，Kotlin 逐级快照 48 项正确。Release 和官方原生窗口待验。
+
 [2026-12-18 · CodeEdit 双依赖补全](../logs/development/stable-4.8-dirty-pair/README.md) · 官方 4.8-stable 无头编辑器六组 25 项通过。两份未保存依赖跨行互换参数类型，旧候选未交付，新候选可确认、撤销和反向切换。P0-01 的多文件导航与复杂模板仍待验。
 
 [2026-12-18 · 整数纹理逐级读回](../logs/development/stable-4.8-integer-mips/README.md) · LocalRenderingDevice.readStagedMipChain 支持 R、RG、RGBA 的 8、16、32 位 UINT 与 SINT。Metal 原始范围算法下双语直接异步读回复现错误，Kotlin 分级路径 72 项正确。Metal、MoltenVK 修正模板双档共 288 项通过。[窗口与 LaunchServices 脚本已纳入 82 项纹理检查](../logs/development/stable-4.8-window-82/README.md)，官方窗口仍待验。
