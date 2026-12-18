@@ -1,0 +1,7 @@
+Sat Dec 19 04:01:14 CST 2026
+brian            console      Dec 15 23:18
+     0 valid identities found
+gh_auth_exit=1
+c81170eba9dbe7dd491d3d3492a430aac6686c53	refs/heads/main
+Dedicated graphical session required. No engine launched.
+window_preflight_exit=1

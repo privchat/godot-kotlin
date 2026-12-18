@@ -1,5 +1,6 @@
 """Compare packed Kotlin output with the archived C# offscreen editor."""
 import json
+import shlex
 from pathlib import Path
 import sys
 from zipfile import ZipFile
@@ -7,7 +8,7 @@ from zipfile import ZipFile
 root = Path(__file__).resolve().parents[2]
 here = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(root / "parity/texture-async-mip-readback"))
-from export_metal import (check, compute_rows, language_snapshots, exit_rows, pending_rows,
+from export_metal import (verify_integer, check_readback_threads, check, compute_rows, language_snapshots, exit_rows, pending_rows,
                           loaded_images, packaged_texture_rows)
 sys.path.insert(0, str(root / "parity/clip-hover"))
 from window_pair import check_embedded, check_routes, check_source_exit, expected, ROUTE_GROUPS, READY_GROUPS, MIRROR_GROUPS, OVERLAY_GROUPS, ready_order
@@ -31,6 +32,27 @@ groups = OVERLAY_GROUPS if stacked else MIRROR_GROUPS if window_mirror else READ
 if restored:
     order = ready_order(order)
 refs_path = here / "reference.zip" if restored else here.parent / "stable-4.8-route-pixels/logs.zip"
+
+def format_receipt(text, backend, mode, family, variant=None, entry=None):
+    args = shlex.split(text.splitlines()[0].removeprefix("$ "))
+    flags = args[args.index("--") + 1:]
+    normalized = family == "normalized"
+    expected_flags = ["--" + family] if not variant else ["--integer"] + ["--normalized"] * normalized
+    if (flags != expected_flags or args.count("--render-thread") != 1
+            or args[args.index("--render-thread") + 1] != mode or "--headless" not in args):
+        raise ValueError("Incorrect GPU probe invocation")
+    if variant:
+        loaded_images(text, entry)
+        if [r for r in text.splitlines() if r.startswith("PACKAGED ")] != ["PACKAGED mode=" + variant]:
+            raise ValueError("Wrong package mode")
+    elif "res://integer.gd" not in args or ".mono." not in text or "PACKAGED mode=" in text:
+        raise ValueError("Missing managed reference")
+    check_readback_threads(text, mode, 1)
+    verify_integer(text, backend, "kotlin" if variant else "csharp", normalized=normalized)
+    return [r for r in text.splitlines() if r.startswith("FORMAT_MIPS ")]
+
+
+format_count = 0
 with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
     def read(name):
         return z.read(name).decode()
@@ -55,6 +77,12 @@ with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
             assert not check(disabled, variant, "disabled", backend)
             assert not any(s.startswith(("PAIR ", "REUSE ", "FORMAT_", "STAGED_MIPS ")) for s in disabled.splitlines())
             for mode in ("safe", "separate"):
+                if stacked:
+                    for family in ("integer", "normalized"):
+                        control = format_receipt(log(f"{family}-cs-{mode}"), backend, mode, family)
+                        actual = format_receipt(log(f"{variant}-{family}-{mode}"), backend, mode, family, variant, entry)
+                        assert actual == control
+                        format_count += len(actual)
                 cs, ref = log("cs-" + mode), log("textures-cs-" + mode)
                 assert all("[exit 0]" in t and "ERROR:" not in t and "leaked" not in t for t in (cs, ref))
                 pending_rows(log("pending-cs-" + mode), backend=backend)
@@ -111,5 +139,7 @@ with ZipFile(here / "logs.zip") as z, ZipFile(refs_path) as refs:
                     capture = z.read(f"{backend}/{key}/{image}")
                     check_receiver(capture, groups[image], f"{backend}/{key}/{image}")
                     assert capture == refs.read(refdir + image)
+if stacked:
+    print(f"{format_count} integer and normalized mip comparisons")
 assert len(packs) == 1
 print("PASS", packs.pop(), f"{8*len(order)} PNGs, {16*len(order)} snapshots, 8 x 55 texture checks")
