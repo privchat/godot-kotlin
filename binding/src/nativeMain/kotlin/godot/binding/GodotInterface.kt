@@ -96,6 +96,8 @@ internal object Gd {
     /** Builds the engine-side `ScriptInstanceExtension` wrapper around our callback table. */
     val scriptInstanceCreate3: GDExtensionInterfaceScriptInstanceCreate3?
         get() = proc("script_instance_create3")
+    val objectGetScriptInstance: GDExtensionInterfaceObjectGetScriptInstance?
+        get() = proc("object_get_script_instance")
     val placeholderCreate: GDExtensionInterfacePlaceholderScriptInstanceCreate?
         get() = proc("placeholder_script_instance_create")
     val placeholderUpdate: GDExtensionInterfacePlaceholderScriptInstanceUpdate?

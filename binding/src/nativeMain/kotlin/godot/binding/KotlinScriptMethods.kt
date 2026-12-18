@@ -627,6 +627,7 @@ private fun defaultCValue(value: PropValue): CValue = when (value) {
 internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
     // Borrowed, never owned. Only KotlinScriptType accesses this under BindingLock.
     internal var debuggerInstance: GDExtensionScriptInstancePtr? = null
+    internal var debuggerData: GDExtensionScriptInstanceDataPtr? = null
 
     open val scriptUser: godot.scripting.GodotScript? get() = null
 

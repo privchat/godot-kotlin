@@ -9414,7 +9414,13 @@ def verify_editor_headless_breakpoints():
     """The programmatic native CodeEdit mark path, remote stops and cleanup, using the deployed Native library."""
     if not DEPLOYED.exists():
         raise RuntimeError("verify-editor-headless-breakpoints needs an existing debug deployment; run dev.py build")
-    work, copy = _isolated_editor_copy("headless-breakpoints")
+    for kind in ("Node", "Object", "RefCounted"):
+        _verify_headless_owner(kind)
+
+
+def _verify_headless_owner(kind: str):
+    log_name = "editor-headless-breakpoints" + ("" if kind == "Node" else "-" + kind.lower()) + ".log"
+    work, copy = _isolated_editor_copy("headless-breakpoints-" + kind.lower())
     try:
         settings = copy / "project.godot"
         original = settings.read_text()
@@ -9425,17 +9431,17 @@ def verify_editor_headless_breakpoints():
                                   '"res://addons/headless-breakpoint-probe/plugin.cfg")')
         settings.write_text(config + '\n[editor]\n\nrun/main_run_args="--headless"\n')
         before = (copy / "scripts/break_store.kt").read_bytes()
-        output = _run_isolated_editor(copy, "headless-native-breakpoints", "editor-headless-breakpoints.log",
-                                      dict(os.environ), "HEADLESS_BREAKPOINT_RESULT", quit_after=None)
+        output = _run_isolated_editor(copy, "headless-native-breakpoints", log_name,
+                                      dict(os.environ, GODOT_KOTLIN_PROBE_OWNER=kind), "HEADLESS_BREAKPOINT_RESULT", quit_after=None)
         if (copy / "scripts/break_store.kt").read_bytes() != before:
             raise RuntimeError("CodeEdit breakpoint operations changed the Kotlin source")
         if len(re.findall(r"^HEADLESS_BREAKPOINT_PLAY index=", output, re.M)) != 3:
             raise RuntimeError("headless native breakpoint fixture did not complete its three game sessions")
-        if (output.count("HEADLESS_MEMBERS play=") != 4 or output.count("HEADLESS_EVALUATOR play=") != 16):
+        if (output.count("HEADLESS_MEMBERS play=") != 4 or output.count("HEADLESS_EVALUATOR play=") != 24):
             raise RuntimeError("missing debugger member snapshots or Evaluator responses")
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    print("verify-editor-headless-breakpoints: passed (CodeEdit mark API, panel/remote tables, 2/1/0 stops, 16 Evaluator responses, cleanup)")
+    print(f"verify-editor-headless-breakpoints: passed ({kind}, CodeEdit marks, 2/1/0 stops, 24 Evaluator responses, cleanup)")
 
 
 def verify_editor_gizmo():

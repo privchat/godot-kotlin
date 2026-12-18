@@ -133,12 +133,16 @@ func _evaluate(debugger: Node, index: int, outer: bool, owners: Array, caller :=
 	var members := _members(debugger)
 	print("HEADLESS_MEMBERS play=", index, " outer=", outer, " rows=", JSON.stringify(members))
 	_check(members.get("transferAccessorTrace") == "" and members.get("transferAccessor") == "<computed property>", "implicit getter ran")
-	_check(members.has("self") == (index == 1), "wrong owner visibility")
-	if index == 1:
-		_check(owners.size() == 2 and owners[0] != owners[1] and members.get("self") == owners[0 if outer else 1], "wrong instance ID")
-		queries.append(["hits", hits])
-		queries.append(["self.hits + 1", hits + 1])
-		queries.append(["self.label", "breakstore" if outer else "nested"])
+	_check(owners.size() == 2 and owners[0] != owners[1] and members.get("self") == owners[0 if outer else 1], "wrong instance ID")
+	queries.append(["hits", hits])
+	queries.append(["self.hits + 1", hits + 1])
+	queries.append(["self.label", "breakstore" if outer else "nested"])
+	if index == 2:
+		# The inner breakpoint is disabled here. Explicit method calls may mutate
+		# the selected receiver, but refreshing the inspector must not replay them.
+		queries.append_array([["self.kotlin_inner(3)", "inner:3"], ["self.hits", 3],
+			["self.kotlin_state()", "script=BreakStore label=breakstore hits=3"],
+			["self.kotlin_inner(-3)", "inner:-3"], ["self.hits", 0]])
 	for pair in queries:
 		var n := _results(inspector).size()
 		input.text = pair[0]
@@ -163,6 +167,7 @@ func _play(observer: Observer, debugger: Node, index: int, expected: Array, flag
 	var base := observer.breaks
 	var done_base := observer.completed.size()
 	var table_base := observer.tables.size()
+	observer.owners.clear()
 	get_editor_interface().play_custom_scene(SCENE)
 	if not await _until(func(): return observer.session != null and observer.session.is_active()):
 		_check(false, "play %d did not connect" % index)
@@ -196,7 +201,8 @@ func _play(observer: Observer, debugger: Node, index: int, expected: Array, flag
 	var tables := observer.tables.slice(table_base)
 	_check(tables == [["before", flags], ["after", flags]], "play %d remote tables %s" % [index, tables])
 	var result: Array = observer.completed[-1] if observer.completed.size() > done_base else []
-	_check(result.size() == 3 and result[0] == "outer:headless:4:true" and result[1] == "headless" and result[2] == 0,
+	_check(result.size() == 5 and result[3] == OS.get_environment("GODOT_KOTLIN_PROBE_OWNER") and result[4] == true
+		and result[0] == "outer:headless:4:true" and result[1] == "headless" and result[2] == 0,
 		"play %d answer/display/instance residue %s" % [index, result])
 	_check(_frames(debugger).is_empty(), "play %d left stale stack frames" % index)
 	print("HEADLESS_BREAKPOINT_PLAY index=", index, " stops=", expected.size(), " tables=", tables,

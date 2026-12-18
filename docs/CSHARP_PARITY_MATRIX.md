@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[主线程 Object、RefCounted 和 Node 求值](../logs/development/stable-4.8-evaluator-owners/README.md) · 官方编辑器 9 轮无头游戏，72 项 Evaluator 结果与对应的 .NET Expression 一致。重挂脚本后核对选帧、显式修改和还原计数、弱引用失效。工作线程待验。
+
 [调试器 Evaluator 选帧](../logs/development/stable-4.8-evaluator-panel/README.md) · 主线程 Node 可从选中帧读取公开成员及 self。两次官方无头编辑器各运行三轮，16 项面板结果中 14 项 Node 查询与 .NET Expression 一致，另两项核对普通 Object 的局部变量。自动枚举不调用受测计算属性。原生窗口、非 Node 实例求值与工作线程待验。
 
 [断点查看字符串切片](../logs/development/stable-4.8-watch-index/README.md) · 终端支持局部整数、位置参数、四则运算、取余和括号。141 个终端响应、60 次远程求值和 27 项官方 .NET 表达式对照通过。复验 16 组远程停点和双档各 65 个场景，远程面板待验。

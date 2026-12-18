@@ -756,9 +756,14 @@ internal object KotlinScriptType {
      * act — but this map is read by `kotlin_state` while a load may still be in flight, so the rule is applied
      * uniformly rather than per-field.
      */
-    fun noteInstanceCreated(state: ScriptObject, built: GDExtensionScriptInstancePtr) {
+    fun noteInstanceCreated(
+        state: ScriptObject,
+        built: GDExtensionScriptInstancePtr,
+        data: GDExtensionScriptInstanceDataPtr,
+    ) {
         withBindingLock {
             state.debuggerInstance = built
+            state.debuggerData = data
             instanceStates[state.instanceId] = state
         }
     }
@@ -766,16 +771,22 @@ internal object KotlinScriptType {
     fun noteInstanceFreed(state: ScriptObject) {
         withBindingLock {
             state.debuggerInstance = null
+            state.debuggerData = null
             if (instanceStates[state.instanceId] === state) instanceStates.remove(state.instanceId)
         }
     }
 
     fun debuggerInstance(state: ScriptObject): GDExtensionScriptInstancePtr? {
-        // Main-thread Node callbacks cannot race an engine-side owner teardown.
-        // Never lend the engine a handle for a detached frame or another incarnation.
-        if (!godot.api.Thread.isMainThread() || !NodeAccess.isClassOf(state.instanceId, "Node")) return null
+        // Ask Godot for the currently attached userdata outside BindingLock:
+        // get_language can call back into this binding. Never dereference that
+        // borrowed pointer or treat it as the engine's ScriptInstance wrapper.
+        if (!godot.api.Thread.isMainThread()) return null
+        val owner = Gd.objectFromId?.invoke(state.instanceId.toULong()) ?: return null
+        val language = KotlinLanguage.objectPtr ?: return null
+        val attached = Gd.objectGetScriptInstance?.invoke(owner, language) ?: return null
         return withBindingLock {
-            if (instanceStates[state.instanceId] === state) state.debuggerInstance else null
+            if (instanceStates[state.instanceId] === state && state.debuggerData == attached)
+                state.debuggerInstance else null
         }
     }
 
@@ -1737,7 +1748,7 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
-    KotlinScriptType.noteInstanceCreated(state, built)
+    KotlinScriptType.noteInstanceCreated(state, built, dataRef.asCPointer())
     KotlinScriptType.count("instance_create")
     KotlinScriptType.noteCreateError(0)
     rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = built

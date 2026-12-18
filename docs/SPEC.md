@@ -514,9 +514,9 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 ### 远程调试的实例与栈帧
 
-Godot 4.8 的 Evaluator 用当前选中栈帧的脚本实例定位 `self`。主线程 Node 仅在所属对象仍有效且实例状态与登记表逐对象相同时返回 `script_instance_create3` 的原始返回值。引擎拥有实例，绑定只借用。释放时在锁内清空借用记录，旧回调不得删除替代实例。工作线程、普通 Object 和 RefCounted 不返回此指针。
+Godot 4.8 的 Evaluator 用当前选中栈帧的脚本实例定位 `self`。主线程的 Node、普通 Object、RefCounted 仅在对象仍有效、实例状态与登记表是同一对象，且 Godot 的 `object_get_script_instance` 返回值与登记的 Kotlin 用户数据指针相同时返回 `script_instance_create3` 的原始返回值。引擎拥有实例，绑定只借用。释放时在锁内清空借用记录，旧回调不得删除替代实例。查询引擎时不持有绑定锁。工作线程仍不返回此指针。
 
-成员列表自动刷新只展示计算属性的占位符。显式求值遵循 Godot Expression 规则，可读取公开属性并触发用户代码。验收必须在两个不同的 Node 之间切换调用帧，核对实例 ID、局部变量、成员值、计算属性访问次数和重启后的清理。[面板实测](../logs/development/stable-4.8-evaluator-panel/README.md)
+成员列表自动刷新只展示计算属性的占位符。显式求值遵循 Godot Expression 规则，可读取公开属性并触发用户代码。验收必须在两个不同的同类实例之间切换调用帧，核对实例 ID、局部变量、成员值、计算属性访问次数和重启后的清理。[面板实测](../logs/development/stable-4.8-evaluator-owners/README.md)
 
 ## 依赖与许可证
 
