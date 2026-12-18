@@ -1,5 +1,7 @@
 # Godot Kotlin ↔ Godot C# 能力对等矩阵
 
+[等待模板补全时取消](../logs/development/stable-4.8-template-focus/README.md)（2026-12-19）同视口切换控件、同帧切回和 Esc 均清除请求。官方无头编辑器 4 组 42 项通过，原生窗口切换仍待验。
+
 [模板补全键盘交互](../logs/development/stable-4.8-template-keys/README.md)（2026-12-19）官方无头编辑器已验证下键选择、回车替换、撤销、Esc、焦点转移和清理。多行字符串内仍只替换单行标识符。实体键鼠与窗口呈现待验。
 
 [普通脚本标签模板补全](../logs/development/stable-4.8-script-template/README.md)（2026-12-19）官方 4.8-stable 插件命令可对扩展调用和安全访问别名执行单行范围替换与撤销。普通标签 10 项、辅助源码 18 项、常规补全 4 项及双档各 65 场景通过。实际菜单与键鼠操作待验。

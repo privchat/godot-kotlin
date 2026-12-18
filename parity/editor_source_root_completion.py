@@ -15,7 +15,7 @@ import editor_tooling as probe
 WORKFLOWS = {
     "dirty-pair": {"parameter", "alias", "both_dirty", "discard_old", "fresh", "confirm", "undo", "reverse", "closed0", "closed1"},
     "helper-budget": {"parameter", "alias", "open", "exact", "overflow", "recovered", "eight", "nine", "restored", "clean", "closed"},
-    "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "released"},
+    "script-keys": {"parameter", "alias", "keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel", "released"},
     "script-template": {"parameter", "alias", "extension_call", "extension_alias", "stale_caret", "stale_text", "expired", "old_menu", "selection", "released"},
     "helper-self": {"extension_call", "extension_alias", "middle", "template", "braced", "quoted", "stale", "parameter", "alias", "open", "local", "confirm", "undo", "jump", "external", "preview", "untouched", "closed"},
     "stock": {"parameter", "reference", "direct", "alias"},
@@ -370,7 +370,7 @@ func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 	var plugin = Engine.get_meta("godot_kotlin_plugin")
 	EditorInterface.set_main_screen_editor("Script")
 	await _frames(5)
-	for action in ["keyboard", "cancel", "lost_focus", "multiline"]:
+	for action in ["keyboard", "cancel", "lost_focus", "multiline", "pending_focus", "pending_return", "pending_cancel"]:
 		var draft := "package game\nclass Actor(val playerName: String, val playerRank: Int)\n"
 		var row := 2
 		if action == "multiline":
@@ -386,6 +386,26 @@ func _script_keys(editor: CodeEdit, results: Dictionary) -> void:
 		await _frames(2)
 		plugin._template_complete()
 		results[action] = false
+		if action.begins_with("pending_"):
+			var other := LineEdit.new()
+			EditorInterface.get_base_control().add_child(other)
+			var started := editor.has_meta("godot_kotlin_template_request") and plugin._template_choices == null
+			if action == "pending_cancel":
+				await _template_press(editor, KEY_ESCAPE)
+			else:
+				other.grab_focus()
+				started = started and other.has_focus()
+				if action == "pending_return":
+					editor.grab_focus()
+			var stopped := plugin._template_editor == null and not editor.get_viewport().gui_focus_changed.is_connected(plugin._template_focus_changed)
+			await get_tree().create_timer(1.0).timeout
+			var retained := other.has_focus() if action == "pending_focus" else editor.has_focus()
+			results[action] = started and stopped and retained and editor.text == draft and plugin._template_choices == null and plugin._template_editor == null and not editor.has_meta("godot_kotlin_template_request") and not editor.has_meta("godot_kotlin_template_answer")
+			print("KEYS ", action, " started=", started, " retained=", retained, " closed=", plugin._template_editor == null)
+			plugin._template_reset()
+			other.queue_free()
+			await _frames(3)
+			continue
 		if await _until(func(): return is_instance_valid(plugin._template_choices), 18000):
 			var choices := plugin._template_choices as ItemList
 			await _frames(3)

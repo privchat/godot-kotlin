@@ -1,0 +1,9 @@
+KEYS moved=true exact=true focus=true
+KEYS keyboard valid=true focus=true closed=true
+KEYS cancel valid=true focus=true closed=true
+KEYS lost_focus valid=true focus=true closed=true
+KEYS moved=true exact=true focus=true
+KEYS multiline valid=true focus=true closed=true
+KEYS pending_focus started=true retained=true closed=true
+KEYS pending_return started=true retained=true closed=true
+KEYS pending_cancel started=true retained=true closed=true

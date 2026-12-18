@@ -123,7 +123,19 @@ var _template_choices: ItemList
 var _template_start := 0
 var _template_end := 0
 
+var _template_viewport: Viewport
+
+func _template_focus_changed(control: Control) -> void:
+	if control != _template_editor:
+		_template_reset()
+
+func _template_stop_waiting() -> void:
+	if is_instance_valid(_template_viewport) and _template_viewport.gui_focus_changed.is_connected(_template_focus_changed):
+		_template_viewport.gui_focus_changed.disconnect(_template_focus_changed)
+	_template_viewport = null
+
 func _template_reset() -> void:
+	_template_stop_waiting()
 	set_process(false)
 	if is_instance_valid(_template_editor):
 		for key in [TEMPLATE_REQUEST, TEMPLATE_ANSWER]:
@@ -165,6 +177,8 @@ func _template_complete() -> void:
 	_template_stamp = _template_version(code)
 	_template_deadline = Time.get_ticks_msec() + 20000
 	code.cancel_code_completion()
+	_template_viewport = code.get_viewport()
+	_template_viewport.gui_focus_changed.connect(_template_focus_changed)
 	code.set_meta(TEMPLATE_REQUEST, _template_stamp)
 	set_process(true)
 	code.request_code_completion(true)
@@ -198,6 +212,7 @@ func _process(_delta: float) -> void:
 	if choices.item_count == 0:
 		_template_reset()
 		return
+	_template_stop_waiting()
 	_template_editor.remove_meta(TEMPLATE_REQUEST)
 	_template_editor.remove_meta(TEMPLATE_ANSWER)
 	_template_editor.cancel_code_completion()
@@ -214,8 +229,14 @@ func _template_dismiss(menu_id: int) -> void:
 		_template_reset()
 
 func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed:
+		return
+	if is_instance_valid(_template_viewport) and is_instance_valid(_template_editor) and _template_editor.has_focus() and event.is_action_pressed("ui_cancel"):
+		_template_viewport.set_input_as_handled()
+		_template_reset()
+		return
 	var choices := _template_choices
-	if not is_instance_valid(choices) or not choices.has_focus() or not event is InputEventKey or not event.pressed:
+	if not is_instance_valid(choices) or not choices.has_focus():
 		return
 	var step := int(event.is_action_pressed("ui_down", true)) - int(event.is_action_pressed("ui_up", true))
 	if step == 0 and not event.is_action_pressed("ui_accept") and not event.is_action_pressed("ui_cancel"):
