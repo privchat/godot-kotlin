@@ -26,8 +26,8 @@ def check_drag(image, step):
         raise RuntimeError("unexpected ports or wire: " + step)
 
 
-def prepare(scratch, sdk, folder):
-    probe = ROOT / "parity" / folder / "probe.gd"
+def prepare(scratch, sdk, folder, guard=False):
+    probe = ROOT / "parity" / folder / ("stock.gd" if guard else "probe.gd")
     fixtures = {
         "graph-drag-targets": ("kotlin_graph_drag_targets.kt", "GraphDragTargetsReference.cs", "GraphCanvas"),
         "graph-connection-hover": ("kotlin_graph_connection_snapshots.kt", "GraphConnectionSnapshotsReference.cs", "GraphHover"),
@@ -36,6 +36,8 @@ def prepare(scratch, sdk, folder):
     projects = stage(scratch, sdk, probe, *fixtures.get(folder, touch))
     for project in projects.values():
         if folder == "graph-drag-targets":
+            if guard:
+                shutil.copy2(ROOT / "examples/graph/drag_guard.gd", project)
             drag = probe.with_name("drag.gd").read_text()
             drag = drag.replace("await RenderingServer.frame_post_draw", "RenderingServer.force_draw(false)")
             drag = drag.replace("Input.parse_input_event(event)", "root.push_input(event)")
@@ -80,8 +82,9 @@ def main():
     parser.add_argument("--stock-resize", action="store_true", help="Render the original 320x160 resize control")
     parser.add_argument("--graph", action="store_true")
     parser.add_argument("--mouse", action="store_true")
+    parser.add_argument("--guard", action="store_true")
     args = parser.parse_args()
-    if sum((args.stock_resize, args.stock_control, args.graph, args.mouse)) > 1:
+    if sum((args.stock_resize, args.stock_control, args.graph, args.mouse, args.guard)) > 1:
         parser.error("select one control at a time")
     logs = args.logs.resolve()
     logs.mkdir(parents=True)
@@ -101,7 +104,14 @@ def main():
                    NUGET_PACKAGES=str(base / "packages"), GODOT_KOTLIN_HEADLESS_METAL="1",
                    GODOT_KOTLIN_OFFSCREEN_CANVAS="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false")
         runs = {}
-        if args.mouse:
+        if args.guard:
+            actions = ("valid", "removed", "disabled", "replaced", "recovered", "reverse",
+                       "reverse_removed", "remount_disabled", "detach", "final")
+            valid = ("valid", "recovered", "reverse", "final")
+            guard_frames = [a + suffix for a in actions for suffix in ("-snap", "-held", "-end")
+                            if (a, suffix) != ("remount_disabled", "-held")]
+            cases = [("graph-drag-targets", "GRAPH_STOCK", guard_frames)]
+        elif args.mouse:
             cases = [("mouse", "MOUSE_", ("drop",))]
         elif args.graph:
             graph = runpy.run_path(str(ROOT / "parity/graph-drag-targets/run.py"))
@@ -113,11 +123,19 @@ def main():
         for folder, marker, steps in cases:
             if (args.stock_control and marker != "TOUCH_PAIR") or (args.stock_resize and marker != "RESIZE_UI"):
                 continue
-            projects = prepare_mouse(base / folder, sdk) if args.mouse else prepare(base / folder, sdk, folder)
+            projects = prepare_mouse(base / folder, sdk) if args.mouse else prepare(base / folder, sdk, folder, args.guard)
             if run([DOTNET, "build"], logs / (folder + "-build.log"), cwd=projects["csharp"], env=env)[0]:
                 raise RuntimeError("managed build failed")
             reference = None
-            if args.mouse:
+            if args.guard:
+                mode = "--guard"
+                trace = []
+                for action in actions:
+                    origin = "Target:0:false" if action.startswith("reverse") else "Source:0:true"
+                    connect = ",connect:Source:0→Target:0" if action in valid else ""
+                    trace.append(f"GRAPH_STOCK {action} start:{origin}{connect},end")
+                trace.append("GRAPH_STOCK passed=true")
+            elif args.mouse:
                 trace, mode = None, "--mouse"
             elif args.graph:
                 trace = (hover if marker == "GRAPH_HOVER" else graph)["AFTER"] + [marker + "_RESULT passed=true released=true"]
@@ -155,6 +173,14 @@ def main():
                             with Image.open(path) as image:
                                 if marker == "GRAPH_DRAG_TARGET":
                                     check_drag(image, step)
+                                elif args.guard:
+                                    if step.endswith("-snap") or (step.endswith("-held") and step[:-5] in valid):
+                                        check_drag(image, "snapped")
+                                    else:
+                                        pixels = image.convert("RGB").load()
+                                        if image.size != (468, 250) or any(pixels[x, y] != pixels[200, 20]
+                                                for x in range(136, 328) for y in range(104, 115)):
+                                            raise RuntimeError("residual wire: " + step)
                                 elif not args.graph and not args.mouse:
                                     check(image, marker, step, not (args.stock_control or args.stock_resize), False)
                             frames[step] = sha256(path)

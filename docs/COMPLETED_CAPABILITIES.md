@@ -1,5 +1,7 @@
 # Godot Kotlin 已具备能力
 
+[拖线卸载与残线复验](../logs/development/stable-4.8-graph-guard-frames/README.md)（2026-12-19）可选保护节点卸载时取消活动拖线。官方双语无头验证四次有效连接及六次取消，本地补丁版离屏 Metal 232 帧通过。
+
 [官方 GraphEdit 拖线保护对照](../logs/development/stable-4.8-graph-stock/README.md)（2026-12-19）官方 stable 双语均复现失效请求。可选脚本在五种失效情形取消拖线，四次正常连接保留。仅验收无头视口事件。
 
 [官方双语与双档鼠标对照](../logs/development/stable-4.8-mouse-stock/README.md)（2026-12-19）官方 stable 无头四次通过，点击与拖放记录和此前 24 次离屏 Metal 运行一致。官方模板原生呈现待验。

@@ -19,6 +19,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if not graph:
 		return
+	cancel_before_edit()
 	graph.child_entered_tree.disconnect(_watch)
 	graph.child_exiting_tree.disconnect(_forget)
 	for child in graph.get_children():

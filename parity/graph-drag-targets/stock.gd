@@ -10,6 +10,7 @@ func _run() -> void:
 	root.size = Vector2i(480, 260)
 	var harness := preload("res://drag.gd").new()
 	harness.root = root
+	harness.output = OS.get_environment("GRAPH_STOCK_LOGS")
 	var fixture := (load(FIXTURE) as Script).new() as Node
 	root.add_child(fixture)
 	var graph := GraphEdit.new()
@@ -29,13 +30,19 @@ func _run() -> void:
 	var start := source.position + source.get_output_port_position(0)
 	var end := target.position + target.get_input_port_position(0)
 	var passed := true
-	for step in ["valid", "removed", "disabled", "replaced", "recovered", "reverse", "reverse_removed", "remount_disabled", "final"]:
+	for step in ["valid", "removed", "disabled", "replaced", "recovered", "reverse", "reverse_removed", "remount_disabled", "detach", "final"]:
 		var reverse: bool = step in ["reverse", "reverse_removed"]
 		if guarded and step == "remount_disabled":
 			graph.remove_child(guard)
 			graph.add_child(guard)
 		await harness._begin(fixture, end if reverse else start, start if reverse else end)
+		if not harness.output.is_empty():
+			passed = harness._capture(step + "-snap.png") and passed
 		match step:
+			"detach":
+				if guarded:
+					graph.remove_child(guard)
+					graph.add_child(guard)
 			"removed":
 				graph.remove_child(target)
 			"reverse_removed":
@@ -47,7 +54,12 @@ func _run() -> void:
 				source = harness._add_node(graph, "Source", Vector2(24, 55))
 		if step != "remount_disabled":
 			await harness._settle()
+			if not harness.output.is_empty():
+				passed = harness._capture(step + "-held.png") and passed
 		harness._mouse(start if reverse else end, "release")
+		if not harness.output.is_empty():
+			await harness._settle()
+			passed = harness._capture(step + "-end.png") and passed
 		var events := PackedStringArray(fixture.call("events"))
 		print("GRAPH_STOCK ", step, " ", ",".join(events))
 		var expected := PackedStringArray(["start:Target:0:false" if reverse else "start:Source:0:true"])

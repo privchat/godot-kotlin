@@ -52,7 +52,7 @@ def main():
                 # Only the negative control renders an invalid port for a frame.
                 expected_errors = ["ERROR: Index p_port_idx = 0 is out of bounds (left_port_cache.size() = 0)."] * 2
                 passed = (not code and errors == (expected_errors if mode == "stock" else [])
-                          and "leaked" not in output and len(rows) == 10
+                          and "leaked" not in output and len(rows) == 11
                           and rows[-1] == "GRAPH_STOCK passed=true")
                 records[key] = dict(engine=sha256(engine), exit=code, trace=rows, errors=errors, expected_behavior=passed)
                 print(key, passed)
