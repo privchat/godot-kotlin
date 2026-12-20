@@ -127,8 +127,8 @@ Hãy dùng tên riêng cho các hàm nạp chồng có cùng số đối số. G
 
 ## Giấy phép và liên hệ
 
-Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.
 
 [Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
 
-Người liên hệ · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)
+Người liên hệ · zoujiaqing · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

@@ -127,8 +127,8 @@ Godot 4.8에서 최초 헤드리스 가져오기를 완료한 뒤 종료 시 충
 
 ## 라이선스 및 연락처
 
-Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.
 
 [Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
 
-담당자 · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)
+담당자 · zoujiaqing · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

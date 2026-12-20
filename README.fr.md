@@ -127,8 +127,8 @@ Donnez des noms distincts aux surcharges ayant le même nombre d’arguments. Go
 
 ## Licence et contact
 
-Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.
 
 [Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
 
-Contact · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)
+Contact · zoujiaqing · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

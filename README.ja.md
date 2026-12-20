@@ -127,8 +127,8 @@ Godot 4.8 の初回ヘッドレスインポートが完了した後、終了時�
 
 ## ライセンスとお問い合わせ
 
-Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.
 
 [Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
 
-担当者 · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)
+担当者 · zoujiaqing · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)
