@@ -139,8 +139,9 @@ jobs:
             runner: ubuntu-24.04
             target: androidNativeArm64
             variant: debug
+          # Hosted Ubuntu shut down repeatedly during the optimized Android link.
           - platform: Android Release
-            runner: ubuntu-24.04
+            runner: macos-15
             target: androidNativeArm64
             variant: release
           - platform: iOS

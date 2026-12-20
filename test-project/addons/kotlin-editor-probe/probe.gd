@@ -9869,10 +9869,18 @@ func _analysis_arity_bounds() -> void:
 
 func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, row: int, expected_row: int,
 		timeout_ms: int = 18000) -> bool:
-	editor.set_caret_line(0, false)
+	# A preceding completion popup and deferred text changes can consume navigation.
+	editor.cancel_code_completion()
 	editor.text = source
+	editor.set_caret_line(0, false)
+	await _frames(3)
+	var started := Time.get_ticks_msec()
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
-	return await _until_ms(func(): return editor.get_caret_line() == expected_row, timeout_ms)
+	var arrived := await _until_ms(func(): return editor.get_caret_line() == expected_row, timeout_ms)
+	if symbol == "sourceWorkflow" or not arrived:
+		print("KOTLIN_LOOKUP_TIMING symbol=", symbol, " arrived=", arrived, " landed_row=", editor.get_caret_line(),
+			" expected_row=", expected_row, " elapsed_ms=", Time.get_ticks_msec() - started, " observation_ms=", timeout_ms)
+	return arrived
 
 func _kotlin_binary_alias_chain() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)

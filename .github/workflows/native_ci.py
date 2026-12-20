@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 BINDING = Path(__file__).resolve().parents[2] / "binding"
 TARGETS = {
@@ -21,6 +22,15 @@ def verify(target, binary):
         symbols = subprocess.check_output(["xcrun", "nm", "-gU", str(binary)], text=True)
         if not any(line.split()[-2:] == ["T", "_game_library_init"] for line in symbols.splitlines()):
             raise RuntimeError(f"Missing iOS entry in {binary}")
+    elif target == "androidNativeArm64" and sys.platform == "darwin":
+        # Apple's LLVM tools understand Android ELF even though macOS cannot load it.
+        header = subprocess.check_output(["xcrun", "objdump", "-f", str(binary)], text=True)
+        symbols = subprocess.check_output(["xcrun", "objdump", "-T", str(binary)], text=True)
+        if "elf64-littleaarch64" not in header or not any(
+            len(row) == 6 and row[1:4] == ["g", "DF", ".text"] and row[-1] == "game_library_init"
+            for row in map(str.split, symbols.splitlines())
+        ):
+            raise RuntimeError(f"Invalid Android architecture or entry in {binary}")
     elif target == "androidNativeArm64":
         header = subprocess.check_output(["readelf", "-h", str(binary)], text=True)
         symbols = subprocess.check_output(["readelf", "--dyn-syms", "--wide", str(binary)], text=True)
