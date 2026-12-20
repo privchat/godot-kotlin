@@ -50,7 +50,7 @@ QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 # Leave part of the editor's 40-second expanded request for the delivery receipts.
-LARGE_INDEX_HOST_SECONDS = 35
+LARGE_INDEX_HOST_SECONDS = 70 if os.environ.get("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1" else 35
 BARE_EXPRESSION_CANDIDATES = 4
 TEMPLATE_MEMBER_CANDIDATES = 8
 ARGUMENT_LABEL_CANDIDATES = 4
@@ -1965,7 +1965,7 @@ def callable_reference_lookup(source, lookup):
     return preserved_mask(text)[:offset].rstrip().endswith("::")
 
 
-def buffered_callable_reference(source, lookup):
+def buffered_metadata_candidate(source, lookup):
     text = source.read_text(encoding="utf-8")
     start, end = map(int, lookup.split(":"))
     units = text.encode("utf-16-le")
@@ -1974,8 +1974,15 @@ def buffered_callable_reference(source, lookup):
         return False
     offset = len(units[:start * 2].decode("utf-16-le", errors="surrogatepass"))
     masked = preserved_mask(text)
-    return masked[:offset].rstrip().endswith("::") and any(
-        event[0] in ("name", "fun") and event[1] == name for event in declaration_scan(masked))
+    reference = masked[:offset].rstrip().endswith("::")
+    if not reference:
+        suffix = units[end * 2:].decode("utf-16-le", errors="surrogatepass")
+        if not authored_call_arguments(suffix)[1]:
+            return False
+    # This only selects a cheaper first pass. A local lambda call still needs
+    # one unambiguous, diagnostic-free FIR declaration in the active buffer.
+    return any((event[0] == "fun" or (reference and event[0] == "name")) and event[1] == name
+               for event in declaration_scan(masked))
 
 
 def completion_tools(env):
@@ -2125,7 +2132,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # can echo arbitrary source text that must never be interpreted as a destination.
     diagnostics = []
     exit_code, stdout = None, ""
-    if lookup and pin == "2.4.21" and buffered_callable_reference(source, lookup):
+    if lookup and pin == "2.4.21" and buffered_metadata_candidate(source, lookup):
         code, candidate = compile_sources(sources, output.with_name("reference-metadata"), metadata_only=True)
         declarations = set(MEMBER.findall(candidate))
         if code == 1 and not declarations:
@@ -2134,7 +2141,12 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if code == 0 and len(declarations) == 1 and next(iter(declarations))[2] == "buffer.kt":
             exit_code, stdout = code, candidate
     if exit_code is None:
-        exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup or scoped_receiver_menu else None)
+        # Plain receiver menus consume FIR types and members only. Keep the IR
+        # path for navigation, diagnostic proofs and binary source attachments.
+        menu_only = (pin == "2.4.21" and not lookup and not scoped_receiver_menu
+                     and not attachments and RECEIVER_MARKER in source_text)
+        exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup or scoped_receiver_menu else None,
+                                            metadata_only=menu_only)
     members = sorted(set(MEMBER.findall(stdout)))
     if lookup:
         # These exact results require clean compilation of the directive or surrounding value,

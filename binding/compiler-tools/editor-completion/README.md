@@ -135,3 +135,14 @@ Constructor delegation uses Kotlin's exact resolved argument mapping as well. An
 An inherited Kotlin method can use a named parameter after generic type substitution. FIR must resolve the concrete call and preserve the argument's parameter slot and name back to one authored declaration. Multiple inherited declarations represented as an intersection do not supply one navigation target.
 
 A constructor called through a source type alias can complete an authored named label and navigate to the parameter of the selected original constructor. The compiler must verify the actual generic substitution, overload and argument value. Ambiguous constructor calls supply no parameter menu or source preview.
+
+### Shared-runner timing
+
+The three full-index source workflow sessions in GitHub Actions set
+`GODOT_KOTLIN_COMPLETION_SLOW_HOST=1` alongside the large-index flag. This gives
+the compiler 70 seconds and the editor 80 seconds for each request. Negative
+navigation probes observe at least 81 seconds to catch late results. The ordinary
+large-index budgets remain 35 and 40 seconds. Neither setting increases the file
+or byte budget. Local trailing-lambda calls may use a metadata-only first pass
+when the same buffer declares the function. Only a clean, unique FIR result in
+that buffer can finish navigation early.

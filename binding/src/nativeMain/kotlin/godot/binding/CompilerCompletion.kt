@@ -175,7 +175,11 @@ internal object CompilerCompletion {
     // The executable is selected by the launch environment, never by a project setting.
     private val host by lazy { OS.getEnvironment("GODOT_KOTLIN_COMPLETION_HOST").takeIf { it.startsWith('/') } }
     private val compilerDeadline by lazy {
-        if (OS.getEnvironment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1") 40_000 else 20_000
+        when {
+            OS.getEnvironment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") != "1" -> 20_000
+            OS.getEnvironment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1" -> 80_000
+            else -> 40_000
+        }
     }
     private var running: Job? = null
     private var pending: Request? = null

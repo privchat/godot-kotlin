@@ -34,6 +34,12 @@ func _enter_tree() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	# Let the initial filesystem scan and deferred imports finish before
+	# registering a transient generator and shutting down the editor.
+	var filesystem := EditorInterface.get_resource_filesystem()
+	await get_tree().process_frame
+	while filesystem.is_scanning():
+		await get_tree().process_frame
 	var service := get_editor_interface().get_resource_previewer()
 	@INSTANTIATE@
 	var witness := weakref(generator)

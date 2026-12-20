@@ -38,10 +38,17 @@ public partial class ControlVirtuals : Control
         if (@event is InputEventMouseButton { Pressed: true }) clicks++;
     }
 
+    // Match ControlVirtuals.dragPixel for subpixel transform noise at integral coordinates.
+    private static long DragPixel(double value)
+    {
+        double nearest = System.Math.Round(value);
+        return (long)(System.Math.Abs(value - nearest) <= 0.0001 ? nearest : value);
+    }
+
     public override Variant _GetDragData(Vector2 atPosition)
     {
         dragAsks++;
-        return $"payload@{(long)atPosition.X},{(long)atPosition.Y}";
+        return $"payload@{DragPixel(atPosition.X)},{DragPixel(atPosition.Y)}";
     }
 
     public override bool _CanDropData(Vector2 atPosition, Variant data)
@@ -52,7 +59,7 @@ public partial class ControlVirtuals : Control
 
     public override void _DropData(Vector2 atPosition, Variant data)
     {
-        dropped = $"{data.AsString()}->{(long)atPosition.X},{(long)atPosition.Y}";
+        dropped = $"{data.AsString()}->{DragPixel(atPosition.X)},{DragPixel(atPosition.Y)}";
     }
 
     public string kotlin_refuse_drops()

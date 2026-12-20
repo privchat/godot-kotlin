@@ -4186,6 +4186,17 @@ def compare_texture_volume(binary, project, env, dev):
     return result
 
 
+def stage_managed_editor_probe(project, workspace, *scripts):
+    """Use the built reference assembly without scanning unrelated scenes and addons."""
+    (workspace / "scripts").mkdir(parents=True)
+    for name in ("project.godot", "CSharpReference.csproj", "nuget.config"):
+        shutil.copyfile(project / name, workspace / name)
+    for name in scripts:
+        shutil.copyfile(project / "scripts" / name, workspace / "scripts" / name)
+    output = Path(".godot/mono/temp/bin/Debug")
+    shutil.copytree(project / output, workspace / output)
+
+
 def compare_editor_build_profile(binary, project, env, dev):
     """Compare the same native Build Profile detector, resource cache and lifetime checks."""
     result = {"passed": False}
@@ -4197,7 +4208,8 @@ def compare_editor_build_profile(binary, project, env, dev):
         if workspace.exists():
             shutil.rmtree(workspace)
         if lang == "csharp":
-            shutil.copytree(project, workspace)
+            stage_managed_editor_probe(project, workspace, "BuildProfileResourceLoader.cs", "BuildProfileImporter.cs",
+                                       "TextImporter.cs", "BuildProfileLifetime.cs")
             probe = driver.replace("kotlin_resource_loader.kt", "BuildProfileResourceLoader.cs").replace(
                 "kotlin_import_plugin.kt", "BuildProfileImporter.cs")
         else:
@@ -5963,7 +5975,7 @@ def compare_editor_preview_registration(binary, project, env, dev):
         workspace = WORK / f"preview-registration-{language}"
         if workspace.exists():
             shutil.rmtree(workspace)
-        shutil.copytree(project, workspace)
+        stage_managed_editor_probe(project, workspace, "PreviewRegistrationReference.cs")
         addon = workspace / "addons/preview_boundary"
         addon.mkdir(parents=True)
         (addon / "plugin.cfg").write_text(PLUGIN)

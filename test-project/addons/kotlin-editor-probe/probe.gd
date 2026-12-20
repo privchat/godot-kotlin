@@ -16920,9 +16920,14 @@ fun inspect(step: (Int) -> Int): Int {
 		" parameter=", function_parameter, " shifted_unsaved=", shifted, " wrong_argument_refused=", rejected)
 	return delegated and ordinary and explicit and function_parameter and shifted and rejected
 
+func _source_observation_ms(normal_ms := 41000) -> int:
+	if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") != "1":
+		return 21000
+	return normal_ms + (40000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1" else 0)
+
 func _default_kotlin_source_workflow() -> void:
 	# Observe completion, lookup and delivery for the whole editor request window.
-	var observation_ms := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var observation_ms := _source_observation_ms()
 	await _frames(15)
 	var path := "res://scripts/debug_store.kt"
 	var scripts := EditorInterface.get_script_editor()
@@ -17057,6 +17062,7 @@ func _reference_completion_probe() -> void:
 	get_tree().quit(failures)
 
 func _reference_completion_workflow(editor: CodeEdit) -> bool:
+	var observation_ms := _source_observation_ms(COMPILER_CONTEXT_OBSERVE_MS)
 	var source := """package test.project
 fun referenceChooseInt(value: Int) = value + 1
 fun referenceChooseText(value: String) = value.length
@@ -17074,13 +17080,13 @@ val unbound: (String) -> Int = String::sourceExtensionOne
 val property: kotlin.reflect.KProperty0<String> = ReferenceTarget()::sourcePropertyText
 """
 	var chosen := await _await_compiler_options(editor, source.replace("::referenceChooseText", "::referenceChoose"),
-		source.left(source.find("val pick:")).count("\n"), "referenceChoose", ["referenceChooseText"])
+		source.left(source.find("val pick:")).count("\n"), "referenceChoose", ["referenceChooseText"], observation_ms)
 	var bound := await _await_compiler_options(editor, source.replace("::sourceMethod", "::sourceMetho"),
-		source.left(source.find("val bound:")).count("\n"), "sourceMetho", ["sourceMethod"])
+		source.left(source.find("val bound:")).count("\n"), "sourceMetho", ["sourceMethod"], observation_ms)
 	var unbound := await _await_compiler_options(editor, source.replace("::sourceExtensionOne", "::sourceExtension"),
-		source.left(source.find("val unbound:")).count("\n"), "sourceExtension", ["sourceExtensionOne"])
+		source.left(source.find("val unbound:")).count("\n"), "sourceExtension", ["sourceExtensionOne"], observation_ms)
 	var property := await _await_compiler_options(editor, source.replace("::sourcePropertyText", "::sourceProperty"),
-		source.left(source.find("val property:")).count("\n"), "sourceProperty", ["sourcePropertyText"])
+		source.left(source.find("val property:")).count("\n"), "sourceProperty", ["sourcePropertyText"], observation_ms)
 	print("KOTLIN_REFERENCE_COMPLETION expected_type=", chosen, " bound_receiver=", bound, " unbound_receiver=", unbound,
 		" property_type=", property)
 	return chosen and bound and unbound and property
@@ -17106,6 +17112,7 @@ func _constructor_reference_probe() -> void:
 	get_tree().quit(failures)
 
 func _constructor_reference_workflow(editor: CodeEdit, path: String) -> bool:
+	var observation_ms := _source_observation_ms(COMPILER_CONTEXT_OBSERVE_MS)
 	var source := """package test.project
 class ConstructorRefText(val text: String)
 class ConstructorRefTextNumber(val number: Int)
@@ -17120,10 +17127,10 @@ val completion: (String) -> Any = ::ConstructorRefText
 """
 	# Do not supersede a navigation request before the editor's host and delivery budget ends.
 	var lookup_started := Time.get_ticks_msec()
-	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 8, 5, COMPILER_CONTEXT_OBSERVE_MS)
+	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 8, 5, observation_ms)
 	var secondary_lookup_elapsed := Time.get_ticks_msec() - lookup_started
 	lookup_started = Time.get_ticks_msec()
-	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 9, 1, COMPILER_CONTEXT_OBSERVE_MS)
+	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 9, 1, observation_ms)
 	print("KOTLIN_CONSTRUCTOR_REFERENCE_LOOKUP primary_elapsed_ms=", Time.get_ticks_msec() - lookup_started,
 		" secondary_elapsed_ms=", secondary_lookup_elapsed)
 	# Each prefix covers a compatible constructor and a wrong-type constructor. Keep them within a
@@ -17132,13 +17139,13 @@ val completion: (String) -> Any = ::ConstructorRefText
 		"val completion: (String) -> Any = ::ConstructorRefTex")
 	var primary_started := Time.get_ticks_msec()
 	var primary_options := await _await_compiler_options(editor, primary_source, 10, "ConstructorRefTex",
-		["ConstructorRefText"], COMPILER_CONTEXT_OBSERVE_MS)
+		["ConstructorRefText"], observation_ms)
 	var primary_elapsed := Time.get_ticks_msec() - primary_started
 	var secondary_source := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
 		"val completion: (String) -> Any = ::ConstructorRefOverl")
 	var secondary_started := Time.get_ticks_msec()
 	var secondary_options := await _await_compiler_options(editor, secondary_source, 10, "ConstructorRefOverl",
-		["ConstructorRefOverload"], COMPILER_CONTEXT_OBSERVE_MS)
+		["ConstructorRefOverload"], observation_ms)
 	var completion_elapsed := Time.get_ticks_msec() - secondary_started
 	var completed := primary_options and secondary_options
 	print("KOTLIN_CONSTRUCTOR_REFERENCE_COMPLETION primary=", primary_options, " secondary=", secondary_options,
@@ -17157,7 +17164,7 @@ val completion: (String) -> Any = ::ConstructorRefText
 		var label := panel.get_child(0) as Label
 		return (label != null and label.text.begins_with("constructor(text: String)")
 			and label.text.ends_with(path + ":6") and editor.get_caret_line() == 0)
-	, COMPILER_CONTEXT_OBSERVE_MS)
+	, observation_ms)
 	print("KOTLIN_CONSTRUCTOR_REFERENCE_HOVER elapsed_ms=", Time.get_ticks_msec() - hover_started)
 	var ambiguous := source.replace("val selected: (String) -> Any", "val selected")
 	editor.text = ambiguous
@@ -20196,9 +20203,8 @@ func _p5295_caret_index_budget(editor: CodeEdit) -> bool:
 	return opened and hidden_refused and absent_refused
 
 func _p5295_lookup_refused(editor: CodeEdit, base: Control, symbol: String, row: int, column: int) -> bool:
-	# The coordinator stops waiting for the host after 40 seconds in the expanded profile, so waiting past
-	# that covers every answer it can still deliver. A wrong jump opens its preview well inside the window.
-	var deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	# A refusal must outlast the coordinator, including the slow-runner profile.
+	var deadline := _source_observation_ms()
 	var scripts := get_editor_interface().get_script_editor()
 	var path := scripts.get_current_script().resource_path
 	var source := editor.text
