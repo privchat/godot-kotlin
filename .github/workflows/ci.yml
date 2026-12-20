@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -118,9 +118,14 @@ jobs:
           - platform: Windows
             runner: windows-2025
             target: mingwX64
-          - platform: Android
+          - platform: Android Debug
             runner: ubuntu-24.04
             target: androidNativeArm64
+            variant: debug
+          - platform: Android Release
+            runner: ubuntu-24.04
+            target: androidNativeArm64
+            variant: release
           - platform: iOS
             runner: macos-15
             target: iosArm64
@@ -131,18 +136,18 @@ jobs:
         if: runner.os == 'Windows'
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Build Debug and Release and verify GDExtension entry
-        run: python .github/workflows/native_ci.py ${{ matrix.target }}
+      - name: Build and verify GDExtension entry
+        run: python .github/workflows/native_ci.py ${{ matrix.target }} --variant ${{ matrix.variant || 'both' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: binding-${{ matrix.target }}-${{ github.sha }}-${{ github.run_attempt }}
+          name: binding-${{ matrix.target }}-${{ matrix.variant || 'both' }}-${{ github.sha }}-${{ github.run_attempt }}
           path: binding/build/bin/${{ matrix.target }}/
           if-no-files-found: error
           retention-days: 7

@@ -9,6 +9,15 @@ from pathlib import Path
 
 EXT = "addons/godot-kotlin/godot_kotlin.gdextension"
 PROJECT = "config_version=5\n[debug]\nfile_logging/enable_file_logging=false\n"
+# Inline the wait so another GDScript function cannot consume a profiler slot.
+WAIT_FOR_TOTAL = """    # Keep the debug transport alive until the receiver has read profile_total.
+    var deadline := Time.get_ticks_msec() + 10000
+    while not FileAccess.file_exists("res://profile.received"):
+        if Time.get_ticks_msec() >= deadline:
+            push_error("No acknowledgement for servers:profile_total")
+            quit(1)
+            return
+        await process_frame"""
 GAME = """extends SceneTree
 
 func _initialize() -> void:
@@ -23,7 +32,7 @@ func run_probe() -> void:
     store.call("debug_capture", slow, "ranked", 1)
     EngineDebugger.profiler_enable(&"servers", false)
     store.free()
-    await create_timer(0.2).timeout
+""" + WAIT_FOR_TOTAL + """
     quit()
 """
 INHERITED_GAME = """extends SceneTree
@@ -48,7 +57,7 @@ func run_probe() -> void:
     base.free()
     derived.free()
     print("INHERITED_PROFILER_RESULT ", first, ":", second, ":", third, " | ", base_state, " | ", derived_state)
-    await create_timer(0.2).timeout
+""" + WAIT_FOR_TOTAL + """
     quit(0 if first == 12 and second == 13 and third == 17 and base_state.begins_with("script=CrossTarget") and derived_state.begins_with("script=CrossHeir") else 1)
 """
 RECEIVER = """extends SceneTree
@@ -75,6 +84,8 @@ func receive() -> void:
         if message[0] == "servers:function_signature" or message[0] == "servers:profile_total":
             print(JSON.stringify([message[0], message[2]]))
         if message[0] == "servers:profile_total":
+            var ack := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)
+            ack.close()
             quit(0)
             return
 """
@@ -110,7 +121,9 @@ def run_profile(engine, receiver, game, capacity, engine_commit, evidence):
     (game / "project.godot").write_text(PROJECT + f"settings/profiler/max_functions={capacity}\n")
     port_file = receiver / "port"
     port_file.unlink(missing_ok=True)
-    host = subprocess.Popen([engine, "--headless", "--path", receiver, "--script", "res://receiver.gd"],
+    ack = game.resolve() / "profile.received"
+    ack.unlink(missing_ok=True)
+    host = subprocess.Popen([engine, "--headless", "--path", receiver, "--script", "res://receiver.gd", "--", str(ack)],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         for _ in range(200):
@@ -135,7 +148,8 @@ def run_profile(engine, receiver, game, capacity, engine_commit, evidence):
     finally:
         if host.poll() is None:
             host.kill()
-            host.communicate()
+            output = host.communicate()[0]
+            evidence.write(f"receiver_killed={host.returncode}\n{output}\n")
 
 
 def check_profile(messages, capacity, expected):

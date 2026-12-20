@@ -23,9 +23,11 @@ def verify(target, binary):
             raise RuntimeError(f"Missing iOS entry in {binary}")
     elif target == "androidNativeArm64":
         header = subprocess.check_output(["readelf", "-h", str(binary)], text=True)
-        symbols = subprocess.check_output(["nm", "-D", "--defined-only", str(binary)], text=True)
-        if "AArch64" not in header or not any(line.split()[-2:] == ["T", "game_library_init"]
-                                              for line in symbols.splitlines()):
+        symbols = subprocess.check_output(["readelf", "--dyn-syms", "--wide", str(binary)], text=True)
+        if "AArch64" not in header or not any(
+            len(row) >= 8 and row[3:6] == ["FUNC", "GLOBAL", "DEFAULT"] and row[6] != "UND"
+            and row[7] == "game_library_init" for row in map(str.split, symbols.splitlines())
+        ):
             raise RuntimeError(f"Invalid Android architecture or entry in {binary}")
     else:
         # Resolve the exported symbol with the host loader, including all DLL/SO dependencies.
@@ -38,11 +40,13 @@ def verify(target, binary):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=TARGETS)
-    target = parser.parse_args().target
+    parser.add_argument("--variant", choices=("debug", "release", "both"), default="both")
+    args = parser.parse_args()
+    target = args.target
     kind, filename = TARGETS[target]
     suffix = target[0].upper() + target[1:]
     wrapper = "gradlew.bat" if os.name == "nt" else "gradlew"
-    variants = ("debug", "release")
+    variants = ("debug", "release") if args.variant == "both" else (args.variant,)
     subprocess.run([str(BINDING / wrapper), "--max-workers=2", "--console=plain", "verifyNativeOnly",
                     *(f"link{variant.title()}{kind}{suffix}" for variant in variants)], cwd=BINDING, check=True)
     for variant in variants:

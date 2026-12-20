@@ -6,7 +6,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from script_profiler_capacity import EXT, PROJECT, RECEIVER, run_profile
+from script_profiler_capacity import EXT, PROJECT, RECEIVER, WAIT_FOR_TOTAL, run_profile
 
 SCRIPT = "scripts/arity_store.kt"
 GAME = """extends SceneTree
@@ -24,7 +24,7 @@ func run_probe() -> void:
     EngineDebugger.profiler_enable(&"servers", false)
     store.free()
     print("DIRECT_PROFILER_RESULT ", nested, " | ", indirect, " | ", engine_call)
-    await create_timer(0.2).timeout
+""" + WAIT_FOR_TOTAL + """
     quit(0 if nested == "12:54:98:8:true:87:ba" and indirect == "script=ArityStore marks=0 plain=6" and engine_call == 18 else 1)
 """
 
