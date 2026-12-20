@@ -9395,11 +9395,12 @@ def _addon(copy: Path, name: str, script: str, description: str) -> None:
 
 
 def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str | None = "4000",
-                         expected: tuple[str, ...] = (), expected_patterns: tuple[str, ...] = ()) -> str:
+                         expected: tuple[str, ...] = (), expected_patterns: tuple[str, ...] = (),
+                         *, engine: Path | None = None) -> str:
     env = dict(env, GODOT_KOTLIN_EDITOR_PROBE=mode)
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     watchdog = ["--quit-after", quit_after] if quit_after is not None else []
-    editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), *watchdog],
+    editor = subprocess.run([str(engine or ENGINE), "--headless", "--editor", "--path", str(copy), *watchdog],
                             env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
     (LOGS / log_name).write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
     unexpected = [l for l in editor.stdout.splitlines()
@@ -9414,14 +9415,25 @@ def verify_editor_headless_breakpoints():
     """The programmatic native CodeEdit mark path, remote stops and cleanup, using the deployed Native library."""
     if not DEPLOYED.exists():
         raise RuntimeError("verify-editor-headless-breakpoints needs an existing debug deployment; run dev.py build")
-    for kind in ("Node", "Object", "RefCounted"):
-        _verify_headless_owner(kind)
+    # Playing the scene saves open scripts. A fresh editor can reset the tab's
+    # indentation between plays. Match the fixture in a private Godot profile
+    # without touching user preferences or disabling the source byte check.
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-breakpoint-editor-") as directory:
+        root = Path(directory)
+        app = ENGINE.parents[2]
+        subprocess.run(["cp", "-cR", str(app), str(root)], check=True)
+        (root / "_sc_").write_text("[presets]\ntext_editor/behavior/indent/type=1\n"
+                                   "text_editor/behavior/indent/size=4\n")
+        for kind in ("Node", "Object", "RefCounted"):
+            _verify_headless_owner(kind, root / ENGINE.relative_to(app.parent))
 
 
-def _verify_headless_owner(kind: str):
+def _verify_headless_owner(kind: str, engine: Path):
     log_name = "editor-headless-breakpoints" + ("" if kind == "Node" else "-" + kind.lower()) + ".log"
     work, copy = _isolated_editor_copy("headless-breakpoints-" + kind.lower())
     try:
+        # A deferred tab restore can otherwise replace break_store.kt after edit_script().
+        (copy / ".godot/editor/editor_layout.cfg").unlink(missing_ok=True)
         settings = copy / "project.godot"
         original = settings.read_text()
         token = '"res://addons/kotlin-editor-probe/plugin.cfg")'
@@ -9432,7 +9444,7 @@ def _verify_headless_owner(kind: str):
         settings.write_text(config + '\n[editor]\n\nrun/main_run_args="--headless"\n')
         before = (copy / "scripts/break_store.kt").read_bytes()
         output = _run_isolated_editor(copy, "headless-native-breakpoints", log_name,
-                                      dict(os.environ, GODOT_KOTLIN_PROBE_OWNER=kind), "HEADLESS_BREAKPOINT_RESULT", quit_after=None)
+                                      dict(os.environ, GODOT_KOTLIN_PROBE_OWNER=kind), "HEADLESS_BREAKPOINT_RESULT", quit_after=None, engine=engine)
         if (copy / "scripts/break_store.kt").read_bytes() != before:
             raise RuntimeError("CodeEdit breakpoint operations changed the Kotlin source")
         if len(re.findall(r"^HEADLESS_BREAKPOINT_PLAY index=", output, re.M)) != 3:

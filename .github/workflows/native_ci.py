@@ -17,7 +17,7 @@ TARGETS = {
 
 def verify(target, binary):
     if target == "iosArm64":
-        subprocess.run(["xcrun", "lipo", "-verify_arch", "arm64", str(binary)], check=True)
+        subprocess.run(["xcrun", "lipo", str(binary), "-verify_arch", "arm64"], check=True)
         symbols = subprocess.check_output(["xcrun", "nm", "-gU", str(binary)], text=True)
         if not any(line.split()[-2:] == ["T", "_game_library_init"] for line in symbols.splitlines()):
             raise RuntimeError(f"Missing iOS entry in {binary}")

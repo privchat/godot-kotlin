@@ -18,10 +18,27 @@ jobs:
         suite: [runtime, editor, debugger, expressions, exports]
     env:
       CI_SUITE: ${{ matrix.suite }}
-    runs-on: macos-15
+    # Linked-worktree recovery calls /usr/bin/git with a clean environment.
+    # The Homebrew git used by checkout does not establish its capabilities.
+    runs-on: ${{ matrix.suite == 'editor' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check Apple Git on a fresh files-backed repository
+        if: matrix.suite == 'editor'
+        shell: bash
+        run: |
+          probe="$(mktemp -d "$RUNNER_TEMP/ref-check.XXXXXX")"
+          system_git() {
+            env -i PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null /usr/bin/git -C "$probe" "$@"
+          }
+          system_git --version
+          system_git init -q
+          system_git rev-parse --is-shallow-repository --shared-index-path --show-ref-format
+          test "$(system_git rev-parse --is-shallow-repository)" = false
+          test -z "$(system_git rev-parse --shared-index-path)"
+          test "$(system_git rev-parse --show-ref-format)" = files
 
       - uses: actions/setup-java@v5
         with:
@@ -35,7 +52,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.konan
-          key: kn-${{ hashFiles('binding/build.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
+          key: kn-${{ matrix.suite == 'editor' && '26-' || '' }}${{ hashFiles('binding/build.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
 
       - uses: actions/setup-python@v5
         with:
