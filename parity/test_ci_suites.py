@@ -13,7 +13,7 @@ class CISuites(unittest.TestCase):
         main = next(n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == "main")
         suites = [n.test.values[-1].comparators[0].elts[-1].value for n in main.body
                   if isinstance(n, ast.If) and "args.check_suite in" in ast.unparse(n.test)]
-        self.assertEqual(suites, ["runtime", "editor", "debugger", "expressions"])
+        self.assertEqual(suites, ["runtime", "editor", "recovery", "compiler", "context", "navigation", "submodules", "integration", "debugger", "expressions"])
         workflow = (ci.ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("suite: [" + ", ".join(suites + ["exports"]) + "]", workflow)
         shared = dict(headless=True, mono_archive=Path("mono"), analysis_api_dir=Path("analysis"))

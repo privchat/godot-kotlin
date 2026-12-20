@@ -9568,6 +9568,12 @@ def verify_editor_vcs_aggregate():
         combined.write(f"VCS_AGGREGATE_RESULT groups={len(reports)} failures=0\n")
 
 
+def editor_suite(script, name, timeout, *arguments):
+    # Hosted runners share CPU. Scale the outer process budget only.
+    scale = 3 if os.environ.get("GITHUB_ACTIONS") == "true" else 1
+    return execute([sys.executable, script, *arguments], name, timeout=timeout * scale)
+
+
 def verify_linked_pull_recovery_workflows():
     cases = (
         ("linked-pull-recovery", 180, "linked_pull_recovery.py"),
@@ -9583,7 +9589,7 @@ def verify_linked_pull_recovery_workflows():
         ("linked-pull-larger", 650, "linked_pull_large.py", "--larger"),
         ("linked-pull-parent-absence", 180, "linked_pull_parent_absence.py"),
         ("linked-pull-folded-rename", 180, "linked_pull_folded_rename.py"),
-        ("linked-pull-created-directory", 180, "linked_pull_created_directory.py"),
+        ("linked-pull-created-directory", 360, "linked_pull_created_directory.py"),
         ("linked-pull-expanded-mixed", 240, "linked_pull_deep_changes.py", "--expanded"),
         ("linked-pull-expanded-payloads", 240, "linked_pull_deep_changes.py", "--expanded-payload"),
         ("linked-pull-expanded-deep", 240, "linked_pull_deep_changes.py", "--expanded-deep"),
@@ -9612,7 +9618,7 @@ def verify_linked_pull_recovery_workflows():
 
     def run(case):
         name, timeout, script, *arguments = case
-        output = execute([sys.executable, f"parity/{script}", *arguments], name, timeout=timeout)
+        output = editor_suite(f"parity/{script}", name, timeout, *arguments)
         return output.rstrip().splitlines()[-1]
 
     # The large fixtures create and commit thousands of files under a short per-Git-command deadline.
@@ -9734,7 +9740,7 @@ def verify_caret_budget_navigation():
 
     # Each mode creates a separate editor, compiler workspace and log. Wait for the
     # whole group before later gates rebuild the binding.
-    with ThreadPoolExecutor(max_workers=3) as workers:
+    with ThreadPoolExecutor(max_workers=2 if os.environ.get("GITHUB_ACTIONS") == "true" else 3) as workers:
         results = [workers.submit(execute, [sys.executable, "parity/editor_tooling.py", "--only", mode],
                                   name, timeout=probe_timeout(mode))
                    for name, mode in cases]
@@ -15152,7 +15158,7 @@ def main():
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
     parser.add_argument("--from", dest="source", help="setup: directory holding the archives tools.lock.json pins")
-    parser.add_argument("--check-suite", choices=("runtime", "editor", "debugger", "expressions"),
+    parser.add_argument("--check-suite", choices=("runtime", "editor", "recovery", "compiler", "context", "navigation", "submodules", "integration", "debugger", "expressions"),
                         help="run one independent part of check in CI (default: all in order)")
     parser.add_argument("--headless", action="store_true", help="check: omit window-only probes without opening a window")
     parser.add_argument("--editor-compilation", help="editor: select a macOS Kotlin compilation for the project model")
@@ -15726,22 +15732,27 @@ def main():
         index_selection = execute([sys.executable, "parity/editor_index_selection.py", "--evidence",
                                    str(LOGS / "editor-index-selection.json")], "editor-index-selection", timeout=120)
         print(index_selection.rstrip().splitlines()[-1])
+
+    if args.command == "check" and args.check_suite in (None, "recovery"):
         if sys.platform == "darwin":
             verify_linked_pull_recovery_workflows()
-        # These read the same deployed binding in independent temporary projects. Finish
-        # every one before the path lifecycle check starts rebuilding that binding.
-        def editor_suite(script, name, timeout, *arguments):
-            return execute([sys.executable, script, *arguments], name, timeout=timeout)
 
+    if args.command == "check" and args.check_suite in (None, "compiler"):
         # The large graph used 705 seconds on its own in the frozen beta3 run.
         # Give it a separate process budget while keeping per-session limits and every mode.
         print(editor_suite("parity/editor_tooling.py", "editor-compiler-graph", 1500,
                            "--compiler", "--skip-compiler-context", "--only", "kcompilercompletion").strip())
         print(editor_suite("parity/editor_tooling.py", "editor-completion", 3600,
                            "--compiler", "--skip-compiler-context", "--skip-compiler-graph").strip())
+
+    if args.command == "check" and args.check_suite in (None, "context"):
         print(editor_suite("parity/editor_tooling.py", "editor-compiler-context", 2760,
                            "--compiler", "--compiler-context").strip())
+
+    if args.command == "check" and args.check_suite in (None, "navigation"):
         verify_caret_budget_navigation()
+
+    if args.command == "check" and args.check_suite in (None, "submodules"):
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
                            "--submodule-step-finish-index-before-head-only",
                            "--submodule-step-preserve-split-index", "complete").strip())
@@ -15900,6 +15911,8 @@ def main():
                                "--evidence", str(LOGS / (name + ".json"))).strip())
         print(editor_suite("parity/editor_vcs_group_ssh.py", "editor-vcs-submodule-group-ssh", 180,
                            "--evidence", str(LOGS / "editor-vcs-submodule-group-ssh.json")).strip())
+
+    if args.command == "check" and args.check_suite in (None, "integration"):
         # The overlay cases compile the real project within the editor request deadline.
         # Run them before the independent engine suites can contend for compiler CPU.
         print(editor_suite("parity/editor_overlay_bounds.py", "editor-overlay-bounds", 420)

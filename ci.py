@@ -66,7 +66,7 @@ def main():
                         help="also run the shared C# comparison using this official Godot .NET archive")
     parser.add_argument("--analysis-api-dir", type=Path,
                         help="also run the Analysis API CodeEdit probes with the supplied pinned jars")
-    parser.add_argument("--suite", choices=("runtime", "editor", "debugger", "expressions", "exports"),
+    parser.add_argument("--suite", choices=("runtime", "editor", "recovery", "compiler", "context", "navigation", "submodules", "integration", "debugger", "expressions", "exports"),
                         help="one headless CI shard; omit for complete acceptance")
     args = parser.parse_args()
     if args.suite and not args.headless:

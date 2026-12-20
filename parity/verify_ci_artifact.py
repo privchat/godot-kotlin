@@ -137,7 +137,7 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT, suit
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--suite", choices=("runtime", "editor", "debugger", "expressions", "exports"),
+    parser.add_argument("--suite", choices=("runtime", "editor", "recovery", "compiler", "context", "navigation", "submodules", "integration", "debugger", "expressions", "exports"),
                         help="expected CI shard; omit only for an unsharded run")
     parser.add_argument("--digest", required=True, help="digest from the GitHub Actions artifacts API")
     parser.add_argument("--commit", required=True)

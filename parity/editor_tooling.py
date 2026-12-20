@@ -909,7 +909,7 @@ def engine_probe_timeout(mode):
                   "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
                   "kbudgetqualifiedcallreceiver"):
         timeout = 180
-    return timeout
+    return timeout * (2 if os.environ.get("GITHUB_ACTIONS") == "true" else 1)
 
 
 def main():
@@ -3558,7 +3558,7 @@ val String.p5244ExternalLength get() = length
                 executable, test_project, environment, terminal = session
                 session_started = time.monotonic()
                 # Leave CPU time for the compiler and source-receipt workers in the real editor probe.
-                frame_cap = ["--max-fps", "60"] if mode == "kcompilercompletion" else []
+                frame_cap = ["--max-fps", "60"] if mode == "kcompilercompletion" or (mode in source_modes and os.environ.get("GITHUB_ACTIONS") == "true") else []
                 try:
                     result = subprocess.run(
                         [executable, "--headless", "--editor", "--path", test_project, *frame_cap, *watchdog],

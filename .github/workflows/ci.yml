@@ -15,18 +15,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [runtime, editor, debugger, expressions, exports]
+        suite: [runtime, editor, recovery, compiler, context, navigation, submodules, integration, debugger, expressions, exports]
     env:
       CI_SUITE: ${{ matrix.suite }}
     # Linked-worktree recovery calls /usr/bin/git with a clean environment.
     # The Homebrew git used by checkout does not establish its capabilities.
-    runs-on: ${{ contains(fromJSON('["editor","exports"]'), matrix.suite) && 'macos-26' || 'macos-15' }}
+    runs-on: ${{ contains(fromJSON('["editor","recovery","submodules","integration","exports"]'), matrix.suite) && 'macos-26' || 'macos-15' }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
       - name: Check Apple Git on a fresh files-backed repository
-        if: contains(fromJSON('["editor","exports"]'), matrix.suite)
+        if: contains(fromJSON('["editor","recovery","submodules","integration","exports"]'), matrix.suite)
         shell: bash
         run: |
           probe="$(mktemp -d "$RUNNER_TEMP/ref-check.XXXXXX")"
@@ -52,7 +52,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.konan
-          key: kn-${{ contains(fromJSON('["editor","exports"]'), matrix.suite) && '26-' || '' }}${{ hashFiles('binding/build.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
+          key: kn-${{ contains(fromJSON('["editor","recovery","submodules","integration","exports"]'), matrix.suite) && '26-' || '' }}${{ hashFiles('binding/build.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
 
       - uses: actions/setup-python@v5
         with:
