@@ -38,10 +38,12 @@ def fetch(folder, name, url, digest):
         temporary.unlink(missing_ok=True)
 
 
-def main(folder):
+def main(folder, *, runtime_only=False):
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     for asset in lock["required"].values():
         fetch(folder, asset["name"], asset["url"], asset["sha256"])
+    if runtime_only:
+        return
     release = json.loads((ROOT / "tools" / f"release-{lock['godot_release']}.json").read_text())
     mono_name = f"Godot_v{lock['godot_release']}_mono_macos.arm64.zip"
     mono = next(asset for asset in release["assets"] if asset["name"] == mono_name)
@@ -58,4 +60,4 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), runtime_only="--runtime-only" in sys.argv[2:])

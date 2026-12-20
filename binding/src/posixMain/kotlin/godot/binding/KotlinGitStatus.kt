@@ -75,14 +75,14 @@ import platform.posix.write
  * Godot's VersionControlEditorPlugin discovers native ClassDB children of EditorVCSInterface.
  * The editor owns the object it instantiates. Each native object has exactly one Kotlin state.
  */
-internal object KotlinGitStatus {
+internal actual object KotlinGitStatus {
     const val CLASS_NAME = "KotlinGitStatus"
     const val PARENT = "EditorVCSInterface"
     private var handle: NativeClassHandle? = null
     private var allocated = 0
     private var freed = 0
 
-    fun register() {
+    actual fun register() {
         handle = registerNativeClass(
             className = CLASS_NAME,
             parentClass = PARENT,
@@ -278,7 +278,7 @@ internal object KotlinGitStatus {
 
     fun free() = withBindingLock { ++freed }
 
-    fun unregister() {
+    actual fun unregister() {
         val registered = handle ?: return
         unregisterNativeClass(registered.className)
         handle = null
@@ -1284,7 +1284,7 @@ private fun linkedPlainFile(project: String, admin: String, path: String): Boole
 }
 
 /** Read bounded UTF-8 from the verified regular file without following links or blocking on a pipe. */
-internal fun readCanonicalLocalText(path: String, maxBytes: Int): String? = memScoped {
+internal actual fun readCanonicalLocalText(path: String, maxBytes: Int): String? = memScoped {
     val descriptor = open(path, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
     if (descriptor < 0) return null
     val file = fdopen(descriptor, "rb") ?: run {
@@ -3451,7 +3451,7 @@ private fun encodeFileRemoteBytes(text: String, escapeAscii: Boolean = false): S
     }
 }
 
-internal fun canonicalLocalPath(path: String): String? =
+internal actual fun canonicalLocalPath(path: String): String? =
     memScoped { realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() }
 
 private fun isCanonical(path: String): Boolean = canonicalLocalPath(path) == path

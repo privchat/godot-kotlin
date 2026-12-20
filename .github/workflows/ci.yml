@@ -1,4 +1,4 @@
-# Clean-checkout acceptance on a GitHub-hosted Apple Silicon runner, in the same headless mode used locally.
+# Headless Godot acceptance on macOS and native binary checks for the other four targets.
 name: ci
 
 on:
@@ -6,10 +6,20 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   macos:
+    name: macOS / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [runtime, editor, debugger, expressions, exports]
+    env:
+      CI_SUITE: ${{ matrix.suite }}
     runs-on: macos-15
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -31,7 +41,12 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Verify suite coverage and export checks
+        if: matrix.suite == 'exports'
+        run: python3 -B -m unittest parity.test_ci_suites parity.test_ci_exports
+
       - uses: actions/setup-dotnet@v4
+        if: matrix.suite == 'exports'
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-sdk
         with:
@@ -40,8 +55,12 @@ jobs:
       - name: Verify Apple Silicon and fetch pinned acceptance inputs
         run: |
           test "$(uname -m)" = arm64
-          test "$(dotnet --version)" = 10.0.403
-          python3 .github/workflows/prepare_inputs.py ../godot-archives
+          if [[ "$CI_SUITE" == exports ]]; then
+            test "$(dotnet --version)" = 10.0.403
+            python3 .github/workflows/prepare_inputs.py ../godot-archives
+          else
+            python3 .github/workflows/prepare_inputs.py ../godot-archives --runtime-only
+          fi
 
       - name: Check out the pinned Godot source for the virtual API census
         run: |
@@ -68,9 +87,12 @@ jobs:
         run: |
           set -o pipefail
           touch "$RUNNER_TEMP/parity-started"
-          python3 ci.py --headless --tools ../godot-archives \
-            --mono-archive "../godot-archives/$(cat ../godot-archives/mono-name)" \
-            --analysis-api-dir ../godot-archives/analysis 2>&1 | tee "$RUNNER_TEMP/acceptance.log"
+          args=(--headless --suite "$CI_SUITE" --tools ../godot-archives)
+          if [[ "$CI_SUITE" == exports ]]; then
+            args+=(--mono-archive "../godot-archives/$(cat ../godot-archives/mono-name)"
+                   --analysis-api-dir ../godot-archives/analysis)
+          fi
+          python3 ci.py "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/acceptance.log"
 
       - name: Package this run's evidence and exports
         if: always() && steps.acceptance.outcome != 'skipped'
@@ -80,6 +102,47 @@ jobs:
         if: always() && steps.acceptance.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
-          name: godot-kotlin-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: godot-kotlin-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/parity
           if-no-files-found: error
+
+  native:
+    name: ${{ matrix.platform }} / Kotlin Native
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            runner: ubuntu-24.04
+            target: linuxX64
+          - platform: Windows
+            runner: windows-2025
+            target: mingwX64
+          - platform: Android
+            runner: ubuntu-24.04
+            target: androidNativeArm64
+          - platform: iOS
+            runner: macos-15
+            target: iosArm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - name: Preserve pinned source bytes in the Windows checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Debug and Release and verify GDExtension entry
+        run: python .github/workflows/native_ci.py ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binding-${{ matrix.target }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: binding/build/bin/${{ matrix.target }}/
+          if-no-files-found: error
+          retention-days: 7

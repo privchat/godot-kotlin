@@ -162,6 +162,13 @@ kotlin {
 
     // Apply the default hierarchy template to create nativeMain source set
     applyDefaultHierarchyTemplate()
+    // Editor file handles and the Git backend use POSIX APIs unavailable to MinGW.
+    val posixMain = sourceSets.create("posixMain") {
+        dependsOn(sourceSets.getByName("nativeMain"))
+    }
+    listOf("appleMain", "linuxMain", "androidNativeMain").forEach { family ->
+        sourceSets.named(family).configure { dependsOn(posixMain) }
+    }
 
     // Add script sources and generated tables to the nativeMain source set
     sourceSets.named("nativeMain").configure {

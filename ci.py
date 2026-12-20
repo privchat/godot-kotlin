@@ -33,6 +33,27 @@ STEPS = [
 ]
 
 
+def plan(args):
+    steps = STEPS
+    if args.headless:
+        steps = [step + ["--headless"] if step in (["dev.py", "check"], ["demo.py", "check"]) else step
+                 for step in STEPS if step != ["dev.py", "verify-macos-app"]]
+    if args.suite:
+        if args.suite == "exports":
+            steps = [step for step in steps if step[:2] != ["dev.py", "check"]]
+        else:
+            steps = [STEPS[0], ["dev.py", "check", "--headless", "--check-suite", args.suite]]
+    if args.mono_archive is not None:
+        steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
+    if args.analysis_api_dir is not None:
+        jars = str(args.analysis_api_dir.resolve())
+        steps = [*steps,
+                 ["parity/editor_tooling.py", "--analysis-api-dir", jars, "--analysis-jobs", "2",
+                  "--prepare-analysis-helper"],
+                 ["parity/editor_arity_bounds.py", "--analysis-api-dir", jars]]
+    return steps
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tools", required=True, help="directory holding the pinned archives")
@@ -45,7 +66,13 @@ def main():
                         help="also run the shared C# comparison using this official Godot .NET archive")
     parser.add_argument("--analysis-api-dir", type=Path,
                         help="also run the Analysis API CodeEdit probes with the supplied pinned jars")
+    parser.add_argument("--suite", choices=("runtime", "editor", "debugger", "expressions", "exports"),
+                        help="one headless CI shard; omit for complete acceptance")
     args = parser.parse_args()
+    if args.suite and not args.headless:
+        parser.error("--suite requires --headless")
+    if args.suite and args.suite != "exports" and (args.mono_archive or args.analysis_api_dir):
+        parser.error("C# and analysis comparisons belong to the exports shard")
     if args.mono_archive is not None and not args.mono_archive.is_file():
         parser.error(f"Godot .NET archive not found: {args.mono_archive}")
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
@@ -88,7 +115,6 @@ def main():
     os.environ["GODOT_KOTLIN_ENGINE_SOURCE"] = str(source)
     os.environ.setdefault("GODOT_KOTLIN_BUILD_TIMEOUT", "7200")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    steps = STEPS
     results = {
         "commit": head,
         "engine_commit": lock["engine_commit"],
@@ -97,19 +123,11 @@ def main():
         "steps": [],
     }
     if args.headless:
-        steps = [step + ["--headless"] if step in (["dev.py", "check"], ["demo.py", "check"]) else step
-                 for step in STEPS if step != ["dev.py", "verify-macos-app"]]
-        results["mode"] = "headless"
-        results["window_checks_skipped"] = True
-    if args.mono_archive is not None:
-        steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
-    if args.analysis_api_dir is not None:
-        jars = str(args.analysis_api_dir.resolve())
-        steps = [*steps,
-                 ["parity/editor_tooling.py", "--analysis-api-dir", jars, "--analysis-jobs", "2",
-                  "--prepare-analysis-helper"],
-                 ["parity/editor_arity_bounds.py", "--analysis-api-dir", jars]]
-    result_file = logs / "ci-results.json"
+        results.update(mode="headless", window_checks_skipped=True)
+    if args.suite:
+        results["suite"] = args.suite
+    steps = plan(args)
+    result_file = logs / (f"ci-{args.suite}-results.json" if args.suite else "ci-results.json")
     staged_result = result_file.with_suffix(".json.tmp")
 
     def save_results():
@@ -144,6 +162,9 @@ def main():
         print(f"{details['command']}: exit {code} ({elapsed} s)", flush=True)
         save_results()
         if code != 0:
+            with log_path.open("rb") as failed:
+                failed.seek(max(0, log_path.stat().st_size - 16000))
+                print(failed.read().decode(errors="replace"), flush=True)
             break
     results["passed"] = len(results["steps"]) == len(steps) and all(step["exit"] == 0 for step in results["steps"])
     results["state"] = "finished"

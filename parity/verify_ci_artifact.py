@@ -70,7 +70,7 @@ def verify_exports(bundle, tool_lock):
         require(debug[key] != release[key], f"repeated product: {key}")
 
 
-def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
+def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT, suite=None):
     require(re.fullmatch("[0-9a-f]{40}", commit), "expected a full Git commit")
     with archive.open("rb") as source:
         require(hashlib.file_digest(source, "sha256").hexdigest() == digest.removeprefix("sha256:"),
@@ -82,10 +82,13 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
         for field, value in (("repository", repository), ("commit", commit), ("run_id", run), ("attempt", attempt),
                              ("machine", "arm64"), ("outcome", "success")):
             require(manifest[field] == value, f"unexpected {field}")
+        require(manifest.get("suite") == suite, "unexpected CI suite")
+        result_name = f"logs/ci-{suite}-results.json" if suite else "logs/ci-results.json"
         hashes = manifest["sha256"]
         require(set(names) == set(hashes) | {"manifest.json"}, "artifact inventory mismatch")
-        require({"debug.zip", "release.zip", "acceptance.log", "logs/ci-results.json"} <= set(hashes),
-                "release evidence incomplete")
+        require({"acceptance.log", result_name} <= set(hashes), "CI evidence incomplete")
+        if suite in (None, "exports"):
+            require({"debug.zip", "release.zip"} <= set(hashes), "release evidence incomplete")
         for name, expected in hashes.items():
             with bundle.open(name) as stream:
                 require(hashlib.file_digest(stream, "sha256").hexdigest() == expected, f"content mismatch: {name}")
@@ -95,7 +98,8 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
         for path in lock_paths:
             checked_in = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=root)
             require(bundle.read(Path(path).name) == checked_in, f"input differs from commit: {path}")
-        result = json.loads(bundle.read("logs/ci-results.json"))
+        result = json.loads(bundle.read(result_name))
+        require(result.get("suite") == suite, "wrong CI result suite")
         require(result["commit"] == commit and result["engine_commit"] == tool_lock["engine_commit"]
                 and result["mode"] == "headless" and result["state"] == "finished" and result["passed"] is True,
                 "CI result does not match requested run")
@@ -108,6 +112,10 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
                              "dev.py export-macos", "dev.py export-macos-release", "demo.py check --headless",
                              "parity/csharp_reference.py --mono-archive", "parity/editor_tooling.py --analysis-api-dir",
                              "parity/editor_arity_bounds.py --analysis-api-dir")
+        if suite == "exports":
+            required_commands = tuple(c for c in required_commands if c != "dev.py check --headless")
+        elif suite:
+            required_commands = ("dev.py setup --from", f"dev.py check --headless --check-suite {suite}")
         require(len(steps) == result["planned_steps"] == len(required_commands), "incomplete acceptance")
         for step, command in zip(steps, required_commands):
             actual = step["command"]
@@ -121,13 +129,16 @@ def verify(archive, *, digest, commit, repository, run, attempt, root=ROOT):
                         and shlex.join(argv[2:]) == step["command"], f"CI command differs from argv: {member}")
                 require(step.get("log_sha256") == hashes[member],
                         f"CI log fingerprint differs from packaged output: {member}")
-        verify_exports(bundle, tool_lock)
+        if suite in (None, "exports"):
+            verify_exports(bundle, tool_lock)
         return len(steps)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--suite", choices=("runtime", "editor", "debugger", "expressions", "exports"),
+                        help="expected CI shard; omit only for an unsharded run")
     parser.add_argument("--digest", required=True, help="digest from the GitHub Actions artifacts API")
     parser.add_argument("--commit", required=True)
     parser.add_argument("--repository", required=True, help="owner/repository")
@@ -138,7 +149,7 @@ def main():
         count = verify(**vars(args))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f"CI artifact verification failed: {error}\n")
-    print(f"Verified {args.repository} {args.commit} run {args.run}/{args.attempt}, {count} steps and both exports")
+    print(f"Verified {args.repository} {args.commit} run {args.run}/{args.attempt}, {args.suite or 'full'}: {count} steps")
 
 
 if __name__ == "__main__":

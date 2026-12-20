@@ -30,13 +30,15 @@ def collect(root, destination, outcome, env):
     for item in sorted(logs.iterdir()):
         if item.is_file() and not item.is_symlink() and item.stat().st_mtime_ns >= start:
             shutil.copy2(item, copied)
+    suite = env.get("CI_SUITE")
     if outcome == "success":
-        ci = json.loads((copied / "ci-results.json").read_text())
-        if ci["commit"] != sha or ci["state"] != "finished" or not ci["passed"]:
+        ci = json.loads((copied / (f"ci-{suite}-results.json" if suite else "ci-results.json")).read_text())
+        if ci.get("suite") != suite or ci["commit"] != sha or ci["state"] != "finished" or not ci["passed"]:
             raise ValueError("acceptance record does not match the successful run")
         for entry in ci["steps"]:
             if entry["exit"] or not (copied / Path(entry["log"]).name).is_file():
                 raise ValueError(f"missing or failed acceptance step: {entry['command']}")
+    if outcome == "success" and suite in (None, "exports"):
         for variant, folder in (("debug", "macos"), ("release", "macos-release")):
             app = root / "binding/build" / folder / "KotlinPreview.app"
             subprocess.run(["ditto", "-c", "-k", "--keepParent", str(app),
@@ -46,7 +48,7 @@ def collect(root, destination, outcome, env):
         if item.is_file():
             with item.open("rb") as handle:
                 files[item.relative_to(destination).as_posix()] = hashlib.file_digest(handle, "sha256").hexdigest()
-    record = {"commit": sha, "run_id": env["GITHUB_RUN_ID"], "attempt": env["GITHUB_RUN_ATTEMPT"],
+    record = {"suite": suite, "commit": sha, "run_id": env["GITHUB_RUN_ID"], "attempt": env["GITHUB_RUN_ATTEMPT"],
               "repository": env["GITHUB_REPOSITORY"], "machine": platform.machine(), "outcome": outcome,
               "sha256": files}
     (destination / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")

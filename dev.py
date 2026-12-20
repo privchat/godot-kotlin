@@ -15135,9 +15135,13 @@ def main():
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
     parser.add_argument("--from", dest="source", help="setup: directory holding the archives tools.lock.json pins")
+    parser.add_argument("--check-suite", choices=("runtime", "editor", "debugger", "expressions"),
+                        help="run one independent part of check in CI (default: all in order)")
     parser.add_argument("--headless", action="store_true", help="check: omit window-only probes without opening a window")
     parser.add_argument("--editor-compilation", help="editor: select a macOS Kotlin compilation for the project model")
     args = parser.parse_args()
+    if args.check_suite and args.command != "check":
+        parser.error("--check-suite requires check")
     if args.editor_compilation is not None and args.command != "editor":
         parser.error("--editor-compilation is supported by editor")
     if args.headless and args.command not in ("check", "editor"):
@@ -15269,6 +15273,8 @@ def main():
         export_android(release=True)
     elif args.command == "check":
         refresh_global_classes()
+
+    if args.command == "check" and args.check_suite in (None, "runtime"):
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
@@ -15661,6 +15667,8 @@ def main():
                       expected="PHASE1" + suffix.upper() + "_RESULT failures=0")
         registry = BINDING / "build/generated/godotScripts/generated-script-registry.kt"
         verify_phase1l_registry((LOGS / "regression-1l.log").read_text(), registry)
+
+    if args.command == "check" and args.check_suite in (None, "editor"):
         for i in range(3):
             env = os.environ.copy()
             env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
@@ -16043,6 +16051,8 @@ def main():
             verify_editor_workflow()
             verify_editor_gui()
         verify_editor_hot_reload()
+
+    if args.command == "check" and args.check_suite in (None, "debugger"):
         verify_debugger_break()
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--log", str(LOGS / "debugger-authored-conditions-engine.log")],
@@ -16590,6 +16600,8 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "range-guard-divisors", "--log", str(LOGS / "debugger-range-guard-divisors-engine.log")],
                       "debugger-range-guard-divisors", timeout=150).strip())
+
+    if args.command == "check" and args.check_suite in (None, "expressions"):
         for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",
                                 "split-comparison-inline-guard", "split-prefix-operands", "member-extension-prefix",
                                 "private-member-prefix-frame", "private-member-prefix-exception",
