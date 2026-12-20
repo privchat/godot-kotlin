@@ -6,7 +6,7 @@
 
 > **当前为 Apple Silicon Mac 集成预览版。** 项目目标是 **100% 对标官方 Godot C# 开发工作流**。这是独立实现，部分能力仍有差异。详见[对标矩阵](docs/CSHARP_PARITY_MATRIX.md)和[剩余工作](TODO.md)。
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## 快速开始
 
@@ -124,3 +124,11 @@ python3 dev.py export-macos-release
 参数数量相同的重载请使用不同名称，Godot 可能只公开首个 C# 签名。省略参数时，可用[迁移助手](examples/call-transfer/ExplicitArguments.cs)读取受支持基础类型的编译期默认值。参阅[跨语言测试](parity/call-transfer/run.py)。
 
 [架构规范](docs/SPEC.md) · [已验收能力](docs/COMPLETED_CAPABILITIES.md) · [剩余工作](TODO.md) · [旧版详细指南](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## 开源协议与联系方式
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+联系人 · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

@@ -6,7 +6,7 @@ Entwickle 2D- und 3D-Spiele, Szenenskripte und Editorwerkzeuge mit **Kotlin/Nati
 
 > **Integrationsvorschau für Macs mit Apple Silicon.** Ziel ist es, **100 % der Arbeitsabläufe von Godot mit C#** abzudecken. Diese unabhängige Implementierung weicht in einigen Punkten noch davon ab. Siehe [Funktionsvergleich](docs/CSHARP_PARITY_MATRIX.md) und [offene Aufgaben](TODO.md).
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## Schnellstart
 
@@ -124,3 +124,11 @@ Falls Godot 4.8 nach dem ersten abgeschlossenen Import ohne Fenster beim Beenden
 Verwende bei gleicher Argumentanzahl unterschiedliche Methodennamen. Godot kann nur die erste C#-Signatur anzeigen. Für ausgelassene Argumente liest die [Migrationshilfe](examples/call-transfer/ExplicitArguments.cs) die kompilierten Standardwerte unterstützter primitiver Typen aus. Siehe [sprachübergreifende Tests](parity/call-transfer/run.py).
 
 [Architektur](docs/SPEC.md) · [Geprüfte Funktionen](docs/COMPLETED_CAPABILITIES.md) · [Offene Aufgaben](TODO.md) · [Früherer ausführlicher Leitfaden (Chinesisch)](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## Lizenz und Kontakt
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+Ansprechpartner · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

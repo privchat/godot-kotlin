@@ -6,7 +6,7 @@
 
 > **Apple Silicon 搭載 Mac 向け統合プレビュー版です。** 公式 Godot C# の開発ワークフローに **100% 対応することが目標**です。独立した実装であり、一部に差異が残っています。[機能比較表](docs/CSHARP_PARITY_MATRIX.md)と[残作業](TODO.md)をご覧ください。
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## クイックスタート
 
@@ -124,3 +124,11 @@ Godot 4.8 の初回ヘッドレスインポートが完了した後、終了時�
 引数の数が同じオーバーロードには別々の名前を付けてください。Godot が最初の C# シグネチャしか公開しない場合があります。引数の省略には、対応する基本型のコンパイル済み既定値を読み取る[移行ヘルパー](examples/call-transfer/ExplicitArguments.cs)が使えます。[言語間テスト](parity/call-transfer/run.py)も参照してください。
 
 [設計仕様](docs/SPEC.md) · [検証済みの機能](docs/COMPLETED_CAPABILITIES.md) · [残作業](TODO.md) · [旧版の詳細ガイド（中国語）](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## ライセンスとお問い合わせ
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+担当者 · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

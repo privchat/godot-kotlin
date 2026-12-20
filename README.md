@@ -6,7 +6,7 @@ Build 2D and 3D games, scene scripts and editor tools in **Kotlin/Native**. Godo
 
 > **Integration preview for Apple Silicon Macs.** Our goal is **100% workflow parity with official Godot C#**. Some workflows still differ. This is an independent implementation. See the [comparison matrix](docs/CSHARP_PARITY_MATRIX.md) and [open work](TODO.md).
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## Quick start
 
@@ -124,3 +124,11 @@ If Godot 4.8 crashes on exit after the first headless import finishes, retry the
 Use distinct names for overloads with the same argument count. Godot may expose only the first C# signature. For omitted arguments, the [migration helper](examples/call-transfer/ExplicitArguments.cs) reads compiled defaults for supported primitive types. See the [cross-language tests](parity/call-transfer/run.py).
 
 [Architecture](docs/SPEC.md) · [Verified capabilities](docs/COMPLETED_CAPABILITIES.md) · [Open work](TODO.md) · [Previous detailed guide (Chinese)](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## License and contact
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+Contact · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

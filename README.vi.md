@@ -6,7 +6,7 @@ Phát triển trò chơi 2D và 3D, viết mã cho cảnh và tạo công cụ c
 
 > **Bản xem trước tích hợp cho máy Mac dùng Apple Silicon.** Dự án độc lập này hướng tới **hỗ trợ 100% quy trình phát triển của Godot C# chính thức**. Một số chức năng vẫn còn khác biệt. Xem [bảng đối chiếu](docs/CSHARP_PARITY_MATRIX.md) và [công việc còn lại](TODO.md).
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## Bắt đầu nhanh
 
@@ -124,3 +124,11 @@ Nếu Godot 4.8 gặp sự cố khi thoát sau lần nhập đầu tiên hoàn t
 Hãy dùng tên riêng cho các hàm nạp chồng có cùng số đối số. Godot có thể chỉ công khai chữ ký C# đầu tiên. Với đối số bị bỏ qua, [công cụ hỗ trợ](examples/call-transfer/ExplicitArguments.cs) đọc giá trị mặc định đã biên dịch của các kiểu cơ bản được hỗ trợ. Xem [kiểm thử giữa hai ngôn ngữ](parity/call-transfer/run.py).
 
 [Kiến trúc](docs/SPEC.md) · [Tính năng đã xác minh](docs/COMPLETED_CAPABILITIES.md) · [Việc còn lại](TODO.md) · [Hướng dẫn chi tiết cũ (tiếng Trung)](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## Giấy phép và liên hệ
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+Người liên hệ · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

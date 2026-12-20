@@ -6,7 +6,7 @@ Créez des jeux 2D et 3D, des scripts de scène et des outils pour l’éditeur 
 
 > **Version préliminaire pour Mac avec puce Apple.** Cette implémentation indépendante vise à **couvrir 100 % des flux de travail de la version C# officielle de Godot**. Des écarts subsistent. Consultez le [comparatif](docs/CSHARP_PARITY_MATRIX.md) et les [travaux en cours](TODO.md).
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## Démarrage rapide
 
@@ -124,3 +124,11 @@ Si Godot 4.8 plante à la fermeture après le premier import sans fenêtre, rela
 Donnez des noms distincts aux surcharges ayant le même nombre d’arguments. Godot peut n’exposer que la première signature C#. Pour les arguments omis, [l’utilitaire de migration](examples/call-transfer/ExplicitArguments.cs) lit les valeurs par défaut compilées des types primitifs pris en charge. Consultez les [tests entre langages](parity/call-transfer/run.py).
 
 [Architecture](docs/SPEC.md) · [Fonctions vérifiées](docs/COMPLETED_CAPABILITIES.md) · [Travaux en cours](TODO.md) · [Ancien guide détaillé (chinois)](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## Licence et contact
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+Contact · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)

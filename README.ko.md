@@ -6,7 +6,7 @@
 
 > **Apple Silicon Mac용 통합 프리뷰입니다.** 독립적으로 개발한 이 프로젝트의 목표는 **공식 Godot C# 개발 워크플로 100% 지원**입니다. 일부 기능에는 차이가 있습니다. [기능 비교표](docs/CSHARP_PARITY_MATRIX.md)와 [남은 작업](TODO.md)을 확인하세요.
 
-[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension
+[Godot 4.8-stable](tools.lock.json) · macOS arm64 · Kotlin/Native · GDExtension · [Apache-2.0](LICENSE)
 
 ## 빠른 시작
 
@@ -124,3 +124,11 @@ Godot 4.8에서 최초 헤드리스 가져오기를 완료한 뒤 종료 시 충
 인수 개수가 같은 오버로드는 서로 다른 이름을 사용하세요. Godot이 첫 번째 C# 시그니처만 공개할 수 있습니다. [이전 도우미](examples/call-transfer/ExplicitArguments.cs)는 지원되는 기본 타입에서 생략된 인수의 컴파일 시 기본값을 읽습니다. [언어 간 테스트](parity/call-transfer/run.py)를 참고하세요.
 
 [설계 사양](docs/SPEC.md) · [검증된 기능](docs/COMPLETED_CAPABILITIES.md) · [남은 작업](TODO.md) · [이전 상세 안내서(중국어)](https://github.com/privchat/godot-kotlin/blob/ee6fd305556a36942e4a836622ab8e339bd0af01/README.md)
+
+## 라이선스 및 연락처
+
+Copyright 2026 Shanghai Boyu Information Technology Co., Ltd.（上海博予信息技术有限公司）
+
+[Apache License, Version 2.0](LICENSE) · [NOTICE](NOTICE)
+
+담당자 · 邹佳庆 (zoujiaqing) · [zoujiaqing@gmail.com](mailto:zoujiaqing@gmail.com)
