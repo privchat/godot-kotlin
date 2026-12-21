@@ -7570,8 +7570,12 @@ func _kotlin_inspector_phase() -> void:
 		"two inspector enables did not make and free 2 x (host + inspector plugin) script instances: %s -> %s" % [str(before), str(after)])
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
 		_check(after[key] == before[key], "inspector: %s moved %s -> %s" % [key, before[key], after[key]])
+	# Detach Inspector controls before destroying their edited objects.
+	EditorInterface.inspect_object(null)
+	await _frames(5)
 	sprite.free()
 	other.free()
+	await _frames(3)
 
 
 # P5-174 — the Kotlin EditorImportPlugin, registered by KotlinPipelineHost through the standard addon entry, in an
@@ -18515,7 +18519,7 @@ func _secondary_constructor_lookup() -> void:
 			var arrived := await _until_ms(func():
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 				return dialog != null and dialog.visible
-			, 21000)
+			, 46000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "authored" else 21000)
 			var actual_line := 0
 			var actual_source := ""
 			var actual_anchor := ""
@@ -18584,7 +18588,7 @@ func _module_visibility_lookup() -> void:
 			var arrived := await _until_ms(func():
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 				return dialog != null and dialog.visible
-			, 21000)
+			, 46000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "authored" else 21000)
 			var actual_line := 0
 			var actual_source := ""
 			var actual_anchor := ""

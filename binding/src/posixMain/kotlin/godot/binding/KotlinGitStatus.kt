@@ -1185,7 +1185,7 @@ private const val maxSelectedDirectoryEntries = 128
 private fun selectedUntrackedFiles(project: String): MutableSet<String> {
     val selected = linkedSetOf<String>()
     getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE")?.toKString()?.let(selected::add)
-    val multiple = getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILES")?.toKString()
+    val multiple = transportGrant("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILES")
     if (multiple != null && multiple.length <= 32_768) {
         val paths = multiple.lineSequence().filter(String::isNotEmpty).take(maxSelectedUntrackedFiles + 1).toList()
         if (selected.size + paths.size <= maxSelectedUntrackedFiles) selected.addAll(paths)

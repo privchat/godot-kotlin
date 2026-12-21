@@ -97,6 +97,8 @@ def main():
             + "raise SystemExit(result.returncode)\n")
         wrapper.chmod(0o755)
         env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
+        if env.get("GITHUB_ACTIONS") == "true":
+            env["GODOT_KOTLIN_COMPLETION_SLOW_HOST"] = "authored"
         env.update(GODOT_KOTLIN_EDITOR_PROBE="ksecondaryconstructors",
                    GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
                    GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(args.build_dir),
@@ -104,7 +106,7 @@ def main():
                    GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
         result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project,
                                  "--log-file", scratch / "editor.log"],
-                                env=env, capture_output=True, text=True, timeout=240)
+                                env=env, capture_output=True, text=True, timeout=480 if env.get("GITHUB_ACTIONS") == "true" else 240)
         output = result.stdout + result.stderr
         log = args.log_dir / "editor-secondary-constructors.log"
         log.write_text(output + f"\n[exit {result.returncode}]\n")

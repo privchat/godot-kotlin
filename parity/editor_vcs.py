@@ -878,7 +878,7 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
         env["GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT"] = str(remote_root.resolve())
     # Preserve multiline fixture inputs on single-line environment launchers.
     if env.get("GITHUB_ACTIONS") == "true":
-        for name in ("FILE_REMOTE_ROOT", "SUBMODULE_HTTPS_REMOTE_URLS", "SUBMODULE_SSH_REMOTE_URLS",
+        for name in ("SHOW_UNTRACKED_FILES", "FILE_REMOTE_ROOT", "SUBMODULE_HTTPS_REMOTE_URLS", "SUBMODULE_SSH_REMOTE_URLS",
                      "SUBMODULE_PRIVATE_GIT_REMOTE_URLS", "SUBMODULE_GIT_REMOTE_SOURCES", "SUBMODULE_GIT_REMOTE_TARGETS"):
             key = "GODOT_KOTLIN_VCS_" + name
             if "\n" in env.get(key, "") or "\r" in env.get(key, ""):
