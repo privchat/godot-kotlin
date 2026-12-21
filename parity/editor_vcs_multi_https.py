@@ -4,6 +4,7 @@ import argparse
 import base64
 from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 import secrets
 from shlex import quote
@@ -408,6 +409,10 @@ def verify_case(engine, root, extension, case):
         assert all(pinned not in objects for (_, pinned), objects in zip(targets, before[2][1:3], strict=True)), case
         try:
             result = run(engine, project, "--editor", write=True, launch_options=options, timeout=65)
+        except RuntimeError:
+            print("VCS_MULTI_HTTPS_FAILURE", case, "origin request counts", [len(log) for log in requests],
+                  "proxy counts", [len(log) for log in proxy_requests], flush=True)
+            raise
         finally:
             assert snapshot() == before and not any(private_probes.iterdir()), case
         assert all(server[3] not in result["output"] for server in (first, second)), case
@@ -548,7 +553,8 @@ def main():
     args = parser.parse_args()
     engine = args.godot_app.resolve() / "Contents/MacOS/Godot"
     assert engine.is_file()
-    with tempfile.TemporaryDirectory(prefix="godot-group-https-") as scratch:
+    # Keep the nested helper and private probe paths short and canonical on Darwin.
+    with tempfile.TemporaryDirectory(prefix="gk-https-", dir="/private/tmp" if os.path.isdir("/private/tmp") else None) as scratch:
         results = {}
         cases = (SOCKS_AUTH_CASES if args.socks_auth_cases else TLS_AUTH_CASES if args.tls_proxy_auth_cases else
                  TLS_PROXY_CASES if args.tls_proxy_cases else

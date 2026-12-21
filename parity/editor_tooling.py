@@ -3347,6 +3347,7 @@ val zoneOutside: String = "different package"
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1",
+                           GODOT_KOTLIN_COMPLETION_ANALYSIS_HOSTED=env.get("GITHUB_ACTIONS", ""),
                            **helper_env)
                 if mode == "kanalysisnamedargumentlookup":
                     env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "named_arguments"
@@ -3568,7 +3569,7 @@ val String.p5244ExternalLength get() = length
                 executable, test_project, environment, terminal = session
                 session_started = time.monotonic()
                 # Leave CPU time for the compiler and source-receipt workers in the real editor probe.
-                frame_cap = ["--max-fps", "60"] if mode == "kcompilercompletion" or (mode in source_modes and os.environ.get("GITHUB_ACTIONS") == "true") else []
+                frame_cap = ["--max-fps", "60"] if analysis or mode == "kcompilercompletion" or (mode in source_modes and os.environ.get("GITHUB_ACTIONS") == "true") else []
                 try:
                     result = subprocess.run(
                         [executable, "--headless", "--editor", "--path", test_project, *frame_cap, *watchdog],

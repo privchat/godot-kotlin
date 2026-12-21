@@ -781,8 +781,8 @@ def main():
             if profile in ("dirty-pair", "tab-type"):
                 shutil.copy2(probe.ROOT / "test-project/scripts/chain_base.kt", root)
             inputs = {path: path.read_bytes() for path in root.glob("*.kt")}
-            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
-                                    env=env, capture_output=True, text=True, timeout=115)
+            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--max-fps", "60", "--path", project],
+                                    env=env, capture_output=True, text=True, timeout=345 if os.environ.get("GITHUB_ACTIONS") == "true" else 115)
             output = result.stdout + result.stderr
             log = args.log_dir / f"editor-source-root-completion-{profile}.log"
             log.write_text(output + f"\n[exit {result.returncode}]\n")

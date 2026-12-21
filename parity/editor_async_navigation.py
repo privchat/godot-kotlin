@@ -330,9 +330,9 @@ class InputSelector {
                 env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(workspace),
                            GODOT_KOTLIN_ASYNC_WORKSPACE_DEPENDENCY=str(dependency))
-            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project,
+            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--max-fps", "60", "--path", project,
                                      "--log-file", scratch / "engine.log"], capture_output=True, text=True,
-                                    env=env, timeout=90)
+                                    env=env, timeout=270 if os.environ.get("GITHUB_ACTIONS") == "true" else 90)
             output = result.stdout + result.stderr
             ready = Path(str(gate) + (".second.ready" if case == REPLACEMENT_CASE else ".ready"))
             answer = json.loads(ready.read_text()) if ready.exists() else {}

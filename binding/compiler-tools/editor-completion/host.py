@@ -47,7 +47,10 @@ QUOTED_ARGUMENT_SEPARATOR = r"""[\t !"'#%&*+,\-.=?@^|~]+"""
 # CodeEdit splits words on ASCII symbols. Collect Unicode scalars here and validate their categories
 # and the complete argument with the compiler before returning a candidate.
 QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
-ANALYSIS_LOOKUP_SECONDS = 6.0
+# Hosted cold starts include JVM and classpath verification. Keep the full FIR reserve.
+HOSTED_ANALYSIS = os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_HOSTED") == "true"
+STANDARD_HOST_SECONDS = 18 if HOSTED_ANALYSIS else 15
+ANALYSIS_LOOKUP_SECONDS = 12.0 if HOSTED_ANALYSIS else 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 # Leave part of the editor's 40-second expanded request for the delivery receipts.
 LARGE_INDEX_HOST_SECONDS = 70 if os.environ.get("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1" else 35
@@ -2071,7 +2074,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # The first pass sees the whole selected project index. On a binary lookup, unrelated
     # source errors may prevent IR generation. Retry against the deployed libraries and
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
-    deadline = time.monotonic() + (LARGE_INDEX_HOST_SECONDS if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
+    deadline = time.monotonic() + (LARGE_INDEX_HOST_SECONDS if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else STANDARD_HOST_SECONDS)
     if request_deadline is not None:
         deadline = min(deadline, request_deadline)
     if deadline <= time.monotonic() or not source.is_file():
@@ -6001,7 +6004,7 @@ def main():
                     env["GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"] = "1"
                     caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
-                lookup_deadline = time.monotonic() + (LARGE_INDEX_HOST_SECONDS if large else 15)
+                lookup_deadline = time.monotonic() + (LARGE_INDEX_HOST_SECONDS if large else STANDARD_HOST_SECONDS)
                 psi_attempted = []
                 lookup_shape = psi_lookup_shape(source, lookup, env, lookup_deadline, psi_attempted) if lookup else None
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"

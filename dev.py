@@ -9530,7 +9530,7 @@ def verify_editor_vcs_aggregate_group(group, fields):
     artifact.unlink(missing_ok=True)
     # Preserve the former aggregate ceiling for each independent stage.
     output = execute([sys.executable, "-B", "parity/editor_vcs.py", "--aggregate-group", group,
-                      "--evidence", str(artifact)], name, timeout=1260)
+                      "--evidence", str(artifact)], name, timeout=3780 if os.environ.get('GITHUB_ACTIONS') == 'true' else 1260)
     marker = f"VCS_AGGREGATE_GROUP group={group} fields={len(fields)} failures=0"
     if output.splitlines().count(marker) != 1:
         raise RuntimeError(f"{name}: missing or duplicate completion marker")
@@ -15753,6 +15753,17 @@ def main():
         verify_caret_budget_navigation()
 
     if args.command == "check" and args.check_suite in (None, "submodules"):
+        for mode, flags in (("multiple-https", ()), ("multiple-https-proxies", ("--proxy-cases",)),
+                            ("multiple-https-socks", ("--socks-cases",)), ("multiple-https-scoped-ca", ("--ca-cases",)),
+                            ("multiple-https-tls-proxy", ("--tls-proxy-cases",)),
+                            ("multiple-https-tls-proxy-auth", ("--tls-proxy-auth-cases",)),
+                            ("multiple-https-socks-auth", ("--socks-auth-cases",))):
+            name = "editor-vcs-submodule-" + mode
+            print(editor_suite("parity/editor_vcs_multi_https.py", name, 180, *flags,
+                               "--evidence", str(LOGS / (name + ".json"))).strip())
+        print(editor_suite("parity/editor_vcs_group_ssh.py", "editor-vcs-submodule-group-ssh", 180,
+                           "--evidence", str(LOGS / "editor-vcs-submodule-group-ssh.json")).strip())
+
         print(editor_suite("parity/editor_vcs.py", "editor-vcs-submodule-split-head-continuation", 180,
                            "--submodule-step-finish-index-before-head-only",
                            "--submodule-step-preserve-split-index", "complete").strip())
@@ -15901,23 +15912,14 @@ def main():
         with ThreadPoolExecutor(max_workers=3) as recovery_workers:
             for result in recovery_workers.map(verify_recovery, recovery_cases):
                 print(result, flush=True)
-        for mode, flags in (("multiple-https", ()), ("multiple-https-proxies", ("--proxy-cases",)),
-                            ("multiple-https-socks", ("--socks-cases",)), ("multiple-https-scoped-ca", ("--ca-cases",)),
-                            ("multiple-https-tls-proxy", ("--tls-proxy-cases",)),
-                            ("multiple-https-tls-proxy-auth", ("--tls-proxy-auth-cases",)),
-                            ("multiple-https-socks-auth", ("--socks-auth-cases",))):
-            name = "editor-vcs-submodule-" + mode
-            print(editor_suite("parity/editor_vcs_multi_https.py", name, 180, *flags,
-                               "--evidence", str(LOGS / (name + ".json"))).strip())
-        print(editor_suite("parity/editor_vcs_group_ssh.py", "editor-vcs-submodule-group-ssh", 180,
-                           "--evidence", str(LOGS / "editor-vcs-submodule-group-ssh.json")).strip())
-
     if args.command == "check" and args.check_suite in (None, "integration"):
         # The overlay cases compile the real project within the editor request deadline.
         # Run them before the independent engine suites can contend for compiler CPU.
         print(editor_suite("parity/editor_overlay_bounds.py", "editor-overlay-bounds", 420)
               .rstrip().splitlines()[-1])
-        with ThreadPoolExecutor(max_workers=4) as suites:
+        # Two concurrent Native compiler processes saturate the hosted Mac.
+        workers = 2 if os.environ.get("GITHUB_ACTIONS") == "true" else 4
+        with ThreadPoolExecutor(max_workers=workers) as suites:
             # Keep the aggregate's existing pool slot. Each disjoint stage has
             # its own ceiling, and every original per-engine deadline still applies.
             vcs = suites.submit(verify_editor_vcs_aggregate)

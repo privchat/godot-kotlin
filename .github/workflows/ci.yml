@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [runtime, editor, recovery, compiler, context, navigation, submodules, integration, debugger, expressions, exports]
+        suite: [exports, integration, submodules, compiler, context, navigation, runtime, editor, recovery, debugger, expressions]
     env:
       CI_SUITE: ${{ matrix.suite }}
     # Linked-worktree recovery calls /usr/bin/git with a clean environment.

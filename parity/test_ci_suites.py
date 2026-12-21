@@ -15,7 +15,8 @@ class CISuites(unittest.TestCase):
                   if isinstance(n, ast.If) and "args.check_suite in" in ast.unparse(n.test)]
         self.assertEqual(suites, ["runtime", "editor", "recovery", "compiler", "context", "navigation", "submodules", "integration", "debugger", "expressions"])
         workflow = (ci.ROOT / ".github/workflows/ci.yml").read_text()
-        self.assertIn("suite: [" + ", ".join(suites + ["exports"]) + "]", workflow)
+        matrix = workflow.split("suite: [", 1)[1].split("]", 1)[0].split(", ")
+        self.assertCountEqual(matrix, suites + ["exports"])
         shared = dict(headless=True, mono_archive=Path("mono"), analysis_api_dir=Path("analysis"))
         local = ci.plan(SimpleNamespace(**shared, suite=None))
         exports = ci.plan(SimpleNamespace(**shared, suite="exports"))
