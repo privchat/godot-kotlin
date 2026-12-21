@@ -7879,6 +7879,9 @@ class DebuggerObserver extends EditorDebuggerPlugin:
 		return true
 
 func _until_ms(ready: Callable, ms: int) -> bool:
+	# Match the extended hosted compiler window for both hits and refusals.
+	if ms == COMPILER_CONTEXT_OBSERVE_MS and OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1":
+		ms = _source_observation_ms(ms)
 	var end := Time.get_ticks_msec() + ms
 	while Time.get_ticks_msec() < end:
 		if ready.call():
@@ -9361,7 +9364,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	else:
 		source += " = "
 	source += qualifier + "standaloneAcross(" + positional + ")" + (" }" if local_references or vararg_arrays else "") + "\n"
-	var deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var deadline := _source_observation_ms()
 	overlay.tag_saved_version()
 	overlay.text = overlay_prefix + declaration + "\n"
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
@@ -9812,7 +9815,7 @@ fun inspect(): Int {
 		editor.text = ambiguous
 		var column := editor.get_line(4).find("standaloneConflict") + 1
 		editor.symbol_lookup.emit("standaloneConflict", 4, column)
-		var host_deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+		var host_deadline := _source_observation_ms()
 		var ambiguous_unchanged := not await _until_ms(func(): return editor.get_caret_line() != 0, host_deadline)
 		var disk_unchanged := FileAccess.get_file_as_string(path) == disk
 		_check(local_jump, "standalone same-buffer lookup did not land at the local declaration")
@@ -10337,7 +10340,7 @@ func _kotlin_indexed_constructor_aliases() -> void:
 			["renamed", imported, 2, "ScreenChoice", "ScreenCh", "ExternalConstructorAliases.kt", 4],
 		]:
 			var partial := String(row[1]).replace("::" + str(row[3]), "::" + str(row[4]))
-			var completed := await _await_compiler_options(editor, partial, row[2], row[4], [row[3]], 12500)
+			var completed := await _await_compiler_options(editor, partial, row[2], row[4], [row[3]], _source_observation_ms())
 			if completed:
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
@@ -10385,7 +10388,7 @@ func _kotlin_indexed_nested_singletons() -> void:
 				4, "KnownD", ["KnownDisplay"]],
 		]
 		for row in rows:
-			var passed := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 12500)
+			var passed := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], _source_observation_ms())
 			passed = passed and editor.text == row[1]
 			print("KOTLIN_INDEXED_NESTED_SINGLETON case=", row[0], " passed=", passed)
 			_check(passed, "indexed nested singleton completion failed for " + row[0])
@@ -10618,7 +10621,7 @@ func _kotlin_indexed_bare_packages() -> void:
 				3, "group", ["groupLocal", "groupTitle"]],
 		]
 		for row in rows:
-			var exact := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 12500)
+			var exact := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], _source_observation_ms())
 			var passed: bool = exact and editor.text == row[1]
 			print("KOTLIN_INDEXED_BARE_PACKAGE case=", row[0], " passed=", passed)
 			_check(passed, "indexed Kotlin bare completion failed for " + row[0])
@@ -16160,7 +16163,7 @@ func _kotlin_constructor_alias_argument_labels() -> void:
 		]
 		for row in fixtures:
 			var expected := String(row[1]).replace("(det =", "(details =")
-			var completed := await _await_compiler_options(editor, row[1], row[2], "det", ["details"], 12500)
+			var completed := await _await_compiler_options(editor, row[1], row[2], "det", ["details"], _source_observation_ms())
 			if completed:
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
@@ -16206,7 +16209,7 @@ func _kotlin_inherited_argument_labels() -> void:
 		]
 		for row in fixtures:
 			var expected := String(row[1]).replace("(det =", "(" + str(row[3]) + " =")
-			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], 12500)
+			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], _source_observation_ms())
 			if completed:
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
@@ -16252,7 +16255,7 @@ func _kotlin_delegated_argument_labels() -> void:
 		]
 		for row in fixtures:
 			var expected := String(row[1]).replace("(det =", "(" + str(row[3]) + " =")
-			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], 12500)
+			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], _source_observation_ms())
 			if completed:
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
@@ -16303,7 +16306,7 @@ func _kotlin_annotation_vararg_labels() -> void:
 		]
 		for row in fixtures:
 			var expected := String(row[1]).replace("(" + str(row[3]) + " =", "(" + str(row[4]) + " =")
-			var completed := await _await_compiler_options(editor, row[1], row[2], row[3], [row[4]], 12500)
+			var completed := await _await_compiler_options(editor, row[1], row[2], row[3], [row[4]], _source_observation_ms())
 			if completed:
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
@@ -16517,7 +16520,7 @@ func _kotlin_annotation_argument_labels() -> void:
 		]
 		for row in fixtures:
 			var expected := String(row[1]).replace("(det =", "(" + str(row[3]) + " =")
-			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], 12500)
+			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], _source_observation_ms())
 			if completed:
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
@@ -17227,7 +17230,9 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 		# Wait until it reaches the requested declaration before replacing the buffer or switching tabs.
 		var inherited_lookup := false
 		if got:
+			editor.cancel_code_completion()
 			editor.text = source.replace("chosen.base_", "chosen.base_only(1L)")
+			await _frames(3)
 			editor.symbol_lookup.emit("base_only", row, column + 1)
 			inherited_lookup = await _until_ms(func():
 				return _compiler_symbol_at(script_editor, "res://scripts/chain_base.kt", "fun base_only(")
@@ -20557,9 +20562,8 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	editor.set_v_scroll(0)
 	editor.text = source
 	await _frames(3)
-	# The coordinator stops waiting for the host after 40 seconds in the expanded profile, so a refusal
-	# waits the whole window: a wrong jump opens its preview well inside it.
-	var deadline := 41000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	# Wait the full configured window so late wrong jumps fail the refusal check.
+	var deadline := _source_observation_ms()
 	editor.symbol_lookup.emit(symbol, row, column)
 	var arrived := await _until_ms(func():
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog

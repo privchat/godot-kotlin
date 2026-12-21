@@ -138,7 +138,7 @@ A constructor called through a source type alias can complete an authored named 
 
 ### Shared-runner timing
 
-The three full-index source workflow sessions in GitHub Actions set
+The full-index source, compiler graph, context and overlay sessions in GitHub Actions set
 `GODOT_KOTLIN_COMPLETION_SLOW_HOST=1` alongside the large-index flag. This gives
 the compiler 70 seconds and the editor 80 seconds for each request. Negative
 navigation probes observe at least 81 seconds to catch late results. The ordinary

@@ -49,7 +49,7 @@ def plan(args):
         jars = str(args.analysis_api_dir.resolve())
         steps = [*steps,
                  ["parity/editor_tooling.py", "--analysis-api-dir", jars, "--analysis-jobs", "2",
-                  "--prepare-analysis-helper"],
+                  "--prepare-analysis-helper", *(["--analysis-suite"] if args.suite == "exports" else [])],
                  ["parity/editor_arity_bounds.py", "--analysis-api-dir", jars]]
     return steps
 

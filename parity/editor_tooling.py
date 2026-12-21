@@ -909,7 +909,9 @@ def engine_probe_timeout(mode):
                   "kbudgetdefaultedreceiver", "kbudgetconstructedcallreceiver", "kbudgetrenamedcallreceiver",
                   "kbudgetqualifiedcallreceiver"):
         timeout = 180
-    return timeout * (2 if os.environ.get("GITHUB_ACTIONS") == "true" else 1)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        return timeout * (3 if mode == "kcompilercompletion" else 2)
+    return timeout
 
 
 def main():
@@ -922,6 +924,8 @@ def main():
                         help="run only this Analysis API probe; repeat for a group")
     parser.add_argument("--analysis-jobs", type=int, choices=(1, 2), default=1,
                         help="run at most two isolated Analysis API editors at once")
+    parser.add_argument("--analysis-suite", action="store_true",
+                        help="Run all Analysis API probes and follow-ups. Shared probes run in the compiler job.")
     parser.add_argument("--prepare-analysis-helper", action="store_true",
                         help="compile the Analysis API worker once for this suite")
     parser.add_argument("--analysis-log-dir", type=Path,
@@ -944,7 +948,9 @@ def main():
         parser.error("--skip-compiler-context requires --compiler")
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
         parser.error(f"Analysis API jar directory does not exist: {args.analysis_api_dir}")
-    analysis_options = args.analysis_case or args.analysis_jobs != 1 or args.analysis_log_dir or args.prepare_analysis_helper
+    if args.analysis_suite and (args.only or args.compiler or args.analysis_case or args.mixed_errors_engine):
+        parser.error("--analysis-suite cannot be combined with probe selectors")
+    analysis_options = args.analysis_suite or args.analysis_case or args.analysis_jobs != 1 or args.analysis_log_dir or args.prepare_analysis_helper
     if args.analysis_api_dir is None and analysis_options:
         parser.error("Analysis API options require --analysis-api-dir")
     if args.analysis_case and (args.only or args.compiler or args.mixed_errors_engine):
@@ -1287,6 +1293,8 @@ def main():
         probes.append(("kbudgetinlinefunctionbound", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BUDGET_INLINE_FUNCTION_BOUND_RESULT"))
     if args.analysis_api_dir is not None:
+        if args.analysis_suite:
+            probes.clear()
         probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
                       for mode, markers in ANALYSIS_PROBES.items())
     if args.mixed_errors_engine:
@@ -3363,6 +3371,8 @@ val zoneOutside: String = "different package"
                 env["GODOT_KOTLIN_COMPLETION_BUILD_DIR"] = str(gradle_dependencies(scratch, project, env))
                 env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX"] = "1"
                 env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB"] = "12"
+                if os.environ.get("GITHUB_ACTIONS") == "true":
+                    env["GODOT_KOTLIN_COMPLETION_SLOW_HOST"] = "1"
                 sources = project / "p5230-kotlin-sources"
                 sources.mkdir()
                 (sources / "ProjectExtensions.kt").write_text("""package test.project

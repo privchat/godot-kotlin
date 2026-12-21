@@ -19,7 +19,8 @@ class CISuites(unittest.TestCase):
         shared = dict(headless=True, mono_archive=Path("mono"), analysis_api_dir=Path("analysis"))
         local = ci.plan(SimpleNamespace(**shared, suite=None))
         exports = ci.plan(SimpleNamespace(**shared, suite="exports"))
-        self.assertEqual(exports, [s for s in local if s != ["dev.py", "check", "--headless"]])
+        self.assertEqual(exports[-2][-1], "--analysis-suite")
+        self.assertEqual([s[:-1] if s[-1] == "--analysis-suite" else s for s in exports], [s for s in local if s != ["dev.py", "check", "--headless"]])
         self.assertEqual(len(exports), 9)
         for suite in suites:
             args = SimpleNamespace(headless=True, mono_archive=None, analysis_api_dir=None, suite=suite)
