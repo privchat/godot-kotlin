@@ -2572,15 +2572,22 @@ private fun submoduleNetworkBranch(url: String, indexed: String): String? {
 private fun preflightPinnedSubmoduleNetwork(
     target: SubmoduleUpdateTarget, checkout: String, admin: String, current: String,
 ): Boolean = memScoped {
-    fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
-        "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
+    // Preserve the exact configured URL across the engine text pipe. Reject duplicate values.
+    fun configuredUrl(): String? = runGitResult(target.parent, "config", "--local", "--get-all",
+        "submodule.${target.name}.url", gitDirectory = target.parentAdmin, outputFormat = GitOutput.UTF8)
+        ?.takeIf { it.code == 0L }?.output?.takeIf { it.endsWith('\n') && it.count { c -> c == '\n' } == 1 }
+        ?.dropLast(1)
     fun refused(stage: String): Boolean {
         if (getenv("GODOT_KOTLIN_VCS_TRACE_PREFLIGHT")?.toKString() == "1")
             report("KotlinGitStatus submodule preflight stage=$stage ok=false")
         return false
     }
     val url = configuredUrl() ?: return refused("configuration")
-    val (protocol, security) = pinnedSubmoduleNetworkRoute(url) ?: return refused("route")
+    val (protocol, security) = pinnedSubmoduleNetworkRoute(url) ?: run {
+        val listed = getenv("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")?.toKString()
+            ?.lineSequence()?.any { it.substringBefore('\t') == url } == true
+        return refused(if (listed) "route-options" else "route-unlisted")
+    }
     val pinned = target.indexed
     val branch = submoduleNetworkBranch(url, pinned) ?: return refused("pin")
     if (!validBranch(checkout, branch, admin)) return refused("branch-format")
