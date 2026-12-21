@@ -10477,13 +10477,14 @@ def verify_editor_hot_reload():
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "hotreload"
     env["GODOT_KOTLIN_HOT_DIR"] = str(LOGS)
+    env["GODOT_KOTLIN_HOT_WAIT_MS"] = str((GRADLE_TIMEOUT + 120) * 1000)
     log_path = LOGS / "editor-hot-reload.log"
     editor = None
     layout = preserved_editor_layout().__enter__()
     try:
         with open(log_path, "w") as log:
             reset_editor_session()
-            editor = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+            editor = subprocess.Popen([str(ENGINE), "--headless", "--max-fps", "60", "--editor", "--path", str(PROJECT),
                                        "res://scene/hot_reload.tscn"], cwd=ROOT, env=with_test_opener(env), stdout=log,
                                       stderr=subprocess.STDOUT, text=True)
             deadline = time.time() + 180

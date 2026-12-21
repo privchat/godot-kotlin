@@ -6818,13 +6818,16 @@ func _process(_delta: float) -> void:
 			# The probe is a script too, and is reloaded with the rest; what it counted so far rides in Engine metadata.
 			Engine.set_meta("kotlin_hot_failures", failures)
 			FileAccess.open(dir.path_join("editor-hot-ready.txt"), FileAccess.WRITE).store_string(str(OS.get_process_id()))
+			# Headless frame rates vary independently of the staged native build.
+			var budget := int(OS.get_environment("GODOT_KOTLIN_HOT_WAIT_MS"))
+			Engine.set_meta("kotlin_hot_deadline", Time.get_ticks_msec() + maxi(budget, 600000))
 			Engine.set_meta("kotlin_hot_phase", 2)
 		2:
 			if FileAccess.file_exists(dir.path_join("editor-hot-go.txt")):
 				get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 				Engine.set_meta("kotlin_hot_phase", 3)
 				Engine.set_meta("kotlin_hot_frames", 0)
-			elif frames > 60 * 600:
+			elif Time.get_ticks_msec() >= int(Engine.get_meta("kotlin_hot_deadline")):
 				_check(false, "dev.py never said go")
 				_hot_done()
 		3:
