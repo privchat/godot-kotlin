@@ -49,11 +49,11 @@ QUOTED_ARGUMENT_SEPARATOR = r"""[\t !"'#%&*+,\-.=?@^|~]+"""
 QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
 # Hosted cold starts include JVM and classpath verification. Keep the full FIR reserve.
 HOSTED_ANALYSIS = os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_HOSTED") == "true"
-STANDARD_HOST_SECONDS = 18 if HOSTED_ANALYSIS else 15
+STANDARD_HOST_SECONDS = 40 if os.environ.get("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "authored" else (18 if HOSTED_ANALYSIS else 15)
 ANALYSIS_LOOKUP_SECONDS = 12.0 if HOSTED_ANALYSIS else 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 # Leave part of the editor's 40-second expanded request for the delivery receipts.
-LARGE_INDEX_HOST_SECONDS = 70 if os.environ.get("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1" else 35
+LARGE_INDEX_HOST_SECONDS = {"1": 70, "overlay": 110}.get(os.environ.get("GODOT_KOTLIN_COMPLETION_SLOW_HOST"), 35)
 BARE_EXPRESSION_CANDIDATES = 4
 TEMPLATE_MEMBER_CANDIDATES = 8
 ARGUMENT_LABEL_CANDIDATES = 4

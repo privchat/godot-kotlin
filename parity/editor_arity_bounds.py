@@ -33,9 +33,10 @@ def main():
                        GODOT_KOTLIN_COMPLETION_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
                        GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
                        GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1",
+                       GODOT_KOTLIN_COMPLETION_ANALYSIS_HOSTED=env.get("GITHUB_ACTIONS", ""),
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"),
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
-            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
+            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--max-fps", "60", "--path", project],
                                     capture_output=True, text=True, env=env, timeout=120)
             output = result.stdout + result.stderr
         name = f"editor-arity-{count}.log"

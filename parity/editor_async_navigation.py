@@ -74,6 +74,14 @@ if sys.argv[1]=="--verify-inputs":
         }))
     raise SystemExit(status)
 source,response=map(Path,sys.argv[1:3])
+if os.environ.get("GODOT_KOTLIN_AUTHORED_ROWS") == "1":
+    lookup = next((arg for arg in sys.argv if arg.startswith("--lookup=")), None)
+    if not lookup:
+        real = os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"]
+        os.execv(real, [real, *sys.argv[1:]])
+    start = int(lookup.split("=", 1)[1].split(":")[0])
+    line = source.read_bytes().decode().encode("utf-16-le")[:start*2].decode("utf-16-le").count(chr(10))
+    gate = Path(str(gate) + ".row-" + str(line))
 if os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="replace-lookup":
     lookup=next(arg for arg in sys.argv if arg.startswith("--lookup="))
     start,end=map(int,lookup.split("=",1)[1].split(":"))
@@ -314,11 +322,16 @@ class InputSelector {
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
             analysis_dir = (os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR")
                             if case in COMPLETE_SCOPE_CASES and case != INVALID_CALL_INPUT_CASE else None)
+            if case in AUTHORED_TARGET_CASES:
+                env["GODOT_KOTLIN_AUTHORED_ROWS"] = "1"
+            if case in AUTHORED_TARGET_CASES and env.get("GITHUB_ACTIONS") == "true":
+                env["GODOT_KOTLIN_COMPLETION_SLOW_HOST"] = "authored"
             if case in COMPLETE_SCOPE_CASES:
                 env.pop("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS")
                 if analysis_dir:
                     env["GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR"] = analysis_dir
                     env["GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE"] = "1"
+                    env["GODOT_KOTLIN_COMPLETION_ANALYSIS_HOSTED"] = env.get("GITHUB_ACTIONS", "")
             if case.startswith("overload-"):
                 env["GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD"] = str(competing)
             if case == ATTACHMENT_OVERLOAD_CASE:
@@ -332,9 +345,11 @@ class InputSelector {
                            GODOT_KOTLIN_ASYNC_WORKSPACE_DEPENDENCY=str(dependency))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--max-fps", "60", "--path", project,
                                      "--log-file", scratch / "engine.log"], capture_output=True, text=True,
-                                    env=env, timeout=270 if os.environ.get("GITHUB_ACTIONS") == "true" else 90)
+                                    env=env, timeout=500 if env.get("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "authored" else 90)
             output = result.stdout + result.stderr
             ready = Path(str(gate) + (".second.ready" if case == REPLACEMENT_CASE else ".ready"))
+            if case in AUTHORED_TARGET_CASES:
+                ready = max(scratch.glob("gate.row-*.ready"), key=lambda p: int(p.stem.split("-")[-1]), default=ready)
             answer = json.loads(ready.read_text()) if ready.exists() else {}
             replacement = None
             if case == REPLACEMENT_CASE:
@@ -451,9 +466,12 @@ class InputSelector {
                         **({"after_receipt_mutation": mutation} if mutation else {}),
                         **({"shutdown": shutdown} if shutdown is not None else {}),
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
-                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_DESTINATION ", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",
+                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION_", "KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_DESTINATION ", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",
                                                                                                    "KOTLIN_ASYNC_NAVIGATION_DISABLED ", "KOTLIN_ASYNC_NAVIGATION_REPATH ", "KOTLIN_ASYNC_NAVIGATION_REPLACEMENT ",
                                                                                                    "KOTLIN_ASYNC_NAVIGATION_TEMPLATE ", "KOTLIN_ASYNC_NAVIGATION_PROPERTY_READ "))]})
+        if not passed:
+            print(f"ASYNC_NAVIGATION_FAILURE case={case} exit={result.returncode} "
+                  f"receipts={receipts} witness={records[-1]['witness']}", flush=True)
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
     report.write_text(json.dumps({"passed": not failures, "state": "finished",
         "headless": True, "records": records, "failures": failures,

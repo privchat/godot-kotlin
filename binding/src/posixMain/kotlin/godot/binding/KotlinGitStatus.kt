@@ -2574,11 +2574,16 @@ private fun preflightPinnedSubmoduleNetwork(
 ): Boolean = memScoped {
     fun configuredUrl(): String? = runGit(target.parent, "config", "--local", "--get-all",
         "submodule.${target.name}.url", gitDirectory = target.parentAdmin)?.removeSuffix("\n")
-    val url = configuredUrl() ?: return false
-    val (protocol, security) = pinnedSubmoduleNetworkRoute(url) ?: return false
+    fun refused(stage: String): Boolean {
+        if (getenv("GODOT_KOTLIN_VCS_TRACE_PREFLIGHT")?.toKString() == "1")
+            report("KotlinGitStatus submodule preflight stage=$stage ok=false")
+        return false
+    }
+    val url = configuredUrl() ?: return refused("configuration")
+    val (protocol, security) = pinnedSubmoduleNetworkRoute(url) ?: return refused("route")
     val pinned = target.indexed
-    val branch = submoduleNetworkBranch(url, pinned) ?: return false
-    if (!validBranch(checkout, branch, admin)) return false
+    val branch = submoduleNetworkBranch(url, pinned) ?: return refused("pin")
+    if (!validBranch(checkout, branch, admin)) return refused("branch-format")
 
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return false
@@ -2656,19 +2661,28 @@ private fun preflightLocalSubmoduleUpdates(
             listOf("index.lock", "HEAD.lock", "config.lock").any { !missingGitPath("$root/.git/$it") }) return@gitWrite false
         val checkouts = mutableSetOf<String>()
         val admins = mutableSetOf<String>()
-        paths.all { path ->
-            val target = submoduleUpdateTarget(root, path, traverse = true, verifyAncestor = verifyAncestor) ?: return@all false
+        val trace = getenv("GODOT_KOTLIN_VCS_TRACE_PREFLIGHT")?.toKString() == "1"
+        paths.withIndex().all { (index, path) ->
+            fun refused(stage: String): Boolean {
+                if (trace) report("KotlinGitStatus submodule index=$index refused=$stage")
+                return false
+            }
+            val target = submoduleUpdateTarget(root, path, traverse = true, verifyAncestor = verifyAncestor)
+                ?: return@all refused("target")
             val (parent, parentAdmin, relative, name) = target
             val checkout = "$parent/$relative"
-            val admin = verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) ?: return@all false
-            val current = trustedSubmoduleHead(parent, relative, admin, parentAdmin) ?: return@all false
-            checkouts.add(checkout) && admins.add(admin) &&
-                listOf("index.lock", "HEAD.lock", "config.lock").all { missingGitPath("$admin/$it") } &&
+            val admin = verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) ?: return@all refused("admin")
+            val current = trustedSubmoduleHead(parent, relative, admin, parentAdmin) ?: return@all refused("head")
+            when {
+                !checkouts.add(checkout) || !admins.add(admin) -> refused("duplicate")
+                listOf("index.lock", "HEAD.lock", "config.lock").any { !missingGitPath("$admin/$it") } -> refused("lock")
                 runGit(checkout, "ls-files", "--stage", gitDirectory = admin)
-                    ?.lineSequence()?.none { it.startsWith("160000 ") } == true &&
-                cleanSubmoduleWorktree(checkout, admin, allowAttached = true) &&
-                submoduleTargetAvailable(target, checkout, admin, current, includeAuthorizedBare) &&
-                (capture?.invoke(path, target, checkout, admin, current) != false)
+                    ?.lineSequence()?.none { it.startsWith("160000 ") } != true -> refused("index")
+                !cleanSubmoduleWorktree(checkout, admin, allowAttached = true) -> refused("worktree")
+                !submoduleTargetAvailable(target, checkout, admin, current, includeAuthorizedBare) -> refused("availability")
+                capture?.invoke(path, target, checkout, admin, current) == false -> refused("capture")
+                else -> true
+            }
         }
     }
 }
@@ -3428,7 +3442,9 @@ private fun allowedFileRemote(url: String, project: String? = null): String? {
         if (url != legacyUrl && url != encodeFileRemoteBytes(legacyUrl)) return null
     }
     if (!isCanonical(path)) return null
-    val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
+    // Preserve line breaks inside the directory across the engine's text pipe.
+    val location = runGitResult(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository",
+        pinRepository = false, outputFormat = GitOutput.UTF8)?.takeIf { it.code == 0L }?.output
     // Compare the entire answer, since the canonical directory itself may contain a line feed.
     return path.takeIf { location == "$path\ntrue\n" }
 }

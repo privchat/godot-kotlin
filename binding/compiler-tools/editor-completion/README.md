@@ -138,10 +138,16 @@ A constructor called through a source type alias can complete an authored named 
 
 ### Shared-runner timing
 
-The full-index source, compiler graph, context and overlay sessions in GitHub Actions set
+The full-index source, compiler graph and context sessions in GitHub Actions set
 `GODOT_KOTLIN_COMPLETION_SLOW_HOST=1` alongside the large-index flag. This gives
 the compiler 70 seconds and the editor 80 seconds for each request. Negative
-navigation probes observe at least 81 seconds to catch late results. The ordinary
+navigation probes observe at least 81 seconds to catch late results. The hosted dirty-tab boundary suite uses the `overlay` profile
+(110 seconds for the host, 120 for the editor, 121 for negative observations)
+because its cold first lookup compiles the whole project and all dirty tabs.
+Hosted authored-target sessions use the ordinary index with a 40-second host
+deadline, 42-second answer gate and 45-second editor deadline. Analysis API
+workers run serially in the export suite and must produce the expected selection
+or refusal trace even if Native FIR could find the same destination. The ordinary
 large-index budgets remain 35 and 40 seconds. Neither setting increases the file
 or byte budget. Local trailing-lambda calls may use a metadata-only first pass
 when the same buffer declares the function. Only a clean, unique FIR result in

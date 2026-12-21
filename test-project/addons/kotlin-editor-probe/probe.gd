@@ -16926,6 +16926,8 @@ fun inspect(step: (Int) -> Int): Int {
 func _source_observation_ms(normal_ms := 41000) -> int:
 	if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") != "1":
 		return 21000
+	if OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "overlay":
+		return normal_ms + 80000
 	return normal_ms + (40000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "1" else 0)
 
 func _default_kotlin_source_workflow() -> void:
@@ -17897,7 +17899,7 @@ func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, cas
 	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
 	_check(editor != null and DisplayServer.get_name() == "headless", "authored Kotlin lookup requires CodeEdit")
 	if editor != null:
-		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+		var gate_prefix := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
 		var base := EditorInterface.get_base_control()
 		var original := editor.text
 		var disk := FileAccess.get_file_as_string(path)
@@ -18025,18 +18027,20 @@ func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, cas
 			source += row[0] + "\n"
 		if this_receiver:
 			source += "}\n"
+		editor.cancel_code_completion()
 		editor.text = source
+		await _frames(3)
+		var gate_ms := 42000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_SLOW_HOST") == "authored" else 18000
 		var passed_rows := []
 		for index in rows.size():
 			var row: Array = rows[index]
 			var line := index + starting_line
-			for suffix in [".started", ".ready", ".release", ".finished"]:
-				if FileAccess.file_exists(gate + suffix):
-					DirAccess.remove_absolute(gate + suffix)
+			# A late completion from a previous line must never release the next lookup.
+			var gate := gate_prefix + ".row-" + str(line)
 			var caret_line := editor.get_caret_line()
 			var caret_column := editor.get_caret_column()
 			editor.symbol_lookup.emit(row[1], line, editor.get_line(line).rfind(row[1]) + 1)
-			var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+			var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), gate_ms)
 			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
 			if release != null:
 				release.close()
@@ -18044,6 +18048,9 @@ func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, cas
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 				return dialog != null and dialog.visible
 			, 5500 if row[2].is_empty() else 8500)
+			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 3000)
+			_check(finished and FileAccess.get_file_as_string(gate + ".finished") == "released",
+				"authored navigation cancelled before delivery at row " + str(index))
 			var matches_target: bool = not arrived and row[2].is_empty() and scripts.get_current_editor() == tab \
 				and editor.get_caret_line() == caret_line and editor.get_caret_column() == caret_column
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog

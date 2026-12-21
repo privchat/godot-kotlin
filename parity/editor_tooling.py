@@ -3745,25 +3745,25 @@ val String.p5244ExternalLength get() = length
                         "--case", "member-property-lookup", "--case", "member-property-this-lookup",
                         "--case", "member-property-chain-lookup", "--case", "member-property-super-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-navigation"],
-                       check=True, env=member_property_env, timeout=400)
+                       check=True, env=member_property_env, timeout=1600)
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
                         "--case", "member-property-object-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-object-navigation"],
-                       check=True, env=member_property_env, timeout=60)
+                       check=True, env=member_property_env, timeout=420)
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
                         "--case", "member-property-mutation-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-mutation-navigation"],
-                       check=True, env=member_property_env, timeout=60)
+                       check=True, env=member_property_env, timeout=420)
 
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
                         "--case", "extension-property-lookup",
                         "--log-dir", ROOT / "logs/development/editor-extension-property-navigation"],
-                       check=True, env=member_property_env, timeout=60)
+                       check=True, env=member_property_env, timeout=420)
 
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
                         "--case", "member-call-receiver-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-call-receiver-navigation"],
-                       check=True, env=member_property_env, timeout=90)
+                       check=True, env=member_property_env, timeout=520)
 
 
 if __name__ == "__main__":

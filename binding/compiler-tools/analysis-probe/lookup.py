@@ -86,7 +86,8 @@ def main():
         classes = scratch
         compile_lookup(jdk, classpath, PROBE, classes)
     java = jdk / "bin/java"
-    os.execv(java, [java, "-Djava.awt.headless=true", "-cp", os.pathsep.join([*classpath, str(classes)]),
+    # This JVM serves one lookup. Avoid optimizing hot paths after the answer is ready.
+    os.execv(java, [java, "-XX:TieredStopAtLevel=1", "-Djava.awt.headless=true", "-cp", os.pathsep.join([*classpath, str(classes)]),
                     "NativeSourceLookup", source, konan, build, start, end, *sys.argv[9:]])
 
 

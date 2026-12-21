@@ -440,7 +440,21 @@ func _run() -> void:
 				if help_scroll == null or help_scroll.max_value - help_scroll.page < 16:
 					get_tree().quit(57)
 					return
-				help_scroll.value = 16
+				# Wait for asynchronous documentation layout and deferred anchor scrolling.
+				var stable_frames := 0
+				var previous_max := -1.0
+				var until := Time.get_ticks_msec() + 5000
+				while stable_frames < 5 and Time.get_ticks_msec() < until:
+					await get_tree().process_frame
+					if help_scroll.max_value != previous_max or help_scroll.value != 16:
+						previous_max = help_scroll.max_value
+						help_scroll.value = 16
+						stable_frames = 0
+					else:
+						stable_frames += 1
+				if stable_frames < 5:
+					get_tree().quit(58)
+					return
 				help_value = help_scroll.value
 		if mode.begins_with("tab-reader-"):
 			reader = _open_text("unrelated.txt")

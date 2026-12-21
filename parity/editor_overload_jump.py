@@ -357,7 +357,7 @@ def launch(scratch, engine, name, build, roots, cases, host, expectations, measu
                GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS=roots,
                GODOT_KOTLIN_TEST_OPENER=str(scratch / "editor-opener.log"))
     if env.get("GITHUB_ACTIONS") == "true":
-        env["GODOT_KOTLIN_COMPLETION_SLOW_HOST"] = "1"
+        env["GODOT_KOTLIN_COMPLETION_SLOW_HOST"] = "overlay" if name.startswith("overlay-") else "1"
     if measure_only:
         # The pre-fix host is expected to mis-jump, so the probe measures and the runner asserts.
         env["GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY"] = "1"
