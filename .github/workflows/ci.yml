@@ -161,6 +161,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Cache native build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: native-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('binding/build.gradle.kts', 'binding/settings.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
       # Resolve plugins before the expensive link. Never retry compiler or verification failures.
       - name: Resolve pinned Gradle plugins
         working-directory: binding
@@ -169,12 +176,15 @@ jobs:
           set -eo pipefail
           wrapper=./gradlew
           if [[ "$RUNNER_OS" == Windows ]]; then wrapper=./gradlew.bat; fi
-          for delay in 0 15 45; do
+          options=()
+          for delay in 0 15 45 120; do
             sleep "$delay"
-            if "$wrapper" --console=plain --max-workers=2 help 2>&1 | tee "$RUNNER_TEMP/gradle-config.log"; then
+            if "$wrapper" --console=plain --max-workers=2 "${options[@]}" help 2>&1 | tee "$RUNNER_TEMP/gradle-config.log"; then
               exit 0
             fi
             grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD|resolve all artifacts)|UnknownHostException|SocketTimeoutException' "$RUNNER_TEMP/gradle-config.log" || exit 1
+            # Discard negative resolution results and report the actual repository error.
+            options=(--refresh-dependencies --info)
           done
           exit 1
       - name: Build and verify GDExtension entry
