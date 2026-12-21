@@ -2585,17 +2585,25 @@ private fun preflightPinnedSubmoduleNetwork(
     val scratch = mkdtemp("$canonicalTemp/kotlin-submodule-probe-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
     var removed = false
     val transport = GitTransport(url, branch, current, "", protocol,
-        security + listOf("-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true", "-c", "fetch.unpackLimit=1"), pinned)
+        security + listOf("-c", "fetch.writeCommitGraph=false", "-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true", "-c", "fetch.unpackLimit=1"), pinned)
     val format = if (pinned.length == 40) "sha1" else "sha256"
+    // Keep the empty work tree separate from Git's private object store. Never
+    // check out the incoming tree or let a work-tree path alias the Git directory.
+    val adminDir = "$scratch/.git"
+    val trace = getenv("GODOT_KOTLIN_VCS_TRACE_PREFLIGHT")?.toKString() == "1"
+    fun stage(name: String, ok: Boolean): Boolean {
+        if (trace) report("KotlinGitStatus submodule preflight stage=$name ok=$ok")
+        return ok
+    }
     val ready = try {
-        runGit(scratch, "init", "--bare", "--template=", "--object-format=$format", pinRepository = false) != null &&
-            exactRemoteBranch(scratch, transport, scratch) == pinned &&
-            importRemoteCommit(scratch, transport, pinned, scratch) &&
-            localSubmoduleAdvanceReady(scratch, scratch, current, pinned) &&
-            runGit(scratch, "rev-list", "--objects", "--quiet", "--missing=error",
-                "$pinned^{tree}", gitDirectory = scratch) != null && configuredUrl() == url
+        stage("init", runGit(scratch, "init", "--template=", "--object-format=$format", pinRepository = false) != null) &&
+            stage("branch", exactRemoteBranch(scratch, transport, adminDir) == pinned) &&
+            stage("fetch", importRemoteCommit(scratch, transport, pinned, adminDir)) &&
+            stage("advance", localSubmoduleAdvanceReady(scratch, adminDir, current, pinned)) &&
+            stage("objects", runGit(scratch, "rev-list", "--objects", "--quiet", "--missing=error",
+                "$pinned^{tree}", gitDirectory = adminDir) != null) && stage("url", configuredUrl() == url)
     } finally {
-        removed = removeSubmoduleProbeDirectory(scratch)
+        removed = stage("cleanup", removeSubmoduleProbeDirectory(scratch))
     }
     ready && removed
 }

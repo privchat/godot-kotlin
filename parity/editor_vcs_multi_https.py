@@ -303,6 +303,7 @@ def verify_case(engine, root, extension, case):
             CA: grants[0][CA] if case.endswith("untrusted-endpoint") else str(bundle),
             "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
             "TMPDIR": str(private_probes),
+            "GODOT_KOTLIN_VCS_TRACE_PREFLIGHT": "1",
         }
         entries = [f"{url}\t{grant[HELPER]}" for url, grant in zip(urls, grants, strict=True)]
         if proxy_case:
