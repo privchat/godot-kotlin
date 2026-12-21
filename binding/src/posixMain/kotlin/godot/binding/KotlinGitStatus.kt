@@ -2419,13 +2419,28 @@ private fun privateSubmoduleDaemon(url: String): Boolean {
         (parts[0] == "192" && parts[1] == "168")
 }
 
+// A launcher may only preserve the first line of an environment value. Keep
+// presence checks on the original key. Invalid envelopes must never select a
+// fallback profile, so return an invalid (empty) grant rather than null.
+private fun transportGrant(key: String): String? {
+    val value = getenv(key)?.toKString() ?: return null
+    if (!value.startsWith("b64:")) return value
+    val payload = value.substring(4)
+    if (payload.length !in 1..49152) return ""
+    return runCatching {
+        val bytes = Base64.Default.decode(payload)
+        require(Base64.Default.encode(bytes) == payload && 0.toByte() !in bytes)
+        bytes.decodeToString(throwOnInvalidSequence = true)
+    }.getOrDefault("")
+}
+
 private fun isPinnedSubmoduleDaemon(url: String): Boolean {
     val host = submoduleDaemonHost(url) ?: return false
     if (host == "127.0.0.1" || host == "[::1]") return true
     // Git daemons do not authenticate peers. Limit this separate opt-in to
     // canonical private IPv4 endpoints with an independently pinned branch/OID.
     if (getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null) return false
-    val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_PRIVATE_GIT_REMOTE_URLS")?.toKString() ?: return false
+    val grants = transportGrant("GODOT_KOTLIN_VCS_SUBMODULE_PRIVATE_GIT_REMOTE_URLS") ?: return false
     if (grants.length !in 1..8192) return false
     val endpoints = grants.removeSuffix("\n").split('\n')
     return endpoints.size in 1..SUBMODULE_PREFLIGHT_LIMIT && endpoints.toSet().size == endpoints.size &&
@@ -2441,7 +2456,7 @@ private data class SubmoduleHttpsRoute(
 
 private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
     if (getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY") != null) return null
-    val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")?.toKString()
+    val grants = transportGrant("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")
     if (grants == null) {
         return if (allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) == url) httpsOptions(url) else null
     }
@@ -2504,7 +2519,7 @@ private fun pinnedSubmoduleHttpsOptions(url: String): List<String>? {
 }
 
 private fun pinnedSubmoduleSshOptions(url: String): List<String>? {
-    val grants = getenv("GODOT_KOTLIN_VCS_SUBMODULE_SSH_REMOTE_URLS")?.toKString() ?: return null
+    val grants = transportGrant("GODOT_KOTLIN_VCS_SUBMODULE_SSH_REMOTE_URLS") ?: return null
     // Do not let the linked-worktree SSH profile supply credentials to a group.
     if (grants.length !in 1..8192 || getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES") == null ||
         listOf("REMOTE_URL", "KNOWN_HOSTS", "IDENTITY").any { getenv("GODOT_KOTLIN_VCS_SSH_$it") != null }) return null
@@ -2546,10 +2561,10 @@ private fun submoduleNetworkSourceBranch(sources: String, url: String, indexed: 
 
 /** Each distinct missing target can carry its own exact advertised branch pin. */
 private fun submoduleNetworkBranch(url: String, indexed: String): String? {
-    val sources = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES")?.toKString()
+    val sources = transportGrant("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES")
     if (sources != null) return submoduleNetworkSourceBranch(sources, url, indexed)
     if (allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) != url) return null
-    val table = getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS")?.toKString()
+    val table = transportGrant("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_TARGETS")
     if (table == null) {
         if (linkedGitDaemonCommit(url, indexed.length) != indexed) return null
         return getenv("GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_BRANCH")?.toKString()
@@ -2584,7 +2599,7 @@ private fun preflightPinnedSubmoduleNetwork(
     }
     val url = configuredUrl() ?: return refused("configuration")
     val (protocol, security) = pinnedSubmoduleNetworkRoute(url) ?: run {
-        val listed = getenv("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")?.toKString()
+        val listed = transportGrant("GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS")
             ?.lineSequence()?.any { it.substringBefore('\t') == url } == true
         return refused(if (listed) "route-options" else "route-unlisted")
     }
@@ -3424,7 +3439,7 @@ private fun requiresFileRemoteEncoding(character: Char): Boolean =
         (character != ' ' && character.category == CharCategory.SPACE_SEPARATOR)
 
 private fun allowedFileRemote(url: String, project: String? = null): String? {
-    val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
+    val path = transportGrant("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT") ?: return null
     if (!path.startsWith('/') ||
         path.any { !requiresFileRemoteEncoding(it) &&
             (it.isISOControl() || (it != ' ' && it.isWhitespace())) }) return null

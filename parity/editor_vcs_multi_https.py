@@ -24,7 +24,7 @@ URL = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
 HTTPS_GROUP = "GODOT_KOTLIN_VCS_SUBMODULE_HTTPS_REMOTE_URLS"
 NETWORK_GROUP = "GODOT_KOTLIN_VCS_SUBMODULE_GIT_REMOTE_SOURCES"
 AUTHOR = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
-CASES = ("ready", "ungranted-url", "duplicate-url", "legacy-conflict", "wrong-helper",
+CASES = ("ready", "encoded-ready", "invalid-envelope", "ungranted-url", "duplicate-url", "legacy-conflict", "wrong-helper",
          "untrusted-endpoint", "redirect", "wrong-branch")
 
 
@@ -159,7 +159,7 @@ def verify_case(engine, root, extension, case):
     git(project, *AUTHOR, "commit", "-qm", "Record exact Gitlinks")
     shutil.copytree(ROOT / "editor-addons/kotlin-buffer-diff", project / "addons/kotlin-buffer-diff")
     (project / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_MENU_PROBE)
-    ready = case in ("ready", "proxy-ready", "proxy-direct-mixed", "socks-remote-ready",
+    ready = case in ("ready", "encoded-ready", "proxy-ready", "proxy-direct-mixed", "socks-remote-ready",
                      "socks-local-and-remote", "socks-direct-mixed", "ca-ready", "ca-mixed-proxy",
                      "tls-proxy-ready", "tls-proxy-mixed-direct", "tls-auth-basic",
                      "tls-auth-mixed-digest", "tls-auth-mixed-anonymous", "socks-auth-loopback",
@@ -406,6 +406,11 @@ def verify_case(engine, root, extension, case):
         if case == "wrong-branch":
             pins[1] = pins[1].replace("second-pin", "first-pin")
         options[NETWORK_GROUP] = "\n".join(pins)
+        if case == "encoded-ready":
+            for key in (HTTPS_GROUP, NETWORK_GROUP):
+                options[key] = "b64:" + base64.b64encode(options[key].encode()).decode("ascii")
+        elif case == "invalid-envelope":
+            options[HTTPS_GROUP] = "b64:!!!"
         before = snapshot()
         assert all(pinned not in objects for (_, pinned), objects in zip(targets, before[2][1:3], strict=True)), case
         try:
@@ -439,7 +444,7 @@ def verify_case(engine, root, extension, case):
         elif case == "proxy-missing-origin-helper":
             assert all(set(rows) == {authority} for rows, authority in zip(proxy_requests, authorities, strict=True)), case
             assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case
-        elif case in ("ungranted-url", "duplicate-url", "legacy-conflict"):
+        elif case in ("ungranted-url", "duplicate-url", "legacy-conflict", "invalid-envelope"):
             assert not any(requests), case
         elif case == "wrong-helper":
             assert requests[1] and all(state == "authentication_required" for state, _ in requests[1]), case

@@ -876,6 +876,13 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
         env["GODOT_KOTLIN_VCS_WRITABLE_ROOT"] = str(project.resolve())
     if remote_root is not None:
         env["GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT"] = str(remote_root.resolve())
+    # Preserve multiline fixture inputs on single-line environment launchers.
+    if env.get("GITHUB_ACTIONS") == "true":
+        for name in ("FILE_REMOTE_ROOT", "SUBMODULE_HTTPS_REMOTE_URLS", "SUBMODULE_SSH_REMOTE_URLS",
+                     "SUBMODULE_PRIVATE_GIT_REMOTE_URLS", "SUBMODULE_GIT_REMOTE_SOURCES", "SUBMODULE_GIT_REMOTE_TARGETS"):
+            key = "GODOT_KOTLIN_VCS_" + name
+            if "\n" in env.get(key, "") or "\r" in env.get(key, ""):
+                env[key] = "b64:" + base64.b64encode(env[key].encode("utf-8")).decode("ascii")
     try:
         result = subprocess.run(
             [str(engine), "--headless", "--path", str(project), *args], cwd=project,
